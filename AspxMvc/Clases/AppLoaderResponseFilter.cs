@@ -40,6 +40,7 @@ namespace AspxMvc.Clases
             {
                 var masterPageFile = (page.MasterPageFile ?? string.Empty).Replace('\\', '/');
                 if (masterPageFile.EndsWith("/Site.Master", StringComparison.OrdinalIgnoreCase)
+                    || masterPageFile.EndsWith("/Site1.Master", StringComparison.OrdinalIgnoreCase)
                     || masterPageFile.EndsWith("/SiteConfiguracion.Master", StringComparison.OrdinalIgnoreCase)
                     || masterPageFile.EndsWith("/Site.Mobile.Master", StringComparison.OrdinalIgnoreCase))
                 {
@@ -187,13 +188,18 @@ namespace AspxMvc.Clases
 
         private static string InsertBeforeTag(string html, string tag, string value)
         {
-            var index = IndexOfOrdinalIgnoreCase(html, tag);
+            var index = LastIndexOfOrdinalIgnoreCase(html, tag);
             return index < 0 ? html : html.Insert(index, value);
         }
 
         private static int IndexOfOrdinalIgnoreCase(string value, string search)
         {
             return value.IndexOf(search, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static int LastIndexOfOrdinalIgnoreCase(string value, string search)
+        {
+            return value.LastIndexOf(search, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

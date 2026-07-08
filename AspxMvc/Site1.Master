@@ -464,7 +464,7 @@
 
       
      
-   
     </form>
+    <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
 </body>
 </html>
