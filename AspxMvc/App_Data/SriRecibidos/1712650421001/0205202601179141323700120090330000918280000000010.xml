@@ -1,0 +1,89 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?><factura xmlns:ds="http://www.w3.org/2000/09/xmldsig#" id="comprobante" version="2.1.0">
+    <infoTributaria>
+        <ambiente>2</ambiente>
+        <tipoEmision>1</tipoEmision>
+        <razonSocial>SUPERDEPORTE S.A</razonSocial>
+        <nombreComercial>SUPERDEPORTE S.A</nombreComercial>
+        <ruc>1791413237001</ruc>
+        <claveAcceso>0205202601179141323700120090330000918280000000010</claveAcceso>
+        <codDoc>01</codDoc>
+        <estab>009</estab>
+        <ptoEmi>033</ptoEmi>
+        <secuencial>000091828</secuencial>
+        <dirMatriz>AV. GALO PLAZA LASSO 13205 Y DE LOS CEREZOS</dirMatriz>
+    </infoTributaria>
+    <infoFactura>
+        <fechaEmision>02/05/2026</fechaEmision>
+        <dirEstablecimiento>C.C. QUICENTRO SHOPPING LOCAL 27 AV. NNUU S/N Y AV. 6 DE DICIEMBRE</dirEstablecimiento>
+        <contribuyenteEspecial>011</contribuyenteEspecial>
+        <obligadoContabilidad>SI</obligadoContabilidad>
+        <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+        <razonSocialComprador>ANDRES SOSA</razonSocialComprador>
+        <identificacionComprador>1712650421001</identificacionComprador>
+        <totalSinImpuestos>30.64</totalSinImpuestos>
+        <totalDescuento>0</totalDescuento>
+        <totalConImpuestos>
+            <totalImpuesto>
+                <codigo>2</codigo>
+                <codigoPorcentaje>4</codigoPorcentaje>
+                <baseImponible>30.64</baseImponible>
+                <valor>4.60</valor>
+            </totalImpuesto>
+        </totalConImpuestos>
+        <propina>0</propina>
+        <importeTotal>35.24</importeTotal>
+        <moneda>DOLAR</moneda>
+        <pagos>
+            <pago>
+                <formaPago>16</formaPago>
+                <total>35.24</total>
+            </pago>
+        </pagos>
+    </infoFactura>
+    <detalles>
+        <detalle>
+            <codigoPrincipal>11088377004</codigoPrincipal>
+            <codigoAuxiliar>4069162270931</codigoAuxiliar>
+            <descripcion>528538 46M TAD ESSENTIALS AOP M TAD ESSENTIALS AOP TEE</descripcion>
+            <cantidad>1</cantidad>
+            <precioUnitario>30.426</precioUnitario>
+            <descuento>0</descuento>
+            <precioTotalSinImpuesto>30.43</precioTotalSinImpuesto>
+            <impuestos>
+                <impuesto>
+                    <codigo>2</codigo>
+                    <codigoPorcentaje>4</codigoPorcentaje>
+                    <tarifa>15</tarifa>
+                    <baseImponible>30.43</baseImponible>
+                    <valor>4.56</valor>
+                </impuesto>
+            </impuestos>
+        </detalle>
+        <detalle>
+            <codigoPrincipal>11100955001</codigoPrincipal>
+            <codigoAuxiliar>2050003643078</codigoAuxiliar>
+            <descripcion>BOLPA01BOLSAS DE PAPEL MARATHO BOLSAS DE PAPEL MARATHON</descripcion>
+            <cantidad>1</cantidad>
+            <precioUnitario>0.217</precioUnitario>
+            <descuento>0</descuento>
+            <precioTotalSinImpuesto>0.22</precioTotalSinImpuesto>
+            <impuestos>
+                <impuesto>
+                    <codigo>2</codigo>
+                    <codigoPorcentaje>4</codigoPorcentaje>
+                    <tarifa>15</tarifa>
+                    <baseImponible>0.22</baseImponible>
+                    <valor>0.03</valor>
+                </impuesto>
+            </impuestos>
+        </detalle>
+    </detalles>
+    <infoAdicional>
+        <campoAdicional nombre="MAIL">ANDRESRO16@HOTMAIL.COM</campoAdicional>
+        <campoAdicional nombre="TELEFONO">593 - 2263275</campoAdicional>
+        <campoAdicional nombre="DIRECCION">QUITO</campoAdicional>
+        <campoAdicional nombre="MARCA">SUPERDEPORTE</campoAdicional>
+        <campoAdicional nombre="CONTRIBUYENTE ESPECIAL">NO. NAC-DGERCGC25-00000011</campoAdicional>
+        <campoAdicional nombre="GRAN CONTRIBUYENTE">No. NAC-GCFOIOC21-00001042-E</campoAdicional>
+    </infoAdicional>
+<ds:Signature xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature927093806"><ds:SignedInfo Id="SignedInfoDoc"><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/><ds:Reference Id="SignedProperties359" Type="http://uri.etsi.org/01903#SignedProperties" URI="#SignedProperties"><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>eW2N+8SlNKfhj22vwZLLecVrRsI=</ds:DigestValue></ds:Reference><ds:Reference Id="Cert754" URI="#Certificate"><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>vEjJVCoXCCX+AZyNz9pd/+r3wJU=</ds:DigestValue></ds:Reference><ds:Reference Id="Reference122" URI="#comprobante"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>sun/+ctt3tqKdCJD416iYM3312A=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>Zb+5ylfGNtP7QGJAX5/7Tzncv52+8lfs5UuxjDhb97ObBEG+hMw4f0FaA5rUbMMg+WLG11bcxGz226VXXgjxoIGLj2YBSolozozjAll75/5Kn+zczexL9BbQN9pJ0BwHqbNQc2jOkbZvtnTMnEyIBWfqi6+OwTTwuumzs+Rg1BHQcbgWpS+NKD+vSkAww6auum3iGM8FFRp8s5Yz44AJtknAO3pLdOirm3D1RQB8mMI0xY4MMGDzFgniIH8/21Ckb1gj/8PdHQkdoS27bBvatG60UirmF7JEsO78rNelVWXz4VLYtrTKC79tNCdzzyJ2mVXrJR6menLtRuGUce+tEw==</ds:SignatureValue><ds:KeyInfo Id="Certificate"><ds:X509Data><ds:X509Certificate>MIIKETCCB/mgAwIBAgIIXCZy0Wm3tGIwDQYJKoZIhvcNAQELBQAwgbgxCzAJBgNVBAYTAkVTMUQwQgYDVQQHDDtCYXJjZWxvbmEgKHNlZSBjdXJyZW50IGFkZHJlc3MgYXQgd3d3LnVhbmF0YWNhLmNvbS9hZGRyZXNzKTEWMBQGA1UECgwNVUFOQVRBQ0EgUy5BLjEVMBMGA1UECwwMVFNQLVVBTkFUQUNBMRowGAYDVQQDDBFVQU5BVEFDQSBDQTIgMjAxNjEYMBYGA1UEYQwPVkFURVMtQTY2NzIxNDk5MB4XDTI1MDcxNzIwNDEwMFoXDTI4MDcxNjIwNDEwMFowgdQxCzAJBgNVBAYTAkVDMRowGAYDVQQKDBFTVVBFUkRFUE9SVEUgUy5BLjESMBAGA1UEDAwJQ09OVEFET1JBMRgwFgYDVQQEDA9WSUxMQUNJUyBJRFJPQk8xGDAWBgNVBCoMD0lTQUJFTCBWRVJPTklDQTEZMBcGA1UEBRMQSURDRUMtMTcxNzk5MjYzODEoMCYGA1UEAwwfSVNBQkVMIFZFUk9OSUNBIFZJTExBQ0lTIElEUk9CTzEcMBoGA1UEYQwTVkFURUMtMTc5MTQxMzIzNzAwMTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAIn52to4bouiaTAmZdJFN+nLtqIiIzziIymx37OKAzzhT+awmskA8anFOlC1C9C38hLZZ6yPg6vs8BxMid3DApWaCmQ3wIFqBQHdti4sdlLX4Dnqeu7t2d+uVTCb8igrFA4DN/CO4/48BsNjN8dk+jI4indxuqc8Hl/jhJUtT2gUh9L8+PA2GCHjUqNo1DyDFnySs+fPHLrUFMff+5kC0UC9tiY3yE2C5AiPShzzs2v/yaX9P0HZf+7thlexONqlbBuHZ4CC0RovfqCKDHw0WDdnUd6XAUoUFOHkKtoEo+T/we3DYaWozBbbKMpaMXHgXK77GI4/AB3gPUcm4xsKHtsCAwEAAaOCBP8wggT7MBsGCysGAQQBgvE2ZgMBBAwMCjE3MTc5OTI2MzgwHgYLKwYBBAGC8TZmAwsEDwwNMTc5MTQxMzIzNzAwMTCB1wYIKwYBBQUHAQEEgcowgccwVQYIKwYBBQUHMAKGSWh0dHA6Ly93d3cudWFuYXRhY2EuY29tL3B1YmxpYy9kb3dubG9hZC90c3BfY2VydGlmaWNhdGVzL3N1Ym9yZGluYXRlMS5jcnQwNgYIKwYBBQUHMAGGKmh0dHA6Ly9vY3NwMS51YW5hdGFjYS5jb20vcHVibGljL3BraS9vY3NwLzA2BggrBgEFBQcwAYYqaHR0cDovL29jc3AyLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL29jc3AvMB0GA1UdDgQWBBQil37ujqm9CgGX9QbK2BQuXKNfMTAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFH1X52BzzgdGqeKjaPDhEbJ0knP9MIGxBgNVHSAEgakwgaYwgaMGDCsGAQQBgvE2ZgICATCBkjA3BggrBgEFBQcCARYraHR0cHM6Ly93d3cudWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvZHBjLWVjLzBXBggrBgEFBQcCAjBLDElDRVJUSUZJQ0FETyBERSBNSUVNQlJPIERFIEVNUFJFU0EgTyBFTiBSRUxBQ0lPTiBERSBERVBFTkRFTkNJQSBFTiBBUkNISVZPMIGPBgNVHR8EgYcwgYQwQKA+oDyGOmh0dHA6Ly9jcmwxLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL2NybC9DQTJzdWJvcmRpbmFkYS5jcmwwQKA+oDyGOmh0dHA6Ly9jcmwyLnVhbmF0YWNhLmNvbS9wdWJsaWMvcGtpL2NybC9DQTJzdWJvcmRpbmFkYS5jcmwwDgYDVR0PAQH/BAQDAgXgMB0GA1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDCCAh0GA1UdEQSCAhQwggIQgR1pc2FiZWwudmlsbGFjaXNAZWMuYXNleWNvLmNvbaAbBgsrBgEEAYLxNmYDAaAMDAoxNzE3OTkyNjM4oCAGCysGAQQBgvE2ZgMCoBEMD0lTQUJFTCBWRVJPTklDQaAZBgsrBgEEAYLxNmYDA6AKDAhWSUxMQUNJU6AXBgsrBgEEAYLxNmYDBKAIDAZJRFJPQk+gGgYLKwYBBAGC8TZmAwWgCwwJQ09OVEFET1JBoHIGCysGAQQBgvE2ZgMHoGMMYUJBUlJJTzogUEFSUVVFUyBERUwgUkVDVUVSRE8gQ0FMTEU6IEFWLiBHQUxPIFBMQVpBIExBU1NPIE5NRVJPOiAxMzIwNSBJTlRFUlNFQ0NJTjogREUgTE9TIENFUkVaT1OgHwYLKwYBBAGC8TZmAwigEAwOMDA1OTM5OTczNTk4NjigFgYLKwYBBAGC8TZmAwmgBwwFUVVJVE+gIgYLKwYBBAGC8TZmAwqgEwwRU1VQRVJERVBPUlRFIFMuQS6gHgYLKwYBBAGC8TZmAwugDwwNMTc5MTQxMzIzNzAwMaATBgsrBgEEAYLxNmYDDKAEDAJFQ6BABgsrBgEEAYLxNmYDMqAxDC9NSUVNQlJPIERFIEVNUFJFU0EgTyBFTiBSRUxBQ0lPTiBERSBERVBFTkRFTkNJQaAYBgsrBgEEAYLxNmYDM6AJDAdBUkNISVZPMA0GCSqGSIb3DQEBCwUAA4ICAQAGxdKxxrJarpWmXEPm1h4K3L4NsgofCPIj9X3Zh02IZ0p/BBIGjQ2EX9BzLDbeUX8WkvT/jOvk2/LSWB9DSd8NxGOT++K6Crni4JB+insV7w39V3YERKZdwjYXTts3I1zpUfuxqoLdsZMeRuvL1oxqdSSfoDJBxZgA2WGvwa6VFxCew7Lw1SdCVc6LktiSOX3KelDbqSsXMKXzbyCCB0ARBRURY05dxZEyi0gyFdgoXqHOcjPcahMRoNp2a6EdWEOIKbcsxbWQjZhYJWPNCImcEeCXIbj8RFStp09wlCcElT72y/4TyqInh4oIEgUqES9YAGQjVFud0pdjhxDBJsUrCSPHBObSn561+/O/knxxr5Kc8mFcA5+aFr07Bu5DOAhpNkZ1PBerZgP/rpb1hRPFQEH+V92FYQh1xbtSFIBJ2QIoi0GyRWCDBhUH/3lM0xKT2R2E/q4tHKa5dU83BI6JBBaKmcikvjul+6s3/FodQM9F6vvQHqN72cHDMn0NJUul143qFTTYwA7f3Hiehp1KlPheE6GIZn4bxwTGIGW6IvZh7AMj+Fe7fGl5VQaTp5g34I9d94HvjQEGJA8DsHbFKloe8bKNsmNkMc3iMkUrsrsowP/tuicGzjnCUD1R2wmWw/U29sEQ+hEJIJxkFdxsEiUc0miNP4oPQ51PjJtPKg==</ds:X509Certificate></ds:X509Data><ds:KeyValue><ds:RSAKeyValue><ds:Modulus>ifna2jhui6JpMCZl0kU36cu2oiIjPOIjKbHfs4oDPOFP5rCayQDxqcU6ULUL0LfyEtlnrI+Dq+zwHEyJ3cMClZoKZDfAgWoFAd22Lix2UtfgOep67u3Z365VMJvyKCsUDgM38I7j/jwGw2M3x2T6MjiKd3G6pzweX+OElS1PaBSH0vz48DYYIeNSo2jUPIMWfJKz588cutQUx9/7mQLRQL22JjfITYLkCI9KHPOza//Jpf0/Qdl/7u2GV7E42qVsG4dngILRGi9+oIoMfDRYN2dR3pcBShQU4eQq2gSj5P/B7cNhpajMFtsoyloxceBcrvsYjj8AHeA9RybjGwoe2w==</ds:Modulus><ds:Exponent>AQAB</ds:Exponent></ds:RSAKeyValue></ds:KeyValue></ds:KeyInfo><ds:Object Id="Signature927093806-Object"><etsi:QualifyingProperties Target="#Signature927093806"><etsi:SignedProperties Id="SignedProperties"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-02T20:22:55</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>99Nro/SNYXuA0l44dpyVeqg3pO4=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>2.5.4.97=#0c0f56415445532d413636373231343939,CN=UANATACA CA2 2016,OU=TSP-UANATACA,O=UANATACA S.A.,L=Barcelona (see current address at www.uanataca.com/address),C=ES</ds:X509IssuerName><ds:X509SerialNumber>6640120944351753314</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference122"><etsi:Description>Comprobante SRI by QuindeFee</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

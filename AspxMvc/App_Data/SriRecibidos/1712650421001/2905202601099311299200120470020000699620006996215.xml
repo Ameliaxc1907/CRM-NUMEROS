@@ -1,0 +1,281 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<factura id="comprobante" version="1.1.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>RESTAURANTES UNIDOS RESTAUNSA S.A.</razonSocial>
+    <nombreComercial>RESTAUNSA S.A.</nombreComercial>
+    <ruc>0993112992001</ruc>
+    <claveAcceso>2905202601099311299200120470020000699620006996215</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>047</estab>
+    <ptoEmi>002</ptoEmi>
+    <secuencial>000069962</secuencial>
+    <dirMatriz>GUAYAQUIL AV. NUEVE DE OCTUBRE 729 ENTRE BOYACA Y GARCIA AVILES.</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>29/05/2026</fechaEmision>
+    <dirEstablecimiento>PICHINCHA / QUITO / JIPIJAPA / 6 DE DICIEMBRE S/N Y TOMAS DE BERLANGA</dirEstablecimiento>
+    <contribuyenteEspecial>189</contribuyenteEspecial>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+    <razonSocialComprador>ANDRES SOSA </razonSocialComprador>
+    <identificacionComprador>1712650421001</identificacionComprador>
+    <totalSinImpuestos>47.60</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>47.60</baseImponible>
+        <tarifa>15.00</tarifa>
+        <valor>7.14</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>4.76</propina>
+    <importeTotal>59.50</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>19</formaPago>
+        <total>59.50</total>
+        <plazo>0</plazo>
+        <unidadTiempo>Dias</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>180004</codigoPrincipal>
+      <descripcion>Coca Cola Zero</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>3.28</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>3.28</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>3.28</baseImponible>
+          <valor>.49</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>400089</codigoPrincipal>
+      <descripcion>2X1 Corona</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>6.32</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>6.32</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>6.32</baseImponible>
+          <valor>.95</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>10022</codigoPrincipal>
+      <descripcion>Texas Cheese Pop</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>7.92</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>7.92</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>7.92</baseImponible>
+          <valor>1.19</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>180002</codigoPrincipal>
+      <descripcion>Coca Cola</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>3.28</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>3.28</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>3.28</baseImponible>
+          <valor>.49</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>70019</codigoPrincipal>
+      <descripcion>Philly St Wedges</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>12.80</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>12.80</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>12.80</baseImponible>
+          <valor>1.92</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>90010</codigoPrincipal>
+      <descripcion>BaconRanchQuesad</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>14.00</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>14.00</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>14.00</baseImponible>
+          <valor>2.10</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="logo">Chilis</campoAdicional>
+  </infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="Signature-411473740">
+	<ds:SignedInfo>
+		<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+		<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+		<ds:Reference URI="#comprobante">
+			<ds:Transforms>
+				<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+			</ds:Transforms>
+			<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+			<ds:DigestValue>DL69ZNawrS/lKLzvyzONYYW7cbs=</ds:DigestValue>
+		</ds:Reference>
+		<ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#SignedProperties-1034321858">
+			<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+			<ds:DigestValue>DJow5jqTLhDVJjQmPkKgIW32YIo=</ds:DigestValue>
+		</ds:Reference>
+	</ds:SignedInfo>
+	<ds:SignatureValue>
+CscJozGkLughIll0hncGp8nSC6RSNXrjns1GtvUqrU0XRVB9CsxesQK2M5iYKF6/
+SNHn3ssSnUthVXmJUlycdvWCrtzswDHRqXKu2W/GEZkvuOnlH9IiDWq4GOA8ObDu
+zDlIWljavT9GS6GFxxa0p8CLrn956XEwxniQVb50RroS1smATLEqz9EMzWMmpwLx
+LN1oe7mt+9GkLhh6xF/pRzTy/NwHJxtMN/YFkm3NQ89LwwkJZbzOMUvM6BjAlIUf
+0rOcl13OQZtzNS3unf21PbhKBnf0vs0E4iiolHdyt4yrRBtLh3dGT3QILU2trJky
+Zj4+nZZNs5WikYVaaOwXWA==
+	</ds:SignatureValue>
+	<ds:KeyInfo>
+		<ds:KeyValue>
+			<ds:RSAKeyValue>
+				<ds:Modulus>
+lm53XHYFDOwUNErxczNhP8qY+59Co+lA20UpOiseFfVUYV0OVujy1r2CtT9fmvXv
+mCs8mSg/WjrQH+NQBU0p4AXB/9h8jvH1qgGL/57zikOTQ+asEmju1PXn9YqNLb+D
+jN1BcUq22pNsbwMNW5EpTcUl9CJHrkbGf32cG2Y6rXi96g89AK5qnt7BEAVIc136
+ja1IYBLCDQ7TzjBZ2psPK3RBrjoUZ8342+cKhT8X+mIl77qSTimJQfUUDrVFilS8
+hKT1Qr18HQg05M1rQNz1dakjx+uYEo8lmpHPtOJb/aznoOevGQsRm4e7p91FTVSZ
+Y7LvigoSPFRaK8YW69sN3Q==
+				</ds:Modulus>
+				<ds:Exponent>AQAB</ds:Exponent>
+			</ds:RSAKeyValue>
+		</ds:KeyValue>
+		<ds:X509Data>
+			<ds:X509IssuerSerial>
+				<ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA, OU=ENTIDAD DE CERTIFICACION DE INFORMACION, O=SECURITY DATA S.A. 2, C=EC</ds:X509IssuerName>
+				<ds:X509SerialNumber>7169951946785930830</ds:X509SerialNumber>
+			</ds:X509IssuerSerial>
+			<ds:X509SubjectName>C=EC, O=SECURITY DATA S.A. 2, OU=ENTIDAD DE CERTIFICACION DE INFORMACION, 2.5.4.5=0918805805-240625121246, CN=LUZ MARIA MANCERO ALMEIDA</ds:X509SubjectName>
+			<ds:X509Certificate>
+MIIK1zCCCL+gAwIBAgIIY4DJTrzLvk4wDQYJKoZIhvcNAQELBQAwgZkxCzAJBgNV
+BAYTAkVDMR0wGwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjEwMC4GA1UECwwn
+RU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMTkwNwYDVQQD
+DDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERB
+VEEwHhcNMjUwNjI0MTcwMjU0WhcNMzAwNjI0MTcwMjU0WjCBpDEiMCAGA1UEAwwZ
+TFVaIE1BUklBIE1BTkNFUk8gQUxNRUlEQTEgMB4GA1UEBRMXMDkxODgwNTgwNS0y
+NDA2MjUxMjEyNDYxMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBE
+RSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJ
+BgNVBAYTAkVDMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlm53XHYF
+DOwUNErxczNhP8qY+59Co+lA20UpOiseFfVUYV0OVujy1r2CtT9fmvXvmCs8mSg/
+WjrQH+NQBU0p4AXB/9h8jvH1qgGL/57zikOTQ+asEmju1PXn9YqNLb+DjN1BcUq2
+2pNsbwMNW5EpTcUl9CJHrkbGf32cG2Y6rXi96g89AK5qnt7BEAVIc136ja1IYBLC
+DQ7TzjBZ2psPK3RBrjoUZ8342+cKhT8X+mIl77qSTimJQfUUDrVFilS8hKT1Qr18
+HQg05M1rQNz1dakjx+uYEo8lmpHPtOJb/aznoOevGQsRm4e7p91FTVSZY7LvigoS
+PFRaK8YW69sN3QIDAQABo4IGFDCCBhAwDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAW
+gBSMusoRV3glgB1rCktVv42uYt29jzBZBggrBgEFBQcBAQRNMEswSQYIKwYBBQUH
+MAGGPWh0dHA6Ly9vY3NwZ3cuc2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJs
+aWN3ZWIvc3RhdHVzL29jc3AwIAYDVR0RBBkwF4EVbG1hbmNlcm9AZWxyb3NhZG8u
+Y29tMIIBEgYDVR0gBIIBCTCCAQUwYAYKKwYBBAGCpnICCjBSMFAGCCsGAQUFBwIC
+MEQeQgBDAGUAcgB0AGkAZgBpAGMAYQBkAG8AIABkAGUAIABNAGkAZQBtAGIAcgBv
+ACAAZABlACAARQBtAHAAcgBlAHMAYTCBoAYKKwYBBAGCpnICBDCBkTCBjgYIKwYB
+BQUHAgEWgYFodHRwczovL3d3dy5zZWN1cml0eWRhdGEubmV0LmVjL3dwLWNvbnRl
+bnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZpY2Fkb3MvUG9saXRp
+Y2FzIGRlIENlcnRpZmljYWRvIE1pZW1icm8gZGUgRW1wcmVzYS5wZGYwHQYDVR0l
+BBYwFAYIKwYBBQUHAwIGCCsGAQUFBwMEMIICDwYDVR0fBIICBjCCAgIwgd6gOqA4
+hjZodHRwOi8vY3JsMS5zZWN1cml0eWRhdGEubmV0LmVjL3N1YmNhMmNybDEvY3Js
+ZmlsZS5jcmyigZ+kgZwwgZkxOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQTEwMC4GA1UECwwnRU5USURBRCBE
+RSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMR0wGwYDVQQKDBRTRUNVUklU
+WSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMwPKA6oDiGNmh0dHA6Ly9jcmwyLnNl
+Y3VyaXR5ZGF0YS5uZXQuZWMvc3ViY2EyY3JsMi9jcmxmaWxlLmNybDCB4KCB3aCB
+2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0LmVj
+L2VqYmNhL3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVy
+PUNOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkg
+REFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04s
+Tz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBSmlFedXPpnPicv
+dvgyeUGVEX7Q2jArBgNVHRAEJDAigA8yMDI1MDYyNDE3MDI1NFqBDzIwMzAwNjI0
+MTcwMjU0WjALBgNVHQ8EBAMCBeAwHQYKKwYBBAGCpnIDBQQPDA1BRE1JTklTVFJB
+RE9SMBoGCisGAQQBgqZyAwEEDAwKMDkxODgwNTgwNTAaBgorBgEEAYKmcgMJBAwM
+ClJPQ0FGVUVSVEUwEQYKKwYBBAGCpnIDIgQDDAEuMDoGCisGAQQBgqZyAwcELAwq
+QVYgOSBERSBPQ1RVQlJFIDcyOSBZIEJPWUFDQSBHQVJDSUEgQVZJTEVTMBkGCisG
+AQQBgqZyAwIECwwJTFVaIE1BUklBMB8GCisGAQQBgqZyAyAEEQwPMDAxMDAyMDAx
+MDEwMzQzMBMGCisGAQQBgqZyAyEEBQwDUEZYMBcGCisGAQQBgqZyAwwECQwHRUNV
+QURPUjAXBgorBgEEAYKmcgMDBAkMB01BTkNFUk8wMQYKKwYBBAGCpnIDCgQjDCFS
+RVNUQVVSQU5URVMgVU5JRE9TIFJFU1RBVU5TQSBTIEEwHQYKKwYBBAGCpnIDCwQP
+DA0wOTkzMTEyOTkyMDAxMBEGCisGAQQBgqZyAx0EAwwBLjAXBgorBgEEAYKmcgME
+BAkMB0FMTUVJREEwGgYKKwYBBAGCpnIDCAQMDAowOTkxNzYwNDM5MA0GCSqGSIb3
+DQEBCwUAA4ICAQBhyV3QDEjQAGJsjc66STvZxxJzLebDdEKyTLUyq4JXHVYaPNej
+HY05YrdvmA/jTKdRzPgWjQXWmoVFCsDwSV9YJZ1dTjouWXvf9Z1GRHrixYTSq7uu
+E9zjQhA+wX0L1yFXNiSe6+i/5XlFuNdaHyZXAtf2ohnmFtf+4Pj7knRgZ54L/boA
+PjRnCBjIuqK9ScgDdynIMrBGYJGEC+0tB+oX/GzWozDYXdu+VmRl0oX3x2Ej0sqs
+OWx85Iv/3gs5V5CK6CmxRnkRqwOczt6aH7dnnmYUkZ9BbSyezmAbfcln3xgSChhl
+B5HKVXGe9zHcTmwWARD1cfW+Np0GAeNrhTFZ872c/KPZ17liyfdn7LIVRk5c0Nip
+DIg0rPn8vyOFWfNwl4H+G9GU9RRjlm02/FjxH82ilNuG4qMHfI75YbDtWoR7GHFT
+B3ap5eCL3ahMQzCpQvGqZ8ESUeCAvuGBQNY3OGsZ3NS2PAOEysP+oGsbMGgzRYkN
+tSBeb06RoQ5/xmSpTS4NQDUIqZecSO972lHu2p1BpexElijH7ZLR2S4yMzOS8lfu
+msl06O4l3rNAW6qY80mp+tc7pTG69iuwv1pltEnE89rqfSAOZN8H7oBTll5J2sBX
+nYbzwbgt+QvY/7TU3W78yM1acD9Dnp5uvk5o1jG8WqUAip5TuBk8BfpJNA==
+			</ds:X509Certificate>
+		</ds:X509Data>
+	</ds:KeyInfo>
+	<ds:Object>
+		<etsi:QualifyingProperties xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Target="#Signature-411473740">
+			<etsi:SignedProperties Id="SignedProperties-1034321858">
+				<etsi:SignedSignatureProperties>
+					<etsi:SigningTime>2026-05-29T20:55:27.134Z</etsi:SigningTime>
+					<etsi:SigningCertificate>
+						<etsi:Cert>
+							<etsi:CertDigest>
+								<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+								<ds:DigestValue>rVlFCUG6K9bUtDEeoBhTp4AI6ok=</ds:DigestValue>
+							</etsi:CertDigest>
+							<etsi:IssuerSerial>
+								<ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA, OU=ENTIDAD DE CERTIFICACION DE INFORMACION, O=SECURITY DATA S.A. 2, C=EC</ds:X509IssuerName>
+								<ds:X509SerialNumber>7169951946785930830</ds:X509SerialNumber>
+							</etsi:IssuerSerial>
+						</etsi:Cert>
+					</etsi:SigningCertificate>
+				</etsi:SignedSignatureProperties>
+			</etsi:SignedProperties>
+		</etsi:QualifyingProperties>
+	</ds:Object>
+</ds:Signature>
+</factura>

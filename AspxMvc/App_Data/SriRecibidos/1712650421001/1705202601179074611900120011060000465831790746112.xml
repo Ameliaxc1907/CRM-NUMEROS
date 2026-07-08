@@ -1,0 +1,206 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.0.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>COMOHOGAR S.A</razonSocial>
+    <nombreComercial>COMOHOGAR S.A</nombreComercial>
+    <ruc>1790746119001</ruc>
+    <claveAcceso>1705202601179074611900120011060000465831790746112</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>001</estab>
+    <ptoEmi>106</ptoEmi>
+    <secuencial>000046583</secuencial>
+    <dirMatriz>CARVAJAL S/N Y AV. MARISCAL ANTONIO JOSE DE SUCRE</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>17/05/2026</fechaEmision>
+    <dirEstablecimiento>CARVAJAL S/N Y AV. MARISCAL ANTONIO JOSE DE SUCRE</dirEstablecimiento>
+    <contribuyenteEspecial>5368</contribuyenteEspecial>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+    <razonSocialComprador>Andres Sosa</razonSocialComprador>
+    <identificacionComprador>1712650421001</identificacionComprador>
+    <direccionComprador>Union Nacional</direccionComprador>
+    <totalSinImpuestos>12.83</totalSinImpuestos>
+    <totalDescuento>1.43</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>12.83</baseImponible>
+        <valor>1.92</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.0</propina>
+    <importeTotal>14.75</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>16</formaPago>
+        <total>14.75</total>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>4472.0038</codigoPrincipal>
+      <codigoAuxiliar>7862121514643</codigoAuxiliar>
+      <descripcion>ACEITE AROMATICO 30 ML SUKASA Marca: PERFUMAGIC Modelo: SUKASA ACEITE GARANTIA: 1 meses </descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>7.13</precioUnitario>
+      <descuento>0.72</descuento>
+      <precioTotalSinImpuesto>6.41</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>6.41</baseImponible>
+          <valor>0.96</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>4472.0038</codigoPrincipal>
+      <codigoAuxiliar>7862121514643</codigoAuxiliar>
+      <descripcion>ACEITE AROMATICO 30 ML SUKASA Marca: PERFUMAGIC Modelo: SUKASA ACEITE GARANTIA: 1 meses </descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>7.13</precioUnitario>
+      <descuento>0.71</descuento>
+      <precioTotalSinImpuesto>6.42</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>6.42</baseImponible>
+          <valor>0.96</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>ICE-FPE-03</codigoPrincipal>
+      <codigoAuxiliar>1153300054019</codigoAuxiliar>
+      <descripcion>FUNDA/BOLSA PLÁSTICA EXCENTA</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0.0</precioUnitario>
+      <descuento>0.0</descuento>
+      <precioTotalSinImpuesto>0.0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0.0</baseImponible>
+          <valor>0.0</valor>
+        </impuesto>
+        <impuesto>
+          <codigo>3</codigo>
+          <codigoPorcentaje>3680</codigoPorcentaje>
+          <tarifa>0</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0.0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="emailCliente">andresro16@hotmail.com</campoAdicional>
+    <campoAdicional nombre="Gran Contribuyente">GRAN CONTRIBUYENTE SEGUN RESOLUCION Nro. NAC-GCFOIOC21-00001154-E del 30 de abril del 2021</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature821342">
+<ds:SignedInfo Id="Signature-SignedInfo569466">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID986677" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature821342-SignedProperties562503">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>utjUQnLPqmuDnUmH5q6lsG1Haj0=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1757577">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>TrrdiI8kdLo+zJQmZBtR2pkE5VM=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-1047839" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>F1p5V0ePXD6z/9qWn9+fRIjjur8=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue749767">
+hXBrGLhM7QvBOrG/GG4BxKWvCN0UTRWZ+l05y51kfUTTkqPkI0dJNlxt9Gx9efnjoQHWwtrjauwU
+PN6ykreGTkpu5UJb39YkjnD7EsX1ENfObg2YwTe7zpPVPj0aWBEegqpxxeenl4TVmYgeU/ZCrfVD
+h2vfSwAHbfNgHmJb7ELjXR7V18Oi7Vbcazr5H2ihezgQvhLeUbv/87Y6f/wgMSDsXG39AWAHA+Ba
+UcJg9gY2uWjosNuqiZHvP3A2H3dx6WfoJdGbv2Nc3uW76pWR2Mxnyk+XgAdzBMlzGyl1sSPSuy5B
+xsW23KxTxT0t3KI9c5YK5dSOJ61R2EmWa04eLA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1757577">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIK7jCCCNagAwIBAgIEVjcnBjANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNTA2MDkyMTEwNDNaFw0yNzA2MDkyMTEwNDNaMIG0MTIw
+MAYDVQQDDClKVUxJQSBNQVJJQSBERSBMT1MgQU5HRUxFUyBXT09MRlNPTiBUT1VNQTEgMB4GA1UE
+BRMXMTcwNTQxNzU3Mi0wOTA2MjUxNjIwMzUxMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNB
+Q0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNV
+BAYTAkVDMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0X0TZTVHvUszka1KJWFACz4g
+k2A5Z3CMXvSfLQNXoH5yTKoSAzwqzxvuSEEDO4smQpk0at9XZp5K5voxk5AMHG1yJhYiNlfqd4FP
+CGOA1hgiy/B6o90C+0pWw6oXfKyWOtRh5o/nlH5oHadCaRwuEG8Lt94cXQxUDzyBFNlL1PIPsbUu
+CRvTZngQDK9YZub8HRQCjaMIMS/HXKk37i1c/57fArwGFhwJqSJxP1VmYkxeTVyaczAQBjAIBBch
+ao6PfIjA9Me97ZvI1bhs/L9yi3Mvmj3JxSYjhdztyYe4sXCj9W/71npemIP2ztiYDX5oovnrLKqU
+mSrp/KROE4xTRQIDAQABo4IGHzCCBhswDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAWgBSMusoRV3gl
+gB1rCktVv42uYt29jzBZBggrBgEFBQcBAQRNMEswSQYIKwYBBQUHMAGGPWh0dHA6Ly9vY3NwZ3cu
+c2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3AwGwYDVR0RBBQw
+EoEQamxlb25Ac3VrYXNhLmNvbTCCARIGA1UdIASCAQkwggEFMGAGCisGAQQBgqZyAgowUjBQBggr
+BgEFBQcCAjBEHkIAQwBlAHIAdABpAGYAaQBjAGEAZABvACAAZABlACAATQBpAGUAbQBiAHIAbwAg
+AGQAZQAgAEUAbQBwAHIAZQBzAGEwgaAGCisGAQQBgqZyAgQwgZEwgY4GCCsGAQUFBwIBFoGBaHR0
+cHM6Ly93d3cuc2VjdXJpdHlkYXRhLm5ldC5lYy93cC1jb250ZW50L2Rvd25sb2Fkcy9Ob3JtYXRp
+dmFzL1BfZGVfQ2VydGlmaWNhZG9zL1BvbGl0aWNhcyBkZSBDZXJ0aWZpY2FkbyBNaWVtYnJvIGRl
+IEVtcHJlc2EucGRmMB0GA1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDCCAg8GA1UdHwSCAgYw
+ggICMIHeoDqgOIY2aHR0cDovL2NybDEuc2VjdXJpdHlkYXRhLm5ldC5lYy9zdWJjYTJjcmwxL2Ny
+bGZpbGUuY3JsooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBT
+VUJDQS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBE
+RSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVD
+MDygOqA4hjZodHRwOi8vY3JsMi5zZWN1cml0eWRhdGEubmV0LmVjL3N1YmNhMmNybDIvY3JsZmls
+ZS5jcmwwgeCggd2ggdqGgddodHRwczovL3BvcnRhbC1vcGVyYWRvcjIuc2VjdXJpdHlkYXRhLm5l
+dC5lYy9lamJjYS9wdWJsaWN3ZWIvd2ViZGlzdC9jZXJ0ZGlzdD9jbWQ9Y3JsJmlzc3Vlcj1DTj1B
+VVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURB
+RCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIs
+Qz1FQzAdBgNVHQ4EFgQUbio+qd1UoHiJhj4vchhjNdqYb54wKwYDVR0QBCQwIoAPMjAyNTA2MDky
+MTEwNDNagQ8yMDI3MDYwOTIxMTA0M1owCwYDVR0PBAQDAgXgMB4GCisGAQQBgqZyAwUEEAwOVklD
+RVBSRVNJREVOVEUwGgYKKwYBBAGCpnIDAQQMDAoxNzA1NDE3NTcyMBkGCisGAQQBgqZyAwkECwwJ
+UlVNSVBBTUJBMBEGCisGAQQBgqZyAyIEAwwBLjA8BgorBgEEAYKmcgMHBC4MLENBUlZBSkFMIFMg
+TiBZIEFWIE1BUklTQ0FMIEFOVE9OSU8gSk9TRSBERSBTMCoGCisGAQQBgqZyAwIEHAwaSlVMSUEg
+TUFSSUEgREUgTE9TIEFOR0VMRVMwHwYKKwYBBAGCpnIDIAQRDA8wMDIwMDEwMDEwMTQ2NjIwEwYK
+KwYBBAGCpnIDIQQFDANQRlgwFwYKKwYBBAGCpnIDDAQJDAdFQ1VBRE9SMBgGCisGAQQBgqZyAwME
+CgwIV09PTEZTT04wEQYKKwYBBAGCpnIDHgQDDAEuMBwGCisGAQQBgqZyAwoEDgwMQ09NT0hPR0FS
+IFNBMB0GCisGAQQBgqZyAwsEDwwNMTc5MDc0NjExOTAwMTARBgorBgEEAYKmcgMdBAMMAS4wFQYK
+KwYBBAGCpnIDBAQHDAVUT1VNQTAaBgorBgEEAYKmcgMIBAwMCjA5OTI3NDg3MjQwDQYJKoZIhvcN
+AQELBQADggIBAI9PY9cgjkSFhVkgP9ZnSpyzpmORpJ5PCd4uzjTdawXW00nd/y8O/FtL5JreEhw5
+yAOPpgIwz0IFuyzjRoGbN2UezbesF/+XIeEiR3kzxBbLXPzsYCU8hX6E1hbEFjXD3b+droMatMkC
+ODqZ6uBLPsSKWGVYpfX7RmzUvKszAUKJC8BhhioKISrOxvNwuH98G0saCUodwYZ/r8j8xb3N/UYu
+QPIJWErahBW75l8w3UDO0PaCggL2TTfqv8Ie0OJsSF1qKN+unfkItHLaK/y/j3p+k5Ho3JmUmtQE
+YaYiRukwpuZH9if4d0fxzuRZt3FUrUKfLXK88vQnLuu09xgubrY6eiCltc7+TUaSZePE/ZGTL+nb
+HmZDOkk/w8Cp07lqzHlE5z/43kGeK6nPirYObmSDFS4iqhwZoBVG6WQVbisXKO+qZGsfHmU1dYyQ
+sZuY/NT8++k1x0DbYH1xLd/vUaf4ImMdmWGkzwsR/zPA1aXG+ZMM4ZQUCP1E6h31fl5a8d2NwYHa
+3e3QHJ4uHTwQCLPlCQSt1GLuCFGEUaFwmiZSSQNQmsWWOWuxib4iun4FP9Ojpo/kZf492DWnFewL
+8fnAxj8CbCI45zTPEapW6BcRtf/pckF0yLrY5mQd0uShE27nhLiknHY7IZPXM6y5r4Anoj1LuFN6
+O1JDv9x3OHk8
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+0X0TZTVHvUszka1KJWFACz4gk2A5Z3CMXvSfLQNXoH5yTKoSAzwqzxvuSEEDO4smQpk0at9XZp5K
+5voxk5AMHG1yJhYiNlfqd4FPCGOA1hgiy/B6o90C+0pWw6oXfKyWOtRh5o/nlH5oHadCaRwuEG8L
+t94cXQxUDzyBFNlL1PIPsbUuCRvTZngQDK9YZub8HRQCjaMIMS/HXKk37i1c/57fArwGFhwJqSJx
+P1VmYkxeTVyaczAQBjAIBBchao6PfIjA9Me97ZvI1bhs/L9yi3Mvmj3JxSYjhdztyYe4sXCj9W/7
+1npemIP2ztiYDX5oovnrLKqUmSrp/KROE4xTRQ==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature821342-Object568367"><etsi:QualifyingProperties Target="#Signature821342"><etsi:SignedProperties Id="Signature821342-SignedProperties562503"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-17T16:50:05+00:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>WzM+F4m3S/ckiWDgSta6Oj1fnAY=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1446455046</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-1047839"><etsi:Description>comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

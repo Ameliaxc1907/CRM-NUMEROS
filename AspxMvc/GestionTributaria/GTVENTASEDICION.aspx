@@ -1,0 +1,952 @@
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" %>
+
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server"><script type="text/javascript">
+    function permitirNumeroDecimal(e, input) {
+        var key = e.key || String.fromCharCode(e.which || e.keyCode);
+        if (key === "Backspace" || key === "Tab" || key === "Delete" || key === "ArrowLeft" || key === "ArrowRight") return true;
+        if (!/[0-9.,]/.test(key)) return false;
+        if ((key === "." || key === ",") && (input.value.indexOf(".") >= 0 || input.value.indexOf(",") >= 0)) return false;
+        return true;
+    }
+
+    function filtrarNumeroDecimal(input) {
+        input.value = input.value.replace(/[^0-9.,]/g, "");
+    }
+</script>
+    <style>
+        .header-minimalist {
+            background-color: #ffffff;
+            padding: 20px 10px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0; /* Un borde gris muy suave */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); /* Sombra casi imperceptible */
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            margin-bottom: 30px;
+            margin: 0 auto;
+        }
+
+        .header-content {
+            text-align: center;
+        }
+
+        .header-subtitle {
+            display: block;
+            color: #64748b; /* Gris azulado suave */
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 4px;
+        }
+
+        .main-title {
+            color: #0f172a; /* Azul muy oscuro, casi negro */
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-weight: 800;
+            font-size: 2.2rem;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        .status-badge {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 4px 12px;
+            background-color: #f1f5f9;
+            color: #475569;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+    <style>
+        .main-container-modern {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .row-flex {
+            order: 1;
+        }
+
+        .client-search-row {
+            order: 2;
+        }
+
+        .summary-container-modern {
+            order: 3;
+        }
+
+        .service-period-row {
+            order: 4;
+        }
+
+        .main-card-service {
+            order: 5;
+        }
+
+        .actions-footer {
+            order: 6;
+        }
+
+        .row-grid {
+            display: grid;
+            grid-template-columns: 1fr 350px; /* Columna principal y lateral fija */
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .row-flex {
+            display: flex;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .label-modern {
+            display: block;
+            font-weight: 600;
+            color: #475569;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .input-modern {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 8px;
+            color: #1e293b;
+        }
+
+        .section-divider {
+            border-bottom: 1px solid #f1f5f9;
+            margin: 25px 0;
+            position: relative;
+        }
+
+            .section-divider span {
+                background: #fff;
+                padding-right: 15px;
+                color: #64748b;
+                font-weight: 700;
+                text-transform: uppercase;
+                font-size: 0.8rem;
+            }
+
+        .btn-modern-action {
+            background: #f1f5f9;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #475569;
+            font-weight: 600;
+            display: inline-block;
+            transition: 0.3s;
+        }
+
+            .btn-modern-action:hover {
+                background: #e2e8f0;
+            }
+
+        .text-help {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        /* Ajuste para pantallas pequeÃ¯Â¿Â½as */
+        @media (max-width: 900px) {
+            .row-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <style>
+        .main-card-service {
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border: 1px solid #edf2f7;
+            overflow: hidden;
+            margin-top: 25px;
+        }
+
+        .section-header-modern {
+            background-color: #4B6D80;
+            padding: 12px;
+            text-align: center;
+        }
+
+            .section-header-modern h3 {
+                color: white !important;
+                margin: 0;
+                font-size: 1.1rem;
+                letter-spacing: 1px;
+            }
+
+        .service-grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            padding: 25px;
+        }
+
+        .label-modern {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #4a5568;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .input-modern-full {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .price-summary-card {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #4B6D80;
+        }
+
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .total-row {
+            border-top: 2px solid #e2e8f0;
+            margin-top: 10px;
+            padding-top: 10px;
+        }
+
+        .total-amount {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #1a202c;
+        }
+
+        .requirements-panel {
+            background: antiquewhite;
+            border-radius: 8px;
+            margin-top: 15px;
+            padding: 10px;
+        }
+
+        .req-title {
+            text-align: center;
+            font-weight: bold;
+            background: #17a2b8;
+            color: white;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            padding: 5px;
+        }
+
+        .flex-row-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .input-modern-small {
+            width: 60px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            padding: 4px;
+        }
+
+        .input-modern-mid {
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            padding: 4px;
+        }
+
+        .input-price {
+            width: 100px;
+            text-align: right;
+            border-radius: 6px;
+            border: 1px solid #cbd5e0;
+            padding: 5px;
+        }
+
+        .textarea-style {
+            font-family: sans-serif;
+            resize: vertical;
+        }
+
+        @media (max-width: 850px) {
+            .service-grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <style>
+        .summary-container-modern {
+            margin-top: 0;
+            margin-bottom: 24px;
+            padding: 20px;
+            background: #fdfdfd;
+            border-radius: 15px;
+        }
+
+        .section-divider-center {
+            text-align: center;
+            border-bottom: 2px solid #eef2f7;
+            line-height: 0.1em;
+            margin: 20px 0 30px;
+        }
+
+            .section-divider-center span {
+                background: #fdfdfd;
+                padding: 0 20px;
+                color: #4B6D80;
+                font-weight: bold;
+                text-transform: uppercase;
+                letter-spacing: 1.5px;
+            }
+
+        .grids-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .grid-box {
+            width: 100%;
+            max-width: 1000px;
+            overflow-x: auto;
+        }
+
+        .modern-radgrid {
+            border: none !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-radius: 8px;
+        }
+
+        /* Estilos de Botones */
+        .actions-footer {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 40px;
+            padding: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .btn-modern {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #4B6D80;
+            color: white;
+        }
+
+        .btn-wait {
+            background: #cbd5e0;
+            color: #2d3748;
+        }
+
+        .btn-flow {
+            background: #38a169;
+            color: white;
+        }
+
+        .btn-update {
+            background: #3182ce;
+            color: white;
+        }
+
+        .btn-cancel {
+            background: #e53e3e;
+            color: white;
+        }
+
+        .btn-modern:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            filter: brightness(1.1);
+        }
+
+        .grid-select {
+            padding: 4px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+    </style>
+    <style>
+        .window-content-wrapper {
+            padding: 20px;
+            background-color: #ffffff;
+        }
+
+        .modal-footer-actions {
+            margin-top: 20px;
+            text-align: center;
+            padding: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .grid-textarea-light {
+            width: 100%;
+            min-width: 200px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            padding: 5px;
+            font-family: inherit;
+            font-size: 12px;
+            resize: vertical;
+        }
+
+        .checkbox-wrapper {
+            text-align: center;
+            transform: scale(1.2);
+        }
+
+        .select-link {
+            color: #3182ce !important;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+            .select-link:hover {
+                text-decoration: underline;
+            }
+
+        .id-label-hidden {
+            display: none;
+        }
+    </style>
+</asp:Content>
+<asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
+    <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
+        <ContentTemplate>
+        <div style="margin: 0 auto; background-color: white">
+            <div class="header-minimalist">
+                <div class="header-content">
+                    <span class="header-subtitle">Gestion de Operaciones</span>
+                    <h2 class="main-title">Actualizacion de Ventas</h2>
+                    <asp:Label ID="lblPago" runat="server" Visible="false" CssClass="status-badge"></asp:Label>
+                </div>
+            </div>
+            <div class="main-container-modern">
+
+                <div class="row-flex">
+                    <div class="col-20">
+                        <asp:LinkButton ID="LinkButton2" runat="server" OnClick="LinkButton2_Click" CssClass="btn-modern-action">Seleccionar Orden</asp:LinkButton>
+                    </div>
+                </div>
+
+                <div class="row-grid client-search-row">
+                    <div class="form-group col-main">
+                        <label class="label-modern">Filtro de busqueda por nombre:</label>
+                        <asp:LinkButton ID="LinkButton1" runat="server" OnClick="LinkButton1_Click" Visible="False" CssClass="link-small">Ver clientes sin servicio seleccionado en este mes</asp:LinkButton>
+
+                        <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%">
+                        </telerik:RadAutoCompleteBox>
+
+                        <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
+
+                        <asp:DropDownList ID="cbx_opcion" runat="server" AutoPostBack="True" Visible="False" Width="100%" CssClass="input-modern">
+                            <asp:ListItem Value="N">NOMBRE</asp:ListItem>
+                            <asp:ListItem Value="C">CEDULA/RUC</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+
+                    <div class="form-group col-side">
+                        <label class="label-modern">N Cotizacion:</label>
+                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        <label class="label-modern" style="margin-top: 8px;">Numero del proceso:</label>
+                        <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                    </div>
+                </div>
+
+                <%--<div class="section-divider">
+                    <span>Servicios con periodicidad</span>
+                </div>--%>
+
+                <div class="row-grid service-period-row">
+                    <div class="col-main">
+                        <label class="label-modern">Servicios con periodicidad:</label>
+                        <div class="grid-container-modern">
+                            <asp:Label ID="lblEstadoApro" runat="server" Visible="False"></asp:Label>
+                            <telerik:RadGrid ID="rdgServiciosPeriodicos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="50" ShowHeader="false">
+                                <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                                <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
+                                    <Columns>
+                                        <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="Servicio" HeaderText="Servicio" UniqueName="Servicio"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="Periodicidad" HeaderText="IdCli" ReadOnly="True" UniqueName="Periodicidad"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="ServicioTipo" Display="false" UniqueName="ServicioTipo"></telerik:GridBoundColumn>
+                                    </Columns>
+                                </MasterTableView>
+                            </telerik:RadGrid>
+                        </div>
+                    </div>
+
+                    <div class="col-side">  
+                        <div class="form-group">
+                            <label class="label-modern">Fecha de venta:</label>
+                            <telerik:RadDatePicker ID="txtFechaVenta" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" Width="100%"></telerik:RadDatePicker>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="label-modern">
+                                <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
+                                Ejecutivo de Cuenta:
+                            </label>
+                            <asp:Label ID="lblEjecutivoCuenta" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
+                            <asp:DropDownList ID="ddlEjecutivoCuenta" runat="server" Width="100%" CssClass="input-modern" Visible="False"></asp:DropDownList>
+                            <asp:Label ID="lblIdEjecutivoCuenta" runat="server" Visible="False"></asp:Label>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="label-modern">Vendedor:</label>
+                            <asp:DropDownList ID="cbxVendedor" runat="server" Width="100%" Visible="False" CssClass="input-modern"></asp:DropDownList>
+                            <asp:Label ID="lblVendedor" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
+                            <asp:Label ID="lblIdCliente" runat="server" Visible="False"></asp:Label>
+                            <asp:Label ID="lblIdVendedor" runat="server" Visible="False"></asp:Label>
+                            <asp:Label ID="lblIdPeriodo" runat="server" Visible="False"></asp:Label>
+                            <asp:Label ID="lblIdVenta" runat="server" Visible="False"></asp:Label>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="label-modern">Vendedor compartido:</label>
+                            <asp:DropDownList ID="cbxVendedor2" runat="server" Width="100%" CssClass="input-modern"></asp:DropDownList>
+                            <span class="text-help">*Sujeto a autorizacion</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="main-card-service">
+                    <div class="section-header-modern">
+                        <h3>TIPO DE SERVICIO</h3>
+                    </div>
+
+                    <div class="service-grid-layout">
+                        <div class="service-config-col">
+
+                            <div class="form-item">
+                                <label class="label-modern">Seleccione linea de servicio</label>
+                                <div class="flex-row">
+                                    <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" CssClass="input-modern-full">
+                                    </asp:DropDownList>
+                                    <asp:Label ID="lblAprobado" runat="server" Visible="False"></asp:Label>
+                                    <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" Visible="False" CssClass="input-modern-full">
+                                    </asp:DropDownList>
+                                </div>
+                            </div>
+
+                            <div class="form-item">
+                                <label class="label-modern">Escoja el servicio a realizar</label>
+                                <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
+                                </asp:DropDownList>
+                                <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
+                            </div>
+
+                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box">
+                                <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
+                                <div class="flex-row-wrap">
+                                    <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False"></asp:Label>
+                                    <asp:Label ID="lblAnioInicio" runat="server" Text="Anio:" Visible="False"></asp:Label>
+                                    <asp:TextBox ID="txtAnioInicio" runat="server" CssClass="input-modern-small" Visible="False"></asp:TextBox>
+                                    <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False"></asp:Label>
+                                    <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
+
+                                    <span class="spacer"></span>
+
+                                    <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False"></asp:Label>
+                                    <asp:Label ID="lblAnioHasta" runat="server" Text="Anio:" Visible="False"></asp:Label>
+                                    <asp:TextBox ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small"></asp:TextBox>
+                                    <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
+                                    <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
+                                </div>
+                            </asp:Panel>
+
+                            <div class="price-summary-card">
+                                <div class="price-row">
+                                    <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
+                                    <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row">
+                                    <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
+                                    <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row">
+                                    <label>
+                                        <asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
+                                    <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row">
+                                    <label>Cargo extra:</label>
+                                    <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row highlight-iva">
+                                    <label>
+                                        Iva %:
+                                    <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList></label>
+                                    <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold"></asp:Label>
+                                </div>
+                                <div class="price-row total-row">
+                                    <label>Total:</label>
+                                    <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
+                                </div>
+                                 <div class="price-row">
+                                    <label>Anticipo:</label>
+                                    <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>                   
+                                </div>
+                                
+                                <div class="price-row saldo">
+                                    <label>Saldo a pagar:</label>
+                                    <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
+                                </div>
+                            </div>
+
+                            <div class="form-item mt-3">
+                                <label class="label-modern">Condiciones de Pago:</label>
+                                <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
+                           <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
+                                <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
+                                </div>
+                        </div>
+
+                        <div class="service-details-col">
+                            <div class="form-item">
+                                <label class="label-modern">Detalle del Servicio:</label>
+                                <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
+                            </div>
+
+                            <div class="form-item">
+                                <label class="label-modern">Especificaciones del caso:</label>
+                                <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
+                            </div>
+
+                            <div class="form-item">
+                                <label class="label-modern">Fecha Entrega:</label>
+                                <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%"></telerik:RadDatePicker>
+                            </div>
+
+                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel">
+                                <div class="req-title">REQUISITOS</div>
+                                <div class="req-content">
+                                    <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
+                                        <MasterTableView AutoGenerateColumns="False" DataKeyNames="Id">
+                                            <Columns>
+                                                <telerik:GridTemplateColumn HeaderText="SI" UniqueName="SI">
+                                                    <ItemTemplate>
+                                                        <asp:RadioButton ID="rdgSI" runat="server" GroupName="grid" />
+                                                    </ItemTemplate>
+                                                </telerik:GridTemplateColumn>
+                                                <telerik:GridTemplateColumn HeaderText="N/A" UniqueName="NA">
+                                                    <ItemTemplate>
+                                                        <asp:RadioButton ID="rdgNA" runat="server" GroupName="grid" />
+                                                    </ItemTemplate>
+                                                </telerik:GridTemplateColumn>
+                                <telerik:GridBoundColumn DataField="Descripcion" HeaderText="Descripcion" UniqueName="Descripcion"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="Id" Display="false" UniqueName="Id"></telerik:GridBoundColumn>
+                                            </Columns>
+                                        </MasterTableView>
+                                    </telerik:RadGrid>
+                                    <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
+                                </div>
+                            </asp:Panel>
+
+
+                        </div>
+                    </div>
+                </div>
+                <div class="summary-container-modern">
+                    <div class="section-divider-center">
+                        <span>Resumen de Servicios Almacenados</span>
+                    </div>
+
+                    <div class="grids-layout">
+                        <div class="grid-box">
+                            <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" CssClass="modern-radgrid">
+                                <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                                <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
+                                    <Columns>
+                                        <telerik:GridBoundColumn DataField="PROCESO" HeaderText="FECHA DEL PROCESO" SortExpression="PROCESO" UniqueName="PROCESO"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" HeaderText="VENDEDOR SERVICIO" SortExpression="VENDEDOR" UniqueName="VENDEDOR"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="fechaVenta" Display="false" HeaderText="FECHA INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" Display="false" HeaderText="DIAS TRANSCURRIDOS" SortExpression="DIASTRANSCURRIDOS" UniqueName="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="COD" Display="false" HeaderText="COD" SortExpression="COD" UniqueName="COD"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="CLIENTE" Display="false" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE"></telerik:GridBoundColumn>
+
+                                        <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO"></telerik:GridBoundColumn>
+
+                                        <telerik:GridBoundColumn DataField="DETALLE" Display="false" HeaderText="DETALLE" SortExpression="DETALLE" UniqueName="DETALLE"></telerik:GridBoundColumn>
+
+                                <telerik:GridTemplateColumn DataField="ASIGNACION" Display="false" HeaderText="ASIGNACION" SortExpression="ASIGNACION" UniqueName="ASIGNACION">
+                                            <ItemTemplate>
+                                                <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" CssClass="grid-select"></asp:DropDownList>
+                                            </ItemTemplate>
+                                        </telerik:GridTemplateColumn>
+
+                                        <telerik:GridBoundColumn DataField="ESPECIFICACIONES" Display="false" HeaderText="ESPECIFICACIONES DEL CASO" SortExpression="ESPECIFICACIONES" UniqueName="ESPECIFICACIONES"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="OBSERVACION" Display="false" HeaderText="OBSERVACIONES ADICIONALES" SortExpression="OBSERVACION" UniqueName="OBSERVACION"></telerik:GridBoundColumn>
+
+                                        <telerik:GridBoundColumn DataField="serviciotipo" HeaderText="Tipo" SortExpression="serviciotipo" UniqueName="serviciotipo"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" SortExpression="periodicidad" UniqueName="periodicidad"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="tiempo" HeaderText="Detalle" SortExpression="tiempo" UniqueName="tiempo"></telerik:GridBoundColumn>
+
+                                        <telerik:GridTemplateColumn DataField="ESTADOPROC" Display="false" HeaderText="ESTADO PROCESO" SortExpression="ESTADOPROC" UniqueName="ESTADOPROC">
+                                            <ItemTemplate>
+                                                <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" CssClass="grid-select"></asp:DropDownList>
+                                            </ItemTemplate>
+                                        </telerik:GridTemplateColumn>
+
+                                        <telerik:GridTemplateColumn DataField="OBSANALISIS" Display="false" HeaderText="OBSERVACIONES ANALISIS" SortExpression="OBSANALISIS" UniqueName="OBSANALISIS">
+                                            <ItemTemplate>
+                                                <asp:TextBox ID="txtObsAnalisis" runat="server" TextMode="MultiLine" CssClass="grid-textarea"></asp:TextBox>
+                                            </ItemTemplate>
+                                        </telerik:GridTemplateColumn>
+
+                                        <telerik:GridTemplateColumn DataField="fechaObs" Display="false" HeaderText="FECHA OBSERVACIONES" SortExpression="fechaObs" UniqueName="fechaObs">
+                                            <ItemTemplate>
+                                                <telerik:RadDatePicker ID="txtFechaObs" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                                            </ItemTemplate>
+                                        </telerik:GridTemplateColumn>
+
+                                        <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="Fecha de Entrega" SortExpression="fechaEntrega" UniqueName="fechaEntrega"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="ESTADOAPROBADO" HeaderText="ESTADO SERVICIO" SortExpression="ESTADOAPROBADO" UniqueName="ESTADOAPROBADO"></telerik:GridBoundColumn>
+
+                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" Text="Editar" UniqueName="Editar" ></telerik:GridButtonColumn>
+                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Aprobar" ImageUrl="~/imagenes/Ok.ico" Text="Aprobar" UniqueName="Aprobar" Display="false"></telerik:GridButtonColumn>
+                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" Text="Eliminar" UniqueName="DeleteColumn" Display="false"></telerik:GridButtonColumn>
+                                    </Columns>
+                                </MasterTableView>
+                            </telerik:RadGrid>
+
+                            <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>
+                            <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
+                        </div>
+
+                        <div class="grid-box">
+                            <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" Visible="False" CssClass="modern-radgrid">
+                                <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                                <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
+                                    <Columns>
+                                        <telerik:GridBoundColumn DataField="PROCESO" HeaderText="FECHA DEL PROCESO" UniqueName="PROCESO" SortExpression="PROCESO"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" UniqueName="VENDEDOR" SortExpression="VENDEDOR"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="fechaVenta" Display="false" UniqueName="fechaVenta" SortExpression="fechaVenta"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" Display="false" UniqueName="DIASTRANSCURRIDOS" SortExpression="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD" SortExpression="COD"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="CLIENTE" Display="false" UniqueName="CLIENTE" SortExpression="CLIENTE"></telerik:GridBoundColumn>
+
+                                        <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" UniqueName="SERVICIO" SortExpression="SERVICIO"></telerik:GridBoundColumn>
+
+                                        <telerik:GridBoundColumn DataField="DETALLE" Display="false" UniqueName="DETALLE" SortExpression="DETALLE"></telerik:GridBoundColumn>
+
+                                <telerik:GridTemplateColumn DataField="ASIGNACION" Display="false" HeaderText="ASIGNACION" SortExpression="ASIGNACION" UniqueName="ASIGNACION">
+                                            <ItemTemplate>
+                                                <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial"></asp:DropDownList>
+                                            </ItemTemplate>
+                                        </telerik:GridTemplateColumn>
+
+                                        <telerik:GridBoundColumn DataField="ESPECIFICACIONES" Display="false" UniqueName="ESPECIFICACIONES" SortExpression="ESPECIFICACIONES"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="OBSERVACION" Display="false" UniqueName="OBSERVACION" SortExpression="OBSERVACION"></telerik:GridBoundColumn>
+
+                                        <telerik:GridBoundColumn DataField="serviciotipo" HeaderText="Tipo" UniqueName="serviciotipo" SortExpression="serviciotipo"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" UniqueName="periodicidad" SortExpression="periodicidad"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="tiempo" HeaderText="Detalle" UniqueName="tiempo" SortExpression="tiempo"></telerik:GridBoundColumn>
+
+                                        <telerik:GridTemplateColumn DataField="ESTADOPROC" Display="false" HeaderText="ESTADO PROCESO" UniqueName="ESTADOPROC" SortExpression="ESTADOPROC">
+                                            <ItemTemplate>
+                                                <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc"></asp:DropDownList>
+                                            </ItemTemplate>
+                                        </telerik:GridTemplateColumn>
+
+                                        <telerik:GridTemplateColumn DataField="OBSANALISIS" Display="false" HeaderText="OBSERVACIONES ANALISIS" UniqueName="OBSANALISIS" SortExpression="OBSANALISIS">
+                                            <ItemTemplate>
+                                                <asp:TextBox ID="txtObsAnalisis" runat="server" TextMode="MultiLine"></asp:TextBox>
+                                            </ItemTemplate>
+                                        </telerik:GridTemplateColumn>
+
+                                        <telerik:GridTemplateColumn DataField="fechaObs" Display="false" HeaderText="FECHA OBSERVACIONES" UniqueName="fechaObs" SortExpression="fechaObs">
+                                            <ItemTemplate>
+                                                <telerik:RadDatePicker ID="txtFechaObs" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                                            </ItemTemplate>
+                                        </telerik:GridTemplateColumn>
+
+                                        <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="Fecha de Entrega" UniqueName="fechaEntrega" SortExpression="fechaEntrega"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="ESTADOAPROBADO" HeaderText="ESTADO SERVICIO" UniqueName="ESTADOAPROBADO" SortExpression="ESTADOAPROBADO"></telerik:GridBoundColumn>
+
+                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" Text="Editar" UniqueName="Editar"></telerik:GridButtonColumn>
+                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Desaprobar" ImageUrl="~/imagenes/retorno.png" Text="Desaprobar" UniqueName="Desaprobar"></telerik:GridButtonColumn>
+                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" Text="Eliminar" UniqueName="DeleteColumn"></telerik:GridButtonColumn>
+                                    </Columns>
+                                </MasterTableView>
+                            </telerik:RadGrid>
+
+                            <asp:SqlDataSource ID="SqlDataSource2" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>
+                            <asp:SqlDataSource ID="SqlDataSource3" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="actions-footer">
+                    <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
+                    <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Poner en Espera" CssClass="btn-modern btn-wait" />
+                    <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al Flujo" CssClass="btn-modern btn-flow" />
+                    <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn-modern btn-update" />
+                    <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn-modern btn-cancel" />
+                </div>
+            </div>
+        </div>
+        <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"
+                        Width="1050px" Height="600px" Modal="true" Title="Generacion de Servicios" Behaviors="Close, Move">
+            <ContentTemplate>
+                <div class="window-content-wrapper">
+                    <telerik:RadGrid ID="RadGrid3" runat="server" AllowPaging="True" AllowSorting="True"
+                        Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="50" CssClass="modern-radgrid">
+                        <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                        <MasterTableView AutoGenerateColumns="False" DataKeyNames="IdServCli">
+                            <Columns>
+                                <telerik:GridBoundColumn DataField="IdServCli" DataType="System.Int32" Display="false" UniqueName="IdServCli"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="IdCli" DataType="System.Int32" Display="false" UniqueName="IdCli"></telerik:GridBoundColumn>
+
+                                <telerik:GridBoundColumn DataField="nombre" HeaderText="Nombre Cliente" UniqueName="nombre"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" UniqueName="periodicidad"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="TipoServ" HeaderText="Tipo de Servicio" UniqueName="TipoServ"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="servicio" HeaderText="Servicio" UniqueName="servicio"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="preServicio" HeaderText="Existente" UniqueName="preServicio"></telerik:GridBoundColumn>
+
+                            <telerik:GridTemplateColumn DataField="Obs" HeaderText="Observacion" UniqueName="Obs">
+                                    <ItemTemplate>
+                                        <asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" Rows="2"
+                                            CssClass="grid-textarea-light" Text='<%# DataBinder.Eval(Container, "DataItem.observacion") %>'></asp:TextBox>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+
+                                <telerik:GridTemplateColumn DataField="Generar" HeaderText="Generar" UniqueName="Generar">
+                                    <ItemTemplate>
+                                        <div class="checkbox-wrapper">
+                                            <asp:CheckBox ID="chkGenerar" runat="server" />
+                                        </div>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+                            </Columns>
+                        </MasterTableView>
+                    </telerik:RadGrid>
+
+                    <div class="modal-footer-actions">
+                        <asp:Button ID="btnGenerar" runat="server" Text="Generar Servicios Seleccionados"
+                            OnClick="btnGenerar_Click" CssClass="btn-modern btn-flow" />
+                    </div>
+                </div>
+            </ContentTemplate>
+        </telerik:RadWindow>
+        <telerik:RadWindow ID="RadWindow2" runat="server" Width="950px" Height="600px" Modal="true"
+                    Title="Consulta de Ordenes" Behaviors="Close, Move">
+            <ContentTemplate>
+                <div class="window-content-wrapper">
+                    <asp:Label ID="lblIdOrden" runat="server" CssClass="id-label-hidden"></asp:Label>
+
+                    <div class="section-divider-center">
+                                <span>Ordenes Registradas</span>
+                    </div>
+
+                    <telerik:RadGrid ID="rdgOrdenes" runat="server" Culture="es-ES" OnItemCommand="rdgOrdenes_ItemCommand"
+                        CssClass="modern-radgrid">
+                        <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                        <MasterTableView AutoGenerateColumns="False">
+                            <Columns>
+                                <telerik:GridBoundColumn Display="false" DataField="sec" UniqueName="sec"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="ASESOR" HeaderText="Asesor" UniqueName="ASESOR"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="AGENCIA" HeaderText="Agencia" UniqueName="AGENCIA"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="apellidoPaterno" HeaderText="Apellido Paterno" UniqueName="apellidoPaterno"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="apellidoMaterno" HeaderText="Apellido Materno" UniqueName="apellidoMaterno"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="Nombre1" HeaderText="Nombre" UniqueName="Nombre1"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="Nombre2" Display="false" UniqueName="Nombre2"></telerik:GridBoundColumn>
+
+                                <telerik:GridBoundColumn DataField="fecha" DataType="System.DateTime" HeaderText="Fecha"
+                                    DataFormatString="{0:dd/MM/yyyy}" UniqueName="fecha">
+                                </telerik:GridBoundColumn>
+
+                                <telerik:GridBoundColumn DataField="Servicio" HeaderText="Servicio" UniqueName="Servicio"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="periodos" HeaderText="Periodos" UniqueName="periodos"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="valor" DataType="System.Decimal" HeaderText="Valor"
+                                    DataFormatString="{0:C}" UniqueName="valor">
+                                </telerik:GridBoundColumn>
+
+                                <%-- Columnas Ocultas para CodeBehind --%>
+                                <telerik:GridBoundColumn DataField="estado" Display="false" UniqueName="estado"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="obs" Display="false" UniqueName="obs"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="fechaObs" Display="false" UniqueName="fechaObs"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="horaObs" Display="false" UniqueName="horaObs"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="Obs2" Display="false" UniqueName="Obs2"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="cargadoSRI" Display="false" UniqueName="cargadoSRI"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="fechaCarga" Display="false" UniqueName="fechaCarga"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="pagoRealizado" Display="false" UniqueName="pagoRealizado"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="usu_nombre" Display="false" UniqueName="usu_nombre"></telerik:GridBoundColumn>
+                                <telerik:GridBoundColumn DataField="idCliente" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
+
+                                <telerik:GridButtonColumn ButtonType="LinkButton" Text="Seleccionar" CommandName="Seleccionar"
+                                    HeaderStyle-Width="100px" ItemStyle-CssClass="select-link">
+                                </telerik:GridButtonColumn>
+                            </Columns>
+                        </MasterTableView>
+                    </telerik:RadGrid>
+                </div>
+
+            </ContentTemplate>
+        </telerik:RadWindow>
+    </ContentTemplate>
+        <Triggers>
+            <asp:AsyncPostBackTrigger ControlID="cbx_opcion" EventName="SelectedIndexChanged" />
+            <asp:AsyncPostBackTrigger ControlID="ddlServicioLinea" EventName="SelectedIndexChanged" />
+            <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
+            <asp:AsyncPostBackTrigger ControlID="ddlServicios" EventName="SelectedIndexChanged" />
+            <asp:AsyncPostBackTrigger ControlID="txtValorReclamo" EventName="TextChanged" />
+            <asp:AsyncPostBackTrigger ControlID="txtTasa" EventName="TextChanged" />
+            <asp:AsyncPostBackTrigger ControlID="txtValorSolicitar" EventName="TextChanged" />
+            <asp:AsyncPostBackTrigger ControlID="txtExtra" EventName="TextChanged" />
+            <asp:AsyncPostBackTrigger ControlID="ddlIva" EventName="SelectedIndexChanged" />
+            <asp:AsyncPostBackTrigger ControlID="txtAnticipo" EventName="TextChanged" />
+            <asp:AsyncPostBackTrigger ControlID="ddlCondiciones" EventName="SelectedIndexChanged" />
+        </Triggers>
+    </asp:UpdatePanel>
+    <asp:UpdateProgress ID="UpdateProgress1" runat="server">
+        <ProgressTemplate>
+            <div style="position: fixed; text-align: center; height: 100%; width: 100%; top: 0; right: 0; left: 0; z-index: 9999; background-color: rgba(0,0,0,0.5);">
+                <div style="position: relative; top: 45%; padding: 20px; background-color: #ffffff; border-radius: 10px; display: inline-block; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                    <img src="https://i.gifer.com/ZKZg.gif" alt="Cargando..." style="width: 40px; vertical-align: middle; margin-right: 10px;" />
+                    <span style="font-family: 'Inter', sans-serif; font-weight: 600; color: #4B6D80;">Procesando solicitud...</span>
+                </div>
+            </div>
+        </ProgressTemplate>
+    </asp:UpdateProgress>
+</asp:Content>

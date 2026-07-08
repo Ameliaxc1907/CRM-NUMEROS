@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?><factura id="comprobante" version="2.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>LA BIRRERIA BAR RESTAURANTE BRLB C.A.</razonSocial><nombreComercial>LA BIRRERIA MEGAMAXI AV. 6 DE DICIEMBRE</nombreComercial><ruc>1792573033001</ruc><claveAcceso>0803202601179257303300120130010000052434127193211</claveAcceso><codDoc>01</codDoc><estab>013</estab><ptoEmi>001</ptoEmi><secuencial>000005243</secuencial><dirMatriz>PICHINCHA / QUITO / IÑAQUITO / AV. 6 DE DICIEMBRE SN N36 Y GERMAN ALEMAN</dirMatriz></infoTributaria><infoFactura><fechaEmision>08/03/2026</fechaEmision><dirEstablecimiento>FRANCISCO DE ORELLANA E2-137 Y MANABI</dirEstablecimiento><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>Teran A Martha</razonSocialComprador><identificacionComprador>1000554715</identificacionComprador><direccionComprador>Gaspar Cañero</direccionComprador><totalSinImpuestos>88.04</totalSinImpuestos><totalDescuento>0.0</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>88.04</baseImponible><valor>13.21</valor></totalImpuesto><totalImpuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><baseImponible>0.0</baseImponible><valor>0.0</valor></totalImpuesto></totalConImpuestos><propina>3.75</propina><importeTotal>105.0</importeTotal><moneda>DOLARES</moneda><pagos><pago><formaPago>19</formaPago><total>105.0</total><plazo>0</plazo><unidadTiempo>Dias</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>38</codigoPrincipal><codigoAuxiliar>53</codigoAuxiliar><descripcion>Sprite</descripcion><cantidad>2.000</cantidad><precioUnitario>3.478261</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>6.96</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>6.96</baseImponible><valor>1.04</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>326</codigoPrincipal><codigoAuxiliar>326</codigoAuxiliar><descripcion>Ginger Lemonade</descripcion><cantidad>2.000</cantidad><precioUnitario>3.913043</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>7.83</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>7.83</baseImponible><valor>1.17</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>66</codigoPrincipal><codigoAuxiliar>31</codigoAuxiliar><descripcion>Strawberry Lemonade</descripcion><cantidad>1.000</cantidad><precioUnitario>3.478261</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>3.48</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>3.48</baseImponible><valor>0.52</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>1806</codigoPrincipal><codigoAuxiliar>1806</codigoAuxiliar><descripcion>------DIRECTO------</descripcion><cantidad>1.000</cantidad><precioUnitario>0.000000</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>0.00</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>0.0</baseImponible><valor>0.0</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>262</codigoPrincipal><codigoAuxiliar>262</codigoAuxiliar><descripcion>Chicken Deluxe Burger</descripcion><cantidad>1.000</cantidad><precioUnitario>11.739130</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>11.74</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>11.74</baseImponible><valor>1.76</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>2058</codigoPrincipal><codigoAuxiliar>2058</codigoAuxiliar><descripcion>ANA Classic</descripcion><cantidad>1.000</cantidad><precioUnitario>13.043500</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>13.04</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>13.04</baseImponible><valor>1.96</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>5056</codigoPrincipal><codigoAuxiliar>1990</codigoAuxiliar><descripcion>Spicy Aloha Burger</descripcion><cantidad>1.000</cantidad><precioUnitario>13.913043</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>13.91</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>13.91</baseImponible><valor>2.09</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>1376</codigoPrincipal><codigoAuxiliar>1878</codigoAuxiliar><descripcion>Extra cebolla caramelizada (D)</descripcion><cantidad>1.000</cantidad><precioUnitario>1.521739</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>1.52</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>1.52</baseImponible><valor>0.23</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>1686</codigoPrincipal><codigoAuxiliar>1685</codigoAuxiliar><descripcion>Truffle Burger</descripcion><cantidad>2.000</cantidad><precioUnitario>14.782609</precioUnitario><descuento>0.0</descuento><precioTotalSinImpuesto>29.57</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>29.57</baseImponible><valor>4.43</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="email">mmqdelat@gmail.com</campoAdicional><campoAdicional nombre="direccionCliente">Gaspar Cañero</campoAdicional><campoAdicional nombre="formaPago">Tarjetas</campoAdicional><campoAdicional nombre="observacion1">N/A</campoAdicional><campoAdicional nombre="cajero">DANIELA BARZOLA</campoAdicional><campoAdicional nombre="telefono">02257228</campoAdicional><campoAdicional nombre="compensacion">0.0</campoAdicional><campoAdicional nombre="fechavencimiento">08/03/2026</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature372855">
+<ds:SignedInfo Id="Signature-SignedInfo1037780">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID780609" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature372855-SignedProperties103811">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>oLRghuDStLPbVmJnjH6F+PS21Ys=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1578465">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>Ogdr4+BKNU76qFZp7oV7OSkagbU=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-521679" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>spRtPsOuTbK+vr7FPuv7YbAA+uI=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue385362">
+Mp1EnZ26fxtByOL48CePlAFsQyTN66lyobQAIjNsEWRco40nklR5Z79oOG1bug/TYyQiE5EbRwaD
+LIfgt5CqDAUmcUkUdffSNmgc4aidtVRihmm4AUEWpqIZqhnlT3HgUJ720126cmDqO/LY9PYhGJX/
+QRBYJwry7Mt6rMheF0oq/kOIYDcENcBP7yGYhM5JPtMyOFE4HoQpppp6sCtvhXvJcomXpXxyL8nG
+mDjberQ4huxQFSroVkrYwFxEzU5vQR2wEtFr6nqNKIqzQFSY9Mzc4AKegsfly/2j/nmeHeqONWeM
+l/lmxbcsFro0a9GD4n8qxxGu80JzFZRDEnQKQA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1578465">
+<ds:X509Data>
+<ds:X509Certificate>
+MIILUDCCCTigAwIBAgIMAzlSyz21vQ6tFg4bMA0GCSqGSIb3DQEBCwUAMIG5MRYwFAYDVQQFEw0x
+NzkyNjAxMjE1MDAxMQswCQYDVQQGEwJFQzE2MDQGA1UEChMtQU5GQUMgQVVUT1JJREFEIERFIENF
+UlRJRklDQUNJT04gRUNVQURPUiBDLkEuMSUwIwYDVQQLExxBTkYgQXV0b3JpZGFkIGludGVybWVk
+aWEgIEVDMTMwMQYDVQQDEypBTkYgSGlnaCBBc3N1cmFuY2UgRWN1YWRvciBJbnRlcm1lZGlhdGUg
+Q0EwHhcNMjUwNTA1MjMwNTMxWhcNMjgwNTA0MjMwNTMxWjCCAecxLjAsBgNVBAoMJUxBIEJJUlJF
+UklBIEJBUiBSRVNUQVVSQU5URSBCUkxCIEMuQS4xGjAYBgorBgEEAYKkQgoEDAoxNzA5MDI0MzA5
+MSgwJgYDVQQLDB9DZXJ0aWZpY2FkbyBQZXJzb25hIEp1cmlkaWNhIEVDMRkwFwYDVQQqDBBQQVVM
+SU5BIE1JQ0hFTExFMRYwFAYDVQRhEw0xNzkyNTczMDMzMDAxMQswCQYDVQQGEwJFQzETMBEGA1UE
+BRMKMTcwOTAyNDMwOTEdMBsGA1UEBAwUUk9EUklHVUVaIFZJTExBTUFSSU4xOTA3BgNVBAMMMDE3
+MDkwMjQzMDkgUEFVTElOQSBNSUNIRUxMRSBST0RSSUdVRVogVklMTEFNQVJJTjEcMBoGA1UEDAwT
+UkVQUkVTRU5UQU5URSBMRUdBTDEkMCIGCSqGSIb3DQEJARYVbWFyY2sucDE5NzlAZ21haWwuY29t
+MXwwegYDVQQNDHNSZWcuIFB1Yi46QSBJbnNjcmlwY2nDs246IEEsIFRvbW8gQSwgTGlicm8gMSwg
+Rm9saW8gQSwgSG9qYSBBIENhcmdvOlJFUFJFU0VOVEFOVEUgTEVHQUwgTm90YXJpbzpBIE7Dum0u
+IFByb3RvY29sbzpBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjL7busXA4NIhmYUC
+VHGCDTwFdLg9m8c6kV1ydWS1roMrxfXxggj9mMCuvgtrAgnpAJpP0SNLwqoV1aqr1uXXw5OvV2Rz
+tXErN2sCQIkmFydeQNPs4K/cKUJTNeeJtxOH4utWjt5/HYZD4RjcFFPPhBmKtblnly1k6653AAOI
+++PZnseW0uDP9nrlYzkvra4CLBsCkxzUWqiPL97b83q7YtiP7stwv5tC9BdbWSackiwEwhU+bZ/V
+89G9/2A4lh+4d2Nx5XUdZB8VlE6qtVoulnFcb9LhWdxgvLkdzJJXxKwzb62iKylnfY7QvijgGfx2
+ZyCVIuLXIKiN0hJN6WQrSwIDAQABo4IFJTCCBSEwHwYDVR0jBBgwFoAUkq7Uy4K0mcbRexFsZerF
+TWgh+awwHQYDVR0OBBYEFPhdD0RJKEr1fb60npuoA0P5pNByMIG4BgNVHREEgbAwga2BFW1hcmNr
+LnAxOTc5QGdtYWlsLmNvbaSBkzCBkDEgMB4GCisGAQQBgqRCCgEMEFBBVUxJTkEgTUlDSEVMTEUx
+GTAXBgorBgEEAYKkQgoCDAlST0RSSUdVRVoxGjAYBgorBgEEAYKkQgoDDApWSUxMQU1BUklOMRow
+GAYKKwYBBAGCpEIKBAwKMTcwOTAyNDMwOTEZMBcGCSsGAQQBgY8cAQwKQS0wNTA1MjAyNTAOBgNV
+HQ8BAf8EBAMCBsAwHQYDVR0lBBYwFAYIKwYBBQUHAwQGCCsGAQUFBwMCMFAGA1UdHwRJMEcwRaBD
+oEGGP2h0dHA6Ly9jcmwuYW5mLmVzL2NybC9BTkZIaWdoQXNzdXJhbmNlRWN1YWRvckludGVybWVk
+aWF0ZUNBLmNybDCCAQ0GA1UdIASCAQQwggEAMIHnBgwrBgEEAYKkQgIFAQMwgdYwMAYIKwYBBQUH
+AgEWJGh0dHBzOi8vYW5mLmVzL2VjL3JlcG9zaXRvcmlvLWxlZ2FsLzCBoQYIKwYBBQUHAgIwgZQM
+gZFDZXJ0aWZpY2FkbyBjb25mb3JtZSBhIGxhIGxlZ2lzbGFjacOzbiBkZSBmaXJtYSBlbGVjdHLD
+s25pY2EuIEFudGVzIGRlIGFjZXB0YXJsbyBjb21wcnVlYmUgaW50ZWdyaWRhZCwgbGltaXRhY2lv
+bmVzLCB2aWdlbmNpYSB5IHVzb3MgYXV0b3JpemFkb3MuMAkGBwQAi+xAAQEwCQYHYIVUAQMFCDCB
+mwYIKwYBBQUHAQEEgY4wgYswJwYIKwYBBQUHMAGGG2h0dHA6Ly9vY3NwLmFuZi5lcy9zcGFpbi9B
+VjBgBggrBgEFBQcwAoZUaHR0cDovL3d3dy5hbmYuZXMvZXMvY2VydGlmaWNhdGVzLWRvd25sb2Fk
+L0FORkhpZ2hBc3N1cmFuY2VFY3VhZG9ySW50ZXJtZWRpYXRlQ0EuY2VyMAwGA1UdEwEB/wQCMAAw
+KAYJKwYBBAGBjxwTBBsMGTYzOTI2OTQ2NzczOS00ODY0NjAyOTk5NzEwHQYKKwYBBAGBjxwTAgQP
+DA0xNzkyNTczMDMzMDAxMCkGCisGAQQBgqRCEwEEGwwZNDg2NDYwMjk5OTcxLTQ3NjgxOTc0NzA5
+NTAaBgorBgEEAYKkQgMBBAwMCjE3MDkwMjQzMDkwNQYKKwYBBAGCpEIDCgQnDCVMQSBCSVJSRVJJ
+QSBCQVIgUkVTVEFVUkFOVEUgQlJMQiBDLkEuMB0GCisGAQQBgqRCAwsEDwwNMTc5MjU3MzAzMzAw
+MTASBgorBgEEAYKkQgMMBAQMAkVDMCAGCisGAQQBgqRCAwIEEgwQUEFVTElOQSBNSUNIRUxMRTAk
+BgorBgEEAYKkQgMDBBYMFFJPRFJJR1VFWiBWSUxMQU1BUklOMCMGCisGAQQBgqRCAwUEFQwTUkVQ
+UkVTRU5UQU5URSBMRUdBTDAXBgorBgEEAYKkQioBBAkMB1VJTy0wMTkwFAYKKwYBBAGCpEIuAQQG
+DAQxMDk1MFAGCisGAQQBgqRCLwEEQgxANzkzNzZmZmFmNWEwOTM2MmZlYjk3Y2M3NWJjNjFkZGMx
+MjAyZDk3OWJiN2VjYjc4NzBkNDY0YjRhMjgyNzUwYjANBgkqhkiG9w0BAQsFAAOCAgEAOqgX4JuR
+sIwSKp1ExmP1vFM59e9GuCazz0h7pax/TlI9qqrke82FnEyayeJn9d94q6Zd78aXg8/9/IUrQDzh
+RNMfcPtPQojE+DRw1TLgdJbMCjHILQ3qkS+dZTV+I+fHfYRGgTOrnL++NLBrxO1vBVuOHJhT/GFu
+pAqAJOk2bhrComIYsVTvlI1kp9ClamDhhg6bAi4mqUL1/sudjOG+Y1rYGeheDiJiYteGEcgNpSQ8
+LsgNgvqz733Bex5VlLgu+wyUvTibi6PzYDDc68ofpfjZ7GE4kXRR489qONYkdaYhvZHWYWrfVwKc
+0uzuKvmny6cOZaehkp5N8AQeaWkbdK6QXk8EYJYt3CS3w6Jn7XX7kgxgGbVTmOkCGTupLKnSCtsV
+c5EH2FpoeGTKMJ02Kbxd0nXbNxy5JzTqY7jvp0e9/jwi5oTAOztIZdUF7WLryyuxnNJoBKtmnBGb
+wbk8a082A5QaWGMbtfwuon3AkA+A7GILB/dIx5c/wK/5RTuUdrbNdtAJWsvKKO01B0Q7c5PyIwEY
+K2wu9z+t2fp9ad/lPIRY5ECmKtsFc82prIJqePpVL/e0lItvnSJRQmPOce49FeeQaH0nHAAEMl42
+P6dMZ08O63WURI1lb/6At1i3v9ZDrUALTjPkTW6VM4Hf0mXU6Sm0ENAh2eVTpXR/rqE=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+jL7busXA4NIhmYUCVHGCDTwFdLg9m8c6kV1ydWS1roMrxfXxggj9mMCuvgtrAgnpAJpP0SNLwqoV
+1aqr1uXXw5OvV2RztXErN2sCQIkmFydeQNPs4K/cKUJTNeeJtxOH4utWjt5/HYZD4RjcFFPPhBmK
+tblnly1k6653AAOI++PZnseW0uDP9nrlYzkvra4CLBsCkxzUWqiPL97b83q7YtiP7stwv5tC9Bdb
+WSackiwEwhU+bZ/V89G9/2A4lh+4d2Nx5XUdZB8VlE6qtVoulnFcb9LhWdxgvLkdzJJXxKwzb62i
+KylnfY7QvijgGfx2ZyCVIuLXIKiN0hJN6WQrSw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature372855-Object116823"><etsi:QualifyingProperties Target="#Signature372855"><etsi:SignedProperties Id="Signature372855-SignedProperties103811"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-03-09T10:14:14-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>Z/BvF9aIy0XnHbhaJrorRYIkDS0=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=ANF High Assurance Ecuador Intermediate CA,OU=ANF Autoridad intermedia  EC,O=ANFAC AUTORIDAD DE CERTIFICACION ECUADOR C.A.,C=EC,2.5.4.5=#130d31373932363031323135303031</ds:X509IssuerName><ds:X509SerialNumber>997754784369379420908424731</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-521679"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

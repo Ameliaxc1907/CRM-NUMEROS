@@ -1,0 +1,186 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="comprobante" version="1.1.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>SERVICIOS ZELBIK CIA LTDA</razonSocial>
+    <nombreComercial>SWISSCORNER</nombreComercial>
+    <ruc>1791751604001</ruc>
+    <claveAcceso>1905202601179175160400120022000000129560004025919</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>002</estab>
+    <ptoEmi>200</ptoEmi>
+    <secuencial>000012956</secuencial>
+    <dirMatriz>DE LOS HELECHOS 115 Y AV ELOY ALFARO</dirMatriz>
+    <agenteRetencion>1</agenteRetencion>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>19/05/2026</fechaEmision>
+    <dirEstablecimiento>ELoy Alfaro 10A y de los Helechos</dirEstablecimiento>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+    <razonSocialComprador>SOSA ANDRES</razonSocialComprador>
+    <identificacionComprador>1712650421001</identificacionComprador>
+    <totalSinImpuestos>4.17</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>4.17</baseImponible>
+        <tarifa>15</tarifa>
+        <valor>0.63</valor>
+      </totalImpuesto>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>0</codigoPorcentaje>
+        <baseImponible>0.00</baseImponible>
+        <tarifa>0</tarifa>
+        <valor>0</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.00</propina>
+    <importeTotal>4.80</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>19</formaPago>
+        <total>4.80</total>
+        <plazo>0</plazo>
+        <unidadTiempo>dias</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>ART653</codigoPrincipal>
+      <descripcion>Pan molde leche 750mc </descripcion>
+      <cantidad>1.000000</cantidad>
+      <precioUnitario>3.304300</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>3.30</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>3.30</baseImponible>
+          <valor>0.50</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>ART1200</codigoPrincipal>
+      <descripcion>Leche varios sabores 200ml Toni </descripcion>
+      <cantidad>1.000000</cantidad>
+      <precioUnitario>0.869700</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>0.87</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>0.87</baseImponible>
+          <valor>0.13</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="Direccion">teleamazonas</campoAdicional>
+    <campoAdicional nombre="Telefono">2263275</campoAdicional>
+    <campoAdicional nombre="Email">andresro16@hotmail.es</campoAdicional>
+    <campoAdicional nombre="Fecha V">19/05/2026 (0) dias credito</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature960555">
+<ds:SignedInfo Id="Signature-SignedInfo345043">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID665567" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature960555-SignedProperties590603">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>BLfIXyYJz9j84RrBOkwx9NkIp9M=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1434582">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>/eXO2GbBtwhWQ0iiQGhJiYa9APo=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-721643" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>Gtd5Y1gTYqYRjMPGqbwLc5OY1As=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue112539">
+ARn5NY8U/b8r4XBCKDMr3O3AvIskgWcW+A3PxBHEKQ4R15Uu82iLNLeodKArrWbMs/sRH4UhNAYg
+o9Gh9IAByDy9iqUOjoPY75cN27epDmxdk0V7DJP3OpMgOXhRPJ+Dpck2MHI29dYqQVmG3Ji0DH5q
+p8pWWab/r2JZgI1kcfDKDvQ6A4hftxvYC3JvRaUkbnXeVdujw6zlPcvC67RlYBhuQrYlWoDDuyDq
+Sve7vKTs0Lf4maaA1aPHAEPzV8p9NFZyoEdU7igQakZdO0giDHHfKSjXkOUPLHLTECxPue6DrgOc
+mTOce+Fl435FtnXv8lr3RIiNsYDAQk80xh9GEQ==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1434582">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIKATCCB+mgAwIBAgIEZedOvTANBgkqhkiG9w0BAQsFADCBoTELMAkGA1UEBhMCRUMxIjAgBgNV
+BAoTGUJBTkNPIENFTlRSQUwgREVMIEVDVUFET1IxNzA1BgNVBAsTLkVOVElEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBERSBJTkZPUk1BQ0lPTi1FQ0lCQ0UxDjAMBgNVBAcTBVFVSVRPMSUwIwYDVQQDExxB
+QyBCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMB4XDTI1MTAyOTE5NDY1MVoXDTI3MTAyOTIwMTY1
+MFowgbQxCzAJBgNVBAYTAkVDMSIwIAYDVQQKExlCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMTcw
+NQYDVQQLEy5FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04tRUNJQkNFMQ4w
+DAYDVQQHEwVRVUlUTzE4MBEGA1UEBRMKMDIwMDAxOTY4MzAjBgNVBAMTHENFTEkgR0VOSU5BIElC
+QVJSQSAgQkVSTVVERVowggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDA/amhCRZFlI4Q
+h4HrWV2VFa/aKzkd88LUOdoXFFX85WyNbmz7FZ+n6U+NXXHV32v+Lf7opyejraJpB/7iIYgfKhJs
+czsDmflEImgMmu+qyatgsTA9yx48hAQsdrOqqqPFkDUvR7r5AwIYtk1OgW9zCUUQJmiT20eJPud1
+O0LntQM9xJPcdbF0MKfyD7BTuGPXmIXmYpTVFysFHuouiCI9DvU8KsV23g8qWUBEvmshXw3D09gC
+9XFWXPpQX+IhNDigveJD2Bx0R0n4W9OrN3yJgvwmnfaJFjh3upNfk8xZ2hMGW56HUYDT3+CJ1Cy5
+p4JEDyrVc+7fFLzf3WEXRy3RAgMBAAGjggUqMIIFJjALBgNVHQ8EBAMCBsAwZwYDVR0gBGAwXjBc
+BgsrBgEEAYKoOwICATBNMEsGCCsGAQUFBwIBFj9odHRwOi8vd3d3LmVjaS5iY2UuZWMvcG9saXRp
+Y2EtY2VydGlmaWNhZG8vcGVyc29uYS1qdXJpZGljYS5wZGYwgZEGCCsGAQUFBwEBBIGEMIGBMD4G
+CCsGAQUFBzABhjJodHRwOi8vb2NzcC5lY2kuYmNlLmVjL2VqYmNhL3B1YmxpY3dlYi9zdGF0dXMv
+b2NzcDA/BggrBgEFBQcwAYYzaHR0cDovL29jc3AxLmVjaS5iY2UuZWMvZWpiY2EvcHVibGljd2Vi
+L3N0YXR1cy9vY3NwMCoGCisGAQQBgqg7AwoEHBMaU0VSVklDSU9TIFpFTEJJSyBDSUEuIExUREEw
+HQYKKwYBBAGCqDsDCwQPEw0xNzkxNzUxNjA0MDAxMBoGCisGAQQBgqg7AwEEDBMKMDkxMDU0ODg4
+MjAbBgorBgEEAYKoOwMCBA0TC0NFTEkgR0VOSU5BMBcGCisGAQQBgqg7AwMECRMHSUJBUlJBIDAY
+BgorBgEEAYKoOwMEBAoTCEJFUk1VREVaMB8GCisGAQQBgqg7AwUEERMPR0VSRU5URSBHRU5FUkFM
+MDMGCisGAQQBgqg7AwcEJRMjQVYuIEVMT1kgQUxGQVJPIExPVEUgMTBBIFkgSEVMRUNIT1MwGQYK
+KwYBBAGCqDsDCAQLEwkwMjI4MDUzNjAwFQYKKwYBBAGCqDsDCQQHEwVRVUlUTzAXBgorBgEEAYKo
+OwMMBAkTB0VDVUFET1IwIAYKKwYBBAGCqDsDMwQSExBTT0ZUV0FSRS1BUkNISVZPMCcGA1UdEQQg
+MB6BHHJyaGhzd2lzc0Bzd2lzc2Nvcm5lci5jb20uZWMwggHhBgNVHR8EggHYMIIB1DCCAdCgggHM
+oIIByIaB1mxkYXA6Ly9iY2VxbGRhcHN1YnAxLmJjZS5lYy9jbj1DUkwyMjkyLGNuPUFDJTIwQkFO
+Q08lMjBDRU5UUkFMJTIwREVMJTIwRUNVQURPUixsPVFVSVRPLG91PUVOVElEQUQlMjBERSUyMENF
+UlRJRklDQUNJT04lMjBERSUyMElORk9STUFDSU9OLUVDSUJDRSxvPUJBTkNPJTIwQ0VOVFJBTCUy
+MERFTCUyMEVDVUFET1IsYz1FQz9jZXJ0aWZpY2F0ZVJldm9jYXRpb25MaXN0P2Jhc2WGNGh0dHA6
+Ly93d3cuZWNpLmJjZS5lYy9DUkwvZWNpX2JjZV9lY19jcmxmaWxlY29tYi5jcmykgbYwgbMxCzAJ
+BgNVBAYTAkVDMSIwIAYDVQQKExlCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMTcwNQYDVQQLEy5F
+TlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04tRUNJQkNFMQ4wDAYDVQQHEwVR
+VUlUTzElMCMGA1UEAxMcQUMgQkFOQ08gQ0VOVFJBTCBERUwgRUNVQURPUjEQMA4GA1UEAxMHQ1JM
+MjI5MjArBgNVHRAEJDAigA8yMDI1MTAyOTE5NDY1MVqBDzIwMjcxMDI5MjAxNjUwWjAfBgNVHSME
+GDAWgBRIot8jHx34LFF6jAPNSTKlCcGUqzAdBgNVHQ4EFgQUo4p9XApuen2zdl7w6v3bGr8Zf34w
+CQYDVR0TBAIwADAaBgkqhkiG9n0HQQAEDTALGwVWMTAuMAMCBDAwDQYJKoZIhvcNAQELBQADggIB
+AF1xNKQWZrYdGg99zsV8BxvLYJiRr/zNVmo7IJzx0Ljtjesm3LHBwklJD8v0nZWlFVd2JGWio/Qa
+2OjL7bbPUm+PuetoJiVovpJ3wfKCBQj+iknd9olHYIY5nv2G/KW+I8mUWwrmfamiDinN211xo2Kg
+p0lXOeP+N/T8NMn9Y8AcN0IbvJ3+Db6khHgPN9JvTXrdKenAwBDc41wOb3BnExdfS7XlrP0oMOdX
+cHrNel7SxVLdOSf8YykX8v1FfFy27v82zlgs/fnFKutdaQFx05OOTWXOlT3eB5nAtfe62nUJHzPU
+r32ADZuF/7zGlQukxtNOTAFdN2yU0wYtb5rH3NUpUn6xip7FN6mjxRLQyJLtuYCTl1guFeK/u4lq
+WzsaU9R614JSUGhgH7s3lI18p/wLOXP8xq85UVPeWevPwAgj9iRYdrUvg/jh0uBsHno6gvXyrxe/
+twtTqfxu4wGVJDJhkXVYoWmici11fNI8rvOsMYRKQ+06BrSkmueRZ2SB6+oM5P2EDsQpO3/K/161
+4LLOnsO3+3K+egC3IV34zwXLvYT32xK2BoqLKgiSbntHLxJeYFKoqG/52Eu13crw4M+8H19HmymH
+hpnrp8nOB/Yu3dWIEHfzuxh6Vqs4BwBNFVLkmNKSnjgn3ErbSe66vAE0YJxOZ3Cj70RQYSvPk88A
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+wP2poQkWRZSOEIeB61ldlRWv2is5HfPC1DnaFxRV/OVsjW5s+xWfp+lPjV1x1d9r/i3+6Kcno62i
+aQf+4iGIHyoSbHM7A5n5RCJoDJrvqsmrYLEwPcsePIQELHazqqqjxZA1L0e6+QMCGLZNToFvcwlF
+ECZok9tHiT7ndTtC57UDPcST3HWxdDCn8g+wU7hj15iF5mKU1RcrBR7qLogiPQ71PCrFdt4PKllA
+RL5rIV8Nw9PYAvVxVlz6UF/iITQ4oL3iQ9gcdEdJ+FvTqzd8iYL8Jp32iRY4d7qTX5PMWdoTBlue
+h1GA09/gidQsuaeCRA8q1XPu3xS8391hF0ct0Q==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature960555-Object738299"><etsi:QualifyingProperties Target="#Signature960555"><etsi:SignedProperties Id="Signature960555-SignedProperties590603"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-19T14:52:25-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>bfhU7k3TFy8NWqEw24TMAmDEbxA=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AC BANCO CENTRAL DEL ECUADOR,L=QUITO,OU=ENTIDAD DE CERTIFICACION DE INFORMACION-ECIBCE,O=BANCO CENTRAL DEL ECUADOR,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1709657789</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-721643"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

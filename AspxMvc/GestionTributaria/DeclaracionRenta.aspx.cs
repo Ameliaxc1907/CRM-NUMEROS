@@ -1,0 +1,799 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Web;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class DeclaracionRenta : System.Web.UI.Page
+    {
+        Clases.valida v = new Clases.valida();
+        protected void Page_Load(object sender, EventArgs e)
+        {
+
+            if (Session["userName"] == null)
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+            lblIdMovimiento.Text = Session["idMovimiento"].ToString();
+            int idMov = v.validaNumInt(lblIdMovimiento.Text);
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTINICIAL ini = db.GTINICIAL.Single(a => a.sec == idMov);
+                lblAnio.Text = ini.anio.ToString();
+                lblNombre.Text = db.CLIENTES.Single(a => a.codCliente == ini.idCli).nombreRazonSocial;
+                lblIdCli.Text = ini.idCli.ToString();
+
+            }
+            calculoInformacion();
+        }
+        void calculoInformacion()
+        {
+            int idMov = v.validaNumInt(lblIdMovimiento.Text);
+            //ingresos
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                DateTime fecInicial = Convert.ToDateTime(lblAnio.Text + "/01" + "/01 00:00:00");
+                DateTime fecFinal = Convert.ToDateTime(lblAnio.Text + "/12" + "/31 23:59:59");
+                int idCli = v.validaNumInt(lblIdCli.Text);
+                List<int?> c = new List<int?>();
+                c = act("611", 1);
+                decimal ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                decimal egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c611.Text = (ingresos - egresos).ToString();
+
+                c = act("631", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c631.Text = (ingresos - egresos).ToString();
+
+                c = act("612", 1);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c612.Text = (ingresos - egresos).ToString();
+
+                c = act("613", 1);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c613.Text = (ingresos - egresos).ToString();
+
+                c = act("614", 3);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c614.Text = (ingresos - egresos).ToString();
+
+                c = act("615", 3);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c615.Text = (ingresos - egresos).ToString();
+
+                c = act("616", 3);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c616.Text = (ingresos - egresos).ToString();
+
+                c = act("632", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.casilla != "535" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c632.Text = (ingresos - egresos).ToString();
+
+                c = act("633", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c633.Text = (ingresos - egresos).ToString();
+
+                c = act("634", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c634.Text = (ingresos - egresos).ToString();
+
+                c = act("635", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c635.Text = (ingresos - egresos).ToString();
+
+                c = act("636", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c636.Text = (ingresos - egresos).ToString();
+
+
+                c = act("651", 1);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c651.Text = (ingresos - egresos).ToString();
+
+                c = act("652", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c652.Text = (ingresos - egresos).ToString();
+
+                c = act("653", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c653.Text = (ingresos - egresos).ToString();
+
+                c = act("688", 1);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c688.Text = (ingresos - egresos).ToString();
+
+                c = act("673", 3);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c673.Text = (ingresos - egresos).ToString();
+
+                c = act("765", 3);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c765.Text = (ingresos - egresos).ToString();
+
+                c = act("766", 4);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c766.Text = (ingresos - egresos).ToString();
+
+                c604.Text = v.validaNum(db.GTGASTOSBIENES.Where(a => a.idMovimiento == idMov).Sum(b => b.avaluo).ToString()).ToString();
+                c605.Text = v.validaNum(db.GTGASTOSBIENES.Where(a => a.idMovimiento == idMov).Sum(b => b.avaluoOtrosActivos).ToString()).ToString();
+                c606.Text = v.validaNum(db.GTGASTOSBIENES.Where(a => a.idMovimiento == idMov).Sum(b => b.avaluoRenta).ToString()).ToString();
+
+                c634.Text = (v.validaNum(c634.Text) + v.validaNum(c604.Text) * 0.01m).ToString();
+
+
+                //c635.Text = (v.validaNum(c605.Text) * 0.01m).ToString();
+                //c636.Text = (v.validaNum(c606.Text) * 0.01m).ToString();
+                try
+                {
+                    c617.Text = v.validaNum(db.GTINGRESOSOTROS.Single(a => a.idMovimiento == idMov).regalias.ToString()).ToString();
+                    c618.Text = v.validaNum(db.GTINGRESOSOTROS.Single(a => a.idMovimiento == idMov).rendFin.ToString()).ToString();
+                    c619.Text = v.validaNum(db.GTINGRESOSOTROS.Single(a => a.idMovimiento == idMov).divRes.ToString()).ToString();
+                    c620.Text = v.validaNum(db.GTINGRESOSOTROS.Single(a => a.idMovimiento == idMov).divNoRes.ToString()).ToString();
+                    c622.Text = v.validaNum(db.GTINGRESOSOTROS.Single(a => a.idMovimiento == idMov).otros.ToString()).ToString();
+                    c623.Text = v.validaNum(db.GTINGRESOSOTROS.Single(a => a.idMovimiento == idMov).ingExt.ToString()).ToString();
+                    c755.Text = v.validaNum(db.GTINGRESOSOTROS.Single(a => a.idMovimiento == idMov).ingresoCFC.ToString()).ToString();
+                    c848.Text = v.validaNum(db.GTINGRESOSOTROS.Single(a => a.idMovimiento == idMov).valorRetenidoExt.ToString()).ToString();
+                }
+
+                catch
+                {
+                }
+
+
+                try
+                {
+                    c642.Text = v.validaNum(db.GTGASTOSRENTAS.Single(a => a.idMovimiento == idMov).gastoRentaLocal.ToString()).ToString();
+                    c643.Text = v.validaNum(db.GTGASTOSRENTAS.Single(a => a.idMovimiento == idMov).gastoRentaExt.ToString()).ToString();
+                }
+                catch
+                {
+                }
+
+
+
+                c659.Text = (v.validaNum(c611.Text) + v.validaNum(c612.Text) + v.validaNum(c613.Text) + v.validaNum(c614.Text) + v.validaNum(c615.Text)
+                    + v.validaNum(c616.Text) + v.validaNum(c617.Text) + v.validaNum(c618.Text) + v.validaNum(c619.Text)
+                    + v.validaNum(c620.Text) + v.validaNum(c622.Text) + v.validaNum(c623.Text)).ToString();
+                c669.Text = (v.validaNum(c631.Text) + v.validaNum(c632.Text) + v.validaNum(c633.Text) + v.validaNum(c634.Text) + v.validaNum(c635.Text)
+                    + v.validaNum(c636.Text) + v.validaNum(c642.Text) + v.validaNum(c643.Text)).ToString();
+
+                c = act("671", 1);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c671.Text = (ingresos - egresos).ToString();
+
+                c = act("672", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c672.Text = (ingresos - egresos).ToString();
+
+                c = act("6731", 1);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c6731.Text = (ingresos - egresos).ToString();
+
+                c = act("675", 1);
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c675.Text = (ingresos - egresos).ToString();
+
+                c = act("674", 4);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c674.Text = (ingresos - egresos).ToString();
+
+                c = act("676", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c676.Text = (ingresos - egresos).ToString();
+
+                c = act("6741", 2);
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && c.Contains(a.tipoFacturacion)).Sum(b => b.@base).ToString());
+                c6741.Text = (ingresos - egresos).ToString();
+
+
+                ingresos = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla == "434").Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla == "434").Sum(b => b.@base).ToString());
+                c677.Text = (ingresos - egresos).ToString();
+
+
+                ingresos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla == "535").Sum(b => b.@base).ToString());
+                egresos = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla == "535").Sum(b => b.@base).ToString());
+
+                c679.Text = (ingresos - egresos).ToString();
+
+                decimal suma659menos669;
+                suma659menos669 = (v.validaNum(c659.Text) - v.validaNum(c669.Text));
+
+                decimal suma765menos766 = 0;
+                suma765menos766 = (v.validaNum(c765.Text) - v.validaNum(c766.Text));
+
+                decimal resultado659669765766;
+                resultado659669765766 = suma659menos669 - suma765menos766; //resultado
+                decimal resultado1 = 0;
+                if (resultado659669765766 > 0)
+                {
+                    decimal resta671c673c675c651 = resultado659669765766 - (v.validaNum(c671.Text) + v.validaNum(c673.Text) + v.validaNum(c675.Text) + v.validaNum(c651.Text));
+                    decimal suma672c674c676c652c653 = v.validaNum(c672.Text) + v.validaNum(c674.Text) + v.validaNum(c676.Text) + v.validaNum(c652.Text) + v.validaNum(c653.Text);
+                    resultado1 = suma672c674c676c652c653 + resta671c673c675c651;
+
+                }
+
+
+
+                c749.Text = resultado1.ToString();
+
+                decimal sueldoSal = v.validaNum(db.GTINGRESOSRELDEP.Where(a => a.idMovimiento == idMov).Sum(b => b.suedos).ToString());
+                decimal sobresueldo = v.validaNum(db.GTINGRESOSRELDEP.Where(a => a.idMovimiento == idMov).Sum(b => b.sobresueldos).ToString());
+                decimal participacion = v.validaNum(db.GTINGRESOSRELDEP.Where(a => a.idMovimiento == idMov).Sum(b => b.participacion).ToString());
+
+                c741.Text = (sueldoSal + sobresueldo + participacion).ToString();
+
+                c751.Text = db.GTINGRESOSRELDEP.Where(a => a.idMovimiento == idMov).Sum(b => b.aporte).ToString();
+
+                c759.Text = (v.validaNum(c741.Text) - v.validaNum(c751.Text)).ToString();
+                c769.Text = (v.validaNum(c749.Text) + v.validaNum(c759.Text)).ToString();
+                try
+                {
+                    c767.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).numCargas.ToString();
+                    c768.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).cargasFamPregunta.ToString();//siempre grabar estos 3 campos
+                    c771.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).aplicaTituloPregunta.ToString();
+                    c798.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).ejercicioFiscalPregunta.ToString();
+                    c773.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).educacion.ToString();
+                    c774.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).salud.ToString();
+                    c775.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).alimentacion.ToString();
+                    c776.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).vivienda.ToString();
+                    c777.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).vestimenta.ToString();
+                    c796.Text = db.GTGASTOSPERSONALES.Single(a => a.idMovimiento == idMov).turismo.ToString();
+                }
+                catch
+                {
+
+                }
+
+                c797.Text = (v.validaNum(c672.Text) + v.validaNum(c798.Text) + v.validaNum(c773.Text) + v.validaNum(c774.Text)
+                    + v.validaNum(c775.Text) + v.validaNum(c776.Text) + v.validaNum(c777.Text) + v.validaNum(c796.Text)).ToString();
+
+
+                Datos.GTINICIAL ini = db.GTINICIAL.Single(a => a.sec == idMov);
+                int idCliente = v.validaNumInt(ini.idCli.ToString());
+                int mes = v.validaNumInt(ini.desdeMesNum.ToString());
+                int anio = v.validaNumInt(ini.anio.ToString());
+                string terceraEdad = ini.aplicaTerceraEdad;
+                string discapacidad = ini.aplicaDiscapacidad;
+                int casillaDisc = v.validaNumInt(ini.actividadRebaja.ToString());
+                int casillaDiscDis = v.validaNumInt(ini.actividadRebajaDis.ToString());
+                c751.Text = db.GTINGRESOSRELDEP.Where(a => a.idMovimiento == idMov).Sum(b => b.aporte).ToString();
+                if (terceraEdad == "SI")
+                {
+                    c783.Text = db.GTBASEIMPONIBLEANUAL.Where(a => a.anio == anio).Sum(b => b.baseImp).ToString();
+                    if (casillaDisc == 7831)
+                        c7831.Text = c783.Text;
+                    if (casillaDisc == 7832)
+                        c7832.Text = c783.Text;
+                    if (casillaDisc == 7833)
+                        c7833.Text = c783.Text;
+                    if (casillaDisc == 7834)
+                        c7834.Text = c783.Text;
+                }
+                if (discapacidad == "SI")
+                {
+                    c791.Text = db.GTBASEIMPONIBLEANUAL.Where(a => a.anio == anio).Sum(b => b.baseImp).ToString();
+                    c791.Text = (v.validaNum(c791.Text) * 2).ToString();
+                    int? por = ini.c790;
+                    try
+                    {
+                        int? beneficio = db.GTDISCAPACIDADBENEFICIOPARAM.Single(a => a.gradoDiscapcidad == por).porcentajeBeneficio;
+                        c791.Text = (v.validaNum(c791.Text) * beneficio / 100).ToString();
+                    }
+                    catch
+                    {
+
+                    }
+
+                    if (casillaDiscDis == 7911)
+                        c7911.Text = c791.Text;
+                    if (casillaDiscDis == 7912)
+                        c7912.Text = c791.Text;
+                    if (casillaDiscDis == 7913)
+                        c7913.Text = c791.Text;
+                    if (casillaDiscDis == 7914)
+                        c7914.Text = c791.Text;
+
+                    c784.Text = ini.c784;
+                    c785.Text = ini.c785;
+                    c786.Text = ini.c786;
+                    try
+                    {
+                        c787.Text = Convert.ToDateTime(ini.c787).ToString("dd/MM/yyyy");
+                    }
+                    catch
+                    {
+
+                    }
+
+                    c788.Text = ini.c788;
+                    try
+                    {
+                        c789.Text = Convert.ToDateTime(ini.c789).ToString("dd/MM/yyyy");
+                    }
+                    catch
+                    {
+
+                    }
+                    c790.Text = ini.c790.ToString();
+
+                }
+                c792.Text = ini.idenConyuge;
+                c793.Text = ini.nombreConyuge;
+                List<int?> miLista = new List<int?> { 1, 3, 4, 5, 6, 7 };
+
+                decimal suma1 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 1).Sum(b => b.@base).ToString());
+                decimal suma1NC = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 1).Sum(b => b.@base).ToString());
+                //decimal suma3 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 3).Sum(b => b.@base).ToString());
+                //decimal suma4 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 4).Sum(b => b.@base).ToString());
+                //decimal suma5 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 5).Sum(b => b.@base).ToString());
+                //decimal suma6 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 6).Sum(b => b.@base).ToString());
+                //decimal suma7 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 7).Sum(b => b.@base).ToString());
+                //decimal otrosGastos = v.validaNum(c617.Text) + v.validaNum(c618.Text) + v.validaNum(c619.Text) + v.validaNum(c620.Text)
+                //    + v.validaNum(c622.Text) + v.validaNum(c623.Text);
+                decimal otrosGastos = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 1).Sum(b => b.@base).ToString());
+                c794.Text = ((suma1 - suma1NC - otrosGastos) / 2).ToString();
+                c795.Text = (v.validaNum(c783.Text) + v.validaNum(c791.Text) + v.validaNum(c794.Text)).ToString();
+                try
+                {
+                    var exc = db.GTRENTASEXENTAS.Single(a => a.idMovimiento == idMov);
+                    c607.Text = exc.impLoteria.ToString();
+                    c681.Text = exc.loteria.ToString();
+                    c608.Text = exc.impHerencia.ToString();
+                    c682.Text = exc.herencia.ToString();
+                    c683.Text = exc.pensiones.ToString();
+                    c684.Text = exc.rendimientos.ToString();
+                    c170.Text = exc.ExoBananera.ToString();
+                    c686.Text = exc.bonificacion.ToString();
+                    c687.Text = exc.otros.ToString();
+                    c175.Text = exc.exoneracion1.ToString();
+                    c191.Text = exc.ExoAgroExp.ToString();
+                    decimal val1 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 23).Sum(b => b.@base).ToString());
+                    decimal val2 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 24).Sum(b => b.@base).ToString());
+
+                    //c688.Text = (val1+val2).ToString();
+
+                }
+                catch
+                {
+
+                }
+                try
+                {
+                    var exc = db.GTINGRESOSRELDEP.Single(a => a.idMovimiento == idMov);
+                    c685.Text = (exc.decimoCuarto + exc.decimoTercer + exc.Fondo).ToString();
+                }
+                catch
+                {
+
+
+                }
+                c689.Text = (v.validaNum(c681.Text) + v.validaNum(c682.Text) + v.validaNum(c683.Text) + v.validaNum(c684.Text)
+                   + v.validaNum(c685.Text) + v.validaNum(c686.Text) + v.validaNum(c687.Text) + v.validaNum(c688.Text)).ToString();
+                try
+                {
+                    c690.Text = db.GTINGRESOINFORMATIVO.Single(a => a.idMovimiento == idMov).informativo.ToString();
+                }
+                catch
+                {
+
+                }
+                decimal valorTipoFac = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 1)).Sum(b => b.@base).ToString());
+                decimal valorTIpoGas = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 1)).Sum(b => b.@base).ToString());
+                decimal vatorTipo = valorTipoFac - valorTIpoGas;
+
+                decimal valorTipoC = v.validaNum(db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 1)).Sum(b => b.@base).ToString());
+                decimal valorTIpoGasC = v.validaNum(db.GTNOTASCREDITOCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 1)).Sum(b => b.@base).ToString());
+                decimal vatorTipoC = valorTipoC - valorTIpoGasC;
+
+                decimal valorPara832 = vatorTipo - vatorTipoC + v.validaNum(c612.Text) + v.validaNum(c613.Text) + v.validaNum(c614.Text)
+                    + v.validaNum(c615.Text) + v.validaNum(c616.Text) + v.validaNum(c617.Text) + v.validaNum(c618.Text) + v.validaNum(c619.Text) + v.validaNum(c620.Text)
+                    + v.validaNum(c622.Text) + v.validaNum(c623.Text) - v.validaNum(c632.Text) - v.validaNum(c633.Text) - v.validaNum(c634.Text) - v.validaNum(c635.Text)
+                    - v.validaNum(c636.Text) - v.validaNum(c642.Text) - v.validaNum(c643.Text) + v.validaNum(c759.Text) - v.validaNum(c783.Text) - v.validaNum(c791.Text);
+
+                if (v.validaNumInt(lblAnio.Text) < 2022)
+                {
+                    //decimal sumaBases759mas749menos797menos783menos791 = v.validaNum(c759.Text) + v.validaNum(c749.Text) - v.validaNum(c797.Text) - v.validaNum(c783.Text) - v.validaNum(c791.Text);
+                    c832.Text = (valorPara832 - v.validaNum(c797.Text)).ToString();//((sumaBases759mas749menos797menos783menos791) ).ToString();//- v.validaNum(c653.Text)
+                }
+                else
+                {
+                    //decimal sumaBases759mas749menos791menos783 = v.validaNum(c759.Text) + v.validaNum(c749.Text) - v.validaNum(c791.Text) - v.validaNum(c783.Text);
+                    c832.Text = valorPara832.ToString();//((sumaBases759mas749menos791menos783) ).ToString();//- v.validaNum(c653.Text)
+                }
+                if (v.validaNum(c832.Text) < 0)
+                    c832.Text = "0";
+
+                var tablaGeneral = db.GTRIMPEPARAM.Where(a => a.tipo == "general" && a.anio == anio).OrderBy(a => a.limInferior);
+                foreach (var a in tablaGeneral)
+                {
+                    if (a.limInferior <= v.validaNum(c832.Text) && a.limSuperior >= v.validaNum(c832.Text))
+                    {
+                        c839.Text = ((v.validaNum(c832.Text) - a.limInferior) * a.tipoMarginal / 100 + a.impuesto).ToString();
+                        break;
+                    }
+                }
+                decimal c8271 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 2).Sum(b => b.@base).ToString());
+                decimal c8272 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 8).Sum(b => b.@base).ToString());
+
+
+                decimal nc8271 = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 2).Sum(b => b.@base).ToString());
+                decimal nc8272 = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && a.tipoFacturacion == 8).Sum(b => b.@base).ToString());
+                c827.Text = (c8271 + c8272 - nc8271 - nc8272).ToString();
+                var tablaEmprendedores = db.GTRIMPEPARAM.Where(a => a.tipo == "emprendedores" && a.anio == anio).OrderBy(a => a.limInferior);
+                foreach (var a in tablaEmprendedores)
+                {
+                    if (a.limInferior <= v.validaNum(c827.Text) && a.limSuperior >= v.validaNum(c827.Text))
+                    {
+                        c827.Text = ((v.validaNum(c827.Text) - a.limInferior) * a.tipoMarginal / 100 + a.impuesto).ToString();
+                        break;
+                    }
+                }
+
+                if (v.validaNumInt(lblAnio.Text) < 2022)
+                {
+
+                }
+                else
+                {
+
+                }
+
+                string numCargas = c767.Text;
+                decimal valorCanasta = 0;
+                decimal sumaGastosPersonales = v.validaNum(c797.Text);
+                decimal gastosPCanastas = 0;
+                decimal porcentaje = 0;
+                int numCanastas = 0;
+                try
+                {
+                    valorCanasta = v.validaNum(db.GTCANASTA.Single(a => a.anio == anio).valor.ToString());
+                    porcentaje = v.validaNum(db.GTCANASTA.Single(a => a.anio == anio).porcentaje.ToString());
+                    porcentaje = porcentaje / 100;
+                }
+                catch
+                {
+
+                }
+                try
+                {
+                    numCanastas = v.validaNumInt(db.GTNUMEROCARGAS.Single(a => a.cargasFamiliares == numCargas).numeroCanastas.ToString());
+                }
+                catch
+                {
+
+                }
+                decimal cargasCanasta = numCanastas * valorCanasta;
+                if (cargasCanasta < sumaGastosPersonales)
+                    gastosPCanastas = cargasCanasta * porcentaje;
+                else
+                    gastosPCanastas = sumaGastosPersonales * porcentaje;
+
+                c828.Text = gastosPCanastas.ToString();
+                if (v.validaNum(c839.Text) > v.validaNum(c828.Text))
+                    c842.Text = (v.validaNum(c839.Text) - v.validaNum(c828.Text) + v.validaNum(c827.Text)).ToString();
+                else
+                    c842.Text = c827.Text;
+                ///////////////////////////////////////////////////////////////////////////////
+                //retencion GRABAR TIPO DE FACTURACION AL MOMENTO DE INGRESAR LA RETENCION GUIANDONOS CON LA FACTURA, ESTO EN INGRESOS DECLARACIÓN DE IVA, EN RENTA YA GRABA EL TIPO DE FACTURACION
+                decimal valRet = v.validaNum(db.GTINGRESORETE.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli &&
+                (a.tipoIngresoAsociado == 1 || a.tipoIngresoAsociado == 2 || a.tipoIngresoAsociado == 3 || a.tipoIngresoAsociado == 4 || a.tipoIngresoAsociado == 5
+                 || a.tipoIngresoAsociado == 6 || a.tipoIngresoAsociado == 7 || a.tipoIngresoAsociado == 8 || a.tipoIngresoAsociado == 15 ||
+                 a.tipoIngresoAsociado == 20 || a.tipoIngresoAsociado == 21 || a.tipoIngresoAsociado == 22
+                  || a.tipoIngresoAsociado == 26 || a.tipoIngresoAsociado == 27 || a.tipoIngresoAsociado == 28 || a.tipoIngresoAsociado == 29 ||
+                  a.tipoIngresoAsociado == 30 || a.tipoIngresoAsociado == 31)).Sum(b => b.valorRetRenta).ToString());
+                c845.Text = valRet.ToString();
+                ///////////////////////////////////////////////////////////////////////////////
+                ///
+                decimal valRetRimpe = v.validaNum(db.GTINGRESORETE.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && (a.tipoIngresoAsociado == 2 || a.tipoIngresoAsociado == 8)).Sum(b => b.valorRetRenta).ToString());
+                c1115.Text = valRetRimpe.ToString();
+                //////////////////////////////////////////////////////////
+                ///
+
+                decimal valRelInd = v.validaNum(db.GTINGRESOSRELDEP.Where(a => a.idMovimiento == idMov).Sum(b => b.valorImpTra).ToString());
+                c846.Text = valRelInd.ToString();
+                decimal aniosAnteriores = v.validaNum(db.GTINICIALANIOSANTERIORES.Where(a => a.idMovimiento == idMov).Sum(b => b.valor).ToString());
+                c850.Text = aniosAnteriores.ToString();
+                c851.Text = ini.isdAnterior.ToString();
+                decimal exoneracion = v.validaNum(db.GTGASTOSREBAJAS.Where(a => a.idMovimiento == idMov).Sum(b => b.exoneracion).ToString());
+                c852.Text = exoneracion.ToString();
+                c854.Text = ini.creditoTributarioAporteP.ToString();
+                c855.Text = (v.validaNum(c842.Text) - v.validaNum(c843.Text) - v.validaNum(c845.Text) - v.validaNum(c846.Text) - v.validaNum(c847.Text) - v.validaNum(c848.Text) - v.validaNum(c849.Text) - v.validaNum(c1111.Text) - v.validaNum(c1112.Text) - v.validaNum(c1114.Text) - v.validaNum(c850.Text) - v.validaNum(c851.Text) - v.validaNum(c852.Text) - v.validaNum(c854.Text)).ToString();
+                decimal v855 = v.validaNum(c855.Text);
+                if (v855 >= 0)
+                {
+                    c856.Text = "0";
+                }
+                else
+                {
+                    c856.Text = (v.validaNum(c855.Text) * -1).ToString();
+                }
+                if (ini.numCajas != null)
+                {
+                    var tablaBananero = db.GTRIMPEPARAM.Where(a => a.tipo == "banano" && a.anio == anio).OrderBy(a => a.limInferior);
+                    decimal porBan = 0;
+                    foreach (var a in tablaBananero)
+                    {
+                        if (a.limInferior <= ini.numCajas && a.limSuperior >= ini.numCajas)
+                        {
+                            if (ini.CertificadoBMP == "NO")
+                                porBan = v.validaNum(a.impuesto.ToString());
+                            else
+                                porBan = v.validaNum(a.tipoMarginal.ToString());
+                            break;
+                        }
+                    }
+                    c857.Text = (v.validaNum(c671.Text) * porBan / 100).ToString();
+                }
+                decimal valRetBan = v.validaNum(db.GTINGRESORETE.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.tipoIngresoAsociado == 13).Sum(b => b.valorRetRenta).ToString());
+                c858.Text = valRetBan.ToString();
+                decimal cas171 = v.validaNum(c857.Text) - v.validaNum(c170.Text);
+                if (cas171 < 0)
+                    c171.Text = c858.Text;
+                else
+                {
+                    cas171 = cas171 - v.validaNum(c858.Text);
+                    if (cas171 >= 0)
+                        c172.Text = (cas171).ToString();
+                    if (cas171 < 0)
+                        c171.Text = (cas171 * -1).ToString();
+                }
+
+
+                var tablaAgopecuario = db.GTRIMPEPARAM.Where(a => a.tipo == "agropecuario" && a.anio == anio).OrderBy(a => a.limInferior);
+                foreach (var a in tablaAgopecuario)
+                {
+                    if (a.limInferior <= v.validaNum(c673.Text) && a.limSuperior >= v.validaNum(c673.Text))
+                    {
+                        c859.Text = ((v.validaNum(c673.Text) - a.limInferior) * a.tipoMarginal / 100 + v.validaNum(a.impuesto.ToString())).ToString();
+                        break;
+                    }
+                }
+                decimal valRetAgr = v.validaNum(db.GTINGRESORETE.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.tipoIngresoAsociado == 12).Sum(b => b.valorRetRenta).ToString());
+                c860.Text = valRetAgr.ToString();
+                decimal cas176 = v.validaNum(c859.Text) - v.validaNum(c175.Text);
+                if (cas176 < 0)
+                    c176.Text = (v.validaNum(c860.Text) + v.validaNum(c174.Text)).ToString();
+                else
+                {
+                    cas176 = cas176 - v.validaNum(c860.Text) - v.validaNum(c174.Text);
+                    if (cas176 >= 0)
+                        c177.Text = (cas176).ToString();
+                    if (cas176 < 0)
+                        c176.Text = (cas176 * -1).ToString();
+                }
+                decimal valorIngExp = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 14)).Sum(b => b.@base).ToString());
+                decimal valorGasExp = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 14)).Sum(b => b.@base).ToString());
+
+                decimal resExp = valorIngExp - valorGasExp;
+                var tablaExp = db.GTRIMPEPARAM.Where(a => a.tipo == "agropecuarioExp" && a.anio == anio).OrderBy(a => a.limInferior);
+                foreach (var a in tablaExp)
+                {
+                    if (a.limInferior <= resExp && a.limSuperior >= resExp)
+                    {
+                        c188.Text = ((resExp - a.limInferior) * a.tipoMarginal / 100 + v.validaNum(a.impuesto.ToString())).ToString();
+                        break;
+                    }
+                }
+
+                decimal valRetAgroExt = v.validaNum(db.GTINGRESORETE.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.tipoIngresoAsociado == 14).Sum(b => b.valorRetRenta).ToString());
+                c189.Text = valRetAgroExt.ToString();
+
+                decimal valRetAgrExt = v.validaNum(db.GTINGRESORETE.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.tipoIngresoAsociado == 12).Sum(b => b.valorRetRenta).ToString());
+                c860.Text = valRetAgr.ToString();
+                decimal cas192 = v.validaNum(c188.Text) - v.validaNum(c191.Text);
+                if (cas192 < 0)
+                    c192.Text = (v.validaNum(c189.Text) + v.validaNum(c190.Text)).ToString();
+                else
+                {
+                    cas192 = cas192 - v.validaNum(c189.Text) - v.validaNum(c190.Text);
+                    if (cas192 >= 0)
+                        c193.Text = (cas192).ToString();
+                    if (cas192 < 0)
+                        c192.Text = (cas192 * -1).ToString();
+                }
+                c861.Text = (v.validaNum(c675.Text) - v.validaNum(c176.Text) * 0.1m).ToString();
+                c862.Text = ini.enagenación.ToString();
+                c200.Text = c688.Text;
+                c180.Text = (v.validaNum(c200.Text) * 0.15m).ToString();
+
+                decimal valRetPro = v.validaNum(db.GTINGRESORETE.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.tipoIngresoAsociado == 24).Sum(b => b.valorRetRenta).ToString());
+                c203.Text = valRetPro.ToString();
+                c204.Text = (v.validaNum(c180.Text) - v.validaNum(c203.Text)).ToString();
+                if (ini.regimen == 2 || ini.regimen == 3)
+                {
+                    c127.Text = "SI";
+                    c128.Text = db.GTREGIMENPARAM.Single(a => a.sec == ini.regimen).descripcion;
+                }
+                decimal valorTipoRimpe = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 9)).Sum(b => b.@base).ToString());
+                decimal valorTipoRimpeNC = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 9)).Sum(b => b.@base).ToString());
+                if ((valorTipoRimpe - valorTipoRimpeNC) > 20000)
+                    c129.Text = "NO";
+                else
+                    c129.Text = "SI";
+
+
+                decimal valorTipoRimpe2 = v.validaNum(db.GTINGRESOS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 9 || a.tipoFacturacion == 8 || a.tipoFacturacion == 2)).Sum(b => b.@base).ToString());
+                decimal valorTipoRimpeNC2 = v.validaNum(db.GTNOTASCREDITO.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && a.casilla != "434" && (a.tipoFacturacion == 9 || a.tipoFacturacion == 8 || a.tipoFacturacion == 2)).Sum(b => b.@base).ToString());
+                c197.Text = (valorTipoRimpe2 - valorTipoRimpeNC2).ToString();
+
+
+                c863.Text = (v.validaNum(c172.Text) + v.validaNum(c177.Text) + v.validaNum(c193.Text) + v.validaNum(c861.Text) - v.validaNum(c862.Text) + v.validaNum(c204.Text) + v.validaNum(c206.Text)).ToString();
+
+                var tablaPopulares = db.GTRIMPEPARAM.Where(a => a.tipo == "populares" && a.anio == anio).OrderBy(a => a.limInferior);
+                foreach (var a in tablaPopulares)
+                {
+                    if (a.limInferior <= v.validaNum(c197.Text) && a.limSuperior >= v.validaNum(c197.Text))
+                    {
+                        c864.Text = ((v.validaNum(c197.Text) - a.limInferior) * a.tipoMarginal / 100 + v.validaNum(a.impuesto.ToString())).ToString();
+                        break;
+                    }
+                }
+                decimal valRetRimpeEmp = v.validaNum(db.GTINGRESORETE.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.estado == true && a.idCliente == idCli && (a.tipoIngresoAsociado == 9)).Sum(b => b.valorRetRenta).ToString());
+                c865.Text = valRetRimpeEmp.ToString();
+                if (v.validaNum(c865.Text) >= v.validaNum(c864.Text))
+                {
+                    c866.Text = (v.validaNum(c865.Text) - v.validaNum(c864.Text)).ToString();
+                }
+                else
+                {
+                    c867.Text = (v.validaNum(c864.Text) - v.validaNum(c865.Text)).ToString();
+                }
+                c868.Text = (v.validaNum(c855.Text) + v.validaNum(c867.Text) - v.validaNum(c866.Text)).ToString();
+                if (v.validaNum(c867.Text) == 0)
+                    if (v.validaNum(c868.Text) <= 0)
+                        c869.Text = (v.validaNum(c856.Text) + v.validaNum(c866.Text)).ToString();
+
+                c897.Text = ini.interes.ToString();
+                c898.Text = ini.impuesto.ToString();
+                c899.Text = ini.multa.ToString();
+                c890.Text = (v.validaNum(c897.Text) + v.validaNum(c898.Text) + v.validaNum(c899.Text)).ToString();
+
+                c902.Text = (v.validaNum(c863.Text) + v.validaNum(c868.Text) - v.validaNum(c890.Text)).ToString();
+
+                c999.Text = (v.validaNum(c902.Text) + v.validaNum(c903.Text) + v.validaNum(c904.Text)).ToString();
+                c6005.Text = ini.numEmp.ToString();
+                //multa
+                calculoPeriodos();
+                if (v.validaNum(c868.Text) > 0)
+                {
+                    c899.Text = (v.validaNum(c868.Text) * 0.03m * v.validaNumInt(lblNumPeriodos.Text)).ToString();
+                    if (v.validaNum(c899.Text) > v.validaNum(c868.Text))
+                    {
+                        c899.Text = c868.Text;
+                    }
+                }
+                decimal sumaMulta = 0;
+                if (v.validaNum(c868.Text) == 0)
+                {
+                    sumaMulta = v.validaNum(c659.Text) + v.validaNum(c765.Text) + v.validaNum(c671.Text) + v.validaNum(c673.Text) + v.validaNum(c676.Text) + v.validaNum(c6731.Text) + v.validaNum(c675.Text) + v.validaNum(c651.Text);
+                    c899.Text = ((sumaMulta) * 0.001m * v.validaNumInt(lblNumPeriodos.Text)).ToString();
+                    decimal valor5porc = v.validaNum(c899.Text) + 0.005m;
+                    if (valor5porc > sumaMulta)
+                    {
+                        c899.Text = c868.Text;
+                    }
+                }
+            }
+        }
+        void calculoPeriodos()
+        {
+            try
+            {
+                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    int idMov = v.validaNumInt(lblIdMovimiento.Text);
+                    int idCli = v.validaNumInt(db.GTINICIAL.Single(a => a.sec == idMov).idCli.ToString());
+                    string txtNIdentNat = db.CLIENTES.Single(a => a.codCliente == idCli).numeroIdentificacion;
+                    string f = txtNIdentNat.Substring(8, 1);
+                    Datos.GTFECHADECLARACIONSRI gt = new Datos.GTFECHADECLARACIONSRI();
+                    gt = db.GTFECHADECLARACIONSRI.Single(a => a.digitoVerificador == f);
+                    int diaMaximo = v.validaNumInt(gt.resultado);
+                    int diaActual = DateTime.Today.Day;
+                    int mesActual = DateTime.Today.Month;
+                    int anioActual = DateTime.Today.Year;
+                    int anioInicial = v.validaNumInt(lblAnio.Text);
+                    DateTime fechaInicial = Convert.ToDateTime(diaMaximo + "/" + "03" + "/" + anioInicial);
+
+
+                    int NumMeses = ((3 - DateTime.Today.Month) + 12 * (fechaInicial.Year - DateTime.Today.Year))*-1;
+
+                    if (NumMeses >= 12)
+                    {
+                        int numMesExtra = NumMeses - 12;
+                        if (DateTime.Today.Day > diaMaximo && NumMeses == 12)
+                        {
+                            lblNumPeriodos.Text = "1";
+                        }
+                        else
+                        {
+                            if (DateTime.Today.Day > diaMaximo && NumMeses == 12)
+                            {
+                                lblNumPeriodos.Text = (numMesExtra + 1).ToString();
+                            }
+                            else
+                            {
+                                lblNumPeriodos.Text = numMesExtra.ToString();
+                            }
+                        }
+                    }
+                    else
+                        lblNumPeriodos.Text = "0";
+
+                }
+            }
+            catch
+            {
+
+            }
+
+        }
+        public List<int?> act(string casilla, int tipo)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                List<int?> c = new List<int?>();
+                if (tipo == 1)
+                {
+                    var tf = db.GTACTIVIDADESPARAM.Where(a => a.casillaRentaVentas == casilla);
+                    foreach (var a in tf)
+                    {
+                        c.Add(a.idActividad);
+                    }
+                }
+                if (tipo == 2)
+                {
+                    var tf = db.GTACTIVIDADESPARAM.Where(a => a.casillaRentaCompras == casilla);
+                    foreach (var a in tf)
+                    {
+                        c.Add(a.idActividad);
+                    }
+                }
+                if (tipo == 3)
+                {
+                    var tf = db.GTACTIVIDADESPARAM.Where(a => a.casillaRentaVentas1 == casilla);
+                    foreach (var a in tf)
+                    {
+                        c.Add(a.idActividad);
+                    }
+                }
+                if (tipo == 4)
+                {
+                    var tf = db.GTACTIVIDADESPARAM.Where(a => a.casillaRentaCompras1 == casilla);
+                    foreach (var a in tf)
+                    {
+                        c.Add(a.idActividad);
+                    }
+                }
+                return c;
+            }
+        }
+    }
+}

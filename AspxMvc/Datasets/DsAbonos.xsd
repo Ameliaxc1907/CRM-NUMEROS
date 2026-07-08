@@ -1,0 +1,135 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xs:schema id="DsAbonos" targetNamespace="http://tempuri.org/DsAbonos.xsd" xmlns:mstns="http://tempuri.org/DsAbonos.xsd" xmlns="http://tempuri.org/DsAbonos.xsd" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" attributeFormDefault="qualified" elementFormDefault="qualified">
+  <xs:annotation>
+    <xs:appinfo source="urn:schemas-microsoft-com:xml-msdatasource">
+      <DataSource DefaultConnectionIndex="0" FunctionsComponentName="QueriesTableAdapter" Modifier="AutoLayout, AnsiClass, Class, Public" SchemaSerializationMode="IncludeSchema" xmlns="urn:schemas-microsoft-com:xml-msdatasource">
+        <Connections>
+          <Connection AppSettingsObjectName="Web.config" AppSettingsPropertyName="DB_9AE444_facturacionAvConnectionString" ConnectionStringObject="" IsAppSettingsProperty="true" Modifier="Assembly" Name="DB_9AE444_facturacionAvConnectionString (Web.config)" ParameterPrefix="@" PropertyReference="AppConfig.System.Configuration.ConfigurationManager.0.ConnectionStrings.DB_9AE444_facturacionAvConnectionString.ConnectionString" Provider="System.Data.SqlClient" />
+        </Connections>
+        <Tables>
+          <TableAdapter BaseClass="System.ComponentModel.Component" DataAccessorModifier="AutoLayout, AnsiClass, Class, Public" DataAccessorName="DataTable1TableAdapter" GeneratorDataComponentClassName="DataTable1TableAdapter" Name="DataTable1" UserDataComponentName="DataTable1TableAdapter">
+            <MainSource>
+              <DbSource ConnectionRef="DB_9AE444_facturacionAvConnectionString (Web.config)" DbObjectType="Unknown" FillMethodModifier="Public" FillMethodName="Fill" GenerateMethods="Both" GenerateShortCommands="false" GeneratorGetMethodName="GetData" GeneratorSourceName="Fill" GetMethodModifier="Public" GetMethodName="GetData" QueryType="Rowset" ScalarCallRetval="System.Object, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" UseOptimisticConcurrency="false" UserGetMethodName="GetData" UserSourceName="Fill">
+                <SelectCommand>
+                  <DbCommand CommandType="Text" ModifiedByUser="true">
+                    <CommandText>SELECT        TOP (200) FACTURA.codFactura, CLIENTES.nombreRazonSocial, FACTURA.numFactura, FACTURA.fchAutorizacion AS Fecha, FACTURA.subtotal12, FACTURA.subtotal0, FACTURA.descuentos, FACTURA.iva, 
+                         FACTURA.subtotal, FACTURA.valorTotal, FACTURA.autorizado, FACTURA.mensaje, FACTURA.numAutorización, FACTURA.fechaAutoSRI, ISNULL
+                             ((SELECT        SUM(abono) AS Expr1
+                                 FROM            ABONOS
+                                 WHERE        (codFactura = FACTURA.codFactura)), 0) AS abonos, ISNULL(FACTURA.valorTotal -
+                             (SELECT        SUM(abono) AS Expr1
+                               FROM            ABONOS AS ABONOS_1
+                               WHERE        (codFactura = FACTURA.codFactura)), FACTURA.valorTotal) AS saldo
+FROM            FACTURA INNER JOIN
+                         CLIENTES ON FACTURA.codClientes = CLIENTES.codCliente
+WHERE        (FACTURA.codFactura &gt; 0) AND (FACTURA.serie = '001001') AND (FACTURA.estado = 'E') AND (FACTURA.tipoPago = '3') AND (FACTURA.fchAutorizacion &gt;= '') AND (FACTURA.tipoDocumento = 1)
+ORDER BY FACTURA.codFactura DESC</CommandText>
+                    <Parameters />
+                  </DbCommand>
+                </SelectCommand>
+              </DbSource>
+            </MainSource>
+            <Mappings>
+              <Mapping SourceColumn="codFactura" DataSetColumn="codFactura" />
+              <Mapping SourceColumn="nombreRazonSocial" DataSetColumn="nombreRazonSocial" />
+              <Mapping SourceColumn="numFactura" DataSetColumn="numFactura" />
+              <Mapping SourceColumn="Fecha" DataSetColumn="Fecha" />
+              <Mapping SourceColumn="subtotal12" DataSetColumn="subtotal12" />
+              <Mapping SourceColumn="subtotal0" DataSetColumn="subtotal0" />
+              <Mapping SourceColumn="descuentos" DataSetColumn="descuentos" />
+              <Mapping SourceColumn="iva" DataSetColumn="iva" />
+              <Mapping SourceColumn="subtotal" DataSetColumn="subtotal" />
+              <Mapping SourceColumn="valorTotal" DataSetColumn="valorTotal" />
+              <Mapping SourceColumn="autorizado" DataSetColumn="autorizado" />
+              <Mapping SourceColumn="mensaje" DataSetColumn="mensaje" />
+              <Mapping SourceColumn="numAutorización" DataSetColumn="numAutorización" />
+              <Mapping SourceColumn="fechaAutoSRI" DataSetColumn="fechaAutoSRI" />
+              <Mapping SourceColumn="abonos" DataSetColumn="abonos" />
+              <Mapping SourceColumn="saldo" DataSetColumn="saldo" />
+            </Mappings>
+            <Sources />
+          </TableAdapter>
+        </Tables>
+        <Sources />
+      </DataSource>
+    </xs:appinfo>
+  </xs:annotation>
+  <xs:element name="DsAbonos" msdata:IsDataSet="true" msdata:UseCurrentLocale="true" msprop:EnableTableAdapterManager="true" msprop:Generator_DataSetName="DsAbonos" msprop:Generator_UserDSName="DsAbonos">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="DataTable1" msprop:Generator_TableClassName="DataTable1DataTable" msprop:Generator_TableVarName="tableDataTable1" msprop:Generator_TablePropName="DataTable1" msprop:Generator_RowDeletingName="DataTable1RowDeleting" msprop:Generator_RowChangingName="DataTable1RowChanging" msprop:Generator_RowEvHandlerName="DataTable1RowChangeEventHandler" msprop:Generator_RowDeletedName="DataTable1RowDeleted" msprop:Generator_UserTableName="DataTable1" msprop:Generator_RowChangedName="DataTable1RowChanged" msprop:Generator_RowEvArgName="DataTable1RowChangeEvent" msprop:Generator_RowClassName="DataTable1Row">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="codFactura" msdata:ReadOnly="true" msdata:AutoIncrement="true" msdata:AutoIncrementSeed="-1" msdata:AutoIncrementStep="-1" msprop:Generator_ColumnVarNameInTable="columncodFactura" msprop:Generator_ColumnPropNameInRow="codFactura" msprop:Generator_ColumnPropNameInTable="codFacturaColumn" msprop:Generator_UserColumnName="codFactura" type="xs:int" />
+              <xs:element name="nombreRazonSocial" msprop:Generator_ColumnVarNameInTable="columnnombreRazonSocial" msprop:Generator_ColumnPropNameInRow="nombreRazonSocial" msprop:Generator_ColumnPropNameInTable="nombreRazonSocialColumn" msprop:Generator_UserColumnName="nombreRazonSocial" minOccurs="0">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:maxLength value="150" />
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+              <xs:element name="numFactura" msprop:Generator_ColumnVarNameInTable="columnnumFactura" msprop:Generator_ColumnPropNameInRow="numFactura" msprop:Generator_ColumnPropNameInTable="numFacturaColumn" msprop:Generator_UserColumnName="numFactura" minOccurs="0">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:maxLength value="30" />
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+              <xs:element name="Fecha" msprop:Generator_ColumnVarNameInTable="columnFecha" msprop:Generator_ColumnPropNameInRow="Fecha" msprop:Generator_ColumnPropNameInTable="FechaColumn" msprop:Generator_UserColumnName="Fecha" type="xs:dateTime" minOccurs="0" />
+              <xs:element name="subtotal12" msprop:Generator_ColumnVarNameInTable="columnsubtotal12" msprop:Generator_ColumnPropNameInRow="subtotal12" msprop:Generator_ColumnPropNameInTable="subtotal12Column" msprop:Generator_UserColumnName="subtotal12" type="xs:decimal" minOccurs="0" />
+              <xs:element name="subtotal0" msprop:Generator_ColumnVarNameInTable="columnsubtotal0" msprop:Generator_ColumnPropNameInRow="subtotal0" msprop:Generator_ColumnPropNameInTable="subtotal0Column" msprop:Generator_UserColumnName="subtotal0" type="xs:decimal" minOccurs="0" />
+              <xs:element name="descuentos" msprop:Generator_ColumnVarNameInTable="columndescuentos" msprop:Generator_ColumnPropNameInRow="descuentos" msprop:Generator_ColumnPropNameInTable="descuentosColumn" msprop:Generator_UserColumnName="descuentos" type="xs:decimal" minOccurs="0" />
+              <xs:element name="iva" msprop:Generator_ColumnVarNameInTable="columniva" msprop:Generator_ColumnPropNameInRow="iva" msprop:Generator_ColumnPropNameInTable="ivaColumn" msprop:Generator_UserColumnName="iva" type="xs:decimal" minOccurs="0" />
+              <xs:element name="subtotal" msprop:Generator_ColumnVarNameInTable="columnsubtotal" msprop:Generator_ColumnPropNameInRow="subtotal" msprop:Generator_ColumnPropNameInTable="subtotalColumn" msprop:Generator_UserColumnName="subtotal" type="xs:decimal" minOccurs="0" />
+              <xs:element name="valorTotal" msprop:Generator_ColumnVarNameInTable="columnvalorTotal" msprop:Generator_ColumnPropNameInRow="valorTotal" msprop:Generator_ColumnPropNameInTable="valorTotalColumn" msprop:Generator_UserColumnName="valorTotal" type="xs:decimal" minOccurs="0" />
+              <xs:element name="autorizado" msprop:Generator_ColumnVarNameInTable="columnautorizado" msprop:Generator_ColumnPropNameInRow="autorizado" msprop:Generator_ColumnPropNameInTable="autorizadoColumn" msprop:Generator_UserColumnName="autorizado" minOccurs="0">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:maxLength value="1" />
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+              <xs:element name="mensaje" msprop:Generator_ColumnVarNameInTable="columnmensaje" msprop:Generator_ColumnPropNameInRow="mensaje" msprop:Generator_ColumnPropNameInTable="mensajeColumn" msprop:Generator_UserColumnName="mensaje" minOccurs="0">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:maxLength value="500" />
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+              <xs:element name="numAutorización" msprop:Generator_ColumnVarNameInTable="columnnumAutorización" msprop:Generator_ColumnPropNameInRow="numAutorización" msprop:Generator_ColumnPropNameInTable="numAutorizaciónColumn" msprop:Generator_UserColumnName="numAutorización" minOccurs="0">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:maxLength value="50" />
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+              <xs:element name="fechaAutoSRI" msprop:Generator_ColumnVarNameInTable="columnfechaAutoSRI" msprop:Generator_ColumnPropNameInRow="fechaAutoSRI" msprop:Generator_ColumnPropNameInTable="fechaAutoSRIColumn" msprop:Generator_UserColumnName="fechaAutoSRI" minOccurs="0">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:maxLength value="50" />
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+              <xs:element name="abonos" msdata:ReadOnly="true" msprop:Generator_ColumnVarNameInTable="columnabonos" msprop:Generator_ColumnPropNameInRow="abonos" msprop:Generator_ColumnPropNameInTable="abonosColumn" msprop:Generator_UserColumnName="abonos" type="xs:decimal" minOccurs="0" />
+              <xs:element name="saldo" msdata:ReadOnly="true" msprop:Generator_ColumnVarNameInTable="columnsaldo" msprop:Generator_ColumnPropNameInRow="saldo" msprop:Generator_ColumnPropNameInTable="saldoColumn" msprop:Generator_UserColumnName="saldo" type="xs:decimal" minOccurs="0" />
+              <xs:element name="FormaPago" msprop:Generator_ColumnVarNameInTable="columnFormaPago" msprop:Generator_ColumnPropNameInRow="FormaPago" msprop:Generator_ColumnPropNameInTable="FormaPagoColumn" msprop:Generator_UserColumnName="FormaPago" type="xs:string" minOccurs="0" />
+              <xs:element name="NumDocumento" msprop:Generator_ColumnVarNameInTable="columnNumDocumento" msprop:Generator_ColumnPropNameInRow="NumDocumento" msprop:Generator_ColumnPropNameInTable="NumDocumentoColumn" msprop:Generator_UserColumnName="NumDocumento" type="xs:string" minOccurs="0" />
+              <xs:element name="Banco" msprop:Generator_ColumnVarNameInTable="columnBanco" msprop:Generator_ColumnPropNameInRow="Banco" msprop:Generator_ColumnPropNameInTable="BancoColumn" msprop:Generator_UserColumnName="Banco" type="xs:string" minOccurs="0" />
+              <xs:element name="FechaPago" msprop:Generator_ColumnVarNameInTable="columnFechaPago" msprop:Generator_ColumnPropNameInRow="FechaPago" msprop:Generator_ColumnPropNameInTable="FechaPagoColumn" msprop:Generator_UserColumnName="FechaPago" type="xs:dateTime" minOccurs="0" />
+              <xs:element name="FechaCheque" msprop:Generator_ColumnVarNameInTable="columnFechaCheque" msprop:Generator_ColumnPropNameInRow="FechaCheque" msprop:Generator_ColumnPropNameInTable="FechaChequeColumn" msprop:Generator_UserColumnName="FechaCheque" type="xs:dateTime" minOccurs="0" />
+              <xs:element name="Retencion" msprop:Generator_ColumnVarNameInTable="columnRetencion" msprop:Generator_ColumnPropNameInRow="Retencion" msprop:Generator_ColumnPropNameInTable="RetencionColumn" msprop:Generator_UserColumnName="Retencion" type="xs:decimal" minOccurs="0" />
+              <xs:element name="ruc" msprop:Generator_ColumnVarNameInTable="columnruc" msprop:Generator_ColumnPropNameInRow="ruc" msprop:Generator_ColumnPropNameInTable="rucColumn" msprop:Generator_UserColumnName="ruc" type="xs:string" minOccurs="0" />
+              <xs:element name="direccion" msprop:Generator_ColumnVarNameInTable="columndireccion" msprop:Generator_ColumnPropNameInRow="direccion" msprop:Generator_ColumnPropNameInTable="direccionColumn" msprop:Generator_UserColumnName="direccion" type="xs:string" minOccurs="0" />
+              <xs:element name="telefono" msprop:Generator_ColumnVarNameInTable="columntelefono" msprop:Generator_ColumnPropNameInRow="telefono" msprop:Generator_ColumnPropNameInTable="telefonoColumn" msprop:Generator_UserColumnName="telefono" type="xs:string" minOccurs="0" />
+              <xs:element name="observacion" msprop:Generator_ColumnVarNameInTable="columnobservacion" msprop:Generator_ColumnPropNameInRow="observacion" msprop:Generator_ColumnPropNameInTable="observacionColumn" msprop:Generator_UserColumnName="observacion" type="xs:string" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+    <xs:unique name="Constraint1" msdata:PrimaryKey="true">
+      <xs:selector xpath=".//mstns:DataTable1" />
+      <xs:field xpath="mstns:codFactura" />
+    </xs:unique>
+  </xs:element>
+</xs:schema>

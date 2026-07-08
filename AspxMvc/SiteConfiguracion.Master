@@ -1,0 +1,170 @@
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="SiteConfiguracion.master.cs" Inherits="AspxMvc.SiteConfiguracion" %>
+<%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
+<!DOCTYPE html>
+
+<html lang="es">
+<head runat="server">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N&uacute;meros Asesores</title>
+    <asp:ContentPlaceHolder ID="head" runat="server">
+    </asp:ContentPlaceHolder>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/corporate-ui.css?v=20260617-sidebar-blue" rel="stylesheet" runat="server" />
+    <link href="~/Content/theme-polish.css?v=20260617-sidebar-fix3" rel="stylesheet" runat="server" />
+    <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
+    <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
+</head>
+<body class="app-body">
+
+    <form runat="server">
+            <telerik:RadScriptManager ID="RadScriptManager1" runat="server" EnableScriptGlobalization="true" EnableScriptLocalization="true">
+                <Scripts>
+                    <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
+                    <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQuery.js" />
+                    <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQueryInclude.js" />
+                </Scripts>
+            </telerik:RadScriptManager>
+            <telerik:RadSkinManager ID="RadSkinManager1" runat="server" Skin="Silk"></telerik:RadSkinManager>
+            <telerik:RadFormDecorator ID="RadFormDecorator1" runat="server" Skin="Silk" RenderMode="Lightweight" DecoratedControls="All" ControlsToSkip="Scrollbars" EnableRoundedCorners="true"></telerik:RadFormDecorator>
+
+        <div class="app-shell config-shell">
+            <header class="app-topbar">
+                <div class="app-topbar-inner">
+                    <div class="app-topbar-left">
+                        <button type="button" class="app-sidebar-toggle" data-sidebar-toggle aria-label="Alternar menu">☰</button>
+                        <a href="<%= ResolveUrl(GetPortalHomeUrl()) %>" class="app-brand">
+                            <img src="<%= ResolveUrl("~/imagenes/LogoOneee.jpeg") %>" alt="Logo" class="app-logo" />
+                            <span class="app-title-block">
+                                <span class="app-title">Números One</span>
+                                <span class="app-subtitle"><%= GetModuleDisplayName() %></span>
+                            </span>
+                        </a>
+                    </div>
+                    <div class="app-topbar-actions">
+                        <a href="<%= ResolveUrl(GetPortalHomeUrl()) %>" class="app-topbar-link">Inicio</a>
+                        <span class="app-user-chip"><%= GetUserDisplayName() %></span>
+                        <a href="<%= ResolveUrl("~/Cuenta/Salir") %>" class="app-topbar-link app-topbar-link-danger">Cerrar sesión</a>
+                    </div>
+                </div>
+            </header>
+            <div class="app-workspace">
+                <aside class="app-sidebar" aria-label="Men&uacute; de configuracion">
+                    <div class="app-sidebar-panel">
+                        <div class="app-sidebar-title">M&oacute;dulos y acciones</div>
+                        <div class="menu-container-wrapper">
+                            <div class="menu-inner">
+                                <telerik:RadMenu ID="RadMenu1" runat="server" EnableEmbeddedSkins="false" CssClass="custom-rad-menu custom-side-menu config-rad-menu" Flow="Vertical"></telerik:RadMenu>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <main class="app-content config-content app-main-panel">
+                    <asp:ContentPlaceHolder ID="MainContent" runat="server">
+                    </asp:ContentPlaceHolder>
+                </main>
+            </div>
+        </div>
+        <script>
+            (function () {
+                function normalizeGarbledText(root) {
+                    var replacements = {
+                        'NÃºmeros One': 'Números One',
+                        'Cerrar sesiÃ³n': 'Cerrar sesión',
+                        'ConfiguraciÃ³n': 'Configuración',
+                        'AdministraciÃ³n': 'Administración',
+                        'MÃ³dulos': 'Módulos'
+                    };
+
+                    root = root || document.body;
+                    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+                    var node;
+                    while ((node = walker.nextNode())) {
+                        var value = node.nodeValue;
+                        if (!value || !value.trim()) {
+                            continue;
+                        }
+                        for (var key in replacements) {
+                            if (value.indexOf(key) >= 0) {
+                                value = value.split(key).join(replacements[key]);
+                            }
+                        }
+                        node.nodeValue = value;
+                    }
+                }
+
+                function initSidebarToggle() {
+                    var triggers = document.querySelectorAll('[data-sidebar-toggle]');
+                    for (var i = 0; i < triggers.length; i++) {
+                        if (triggers[i].getAttribute('data-sidebar-ready') === 'true') {
+                            continue;
+                        }
+                        triggers[i].innerHTML = '';
+                        triggers[i].setAttribute('data-sidebar-ready', 'true');
+                        triggers[i].addEventListener('click', function () {
+                            document.body.classList.toggle('app-sidebar-collapsed');
+                            try {
+                                localStorage.setItem('app-sidebar-collapsed', document.body.classList.contains('app-sidebar-collapsed') ? '1' : '0');
+                            } catch (e) { }
+                        });
+                    }
+
+                    try {
+                        if (localStorage.getItem('app-sidebar-collapsed') === '1') {
+                            document.body.classList.add('app-sidebar-collapsed');
+                        }
+                    } catch (e) { }
+                }
+
+                function refreshUiState() {
+                    document.body.classList.toggle('app-scrolled', window.pageYOffset > 8);
+                }
+
+                function enhanceInputs(root) {
+                    root = root || document;
+                    var controls = root.querySelectorAll('input, select, textarea');
+                    for (var i = 0; i < controls.length; i++) {
+                        if (controls[i].getAttribute('data-ui-enhanced') === 'true') {
+                            continue;
+                        }
+                        controls[i].setAttribute('data-ui-enhanced', 'true');
+                        controls[i].addEventListener('focus', function () {
+                            this.classList.add('ui-focus');
+                        });
+                        controls[i].addEventListener('blur', function () {
+                            this.classList.remove('ui-focus');
+                        });
+                    }
+                }
+
+                window.addEventListener('scroll', refreshUiState, { passive: true });
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', function () {
+                        normalizeGarbledText(document.querySelector('.app-shell') || document.body);
+                        initSidebarToggle();
+                        refreshUiState();
+                        enhanceInputs(document);
+                    });
+                } else {
+                    normalizeGarbledText(document.querySelector('.app-shell') || document.body);
+                    initSidebarToggle();
+                    refreshUiState();
+                    enhanceInputs(document);
+                }
+
+                if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                    Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
+                        normalizeGarbledText(document.querySelector('.app-main-panel') || document.body);
+                        initSidebarToggle();
+                        enhanceInputs(document.querySelector('.app-main-panel') || document);
+                    });
+                }
+            })();
+        </script>
+        <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+    </form>
+</body>
+</html>
+

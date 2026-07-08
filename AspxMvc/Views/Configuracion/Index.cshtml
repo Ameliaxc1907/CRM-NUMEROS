@@ -1,0 +1,690 @@
+﻿@{
+    // Define el layout si estás usando uno (ej: "~/Views/Shared/_Layout.cshtml")
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión NumAs (MVC)</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+
+    <style>
+        /* Base y Tipografía */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: #f9fafc;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Header y Branding */
+        header {
+            width: 100%;
+            background: linear-gradient(90deg, #dbe8f0, #b4c9dc);
+            color: #003366;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 40px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* Contenido Principal (Módulos) */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 40px 20px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .modules {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 30px;
+            margin-top: 40px;
+            width: 100%;
+        }
+
+        .module {
+            text-decoration: none;
+            color: inherit;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+            .module:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            }
+
+            .module img {
+                width: 80px;
+                height: 80px;
+                margin-bottom: 10px;
+            }
+
+            .module p {
+                font-weight: 600;
+                font-size: 1.1rem;
+                color: #004080;
+            }
+
+        /* Footer */
+        footer {
+            width: 100%;
+            padding: 15px;
+            text-align: center;
+            background: #eee;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        /* === Componentes de Mensajería (Modal) === */
+        /* Badge de Notificación */
+        #message-container {
+            position: relative;
+        }
+
+        .badge {
+            position: absolute;
+            top: 5px;
+            right: -10px;
+            background-color: #ff0000;
+            color: white;
+            padding: 2px 7px;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            display: none;
+            z-index: 10;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 20;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 8% auto;
+            padding: 30px;
+            border: 1px solid #888;
+            width: 90%;
+            max-width: 600px;
+            border-radius: 10px;
+            box-shadow: 0 7px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .close-btn {
+            color: #aaa;
+            float: right;
+            font-size: 35px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+            .close-btn:hover, .close-btn:focus {
+                color: #000;
+                text-decoration: none;
+            }
+
+        /* Inputs de Mensajes */
+        #messageText {
+            width: 100%;
+            min-height: 100px;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            resize: vertical;
+        }
+
+        #btnEnviarMensaje {
+            padding: 10px 20px;
+            background-color: #004080;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+            #btnEnviarMensaje:hover {
+                background-color: #0056b3;
+            }
+
+        /* Destinatarios */
+        #recipientsList {
+            margin: 10px 0;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            min-height: 40px;
+            text-align: left;
+        }
+
+        .recipient-tag {
+            display: inline-block;
+            background-color: #e0f7fa;
+            color: #00838f;
+            padding: 4px 10px;
+            margin: 3px;
+            border-radius: 15px;
+            font-size: 0.9em;
+        }
+
+            .recipient-tag button {
+                background: none;
+                border: none;
+                color: #00838f;
+                font-weight: bold;
+                cursor: pointer;
+                margin-left: 5px;
+                padding: 0;
+            }
+
+        /* Lista de Mensajes */
+        #messagesList {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .pending-message {
+            border-bottom: 1px solid #ddd;
+            padding: 10px 0;
+            text-align: left;
+            font-size: 0.95em;
+        }
+
+            .pending-message:last-child {
+                border-bottom: none;
+            }
+
+        .reply-sender-link {
+            color: #004080;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+            .reply-sender-link:hover {
+                text-decoration: underline;
+            }
+        /* Estilo base para el botón/ícono del mensaje */
+        .message-icon {
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s; /* Pequeña animación */
+        }
+
+            .message-icon:hover {
+                transform: scale(1.1);
+            }
+
+            /* 🚨 NUEVO ESTILO: Cambia el color del ícono cuando está activo */
+            .message-icon.alert-active span {
+                /* Cambia el color del texto (el emoji) a un color llamativo, ej: dorado/naranja */
+                color: #ff9800;
+                /* Aplica una sombra de texto para que se vea más brillante */
+                text-shadow: 0 0 5px rgba(255, 152, 0, 0.8), 0 0 10px rgba(255, 152, 0, 0.5);
+            }
+
+        /* El badge (el número rojo) ya debería estar bien */
+        .badge { /* ... (Tu estilo existente) ... */
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+
+            <a href="../home/Index"><img src="~/imagenes/LogoOneee.jpeg" style="width: 120px; height: 80px;" /></a>
+        </div>
+        <h1>Sistema de Gestión Empresarial Números Asesores</h1>
+
+        <div id="message-container">
+            <a href="../Mensajes/Index" target="_blank" title="Ir a la bandeja de entrada">
+                <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="currentColor" class="bi bi-inbox-fill" viewBox="0 0 16 16">
+                    <path d="M4.98 4a.5.5 0 0 0-.39.188L1.54 8H6a.5.5 0 0 1 .5.5 1.5 1.5 0 1 0 3 0A.5.5 0 0 1 10 8h4.46l-3.05-3.812A.5.5 0 0 0 11.02 4zm-1.17-.437A1.5 1.5 0 0 1 4.98 3h6.04a1.5 1.5 0 0 1 1.17.563l3.7 4.625a.5.5 0 0 1 .106.374l-.39 3.124A1.5 1.5 0 0 1 14.117 13H1.883a1.5 1.5 0 0 1-1.489-1.314l-.39-3.124a.5.5 0 0 1 .106-.374z" />
+                </svg>
+            </a>
+            <button id="btnMensajes" class="message-icon" type="button" title="Mensajes Pendientes" style="background: none; border: none; cursor: pointer;">
+                <span style="font-size: 30px;">📧</span>
+            </button>
+            <span id="message-count" class="badge">0</span>
+        </div>
+
+        <div id="modalMensajes" class="modal">
+            <div class="modal-content">
+                <span class="close-btn">&times;</span>
+                <h2>Mensajes Pendientes</h2>
+
+                <div id="messagesList">
+                    <p>Cargando mensajes...</p>
+                </div>
+
+                <h3>Nuevo Mensaje</h3>
+
+                <label for="destinatarioNombre">Destinatarios:</label>
+                <input type="text" id="destinatarioNombre" placeholder="Escribe el nombre del destinatario" style="width: 100%; padding: 10px; margin-bottom: 5px; border: 1px solid #ccc; border-radius: 5px;">
+
+                <div id="recipientsList">
+                </div>
+
+                <label for="messageText">Mensaje:</label>
+                <textarea id="messageText" placeholder="Escribe tu mensaje..."></textarea>
+
+                <button id="btnEnviarMensaje" type="button">Enviar</button>
+            </div>
+        </div>
+        @using (Html.BeginForm("CerrarSesion", "Cuenta", FormMethod.Post, new { id = "logoutForm" }))
+        {@* Evita el ataque CSRF, esencial en MVC *@
+        @Html.AntiForgeryToken()
+
+        <a href="javascript:document.getElementById('logoutForm').submit()" class="btn btn-danger">
+            Cerrar Sesión
+        </a>}
+    </header>
+    <iframe src="~/PrincipalConfiguracion.aspx" onload="resizeIframe(this)" width="100%"></iframe>
+    <script>
+        function normalizeIframeShell(iframe) {
+            try {
+                var doc = iframe.contentDocument || iframe.contentWindow.document;
+                if (!doc || !doc.head || doc.getElementById('numas-embedded-shell')) {
+                    return;
+                }
+
+                var style = doc.createElement('style');
+                style.id = 'numas-embedded-shell';
+                style.textContent = '.app-topbar{display:none !important;}' +
+                    'html,body,.app-shell{min-height:0 !important;height:auto !important;}' +
+                    '.app-workspace{min-height:0 !important;padding-top:0 !important;padding-bottom:0 !important;}' +
+                    '.app-content,.app-main-panel{min-height:0 !important;}' +
+                    '.app-sidebar-panel{top:18px !important;min-height:0 !important;height:auto !important;max-height:calc(100vh - 36px) !important;}';
+                doc.head.appendChild(style);
+            } catch (e) { }
+        }
+
+        function getIframeContentHeight(doc) {
+            var win = doc.defaultView || window;
+            var scrollTop = win.pageYOffset || doc.documentElement.scrollTop || (doc.body ? doc.body.scrollTop : 0) || 0;
+            var maxBottom = 0;
+            var selectors = [
+                '.admin-shell > *',
+                '.app-main-panel > *:not(.admin-shell)',
+                '.app-content > *:not(.admin-shell)',
+                'main > *',
+                'form > *'
+            ].join(',');
+            var elements = doc.querySelectorAll(selectors);
+
+            for (var i = 0; i < elements.length; i++) {
+                var element = elements[i];
+                var style = win.getComputedStyle(element);
+                if (style.display === 'none' || style.visibility === 'hidden' || style.position === 'fixed') {
+                    continue;
+                }
+
+                var rect = element.getBoundingClientRect();
+                if (!rect || (rect.width === 0 && rect.height === 0)) {
+                    continue;
+                }
+
+                var marginBottom = parseFloat(style.marginBottom) || 0;
+                maxBottom = Math.max(maxBottom, rect.bottom + scrollTop + marginBottom);
+            }
+
+            if (maxBottom > 0) {
+                return Math.ceil(maxBottom + 2);
+            }
+
+            var bodyHeight = doc.body ? doc.body.scrollHeight : 0;
+            var docHeight = doc.documentElement ? doc.documentElement.scrollHeight : 0;
+            return Math.ceil(Math.max(bodyHeight, docHeight, 0));
+        }
+
+        function bindIframeAutoResize(iframe, doc) {
+            var win = doc.defaultView;
+            if (!win || win.__numasAutoResizeBound) {
+                return;
+            }
+
+            win.__numasAutoResizeBound = true;
+            var scheduleResize = function () {
+                window.clearTimeout(iframe.__numasResizeTimer);
+                iframe.__numasResizeTimer = window.setTimeout(function () {
+                    resizeIframe(iframe);
+                }, 60);
+            };
+
+            if (win.ResizeObserver && doc.body) {
+                iframe.__numasResizeObserver = new win.ResizeObserver(scheduleResize);
+                iframe.__numasResizeObserver.observe(doc.body);
+                var mainPanel = doc.querySelector('.app-main-panel') || doc.querySelector('.app-content');
+                if (mainPanel) {
+                    iframe.__numasResizeObserver.observe(mainPanel);
+                }
+            }
+
+            if (win.MutationObserver && doc.body) {
+                iframe.__numasMutationObserver = new win.MutationObserver(scheduleResize);
+                iframe.__numasMutationObserver.observe(doc.body, {
+                    attributes: true,
+                    childList: true,
+                    subtree: true,
+                    attributeFilter: ['class', 'style']
+                });
+            }
+
+            win.addEventListener('resize', scheduleResize);
+        }
+
+        function resizeIframe(iframe) {
+            try {
+                normalizeIframeShell(iframe);
+                var doc = iframe.contentDocument || iframe.contentWindow.document;
+                var nextHeight = getIframeContentHeight(doc);
+                var currentHeight = parseFloat(iframe.style.height) || 0;
+                if (Math.abs(currentHeight - nextHeight) > 1) {
+                    iframe.style.height = nextHeight + 'px';
+                }
+                bindIframeAutoResize(iframe, doc);
+            } catch (e) {
+                iframe.style.height = '0px';
+            }
+        }
+    </script>
+
+    <footer>
+        © <span id="year"></span> Números Asesores. Todos los derechos reservados.
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+
+    <script>
+        // 🚨 Obtiene el ID del usuario del ViewBag (del servidor) 🚨
+        const CURRENT_USER_ID = '@ViewBag.CurrentUserId';
+        let selectedRecipients = [];
+
+        // Inicializar año en el footer
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        // ------------------ Lógica de Destinatarios ------------------
+
+        function addRecipient(id, name) {
+            // Asegura que el ID sea numérico
+            if (!id || isNaN(parseInt(id))) return;
+
+            if (!selectedRecipients.find(r => r.id == id)) {
+                selectedRecipients.push({ id: id, name: name });
+                updateRecipientsList();
+            }
+        }
+
+        function updateRecipientsList() {
+            const $list = $('#recipientsList');
+            $list.empty();
+            selectedRecipients.forEach(r => {
+                const $item = $(`<span class="recipient-tag" data-id="${r.id}">${r.name} <button type="button" class="remove-recipient">x</button></span>`);
+                $list.append($item);
+            });
+        }
+
+        // Manejador para eliminar destinatario
+        $('#recipientsList').on('click', '.remove-recipient', function () {
+            const idToRemove = $(this).closest('.recipient-tag').data('id');
+            selectedRecipients = selectedRecipients.filter(r => r.id != idToRemove);
+            updateRecipientsList();
+        });
+
+
+        // ------------------ Funciones AJAX de Mensajería ------------------
+
+        function verificarMensajesPendientes() {
+            // No necesita enviar el ID, el Controller lo obtiene de la Sesión.
+            $.ajax({
+                url: '@Url.Action("GetMessageCount", "Home")',
+                type: 'POST',
+
+                dataType: 'json',
+                success: function (count) {
+                    actualizarAlerta(count || 0);
+                },
+                error: function (xhr, status, error) {
+                    console.error("Error al obtener el conteo:", xhr.responseText);
+                    actualizarAlerta(0);
+                }
+            });
+        }
+
+        function cargarListaMensajes(limit) {
+            $('#messagesList').html('<p>Cargando mensajes...</p>');
+            $.ajax({
+                url: '@Url.Action("GetPendingMessages", "Home")',
+                type: 'POST',
+                dataType: 'json',
+                data: { limit: limit },
+                success: function (response) {
+                    const data = response;
+                    const $list = $('#messagesList');
+                    $list.empty();
+
+                    if (!data || data.Messages.length === 0) {
+                        $list.append('<p>No tienes mensajes pendientes.</p>');
+                        return;
+                    }
+
+                    data.Messages.forEach(msg => {
+                        // 🚨 MODIFICACIÓN AQUÍ: Añadir data-msgid al div contenedor
+                        const $msg = $(`<div class="pending-message" data-msgid="${msg.MessageId}">
+                             <p><strong>De: <a href="#" class="reply-sender-link"
+                             data-id="${msg.SenderId}" data-name="${msg.SenderName}">
+                             ${msg.SenderName}
+                            </a></strong> (${msg.Date})</p>
+                            <p>${msg.Message.substring(0, 100)}${msg.Message.length > 100 ? '...' : ''}</p>
+                      </div>`);
+                        $list.append($msg);
+                    });
+
+                    if (data.TotalCount > data.Messages.length) {
+                        $list.append(`<p style="margin-top: 10px;"><a href="@Url.Action("Index", "Mensajes", new { view = "all" })">Ver ${data.TotalCount - data.Messages.length} mensajes más...</a></p>`);
+                    }
+
+                    // Asigna evento al link de responder (Reply)
+                    $('.reply-sender-link').off('click').on('click', function (e) {
+                        e.preventDefault();
+
+                        const $link = $(this);
+                        const $messageDiv = $link.closest('.pending-message');
+                        const senderId = $link.data('id');
+                        const senderName = $link.data('name');
+                        const messageId = $messageDiv.data('msgid'); // <-- Captura el ID del mensaje
+
+                        // 1. Marcar el mensaje como leído en la base de datos
+                        markMessageAsReadHome(messageId, $messageDiv);
+
+                        // 2. Configurar el destinatario para la respuesta (Lógica existente)
+                        selectedRecipients = [];
+                        addRecipient(senderId, senderName);
+
+                        // 3. Enfocar el campo de texto
+                        $('#messageText').focus();
+                    });
+                }
+            });
+        }
+        function markMessageAsReadHome(messageId, $messageDiv) {
+                     if (!messageId) return;
+
+                      $.ajax({
+                          url: '@Url.Action("MarkAsRead", "Mensajes")',
+                            type: 'POST',
+                          data: { messageId: messageId },
+                            success: function (response) {
+                             if (response.success) {
+                                    console.log('Mensaje ' + messageId + ' marcado como leído y listo para responder.');
+
+                                  // 🚨 1. Actualiza visualmente el mensaje para que no parezca pendiente
+                                 $messageDiv.css('opacity', '0.6'); // Lo atenúa visualmente
+
+                                    // 🚨 2. Actualiza el conteo global de mensajes pendientes
+                                 verificarMensajesPendientes();
+                              }
+                          },
+                          error: function (xhr, status, error) {
+                              console.error("Error al marcar como leído:", error);
+                          }
+                       });
+}
+        function actualizarAlerta(count) {
+            const messageCountElement = $('#message-count');
+            const messageButtonElement = $('#btnMensajes'); // Selecciona el botón contenedor del ícono
+
+            if (count > 0) {
+                // 1. Muestra el número rojo (badge)
+                messageCountElement.text(count);
+                messageCountElement.css('display', 'block');
+
+                // 2. 🚨 Añade la clase que activa el color/brillo
+                messageButtonElement.addClass('alert-active');
+            } else {
+                // 1. Oculta el número rojo (badge)
+                messageCountElement.css('display', 'none');
+
+                // 2. 🚨 Quita la clase para que el ícono vuelva a ser gris/negro
+                messageButtonElement.removeClass('alert-active');
+            }
+        }
+
+        // ------------------ Inicialización y Eventos ------------------
+
+        $(document).ready(function () {
+
+            // 1. Verificar ID de Usuario
+            if (!CURRENT_USER_ID || isNaN(parseInt(CURRENT_USER_ID))) {
+                console.error("ID de usuario no disponible. Las funciones AJAX de envío fallarán.");
+                // La redirección al login debe ser manejada por el Controller.
+                return;
+            }
+
+            // 2. Conteo de mensajes inicial
+            verificarMensajesPendientes();
+
+            // 3. Lógica del Modal
+            const modal = document.getElementById("modalMensajes");
+            const btn = document.getElementById("btnMensajes");
+            const span = document.getElementsByClassName("close-btn")[0];
+
+            btn.onclick = function () {
+                modal.style.display = "block";
+                cargarListaMensajes(2);
+            }
+
+            span.onclick = function () { modal.style.display = "none"; }
+            window.onclick = function (event) {
+                if (event.target == modal) { modal.style.display = "none"; }
+            }
+
+            // 4. Autocomplete
+            $("#destinatarioNombre").autocomplete({
+                source: function (request, response) {
+                    $.ajax({
+                        url: '@Url.Action("SearchUsers", "Home")',
+                        data: { term: request.term }, // Envía el término
+                        dataType: "json",
+                        type: "POST",
+                        success: function (data) {
+                            response(data);
+                        }
+                    });
+                },
+                minLength: 2,
+                select: function (event, ui) {
+                    addRecipient(ui.item.value, ui.item.label); // ui.item.value es el ID
+                    $(this).val('');
+                    return false;
+                }
+            });
+
+            // 5. Envío de Mensaje
+            $('#btnEnviarMensaje').click(function () {
+                if (selectedRecipients.length === 0) {
+                    alert('Debes seleccionar al menos un destinatario.');
+                    return;
+                }
+                const messageText = $('#messageText').val().trim();
+                if (messageText === '') {
+                    alert('El mensaje no puede estar vacío.');
+                    return;
+                }
+
+                const recipientIds = selectedRecipients.map(r => r.id).join(',');
+
+                $.ajax({
+                    url: '@Url.Action("SaveMessage", "Home")',
+                    type: 'POST',
+                    dataType: 'json',
+                    data: {
+                        senderId: CURRENT_USER_ID, // ID del remitente de la variable global de MVC
+                        recipientIds: recipientIds,
+                        messageText: messageText
+                    },
+                    success: function (response) {
+                        alert(response);
+                        selectedRecipients = [];
+                        updateRecipientsList();
+                        $('#messageText').val('');
+                        $('#modalMensajes').css('display', 'none');
+                        verificarMensajesPendientes();
+                    },
+                    error: function (xhr, status, error) {
+                        alert('Ocurrió un error al enviar el mensaje. Revisa la consola.');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,151 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <metadata name="sqlDataSource1.ParameterValues" xml:space="preserve">
+    <value>{"@fecIniSql":"2000/01/01","@fecFinSql":"2020/12/31"}</value>
+  </metadata>
+  <data name="sqlDataSource1.SelectCommand" xml:space="preserve">
+    <value>SELECT        UPPER(DETALLEFACTURA.descripProducto) AS Producto, SUM(DETALLEFACTURA.cantProducto) AS Cantidad, SUM(DETALLEFACTURA.precioProducto) AS Precio, SUM(DETALLEFACTURA.descuento) 
+                         AS Descuento, SUM(DETALLEFACTURA.valorTProducto) AS Total, SUM(DETALLEFACTURA.valorIVA) AS IVA, CAST(SUM(DETALLEFACTURA.costo * DETALLEFACTURA.cantProducto) AS numeric(18,2)) AS Costo,
+                             (SELECT        TOP (1) cantidad
+                               FROM            PRODSTOCK
+                               WHERE        (idProd = DETALLEFACTURA.codProducto)) AS StockActual, PRODUCTOTIPO.descripción, PRODUCTO.CODIGO, PRODUCTO.nombreCompleto,PRODUCTOMARCA.descripcion,PRODUCTOMARCA.idmarca
+FROM            DETALLEFACTURA INNER JOIN
+                         FACTURA ON DETALLEFACTURA.codFactura = FACTURA.codFactura INNER JOIN
+                         PRODUCTO ON DETALLEFACTURA.codProducto = PRODUCTO.CODIGO INNER JOIN
+                         PRODUCTOTIPO ON PRODUCTO.idClasificacion = PRODUCTOTIPO.idTipoProducto INNER JOIN
+                         PRODUCTOMARCA on PRODUCTO.idmarca = PRODUCTOMARCA.idmarca
+WHERE        (FACTURA.fchAutorizacion BETWEEN @fecIniSql + ' ' + '00:00' AND @fecFinSql + ' ' + '23:59') AND FACTURA.ESTADO = 'E'
+GROUP BY DETALLEFACTURA.descripProducto, DETALLEFACTURA.codProducto, PRODUCTOTIPO.descripción, PRODUCTO.CODIGO, PRODUCTO.nombreCompleto,PRODUCTOMARCA.descripcion,PRODUCTOMARCA.idmarca
+UNION
+SELECT        UPPER(DETALLENOTACREDITO.descripProducto) AS Producto, SUM(DETALLENOTACREDITO.cantProducto) AS CANTIDAD, SUM(DETALLENOTACREDITO.precioProducto) AS Precio, 
+                         SUM(DETALLENOTACREDITO.descuento) AS Descuento, SUM(DETALLENOTACREDITO.valorTProducto)*-1 AS Total, 0 AS IVa, CAST(SUM(DETALLEFACTURA_1.costo * DETALLENOTACREDITO.cantProducto) 
+                         AS numeric(18, 2))*-1 AS Costo, 0 AS stockactual, PRODUCTOTIPO_1.descripción, PRODUCTO_1.CODIGO, PRODUCTO_1.nombreCompleto,PRODUCTOMARCA.descripcion,PRODUCTOMARCA.idmarca
+FROM            DETALLEFACTURA AS DETALLEFACTURA_1 INNER JOIN
+                         NOTASCREDITO ON DETALLEFACTURA_1.codFactura = NOTASCREDITO.idDocModificado INNER JOIN
+                         DETALLENOTACREDITO ON NOTASCREDITO.sec = DETALLENOTACREDITO.codNotaCredito INNER JOIN
+                         FACTURA AS FACTURA_1 ON DETALLEFACTURA_1.codFactura = FACTURA_1.codFactura INNER JOIN
+                         PRODUCTO AS PRODUCTO_1 ON DETALLEFACTURA_1.codProducto = PRODUCTO_1.CODIGO AND DETALLENOTACREDITO.codProducto = PRODUCTO_1.CODIGO INNER JOIN
+                         PRODUCTOTIPO AS PRODUCTOTIPO_1 ON PRODUCTO_1.idClasificacion = PRODUCTOTIPO_1.idTipoProducto INNER JOIN
+                         PRODUCTOMARCA on PRODUCTO_1.idmarca = PRODUCTOMARCA.idmarca
+WHERE        (FACTURA_1.fchAutorizacion BETWEEN @fecIniSql + ' ' + '00:00' AND @fecFinSql + ' ' + '23:59') AND (FACTURA_1.estado = 'E')
+GROUP BY DETALLENOTACREDITO.descripProducto, DETALLENOTACREDITO.codProducto, PRODUCTOTIPO_1.descripción, PRODUCTO_1.CODIGO, PRODUCTO_1.nombreCompleto,PRODUCTOMARCA.descripcion,PRODUCTOMARCA.idmarca
+ORDER BY PRODUCTO</value>
+  </data>
+</root>

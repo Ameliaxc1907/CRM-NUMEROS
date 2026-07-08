@@ -1,0 +1,103 @@
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="GTReporteIngresos.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTReporteIngresos" %>
+
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head runat="server">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <title></title>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.2.2/pdf.js"></script>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.2.2/pdf.worker.js"></script>
+    <style type="text/css">
+        .auto-style2 {
+            height: 26px;
+        }
+    </style>
+</head>
+<body>
+    <form id="form1" runat="server">
+        <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
+            <Scripts>
+                <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
+                <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQuery.js" />
+                <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQueryInclude.js" />
+            </Scripts>
+
+        </telerik:RadScriptManager>
+        <script type="text/javascript">
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.2.2/pdf.worker.js';
+        </script>
+        <table style="width: 100%; text-align: center; margin: 0 auto">
+            <tr>
+                <td style="background-color: #143a52; height: 50px;">
+                    <h3 style="color: white">INGRESOS</h3>
+                </td>
+            </tr>
+        </table>
+        <table style="width: 60%; margin: 0 auto">
+
+
+            <tr>
+                <td>Fecha: Desde/Hasta</td>
+                <td>
+                    <telerik:RadDatePicker ID="txtDesde" runat="server">
+                        <Calendar Culture="es-ES" EnableWeekends="True" FastNavigationNextText="&amp;lt;&amp;lt;" UseColumnHeadersAsSelectors="False" UseRowHeadersAsSelectors="False">
+                        </Calendar>
+                        <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy" LabelWidth="40%">
+                            <EmptyMessageStyle Resize="None" />
+                            <ReadOnlyStyle Resize="None" />
+                            <FocusedStyle Resize="None" />
+                            <DisabledStyle Resize="None" />
+                            <InvalidStyle Resize="None" />
+                            <HoveredStyle Resize="None" />
+                            <EnabledStyle Resize="None" />
+                        </DateInput>
+                        <DatePopupButton HoverImageUrl="" ImageUrl="" />
+                    </telerik:RadDatePicker>
+                    /<telerik:RadDatePicker ID="txtHasta" runat="server">
+                        <Calendar Culture="es-ES" EnableWeekends="True" FastNavigationNextText="&amp;lt;&amp;lt;" UseColumnHeadersAsSelectors="False" UseRowHeadersAsSelectors="False">
+                        </Calendar>
+                        <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy" LabelWidth="40%">
+                            <EmptyMessageStyle Resize="None" />
+                            <ReadOnlyStyle Resize="None" />
+                            <FocusedStyle Resize="None" />
+                            <DisabledStyle Resize="None" />
+                            <InvalidStyle Resize="None" />
+                            <HoveredStyle Resize="None" />
+                            <EnabledStyle Resize="None" />
+                        </DateInput>
+                        <DatePopupButton HoverImageUrl="" ImageUrl="" />
+                    </telerik:RadDatePicker>
+                </td>
+                <td>Cliente:</td>
+                <td>
+                    <asp:TextBox ID="txtCliente" CssClass="controlPersonalizado" runat="server" Width="300px" Style="margin-bottom: 0px"></asp:TextBox>
+                </td>
+            </tr>
+            <tr>
+                <td>Email:</td>
+                <td>
+                    <asp:TextBox ID="txtEmail" runat="server" Width="300px"></asp:TextBox>
+                    <asp:Label ID="lblUrl" runat="server" Visible="False"></asp:Label>
+                </td>
+                <td>&nbsp;</td>
+                <td>&nbsp;</td>
+            </tr>
+            <tr>
+                <td class="auto-style2" colspan="4" style="text-align: center">
+                    <asp:Button ID="brnReporte" runat="server" Text="Ver reporte" OnClick="btnReporte_Click" />
+                    &nbsp;<asp:Button ID="brnEmail" runat="server" Text="Enviar Email al CLiente" OnClick="brnEmail_Click" />
+                    <asp:ImageButton ID="ImageButton1" runat="server" CausesValidation="False" Height="20px" ImageUrl="~/imagenes/logoExcel.png" OnClick="ImageButton1_Click" Width="20px" Visible="False" />
+                </td>
+            </tr>
+            <tr>
+                <td colspan="4" style="text-align: center">
+                    <telerik:RadPdfViewer ID="RadPdfViewer1" runat="server" Height="550px" Width="100%">
+                    </telerik:RadPdfViewer>
+                </td>
+            </tr>
+        </table>
+
+    </form>
+</body>
+</html>

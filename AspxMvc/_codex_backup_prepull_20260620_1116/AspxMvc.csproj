@@ -1,0 +1,2585 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProductVersion>
+    </ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{FB380382-906E-4A7E-BB01-03E391143683}</ProjectGuid>
+    <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>AspxMvc</RootNamespace>
+    <AssemblyName>AspxMvc</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <UseIISExpress>true</UseIISExpress>
+    <Use64BitIISExpress />
+    <IISExpressSSLPort>44324</IISExpressSSLPort>
+    <IISExpressAnonymousAuthentication />
+    <IISExpressWindowsAuthentication />
+    <IISExpressUseClassicPipelineMode />
+    <UseGlobalApplicationHostFile />
+    <NuGetPackageImportStamp>
+    </NuGetPackageImportStamp>
+    <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="CrystalDecisions.CrystalReports.Engine, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
+    <Reference Include="CrystalDecisions.Enterprise.Viewing.ReportSource, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL">
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+    </Reference>
+    <Reference Include="CrystalDecisions.ReportSource, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
+    <Reference Include="CrystalDecisions.Shared, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
+    <Reference Include="CrystalDecisions.Web, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
+    <Reference Include="DocumentFormat.OpenXml">
+      <HintPath>bin\DocumentFormat.OpenXml.dll</HintPath>
+    </Reference>
+    <Reference Include="dllSriIntegracionEC, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>bin\dllSriIntegracionEC.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.2.0\lib\net45\EntityFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.2.0\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
+    <Reference Include="GenCode128, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>bin\GenCode128.dll</HintPath>
+    </Reference>
+    <Reference Include="HtmlAgilityPack">
+      <HintPath>..\API\Comprobantes\ApiNesSoftDescargaComprobantesWSV4\bin\Debug\net8.0\HtmlAgilityPack.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="SpreadsheetLight, Version=3.5.0.0, Culture=neutral, PublicKeyToken=32fbb46dc1730c57, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>bin\SpreadsheetLight.dll</HintPath>
+    </Reference>
+    <Reference Include="System.ComponentModel.DataAnnotations" />
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Web.Services" />
+    <Reference Include="System.EnterpriseServices" />
+    <Reference Include="System.Web.DynamicData" />
+    <Reference Include="System.Web.Entity" />
+    <Reference Include="System.Web.ApplicationServices" />
+    <Reference Include="Microsoft.Web.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.Web.Infrastructure.1.0.0.0\lib\net40\Microsoft.Web.Infrastructure.dll</HintPath>
+    </Reference>
+    <Reference Include="AspNet.ScriptManager.bootstrap">
+      <HintPath>..\packages\AspNet.ScriptManager.bootstrap.3.4.1\lib\net45\AspNet.ScriptManager.bootstrap.dll</HintPath>
+    </Reference>
+    <Reference Include="AspNet.ScriptManager.jQuery">
+      <HintPath>..\packages\AspNet.ScriptManager.jQuery.3.4.1\lib\net45\AspNet.ScriptManager.jQuery.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.ScriptManager.MSAjax">
+      <HintPath>..\packages\Microsoft.AspNet.ScriptManager.MSAjax.5.0.0\lib\net45\Microsoft.ScriptManager.MSAjax.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.ScriptManager.WebForms">
+      <HintPath>..\packages\Microsoft.AspNet.ScriptManager.WebForms.5.0.0\lib\net45\Microsoft.ScriptManager.WebForms.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Optimization, Version=1.1.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35">
+      <HintPath>..\packages\Microsoft.AspNet.Web.Optimization.1.1.3\lib\net40\System.Web.Optimization.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>..\packages\Newtonsoft.Json.12.0.2\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+    <Reference Include="Telerik.Web.UI, Version=2021.2.616.40, Culture=neutral, PublicKeyToken=121fae78165ba3d4, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>Bin\Telerik.Web.UI.dll</HintPath>
+    </Reference>
+    <Reference Include="Telerik.Web.UI.Skins, Version=2021.2.616.40, Culture=neutral, PublicKeyToken=121fae78165ba3d4, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>bin\Telerik.Web.UI.Skins.dll</HintPath>
+    </Reference>
+    <Reference Include="validaXmlSri, Version=1.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>bin\validaXmlSri.dll</HintPath>
+    </Reference>
+    <Reference Include="WebGrease">
+      <Private>True</Private>
+      <HintPath>..\packages\WebGrease.1.6.0\lib\WebGrease.dll</HintPath>
+    </Reference>
+    <Reference Include="Antlr3.Runtime">
+      <Private>True</Private>
+      <HintPath>..\packages\Antlr.3.5.0.2\lib\Antlr3.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.AspNet.Web.Optimization.WebForms">
+      <Private>True</Private>
+      <HintPath>..\packages\Microsoft.AspNet.Web.Optimization.WebForms.1.1.3\lib\net45\Microsoft.AspNet.Web.Optimization.WebForms.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.AspNet.FriendlyUrls">
+      <HintPath>..\packages\Microsoft.AspNet.FriendlyUrls.Core.1.0.2\lib\net45\Microsoft.AspNet.FriendlyUrls.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Web.Razor">
+      <HintPath>..\packages\Microsoft.AspNet.Razor.3.2.7\lib\net45\System.Web.Razor.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Webpages">
+      <HintPath>..\packages\Microsoft.AspNet.Webpages.3.2.7\lib\net45\System.Web.Webpages.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Webpages.Deployment">
+      <HintPath>..\packages\Microsoft.AspNet.Webpages.3.2.7\lib\net45\System.Web.Webpages.Deployment.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Webpages.Razor">
+      <HintPath>..\packages\Microsoft.AspNet.Webpages.3.2.7\lib\net45\System.Web.Webpages.Razor.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Helpers">
+      <HintPath>..\packages\Microsoft.AspNet.Webpages.3.2.7\lib\net45\System.Web.Helpers.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.Web.Infrastructure">
+      <HintPath>..\packages\Microsoft.Web.Infrastructure.1.0.0.0\lib\net40\Microsoft.Web.Infrastructure.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Web.Mvc">
+      <HintPath>..\packages\Microsoft.AspNet.Mvc.5.2.7\lib\net45\System.Web.Mvc.dll</HintPath>
+    </Reference>
+    <Reference Include="Microsoft.CodeDom.Providers.DotNetCompilerPlatform">
+      <HintPath>..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\lib\net45\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="About.aspx" />
+    <Content Include="Compras\ComprasAdministracion.aspx" />
+    <Content Include="Contact.aspx" />
+    <Content Include="Content\bootstrap-theme.css" />
+    <Content Include="Content\bootstrap-theme.min.css" />
+    <Content Include="Content\bootstrap.css" />
+    <Content Include="Content\bootstrap.min.css" />
+    <Content Include="Content\app-loader.css" />
+    <Content Include="Content\corporate-ui.css" />
+    <Content Include="Content\Site.css" />
+    <Content Include="Content\tailwind.generated.css" />
+    <Content Include="Content\tailwind.input.css" />
+    <Content Include="Datos\Model1.Context.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <DependentUpon>Model1.edmx</DependentUpon>
+      <LastGenOutput>Model1.Context.cs</LastGenOutput>
+    </Content>
+    <Content Include="Datos\Model1.tt">
+      <Generator>TextTemplatingFileGenerator</Generator>
+      <DependentUpon>Model1.edmx</DependentUpon>
+      <LastGenOutput>Model1.cs</LastGenOutput>
+    </Content>
+    <Content Include="Default.aspx" />
+    <Content Include="favicon.ico" />
+    <Content Include="fonts\glyphicons-halflings-regular.svg" />
+    <Content Include="GestionTributaria\Alertas.aspx" />
+    <Content Include="GestionTributaria\AlertasInternas.aspx" />
+    <Content Include="GestionTributaria\Archivo.aspx" />
+    <Content Include="GestionTributaria\CargaDocumentos.aspx" />
+    <Content Include="GestionTributaria\ClientesReporte.aspx" />
+    <Content Include="GestionTributaria\Compras.aspx" />
+    <Content Include="GestionTributaria\ComprasAnticipos.aspx" />
+    <Content Include="GestionTributaria\DeclaracionIva.aspx" />
+    <Content Include="GestionTributaria\DeclaracionRenta.aspx" />
+    <Content Include="GestionTributaria\DeclaracionRentaSinMaster.aspx" />
+    <Content Include="GestionTributaria\DevolucionTramites.aspx" />
+    <Content Include="GestionTributaria\GTCLIENTESEDICION.aspx" />
+    <Content Include="GestionTributaria\gtRepConsolidadoIva.aspx" />
+    <Content Include="GestionTributaria\GTReporteClientesGeneral.aspx" />
+    <Content Include="GestionTributaria\gtReporteDetalleImpCobrar.aspx" />
+    <Content Include="GestionTributaria\gtReporteEgresos.aspx" />
+    <Content Include="GestionTributaria\GTReporteIngresos.aspx" />
+    <Content Include="GestionTributaria\gtReporteIva.aspx" />
+    <Content Include="GestionTributaria\gtReporteRenta.aspx" />
+    <Content Include="GestionTributaria\gtReporteRetencion.aspx" />
+    <Content Include="GestionTributaria\GTSERVICIOS.aspx" />
+    <Content Include="GestionTributaria\gtToDo.aspx" />
+    <Content Include="GestionTributaria\GTVALORESSERVICIOS.aspx" />
+    <Content Include="GestionTributaria\GTVENTAS.aspx" />
+    <Content Include="GestionTributaria\GTVENTASEDICION.aspx" />
+    <Content Include="GestionTributaria\Ingresos.aspx" />
+    <Content Include="GestionTributaria\Inicio.aspx" />
+    <Content Include="GestionTributaria\inicioCobranzas.aspx" />
+    <Content Include="GestionTributaria\InicioCoordinador.aspx" />
+    <Content Include="GestionTributaria\InicioCoordinadorGestion.aspx" />
+    <Content Include="GestionTributaria\InicioServicioCliente.aspx" />
+    <Content Include="GestionTributaria\InicioSinMaster.aspx" />
+    <Content Include="GestionTributaria\InicioVendedor.aspx" />
+    <Content Include="GestionTributaria\ivaHtml.html" />
+    <Content Include="GestionTributaria\Ordenes.aspx" />
+    <Content Include="GestionTributaria\Pagos.aspx" />
+    <Content Include="GestionTributaria\PagosDistribucion.aspx" />
+    <Content Include="GestionTributaria\PagosDistribucionEdit.aspx" />
+    <Content Include="GestionTributaria\Parametros.aspx" />
+    <Content Include="GestionTributaria\PrincipalAnalisis.aspx" />
+    <Content Include="GestionTributaria\PrincipalDecIva.aspx" />
+    <Content Include="GestionTributaria\PrincipalFlujo.aspx" />
+    <Content Include="GestionTributaria\PrincipalFlujoDev.aspx" />
+    <Content Include="GestionTributaria\PrincipalIva.aspx" />
+    <Content Include="GestionTributaria\Renovacion.aspx" />
+    <Content Include="GestionTributaria\RENTA.html" />
+    <Content Include="GestionTributaria\Renta1.aspx" />
+    <Content Include="GestionTributaria\Renta2.aspx" />
+    <Content Include="GestionTributaria\Renta2SinMaster.aspx" />
+    <Content Include="GestionTributaria\ReporteClientesRenta.aspx" />
+    <Content Include="GestionTributaria\ReporteGeneralIva.aspx" />
+    <Content Include="GestionTributaria\ReporteGeneralRenta.aspx" />
+    <Content Include="GestionTributaria\ReporteIva1.aspx" />
+    <Content Include="GestionTributaria\Reportes.aspx" />
+    <Content Include="GestionTributaria\ReportesCliente.aspx" />
+    <Content Include="GestionTributaria\VentasConsultas.aspx" />
+    <Content Include="Global.asax" />
+    <Content Include="fonts\glyphicons-halflings-regular.woff2" />
+    <Content Include="fonts\glyphicons-halflings-regular.woff" />
+    <Content Include="fonts\glyphicons-halflings-regular.ttf" />
+    <Content Include="fonts\glyphicons-halflings-regular.eot" />
+    <Content Include="Content\bootstrap.min.css.map" />
+    <Content Include="Content\bootstrap.css.map" />
+    <Content Include="Content\bootstrap-theme.min.css.map" />
+    <Content Include="Content\bootstrap-theme.css.map" />
+    <EntityDeploy Include="Datos\Model1.edmx">
+      <Generator>EntityModelCodeGenerator</Generator>
+      <LastGenOutput>Model1.Designer.cs</LastGenOutput>
+    </EntityDeploy>
+    <Content Include="Datos\Model1.edmx.diagram">
+      <DependentUpon>Model1.edmx</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsAbonos.xsc">
+      <DependentUpon>DsAbonos.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsAbonos.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsAbonos1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsAbonos.xss">
+      <DependentUpon>DsAbonos.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsArqueo.xsc">
+      <DependentUpon>DsArqueo.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsArqueo.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsArqueo1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsArqueo.xss">
+      <DependentUpon>DsArqueo.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsAsientos.xsc">
+      <DependentUpon>DsAsientos.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsAsientos.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsAsientos.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsAsientos.xss">
+      <DependentUpon>DsAsientos.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsClientes.xsc">
+      <DependentUpon>DsClientes.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsClientes.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsClientes1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsClientes.xss">
+      <DependentUpon>DsClientes.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsComisionEmpPagar.xsc">
+      <DependentUpon>DsComisionEmpPagar.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsComisionEmpPagar.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsComisionEmpPagar1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsComisionEmpPagar.xss">
+      <DependentUpon>DsComisionEmpPagar.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsEmpresaPagar.xsc">
+      <DependentUpon>DsEmpresaPagar.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsEmpresaPagar.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsEmpresaPagar1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsEmpresaPagar.xss">
+      <DependentUpon>DsEmpresaPagar.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsEstadoCuenta.xsc">
+      <DependentUpon>DsEstadoCuenta.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsEstadoCuenta.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsEstadoCuenta1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsEstadoCuenta.xss">
+      <DependentUpon>DsEstadoCuenta.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsFacturas.xsc">
+      <DependentUpon>DsFacturas.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsFacturas.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsFacturas1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsFacturas.xss">
+      <DependentUpon>DsFacturas.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\dsGastosPersonales.xsc">
+      <DependentUpon>dsGastosPersonales.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\dsGastosPersonales.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>dsGastosPersonales1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\dsGastosPersonales.xss">
+      <DependentUpon>dsGastosPersonales.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsGtRepIngresos.xsc">
+      <DependentUpon>DsGtRepIngresos.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsGtRepIngresos.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsGtRepIngresos1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsGtRepIngresos.xss">
+      <DependentUpon>DsGtRepIngresos.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsGtRetenciones.xsc">
+      <DependentUpon>DsGtRetenciones.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsGtRetenciones.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsGtRetenciones1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsGtRetenciones.xss">
+      <DependentUpon>DsGtRetenciones.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\dsGuiaRemision.xsc">
+      <DependentUpon>dsGuiaRemision.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\dsGuiaRemision.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>dsGuiaRemision1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\dsGuiaRemision.xss">
+      <DependentUpon>dsGuiaRemision.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsImpuestos.xsc">
+      <DependentUpon>DsImpuestos.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsImpuestos.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsImpuestos1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsImpuestos.xss">
+      <DependentUpon>DsImpuestos.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsLibroDiario.xsc">
+      <DependentUpon>DsLibroDiario.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsLibroDiario.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsLibroDiario1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsLibroDiario.xss">
+      <DependentUpon>DsLibroDiario.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsLibroMayor.xsc">
+      <DependentUpon>DsLibroMayor.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsLibroMayor.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsLibroMayor1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsLibroMayor.xss">
+      <DependentUpon>DsLibroMayor.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\dsNotaCredito.xsc">
+      <DependentUpon>dsNotaCredito.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\dsNotaCredito.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>dsNotaCredito1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\dsNotaCredito.xss">
+      <DependentUpon>dsNotaCredito.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\dsNotaDebito.xsc">
+      <DependentUpon>dsNotaDebito.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\dsNotaDebito.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>dsNotaDebito1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\dsNotaDebito.xss">
+      <DependentUpon>dsNotaDebito.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\dsProductos.xsc">
+      <DependentUpon>dsProductos.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\dsProductos.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>dsProductos1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\dsProductos.xss">
+      <DependentUpon>dsProductos.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsReporteGeneral.xsc">
+      <DependentUpon>DsReporteGeneral.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsReporteGeneral.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsReporteGeneral1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsReporteGeneral.xss">
+      <DependentUpon>DsReporteGeneral.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\dsRetencion.xsc">
+      <DependentUpon>dsRetencion.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\dsRetencion.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>dsRetencion1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\dsRetencion.xss">
+      <DependentUpon>dsRetencion.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsRetencionLista.xsc">
+      <DependentUpon>DsRetencionLista.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsRetencionLista.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsRetencionLista1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsRetencionLista.xss">
+      <DependentUpon>DsRetencionLista.xsd</DependentUpon>
+    </Content>
+    <Content Include="Datasets\DsRetencionVentas.xsc">
+      <DependentUpon>DsRetencionVentas.xsd</DependentUpon>
+    </Content>
+    <None Include="Datasets\DsRetencionVentas.xsd">
+      <Generator>MSDataSetGenerator</Generator>
+      <LastGenOutput>DsRetencionVentas1.Designer.cs</LastGenOutput>
+      <SubType>Designer</SubType>
+    </None>
+    <Content Include="Datasets\DsRetencionVentas.xss">
+      <DependentUpon>DsRetencionVentas.xsd</DependentUpon>
+    </Content>
+    <None Include="Scripts\jquery-3.4.1.intellisense.js" />
+    <Content Include="imagenes\agregar.png" />
+    <Content Include="imagenes\agregarAzul.png" />
+    <Content Include="imagenes\avanzar.png" />
+    <Content Include="imagenes\delete.png" />
+    <Content Include="imagenes\editar.png" />
+    <Content Include="imagenes\GRABAR.png" />
+    <Content Include="imagenes\LOGO.png" />
+    <Content Include="imagenes\numeros-logo.png" />
+    <Content Include="imagenes\Ok.ico" />
+    <Content Include="imagenes\principal.jpg" />
+    <Content Include="imagenes\retorno.png" />
+    <Content Include="imagenes\retroceder.png" />
+    <Content Include="imagenes\subir.png" />
+    <Content Include="Index.aspx" />
+    <Content Include="Mantenimientos\Clientes.aspx" />
+    <Content Include="Content\modern-style.css" />
+    <Content Include="Content\theme-polish.css" />
+    <None Include="package-lock.json" />
+    <None Include="package.json" />
+    <Content Include="PaginasUsuarios\adminUsers.aspx" />
+    <Content Include="PaginasUsuarios\IngresoSistema.aspx" />
+    <None Include="tailwind.config.js" />
+    <Content Include="PaginasUsuarios\IngresoSistema2.aspx" />
+    <Content Include="PaginasUsuarios\Perfiles.aspx" />
+    <Content Include="PaginasUsuarios\permisos.aspx" />
+    <Content Include="PaginasUsuarios\permisosUsuarios.aspx" />
+    <Content Include="Principal.aspx" />
+    <Content Include="PrincipalConfiguracion.aspx" />
+    <Content Include="rrhh\AsistenciaAdmin.aspx" />
+    <Content Include="Scripts\bootstrap.js" />
+    <Content Include="Scripts\bootstrap.min.js" />
+    <Content Include="Scripts\app-loader.js" />
+    <Content Include="Scripts\jquery-3.4.1.js" />
+    <Content Include="Scripts\jquery-3.4.1.min.js" />
+    <Content Include="Scripts\jquery-3.4.1.slim.js" />
+    <Content Include="Scripts\jquery-3.4.1.slim.min.js" />
+    <Content Include="Scripts\modernizr-2.8.3.js" />
+    <Content Include="Scripts\WebForms\DetailsView.js" />
+    <Content Include="Scripts\WebForms\Focus.js" />
+    <Content Include="Scripts\WebForms\GridView.js" />
+    <Content Include="Scripts\WebForms\Menu.js" />
+    <Content Include="Scripts\WebForms\MenuStandards.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjax.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxApplicationServices.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxComponentModel.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxCore.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxGlobalization.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxHistory.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxNetwork.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxSerialization.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxTimer.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxWebForms.js" />
+    <Content Include="Scripts\WebForms\MSAjax\MicrosoftAjaxWebServices.js" />
+    <Content Include="Scripts\WebForms\SmartNav.js" />
+    <Content Include="Scripts\WebForms\TreeView.js" />
+    <Content Include="Scripts\WebForms\WebForms.js" />
+    <Content Include="Scripts\WebForms\WebParts.js" />
+    <Content Include="Scripts\WebForms\WebUIValidation.js" />
+    <Content Include="Site.Master" />
+    <Content Include="ViewSwitcher.ascx" />
+    <Content Include="Web.config" />
+    <Content Include="Bundle.config" />
+    <Content Include="Site.Mobile.Master" />
+    <Content Include="Views\web.config" />
+    <Content Include="Views\_ViewStart.cshtml" />
+    <Content Include="Views\Shared\_Layout.cshtml" />
+    <Content Include="Views\Index\Index.cshtml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="App_Start\BundleConfig.cs" />
+    <Compile Include="About.aspx.cs">
+      <DependentUpon>About.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="About.aspx.designer.cs">
+      <DependentUpon>About.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="App_Start\RouteConfig.cs" />
+    <Compile Include="Clases\Administracion.cs" />
+    <Compile Include="Clases\AdminUsuario.cs" />
+    <Compile Include="Clases\Administrativo_DataAccess.cs" />
+    <Compile Include="Clases\AppLoaderResponseFilter.cs" />
+    <Compile Include="Clases\AsientoObj.cs" />
+    <Compile Include="Clases\Asistencia_DataAccess.cs" />
+    <Compile Include="Clases\CConsultaSri.cs" />
+    <Compile Include="Clases\ClienteObj.cs" />
+    <Compile Include="Clases\CModelo.cs" />
+    <Compile Include="Clases\codigoBarra.cs" />
+    <Compile Include="Clases\ConvertXmlDocXdoc.cs" />
+    <Compile Include="Clases\CRespuestaAutorizacion.cs" />
+    <Compile Include="Clases\CRespuestaAutorizacionSRI.cs" />
+    <Compile Include="Clases\CSoapXMLSRI.cs" />
+    <Compile Include="Clases\SriComprobantesClient.cs" />
+    <Compile Include="Clases\SriConsultaRecibidosPlaywright.cs" />
+    <Compile Include="Clases\SriConsultaRecibidosInterna.cs" />
+    <Compile Include="Clases\DatosPersonaSri.cs" />
+    <Compile Include="Clases\DatosPonderados.cs" />
+    <Compile Include="Clases\DetalleCompras.cs" />
+    <Compile Include="Clases\DetallesDocumentos.cs" />
+    <Compile Include="Clases\Encriptar.cs" />
+    <Compile Include="Clases\EnvioEmail.cs" />
+    <Compile Include="Clases\mensajeSRI.cs" />
+    <Compile Include="Clases\SeviciosObj.cs" />
+    <Compile Include="Clases\sqlMetodos.cs" />
+    <Compile Include="Clases\SriInterface.cs" />
+    <Compile Include="Clases\valida.cs" />
+    <Compile Include="Clases\validaAccesos.cs" />
+    <Compile Include="Compras\ComprasAdministracion.aspx.cs">
+      <DependentUpon>ComprasAdministracion.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Compras\ComprasAdministracion.aspx.designer.cs">
+      <DependentUpon>ComprasAdministracion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Contact.aspx.cs">
+      <DependentUpon>Contact.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Contact.aspx.designer.cs">
+      <DependentUpon>Contact.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Controllers\ComercialController.cs" />
+    <Compile Include="Controllers\ConfiguracionController.cs" />
+    <Compile Include="Controllers\CuentaController.cs" />
+    <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\IndexController.cs" />
+    <Compile Include="Controllers\MensajesController.cs" />
+    <Compile Include="Datasets\DsAbonos.Designer.cs" />
+    <Compile Include="Datasets\DsAbonos1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsAbonos.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsArqueo.Designer.cs" />
+    <Compile Include="Datasets\DsArqueo1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsArqueo.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsAsientos.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsAsientos.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsClientes.Designer.cs" />
+    <Compile Include="Datasets\DsClientes1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsClientes.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsComisionEmpPagar.Designer.cs" />
+    <Compile Include="Datasets\DsComisionEmpPagar1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsComisionEmpPagar.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsEmpresaPagar.Designer.cs" />
+    <Compile Include="Datasets\DsEmpresaPagar1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsEmpresaPagar.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsEstadoCuenta.Designer.cs" />
+    <Compile Include="Datasets\DsEstadoCuenta1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsEstadoCuenta.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsFacturas.Designer.cs" />
+    <Compile Include="Datasets\DsFacturas1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsFacturas.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\dsGastosPersonales.Designer.cs" />
+    <Compile Include="Datasets\dsGastosPersonales1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>dsGastosPersonales.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsGtRepIngresos.Designer.cs" />
+    <Compile Include="Datasets\DsGtRepIngresos1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsGtRepIngresos.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsGtRetenciones.Designer.cs" />
+    <Compile Include="Datasets\DsGtRetenciones1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsGtRetenciones.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\dsGuiaRemision.Designer.cs" />
+    <Compile Include="Datasets\dsGuiaRemision1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>dsGuiaRemision.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsImpuestos.Designer.cs" />
+    <Compile Include="Datasets\DsImpuestos1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsImpuestos.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsLibroDiario.Designer.cs" />
+    <Compile Include="Datasets\DsLibroDiario1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsLibroDiario.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsLibroMayor.Designer.cs" />
+    <Compile Include="Datasets\DsLibroMayor1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsLibroMayor.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\dsNotaCredito.Designer.cs" />
+    <Compile Include="Datasets\dsNotaCredito1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>dsNotaCredito.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\dsNotaDebito.Designer.cs" />
+    <Compile Include="Datasets\dsNotaDebito1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>dsNotaDebito.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\dsProductos.Designer.cs" />
+    <Compile Include="Datasets\dsProductos1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>dsProductos.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsReporteGeneral.Designer.cs" />
+    <Compile Include="Datasets\DsReporteGeneral1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsReporteGeneral.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\dsRetencion.Designer.cs" />
+    <Compile Include="Datasets\dsRetencion1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>dsRetencion.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsRetencionLista.Designer.cs" />
+    <Compile Include="Datasets\DsRetencionLista1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsRetencionLista.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datasets\DsRetencionVentas.Designer.cs" />
+    <Compile Include="Datasets\DsRetencionVentas1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>DsRetencionVentas.xsd</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\ABONOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\BONIFICACIONESADMIN.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CAJA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CATALOGOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CHEQUE.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CIUDAD.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CLIENTEPASSWORD.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CLIENTES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CLIENTESDESCUENTO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CODIGOSIMPUESTOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASABONOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASCUOTAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASDESGLOSEIVA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASDESGLOSEIVAVALOR.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASDETALLEFAC.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASFACTURA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASNOTASCREDITO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASNOTASCREDITODET.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASNUMSRI.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASORDEN.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASORDENDET.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASRETPARAMETROS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASRETVALOR.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\COMPRASTIPODOC.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTACUENTASASOCIACION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTASIENTOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTBALANCEGENERAL.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTLIBROMAYOR.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTMODULOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTMODULOSCUENTAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTNUMASIENTO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTPLANCUENTAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CONTRELACIONESERP.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CXP_REEMBOLSOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\CXP_TIPO_REEMBOLSO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\DEPOSITO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\DESCUENTOCOMISION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\DETALLEFACTURA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\DETALLENOTACREDITO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\DETALLERETENCION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\DETALLESGUIAREMISION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\DETALLESNOTADEBITO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\EFECTIVO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\EMISOR.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\EMPRESA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\EMPRESASENVIOEXAMENES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\ENTIDADESBANCARIAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\FACTURA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\FINBANCOSINFO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\FORMASDEPAGO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\gc_cxcabonosclientes.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTACTIVIDADESPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTACTIVIDADRELACION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTACTIVOSFIJOSPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTANALISISTRAMITES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTBASEIMPONIBLEANUAL.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCANAL.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCANASTA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCASILLAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCAUSAINACPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCLIENTEPERIODSERV.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCLIENTESSERVICIOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCOMPRAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCOMPRASDETALLE.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCONDICIONES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTCONTACTOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTDECLARACIONIVA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTDECLARACIONTIPO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTDEVOLUCIONREQPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTDISCAPACIDADBENEFICIOPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTEJECUTIVOCUENTA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTEMAILPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTEMICOMPROBANTESCOMPRA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTEMICOMPROBANTESVENTA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTEMIRETENCION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTESTADOPROCESO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTFECHADECLARACIONSRI.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTFLUJOESTADO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTGASTOSBIENES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTGASTOSDEPRECIACION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTGASTOSEMP.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTGASTOSPERSONALES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTGASTOSREBAJAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTGASTOSRENTAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINGRESODETALLE.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINGRESOINFORMATIVO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINGRESORETE.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINGRESOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINGRESOSOTROS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINGRESOSRELDEP.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINGRESOTIPO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINICIAL.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTINICIALANIOSANTERIORES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTIVAPERIODICIDAD.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTNOTASCREDITO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTNOTASCREDITOCOMPRAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTNOTASCREDITOCOMPRASDETALLES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTNOTASCREDITODETALLES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTNUMEROCARGAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTNUMPROCESO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTORDENES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTPAGOCREDITO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTPAGOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTPAGOSERVICIOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTPERIODICIDADTIPO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTPUNTOVENTAPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTREGIMENPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTRENTASEXENTAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTRIMPEPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTSERVICIODEVREQ.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTSERVICIOREQUISITOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTSERVICIOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTSERVICIOSAREAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTSERVICIOSLINEA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTSERVICIOTIPO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTTARIFAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTTELEFONOSPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTTIPOBIENPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GTTIPOINGRESOASOCIADOPARAM.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GUIADESTINATARIO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\GUIAREMISION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\IDENTIFICACION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\IMPUESTOSSRI.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\ingresoDatos.cs" />
+    <Compile Include="Datos\Mensajes.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\MENU.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\MENUACCESO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\Model1.Context.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Model1.Context.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\Model1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\Model1.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Model1.edmx</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\NOTASCREDITO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\NOTASDEBITO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PAIS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PARAMETROSGLOBALES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PEDIDOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PEDIDOSDETALLES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PERFILES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PERMISO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PORCENTAJEICE.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PORCENTAJEIVA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODCARACTERISTICAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODSTOCK.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOBODEGAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOCARACTERISTICAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOCLIENTES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOENVIOEXAMENES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOGRUPO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOHOMOLOGADO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOKARDEX.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOMARCA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOPRECIOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOREQDET.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOREQUISICION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOSTRANSFERENCIAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOSUBTIPO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOTIPO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOTIPOPRECIO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PRODUCTOVENDEDOR.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PROVEEDORCUENTAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PROVEEDORES.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\PROVINCIA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\REEMBOLSOS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\RETENCION.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\RETENCIONINFO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\RETENCIONINFOVENTAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\RETENCIONISD.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\RETENCIONIVA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\RETENCIONRENTA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\SUCURSAL.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\sysdiagrams.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\Tarea.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\TARJETA.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\TIPOCLIENTE.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\TIPODOCUMENTO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\TIPOPAGO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\TRANSPORTISTAS.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\Usuario.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\USUARIOSUCURSAL.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\USUARIOTIPO.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Datos\validaciones.cs" />
+    <Compile Include="Datos\VENDEDOR.cs">
+      <DependentUpon>Model1.tt</DependentUpon>
+    </Compile>
+    <Compile Include="Default.aspx.cs">
+      <DependentUpon>Default.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Default.aspx.designer.cs">
+      <DependentUpon>Default.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Alertas.aspx.cs">
+      <DependentUpon>Alertas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Alertas.aspx.designer.cs">
+      <DependentUpon>Alertas.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\AlertasInternas.aspx.cs">
+      <DependentUpon>AlertasInternas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\AlertasInternas.aspx.designer.cs">
+      <DependentUpon>AlertasInternas.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Archivo.aspx.cs">
+      <DependentUpon>Archivo.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Archivo.aspx.designer.cs">
+      <DependentUpon>Archivo.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\CargaDocumentos.aspx.cs">
+      <DependentUpon>CargaDocumentos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\CargaDocumentos.aspx.designer.cs">
+      <DependentUpon>CargaDocumentos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ClientesReporte.aspx.cs">
+      <DependentUpon>ClientesReporte.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ClientesReporte.aspx.designer.cs">
+      <DependentUpon>ClientesReporte.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Compras.aspx.cs">
+      <DependentUpon>Compras.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ComprasSri.partial.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Compras.aspx.designer.cs">
+      <DependentUpon>Compras.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ComprasAnticipos.aspx.cs">
+      <DependentUpon>ComprasAnticipos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ComprasAnticipos.aspx.designer.cs">
+      <DependentUpon>ComprasAnticipos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\DeclaracionIva.aspx.cs">
+      <DependentUpon>DeclaracionIva.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\DeclaracionIva.aspx.designer.cs">
+      <DependentUpon>DeclaracionIva.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\DeclaracionRenta.aspx.cs">
+      <DependentUpon>DeclaracionRenta.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\DeclaracionRenta.aspx.designer.cs">
+      <DependentUpon>DeclaracionRenta.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\DeclaracionRentaSinMaster.aspx.cs">
+      <DependentUpon>DeclaracionRentaSinMaster.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\DeclaracionRentaSinMaster.aspx.designer.cs">
+      <DependentUpon>DeclaracionRentaSinMaster.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\DevolucionTramites.aspx.cs">
+      <DependentUpon>DevolucionTramites.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\DevolucionTramites.aspx.designer.cs">
+      <DependentUpon>DevolucionTramites.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTCLIENTESEDICION.aspx.cs">
+      <DependentUpon>GTCLIENTESEDICION.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTCLIENTESEDICION.aspx.designer.cs">
+      <DependentUpon>GTCLIENTESEDICION.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\gtRepConsolidadoIva.aspx.cs">
+      <DependentUpon>gtRepConsolidadoIva.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\gtRepConsolidadoIva.aspx.designer.cs">
+      <DependentUpon>gtRepConsolidadoIva.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTReporteClientesGeneral.aspx.cs">
+      <DependentUpon>GTReporteClientesGeneral.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTReporteClientesGeneral.aspx.designer.cs">
+      <DependentUpon>GTReporteClientesGeneral.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteDetalleImpCobrar.aspx.cs">
+      <DependentUpon>gtReporteDetalleImpCobrar.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteDetalleImpCobrar.aspx.designer.cs">
+      <DependentUpon>gtReporteDetalleImpCobrar.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteEgresos.aspx.cs">
+      <DependentUpon>gtReporteEgresos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteEgresos.aspx.designer.cs">
+      <DependentUpon>gtReporteEgresos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTReporteIngresos.aspx.cs">
+      <DependentUpon>GTReporteIngresos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTReporteIngresos.aspx.designer.cs">
+      <DependentUpon>GTReporteIngresos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteIva.aspx.cs">
+      <DependentUpon>gtReporteIva.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteIva.aspx.designer.cs">
+      <DependentUpon>gtReporteIva.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteRenta.aspx.cs">
+      <DependentUpon>gtReporteRenta.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteRenta.aspx.designer.cs">
+      <DependentUpon>gtReporteRenta.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteRetencion.aspx.cs">
+      <DependentUpon>gtReporteRetencion.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\gtReporteRetencion.aspx.designer.cs">
+      <DependentUpon>gtReporteRetencion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTSERVICIOS.aspx.cs">
+      <DependentUpon>GTSERVICIOS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTSERVICIOS.aspx.designer.cs">
+      <DependentUpon>GTSERVICIOS.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\gtToDo.aspx.cs">
+      <DependentUpon>gtToDo.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\gtToDo.aspx.designer.cs">
+      <DependentUpon>gtToDo.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVALORESSERVICIOS.aspx.cs">
+      <DependentUpon>GTVALORESSERVICIOS.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVALORESSERVICIOS.aspx.designer.cs">
+      <DependentUpon>GTVALORESSERVICIOS.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.aspx.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.aspx.designer.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTASEDICION.aspx.cs">
+      <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTASEDICION.aspx.designer.cs">
+      <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Ingresos.aspx.cs">
+      <DependentUpon>Ingresos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\IngresosSri.partial.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Ingresos.aspx.designer.cs">
+      <DependentUpon>Ingresos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Inicio.aspx.cs">
+      <DependentUpon>Inicio.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioSri.partial.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Inicio.aspx.designer.cs">
+      <DependentUpon>Inicio.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\inicioCobranzas.aspx.cs">
+      <DependentUpon>inicioCobranzas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\inicioCobranzas.aspx.designer.cs">
+      <DependentUpon>inicioCobranzas.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioCoordinador.aspx.cs">
+      <DependentUpon>InicioCoordinador.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioCoordinador.aspx.designer.cs">
+      <DependentUpon>InicioCoordinador.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioCoordinadorGestion.aspx.cs">
+      <DependentUpon>InicioCoordinadorGestion.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioCoordinadorGestion.aspx.designer.cs">
+      <DependentUpon>InicioCoordinadorGestion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioServicioCliente.aspx.cs">
+      <DependentUpon>InicioServicioCliente.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioServicioCliente.aspx.designer.cs">
+      <DependentUpon>InicioServicioCliente.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioSinMaster.aspx.cs">
+      <DependentUpon>InicioSinMaster.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioSinMaster.aspx.designer.cs">
+      <DependentUpon>InicioSinMaster.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioVendedor.aspx.cs">
+      <DependentUpon>InicioVendedor.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioVendedor.aspx.designer.cs">
+      <DependentUpon>InicioVendedor.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Ordenes.aspx.cs">
+      <DependentUpon>Ordenes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Ordenes.aspx.designer.cs">
+      <DependentUpon>Ordenes.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Pagos.aspx.cs">
+      <DependentUpon>Pagos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Pagos.aspx.designer.cs">
+      <DependentUpon>Pagos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PagosDistribucion.aspx.cs">
+      <DependentUpon>PagosDistribucion.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\PagosDistribucion.aspx.designer.cs">
+      <DependentUpon>PagosDistribucion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PagosDistribucionEdit.aspx.cs">
+      <DependentUpon>PagosDistribucionEdit.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\PagosDistribucionEdit.aspx.designer.cs">
+      <DependentUpon>PagosDistribucionEdit.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Parametros.aspx.cs">
+      <DependentUpon>Parametros.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Parametros.aspx.designer.cs">
+      <DependentUpon>Parametros.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalAnalisis.aspx.cs">
+      <DependentUpon>PrincipalAnalisis.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalAnalisis.aspx.designer.cs">
+      <DependentUpon>PrincipalAnalisis.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalDecIva.aspx.cs">
+      <DependentUpon>PrincipalDecIva.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalDecIva.aspx.designer.cs">
+      <DependentUpon>PrincipalDecIva.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalFlujo.aspx.cs">
+      <DependentUpon>PrincipalFlujo.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalFlujo.aspx.designer.cs">
+      <DependentUpon>PrincipalFlujo.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalFlujoDev.aspx.cs">
+      <DependentUpon>PrincipalFlujoDev.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalFlujoDev.aspx.designer.cs">
+      <DependentUpon>PrincipalFlujoDev.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalIva.aspx.cs">
+      <DependentUpon>PrincipalIva.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\PrincipalIva.aspx.designer.cs">
+      <DependentUpon>PrincipalIva.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Renovacion.aspx.cs">
+      <DependentUpon>Renovacion.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Renovacion.aspx.designer.cs">
+      <DependentUpon>Renovacion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Renta1.aspx.cs">
+      <DependentUpon>Renta1.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Renta1.aspx.designer.cs">
+      <DependentUpon>Renta1.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Renta2.aspx.cs">
+      <DependentUpon>Renta2.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Renta2.aspx.designer.cs">
+      <DependentUpon>Renta2.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Renta2SinMaster.aspx.cs">
+      <DependentUpon>Renta2SinMaster.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Renta2SinMaster.aspx.designer.cs">
+      <DependentUpon>Renta2SinMaster.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteClientesRenta.aspx.cs">
+      <DependentUpon>ReporteClientesRenta.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteClientesRenta.aspx.designer.cs">
+      <DependentUpon>ReporteClientesRenta.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteGeneralIva.aspx.cs">
+      <DependentUpon>ReporteGeneralIva.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteGeneralIva.aspx.designer.cs">
+      <DependentUpon>ReporteGeneralIva.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteGeneralRenta.aspx.cs">
+      <DependentUpon>ReporteGeneralRenta.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteGeneralRenta.aspx.designer.cs">
+      <DependentUpon>ReporteGeneralRenta.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteIva1.aspx.cs">
+      <DependentUpon>ReporteIva1.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteIva1.aspx.designer.cs">
+      <DependentUpon>ReporteIva1.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Reportes.aspx.cs">
+      <DependentUpon>Reportes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Reportes.aspx.designer.cs">
+      <DependentUpon>Reportes.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ReportesCliente.aspx.cs">
+      <DependentUpon>ReportesCliente.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReportesCliente.aspx.designer.cs">
+      <DependentUpon>ReportesCliente.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\VentasConsultas.aspx.cs">
+      <DependentUpon>VentasConsultas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\VentasConsultas.aspx.designer.cs">
+      <DependentUpon>VentasConsultas.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Global.asax.cs">
+      <DependentUpon>Global.asax</DependentUpon>
+    </Compile>
+    <Compile Include="Index.aspx.cs">
+      <DependentUpon>Index.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Index.aspx.designer.cs">
+      <DependentUpon>Index.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Mantenimientos\Clientes.aspx.cs">
+      <DependentUpon>Clientes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Mantenimientos\Clientes.aspx.designer.cs">
+      <DependentUpon>Clientes.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Models\MensajeViewModel.cs" />
+    <Compile Include="PaginasUsuarios\adminUsers.aspx.cs">
+      <DependentUpon>adminUsers.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaginasUsuarios\adminUsers.CargaClientes.cs">
+      <DependentUpon>adminUsers.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaginasUsuarios\adminUsers.aspx.designer.cs">
+      <DependentUpon>adminUsers.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PaginasUsuarios\IngresoSistema.aspx.cs">
+      <DependentUpon>IngresoSistema.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaginasUsuarios\IngresoSistema.aspx.designer.cs">
+      <DependentUpon>IngresoSistema.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PaginasUsuarios\IngresoSistema2.aspx.cs">
+      <DependentUpon>IngresoSistema2.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaginasUsuarios\IngresoSistema2.aspx.designer.cs">
+      <DependentUpon>IngresoSistema2.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PaginasUsuarios\Perfiles.aspx.cs">
+      <DependentUpon>Perfiles.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaginasUsuarios\Perfiles.aspx.designer.cs">
+      <DependentUpon>Perfiles.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PaginasUsuarios\permisos.aspx.cs">
+      <DependentUpon>permisos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaginasUsuarios\permisos.aspx.designer.cs">
+      <DependentUpon>permisos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PaginasUsuarios\permisosUsuarios.aspx.cs">
+      <DependentUpon>permisosUsuarios.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaginasUsuarios\permisosUsuarios.aspx.designer.cs">
+      <DependentUpon>permisosUsuarios.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Principal.aspx.cs">
+      <DependentUpon>Principal.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Principal.aspx.designer.cs">
+      <DependentUpon>Principal.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PrincipalConfiguracion.aspx.cs">
+      <DependentUpon>PrincipalConfiguracion.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PrincipalConfiguracion.aspx.designer.cs">
+      <DependentUpon>PrincipalConfiguracion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Reportes\abonoDetInd.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonoDetInd1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>abonoDetInd.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonoEgreso.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonoEgreso1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>abonoEgreso.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonosDetallesRpt.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonosDetallesRpt1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>abonosDetallesRpt.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonosRpt.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonosRpt1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>abonosRpt.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonoTotInd.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\abonoTotInd1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>abonoTotInd.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\arqueoRpt.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\arqueoRpt1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>arqueoRpt.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\cobroEmpresaRpt.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\cobroEmpresaRpt1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>cobroEmpresaRpt.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\comisionProdRpt.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\comisionProdRpt1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>comisionProdRpt.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crNotasCredRide.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crNotasCredRide1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>crNotasCredRide.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crRide.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crRide1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>crRide.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crRideAnulado.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crRideAnulado1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>crRideAnulado.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crRideAnuladoNota.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crRideAnuladoNota1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>crRideAnuladoNota.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crRideNota.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\crRideNota1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>crRideNota.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\empresaPagarRpt.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\empresaPagarRpt1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>empresaPagarRpt.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\FacturaFMarmol.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\FacturaFMarmol1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>FacturaFMarmol.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepEgresos.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepEgresos1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>gtRepEgresos.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepIngresos.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepIngresos1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>gtRepIngresos.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepIva.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepIva1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>gtRepIva.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepRenta.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepRenta1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>gtRepRenta.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepRetencion.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepRetencion1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>gtRepRetencion.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\gtRepRetenciones1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>gtRepRetenciones.rpt</DependentUpon>
+    </Compile>
+    <Compile Include="Reportes\repGastosPersonales.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\repGastosPersonales1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>repGastosPersonales.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\repImpuestos.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\repImpuestos1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>repImpuestos.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RepLiquidacion.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RepLiquidacion1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>RepLiquidacion.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\ride.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\ride1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>ride.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RideRetencion.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RideRetencion1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>RideRetencion.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptAsiento.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptAsiento1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptAsiento.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptAsiento2.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptAsiento21.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptAsiento2.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptBalanceComprobacion.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptBalanceComprobacion1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>RptBalanceComprobacion.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptBalanceGeneral.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptBalanceGeneral1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>RptBalanceGeneral.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraFactura.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraFactura1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptCabeceraFactura.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraGuia.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraGuia1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptCabeceraGuia.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraNotaCred.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraNotaCred1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptCabeceraNotaCred.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraNotaDeb.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraNotaDeb1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptCabeceraNotaDeb.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraRetencion.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptCabeceraRetencion1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptCabeceraRetencion.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptClientes.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptClientes1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptClientes.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptDetalleFactura.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptDetalleFactura1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptDetalleFactura.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptEstadoCuenta.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptEstadoCuenta1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>RptEstadoCuenta.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptEstadoCuentaCompra.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptEstadoCuentaCompra1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptEstadoCuentaCompra.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptEstadoCuentaMov.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptEstadoCuentaMov1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptEstadoCuentaMov.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptGuiaRide.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptGuiaRide1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptGuiaRide.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptLibroDiario.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptLibroDiario1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>RptLibroDiario.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptLibroMayor.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\RptLibroMayor1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>RptLibroMayor.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptListaRetencion.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptListaRetencion1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptListaRetencion.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptNotaVenta.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptNotaVenta1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptNotaVenta.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptProductos.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptProductos1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptProductos.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptReporteAbonos.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptReporteAbonos1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptReporteAbonos.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptReporteClasificacion.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptReporteClasificacion1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptReporteClasificacion.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptReporteTotal.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptReporteTotal1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptReporteTotal.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptRetencionesLista.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptRetencionesLista1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptRetencionesLista.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptRetencionVenta.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptRetencionVenta1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptRetencionVenta.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptRideDebito.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Reportes\rptRideDebito1.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>rptRideDebito.rpt</DependentUpon>
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="rrhh\AsistenciaAdmin.aspx.cs">
+      <DependentUpon>AsistenciaAdmin.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="rrhh\AsistenciaAdmin.aspx.designer.cs">
+      <DependentUpon>AsistenciaAdmin.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Site.Master.cs">
+      <DependentUpon>Site.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Site.Master.designer.cs">
+      <DependentUpon>Site.Master</DependentUpon>
+    </Compile>
+    <Compile Include="Site.Mobile.Master.cs">
+      <DependentUpon>Site.Mobile.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Site.Mobile.Master.designer.cs">
+      <DependentUpon>Site.Mobile.Master</DependentUpon>
+    </Compile>
+    <Compile Include="SiteConfiguracion.Master.cs">
+      <DependentUpon>SiteConfiguracion.Master</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SiteConfiguracion.Master.designer.cs">
+      <DependentUpon>SiteConfiguracion.Master</DependentUpon>
+    </Compile>
+    <Compile Include="ViewSwitcher.ascx.cs">
+      <DependentUpon>ViewSwitcher.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ViewSwitcher.ascx.designer.cs">
+      <DependentUpon>ViewSwitcher.ascx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="App_Data\" />
+    <Folder Include="archivosXml\" />
+    <Folder Include="Views\Cuenta\" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
+    <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
+    <Content Include="Scripts\jquery-3.4.1.min.map" />
+    <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\Mensajes\Index.cshtml" />
+    <Content Include="Views\Comercial\Index.cshtml" />
+    <Content Include="SiteConfiguracion.Master" />
+    <Content Include="Views\Configuracion\Index.cshtml" />
+    <Content Include="temporales\RepIng08022026103439.pdf" />
+    <Content Include="temporales\RepIng08022026104657.pdf" />
+    <Content Include="temporales\RepIng08022026105241.pdf" />
+    <Content Include="temporales\RepIng08022026105301.pdf" />
+    <Content Include="temporales\RepIng08022026105345.pdf" />
+    <Content Include="temporales\RepIng08022026113918.pdf" />
+    <Content Include="temporales\RepIng08022026191720.pdf" />
+    <Content Include="temporales\RepIng08022026192324.pdf" />
+    <Content Include="temporales\RepIng08022026193957.pdf" />
+    <Content Include="temporales\RepIng08022026194507.pdf" />
+    <Content Include="temporales\RepIng08022026194622.pdf" />
+    <Content Include="temporales\RepIng08022026194719.pdf" />
+    <Content Include="temporales\RepIng08022026194813.pdf" />
+    <None Include="Web.Debug.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </None>
+    <None Include="Web.Release.config">
+      <DependentUpon>Web.config</DependentUpon>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Service Include="{508349B6-6B84-4DF5-91F0-309BEEBAD82D}" />
+    <Service Include="{C0C07587-41A7-46C8-8FBD-3F9C8EBE2DDC}" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Properties\licenses.licx" />
+    <EmbeddedResource Include="Reportes\abonoDetInd.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>abonoDetInd1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\abonoEgreso.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>abonoEgreso1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\abonosDetallesRpt.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>abonosDetallesRpt1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\abonosRpt.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>abonosRpt1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\abonoTotInd.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>abonoTotInd1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\arqueoRpt.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>arqueoRpt1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\cobroEmpresaRpt.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>cobroEmpresaRpt1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\comisionProdRpt.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>comisionProdRpt1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\crNotasCredRide.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>crNotasCredRide1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\crRide.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>crRide1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\crRideAnulado.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>crRideAnulado1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\crRideAnuladoNota.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>crRideAnuladoNota1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\crRideNota.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>crRideNota1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\empresaPagarRpt.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>empresaPagarRpt1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\FacturaFMarmol.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>FacturaFMarmol1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\gtRepEgresos.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>gtRepEgresos1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\gtRepIngresos.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>gtRepIngresos1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\gtRepIva.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>gtRepIva1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\gtRepRenta.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>gtRepRenta1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\gtRepRetencion.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>gtRepRetencion1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\gtRepRetenciones.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>gtRepRetenciones1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\repGastosPersonales.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>repGastosPersonales1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\repImpuestos.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>repImpuestos1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\RepLiquidacion.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>RepLiquidacion1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\ride.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>ride1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\RideRetencion.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>RideRetencion1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptAsiento.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptAsiento1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptAsiento2.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptAsiento21.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\RptBalanceComprobacion.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>RptBalanceComprobacion1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\RptBalanceGeneral.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>RptBalanceGeneral1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptCabeceraFactura.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptCabeceraFactura1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptCabeceraGuia.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptCabeceraGuia1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptCabeceraNotaCred.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptCabeceraNotaCred1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptCabeceraNotaDeb.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptCabeceraNotaDeb1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptCabeceraRetencion.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptCabeceraRetencion1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptClientes.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptClientes1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptDetalleFactura.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptDetalleFactura1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\RptEstadoCuenta.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>RptEstadoCuenta1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptEstadoCuentaCompra.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptEstadoCuentaCompra1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptEstadoCuentaMov.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptEstadoCuentaMov1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptGuiaRide.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptGuiaRide1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\RptLibroDiario.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>RptLibroDiario1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\RptLibroMayor.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>RptLibroMayor1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptListaRetencion.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptListaRetencion1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptNotaVenta.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptNotaVenta1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptProductos.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptProductos1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptReporteAbonos.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptReporteAbonos1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptReporteClasificacion.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptReporteClasificacion1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptReporteTotal.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptReporteTotal1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptRetencionesLista.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptRetencionesLista1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptRetencionVenta.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptRetencionVenta1.cs</LastGenOutput>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reportes\rptRideDebito.rpt">
+      <Generator>CrystalDecisions.VSDesigner.CodeGen.ReportCodeGenerator</Generator>
+      <LastGenOutput>rptRideDebito1.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
+    <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
+  </PropertyGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+  <Import Project="$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets" Condition="'$(VSToolsPath)' != ''" />
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v10.0\WebApplications\Microsoft.WebApplication.targets" Condition="false" />
+  <ProjectExtensions>
+    <VisualStudio>
+      <FlavorProperties GUID="{349c5851-65df-11da-9384-00065b846f21}">
+        <WebProjectProperties>
+          <UseIIS>True</UseIIS>
+          <AutoAssignPort>True</AutoAssignPort>
+          <DevelopmentServerPort>50938</DevelopmentServerPort>
+          <DevelopmentServerVPath>/</DevelopmentServerVPath>
+          <IISUrl>https://localhost:44324/</IISUrl>
+          <NTLMAuthentication>False</NTLMAuthentication>
+          <UseCustomServer>False</UseCustomServer>
+          <CustomServerUrl>
+          </CustomServerUrl>
+          <SaveServerSettingsInUserFile>False</SaveServerSettingsInUserFile>
+        </WebProjectProperties>
+      </FlavorProperties>
+    </VisualStudio>
+  </ProjectExtensions>
+  <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>Este proyecto hace referencia a los paquetes NuGet que faltan en este equipo. Use la restauración de paquetes NuGet para descargarlos. Para obtener más información, consulte http://go.microsoft.com/fwlink/?LinkID=322105. El archivo que falta es {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
+  </Target>
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
+</Project>

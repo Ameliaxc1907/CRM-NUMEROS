@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.0.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>WEBPLATZ SAS</razonSocial><nombreComercial>WEBPLATZ SAS</nombreComercial><ruc>1793223947001</ruc><claveAcceso>1205202601179322394700120020010000131921816414914</claveAcceso><codDoc>01</codDoc><estab>002</estab><ptoEmi>001</ptoEmi><secuencial>000013192</secuencial><dirMatriz>LUIS MINEROS Y AV DE LOS CONQUISTADORES</dirMatriz><contribuyenteRimpe>CONTRIBUYENTE RÉGIMEN RIMPE</contribuyenteRimpe></infoTributaria><infoFactura><fechaEmision>12/05/2026</fechaEmision><dirEstablecimiento>SHYRIS</dirEstablecimiento><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>04</tipoIdentificacionComprador><razonSocialComprador>ANDRES SOSA</razonSocialComprador><identificacionComprador>1712650421001</identificacionComprador><direccionComprador>TELEAMAZONAS</direccionComprador><totalSinImpuestos>6.08</totalSinImpuestos><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><baseImponible>0.00</baseImponible><valor>0</valor></totalImpuesto><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>6.08</baseImponible><valor>0.91</valor></totalImpuesto></totalConImpuestos><propina>0</propina><importeTotal>6.99</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>19</formaPago><total>6.99</total><plazo>0</plazo><unidadTiempo>DIAS</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>17035</codigoPrincipal><descripcion>ARMA TU COMBO 1/4 (X2)</descripcion><cantidad>1.0000</cantidad><precioUnitario>6.08</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>6.08</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>6.08</baseImponible><valor>0.91</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>17032</codigoPrincipal><descripcion>ARROZ</descripcion><cantidad>0.5000</cantidad><precioUnitario>0.00</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>0.00</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0</tarifa><baseImponible>0.00</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>25064</codigoPrincipal><descripcion>PAPA SALADA</descripcion><cantidad>0.2500</cantidad><precioUnitario>0.00</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>0.00</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0</tarifa><baseImponible>0.00</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="Observacion">Sin Observaciones</campoAdicional><campoAdicional nombre="Teléfono">022263275</campoAdicional><campoAdicional nombre="Ahorro Promoción">0.00</campoAdicional><campoAdicional nombre="Vendedor">Sin Datos</campoAdicional><campoAdicional nombre="Email">Sin Datos</campoAdicional><campoAdicional nombre="Regimen">Contribuyente Regimen RIMPE</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature1010368">
+<ds:SignedInfo Id="Signature-SignedInfo793687">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID91765" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature1010368-SignedProperties962745">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>kLAL+DYacJxjUsNhaZj8Ghu5KnQ=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1165435">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>OiiVfYlBQ+QYxrjO+P+J4jdY7Bw=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-711883" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>untiYUtq2vVW37UfGGY+/sdwzeY=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue467395">
+PNHwRdLGMscUuGZ5UWLtQIk5f4yrWkizqLRVqYqcgoO6gFscpDZC3RF0yAxOk+cbNTiGbkFL38Yt
+KUXuPZ0UO5Sn5jKkhKxBd7CRQZ8PDwYF8+jH0u6JJFzzZX5jULDc1DI9PAywwCe8R9leSrgweg+T
+sk8W2lwedfqFXcIaNR7i9XLII9ic+NO7SlexP9Hc/w2r9dXmwnATVoJ8m9SZkHnDBJQZ2gBxyGDS
+xMUhq4hBlZClDKssjOjBUYFBwPzSv6ILxTGJENw81UXNajYk599J0shM+p+Vx0IAAlJUFzbqyklf
+4ahB7L83TwCXeFd4GkJOLCDR9laJNROa+LmHdg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1165435">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIIdjCCB16gAwIBAgIFAMIA3PYwDQYJKoZIhvcNAQELBQAwRzELMAkGA1UEBhMCRUMxGzAZBgNV
+BAoMEkxhenphdGUgQ2lhLiBMdGRhLjEbMBkGA1UEAwwSTGF6emF0ZSBFbWlzb3IgQ0EyMB4XDTI1
+MDIyODE1MTgzOFoXDTMwMDIyNzE1MTgzOFowgZYxCzAJBgNVBAYTAkVDMRswGQYDVQQKDBJMYXp6
+YXRlIENpYS4gTHRkYS4xHjAcBgNVBAsMFUVudGUgZGUgQ2VydGlmaWNhY2lvbjEoMCYGA1UEAwwf
+TUFOVUVMIEpPU0UgQ0lNQURFVklMTEEgQ0FJQ0VETzEgMB4GCSqGSIb3DQEJARYRd2VzcGlub3Nh
+QHdpZGUuZWMwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCIzAlQR/5Ct7Bk/knW0vQh
++CZAqqDVh4DeMcIazykeaSefOMOe1eQPMVgKzrBYkb73YA5aL+ZclAg9aQqEuUkrqEkFVSZvijQa
+zFqK12G5/aGTphM95el0oUUrk7JEFds8T7rVkTZDGUA3amGcP1s4OoqBBngh6INV2caaCAq7dhrq
+XL8ZDWbO/oFCm5C3ct1/Rqr6emYxl4kxIz1E026BE3AWPR8LA2l6zpTE/nrJ+r8cnaVwkzB6jm7H
+PsGiBs5M1bSPvDQSFcFKeRbV6h9u0FurbHqaGj7JpXp7ZdLueXx4B4r1lqfRH8Ir9+lpX/zBdiNW
+oHrelLwp8hXZc5RzAgMBAAGjggUXMIIFEzAaBgorBgEEAYPPdgMBBAwMCjE3MDgyMDY5NzIwGwYK
+KwYBBAGDz3YDAgQNDAtNQU5VRUwgSk9TRTAbBgorBgEEAYPPdgMDBA0MC0NJTUFERVZJTExBMBcG
+CisGAQQBg892AwQECQwHQ0FJQ0VETzAfBgorBgEEAYPPdgMFBBEMD0dFUkVOVEUgR0VORVJBTDA4
+BgorBgEEAYPPdgMHBCoMKExVSVMgTUlERVJPUyBZIEFWLiBERSBMT1MgQ09OUVVJU1RBRE9SRVMw
+GgYKKwYBBAGDz3YDCAQMDAowOTkyNzI1ODU5MBUGCisGAQQBg892AwkEBwwFUVVJVE8wEgYKKwYB
+BAGDz3YDDAQEDAJFQzAdBgorBgEEAYPPdgMLBA8MDTE3OTMyMjM5NDcwMDEwHwYKKwYBBAGDz3YD
+CgQRDA9XRUJQTEFUWiBTLkEuUy4wDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQUC0rFdhRZuc4Iq5Gg
+ujke99rokyswHwYDVR0jBBgwFoAU7XZIsArxyYaGDExGZNIG+MzVvT4wDgYDVR0PAQH/BAQDAgXg
+MDoGA1UdHwQzMDEwL6AtoCuGKWh0dHA6L2VuZXh0Mi54eXovTGF6emF0ZUNBMi9lbWlzb3JDQTIu
+Y3JsMIIBhAYDVR0gBIIBezCCAXcwfAYKKwYBBAGDz3YCAjBuMGwGCCsGAQUFBwICMGAaXkVsIHBy
+ZXNlbnRlIGNlcnRpZmljYWRvIGVzIGVtaXRpZG8gZW4gYmFzZSBhIGxhcyBwb2zDrXRpY2FzIGRl
+IHNlZ3VyaWRhZCBkZSBMYXp6YXRlIENpYS4gTHRkYS4wgfYGCSsGAQQBg892AjCB6DBsBggrBgEF
+BQcCAjBgGl5FbCBwcmVzZW50ZSBjZXJ0aWZpY2FkbyBlcyBlbWl0aWRvIGVuIGJhc2UgYSBsYXMg
+cG9sw610aWNhcyBkZSBzZWd1cmlkYWQgZGUgTGF6emF0ZSBDaWEuIEx0ZGEuMHgGCCsGAQUFBwIC
+MGwaakVsIHByZXNlbnRlIGNlcnRpZmljYWRvIHN1Ym9yZGluYWRvIGVzIGVtaXRpZG8gZW4gYmFz
+ZSBhIGxhcyBwb2zDrXRpY2FzIGRlIHNlZ3VyaWRhZCBkZSBMYXp6YXRlIENpYS4gTHRkYS4wggFe
+BgNVHREEggFVMIIBUaAaBgorBgEEAYPPdgMBoAwMCjE3MDgyMDY5NzKgGwYKKwYBBAGDz3YDAqAN
+DAtNQU5VRUwgSk9TRaAbBgorBgEEAYPPdgMDoA0MC0NJTUFERVZJTExBoBcGCisGAQQBg892AwSg
+CQwHQ0FJQ0VET6AfBgorBgEEAYPPdgMFoBEMD0dFUkVOVEUgR0VORVJBTKA4BgorBgEEAYPPdgMH
+oCoMKExVSVMgTUlERVJPUyBZIEFWLiBERSBMT1MgQ09OUVVJU1RBRE9SRVOgGgYKKwYBBAGDz3YD
+CKAMDAowOTkyNzI1ODU5oBUGCisGAQQBg892AwmgBwwFUVVJVE+gEgYKKwYBBAGDz3YDDKAEDAJF
+Q6AdBgorBgEEAYPPdgMLoA8MDTE3OTMyMjM5NDcwMDGgHwYKKwYBBAGDz3YDCqARDA9XRUJQTEFU
+WiBTLkEuUy4wPAYIKwYBBQUHAQEEMDAuMCwGCCsGAQUFBzABhiBodHRwOi8vZW5leHQyLnh5ejo4
+Nzc3L2Fkc3Mvb2NzcDANBgkqhkiG9w0BAQsFAAOCAQEAHBh8yPWRTYoV6AI71pk0Za0fi1Ixc1k7
+QgxW75kuRu+HpRP3qood1ulV65ENC9Vb+NC/OLxkP1T6tdGV6+cOBlwLUZTGNFWYHHC0eL6MkQhF
+q3y2W20nMZuP/AlbKK6A3m5Ed5tMhhEMs9q16c2ZOGfRtW+EFoPcbFNJsDRUjuaQwiH4tcSzoNNa
+IK5fqjBVrEoPok1e5xBtTQLa3OOL8D3zbMI4MXLHgrydDG9g8dVWHkmwlfc+yzrragV53WHQxPSM
+DAOaBkv4xTPxyuBmPrAK2MqJLzpCoFq6DuFHxBNUDLQYtEIPv1Roidjgf/N30/zzJnDOaCCJzWW6
+YscETA==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+iMwJUEf+QrewZP5J1tL0IfgmQKqg1YeA3jHCGs8pHmknnzjDntXkDzFYCs6wWJG+92AOWi/mXJQI
+PWkKhLlJK6hJBVUmb4o0Gsxaitdhuf2hk6YTPeXpdKFFK5OyRBXbPE+61ZE2QxlAN2phnD9bODqK
+gQZ4IeiDVdnGmggKu3Ya6ly/GQ1mzv6BQpuQt3Ldf0aq+npmMZeJMSM9RNNugRNwFj0fCwNpes6U
+xP56yfq/HJ2lcJMweo5uxz7BogbOTNW0j7w0EhXBSnkW1eofbtBbq2x6mho+yaV6e2XS7nl8eAeK
+9Zan0R/CK/fpaV/8wXYjVqB63pS8KfIV2XOUcw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature1010368-Object998170"><etsi:QualifyingProperties Target="#Signature1010368"><etsi:SignedProperties Id="Signature1010368-SignedProperties962745"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-12T14:30:16-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>LH4CZtW0gBlkc90nmoibPol3gMc=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=Lazzate Emisor CA2,O=Lazzate Cia. Ltda.,C=EC</ds:X509IssuerName><ds:X509SerialNumber>3254836470</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-711883"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

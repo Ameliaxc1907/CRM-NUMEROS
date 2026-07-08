@@ -1,0 +1,6 @@
+@DescagaCompronanteSRI_HostAddress = http://localhost:5276
+
+GET {{DescagaCompronanteSRI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

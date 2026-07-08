@@ -1,0 +1,101 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>LUBRICANTES Y COMBUSTIBLES LUBRIGOD S A</razonSocial><nombreComercial>ESTACION INTERNACIONAL JORDAN</nombreComercial><ruc>1792132231001</ruc><claveAcceso>1102202601179213223100120010120006505810000099911</claveAcceso><codDoc>01</codDoc><estab>001</estab><ptoEmi>012</ptoEmi><secuencial>000650581</secuencial><dirMatriz>PANAMERICANA SUR S/N Y VIA A SELVA ALEGRE</dirMatriz></infoTributaria><infoFactura><fechaEmision>11/02/2026</fechaEmision><dirEstablecimiento>VIA SELVA ALEGRE PANAMERICANA NORTE S/N</dirEstablecimiento><contribuyenteEspecial>00011</contribuyenteEspecial><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador><identificacionComprador>1000554715</identificacionComprador><direccionComprador>SIN DIRECCION</direccionComprador><totalSinImpuestos>4.35</totalSinImpuestos><totalSubsidio>0.45</totalSubsidio><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>4.35</baseImponible><valor>0.65</valor></totalImpuesto></totalConImpuestos><propina>0</propina><importeTotal>5.00</importeTotal><placa>PLZ0132</placa><pagos><pago><formaPago>01</formaPago><total>5.00</total><plazo>0</plazo><unidadTiempo>dias</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>0101</codigoPrincipal><codigoAuxiliar>0101</codigoAuxiliar><descripcion>EXTRA</descripcion><cantidad>1.871</cantidad><precioUnitario>2.320000</precioUnitario><precioSinSubsidio>2.562026</precioSinSubsidio><descuento>0</descuento><precioTotalSinImpuesto>4.35</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>4.35</baseImponible><valor>0.65</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="Num_Factura">001-012-000650581</campoAdicional><campoAdicional nombre="E_MAIL">eljordan.efactura1@gmail.com</campoAdicional><campoAdicional nombre="Direccion_Cliente">SIN DIRECCION</campoAdicional><campoAdicional nombre="Telefono_Cliente">0</campoAdicional><campoAdicional nombre="Codigo_Cliente">111961</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature346512">
+<ds:SignedInfo Id="Signature-SignedInfo188892">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID956959" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature346512-SignedProperties857840">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>GqDTa4O99YaFGUfjdyM71KpUmds=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1921611">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>cjHZ2OD1XR4gyKC39A7q4jkNprg=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-847228" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>9xXDAuOsLEozeb2MtbHAXXoJbEs=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue765880">
+W0eNz2qsors4XbWVtmyk3LFqF7eRWlK1O4hozTKmrgZfzDdfzlQhvfk1oAQ8/d65sBtO3WzSQxBe
+p3ZdKI9Er9b51BJBUavufOBnq/OMQ4BRKNbYaHvuFQCrOHx45aK+jkyraAoAXn2f9TVZsxdta9BD
+lQNmVg72dG/yhwF1g6NIV9+l5VI5Nk/+ymYr7KceMrRjTKdBh27D5hCGP/nUvBSitMpECga9UtTo
+cQ5FeuQ5//5YaXuHKlIU/PvNMRd1ZOtTDUxoBa2+juB9X52mBT3XyaF3Qc5RjrCOByOqBsnMR7W8
+KeLl6Di4FQ8nlDaMHN6b99TcQxIwd2o9y/Gjig==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1921611">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIMLjCCChagAwIBAgIEXPwxCzANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNDA2MTEyMDA3MDBaFw0yNjA2MTEyMDA3MDBaMIGpMScw
+JQYDVQQDDB5CRVJUSEEgRUxJWkFCRVRIIEdPRE9ZIEFORFJBREUxIDAeBgNVBAUTFzA0MDEzMDQ1
+NDgtMTEwNjI0MTUxNjM5MTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5G
+T1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCCASIw
+DQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALw57RACgibFGfgnn9znYuddgPAqckzcDkAiE00H
+lPiSJmvZpLT6YNIQSKPXFIE06OBez8NdVI4opoD1UlIdi9b0aqkETUQ7sw3/dIo3jSBB2JdGs3kQ
+yARB6sVEL+A+lIK7tL+RA2X259SLFXwaKvuorNZVEZTDU06Co3u/VHfSM8oQeJ2CMqVU7zdQbgXq
+Tetm5nh8NkFJRZHhcP2IwbZ1+CDO8aGJQwnF5t47DKAqZ+Q27uUpHeh2wRferMkNUC8EInZgN0Ya
+gsjgsEjIS1Kz0I9C6tRVbHjNCfEFjqBm7AsbfD/TWSZq2AJVwlYDUoJN4AfcyfAuqyQQC+CZI2sC
+AwEAAaOCB2owggdmMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+NrmLd
+vY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0
+YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMIHPBgNVHS4EgccwgcQwgcGggb6g
+gbuGgbhsZGFwOi8vbGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFEIERF
+IENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/ZGVsdGFS
+ZXZvY2F0aW9uTGlzdD9iYXNlMCcGA1UdEQQgMB6BHGNvbnRhZG9yZ29kb2Fuc2FAaG90bWFpbC5j
+b20wggEVBgNVHSAEggEMMIIBCDBiBgorBgEEAYKmcgIJMFQwUgYIKwYBBQUHAgIwRh5EAEMAZQBy
+AHQAaQBmAGkAYwBhAGQAbwAgAGQAZQAgAFIAZQBwAHIAZQBzAGUAbgB0AGEAbgB0AGUAIABMAGUA
+ZwBhAGwwgaEGCisGAQQBgqZyAgMwgZIwgY8GCCsGAQUFBwIBFoGCaHR0cHM6Ly93d3cuc2VjdXJp
+dHlkYXRhLm5ldC5lYy93cC1jb250ZW50L2Rvd25sb2Fkcy9Ob3JtYXRpdmFzL1BfZGVfQ2VydGlm
+aWNhZG9zL1BvbGl0aWNhcyBkZSBDZXJ0aWZpY2FkbyBSZXByZXNlbnRhbnRlIExlZ2FsLnBkZjCC
+AqIGA1UdHwSCApkwggKVMIHloEGgP4Y9aHR0cDovL29jc3Bndy5zZWN1cml0eWRhdGEubmV0LmVj
+L2VqYmNhL3B1YmxpY3dlYi9zdGF0dXMvb2NzcKKBn6SBnDCBmTE5MDcGA1UEAwwwQVVUT1JJREFE
+IERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBMTAwLgYDVQQLDCdFTlRJREFE
+IERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEg
+Uy5BLiAyMQswCQYDVQQGEwJFQzCBx6CBxKCBwYaBvmxkYXA6Ly9sZGFwc2RjYTIuc2VjdXJpdHlk
+YXRhLm5ldC5lYy9DTj1BVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZ
+IERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJ
+VFkgREFUQSBTLkEuIDIsQz1FQz9jZXJ0aWZpY2F0ZVJldm9jYXRpb25MaXN0P2Jhc2UwgeCggd2g
+gdqGgddodHRwczovL3BvcnRhbC1vcGVyYWRvcjIuc2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9w
+dWJsaWN3ZWIvd2ViZGlzdC9jZXJ0ZGlzdD9jbWQ9Y3JsJmlzc3Vlcj1DTj1BVVRPUklEQUQgREUg
+Q0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1FQzAdBgNVHQ4E
+FgQUieR6LW8JPKBo/5Ey4ZQ6IyTtYc0wKwYDVR0QBCQwIoAPMjAyNDA2MTEyMDA3MDBagQ8yMDI2
+MDYxMTIwMDcwMFowCwYDVR0PBAQDAgXgMB8GCisGAQQBgqZyAwUEEQwPR0VSRU5URSBHRU5FUkFM
+MBoGCisGAQQBgqZyAwEEDAwKMDQwMTMwNDU0ODAWBgorBgEEAYKmcgMJBAgMBkpPUkRBTjARBgor
+BgEEAYKmcgMiBAMMAS4wNwYKKwYBBAGCpnIDBwQpDCdQQU5BTUVSSUNBTkEgTk9SVEUgWSBWSUEg
+QSBTRUxWQSBBTEVHUkUwIAYKKwYBBAGCpnIDAgQSDBBCRVJUSEEgRUxJWkFCRVRIMB8GCisGAQQB
+gqZyAyAEEQwPMDAzMDAyMDAwMDAxNzM1MBMGCisGAQQBgqZyAyEEBQwDUEZYMBcGCisGAQQBgqZy
+AwwECQwHRUNVQURPUjAVBgorBgEEAYKmcgMDBAcMBUdPRE9ZMDcGCisGAQQBgqZyAwoEKQwnTFVC
+UklDQU5URVMgWSBDT01CVVNUSUJMRVMgTFVCUklHT0QgUyBBMB0GCisGAQQBgqZyAwsEDwwNMTc5
+MjEzMjIzMTAwMTARBgorBgEEAYKmcgMdBAMMAS4wFwYKKwYBBAGCpnIDBAQJDAdBTkRSQURFMBoG
+CisGAQQBgqZyAwgEDAwKMDk5ODM4MTE2MTANBgkqhkiG9w0BAQsFAAOCAgEAB6VFH60ZUK8lJ6ej
+dY96V0Guiz/N+sAjnzKsWzE9xmx0SfYXzfTHNL/rGWMm7QWkyChbAujEckYNhED1iIt3/DXT+NYp
+FlQ5R6VZDvXbcWwya17kff8pU7yMx5omY6e85e3p8iLB1W9z3o3tmKrfO+G1wcDEUXcghhARZBXV
+fTcKk1MJKui7Sz87V45XxD2QsClBpetez0DlwGHhcAJ8QzeYwfPM2joPlqsghSHBGVjRzJfUrqrI
+011ZcoijEG27F8DypsFqOKJCj1HkvqYk76GHWuSrE1oCY7qfYqWBFeXk/+gIUkj9hczxRZjUuJQM
+Y92Knf7kuVUJkWT3xaCtn0v7e8/KdKB/Mb2kJu+WUo4LkD/0kkBFZKyQQZNsZ1Z9OjHVdTSO8m/E
+JPGLfzwfOEzHUP2lDrS5CyM1DsxTXnp5hdL3n4G1wYycmiiPruEO9MKAxSN5E63O9LEfusiUg01P
+1OcqlX7lbpM8qE0NyflOsf8QUFK/IMo1Rqhvo9HNKhQk1ZITQH5DMccKW2ca0B7SsJKICsuaDLHY
+7IU6FaIYFrayidFQ6s/BuswPA+9obAeQ1xLiJBk+3pUwyvZr8gIcCJ7icbf+7BSHUnwX9WgYzpmh
+SmRi1FS1b0z4q/xM1ChMMAoCJR/mlZmpwOGfSQZfoDlxglftCdc+qBtXlXQ=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+vDntEAKCJsUZ+Cef3Odi512A8CpyTNwOQCITTQeU+JIma9mktPpg0hBIo9cUgTTo4F7Pw11Ujiim
+gPVSUh2L1vRqqQRNRDuzDf90ijeNIEHYl0azeRDIBEHqxUQv4D6Ugru0v5EDZfbn1IsVfBoq+6is
+1lURlMNTToKje79Ud9IzyhB4nYIypVTvN1BuBepN62bmeHw2QUlFkeFw/YjBtnX4IM7xoYlDCcXm
+3jsMoCpn5Dbu5Skd6HbBF96syQ1QLwQidmA3RhqCyOCwSMhLUrPQj0Lq1FVseM0J8QWOoGbsCxt8
+P9NZJmrYAlXCVgNSgk3gB9zJ8C6rJBAL4Jkjaw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature346512-Object696235"><etsi:QualifyingProperties Target="#Signature346512"><etsi:SignedProperties Id="Signature346512-SignedProperties857840"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-02-11T13:35:19-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>IG8+jqz5bhOC0Pwx2ZjifojRQ1s=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1560031499</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-847228"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

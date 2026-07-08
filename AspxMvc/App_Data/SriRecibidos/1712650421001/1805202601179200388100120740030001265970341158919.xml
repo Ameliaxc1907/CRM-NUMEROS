@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.0.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>MB MAYFLOWER BUFFALOS S.A.</razonSocial><nombreComercial>MAYFLOWER</nombreComercial><ruc>1792003881001</ruc><claveAcceso>1805202601179200388100120740030001265970341158919</claveAcceso><codDoc>01</codDoc><estab>074</estab><ptoEmi>003</ptoEmi><secuencial>000126597</secuencial><dirMatriz>Leonidas Plaza N24-73 y Mariscal FOCH - QUITO - ECUADOR</dirMatriz></infoTributaria><infoFactura><fechaEmision>18/05/2026</fechaEmision><dirEstablecimiento>Gerónimo Carrión -- -- --Quito--PICHINCHA--Ecuador</dirEstablecimiento><contribuyenteEspecial>745</contribuyenteEspecial><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>04</tipoIdentificacionComprador><razonSocialComprador>ANDRES SOSA</razonSocialComprador><identificacionComprador>1712650421001</identificacionComprador><totalSinImpuestos>5.20</totalSinImpuestos><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>5.20</baseImponible><tarifa>15.00</tarifa><valor>0.78</valor></totalImpuesto></totalConImpuestos><propina>0.00</propina><importeTotal>5.98</importeTotal><moneda>DOLLAR</moneda><pagos><pago><formaPago>20</formaPago><total>5.98</total></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>B1EX0014_</codigoPrincipal><codigoAuxiliar>B1EX0014_</codigoAuxiliar><descripcion>PORCION MORO Domicilio</descripcion><cantidad>1.00</cantidad><precioUnitario>1.73</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>1.73</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>1.73</baseImponible><valor>0.26</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>B1SV0019</codigoPrincipal><codigoAuxiliar>B1SV0019</codigoAuxiliar><descripcion>DOMI-LLEVAR_B_0019</descripcion><cantidad>1.00</cantidad><precioUnitario>0.00</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>0.00</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>0.00</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>B1CA0037_</codigoPrincipal><codigoAuxiliar>B1CA0037_</codigoAuxiliar><descripcion>MORO LOMO Domicilio</descripcion><cantidad>1.00</cantidad><precioUnitario>3.47</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>3.47</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>3.47</baseImponible><valor>0.52</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>B1SV0003</codigoPrincipal><codigoAuxiliar>B1SV0003</codigoAuxiliar><descripcion>DOMI-LLEVAR_B_0003</descripcion><cantidad>1.00</cantidad><precioUnitario>0.00</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>0.00</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>0.00</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="NombreComercialTercero">ANDRES SOSA</campoAdicional><campoAdicional nombre="Descripción1">.;</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature798753">
+<ds:SignedInfo Id="Signature-SignedInfo1016437">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID644777" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature798753-SignedProperties424679">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>4QS6HZiJVzIUr8RlouwneanETIA=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1367501">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>1Z3H3s1Vk4Nzebi32Qwe7b7pMkE=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-47262" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>3WD9EsaXCfPxwA/Ycx43gyE+YoE=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue309525">
+b5Km2ghFF293Am+chSY4NDXFjkw33PcZRFtwkPIiub7VJYNLlD0DtV3a9eQVBg5eoNm1+aMx15Md
+CMb5f3YBsOksFaLM9uqAIqBu/sQ/1D44vicvuy+oMAlDLr+FOqDwVx2WsSVkP02UO6pB5fLhjvOz
+Ukfq8jJ8WiiBOk64h4dhpisFge5Pe0G5DTYv+/SwZQ5yhOJ3CnrfCnJg8mtZLCQsbeTu5rrIVxOn
+65eyevyUlN3mgHsj2nGWPYpq/PQdFwNXOAApBcno85OMZld//4wDlFh36klUnrNwZIg5pxWgSuDS
+pZnQfOp1dMoyzgw5Td+CCpghaD0xX7rF5/kJ/A==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1367501">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIK7jCCCNagAwIBAgIIeEsBJVS2n6MwDQYJKoZIhvcNAQELBQAwgZkxCzAJBgNVBAYTAkVDMR0w
+GwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIERFIElORk9STUFDSU9OMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lP
+TiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEwHhcNMjYwNDI5MjI0OTA4WhcNMjgwNDI4MjI0OTA4WjCB
+qzEpMCcGA1UEAwwgTUFVUklDSU8gR0VSTUFOIEFSUkFUQSBNQUxET05BRE8xIDAeBgNVBAUTFzE3
+MDY0NjI5NzMtMjkwNDI2MTc1ODU3MTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04g
+REUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJF
+QzCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMOHzUDvwkzlBvsS7ZNSwBQ7bNtsyV+U
+XfAVGt45a0YannV1LqsjXGJUEJ4eGs5KyvTJ77ui9JmlUnfTft5JAJkbCEAK+aWTKIS2YadZcswR
+R1CQ05mjyxnWzdFsT7doeUfuBo0MX+2OakGZlK/85KMjmiDDQSdYAnoyKa19F6yq1BfQeK/iUhlu
+p+WivnkcTXHiU30FSGWaq3Ih15XRz0PU+AXMbIJVZlJvS0NS74WSnofh+y72znXIRpVcvcGHxgiT
+x5mBNwqRNTjUX5NubLaqy8rtkZl5A9xeOAHoL8HKzD8jfQ9qNgyGnovhzpJoVGOzh26/4l0ZElFW
+PVYq938CAwEAAaOCBiQwggYgMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpL
+Vb+NrmLdvY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3Vy
+aXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMCEGA1UdEQQaMBiBFm1y
+aXZlcmFAZ3J1cG9tYi5jb20uZWMwggEVBgNVHSAEggEMMIIBCDBiBgorBgEEAYKmcgIJMFQwUgYI
+KwYBBQUHAgIwRh5EAEMAZQByAHQAaQBmAGkAYwBhAGQAbwAgAGQAZQAgAFIAZQBwAHIAZQBzAGUA
+bgB0AGEAbgB0AGUAIABMAGUAZwBhAGwwgaEGCisGAQQBgqZyAgMwgZIwgY8GCCsGAQUFBwIBFoGC
+aHR0cHM6Ly93d3cuc2VjdXJpdHlkYXRhLm5ldC5lYy93cC1jb250ZW50L2Rvd25sb2Fkcy9Ob3Jt
+YXRpdmFzL1BfZGVfQ2VydGlmaWNhZG9zL1BvbGl0aWNhcyBkZSBDZXJ0aWZpY2FkbyBSZXByZXNl
+bnRhbnRlIExlZ2FsLnBkZjAdBgNVHSUEFjAUBggrBgEFBQcDAgYIKwYBBQUHAwQwggIPBgNVHR8E
+ggIGMIICAjCB3qA6oDiGNmh0dHA6Ly9jcmwxLnNlY3VyaXR5ZGF0YS5uZXQuZWMvc3ViY2EyY3Js
+MS9jcmxmaWxlLmNybKKBn6SBnDCBmTE5MDcGA1UEAwwwQVVUT1JJREFEIERFIENFUlRJRklDQUNJ
+T04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQG
+EwJFQzA8oDqgOIY2aHR0cDovL2NybDIuc2VjdXJpdHlkYXRhLm5ldC5lYy9zdWJjYTJjcmwyL2Ny
+bGZpbGUuY3JsMIHgoIHdoIHahoHXaHR0cHM6Ly9wb3J0YWwtb3BlcmFkb3IyLnNlY3VyaXR5ZGF0
+YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3dlYmRpc3QvY2VydGRpc3Q/Y21kPWNybCZpc3N1ZXI9
+Q049QVVUT1JJREFEIERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVO
+VElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5B
+LiAyLEM9RUMwHQYDVR0OBBYEFBGkM9IOA/RFQd1XPM+frhsRgigbMCsGA1UdEAQkMCKADzIwMjYw
+NDI5MjI0OTA4WoEPMjAyODA0MjgyMjQ5MDhaMAsGA1UdDwQEAwIF4DAaBgorBgEEAYKmcgMFBAwM
+ClBSRVNJREVOVEUwGgYKKwYBBAGCpnIDAQQMDAoxNzA2NDYyOTczMB4GCisGAQQBgqZyAwkEEAwO
+TUFSSVNDQUwgU1VDUkUwEQYKKwYBBAGCpnIDIgQDDAEuMEYGCisGAQQBgqZyAwcEOAw2TEVPTklE
+QVMgUExBWkEgTjI0IDczIFkgTUFSSVNDQUwgRk9DSCBFRElGSUNJTyBTT05FTFNBMB8GCisGAQQB
+gqZyAwIEEQwPTUFVUklDSU8gR0VSTUFOMB8GCisGAQQBgqZyAyAEEQwPMDAyMDAxMDAxMjA0MTQ3
+MBMGCisGAQQBgqZyAyEEBQwDUEZYMBcGCisGAQQBgqZyAwwECQwHRUNVQURPUjAWBgorBgEEAYKm
+cgMDBAgMBkFSUkFUQTApBgorBgEEAYKmcgMKBBsMGU1CIE1BWUZMT1dFUiBCVUZGQUxPUyBTIEEw
+HQYKKwYBBAGCpnIDCwQPDA0xNzkyMDAzODgxMDAxMBEGCisGAQQBgqZyAx0EAwwBLjAZBgorBgEE
+AYKmcgMEBAsMCU1BTERPTkFETzAaBgorBgEEAYKmcgMIBAwMCjA5OTk2MzE5MTEwDQYJKoZIhvcN
+AQELBQADggIBAGt4cWhM2h6bvGtTYVIQVa+GLX8SFyD7vHQWlpV12nnmou2kvgpxMcy0WYZvr3mz
+Ag8CNB4AhTon5KVTG3wkn2AiphTrpOkPohiDrPTg9y0nyA5TJhFJL2SNN9F7ToU1vOGZXd/M2nwb
+CKrMcRb5lGt80/+JKrny7Wjv5+ieS+fOLRrMXT8zgDl8B4jeyVGdi4NlYCJTNrB4m+T0cEYX9EQH
+qMQh7My4S2qpQlfEDNN9k3p4k7qvW3FK/rCb6JZ/bXOsqyTxaRTp79eAQm7GLoOT7NXXKP9tpU+M
+LG46FBh7XBAVVoaJ3VGQO5BAYipXY1EUP3Q5y//2NgQ4wQzKZHI6nwL3F3DnfOMb+qZ0S+jHAgOb
+svEefbNbCU5u0cdhBzRdlc3EqqHjMTsF3T6mHNUiP+0knWDd4ux+zjV+OCqBkiKFUsVkieciOHyN
+h1lEOKQz2stF9/4u2WzcBYa4aROhDy2uu0oYgpJPvpvD1xua0OPWpHbkpoABOqyMEQPzlkJ1AMEP
+TwaFUo5J7uU9sbFPg8IOTmTIvcTcuYgQkPZ4L1WCidJOuTyind9wx0zp3Hfp7Dzf4jBX/TGC3SS0
+nQENxuGrejefb12wfFNOv55iDwMUbK2/hAta4WY6a0TJ7uDufw1prUo0pI/5PPcDJPC+5LQw5ESo
+vZ/B9ktFFZhb
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+w4fNQO/CTOUG+xLtk1LAFDts22zJX5Rd8BUa3jlrRhqedXUuqyNcYlQQnh4azkrK9Mnvu6L0maVS
+d9N+3kkAmRsIQAr5pZMohLZhp1lyzBFHUJDTmaPLGdbN0WxPt2h5R+4GjQxf7Y5qQZmUr/zkoyOa
+IMNBJ1gCejIprX0XrKrUF9B4r+JSGW6n5aK+eRxNceJTfQVIZZqrciHXldHPQ9T4BcxsglVmUm9L
+Q1LvhZKeh+H7LvbOdchGlVy9wYfGCJPHmYE3CpE1ONRfk25stqrLyu2RmXkD3F44AegvwcrMPyN9
+D2o2DIaei+HOkmhUY7OHbr/iXRkSUVY9Vir3fw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature798753-Object40593"><etsi:QualifyingProperties Target="#Signature798753"><etsi:SignedProperties Id="Signature798753-SignedProperties424679"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-18T21:18:12-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>z0yZ1cuYXsVrV3SKMTfwMsg8uW0=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>8668023167651323811</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-47262"><etsi:Description>Documento de ejemplo</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "build:tailwind": "tailwindcss -i ./Content/tailwind.input.css -o ./Content/tailwind.generated.css --minify",
+    "watch:tailwind": "tailwindcss -i ./Content/tailwind.input.css -o ./Content/tailwind.generated.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

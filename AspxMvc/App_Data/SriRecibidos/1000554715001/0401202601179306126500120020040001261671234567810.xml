@@ -1,0 +1,187 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.1.0">
+                        <infoTributaria>
+                            <ambiente>2</ambiente>
+                            <tipoEmision>1</tipoEmision>
+                            <razonSocial>MJM RETAIL BRANDS S.A</razonSocial>
+                            <nombreComercial>MJM RETAIL BRANDS S.A</nombreComercial>
+                            <ruc>1793061265001</ruc>
+                            <claveAcceso>0401202601179306126500120020040001261671234567810</claveAcceso>
+                            <codDoc>01</codDoc>
+                            <estab>002</estab>
+                            <ptoEmi>004</ptoEmi>
+                            <secuencial>000126167</secuencial>
+                            <dirMatriz>AV.DE LOS SHYRIS N32-218 Y AV.ELOY ALFARO EDIFICIO PARQUE CENTRAL</dirMatriz></infoTributaria>
+                        <infoFactura>
+                            <fechaEmision>04/01/2026</fechaEmision>
+                            <dirEstablecimiento>Quicentro Shopping:La Carolina, Av. Naciones Unidas y Av de los Shyris Piso1</dirEstablecimiento>
+                        <contribuyenteEspecial>00011</contribuyenteEspecial>
+                        <obligadoContabilidad>SI</obligadoContabilidad>
+                            <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+                            <razonSocialComprador>TERAN ARELLANO MARTHA </razonSocialComprador>
+                            <identificacionComprador>1000554715001</identificacionComprador>
+                            <direccionComprador>GASPAR CAÑERO E-10 112</direccionComprador>
+                        <totalSinImpuestos>15.64</totalSinImpuestos>
+                        <totalDescuento>6.09</totalDescuento>
+                        <totalConImpuestos>
+                                <totalImpuesto>
+                                    <codigo>2</codigo>
+                                    <codigoPorcentaje>4</codigoPorcentaje>
+                                    <baseImponible>15.64</baseImponible>
+                                    <tarifa>15</tarifa>
+                                    <valor>2.35</valor>
+                                </totalImpuesto>
+                            </totalConImpuestos>
+                            <propina>0.00</propina>
+                            <importeTotal>17.99</importeTotal>
+                            <moneda>DOLAR</moneda>
+                            <pagos>
+                                <pago>
+                                        <formaPago>19</formaPago>
+                                        <total>17.99</total>
+                                        <plazo>0</plazo>
+                                        <unidadTiempo>DIAS</unidadTiempo>
+                                    </pago>
+                            </pagos>
+                            <valorRetIva>0.00</valorRetIva>
+                            <valorRetRenta>0.00</valorRetRenta>
+                        </infoFactura>
+                    <detalles><detalle>
+                        <codigoPrincipal>S57483Z8-S7S</codigoPrincipal>
+                        <codigoAuxiliar>S57483Z8-S7S</codigoAuxiliar>
+                        <descripcion>UK.GMK,POLY-RB / S7S-BABY BLUE-BABY BLUE</descripcion>
+                        <cantidad>1</cantidad>
+                        <precioUnitario>21.730435</precioUnitario>
+                        <descuento>6.09</descuento>
+                        <precioTotalSinImpuesto>15.64</precioTotalSinImpuesto><impuestos>
+                            <impuesto>
+                                <codigo>2</codigo>
+                                <codigoPorcentaje>4</codigoPorcentaje>
+                                <tarifa>15</tarifa>
+                                <baseImponible>15.64</baseImponible>
+                                <valor>2.35</valor>
+                            </impuesto>
+                            </impuestos></detalle><detalle>
+                        <codigoPrincipal>ET000043483</codigoPrincipal>
+                        <codigoAuxiliar>ET000043483</codigoAuxiliar>
+                        <descripcion>54*48 Large Bag (1 Box = 300 Pieces)</descripcion>
+                        <cantidad>1</cantidad>
+                        <precioUnitario>0.000087</precioUnitario>
+                        <descuento>0</descuento>
+                        <precioTotalSinImpuesto>0</precioTotalSinImpuesto><impuestos>
+                            <impuesto>
+                                <codigo>2</codigo>
+                                <codigoPorcentaje>4</codigoPorcentaje>
+                                <tarifa>15</tarifa>
+                                <baseImponible>0</baseImponible>
+                                <valor>0</valor>
+                            </impuesto>
+                            </impuestos></detalle></detalles>
+                        <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature602704">
+<ds:SignedInfo Id="Signature-SignedInfo348589">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID874020" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature602704-SignedProperties276127">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>kCwkRSCrWp2+/lcy0UWPO1qf9lQ=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate978598">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>PhZfkJ9MYtDY8Ig0RhYXulhNlEs=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-783801" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>tPQi6ofu8foLqOrxR2YLGmAj87I=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue711629">
+O4Z3z0aGrOqiFJoVpwRboUc7mK5F6eSPBljxGCtGPc6z1mYraHG3ocJxZa9WUEem
+tEfCJYPzm9BSNR/kVdIUzrEFhtB72IUEWGy/4zwGW/sv3U5Xe1o5zcvDksk92pa3
+L4IV4DTZFD5jiPYTPR7THQZmD7lWUykp39alJzPyX/hPjASIicaw3YClMkt1EDZY
+Zb9loRez9kuRyhU5sKNrPwIR/YZ3FuzZurSzfqB3bQV3wWH74nPRquqX/SQav3z6
+inZ058slT4tpoUBt5t7Cp59gaO3Q6qneroYt1KwVo/oThOHqur3aApzsy/5TB/Nm
+Bl8GscF0nJMGtp8s7waLlQ==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate978598">
+<ds:X509Data>
+<ds:X509Certificate>
+MIILNDCCCRygAwIBAgIEPaXboDANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMC
+RUMxHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJ
+REFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFV
+VE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQTAe
+Fw0yNTA0MTYyMjI5MDBaFw0yNjA0MTYyMjI5MDBaMIGpMScwJQYDVQQDDB5QSUxB
+UiBDQVJPTElOQSBQSUxBVEFYSSBQVUxVUEExIDAeBgNVBAUTFzE3MTUyMDcxMTIt
+MTYwNDI1MTczODU2MTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04g
+REUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQsw
+CQYDVQQGEwJFQzCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAL06Hs9b
+TPaYr5c9bLMtcLmCK58a5XsFnpGQmlwMGUr0MzBJReGAQh6H9vd4xGt554PxiRrs
+jilaokyim1g913aPW06LrnswqNFTH41/cDbUmNQH4jrtSbgviaMTGIlgG00K1P2R
+4flniQUnfNdWBvsn63VN1xXOCkMMNiop93RcfekImDsr41pAo9u8lJw1da3AW+5G
+v6Jbh1ssX1cfBkEJqc9Nl2Kgrz/mH5cN0pVtalzZ9tN9AkBEFDiRjNW3xS/uA9ZX
+HZ61NFGaZ75LOyeX7LxTnEpb633Bo01BAlNDdOhm0GiJDGDDXo+vdHx/iW5hgnug
+kqE/9S8Kc1rRZLsCAwEAAaOCBnAwggZsMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgw
+FoAUjLrKEVd4JYAdawpLVb+NrmLdvY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUF
+BzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVi
+bGljd2ViL3N0YXR1cy9vY3NwMCEGA1UdEQQaMBiBFmNhcml0b3BpbGlwcEBnbWFp
+bC5jb20wggESBgNVHSAEggEJMIIBBTBgBgorBgEEAYKmcgIKMFIwUAYIKwYBBQUH
+AgIwRB5CAEMAZQByAHQAaQBmAGkAYwBhAGQAbwAgAGQAZQAgAE0AaQBlAG0AYgBy
+AG8AIABkAGUAIABFAG0AcAByAGUAcwBhMIGgBgorBgEEAYKmcgIEMIGRMIGOBggr
+BgEFBQcCARaBgWh0dHBzOi8vd3d3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvd3AtY29u
+dGVudC9kb3dubG9hZHMvTm9ybWF0aXZhcy9QX2RlX0NlcnRpZmljYWRvcy9Qb2xp
+dGljYXMgZGUgQ2VydGlmaWNhZG8gTWllbWJybyBkZSBFbXByZXNhLnBkZjAdBgNV
+HSUEFjAUBggrBgEFBQcDAgYIKwYBBQUHAwQwggIPBgNVHR8EggIGMIICAjCB3qA6
+oDiGNmh0dHA6Ly9jcmwxLnNlY3VyaXR5ZGF0YS5uZXQuZWMvc3ViY2EyY3JsMS9j
+cmxmaWxlLmNybKKBn6SBnDCBmTE5MDcGA1UEAwwwQVVUT1JJREFEIERFIENFUlRJ
+RklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBMTAwLgYDVQQLDCdFTlRJREFE
+IERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VS
+SVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzA8oDqgOIY2aHR0cDovL2NybDIu
+c2VjdXJpdHlkYXRhLm5ldC5lYy9zdWJjYTJjcmwyL2NybGZpbGUuY3JsMIHgoIHd
+oIHahoHXaHR0cHM6Ly9wb3J0YWwtb3BlcmFkb3IyLnNlY3VyaXR5ZGF0YS5uZXQu
+ZWMvZWpiY2EvcHVibGljd2ViL3dlYmRpc3QvY2VydGRpc3Q/Y21kPWNybCZpc3N1
+ZXI9Q049QVVUT1JJREFEIERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklU
+WSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lP
+TixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUMwHQYDVR0OBBYEFKEzIVynA3Qq
+nWdrwkVwOI1x+VcMMCsGA1UdEAQkMCKADzIwMjUwNDE2MjIyOTAwWoEPMjAyNjA0
+MTYyMjI5MDBaMAsGA1UdDwQEAwIF4DAYBgorBgEEAYKmcgMFBAoMCENPTlRBRE9S
+MBoGCisGAQQBgqZyAwEEDAwKMTcxNTIwNzExMjBvBgorBgEEAYKmcgMJBGEMX1FV
+SVRPIERJU1RSSVRPIE1FVFJPUE9MSVRBTk8gQ0FCRUNFUkEgQ0FOVE9OQUwgQ0FQ
+SVRBTCBQUk9WSU5DSUFMIFkgREUgTEEgUkVQVUJMSUNBIERFTCBFQ1VBRE9SMBEG
+CisGAQQBgqZyAyIEAwwBLjA5BgorBgEEAYKmcgMHBCsMKUFWIERFIExPUyBTSFlS
+SVMgTjMyIDIxOCBZIEFWIEVMT1kgQUxGQVJPMB4GCisGAQQBgqZyAwIEEAwOUElM
+QVIgQ0FST0xJTkEwHwYKKwYBBAGCpnIDIAQRDA8wMDIwMDEwMDA5OTA4MDEwEwYK
+KwYBBAGCpnIDIQQFDANQRlgwFwYKKwYBBAGCpnIDDAQJDAdFQ1VBRE9SMBgGCisG
+AQQBgqZyAwMECgwIUElMQVRBWEkwEQYKKwYBBAGCpnIDHgQDDAEuMCUGCisGAQQB
+gqZyAwoEFwwVTUpNIFJFVEFJTCBCUkFORFMgUyBBMB0GCisGAQQBgqZyAwsEDwwN
+MTc5MzA2MTI2NTAwMTARBgorBgEEAYKmcgMdBAMMAS4wFgYKKwYBBAGCpnIDBAQI
+DAZQVUxVUEEwGgYKKwYBBAGCpnIDCAQMDAowOTk4MjgxNDQxMA0GCSqGSIb3DQEB
+CwUAA4ICAQAo0eXzENJLhEpkxCarPLIr+D/MAU3ofNXI1n4Vl39QaM0I9vV2Uq6S
+unskMjUWVW73YW86uv5fzzpWSQBUBATIPwMh+2+PYYFXSET8co80Lr5jmMH+YrsY
+dVPGyePVJv3/GbLxRZh4paufmk2VvhLsAzJJZ2cJNtCglYjhTxihNANCvowTQt/5
++PCiKpww7fYUxa0ZIuWr4R9RBh6uzPn3/WKb0EZy1K0uSBHt3QFJTMzX+UetRpVt
+TtmClaUSm0KXXtIQNQhvb90CkmAyuGOoPh0NxQTzcl5ncL4VUNHSPgWzrOyvBT9I
+GKCLW1Sh4j4xT8aflK/LhuL3IPQrvzpr64PT+dbn4K6ar/2IuMESl+/P7SfTC4ad
+LrKAWDI18I7Imrn02zIYl43ofq8I6J3mDBSRClNb68Q9uHRrAP24/bPNRotqGtlF
+681IZR8SxFuRAvNe4hAYqdDT1p7rziP1OIir4VWhkqe8m38xPYePp8ypsG9BsTR+
+7HOFICOWwQoBZu1gjetCPNrORslUMZN2cRc17HEKfyLChI6cto9u7fhPWtr0dDIR
+AzjYTX2/YPQrOsY6Dq3IKfwMEqkuNIrPaITK2yY2QQhbCpUBihlCcn7rJRm7zbQY
+h4lhNiRDJu5/dPc5dlv/QphF2OYZ/dmTj7BGSu4y9Si+ktmEOcltVw==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+vToez1tM9pivlz1ssy1wuYIrnxrlewWekZCaXAwZSvQzMElF4YBCHof293jEa3nn
+g/GJGuyOKVqiTKKbWD3Xdo9bTouuezCo0VMfjX9wNtSY1AfiOu1JuC+JoxMYiWAb
+TQrU/ZHh+WeJBSd811YG+yfrdU3XFc4KQww2Kin3dFx96QiYOyvjWkCj27yUnDV1
+rcBb7ka/oluHWyxfVx8GQQmpz02XYqCvP+Yflw3SlW1qXNn2030CQEQUOJGM1bfF
+L+4D1lcdnrU0UZpnvks7J5fsvFOcSlvrfcGjTUECU0N06GbQaIkMYMNej690fH+J
+bmGCe6CSoT/1LwpzWtFkuw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature602704-Object220145"><etsi:QualifyingProperties Target="#Signature602704"><etsi:SignedProperties Id="Signature602704-SignedProperties276127"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-01-04T11:25:02-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>8ZEUPRcaqQaWvHV5WcwvuwKk3Ic=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1034279840</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-783801"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

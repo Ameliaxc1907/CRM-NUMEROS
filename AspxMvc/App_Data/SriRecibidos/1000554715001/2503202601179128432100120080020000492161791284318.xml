@@ -1,0 +1,162 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.0.0">
+   <infoTributaria>
+      <ambiente>2</ambiente>
+      <tipoEmision>1</tipoEmision>
+      <razonSocial>CIRKWITOS S.A.</razonSocial>
+      <nombreComercial>MAXITEC MEGAMAXI</nombreComercial>
+      <ruc>1791284321001</ruc>
+      <claveAcceso>2503202601179128432100120080020000492161791284318</claveAcceso>
+      <codDoc>01</codDoc>
+      <estab>008</estab>
+      <ptoEmi>002</ptoEmi>
+      <secuencial>000049216</secuencial>
+      <dirMatriz>AV. EL PARQUE S/N Y AV. OCCIDENTAL</dirMatriz>
+      <agenteRetencion>1</agenteRetencion>
+   </infoTributaria>
+   <infoFactura>
+      <fechaEmision>25/03/2026</fechaEmision>
+      <dirEstablecimiento>AV. 6 DE DICIEMBRE Y JULIO MORENO</dirEstablecimiento>
+      <obligadoContabilidad>SI</obligadoContabilidad>
+      <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+      <razonSocialComprador>TERAN MARTHA</razonSocialComprador>
+      <identificacionComprador>1000554715</identificacionComprador>
+      <direccionComprador>EL BATAN</direccionComprador>
+      <totalSinImpuestos>8.69</totalSinImpuestos>
+      <totalDescuento>78.25</totalDescuento>
+      <totalConImpuestos>
+         <totalImpuesto>
+            <codigo>2</codigo>
+            <codigoPorcentaje>4</codigoPorcentaje>
+            <baseImponible>8.69</baseImponible>
+            <valor>1.30</valor>
+         </totalImpuesto>
+      </totalConImpuestos>
+      <propina>0.00</propina>
+      <importeTotal>9.99</importeTotal>
+      <moneda>DOLAR</moneda>
+      <pagos>
+         <pago>
+            <formaPago>19</formaPago>
+            <total>9.99</total>
+            <plazo>0</plazo>
+            <unidadTiempo>meses</unidadTiempo>
+         </pago>
+      </pagos>
+   </infoFactura>
+   <detalles>
+      <detalle>
+         <codigoPrincipal>0160.6056</codigoPrincipal>
+         <codigoAuxiliar>7861039716811</codigoAuxiliar>
+         <descripcion>SINTONIZADOR DIGITAL ISDB-T</descripcion>
+         <cantidad>2.00</cantidad>
+         <precioUnitario>43.4700</precioUnitario>
+         <descuento>78.25</descuento>
+         <precioTotalSinImpuesto>8.69</precioTotalSinImpuesto>
+         <impuestos>
+            <impuesto>
+               <codigo>2</codigo>
+               <codigoPorcentaje>4</codigoPorcentaje>
+               <tarifa>15</tarifa>
+               <baseImponible>8.69</baseImponible>
+               <valor>1.30</valor>
+            </impuesto>
+         </impuestos>
+      </detalle>
+   </detalles>
+   <infoAdicional><campoAdicional nombre="email">mmgdelat@gmail.com</campoAdicional><campoAdicional nombre="telefono">0999031135</campoAdicional></infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature637630">
+<ds:SignedInfo Id="Signature-SignedInfo979720">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID589477" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature637630-SignedProperties113849">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>YQKloyoppzf2nolm+iP1Rb9rPC8=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1157031">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>alxGphSWaikud8OUGWC4IOj/fGg=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-21928" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>0Jk1O0Tg7aDxeuG0x650Eyrp16s=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue954215">
+X1Z/IGO/a5pFMiqss5xgW8DYC3QWN235qBM5Vrdjb3FFw2kwryER+t4mlcpz+EN2J+HNN+1kfA1l
+oGS+OBpVQp5MjK2EZMnNUklMEP14HWds3/+HwsWn9LAiz6LpRH80qvfGRj1tQYTrRwIQkxuGLTSB
+A5sjt/7sOIJn6vrKNjKyxOy7DljGY+XNaM1zvmAw7UpGLIXB4APfPSfeGI8Na1xM0sxKD5hBjiWx
+z9t8KzJ36gbuQLAm2uubg6jRn/G7D4el72but9JeY2EIAje1H/TGDzXMTwnMlRclsaY6RCEFgqXC
+0vVDfKg1UvG47qWSIDHVefh0j6FAnaP3fFe+ug==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1157031">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIKtTCCCJ2gAwIBAgIIZNKQmrnrilUwDQYJKoZIhvcNAQELBQAwgZkxCzAJBgNVBAYTAkVDMR0w
+GwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIERFIElORk9STUFDSU9OMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lP
+TiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEwHhcNMjUxMDAxMTQzMTUwWhcNMjcxMDAxMTQzMTUwWjCB
+qDEmMCQGA1UEAwwdU1RFVkUgQUxCRVJUIFVRVUlMTEFTIE9SRE9ORVoxIDAeBgNVBAUTFzE3MDQx
+ODY3NTYtMDExMDI1MDk0MTQyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUg
+SU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCC
+ASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBALwB6zNSN04uc6JXgegKY2g8yRoeB5/5M4jm
+tp6BmH9QpObEs/CdKhnv81QNeysyAnVDGTlMEIRtPkZAqOwnj/qzhEuV3lZAG7TBoWNqozIBD3+r
+DFax/FswS4Pc4RfB0I4a69UcXYICsvWoJf7WH1Fs2BvEK9VyCO9mmQ+j+myN3ZgEatrXovVxZBp3
+X3BYJR7VnWV+SrQq/XFyHamC0jeFyQTqjlL0DRmYC5Lb5PuDmM4aTCYLET0X+d3LXGcDQsNzuNSJ
+FQJFzwObKHqPTffpOkZmgstmwwaxdMfij1vYkd5zlpqn0d+Rp7M8ZWjwwfUP62l93/Y3I6iKlLwC
+9RsCAwEAAaOCBe4wggXqMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+N
+rmLdvY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5
+ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMB4GA1UdEQQXMBWBE3JyaGhA
+bWF4aXRlYy5jb20uZWMwggEVBgNVHSAEggEMMIIBCDBiBgorBgEEAYKmcgIJMFQwUgYIKwYBBQUH
+AgIwRh5EAEMAZQByAHQAaQBmAGkAYwBhAGQAbwAgAGQAZQAgAFIAZQBwAHIAZQBzAGUAbgB0AGEA
+bgB0AGUAIABMAGUAZwBhAGwwgaEGCisGAQQBgqZyAgMwgZIwgY8GCCsGAQUFBwIBFoGCaHR0cHM6
+Ly93d3cuc2VjdXJpdHlkYXRhLm5ldC5lYy93cC1jb250ZW50L2Rvd25sb2Fkcy9Ob3JtYXRpdmFz
+L1BfZGVfQ2VydGlmaWNhZG9zL1BvbGl0aWNhcyBkZSBDZXJ0aWZpY2FkbyBSZXByZXNlbnRhbnRl
+IExlZ2FsLnBkZjAdBgNVHSUEFjAUBggrBgEFBQcDAgYIKwYBBQUHAwQwggIPBgNVHR8EggIGMIIC
+AjCB3qA6oDiGNmh0dHA6Ly9jcmwxLnNlY3VyaXR5ZGF0YS5uZXQuZWMvc3ViY2EyY3JsMS9jcmxm
+aWxlLmNybKKBn6SBnDCBmTE5MDcGA1UEAwwwQVVUT1JJREFEIERFIENFUlRJRklDQUNJT04gU1VC
+Q0EtMiBTRUNVUklUWSBEQVRBMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUg
+SU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzA8
+oDqgOIY2aHR0cDovL2NybDIuc2VjdXJpdHlkYXRhLm5ldC5lYy9zdWJjYTJjcmwyL2NybGZpbGUu
+Y3JsMIHgoIHdoIHahoHXaHR0cHM6Ly9wb3J0YWwtb3BlcmFkb3IyLnNlY3VyaXR5ZGF0YS5uZXQu
+ZWMvZWpiY2EvcHVibGljd2ViL3dlYmRpc3QvY2VydGRpc3Q/Y21kPWNybCZpc3N1ZXI9Q049QVVU
+T1JJREFEIERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQg
+REUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9
+RUMwHQYDVR0OBBYEFHWAnOp1Pc5GAMtQjvz5iub8pWFtMCsGA1UdEAQkMCKADzIwMjUxMDAxMTQz
+MTUwWoEPMjAyNzEwMDExNDMxNTBaMAsGA1UdDwQEAwIF4DAfBgorBgEEAYKmcgMFBBEMD0dFUkVO
+VEUgR0VORVJBTDAaBgorBgEEAYKmcgMBBAwMCjE3MDQxODY3NTYwGgYKKwYBBAGCpnIDCQQMDApD
+T0NIQVBBTUJBMBEGCisGAQQBgqZyAyIEAwwBLjAhBgorBgEEAYKmcgMHBBMMEUFWIFNBTUJPUk9O
+RE9OIEM0MBwGCisGAQQBgqZyAwIEDgwMU1RFVkUgQUxCRVJUMB8GCisGAQQBgqZyAyAEEQwPMDAy
+MDAxMDAxMDc0MDUzMBMGCisGAQQBgqZyAyEEBQwDUEZYMBcGCisGAQQBgqZyAwwECQwHRUNVQURP
+UjAYBgorBgEEAYKmcgMDBAoMCFVRVUlMTEFTMB0GCisGAQQBgqZyAwoEDwwNQ0lSS1dJVE9TIFMg
+QTAdBgorBgEEAYKmcgMLBA8MDTE3OTEyODQzMjEwMDEwEQYKKwYBBAGCpnIDHQQDDAEuMBcGCisG
+AQQBgqZyAwQECQwHT1JET05FWjAaBgorBgEEAYKmcgMIBAwMCjA5ODgwNzg2NTMwDQYJKoZIhvcN
+AQELBQADggIBAEZpS4YSsjGk7uYtCrpWuBc8LguxurQD+oGCgkIFMUx4hVcy8aTyQseMjJIio+un
+GoUf43+72asIcGU3ZRpFV6eejt7C6n83zEXzS/MbLq82vhH3O8KcHKUcY1w1lJ5Sy9I+k+gOdmGQ
+yu8CL1LChenXE1+nMzKB/0gJNxi2BJDShLdmCHd8GMYVIhCNLiUUb71F70YeaVRDxlUMUjlk1jiA
+xZG1mTdu+5hVTmhYHiseYJ6yQC03xrT/kWzUT0wVhsq47xs2F7In2mfVgNJOkh+guLrCwFCMV+tn
+7TUu1HTGIorwRj6LUhDZCdcr6sRVNv5CpauHV63cD3QFtZhJyAMpEHqh5+B4qbmtXljkslMQwhsg
+opgWP9BYBPhLt3CxI4AtF2GwnSHauJQG9S3S72Zy2ZnRkx/x7RQzshev4vBPXkm1t87gAQWoaz+s
+9DqQFKMQKOGzkvZjCCKDNrySWQKwtzj6jRWj6obvDIivfaCecgNEd6zCfcqCTgzXTHc8rP0vBZU2
+sHI7yP4zvadFQjfZYcPaNJ2Cc6yTQ78S3NT5vS8dLbgX7i80N0+UNxnV6tT3Ka2ZceQ/hfu/WzaE
+NrQ4uARLy54rKyKC4sscikPtAoZs/7xByVpaFkHMtpGNo2BVB2a7DrVS/I5XccVhdURJll5DM5/7
+HizXmC8OPiK/
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+vAHrM1I3Ti5zoleB6ApjaDzJGh4Hn/kziOa2noGYf1Ck5sSz8J0qGe/zVA17KzICdUMZOUwQhG0+
+RkCo7CeP+rOES5XeVkAbtMGhY2qjMgEPf6sMVrH8WzBLg9zhF8HQjhrr1RxdggKy9agl/tYfUWzY
+G8Qr1XII72aZD6P6bI3dmARq2tei9XFkGndfcFglHtWdZX5KtCr9cXIdqYLSN4XJBOqOUvQNGZgL
+ktvk+4OYzhpMJgsRPRf53ctcZwNCw3O41IkVAkXPA5soeo9N9+k6RmaCy2bDBrF0x+KPW9iR3nOW
+mqfR35GnszxlaPDB9Q/raX3f9jcjqIqUvAL1Gw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature637630-Object538554"><etsi:QualifyingProperties Target="#Signature637630"><etsi:SignedProperties Id="Signature637630-SignedProperties113849"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-03-25T18:10:11-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>n//H6YxXktSVSkvJR8vTecixdF0=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>7265028143120616021</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-21928"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

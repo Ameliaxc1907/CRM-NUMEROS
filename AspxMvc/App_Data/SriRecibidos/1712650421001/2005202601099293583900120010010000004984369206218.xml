@@ -1,0 +1,292 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="2.1.0">
+	<infoTributaria>
+		<ambiente>2</ambiente>
+	    <tipoEmision>1</tipoEmision>
+	    <razonSocial>SKYCELL S.A.</razonSocial>
+	    <nombreComercial>SKYCELL S.A.</nombreComercial>
+	    <ruc>0992935839001</ruc>
+	    <claveAcceso>2005202601099293583900120010010000004984369206218</claveAcceso>
+	    <codDoc>01</codDoc>
+	    <estab>001</estab>
+	    <ptoEmi>001</ptoEmi>
+	    <secuencial>000000498</secuencial>
+	    <dirMatriz>AV. JUAN TANCA MARENGO KM 6.5 OFICINAS EXPIGO</dirMatriz>
+		
+		
+		
+  	</infoTributaria>
+	<infoFactura>
+	    <fechaEmision>20/05/2026</fechaEmision>
+		
+			<dirEstablecimiento>AV. JUAN TANCA MARENGO KM 6.5 OFICINAS EXPIGO</dirEstablecimiento>
+		
+	    
+	    
+			<obligadoContabilidad>SI</obligadoContabilidad>
+		
+		
+	    
+	    <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+		
+		<razonSocialComprador>SOSA RODRIGUEZ ANDRES ROBERTO</razonSocialComprador>
+	    <identificacionComprador>1712650421001</identificacionComprador>
+		<direccionComprador>El Telegrafo, Edificio Sense</direccionComprador>
+	    
+	    <totalSinImpuestos>1188.35000</totalSinImpuestos>
+		
+	  	
+	    <totalDescuento>1659.65</totalDescuento>
+	    
+	    <totalConImpuestos>
+		
+			
+			<totalImpuesto>
+				<codigo>2</codigo>
+				<codigoPorcentaje>4</codigoPorcentaje>
+				<descuentoAdicional>0</descuentoAdicional>
+				<baseImponible>1188.35</baseImponible>
+				<valor>178.25000</valor>
+			</totalImpuesto>
+			
+			
+			<totalImpuesto>
+				<codigo>2</codigo>
+				<codigoPorcentaje>5</codigoPorcentaje>
+				<descuentoAdicional>0</descuentoAdicional>
+				<baseImponible>0</baseImponible>
+				<valor>0.00</valor>
+			</totalImpuesto>
+			
+		
+		
+	      
+		  
+		  
+	    </totalConImpuestos>
+	    <propina>0</propina>
+	    <importeTotal>1366.60000</importeTotal>
+	    <moneda>DOLAR</moneda>
+		
+	    
+	    <pagos>
+	    	
+	    	<pago>
+	    		<formaPago>20</formaPago>
+	    		<total>1366.60</total>
+	    		<plazo>0</plazo>
+	    		<unidadTiempo>días</unidadTiempo>
+	    	</pago>
+	    	
+	    </pagos>
+	    
+  	</infoFactura>
+  	<detalles>
+  	
+    <detalle>
+      
+      	<codigoPrincipal>S004</codigoPrincipal>
+		<codigoAuxiliar>S004</codigoAuxiliar>
+      	<descripcion>Licencia Bitrix24 Oncloud Professional</descripcion>
+      
+      <cantidad>12.000000</cantidad>
+      <precioUnitario>144.000000</precioUnitario>
+	  
+      <descuento>539.65</descuento>
+      <precioTotalSinImpuesto>1188.35</precioTotalSinImpuesto>
+	  
+	  
+            
+      
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>1188.35000</baseImponible>
+          <valor>178.25</valor>
+        </impuesto>
+        
+		
+		
+      </impuestos>
+	  
+	</detalle>
+    
+    <detalle>
+      
+      	<codigoPrincipal>S001</codigoPrincipal>
+		<codigoAuxiliar>S001</codigoAuxiliar>
+      	<descripcion>SERVICIO DE ACOMPAÑAMIENTO PARA IMPLEMENTACION DE BITRIX24</descripcion>
+      
+      <cantidad>1.000000</cantidad>
+      <precioUnitario>1000.000000</precioUnitario>
+	  
+      <descuento>1000.00</descuento>
+      <precioTotalSinImpuesto>0.00</precioTotalSinImpuesto>
+	  
+	  
+            
+      
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0.00000</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+        
+		
+		
+      </impuestos>
+	  
+	</detalle>
+    
+    <detalle>
+      
+      	<codigoPrincipal>S006</codigoPrincipal>
+		<codigoAuxiliar>S006</codigoAuxiliar>
+      	<descripcion>SERVICIO DE SOPORTE POST IMPLEMENTACION - INCIDENCIAS</descripcion>
+      
+      <cantidad>12.000000</cantidad>
+      <precioUnitario>10.000000</precioUnitario>
+	  
+      <descuento>120.00</descuento>
+      <precioTotalSinImpuesto>0.00</precioTotalSinImpuesto>
+	  
+	  
+            
+      
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0.00000</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+        
+		
+		
+      </impuestos>
+	  
+	</detalle>
+    
+	
+    </detalles>
+    
+	
+    
+    <infoAdicional>
+		
+    	
+    		
+    			<campoAdicional nombre="Descripción">12 MESES LICENCIA ONCLOUD STANDAR</campoAdicional>
+    		
+    	
+		
+    </infoAdicional>
+	
+	
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature173953">
+<ds:SignedInfo Id="Signature-SignedInfo334086">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID877225" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature173953-SignedProperties441198">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>Mz7TTaQqua9zaRj/QSPYLm7vbbg=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate290372">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>wPsHLoK4YRQf4mEnLvsV31g49JU=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-793190" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>8L89t+rXeoqLzctyFYc2gQiBE3Y=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue523405">
+FhJnXo1KZjpVZYOJbjZsYa/MPXL4rmfkNOEit6NfwuFQuNsnkK0M/3xWAKRM69rT9NWbnNjnmgkf
+95m/FLw4ebHchRneA8RdzX/3q17PCCRW/52GlymCXKkA/HREqgz1jCkoMP1xjEuNU6Fcrpsc/of0
+FVWYfxJu1/wJd2vRWggTHjT3qPIqDXcKsxzteQnc1hQ8DkCQI4RLbcjc4iKXoBY1hJLHfKlH9vea
+Hr8F/j5uaHAKNo8TKTPokzehGK/460llhYLSZa/DJDZASlj2PbTgCIilY02sL+ne/sp7TH8nRey5
+h5gXyYoDXn+xccAiHrwFki4Z2ZnfY6zefLD4Vg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate290372">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIMVzCCCj+gAwIBAgIEd2nNqjANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNTAxMTExNzIwMzVaFw0yNzAxMTExNzIwMzVaMIGsMSow
+KAYDVQQDDCFKVUFOIFNFQkFTVElBTiBHT05aQUxFWiBST0RSSUdVRVoxIDAeBgNVBAUTFzA5MTc5
+NjE2MjUtMTEwMTI1MTIzMDMwMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUg
+SU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCC
+ASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMDD1MntRnc4yFDtKrrR0Y9yxl2eP5CiwxCX
+uwd9MiqgZXNSsksnGGOY9llJUFeIkvn7xbLqZMMjhqXo+EOULLY4Sr8pxRe8SdAvduPafFFtWuXD
+eNfhonC9U8K7EF5ovyqV/FWc8eAs288P7sj6O/Vhd0aDGqmdoSqygwHb3c3vCSvCkto8BcvpnZPR
+gnwBHhA0Q9bYwSTntNw5yyyt2mOkF6pv3Vd7si4pAosZLUzz+7Ti0DoyLRvMOaK6CvXw8FduqGgf
+yKa1R9M9m428KA7qzp1mqOCXzyIA7ozPquXL7KOuFoSBgB4PG2XZ9DVzEsnBzE1V7LsxXZCvHrnC
+gycCAwEAAaOCB5AwggeMMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+N
+rmLdvY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5
+ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMIHPBgNVHS4EgccwgcQwgcGg
+gb6ggbuGgbhsZGFwOi8vbGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFE
+IERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VS
+VElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/ZGVs
+dGFSZXZvY2F0aW9uTGlzdD9iYXNlMCIGA1UdEQQbMBmBF2dlcmVuY2lhQHNreWNlbGwuY29tLmVj
+MIIBFQYDVR0gBIIBDDCCAQgwYgYKKwYBBAGCpnICCTBUMFIGCCsGAQUFBwICMEYeRABDAGUAcgB0
+AGkAZgBpAGMAYQBkAG8AIABkAGUAIABSAGUAcAByAGUAcwBlAG4AdABhAG4AdABlACAATABlAGcA
+YQBsMIGhBgorBgEEAYKmcgIDMIGSMIGPBggrBgEFBQcCARaBgmh0dHBzOi8vd3d3LnNlY3VyaXR5
+ZGF0YS5uZXQuZWMvd3AtY29udGVudC9kb3dubG9hZHMvTm9ybWF0aXZhcy9QX2RlX0NlcnRpZmlj
+YWRvcy9Qb2xpdGljYXMgZGUgQ2VydGlmaWNhZG8gUmVwcmVzZW50YW50ZSBMZWdhbC5wZGYwHQYD
+VR0lBBYwFAYIKwYBBQUHAwIGCCsGAQUFBwMEMIICogYDVR0fBIICmTCCApUwgeWgQaA/hj1odHRw
+Oi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3Nw
+ooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNF
+Q1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1B
+Q0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIHHoIHEoIHB
+hoG+bGRhcDovL2xkYXBzZGNhMi5zZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBD
+RVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklD
+QUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDP2NlcnRpZmlj
+YXRlUmV2b2NhdGlvbkxpc3Q/YmFzZTCB4KCB3aCB2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9y
+Mi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2Nt
+ZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJ
+VFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNV
+UklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBRtDjWpixeGKZ0aHjaNO1/1DNhQCzArBgNV
+HRAEJDAigA8yMDI1MDExMTE3MjAzNVqBDzIwMjcwMTExMTcyMDM1WjALBgNVHQ8EBAMCBeAwHwYK
+KwYBBAGCpnIDBQQRDA9HRVJFTlRFIEdFTkVSQUwwGgYKKwYBBAGCpnIDAQQMDAowOTE3OTYxNjI1
+MEAGCisGAQQBgqZyAwkEMgwwR1VBWUFRVUlMIENBQkVDRVJBIENBTlRPTkFMIFkgQ0FQSVRBTCBQ
+Uk9WSU5DSUFMMBEGCisGAQQBgqZyAyIEAwwBLjAyBgorBgEEAYKmcgMHBCQMIktNIDYgNSBBViBK
+VUFOIFRBTkNBIE1BUkVOR08gWSBTIE4wHgYKKwYBBAGCpnIDAgQQDA5KVUFOIFNFQkFTVElBTjAf
+BgorBgEEAYKmcgMgBBEMDzAwMTAwMjAwMDY5MTYwMTATBgorBgEEAYKmcgMhBAUMA1BGWDAXBgor
+BgEEAYKmcgMMBAkMB0VDVUFET1IwGAYKKwYBBAGCpnIDAwQKDAhHT05aQUxFWjAbBgorBgEEAYKm
+cgMKBA0MC1NLWUNFTEwgUyBBMB0GCisGAQQBgqZyAwsEDwwNMDk5MjkzNTgzOTAwMTARBgorBgEE
+AYKmcgMdBAMMAS4wGQYKKwYBBAGCpnIDBAQLDAlST0RSSUdVRVowGgYKKwYBBAGCpnIDCAQMDAow
+OTg2NDgzMjc1MA0GCSqGSIb3DQEBCwUAA4ICAQAkFBY3EpZAZRboWXNla/hddm4gVFWTiec9UpR8
+yae7drG/P/vNvOwFfiyTgiY4xWNcS+XYEWPHW6tpVLUq10Q7WVH0VvbM4Fa2no9rjIYL3uFGPNX0
+qISEN1BsJzHey+9iPCoP97JFJXaSUmSBPj0ejIdtGA5VRFq+baa1oYAMC+wmhjULYAvDWq7xDZng
+QY95ewQBR6dVKmaaBKtXi6P5x+JW8rpbaTvFQFxZuVvD6jyWOw0FJA2jSPz8mcEsh3XTmp6p9mlo
+2bFzEHW9kbn1xbPoL35L2OmKM+bFHSUcotCnRkwwPGoKzu7lJTE52syMuk+F59um6+fhKU+8Cub0
+qD5v4n/OWMUrFcnsspgS4o7BIaiJ05pjUtx9URFPkWBPqPAGRQsMWVaNhTuXXZ9Z2hf5GlxlmFQ/
+YVq45H1ZGKyDeiXLN4J8apjTjoCj90mOnOg7HOkkZlsMz0+TTOC0z0ZvWuL3m7ElvefQBnICUr54
+pUrA/8G2eCEKytzjHxjkbk6ztRRgkCA2pywKfwfRdJwYy48h6OjLgebLhAAVN7xuZv6PluGrgT86
+/sX4hVaqMZ4jm2i6lrSHvgDWhgv2i6GdAdzuAIICIMKLOVC9+K0cz6crpGQJZgNtq7ueEEOAxBwr
+5DL0kFKAdcbOyG0K6yp3vLCSvTjfMUlYcRck1g==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+wMPUye1GdzjIUO0qutHRj3LGXZ4/kKLDEJe7B30yKqBlc1KySycYY5j2WUlQV4iS+fvFsupkwyOG
+pej4Q5QstjhKvynFF7xJ0C9249p8UW1a5cN41+GicL1TwrsQXmi/KpX8VZzx4Czbzw/uyPo79WF3
+RoMaqZ2hKrKDAdvdze8JK8KS2jwFy+mdk9GCfAEeEDRD1tjBJOe03DnLLK3aY6QXqm/dV3uyLikC
+ixktTPP7tOLQOjItG8w5oroK9fDwV26oaB/IprVH0z2bjbwoDurOnWao4JfPIgDujM+q5cvso64W
+hIGAHg8bZdn0NXMSycHMTVXsuzFdkK8eucKDJw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature173953-Object833173"><etsi:QualifyingProperties Target="#Signature173953"><etsi:SignedProperties Id="Signature173953-SignedProperties441198"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-20T08:57:18-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>RsyUu+Fg99HEcgmAgjySIZIuM+E=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,C=EC,O=SECURITY DATA S.A. 2,OU=ENTIDAD DE CERTIFICACION DE INFORMACION</ds:X509IssuerName><ds:X509SerialNumber>2003422634</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

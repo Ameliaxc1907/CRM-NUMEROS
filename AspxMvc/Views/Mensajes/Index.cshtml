@@ -1,0 +1,428 @@
+﻿@{
+    ViewBag.Title = "Bandeja de Mensajes";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+
+    <style>
+        /* Estilos base */
+        .ui-autocomplete {
+            z-index: 2147483647 !important;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: #f9fafc;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            width: 100%;
+            background: linear-gradient(90deg, #dbe8f0, #b4c9dc);
+            color: #003366;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 40px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        main {
+            flex: 1;
+            padding: 40px 20px;
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Tabs y Botones */
+        .message-tabs {
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+            overflow: hidden;
+        }
+
+        .tab-button {
+            padding: 10px 15px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1.05rem;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+            .tab-button.active {
+                color: #004080;
+                border-bottom: 2px solid #004080;
+                font-weight: 600;
+            }
+
+        #btnNuevoMensaje {
+            float: right;
+            background-color: #004080;
+            color: white;
+            border-radius: 5px;
+            padding: 8px 15px;
+        }
+
+        /* Tabla de mensajes */
+        #messageListContainer table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+        }
+
+        #messageListContainer th, #messageListContainer td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        #messageListContainer tbody tr:hover {
+            background-color: #e6f7ff;
+            cursor: pointer;
+        }
+
+        #messageListContainer tr.unread {
+            font-weight: bold;
+            background-color: #fff9e6;
+        }
+
+        /* Etiquetas de destinatarios */
+        .recipient-tag {
+            background: #e1ecf4;
+            color: #39739d;
+            border: 1px solid #7aa7c7;
+            padding: 2px 8px;
+            border-radius: 3px;
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.9em;
+            margin: 2px;
+        }
+
+        .remove-tag {
+            margin-left: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: #c02d2d;
+        }
+
+        /* Hilo de mensajes */
+        #conversationThread {
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            margin-bottom: 20px;
+            background: #f1f1f1;
+            border-radius: 8px;
+        }
+
+        .thread-message {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: white;
+            max-width: 80%;
+        }
+
+            .thread-message.mine {
+                margin-left: auto;
+                background-color: #e6f7ff;
+                border-color: #b3d9ff;
+            }
+
+        .thread-header {
+            font-size: 0.75rem;
+            color: #888;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        footer {
+            width: 100%;
+            padding: 15px;
+            text-align: center;
+            background: #eee;
+            font-size: 0.9rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <img src="~/imagenes/LogoOneee.jpeg" alt="Logo" style="width: 120px; height: 80px;">
+        <h1>Bandeja de Mensajes</h1>
+        <a href="@Url.Action("Index", "Home")" class="tab-button" style="text-decoration: none;">🏠 Ir a Inicio</a>
+    </header>
+
+    <main>
+        <p style="margin-bottom: 20px;">
+            <a href="@Url.Action("Index", "Home")" style="background-color: #007bff; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none;">← Regresar</a>
+        </p>
+
+        <div class="message-tabs">
+            <button id="tabRecibidos" class="tab-button @(ViewBag.ActiveTab == "recibidos" ? "active" : "")" data-folder="recibidos">Recibidos</button>
+            <button id="tabEnviados" class="tab-button @(ViewBag.ActiveTab == "enviados" ? "active" : "")" data-folder="enviados">Enviados</button>
+            <button id="btnNuevoMensaje" class="tab-button">Nuevo Mensaje</button>
+        </div>
+
+        <div id="messageListContainer">
+            <p>Cargando mensajes...</p>
+        </div>
+
+        <div id="paginationContainer" style="margin-top: 20px; display: flex; justify-content: center; gap: 5px;"></div>
+    </main>
+
+    <div id="messageDetailModal" title="Hilo de Conversación" style="display:none;">
+        <div id="conversationThread"></div>
+        <div id="replySection">
+            <label>Responder a: <span id="replyingToUser" style="font-weight:bold;"></span></label>
+            <textarea id="replyText" rows="3" style="width: 100%; padding: 10px; margin-top:5px; border-radius: 4px; border:1px solid #ccc;"></textarea>
+            <button id="btnSendReply" class="tab-button" style="background-color: #28a745; color: white; margin-top: 10px; width:100%;">Enviar Respuesta</button>
+            <input type="hidden" id="hiddenMessageId" />
+            <input type="hidden" id="hiddenRecipientId" />
+        </div>
+    </div>
+
+    <div id="newMessageModal" title="Nuevo Mensaje" style="display:none;">
+        <form id="newMessageForm">
+            <label style="font-weight:600;">Destinatarios:</label>
+            <div id="recipientTagsContainer" style="border: 1px solid #ccc; padding: 5px; border-radius: 4px; background: white; min-height: 40px; margin-bottom: 10px;">
+                <input type="text" id="recipientSearch" placeholder="Buscar nombre..." style="border:none; outline:none; width:100%; padding:5px;">
+            </div>
+            <input type="hidden" id="hiddenRecipientIdNew" name="RecipientIds" />
+
+            <label style="font-weight:600;">Mensaje:</label>
+            <textarea id="newMessageText" rows="5" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; margin-bottom:10px;"></textarea>
+
+            <input type="hidden" id="hiddenSenderIdNew" value="@ViewBag.CurrentUserId" />
+
+            <div style="text-align: right;">
+                <button type="button" id="btnCancelNewMessage" style="padding:8px 15px; cursor:pointer;">Cancelar</button>
+                <button type="submit" id="btnSendNewMessage" style="background:#004080; color:white; padding:8px 15px; border:none; border-radius:4px; cursor:pointer;">Enviar</button>
+            </div>
+        </form>
+    </div>
+
+    <footer>
+        © <span id="year"></span> Números Asesores.
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+
+    <script>
+        let selectedRecipients = [];
+        let currentPage = 1;
+
+        $(document).ready(function () {
+            document.getElementById('year').textContent = new Date().getFullYear();
+
+            // Configuración de Modales
+            $("#messageDetailModal, #newMessageModal").dialog({
+                autoOpen: false,
+                modal: true,
+                width: 550,
+                show: "fade",
+                hide: "fade"
+            });
+
+            // Tabs
+            $('.tab-button[data-folder]').on('click', function () {
+                $('.tab-button').removeClass('active');
+                $(this).addClass('active');
+                loadMessages($(this).data('folder'), 1);
+            });
+
+            // Abrir Nuevo Mensaje
+            $('#btnNuevoMensaje').on('click', function() {
+                selectedRecipients = [];
+                $('.recipient-tag').remove();
+                $('#newMessageForm')[0].reset();
+                $('#hiddenRecipientIdNew').val('');
+                $("#newMessageModal").dialog("open");
+            });
+
+            $('#btnCancelNewMessage').on('click', () => $("#newMessageModal").dialog("close"));
+
+            // Envío de Nuevo Mensaje
+            $('#newMessageForm').on('submit', function(e) {
+                e.preventDefault();
+                sendNewMessage();
+            });
+
+            // Respuesta
+            $('#btnSendReply').on('click', sendReply);
+
+            // Autocomplete
+            $('#recipientSearch').autocomplete({
+                source: function (request, response) {
+                    $.getJSON('@Url.Action("SearchUsers", "Mensajes")', { term: request.term }, response);
+                },
+                minLength: 2,
+                select: function (event, ui) {
+                    if (!selectedRecipients.includes(ui.item.value)) {
+                        addRecipientTag(ui.item.value, ui.item.label);
+                    }
+                    $(this).val('');
+                    return false;
+                }
+            });
+
+            // Carga inicial
+            loadMessages('recibidos', 1);
+        });
+
+        // --- FUNCIONES ---
+
+        function loadMessages(folder, page) {
+            currentPage = page;
+            $('#messageListContainer').html('<p>Cargando...</p>');
+            $('#paginationContainer').empty();
+
+            $.post('@Url.Action("GetInboxMessages", "Mensajes")', { folder: folder, page: page }, function (response) {
+                const $container = $('#messageListContainer');
+                $container.empty();
+
+                if (!response.data || response.data.length === 0) {
+                    $container.append('<p>No hay mensajes.</p>');
+                    return;
+                }
+
+                const header = folder === "enviados" ? "Destinatario" : "Remitente";
+                let html = `<table><thead><tr><th>${header}</th><th>Mensaje</th><th>Fecha</th></tr></thead><tbody>`;
+
+                response.data.forEach(msg => {
+                    const rowClass = !msg.IsRead && folder === 'recibidos' ? 'unread' : '';
+                    html += `<tr class="${rowClass}" onclick="openMessageModal(${msg.MessageId}, '${folder}')">
+                                <td>${msg.SenderName}</td>
+                                <td>${msg.Message.substring(0, 45)}...</td>
+                                <td>${msg.Date}</td>
+                             </tr>`;
+                });
+                html += '</tbody></table>';
+                $container.append(html);
+
+                renderPagination(response.totalPages, response.currentPage, folder);
+            });
+        }
+
+        function renderPagination(total, current, folder) {
+            const $pager = $('#paginationContainer').empty();
+            if (total <= 1) return;
+
+            for (let i = 1; i <= total; i++) {
+                const btnClass = (i === current) ? 'background:#004080; color:white;' : 'background:#eee;';
+                const $btn = $(`<button class="tab-button" style="${btnClass} padding:5px 10px; margin:2px; border-radius:4px;">${i}</button>`);
+                $btn.click(() => loadMessages(folder, i));
+                $pager.append($btn);
+            }
+        }
+
+        function openMessageModal(messageId, folder) {
+            const myId = "@ViewBag.CurrentUserId";
+            $('#conversationThread').html('<p>Cargando hilo...</p>');
+
+            $.post('@Url.Action("GetMessageThread", "Mensajes")', { messageId: messageId }, function(res) {
+                if(res.success) {
+                    let threadHtml = '';
+                    res.thread.forEach(m => {
+                        const isMine = m.SenderId.toString() === myId;
+                        threadHtml += `<div class="thread-message ${isMine ? 'mine' : ''}">
+                            <div class="thread-header"><strong>${isMine ? 'Tú' : m.SenderName}</strong> <span>${m.Date}</span></div>
+                            <div class="thread-body">${m.Message}</div>
+                        </div>`;
+                    });
+                    $('#conversationThread').html(threadHtml);
+
+                    const last = res.thread[0];
+                    $('#hiddenMessageId').val(messageId);
+                    $('#hiddenRecipientId').val(last.PartnerId);
+                    $('#replyingToUser').text(last.PartnerName);
+
+                    $("#messageDetailModal").dialog("open");
+                    const threadDiv = $('#conversationThread');
+                    threadDiv.scrollTop(threadDiv.prop("scrollHeight"));
+                }
+                // Refrescar lista por si cambió estado de leído
+                loadMessages($('.tab-button.active').data('folder'), currentPage);
+            });
+        }
+
+        function sendReply() {
+            const text = $('#replyText').val().trim();
+            if(!text) return alert("Escribe un mensaje.");
+
+            $('#btnSendReply').prop('disabled', true).text('Enviando...');
+            $.post('@Url.Action("SendMessage", "Mensajes")', {
+                parentMessageId: $('#hiddenMessageId').val(),
+                recipientId: $('#hiddenRecipientId').val(),
+                messageText: text
+            }, function(res) {
+                $('#btnSendReply').prop('disabled', false).text('Enviar Respuesta');
+                if(res.success) {
+                    $('#replyText').val('');
+                    openMessageModal($('#hiddenMessageId').val());
+                }
+            });
+        }
+
+        function addRecipientTag(id, name) {
+            selectedRecipients.push(id);
+            $('#hiddenRecipientIdNew').val(selectedRecipients.join(','));
+            const tag = `<span class="recipient-tag" data-id="${id}">${name}<span class="remove-tag" onclick="removeRecipientTag('${id}')">×</span></span>`;
+            $('#recipientSearch').before(tag);
+        }
+
+        function removeRecipientTag(id) {
+            selectedRecipients = selectedRecipients.filter(r => r !== id);
+            $('#hiddenRecipientIdNew').val(selectedRecipients.join(','));
+            $(`.recipient-tag[data-id="${id}"]`).remove();
+        }
+
+        function sendNewMessage() {
+            const ids = $('#hiddenRecipientIdNew').val();
+            const txt = $('#newMessageText').val().trim();
+            if(!ids || !txt) return alert("Completa los campos.");
+
+            $.post('@Url.Action("NewMessage", "Mensajes")', {
+                RecipientIds: ids,
+                MessageText: txt
+            }, function(res) {
+                if(res.success) {
+                    $("#newMessageModal").dialog("close");
+                    $('.tab-button').removeClass('active');
+                    $('#tabEnviados').addClass('active');
+                    loadMessages('enviados', 1);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

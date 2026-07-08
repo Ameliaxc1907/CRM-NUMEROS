@@ -1,0 +1,83 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?><factura id="comprobante" version="2.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>MEIWEI S.A.S.</razonSocial><nombreComercial>MEIWEI</nombreComercial><ruc>1793227664001</ruc><claveAcceso>2104202601179322766400120010030000170270100101117</claveAcceso><codDoc>01</codDoc><estab>001</estab><ptoEmi>003</ptoEmi><secuencial>000017027</secuencial><dirMatriz>6 DE DICIEMBRE N36-75 Y TURQUÍA</dirMatriz><contribuyenteRimpe>CONTRIBUYENTE RÉGIMEN RIMPE</contribuyenteRimpe></infoTributaria><infoFactura><fechaEmision>21/04/2026</fechaEmision><dirEstablecimiento>6 DE DICIEMBRE N36-75 Y TURQUÍA</dirEstablecimiento><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>04</tipoIdentificacionComprador><razonSocialComprador>MARTHA TERAN</razonSocialComprador><identificacionComprador>1000554715001</identificacionComprador><direccionComprador>GASPAR CAÑERO 113</direccionComprador><totalSinImpuestos>32.22</totalSinImpuestos><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><baseImponible>0.00</baseImponible><tarifa>0.00</tarifa><valor>0</valor></totalImpuesto><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>32.22</baseImponible><tarifa>15.00</tarifa><valor>4.83</valor></totalImpuesto></totalConImpuestos><propina>0.00</propina><importeTotal>37.05</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>16</formaPago><total>37.05</total></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>ART0249</codigoPrincipal><codigoAuxiliar>ART0249</codigoAuxiliar><descripcion>WANTAN FRITO...</descripcion><cantidad>2</cantidad><precioUnitario>4.47826</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>8.96</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>8.96</baseImponible><valor>1.34</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>ART0282</codigoPrincipal><codigoAuxiliar>ART0282</codigoAuxiliar><descripcion>CHAULAFAN ESPECIAL...</descripcion><cantidad>1</cantidad><precioUnitario>6.30435</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>6.30</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>6.30</baseImponible><valor>0.95</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>ART0346</codigoPrincipal><codigoAuxiliar>ART0346</codigoAuxiliar><descripcion>GALLINA   LIMON...</descripcion><cantidad>1</cantidad><precioUnitario>8.39130</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>8.39</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>8.39</baseImponible><valor>1.26</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>ART0423</codigoPrincipal><codigoAuxiliar>ART0423</codigoAuxiliar><descripcion>CHANCHO  PIÑA...</descripcion><cantidad>1</cantidad><precioUnitario>8.56522</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>8.57</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>8.57</baseImponible><valor>1.28</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="Regimen">CONTRIBUYENTE RÉGIMEN RIMPE</campoAdicional><campoAdicional nombre="Direccion">gaspar-cañero-113</campoAdicional><campoAdicional nombre="Telefono">2257228</campoAdicional><campoAdicional nombre="Email">danielv@hotmail.com</campoAdicional><campoAdicional nombre="Vendedor">vendedor</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature96490">
+<ds:SignedInfo Id="Signature-SignedInfo442396">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID847954" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature96490-SignedProperties369444">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>K4D42f385HqgtjLQ03PlWLgXc6Y=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1451551">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>jf7ON7NviKQdNR9F4UoL9PiOHf0=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-545161" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>O5qOJRiOelvp3wXz9Ox/3UbuDto=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue1021878">
+pKYJ+BQ1CV7qU1/VgVyF4W2UJ8/ezIJWm1bHZwYs8XS4I9tCsyF2ZdFJdaOjDlMjkMYTlSc+6WZY
+cgI/l4ToEbyGCS0cA+kMu1mn5/I5qADeqeMTuQLtrkqdb1hxxvB6a3EQVZxWqgiOZOIiDuSn7Riu
+mP5sBgMVYojbsiNDJspzBAqKFCaikAmFdfyK+DPtUabxl9KJc26Xu9oGxgtlj9OkiTj5cFzv0vb5
+1HK4uVj+q+nvEkeEQBoTr1a8YAbkU1SZL7wvzgWIyP/BV2Qecu0B/fnGVUUb1+kfBeYSPyfCksAh
+QrW+cuOkMhqN9ie51I+QI++Vcsu2/ajOfstXhg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1451551">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIILzCCBxegAwIBAgIFAMIBhkMwDQYJKoZIhvcNAQELBQAwRzELMAkGA1UEBhMCRUMxGzAZBgNV
+BAoMEkxhenphdGUgQ2lhLiBMdGRhLjEbMBkGA1UEAwwSTGF6emF0ZSBFbWlzb3IgQ0EyMB4XDTI1
+MDcwNDE3MTE1OVoXDTI3MDcwNDE3MTE1OVowgYcxCzAJBgNVBAYTAkVDMRswGQYDVQQKDBJMYXp6
+YXRlIENpYS4gTHRkYS4xHjAcBgNVBAsMFUVudGUgZGUgQ2VydGlmaWNhY2lvbjEbMBkGA1UEAwwS
+WUEgTkEgRElBTkEgTEkgTE9VMR4wHAYJKoZIhvcNAQkBFg9pbmZvQHNpbWp1Y2EuZWMwggEiMA0G
+CSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC1mK9nPNwfy2WMpxHa7ZQ+WCfbzkSyQsnx7BEDfz+f
+jt3dJqG/f/bcPulaux/L7I7lox2lFkAC243Ws8RJZZ7k+Yx8rBzTm1SkQaEnfq9HaUPZ9IbpvtDd
+gXCOXb6KVfI91PGLS2Ldu48QP1L94luneAx5RIyGCQRG+0s62Eum+hmIbSFgoiZ3bYBBNN/TD/Jh
+Ubf35VAyy6OBS9GpQx+yd31Sa628lEnnkU8D+/PE00br3my4Ex8rIp2QQdAQNV/P5SwuZjL2CT5x
+zS/paLOHlJUWgp7DsYKgMuHQy99pwcMhqFvD5xwmiSQrEZr0Aoxd+gl60/Hr8yrvxfnQiOzTAgMB
+AAGjggTfMIIE2zAaBgorBgEEAYPPdgMBBAwMCjE3MTQxNTUwODAwGwYKKwYBBAGDz3YDAgQNDAtZ
+QSBOQSBESUFOQTASBgorBgEEAYPPdgMDBAQMAkxJMBMGCisGAQQBg892AwQEBQwDTE9VMB8GCisG
+AQQBg892AwUEEQwPR0VSRU5URSBHRU5FUkFMMCsGCisGAQQBg892AwcEHQwbQVYgNiBERSBESUNJ
+RU1CUkUgWSBUVVJRVUlBMBoGCisGAQQBg892AwgEDAwKMDk4OTk3MjU5MDAVBgorBgEEAYPPdgMJ
+BAcMBVFVSVRPMBIGCisGAQQBg892AwwEBAwCRUMwHQYKKwYBBAGDz3YDCwQPDA0xNzkzMjI3NjY0
+MDAxMB0GCisGAQQBg892AwoEDwwNTUVJV0VJIFMuQS5TLjAMBgNVHRMBAf8EAjAAMB0GA1UdDgQW
+BBTyDMcwVWvDTi0J59NaCexoP2QtIjAfBgNVHSMEGDAWgBTtdkiwCvHJhoYMTEZk0gb4zNW9PjAO
+BgNVHQ8BAf8EBAMCBeAwOgYDVR0fBDMwMTAvoC2gK4YpaHR0cDovZW5leHQyLnh5ei9MYXp6YXRl
+Q0EyL2VtaXNvckNBMi5jcmwwggGEBgNVHSAEggF7MIIBdzB8BgorBgEEAYPPdgICMG4wbAYIKwYB
+BQUHAgIwYBpeRWwgcHJlc2VudGUgY2VydGlmaWNhZG8gZXMgZW1pdGlkbyBlbiBiYXNlIGEgbGFz
+IHBvbMOtdGljYXMgZGUgc2VndXJpZGFkIGRlIExhenphdGUgQ2lhLiBMdGRhLjCB9gYJKwYBBAGD
+z3YCMIHoMGwGCCsGAQUFBwICMGAaXkVsIHByZXNlbnRlIGNlcnRpZmljYWRvIGVzIGVtaXRpZG8g
+ZW4gYmFzZSBhIGxhcyBwb2zDrXRpY2FzIGRlIHNlZ3VyaWRhZCBkZSBMYXp6YXRlIENpYS4gTHRk
+YS4weAYIKwYBBQUHAgIwbBpqRWwgcHJlc2VudGUgY2VydGlmaWNhZG8gc3Vib3JkaW5hZG8gZXMg
+ZW1pdGlkbyBlbiBiYXNlIGEgbGFzIHBvbMOtdGljYXMgZGUgc2VndXJpZGFkIGRlIExhenphdGUg
+Q2lhLiBMdGRhLjCCAUIGA1UdEQSCATkwggE1oBoGCisGAQQBg892AwGgDAwKMTcxNDE1NTA4MKAb
+BgorBgEEAYPPdgMCoA0MC1lBIE5BIERJQU5BoBIGCisGAQQBg892AwOgBAwCTEmgEwYKKwYBBAGD
+z3YDBKAFDANMT1WgHwYKKwYBBAGDz3YDBaARDA9HRVJFTlRFIEdFTkVSQUygKwYKKwYBBAGDz3YD
+B6AdDBtBViA2IERFIERJQ0lFTUJSRSBZIFRVUlFVSUGgGgYKKwYBBAGDz3YDCKAMDAowOTg5OTcy
+NTkwoBUGCisGAQQBg892AwmgBwwFUVVJVE+gEgYKKwYBBAGDz3YDDKAEDAJFQ6AdBgorBgEEAYPP
+dgMLoA8MDTE3OTMyMjc2NjQwMDGgHQYKKwYBBAGDz3YDCqAPDA1NRUlXRUkgUy5BLlMuMDwGCCsG
+AQUFBwEBBDAwLjAsBggrBgEFBQcwAYYgaHR0cDovL2VuZXh0Mi54eXo6ODc3Ny9hZHNzL29jc3Aw
+DQYJKoZIhvcNAQELBQADggEBAJ5bwCb0ycseFVFVES+1t3eB9NkHO3DW92Lpt52dMjATmJVMD/Pn
+aAr5IjTFLjGCLyePPcgo/g3/j7gpapF38jpZqwRAw4ilyCJaP9cB7lw3OLPHDmRVpdCrdxxdl8Km
+ha72SqpJUJP95uRv8yUqGcWoib7gU4aYg4+o3LAgehzqmIpCXJCurzuuNxkJibfgGDCnOc3meOxM
+S3HNRpmGWf0B0LoNzbTKFotrfySf4btdY2vmBM/436r2yIGh0TES8d5gxL2D4XEup9XmR4UenwBm
+6rdLpN4Ljl8NeZv8+nnkNyVbfw8TeO6mnNMTlZO2xJ5KEsxVlPgyp6uhWV8zbes=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+tZivZzzcH8tljKcR2u2UPlgn285EskLJ8ewRA38/n47d3Sahv3/23D7pWrsfy+yO5aMdpRZAAtuN
+1rPESWWe5PmMfKwc05tUpEGhJ36vR2lD2fSG6b7Q3YFwjl2+ilXyPdTxi0ti3buPED9S/eJbp3gM
+eUSMhgkERvtLOthLpvoZiG0hYKImd22AQTTf0w/yYVG39+VQMsujgUvRqUMfsnd9UmutvJRJ55FP
+A/vzxNNG695suBMfKyKdkEHQEDVfz+UsLmYy9gk+cc0v6Wizh5SVFoKew7GCoDLh0MvfacHDIahb
+w+ccJokkKxGa9AKMXfoJetPx6/Mq78X50Ijs0w==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature96490-Object810659"><etsi:QualifyingProperties Target="#Signature96490"><etsi:SignedProperties Id="Signature96490-SignedProperties369444"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-04-21T19:38:03-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>s6v2u3DTWQEDvtpmZOCRvDSQMRw=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=Lazzate Emisor CA2,O=Lazzate Cia. Ltda.,C=EC</ds:X509IssuerName><ds:X509SerialNumber>3254879811</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-545161"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

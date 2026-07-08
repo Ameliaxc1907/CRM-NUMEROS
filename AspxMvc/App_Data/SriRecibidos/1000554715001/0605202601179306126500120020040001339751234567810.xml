@@ -1,0 +1,186 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.1.0">
+                        <infoTributaria>
+                            <ambiente>2</ambiente>
+                            <tipoEmision>1</tipoEmision>
+                            <razonSocial>MJM RETAIL BRANDS S.A</razonSocial>
+                            <nombreComercial>MJM RETAIL BRANDS S.A</nombreComercial>
+                            <ruc>1793061265001</ruc>
+                            <claveAcceso>0605202601179306126500120020040001339751234567810</claveAcceso>
+                            <codDoc>01</codDoc>
+                            <estab>002</estab>
+                            <ptoEmi>004</ptoEmi>
+                            <secuencial>000133975</secuencial>
+                            <dirMatriz>AV.DE LOS SHYRIS N32-218 Y AV.ELOY ALFARO EDIFICIO PARQUE CENTRAL</dirMatriz></infoTributaria>
+                        <infoFactura>
+                            <fechaEmision>06/05/2026</fechaEmision>
+                            <dirEstablecimiento>Quicentro Shopping:La Carolina, Av. Naciones Unidas y Av de los Shyris Piso1</dirEstablecimiento>
+                        <contribuyenteEspecial>00011</contribuyenteEspecial>
+                        <obligadoContabilidad>SI</obligadoContabilidad>
+                            <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+                            <razonSocialComprador>TERAN ARELLANO MARTHA </razonSocialComprador>
+                            <identificacionComprador>1000554715</identificacionComprador>
+                            <direccionComprador>GASPARA CAÑERO 112 Y 6 DE DICIEMBRE</direccionComprador>
+                        <totalSinImpuestos>23.47</totalSinImpuestos>
+                        <totalDescuento>2.61</totalDescuento><totalConImpuestos>
+                                <totalImpuesto>
+                                    <codigo>2</codigo>
+                                    <codigoPorcentaje>4</codigoPorcentaje>
+                                    <baseImponible>23.47</baseImponible>
+                                    <tarifa>15</tarifa>
+                                    <valor>3.52</valor>
+                                </totalImpuesto>
+                            </totalConImpuestos>
+                            <propina>0.00</propina>
+                            <importeTotal>26.99</importeTotal>
+                            <moneda>DOLAR</moneda>
+                            <pagos>
+                                <pago>
+                                        <formaPago>19</formaPago>
+                                        <total>26.99</total>
+                                        <plazo>0</plazo>
+                                        <unidadTiempo>DIAS</unidadTiempo>
+                                    </pago>
+                            </pagos>
+                            <valorRetIva>0.00</valorRetIva>
+                            <valorRetRenta>0.00</valorRetRenta>
+                        </infoFactura>
+                    <detalles><detalle>
+                        <codigoPrincipal>8684685500424</codigoPrincipal>
+                        <codigoAuxiliar>8684685500424</codigoAuxiliar>
+                        <descripcion>UK.ELB,EKOTA / LIGHT GREY-LIGHT GREY</descripcion>
+                        <cantidad>1</cantidad>
+                        <precioUnitario>26.078261</precioUnitario>
+                        <descuento>2.61</descuento>
+                        <precioTotalSinImpuesto>23.47</precioTotalSinImpuesto><impuestos>
+                            <impuesto>
+                                <codigo>2</codigo>
+                                <codigoPorcentaje>4</codigoPorcentaje>
+                                <tarifa>15</tarifa>
+                                <baseImponible>23.47</baseImponible>
+                                <valor>3.52</valor>
+                            </impuesto>
+                            </impuestos></detalle><detalle>
+                        <codigoPrincipal>ET000043481</codigoPrincipal>
+                        <codigoAuxiliar>ET000043481</codigoAuxiliar>
+                        <descripcion>32*39 Small Bag (1 Box = 500 Pieces)</descripcion>
+                        <cantidad>1</cantidad>
+                        <precioUnitario>0.000087</precioUnitario>
+                        <descuento>0</descuento>
+                        <precioTotalSinImpuesto>0</precioTotalSinImpuesto><impuestos>
+                            <impuesto>
+                                <codigo>2</codigo>
+                                <codigoPorcentaje>4</codigoPorcentaje>
+                                <tarifa>15</tarifa>
+                                <baseImponible>0</baseImponible>
+                                <valor>0</valor>
+                            </impuesto>
+                            </impuestos></detalle></detalles>
+                        <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature616034">
+<ds:SignedInfo Id="Signature-SignedInfo251058">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID388748" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature616034-SignedProperties198633">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>vNcIIPvZIZBsuBBjrY2SBoWgYxw=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate439828">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>mHSpLsn48W/Ltqa1+nGNHKz+bVw=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-184514" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>Xk0nyb7Gf5ExbTI60QNAMXate44=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue120340">
+gyoA2rOLe4YGlk2DYMLrfX72ppomSCzs9ftyC7laPumdgi6RfkRfu6SKK4hr41CC
+UmkKHR1YF/Sn0jM67X7llI+POPba3UBu9Qu3uB/+aPqucDiZaMqKYevLS4meDpxg
+NY04ZJkk8CoJnaJ6Yx1+PEIObEaEIdlQUbCSUmBitwvisu6sn4E9dC9/TCf2d/Ut
+53R69IhCCKtOvNIqRGhIZEanltK0ZFA3VEG6rH8IzBp3Dxxa1ZBXwUpBlNxNMk+n
+Up949OWft6QY+1z/OpKw/TpBBtHfpjVYick69aSSCMiU59I6fnkTCAahl8mITfcu
+nwLHb3r4ZrdVzgjMBw9OsQ==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate439828">
+<ds:X509Data>
+<ds:X509Certificate>
+MIILODCCCSCgAwIBAgIIJmQOu0EKWTgwDQYJKoZIhvcNAQELBQAwgZkxCzAJBgNV
+BAYTAkVDMR0wGwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjEwMC4GA1UECwwn
+RU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMTkwNwYDVQQD
+DDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERB
+VEEwHhcNMjYwNDE1MjMwMDIwWhcNMjcwNDE1MjMwMDIwWjCBqTEnMCUGA1UEAwwe
+UElMQVIgQ0FST0xJTkEgUElMQVRBWEkgUFVMVVBBMSAwHgYDVQQFExcxNzE1MjA3
+MTEyLTE1MDQyNjE4MTAxMjEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJQ0FD
+SU9OIERFIElORk9STUFDSU9OMR0wGwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4g
+MjELMAkGA1UEBhMCRUMwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCS
+Z/lSY5G6nbj6DSLPfzVR3AZ/r3T2cowWk1lXx2T2zBLJeyVisF63E1VPFm5m2LAI
+kcpZh7wHq0dUkRO+hzBg1dgzP2n194mSnAagne/JXejgvLpq4e3FNTG5oJf4bkyV
+oenBH5V04SEJBUrViVFB6tdBSZp0TcF620yMAT/q1AGg1fCg2gUNMEfEkHyMCJ2/
+l6DujoK1uB8WgVG1Bag7oN7J+S1KbyX9vgZiE8xQpD2nFci1xOa9c8U4h52jaObe
+VJvtdkHD2hdX9+S9a3W/KhD9n939l3FsBVXFjlTxoq2v6N1TUaP9mBJyO4as3m+v
+SCF50P195kWXdBXo3pRNAgMBAAGjggZwMIIGbDAMBgNVHRMBAf8EAjAAMB8GA1Ud
+IwQYMBaAFIy6yhFXeCWAHWsKS1W/ja5i3b2PMFkGCCsGAQUFBwEBBE0wSzBJBggr
+BgEFBQcwAYY9aHR0cDovL29jc3Bndy5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNh
+L3B1YmxpY3dlYi9zdGF0dXMvb2NzcDAhBgNVHREEGjAYgRZjYXJpdG9waWxpcHBA
+Z21haWwuY29tMIIBEgYDVR0gBIIBCTCCAQUwYAYKKwYBBAGCpnICCjBSMFAGCCsG
+AQUFBwICMEQeQgBDAGUAcgB0AGkAZgBpAGMAYQBkAG8AIABkAGUAIABNAGkAZQBt
+AGIAcgBvACAAZABlACAARQBtAHAAcgBlAHMAYTCBoAYKKwYBBAGCpnICBDCBkTCB
+jgYIKwYBBQUHAgEWgYFodHRwczovL3d3dy5zZWN1cml0eWRhdGEubmV0LmVjL3dw
+LWNvbnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZpY2Fkb3Mv
+UG9saXRpY2FzIGRlIENlcnRpZmljYWRvIE1pZW1icm8gZGUgRW1wcmVzYS5wZGYw
+HQYDVR0lBBYwFAYIKwYBBQUHAwIGCCsGAQUFBwMEMIICDwYDVR0fBIICBjCCAgIw
+gd6gOqA4hjZodHRwOi8vY3JsMS5zZWN1cml0eWRhdGEubmV0LmVjL3N1YmNhMmNy
+bDEvY3JsZmlsZS5jcmyigZ+kgZwwgZkxOTA3BgNVBAMMMEFVVE9SSURBRCBERSBD
+RVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQTEwMC4GA1UECwwnRU5U
+SURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMR0wGwYDVQQKDBRT
+RUNVUklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMwPKA6oDiGNmh0dHA6Ly9j
+cmwyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvc3ViY2EyY3JsMi9jcmxmaWxlLmNybDCB
+4KCB3aCB2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEu
+bmV0LmVjL2VqYmNhL3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwm
+aXNzdWVyPUNOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VD
+VVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JN
+QUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBQNWjgL
+qqbhRhsVYQ6qL5e6b3pNNTArBgNVHRAEJDAigA8yMDI2MDQxNTIzMDAyMFqBDzIw
+MjcwNDE1MjMwMDIwWjALBgNVHQ8EBAMCBeAwGAYKKwYBBAGCpnIDBQQKDAhDT05U
+QURPUjAaBgorBgEEAYKmcgMBBAwMCjE3MTUyMDcxMTIwbwYKKwYBBAGCpnIDCQRh
+DF9RVUlUTyBESVNUUklUTyBNRVRST1BPTElUQU5PIENBQkVDRVJBIENBTlRPTkFM
+IENBUElUQUwgUFJPVklOQ0lBTCBZIERFIExBIFJFUFVCTElDQSBERUwgRUNVQURP
+UjARBgorBgEEAYKmcgMiBAMMAS4wOQYKKwYBBAGCpnIDBwQrDClBViBERSBMT1Mg
+U0hZUklTIE4zMiAyMTggWSBBViBFTE9ZIEFMRkFSTzAeBgorBgEEAYKmcgMCBBAM
+DlBJTEFSIENBUk9MSU5BMB8GCisGAQQBgqZyAyAEEQwPMDAyMDAxMDAxMTk2NDY3
+MBMGCisGAQQBgqZyAyEEBQwDUEZYMBcGCisGAQQBgqZyAwwECQwHRUNVQURPUjAY
+BgorBgEEAYKmcgMDBAoMCFBJTEFUQVhJMBEGCisGAQQBgqZyAx4EAwwBLjAlBgor
+BgEEAYKmcgMKBBcMFU1KTSBSRVRBSUwgQlJBTkRTIFMgQTAdBgorBgEEAYKmcgML
+BA8MDTE3OTMwNjEyNjUwMDEwEQYKKwYBBAGCpnIDHQQDDAEuMBYGCisGAQQBgqZy
+AwQECAwGUFVMVVBBMBoGCisGAQQBgqZyAwgEDAwKMDk5ODI4MTQ0MTANBgkqhkiG
+9w0BAQsFAAOCAgEAWp8kYWnTIdV0Rq2j66RK4G9/e0kpYHx4Ux4FEJyyxaCY0XNe
+r2zJYlvVUT2aoPJoo06/geoIK3poHM0E+1d+F8hxJdVQARZiGDZBn7ERZ0Asbvi3
+l9PEs1ImQL7rn8LrYP778VxszULsgw2ZI7RgG+n8xwkIV84LUMXWLmjey9/TJ8Vh
+q/8G1l0K2eJFom8pEOYRAvjy1rR2S7TWfXuitC/2F4hkHegvDepGsv7NARc33w6J
+J/bVgOhY4fhI+TOvPrY3lVFFsWs44yndPgAsiOuGbTig43SvFt2ww0qC682pK3G5
+o/FvqKs4zeNTWnUJHStup+AP6XMrmexLn0yTNV422D7+AI0a0Q8w5rUsABfPSNrj
+Ao0BoMZt6FtWyy+7IDbpt4MNgkCr/8wqGnYj5X/wal07smvQ660mHE4bAuQ1rhGq
+3hyzdqsbED0BhRRCyZj3R+u1Dsw+2iIqoALZaZNvpccID3XWamSvrpb/MGE77WPy
+eBxBwl3G9GwaVTCNTMl+95L/iMP6mJ5o06DClxX8yqudhNr1zKQwXuwmb6do0T5d
+svyo7mmc31C9kgC0zpeHqsH5HYXK+4pwOTMmhdo9VFMDo7tfrhsrzMrIOB6ryqFr
+Gk2/92qvigCZYnw5tKc9M9EFA4CeyPnUhyY5+A2R4BQNJ/jyNZcPrtpzZwc=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+kmf5UmORup24+g0iz381UdwGf6909nKMFpNZV8dk9swSyXslYrBetxNVTxZuZtiw
+CJHKWYe8B6tHVJETvocwYNXYMz9p9feJkpwGoJ3vyV3o4Ly6auHtxTUxuaCX+G5M
+laHpwR+VdOEhCQVK1YlRQerXQUmadE3BettMjAE/6tQBoNXwoNoFDTBHxJB8jAid
+v5eg7o6CtbgfFoFRtQWoO6DeyfktSm8l/b4GYhPMUKQ9pxXItcTmvXPFOIedo2jm
+3lSb7XZBw9oXV/fkvWt1vyoQ/Z/d/ZdxbAVVxY5U8aKtr+jdU1Gj/ZgScjuGrN5v
+r0ghedD9feZFl3QV6N6UTQ==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature616034-Object128090"><etsi:QualifyingProperties Target="#Signature616034"><etsi:SignedProperties Id="Signature616034-SignedProperties198633"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-06T18:49:08-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>XoMO80mvN3auZ52a5Zg8fbdudZ8=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>2766352268525197624</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-184514"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

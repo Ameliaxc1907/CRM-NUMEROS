@@ -1,0 +1,745 @@
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Web;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+using Telerik.Web.UI;
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class PrincipalFlujo : System.Web.UI.Page
+    {
+        Clases.valida v = new Clases.valida();
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["userName"] == null)
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+        }
+        protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
+        {
+            if (cbx_opcion.SelectedValue == "N")
+            {
+                string filtro = "%" + e.FilterString.Trim();
+                filtro = filtro.Replace(" ", "%");
+                filtro = filtro + "%";
+                SqlDataSource1.SelectCommand = "SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES] where nombreRazonSocial like '" + filtro + "' and estado = 'A'";
+            }
+            else
+            {
+                SqlDataSource1.SelectCommand = "SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES] where numeroIdentificacion like '%" + e.FilterString + "%' and estado = 'A'";
+            }
+        }
+
+        protected void txtNombreC_EntryAdded1(object sender, AutoCompleteEntryEventArgs e)
+        {
+            RadGrid1.Rebind();
+        }
+        bool EsPerfilGlobal(int tipoUsuario)
+        {
+            return tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13;
+        }
+        bool EsPerfilComercial(int tipoUsuario)
+        {
+            return tipoUsuario == 2 || tipoUsuario == 3;
+        }
+        string condicionVendedorUsuario(string aliasClientes, string aliasServicio, int idUser)
+        {
+            return " and (" + aliasClientes + ".idVendedor = " + idUser
+                + " or " + aliasClientes + ".idVendedor in (select sec from VENDEDOR where idUsuario = " + idUser + ")"
+                + " or " + aliasServicio + ".idUser = " + idUser
+                + " or " + aliasServicio + ".idVendedor1 = " + idUser
+                + " or " + aliasServicio + ".idVendedor1 in (select sec from VENDEDOR where idUsuario = " + idUser + "))";
+        }
+        string selectVendedorNormalizado()
+        {
+            return "COALESCE(VENDEDOR.nombre, UsuarioVendedor.usu_nombre, '') AS VENDEDOR";
+        }
+        string joinVendedorNormalizado()
+        {
+            return " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
+                + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial ";
+        }
+        bool UsuarioPuedeVerTodoEnFlujo(int tipoUsuario)
+        {
+            return EsPerfilGlobal(tipoUsuario);
+        }
+        string CondicionFlujoPorUsuario(int tipoUsuario, int idUser)
+        {
+            if (UsuarioPuedeVerTodoEnFlujo(tipoUsuario))
+                return "";
+            if (EsPerfilComercial(tipoUsuario))
+                return condicionVendedorUsuario("CLIENTES", "GTCLIENTESSERVICIOS", idUser);
+            if (tipoUsuario == 5 || tipoUsuario == 8)
+                return " and CLIENTES.idEjecutivoCuenta = " + idUser;
+            if (tipoUsuario == 4 || tipoUsuario == 10)
+                return " and (CLIENTES.idEjecutivoCuenta = " + idUser
+                    + " or GTCLIENTESSERVICIOS.asignacionUsuario = " + idUser
+                    + " or GTCLIENTESSERVICIOS.asignacionNovedades = " + idUser
+                    + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
+            if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
+                return " and GTCLIENTESSERVICIOS.ESTADO = 'PROCESADO'";
+            if (tipoUsuario == 15)
+                return " and (GTCLIENTESSERVICIOS.asignacionUsuario = " + idUser
+                    + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
+            return " and (GTCLIENTESSERVICIOS.asignacionUsuario = " + idUser
+                + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
+        }
+        DataTable ObtenerPrimeraTabla(DataSet ds)
+        {
+            return ds != null && ds.Tables.Count > 0 ? ds.Tables[0] : new DataTable();
+        }
+        DataTable ObtenerPrimeraTabla(DataTable dt)
+        {
+            return dt ?? new DataTable();
+        }
+        string FiltroEstadoAprobadoFlujo()
+        {
+            return "estadoAprobado IN ('APROBADO','PENDIENTE','Pendiente Aprobación','Pendiente AprobaciÃ³n','Pendiente AprobaciÃƒÂ³n','Pendiente AprobaciÃƒÆ’Ã‚Â³n')";
+        }
+        string ObtenerConsultaCargaGrid(string cond)
+        {
+            //return "SELECT  proceso as PROCESO," + selectVendedorNormalizado() + ",CONVERT(varchar,fechaVenta,103) as fechaVenta,CONVERT(varchar,fechaEntrega,103) as fechaEntrega,datediff(DAY, fechaVenta, fechaEntrega) AS DIASTRANSCURRIDOS,GTCLIENTESSERVICIOS.SEC AS COD, CLIENTES.codCliente as IDCLIENTE, CLIENTES.nombreRazonSocial as CLIENTE, GTSERVICIOS.descripcion AS SERVICIO, DETALLE,ESPECIFICACIONES,OBSERVACION,GTCLIENTESSERVICIOS.IdCliente as Id,estadoProceso,observacionAnalisis,fechaObsAnalisis,asignacionUsuario,asignacionNovedades,GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes,GTCLIENTESSERVICIOS.anioHasta,GTCLIENTESSERVICIOS.mesHasta,"
+            //       + " ISNULL((SELECT TOP(1) MENSAJEEMISOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO' ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJE,ISNULL((SELECT TOP(1) MENSAJERECEPTOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO' ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJERECEPTOR,(select usu_nombre from usuario where usu_secuencial = CLIENTES.idEjecutivoCuenta) AS ejecutivoCuenta,(select TOP(1) CONVERT(varchar(10),fechaEmisor,103) + ' ' + CONVERT(varchar(8),fechaEmisor,108) as "
+            //       + " fechaEmisor from gtFlujoEstado where idServicioFlujo = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO' ORDER BY GTFLUJOESTADO.SEC DESC) as fechaMensajeEnvio,(select TOP(1) CONVERT(varchar(10),fechaReceptor,103) + ' ' + CONVERT(varchar(8),fechaReceptor,108) as fechaReceptor from gtFlujoEstado where idServicioFlujo = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO' ORDER BY GTFLUJOESTADO.SEC DESC) as fechaMensajeReceptor, fechaAnalisis,CLIENTES.idEjecutivoCuenta FROM     GTCLIENTESSERVICIOS INNER JOIN"
+            //       + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio INNER JOIN "
+            //       + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente "
+            //       + joinVendedorNormalizado()
+            //       + " where " + FiltroEstadoAprobadoFlujo() + " AND estadoProceso <> 1 " + cond + " order by fechaVenta desc";
+
+            return "SELECT "
+   + " proceso as PROCESO,"
+    + " " + selectVendedorNormalizado() + ","
+    + " CONVERT(varchar, fechaVenta, 103) as fechaVenta,"
+    + " CONVERT(varchar, fechaEntrega, 103) as fechaEntrega,"
+    + " datediff(DAY, fechaVenta, fechaEntrega) AS DIASTRANSCURRIDOS,"
+    + " GTCLIENTESSERVICIOS.SEC AS COD,"
+    + " CLIENTES.codCliente as IDCLIENTE,"
+    + " CLIENTES.nombreRazonSocial as CLIENTE,"
+    + " GTSERVICIOS.descripcion AS SERVICIO, "
+    + " DETALLE,"
+    + " ESPECIFICACIONES,"
+    + " OBSERVACION,"
+    + " GTCLIENTESSERVICIOS.IdCliente as Id,"
+    + " estadoProceso,"
+    + " observacionAnalisis,"
+    + " fechaObsAnalisis,"
+    + " asignacionUsuario,"
+    + " asignacionNovedades,"
+    + " GTCLIENTESSERVICIOS.anio,"
+    + " GTCLIENTESSERVICIOS.mes,"
+    + " GTCLIENTESSERVICIOS.anioHasta,"
+    + " GTCLIENTESSERVICIOS.mesHasta, "
+    + " ISNULL((SELECT TOP(1) MENSAJEEMISOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO' ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJE,"
+   + "  ISNULL((SELECT TOP(1) MENSAJERECEPTOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO' ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJERECEPTOR,"
+   + "  (select usu_nombre from usuario where usu_secuencial = CLIENTES.idEjecutivoCuenta) AS ejecutivoCuenta,"
+            + " (select TOP(1) CONVERT(varchar(10), CAST(fechaEmisor AS DATETIME), 103) + ' ' + CONVERT(varchar(8), CAST(fechaEmisor AS DATETIME), 108)"
+     + " from gtFlujoEstado where idServicioFlujo = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO'"
+     + " ORDER BY GTFLUJOESTADO.SEC DESC) as fechaMensajeEnvio,"
+            + " (select TOP(1) CONVERT(varchar(10), CAST(fechaReceptor AS DATETIME), 103) + ' ' + CONVERT(varchar(8), CAST(fechaReceptor AS DATETIME), 108)"
+     + " from gtFlujoEstado where idServicioFlujo = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO'"
+     + " ORDER BY GTFLUJOESTADO.SEC DESC) as fechaMensajeReceptor, "
+    + " fechaAnalisis,"
+    + " CLIENTES.idEjecutivoCuenta"
++ " FROM GTCLIENTESSERVICIOS"
++ " INNER JOIN GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio"
++ " INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente"
++ " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
++ " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
++ " WHERE estadoAprobado IN('APROBADO', 'PENDIENTE', 'Pendiente Aprobación', 'Pendiente AprobaciÃ³n', 'Pendiente AprobaciÃƒÂ³n', 'Pendiente AprobaciÃƒÆ’Ã‚Â³n')"
+  + " AND estadoProceso<> 1"
+  + " " + cond + " ORDER BY fechaVenta desc";
+
+        }
+        protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+        {
+            int idCli = 0;
+            try
+            {
+                if (txtNombreC.Entries.Count > 0)
+                {
+                    idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+                }
+            }
+            catch
+            {
+            }
+
+            int idUser = (int)Session["userId"];
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            string cond = "";
+            if (idCli > 0)
+            {
+                cond = " and GTCLIENTESSERVICIOS.idCliente = " + idCli + "";
+            }
+
+            if (!string.IsNullOrEmpty(txtFiltroProceso.Text.Trim()))
+            {
+                cond += " and GTCLIENTESSERVICIOS.proceso like '%" + txtFiltroProceso.Text.Trim().Replace("'", "''") + "%'";
+            }
+
+            if (ddlFiltroEstado.SelectedValue != "0" && !string.IsNullOrEmpty(ddlFiltroEstado.SelectedValue))
+            {
+                cond += " and GTCLIENTESSERVICIOS.estadoProceso = " + v.validaNumInt(ddlFiltroEstado.SelectedValue) + "";
+            }
+
+            if (ddlFiltroResponsable.SelectedValue != "0" && !string.IsNullOrEmpty(ddlFiltroResponsable.SelectedValue))
+            {
+                cond += " and GTCLIENTESSERVICIOS.asignacionUsuario = " + v.validaNumInt(ddlFiltroResponsable.SelectedValue) + "";
+            }
+
+            if (ddlFiltroServicio.SelectedValue != "0" && !string.IsNullOrEmpty(ddlFiltroServicio.SelectedValue))
+            {
+                cond += " and GTCLIENTESSERVICIOS.idServicio = " + v.validaNumInt(ddlFiltroServicio.SelectedValue) + "";
+            }
+
+            if (dtpFechaDesde.SelectedDate != null)
+            {
+                cond += " and GTCLIENTESSERVICIOS.fechaVenta >= '" + dtpFechaDesde.SelectedDate.Value.ToString("yyyyMMdd") + "'";
+            }
+
+            if (dtpFechaHasta.SelectedDate != null)
+            {
+                cond += " and GTCLIENTESSERVICIOS.fechaVenta <= '" + dtpFechaHasta.SelectedDate.Value.ToString("yyyyMMdd") + " 23:59:59'";
+            }
+
+            cond += CondicionFlujoPorUsuario(tipoUsuario, idUser);
+
+            DataTable dt = new DataTable();
+            Clases.sqlMetodos sql = new Clases.sqlMetodos();
+            dt = ObtenerPrimeraTabla(sql.EjecutarConsulta(ObtenerConsultaCargaGrid(cond), null));
+            RadGrid1.DataSource = dt;
+        }
+
+        protected void btnConsultar_Click(object sender, EventArgs e)
+        {
+            RadGrid1.Rebind();
+        }
+
+        protected void btnLimpiarFiltros_Click(object sender, EventArgs e)
+        {
+            txtNombreC.Entries.Clear();
+            txtFiltroProceso.Text = string.Empty;
+            ddlFiltroEstado.SelectedValue = "0";
+            ddlFiltroResponsable.SelectedValue = "0";
+            ddlFiltroServicio.SelectedValue = "0";
+            dtpFechaDesde.SelectedDate = null;
+            dtpFechaHasta.SelectedDate = null;
+            RadGrid1.Rebind();
+        }
+
+        protected void RadGrid1_ItemDataBound(object sender, GridItemEventArgs e)
+        {
+            if (e.Item is GridDataItem)
+            {
+                GridDataItem item = (GridDataItem)e.Item;
+                string COD = item["COD"].Text;
+                string idAsignacion = item["asignacionUsuario"].Text;
+                string idNovedades = item["asignacionNovedades"].Text;
+                string estadoProceso = item["estadoProceso"].Text;
+                string fechaObsAnalisisTexto = item["fechaObsAnalisis"].Text;
+
+                DropDownList ddlAsignacion = (DropDownList)item.FindControl("ddlAsignacion");
+                DropDownList ddlNovedades = (DropDownList)item.FindControl("ddlNovedades");
+                DropDownList ddlEstadoProc = (DropDownList)item.FindControl("ddlEstadoProc");
+                RadDatePicker txtFechaObs = (RadDatePicker)item.FindControl("txtFechaObs");
+                RadDatePicker fechaAnalisis = (RadDatePicker)item.FindControl("txtFechaAnalisis");
+                Clases.sqlMetodos sql = new Clases.sqlMetodos();
+                try
+                {
+                    DataTable dtFechaAnalisis = ObtenerPrimeraTabla(sql.EjecutarConsulta("select fechaAnalisis from GTCLIENTESSERVICIOS where sec = " + COD + "", null));
+                    if (dtFechaAnalisis.Rows.Count > 0 && dtFechaAnalisis.Rows[0][0] != DBNull.Value)
+                        fechaAnalisis.SelectedDate = Convert.ToDateTime(dtFechaAnalisis.Rows[0][0].ToString());
+                    else
+                        fechaAnalisis.SelectedDate = null;
+                }
+                catch
+                {
+                    fechaAnalisis.SelectedDate = null;
+                }
+                Label lblAnioDesde = (Label)item.FindControl("lblAnioDesde");
+                Label lblAnio = (Label)item.FindControl("lblAnio");
+                Label lblMes = (Label)item.FindControl("lblMes");
+                Label lblAnioHasta = (Label)item.FindControl("lblAnioHasta");
+                Label lblAnio2 = (Label)item.FindControl("lblAnio2");
+                Label lblMes2 = (Label)item.FindControl("lblMes2");
+                if (lblAnio.Text != "" && lblAnio.Text != "0")
+                {
+                    lblAnio.Visible = true;
+                    if (lblMes.Text != "" && lblMes.Text != "0")
+                    {
+                        lblMes.Text = "/" + sql.DevuelveMes(v.validaNumInt(lblMes.Text));
+                        lblMes.Visible = true;
+                    }
+                }
+                if (lblAnio2.Text != "" && lblAnio2.Text != "0")
+                {
+                    lblAnioDesde.Visible = true;
+                    lblAnioHasta.Visible = true;
+                    lblAnio2.Visible = true;
+                    if (lblMes2.Text != "" && lblMes2.Text != "0")
+                    {
+                        lblMes2.Text = "/" + sql.DevuelveMes(v.validaNumInt(lblMes2.Text));
+                        lblMes2.Visible = true;
+                    }
+                }
+
+                ddlAsignacion.Items.Insert(0, "Seleccione");
+                try
+                {
+                    ddlAsignacion.SelectedValue = idAsignacion;
+                }
+                catch
+                {
+                }
+                int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+                if (UsuarioPuedeVerTodoEnFlujo(tipoUsuario))
+                {
+                    ddlAsignacion.Visible = true;
+                }
+                else
+                {
+                    ddlAsignacion.Visible = false;
+                }
+                ddlNovedades.Items.Insert(0, "Seleccione");
+                try
+                {
+                    ddlNovedades.SelectedValue = idNovedades;
+                }
+                catch
+                {
+                }
+                try
+                {
+                    ddlEstadoProc.SelectedValue = "2";
+                    ddlEstadoProc.SelectedValue = estadoProceso;
+                }
+                catch
+                {
+                }
+
+                try
+                {
+                    txtFechaObs.SelectedDate = Convert.ToDateTime(fechaObsAnalisisTexto);
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
+        {
+            Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
+            GridDataItem item = e.Item as GridDataItem;
+            
+            Clases.sqlMetodos sql = new Clases.sqlMetodos();
+            if (e.CommandName == "Ingresar")
+            {
+                int cod = v.validaNumInt(item["COD"].Text);
+                int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
+                Session["idCliente"] = item["Id"].Text;
+                lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                int idEstadoProc = v.validaNumInt((item.FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
+                if (idEstadoProc == 2 || idEstadoProc == 6)
+                {
+                    Session["IdServicio"] = cod;                    
+                    Session["Cliente"] = item["CLIENTE"].Text;
+                    string idCli = Session["idCliente"].ToString();
+                   
+                    int idServParam = v.validaNumInt(db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod).idServicio.ToString());
+                    if (idServParam == 58)
+                    {
+                        Response.Redirect("../GestionTributaria/Renta1.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
+                    }
+                    else
+                    {
+                        Response.Redirect("../GestionTributaria/Inicio.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
+                    }
+
+                }
+                else
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('El estado del proceso no tiene autorizaciÃ³n para continuar con el proceso');", true);
+
+                }
+            }
+            if (e.CommandName == "Editar")
+            {
+                int cod = v.validaNumInt(item["COD"].Text);
+                int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
+                Session["idCliente"] = item["Id"].Text;
+                lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                int idEstadoProc = v.validaNumInt((item.FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
+                DropDownList ddlAsignacion = (DropDownList)item.FindControl("ddlAsignacion");
+                DropDownList ddlNovedades = (DropDownList)item.FindControl("ddlNovedades");
+                Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
+                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
+                p.estadoProceso = idEstadoProc;
+                p.asignacionUsuario = v.validaNumInt(ddlAsignacion.SelectedValue);
+                p.asignacionNovedades = v.validaNumInt(ddlNovedades.SelectedValue);
+                db.SaveChanges();
+            }
+            if (e.CommandName == "MensajeEmisor")
+            {
+                int cod = v.validaNumInt(item["COD"].Text);
+                int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
+                Session["idCliente"] = item["Id"].Text;
+                lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                int idEstadoProc = v.validaNumInt((item.FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
+                DropDownList ddlAsignacion = (DropDownList)item.FindControl("ddlAsignacion");
+                DropDownList ddlNovedades = (DropDownList)item.FindControl("ddlNovedades");
+                string obs = (item.FindControl("txtObsAnalisis") as LinkButton).Text;
+                //if (obs.Trim() == "")
+                //{
+                //    ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Ingrese una observaciÃ³n o mensaje');", true);
+                //    return;
+                //}
+
+
+                string script = "function f(){$find(\"" + RadWindow1.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
+                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
+
+                //grabaFlujoEstado(cod, idEstadoProc, obs, v.validaNumInt(ddlAsignacion.SelectedValue), idServicio);
+                //grabaFlujoEstado(cod, idEstadoProc, obs, idEjecutivoCuenta, idServicio);
+            }
+            if (e.CommandName == "mensajes")
+            {
+                int cod = v.validaNumInt(item["COD"].Text);
+                int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
+                Session["idCliente"] = item["Id"].Text;
+                lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                string consulta = "select sec, CONVERT(varchar,fechaEmisor,103) as fechaEmisor, mensajeEmisor,CONVERT(varchar,fechareceptor,103) as fechareceptor, mensajeReceptor from gtFlujoEstado where idServicioFlujo = " + cod +" and origen = 'FLUJO'";
+                try
+                {
+                    rdgMensajes.DataSource = ObtenerPrimeraTabla(sql.EjecutarConsulta(consulta, null));
+                    rdgMensajes.DataBind();
+                }
+                catch 
+                {
+
+                }
+                
+                string script = "function f(){$find(\"" + RadWindow2.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
+                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
+            }
+            if (e.CommandName == "Claves")
+            {
+                int cod = v.validaNumInt(item["COD"].Text);
+                int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
+                Session["idCliente"] = item["Id"].Text;
+                lblIndexGrid.Text = e.Item.ItemIndex.ToString();
+                string consulta = "select sec, Institucion, NombreUsuario,Password from clientePassword where idCliente = " + Session["idCliente"] + "";
+                try
+                {
+                    rdgClaves.DataSource = ObtenerPrimeraTabla(sql.EjecutarConsulta(consulta, null));
+                    rdgClaves.DataBind();
+                }
+                catch
+                {
+
+                }
+
+                string script = "function f(){$find(\"" + RadWindow3.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
+                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
+            }
+            if (e.CommandName == "tramite")
+            {
+
+            }
+        }
+        void grabaFlujoEstado(int cod, int idEstadoProc, string obs, int ddlAsignacion, string idServicio)
+        {
+            int idUser = (int)Session["userId"];
+            int idReceptor = ddlAsignacion;
+            //using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            //{
+            //    DateTime fecha = DateTime.Today;//Convert.ToDateTime((item.FindControl("txtFechaObs") as RadDatePicker).SelectedDate);
+            //    Datos.GTFLUJOESTADO p = new Datos.GTFLUJOESTADO();
+            //    Boolean graba = false;
+                
+            //    try
+            //    {
+            //        p = db.GTFLUJOESTADO.Single(a => a.idServicioFlujo == cod && a.idEstadoProceso == idEstadoProc && a.idReceptor == idReceptor);
+            //    }
+            //    catch
+            //    {
+            //        graba = true;
+            //    }
+            //    p.mensajeEmisor = obs.Trim();
+            //    p.fechaEmisor = fecha;
+            //    p.idEstadoProceso = idEstadoProc;
+            //    p.idEmisor = idUser;
+            //    p.idReceptor = ddlAsignacion;
+            //    p.estado = "PENDIENTE";
+            //    p.idServicioFlujo = v.validaNumInt(idServicio);
+            //    p.origen = "FLUJO";
+            //    p.respuestaLeido = false;
+            //    p.EmisorLeido = false;
+            //    p.atendido = false;
+            //    if (graba == true)
+            //    {
+            //        db.GTFLUJOESTADO.Add(p);
+            //    }
+
+            //    db.SaveChanges();
+            //}
+            Clases.sqlMetodos sql  = new Clases.sqlMetodos();
+            sql.mensaje(v.validaNumInt (idServicio), obs.Trim(), idUser, idReceptor, "PENDIENTE", "FLUJO");
+
+
+        }
+        protected void Button1_Click(object sender, EventArgs e)
+        {
+           
+            Boolean graba = false;
+            Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
+            int sec = v.validaNumInt(lblIdMensaje.Text);
+            int index = v.validaNumInt(lblIndexGrid.Text);
+            int cod = v.validaNumInt(RadGrid1.Items[index]["COD"].Text);
+            int idEstadoProc = v.validaNumInt((RadGrid1.Items[index].FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
+            DropDownList ddlAsignacion = (DropDownList)RadGrid1.Items[index].FindControl("ddlAsignacion");
+            int idEjecutivoCuenta = v.validaNumInt(RadGrid1.Items[index]["idEjecutivoCuenta"].Text);
+            int idReceptor = v.validaNumInt(ddlAsignacion.SelectedValue);
+            if (txtEnvio.Text.Trim() == "")
+            {
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Ingrese una observaciÃ³n o mensaje');", true);
+                return;
+            }
+
+            DateTime fecha = DateTime.Today;
+            int idUser = (int)Session["userId"];
+
+
+            for (int i = 0; i < chkAreasDestino .Items.Count -1; i++) { 
+            Clases.sqlMetodos sql = new Clases.sqlMetodos();
+           if (chkAreasDestino .Items [i].Selected == true)
+            sql.mensaje(cod, txtEnvio.Text.Trim(), idUser, v.validaNumInt (chkAreasDestino.Items[i].Value), "PENDIENTE", "FLUJO");
+            }
+
+            //Datos.GTFLUJOESTADO p = new Datos.GTFLUJOESTADO();
+
+            //try
+            //{
+            //    p = db.GTFLUJOESTADO.Single(a => a.idServicioFlujo == cod && a.idReceptor == idReceptor);
+            //    lblIdMensaje.Text = p.sec.ToString();
+            //}
+            //catch
+            //{
+            //    p.estado = "PENDIENTE";
+            //    p.idServicioFlujo = cod;
+            //    p.fechaEmisor = DateTime.Today;
+            //    p.idSecOriginal = 0;
+            //    p.idEstadoProceso = idEstadoProc;
+            //    p.mensajeEmisor = txtEnvio.Text.Trim();
+            //    p.respuestaLeido = false;
+            //    p.idReceptor = idReceptor;
+            //    p.idEmisor = idUser;
+            //    p.mensajeReceptor = null;
+            //    p.fechaReceptor = null;
+            //    p.EmisorLeido = false;
+            //    p.origen = "FLUJO";
+            //    p.atendido = false;
+            //    db.GTFLUJOESTADO.Add(p);
+            //    db.SaveChanges();
+            //    return;
+            //}
+            //Clases.sqlMetodos sql = new Clases.sqlMetodos();
+            ////if(p.respuestaLeido == true)
+            ////{
+
+            ////}
+            ////else
+            ////{
+            //int? idEmisor = p.idEmisor;
+
+
+            //if (idUser == idEmisor)
+            //{
+            //    sql.EjecutarComando("update GTFLUJOESTADO set emisorLeido = 'true' where sec = " + sec + "", null);
+            //    p.idEstadoProceso = idEstadoProc;
+            //    p.estado = "PENDIENTE";
+            //    p.idServicioFlujo = cod;
+            //    p.fechaEmisor = DateTime.Today;
+            //    p.idSecOriginal = p.sec;
+            //    p.mensajeEmisor = txtEnvio.Text.Trim();
+            //    p.respuestaLeido = false;
+            //    p.idReceptor = p.idReceptor;
+            //    p.idEmisor = idUser;
+            //    p.mensajeReceptor = null;
+            //    p.fechaReceptor = null;
+            //    p.origen = "FLUJO";
+            //    p.atendido = false;
+            //    db.GTFLUJOESTADO.Add(p);
+            //    db.SaveChanges();
+
+            //    return;
+            //}
+            //if (p.mensajeEmisor != null && p.mensajeReceptor != null)
+            //{
+            //    sql.EjecutarComando("update GTFLUJOESTADO set emisorLeido = 'true' where sec = " + sec + "", null);
+            //    p.idEstadoProceso = idEstadoProc;
+            //    p.estado = "PENDIENTE";
+            //    p.idServicioFlujo = cod;
+            //    p.fechaEmisor = DateTime.Today;
+            //    p.idSecOriginal = p.sec;
+            //    p.mensajeEmisor = txtEnvio.Text.Trim();
+            //    p.respuestaLeido = false;
+            //    p.idReceptor = p.idReceptor;
+            //    p.idEmisor = idUser;
+            //    p.mensajeReceptor = null;
+            //    p.fechaReceptor = null;
+            //    p.origen = "FLUJO";
+            //    p.atendido = false;
+            //    db.GTFLUJOESTADO.Add(p);
+            //}
+            //else
+            //{
+            //    p.respuestaLeido = true;
+            //    p.estado = "PROCESADO";
+            //    p.mensajeReceptor = txtEnvio.Text.Trim();
+            //    p.fechaReceptor = DateTime.Today;
+            //    p.idSecOriginal = p.sec;
+            //    p.EmisorLeido = false;
+            //}
+            ////}
+            //db.SaveChanges();
+
+        }
+        protected void imgInicio_Click(object sender, ImageClickEventArgs e)
+        {
+            cargaTipoUsuario();
+        }
+
+        protected void lnkInicio_Click(object sender, EventArgs e)
+        {
+            cargaTipoUsuario();
+        }
+        void cargaTipoUsuario()
+        {
+            int idUser = (int)Session["userId"];
+            int idTipoUsuario = 0;
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                try
+                {
+                    idTipoUsuario = int.Parse(db.Usuario.Single(a => a.usu_secuencial == idUser).tipoUsuario.ToString());
+                }
+                catch
+                {
+
+                }
+
+            }
+            //if (idTipoUsuario == 3)
+            //    Response.Redirect("../Principal.aspx");
+            //if (idTipoUsuario == 2)
+            Response.Redirect("../Principal.aspx");
+        }
+
+        protected void txtNombreC_EntryRemoved(object sender, AutoCompleteEntryEventArgs e)
+        {
+            RadGrid1.Rebind();
+        }
+
+        //protected void RadTabStrip1_TabClick(object sender, RadTabStripEventArgs e)
+        //{
+
+        //}
+
+        protected void ddlEstadoProc_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            DropDownList ddlcasillaGrid = (DropDownList)sender;
+            GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
+            int index = RowNo.RowIndex;
+            int idIndex = RowNo.ItemIndex;
+            int cod = v.validaNumInt(RadGrid1.Items[idIndex]["COD"].Text);
+            int idEstadoProc = v.validaNumInt((RadGrid1.Items[idIndex].FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
+            Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
+                p.estadoProceso = idEstadoProc;
+                db.SaveChanges();
+            }
+        }
+
+        protected void ddlAsignacion_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            DropDownList ddlcasillaGrid = (DropDownList)sender;
+            GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
+            int index = RowNo.RowIndex;
+            int idIndex = RowNo.ItemIndex;
+            int cod = v.validaNumInt(RadGrid1.Items[idIndex]["COD"].Text);
+            DropDownList ddlAsignacion = (DropDownList)RadGrid1.Items[idIndex].FindControl("ddlAsignacion");
+            Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
+                p.asignacionUsuario = v.validaNumInt(ddlAsignacion.SelectedValue);
+                db.SaveChanges();
+            }
+        }
+        protected void ddlNovedades_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            DropDownList ddlcasillaGrid = (DropDownList)sender;
+            GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
+            int index = RowNo.RowIndex;
+            int idIndex = RowNo.ItemIndex;
+            int cod = v.validaNumInt(RadGrid1.Items[idIndex]["COD"].Text);
+            DropDownList ddlNovedades = (DropDownList)RadGrid1.Items[idIndex].FindControl("ddlNovedades");
+            Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
+                p.asignacionNovedades = v.validaNumInt(ddlNovedades.SelectedValue);
+                db.SaveChanges();
+            }
+        }
+
+        protected void txtFechaAnalisis_SelectedDateChanged(object sender, Telerik.Web.UI.Calendar.SelectedDateChangedEventArgs e)
+        {
+            RadDatePicker obj = (RadDatePicker)sender;
+            int id = v.validaNumInt(obj.ToolTip);
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var d = new Datos.GTCLIENTESSERVICIOS();
+                d = db.GTCLIENTESSERVICIOS.Single(a => a.sec == id);
+                d.fechaAnalisis = obj.SelectedDate;
+                db.SaveChanges();
+            }
+        }
+
+        protected void RadGrid1_PageIndexChanged(object sender, GridPageChangedEventArgs e)
+        {
+            RadGrid1.Rebind();
+        }
+
+        protected void RadGrid1_SortCommand(object sender, GridSortCommandEventArgs e)
+        {
+            RadGrid1.Rebind();
+        }
+
+        protected void RadGrid1_PageSizeChanged(object sender, GridPageSizeChangedEventArgs e)
+        {
+            RadGrid1.Rebind();
+        }
+
+        //protected void rdgPagos_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+        //{
+        //    int idCli = 0;
+        //    try
+        //    {
+        //        idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+        //    }
+        //    catch 
+        //    {
+
+        //    }
+
+        //    CargaGrid(idCli);
+        //}
+    }
+}
+

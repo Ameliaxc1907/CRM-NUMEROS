@@ -1,0 +1,86 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>YEGIN HASAN</razonSocial><nombreComercial>SHAWARMA ESTAMBUL</nombreComercial><ruc>1721915336001</ruc><claveAcceso>0905202601172191533600120030110000012130000000011</claveAcceso><codDoc>01</codDoc><estab>003</estab><ptoEmi>011</ptoEmi><secuencial>000001213</secuencial><dirMatriz>PICHINCHA / QUITO / CUMBAYA / MANABI S1-110 Y GABRIEL GARCIA MORENO</dirMatriz></infoTributaria><infoFactura><fechaEmision>09/05/2026</fechaEmision><obligadoContabilidad>NO</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador><identificacionComprador>1000554715</identificacionComprador><direccionComprador>QUITO / KENNEDY</direccionComprador><totalSinImpuestos>17.83</totalSinImpuestos><totalDescuento>0</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><descuentoAdicional>0</descuentoAdicional><baseImponible>17.83</baseImponible><valor>2.67</valor></totalImpuesto></totalConImpuestos><propina>0</propina><importeTotal>20.5</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>01</formaPago><total>20.5</total><plazo>0</plazo><unidadTiempo>0</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>36</codigoPrincipal><descripcion>GUITIG</descripcion><cantidad>1.000000</cantidad><precioUnitario>1.304348</precioUnitario><descuento>0</descuento><precioTotalSinImpuesto>1.3</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>1.3</baseImponible><valor>0.2</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>34</codigoPrincipal><descripcion>GASEOSA PERSONAL</descripcion><cantidad>2.000000</cantidad><precioUnitario>1.304348</precioUnitario><descuento>0</descuento><precioTotalSinImpuesto>2.61</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>2.61</baseImponible><valor>0.39</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>SÁN000000001</codigoPrincipal><descripcion>SÁNDWICH SHAWARMA</descripcion><cantidad>2.000000</cantidad><precioUnitario>4.347826</precioUnitario><descuento>0</descuento><precioTotalSinImpuesto>8.7</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>8.7</baseImponible><valor>1.3</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>07</codigoPrincipal><descripcion>SHAWARMA ABIERTO</descripcion><cantidad>1.000000</cantidad><precioUnitario>5.217391</precioUnitario><descuento>0</descuento><precioTotalSinImpuesto>5.22</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>5.22</baseImponible><valor>0.78</valor></impuesto></impuestos></detalle></detalles><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature407720">
+<ds:SignedInfo Id="Signature-SignedInfo223159">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID624011" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature407720-SignedProperties652805">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>l1VhxeehH8wL/tKHFhZwDZ55a08=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1850248">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>vZQWtqOSo8iktvRQGYDL5Vb0+kM=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-299602" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>V85IzAT2SX4iTn26MaheipKfj0M=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue712786">
+VFA10m1ZY96c3i2tEdSvnG7fenKCN3kj9IqoFgUxm7HzWHVj0Zg3RRPPtRfGhP47M/LQNrOIOeIm
+02aGogbOemj/Vq0D+S5Qo//iURBGLH20DoYdVsGLBulNAvV/gwPW8bC31mJ3dumX5TR7shSOBNGq
+nSvSIA3T/ckUsaHz6lpcljlHyol6bFJAlUWk5bPJQSPH7B3P9ckGWu/vLd1to7TDb7GlVsq13mSp
+GooeLtHggqAHWD4tOKNSsnvi4KG/OFpFVbaV2FH8oah7WzVt5eHbBKtirueCzVZF/h+PBoT6DCjs
+tsikdf997XTcaZ1xB7JKtFp4yYqgBPLxKSTHiw==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1850248">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIIwDCCBqigAwIBAgIIDCOC/ooSijgwDQYJKoZIhvcNAQELBQAwgbgxCzAJBgNVBAYTAkVTMUQw
+QgYDVQQHDDtCYXJjZWxvbmEgKHNlZSBjdXJyZW50IGFkZHJlc3MgYXQgd3d3LnVhbmF0YWNhLmNv
+bS9hZGRyZXNzKTEWMBQGA1UECgwNVUFOQVRBQ0EgUy5BLjEVMBMGA1UECwwMVFNQLVVBTkFUQUNB
+MRowGAYDVQQDDBFVQU5BVEFDQSBDQTIgMjAxNjEYMBYGA1UEYQwPVkFURVMtQTY2NzIxNDk5MB4X
+DTI2MDQxMDIyMjgwMFoXDTI4MDQwOTIyMjgwMFowfDELMAkGA1UEBhMCRUMxDjAMBgNVBAQMBVlF
+R0lOMQ4wDAYDVQQqDAVIQVNBTjEZMBcGA1UEBRMQSURDRUMtMTcyMTkxNTMzNjEUMBIGA1UEAwwL
+SEFTQU4gWUVHSU4xHDAaBgNVBGEME1RJTkVDLTE3MjE5MTUzMzYwMDEwggEiMA0GCSqGSIb3DQEB
+AQUAA4IBDwAwggEKAoIBAQCJ/LqcQ3T9LLzUO0tKQOuot8sxtQnbgo9JFJAu/bqsB4dlvU4Vfiew
+wvY7btaSkU0PwIDHDMCRPUVG6bvIeC2qAk9vaNn+tbFlRwivARV3QV9im9Jzb8Us5Mr00JfRpVhK
+xuqH3WaLX2EZCZ3rL6e6doaWf857iMtJR170XPeQuTN7Y+JzbI7n7o1YRUcIQQ6VOMFgBm2Mvhn3
+YmTa3v6CIkTLi9X/heTq0PFSjlU68LhPwjdSBr3BJcvpvlXPLRL2Q72zrzUoUJxG5z6XVGNMDUO/
+vpeo3iOcseYS1DsCz9U4aiWETlyOOMQ3Ytn9+6OeXYm9+UbI/oxFlgz01FFDAgMBAAGjggQHMIIE
+AzAbBgsrBgEEAYLxNmYDAQQMDAoxNzIxOTE1MzM2MB4GCysGAQQBgvE2ZgMLBA8MDTE3MjE5MTUz
+MzYwMDEwgdcGCCsGAQUFBwEBBIHKMIHHMFUGCCsGAQUFBzAChklodHRwOi8vd3d3LnVhbmF0YWNh
+LmNvbS9wdWJsaWMvZG93bmxvYWQvdHNwX2NlcnRpZmljYXRlcy9zdWJvcmRpbmF0ZTIuY3J0MDYG
+CCsGAQUFBzABhipodHRwOi8vb2NzcDEudWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvb2NzcC8wNgYI
+KwYBBQUHMAGGKmh0dHA6Ly9vY3NwMi51YW5hdGFjYS5jb20vcHVibGljL3BraS9vY3NwLzAdBgNV
+HQ4EFgQUC+rCLqFspvR6Wus8knDSeUiZ0AkwDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAWgBR9V+dg
+c84HRqnio2jw4RGydJJz/TCBkAYDVR0gBIGIMIGFMIGCBgwrBgEEAYLxNmYCAQEwcjA3BggrBgEF
+BQcCARYraHR0cHM6Ly93d3cudWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvZHBjLWVjLzA3BggrBgEF
+BQcCAjArDClDRVJUSUZJQ0FETyBERSBQRVJTT05BIE5BVFVSQUwgRU4gQVJDSElWTzCBjwYDVR0f
+BIGHMIGEMECgPqA8hjpodHRwOi8vY3JsMS51YW5hdGFjYS5jb20vcHVibGljL3BraS9jcmwvQ0Ey
+c3Vib3JkaW5hZGEuY3JsMECgPqA8hjpodHRwOi8vY3JsMi51YW5hdGFjYS5jb20vcHVibGljL3Br
+aS9jcmwvQ0Eyc3Vib3JkaW5hZGEuY3JsMA4GA1UdDwEB/wQEAwIF4DAdBgNVHSUEFjAUBggrBgEF
+BQcDAgYIKwYBBQUHAwQwggFGBgNVHREEggE9MIIBOYEYcnV0aGRhdmlsYTI2QG91dGxvb2suY29t
+oBsGCysGAQQBgvE2ZgMBoAwMCjE3MjE5MTUzMzagFgYLKwYBBAGC8TZmAwKgBwwFSEFTQU6gFgYL
+KwYBBAGC8TZmAwOgBwwFWUVHSU6gHAYLKwYBBAGC8TZmAwegDQwLVFVSUVVBIEFTREGgHwYLKwYB
+BAGC8TZmAwigEAwOMDA1OTM5OTI2MjczNzGgFwYLKwYBBAGC8TZmAwmgCAwGQ0FMVU1BoB4GCysG
+AQQBgvE2ZgMLoA8MDTE3MjE5MTUzMzYwMDGgEwYLKwYBBAGC8TZmAwygBAwCRUOgKQYLKwYBBAGC
+8TZmAzKgGgwYUEVSU09OQSBOQVRVUkFMIE8gRklTSUNBoBgGCysGAQQBgvE2ZgMzoAkMB0FSQ0hJ
+Vk8wDQYJKoZIhvcNAQELBQADggIBAGd+PPUse1SGZ36PyoK16ZiQ6JNipoJgaN1kWG17xlYDMwhb
+eOlS7X1IxAmguvN5stN51e0/Bdbtl532z9AolKYVmNIaDIjNTsKTXpkfKSGYJ8iuakvGOWGrUBTS
+HPjH1K9oth7r9G1vq/p88YNjvK01AZeVq/YDu09/q6hzFPbuipjeOjiHGVzk3M67nGhd+S/f5p2n
+F/HJ+6WU8fFSeWaB7kB+zsT/evEwkOXwXZoxS+aQ/lknLrZJdbTWzLHeWhQUgRzpO4POdP4mJQ6d
+MbuNkqRmaBf3pqqiNvLIk9PXVwvIpJCR2y3JQ0RzJIPXI9TVWQ6HoAmy3jgTFntTaBwHlgcsoptW
+Li4XROso3e6eYvTJzbTTH3h/Jt61LNOwH1J4v2WsLAJKw2h3JNUsWr3AkMFC7GNUhwA+uKqHaI7m
+xYKushEs0MWl4r7t2A8EBUE/LJ3jsVmOP5hXemYCAzJ0LJqQeRlYoS0ocH2gK5fJfdgYC1qMjzdS
+AQchas2ajY/ntlnFWcksvf/Ke0OwJzfNoxGgq/Dr6l9p58/kHwuXSEAASH8hyuoZchp4HLXuuJdv
+11+DULnVYuM5WSv+OlLG4EGoy+vvI6vyboTURA5/J7aosu0UwtKQUi4iqPkoxJFBKOODOuoSQ3a0
+9euQR3okB4tr/o8rmrR13pkQ8Drg
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+ify6nEN0/Sy81DtLSkDrqLfLMbUJ24KPSRSQLv26rAeHZb1OFX4nsML2O27WkpFND8CAxwzAkT1F
+Rum7yHgtqgJPb2jZ/rWxZUcIrwEVd0FfYpvSc2/FLOTK9NCX0aVYSsbqh91mi19hGQmd6y+nunaG
+ln/Oe4jLSUde9Fz3kLkze2Pic2yO5+6NWEVHCEEOlTjBYAZtjL4Z92Jk2t7+giJEy4vV/4Xk6tDx
+Uo5VOvC4T8I3Uga9wSXL6b5Vzy0S9kO9s681KFCcRuc+l1RjTA1Dv76XqN4jnLHmEtQ7As/VOGol
+hE5cjjjEN2LZ/fujnl2JvflGyP6MRZYM9NRRQw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature407720-Object772925"><etsi:QualifyingProperties Target="#Signature407720"><etsi:SignedProperties Id="Signature407720-SignedProperties652805"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-09T19:22:12+00:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>sDDpQt0DbQxJK4jLcVDBatcWMPw=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>2.5.4.97=#0c0f56415445532d413636373231343939,CN=UANATACA CA2 2016,OU=TSP-UANATACA,O=UANATACA S.A.,L=Barcelona (see current address at www.uanataca.com/address),C=ES</ds:X509IssuerName><ds:X509SerialNumber>874686782389783096</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-299602"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

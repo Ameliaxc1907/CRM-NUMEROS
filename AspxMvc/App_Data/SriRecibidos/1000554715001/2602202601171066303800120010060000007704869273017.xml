@@ -1,0 +1,143 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?><factura id="comprobante" version="1.1.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>SANCHEZ DAVILA CONSTANZA NAHIR</razonSocial>
+    <ruc>1710663038001</ruc>
+    <claveAcceso>2602202601171066303800120010060000007704869273017</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>001</estab>
+    <ptoEmi>006</ptoEmi>
+    <secuencial>000000770</secuencial>
+    <dirMatriz>AV. MARIANA DE JESUS S/N Y AV. OCCIDENTAL</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>26/02/2026</fechaEmision>
+    <dirEstablecimiento>AV. MARIANA DE JESUS S/N Y AV. OCCIDENTAL</dirEstablecimiento>
+    <obligadoContabilidad>NO</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>MARTHA TERAN ARELLANO</razonSocialComprador>
+    <identificacionComprador>1000554715</identificacionComprador>
+    <direccionComprador>GASPAR CAÑERO 113 Y 6 DE DICIEMBRE</direccionComprador>
+    <totalSinImpuestos>205</totalSinImpuestos>
+    <totalDescuento>0</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>0</codigoPorcentaje>
+        <baseImponible>205</baseImponible>
+        <valor>0</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0</propina>
+    <importeTotal>205</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>205</total>
+        <plazo>0</plazo>
+        <unidadTiempo>-</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>049</codigoPrincipal>
+      <descripcion>TRATAMIENTO ODONTOLOGICO</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>205</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>205</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>0</codigoPorcentaje>
+          <tarifa>0</tarifa>
+          <baseImponible>205</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature919969">
+<ds:SignedInfo Id="Signature-SignedInfo324615">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID945317" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature919969-SignedProperties532547">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>7q1WzmvAevP0Q5uy82jieQTb4lc=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate184092">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>jTm/CoJtu1MpdBYd8b0nD/O7EQY=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-51739" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>5PcvJKqRy2fMWdntKE4lg/r+sg4=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue720008">
+DJjC2kN63795N0oARfYGZ30GObj2jC8CraLXGz1kdKDj6gzvA/HLT5L7WY3DkVo4OXcDrkUxohIm
+mhwn41eJ+6NsZdboGqNXed7b+QRRXfO7duZu2M9iBuwRwIGTptUj3uvCrb64I9dZsh5BYKwKCKOQ
+Q9CRkG6PCfpZOhQRXEO5zs3LccMOsDcSwDuIZO4oDhcDTZGCAHMqAtI3XuqQ3bzGvSJcWDahuL0C
+fvEDeg570dN7aqEZsqhaYQs5t2yM1xZc1oM/fhq2WZWHugN9Aui63fg8LsGcu7iYwoCHHwpacXyD
+22Wg9NekrRaKTXuPxIfnaYxf4IDXInS3U/jotA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate184092">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIHuDCCBqCgAwIBAgIUWLNl581/oCxB24143DEHlKtAMC0wDQYJKoZIhvcNAQELBQAwgcgxCzAJ
+BgNVBAYTAkVDMRowGAYDVQQIExFRdWl0byAtIFBpY2hpbmNoYTEOMAwGA1UEBxMFUXVpdG8xJDAi
+BgkqhkiG9w0BCQEWFWNlcnRpZmljYWRvc0BlbmV4dC5lYzEOMAwGA1UEYRMFNTkzODIxGzAZBgNV
+BAoTEkxhenphdGUgQ2lhLiBMdGRhLjEeMBwGA1UECxMVRW50ZSBkZSBDZXJ0aWZpY2FjaW9uMRow
+GAYDVQQDExFMYXp6YXRlIEVtaXNvciBDQTAeFw0yNDAxMjMxODE3MTRaFw0yNzA0MjMxODE3MTRa
+MIHFMRAwDgYDVQQGEwdFY3VhZG9yMSgwJgYJKoZIhvcNAQkBFhljb25zdGFuemExMjEwQGhvdG1h
+aWwuY29tMRIwEAYDVQQIEwlQaWNoaW5jaGExDjAMBgNVBAcTBVFVSVRPMRowGAYDVQQKExFMYXp6
+YXRlIENpYS4gTHRkYTEeMBwGA1UECxMVRW50ZSBkZSBjZXJ0aWZpY2FjaW9uMScwJQYDVQQDEx5D
+T05TVEFOWkEgTkFISVIgU0FOQ0hFWiBEQVZJTEEwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEK
+AoIBAQDwr67lshv9zPTW+Uz+3P8Wtj9Q62miOA7XTAYbM4ksUQfaxgv+gUTVhgS+EDWtgvDT1IID
+MDUlw9cpSMvl99sXje+c3Oo3lN+PNvIuyREgfb5sbgzTjaH0V8IYPMN1ywmyFXGbS5rCAusmROef
+9CESiQuOrufC7cYk0WB6ZNzBkpeFmMEqvLSVYQdRM+RpA4ABdUluoTVGzKEIJKF54TfFNE/iFhMt
+Kw6okpTob0607Fcm4krETYaYgF0xp0SglOByP/l1ox0+K+Mr9AhAc62kRvu4tZU4eOAV8g4FuMOO
+C+4rlt7NWgZv9iqtD70tAAQpQ+06/KfBSDJgAJV7+thxAgMBAAGjggOZMIIDlTAMBgNVHRMBAf8E
+AjAAMIHsBgNVHSABAf8EgeEwgd4wgdsGCisGAQQBg892AgEwgcwwfQYIKwYBBQUHAgEWcWh0dHBz
+Oi8vZW5leHQuZWMvZGVzY2FyZ2FzL3BvbGl0aWNhcy9sYXp6YXRlX3BvbGl0aWNhc192MWh0dHBz
+Oi8vZW5leHQuZWMvZGVzY2FyZ2FzL3BvbGl0aWNhcy9wZXJzb25hX25hdHVyYWwucGRmMEsGCCsG
+AQUFBwICMD8MPUNlcnRpZmljYWRvIGRlIFBlcnNvbmEgTmF0dXJhbCBlbWl0aWRvIHBvciBMYXp6
+YXRlIENpYS4gTHRkYS4wFQYKKwYBBAGDz3YDCQQHDAVRVUlUTzAaBgorBgEEAYPPdgMIBAwMCjA5
+OTgzMjQ3NzAwOgYKKwYBBAGDz3YDBwQsDCpNYXJpYW5hICBkZSBKZXPDunMgIE9FOCAgeSBOaWNv
+bMOhcyBBcnRldGEwPAYIKwYBBQUHAQEEMDAuMCwGCCsGAQUFBzABhiBodHRwOi8vZW5leHQuc2l0
+ZTo4Nzc3L2Fkc3Mvb2NzcDCBsgYDVR0RBIGqMIGnoBoGCisGAQQBg892AwGgDAwKMTcxMDY2MzAz
+OKAfBgorBgEEAYPPdgMCoBEMD0NPTlNUQU5aQSBOQUhJUqAXBgorBgEEAYPPdgMDoAkMB1NBTkNI
+RVqgFwYKKwYBBAGDz3YDBKAJDAdEQVZJTEEgoB0GCisGAQQBg892AwugDwwNMTcxMDY2MzAzODAw
+MaAXBgorBgEEAYPPdgNjoAkMB0xhenphdGUwFgYKKwYBBAGDz3YDBAQIDAZEQVZJTEEwFwYKKwYB
+BAGDz3YDAwQJDAdTQU5DSEVaMAsGA1UdDwQEAwIGwDAdBgNVHQ4EFgQUuaW6L/bsAP2gymjWEMPB
+buWxNSQwHwYKKwYBBAGDz3YDAgQRDA9DT05TVEFOWkEgTkFISVIwGgYKKwYBBAGDz3YDAQQMDAox
+NzEwNjYzMDM4MBcGCisGAQQBg892AwwECQwHRUNVQURPUjAdBgorBgEEAYPPdgMLBA8MDTE3MTA2
+NjMwMzgwMDEwHwYDVR0jBBgwFoAU4umBjHsfY1yzy+fymq8QhkS7CgUwQQYDVR0fBDowODA2oDSg
+MoYwaHR0cDovL3d3dy5lbmV4dC5zaXRlOjg3NzcvYWRzcy9jcmxzL2xhenphdGUuY3JsMA0GCSqG
+SIb3DQEBCwUAA4IBAQCEXTesIaSNK68eVBzFZfdzWfmcJdjzUNgYIlGPJdVR3miXBhFykU5Xbgnx
+RRrtZqfem5idmvWGfT9BTQlPmGQHsrLBNsVRbkLQfqfDtmkgXReSO97GKtoxsV87B0fv6RngKQmp
+nmECheQS43JvYkSsWVBcrtCusabeKcAUhAnmJ78Qf+Wr+/Dt0270nO7oW5OlV0OsnQFZ75UbLzbC
+yaMAoc9h6yNy5qH92sf33CF6KwPG2s77X+suyUmwGg+UkgK0cWj+ZwvFLNAw+WuGEbArwVUNB2wq
+i5TkBbWNZQQKWhLDfsQBiH9GnwGXqiLAL5O6Iuq9pWOxLu100GNUCcVD
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+8K+u5bIb/cz01vlM/tz/FrY/UOtpojgO10wGGzOJLFEH2sYL/oFE1YYEvhA1rYLw09SCAzA1JcPX
+KUjL5ffbF43vnNzqN5TfjzbyLskRIH2+bG4M042h9FfCGDzDdcsJshVxm0uawgLrJkTnn/QhEokL
+jq7nwu3GJNFgemTcwZKXhZjBKry0lWEHUTPkaQOAAXVJbqE1RsyhCCSheeE3xTRP4hYTLSsOqJKU
+6G9OtOxXJuJKxE2GmIBdMadEoJTgcj/5daMdPivjK/QIQHOtpEb7uLWVOHjgFfIOBbjDjgvuK5be
+zVoGb/YqrQ+9LQAEKUPtOvynwUgyYACVe/rYcQ==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature919969-Object51281"><etsi:QualifyingProperties Target="#Signature919969"><etsi:SignedProperties Id="Signature919969-SignedProperties532547"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-02-26T21:14:09+00:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>RZdvltKvCj2KtQcCH4DI7bRwzTc=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=Lazzate Emisor CA,OU=Ente de Certificacion,O=Lazzate Cia. Ltda.,2.5.4.97=#13053539333832,1.2.840.113549.1.9.1=#1615636572746966696361646f7340656e6578742e6563,L=Quito,ST=Quito - Pichincha,C=EC</ds:X509IssuerName><ds:X509SerialNumber>506391898442295135725447284295445801339856105517</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-51739"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

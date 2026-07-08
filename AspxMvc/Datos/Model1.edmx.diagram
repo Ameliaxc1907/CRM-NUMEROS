@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="69f0445ec6bf4c36945f0b6d80002cea" Name="Diagram1" ZoomLevel="37">
+        <EntityTypeShape EntityType="numerosacesoresModel.ABONOS" Width="1.5" PointX="7.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.BONIFICACIONESADMIN" Width="1.5" PointX="9.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CAJA" Width="1.5" PointX="9.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CATALOGOS" Width="1.5" PointX="9.75" PointY="8.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CHEQUE" Width="1.5" PointX="11.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CIUDAD" Width="1.5" PointX="11.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CLIENTEPASSWORD" Width="1.5" PointX="11.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CLIENTES" Width="1.5" PointX="3" PointY="1.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CLIENTESDESCUENTO" Width="1.5" PointX="11.75" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CODIGOSIMPUESTOS" Width="1.5" PointX="9.75" PointY="12.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASABONOS" Width="1.5" PointX="11.75" PointY="12.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASCUOTAS" Width="1.5" PointX="13.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASDESGLOSEIVA" Width="1.5" PointX="13.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASDESGLOSEIVAVALOR" Width="1.5" PointX="13.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASDETALLEFAC" Width="1.5" PointX="13.75" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASFACTURA" Width="1.5" PointX="15.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASNOTASCREDITO" Width="1.5" PointX="7.75" PointY="15.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASNOTASCREDITODET" Width="1.5" PointX="15.75" PointY="14.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASNUMSRI" Width="1.5" PointX="17.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASORDEN" Width="1.5" PointX="17.75" PointY="2.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASORDENDET" Width="1.5" PointX="17.75" PointY="7.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASRETPARAMETROS" Width="1.5" PointX="17.75" PointY="11.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASRETVALOR" Width="1.5" PointX="17.75" PointY="15.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.COMPRASTIPODOC" Width="1.5" PointX="9.75" PointY="18.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTACUENTASASOCIACION" Width="1.5" PointX="11.75" PointY="18.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTASIENTOS" Width="1.5" PointX="19.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTBALANCEGENERAL" Width="1.5" PointX="19.75" PointY="7.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTLIBROMAYOR" Width="1.5" PointX="19.75" PointY="10.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTMODULOS" Width="1.5" PointX="19.75" PointY="14.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTMODULOSCUENTAS" Width="1.5" PointX="19.75" PointY="17.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTNUMASIENTO" Width="1.5" PointX="13.75" PointY="20.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTPLANCUENTAS" Width="1.5" PointX="15.75" PointY="20.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CONTRELACIONESERP" Width="1.5" PointX="17.75" PointY="20.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CXP_REEMBOLSOS" Width="1.5" PointX="19.75" PointY="20.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.CXP_TIPO_REEMBOLSO" Width="1.5" PointX="21.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.DEPOSITO" Width="1.5" PointX="21.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.DESCUENTOCOMISION" Width="1.5" PointX="21.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.DETALLEFACTURA" Width="1.5" PointX="7.5" PointY="7.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.DETALLENOTACREDITO" Width="1.5" PointX="21.75" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.DETALLERETENCION" Width="1.5" PointX="21.75" PointY="15.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.DETALLESGUIAREMISION" Width="1.5" PointX="21.75" PointY="20.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.DETALLESNOTADEBITO" Width="1.5" PointX="9.75" PointY="22.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.EFECTIVO" Width="1.5" PointX="11.75" PointY="22.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.EMISOR" Width="1.5" PointX="3" PointY="20.875" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.EMPRESA" Width="1.5" PointX="23.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.EMPRESASENVIOEXAMENES" Width="1.5" PointX="23.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.ENTIDADESBANCARIAS" Width="1.5" PointX="23.75" PointY="8.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.FACTURA" Width="1.5" PointX="5.25" PointY="4.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.FINBANCOSINFO" Width="1.5" PointX="23.75" PointY="11.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.FORMASDEPAGO" Width="1.5" PointX="23.75" PointY="16.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.gc_cxcabonosclientes" Width="1.5" PointX="23.75" PointY="20.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTACTIVIDADESPARAM" Width="1.5" PointX="13.75" PointY="24.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTACTIVIDADRELACION" Width="1.5" PointX="15.75" PointY="24.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTACTIVOSFIJOSPARAM" Width="1.5" PointX="25.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTBASEIMPONIBLEANUAL" Width="1.5" PointX="25.75" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCANAL" Width="1.5" PointX="25.75" PointY="7.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCANASTA" Width="1.5" PointX="25.75" PointY="10.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCASILLAS" Width="1.5" PointX="25.75" PointY="13.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCAUSAINACPARAM" Width="1.5" PointX="25.75" PointY="17.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCLIENTEPERIODSERV" Width="1.5" PointX="25.75" PointY="20.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCOMPRAS" Width="1.5" PointX="17.75" PointY="26.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCOMPRASDETALLE" Width="1.5" PointX="19.75" PointY="26.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCONDICIONES" Width="1.5" PointX="27.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCONTACTOS" Width="1.5" PointX="0.75" PointY="27.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTDECLARACIONIVA" Width="1.5" PointX="2.75" PointY="27.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTDECLARACIONTIPO" Width="1.5" PointX="27.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTDEVOLUCIONREQPARAM" Width="1.5" PointX="4.75" PointY="27.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTDISCAPACIDADBENEFICIOPARAM" Width="1.5" PointX="27.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTEJECUTIVOCUENTA" Width="1.5" PointX="6.75" PointY="27.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTEMAILPARAM" Width="1.5" PointX="27.75" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTEMICOMPROBANTESCOMPRA" Width="1.5" PointX="27.75" PointY="12.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTEMICOMPROBANTESVENTA" Width="1.5" PointX="27.75" PointY="18.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTEMIRETENCION" Width="1.5" PointX="27.75" PointY="23.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTESTADOPROCESO" Width="1.5" PointX="27.75" PointY="27.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTFECHADECLARACIONSRI" Width="1.5" PointX="8.75" PointY="28.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTFLUJOESTADO" Width="1.5" PointX="10.75" PointY="28.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTGASTOSBIENES" Width="1.5" PointX="12.75" PointY="28.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTGASTOSDEPRECIACION" Width="1.5" PointX="14.75" PointY="28.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTGASTOSEMP" Width="1.5" PointX="29.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTGASTOSPERSONALES" Width="1.5" PointX="29.75" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTGASTOSREBAJAS" Width="1.5" PointX="29.75" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTGASTOSRENTAS" Width="1.5" PointX="29.75" PointY="13.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINGRESODETALLE" Width="1.5" PointX="29.75" PointY="16.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINGRESOINFORMATIVO" Width="1.5" PointX="29.75" PointY="19.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINGRESORETE" Width="1.5" PointX="19.75" PointY="29.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINGRESOS" Width="1.5" PointX="21.75" PointY="29.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINGRESOSOTROS" Width="1.5" PointX="29.75" PointY="22.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINGRESOSRELDEP" Width="1.5" PointX="29.75" PointY="27.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINGRESOTIPO" Width="1.5" PointX="4.75" PointY="30.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINICIAL" Width="1.5" PointX="31.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTINICIALANIOSANTERIORES" Width="1.5" PointX="6.75" PointY="31.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTIVAPERIODICIDAD" Width="1.5" PointX="31.75" PointY="15.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTNOTASCREDITO" Width="1.5" PointX="31.75" PointY="18.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTNOTASCREDITOCOMPRAS" Width="1.5" PointX="31.75" PointY="24.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTNOTASCREDITOCOMPRASDETALLES" Width="1.5" PointX="31.75" PointY="30.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTNOTASCREDITODETALLES" Width="1.5" PointX="8.75" PointY="32.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTNUMEROCARGAS" Width="1.5" PointX="10.75" PointY="32.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTNUMPROCESO" Width="1.5" PointX="33.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTPAGOCREDITO" Width="1.5" PointX="33.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTPAGOS" Width="1.5" PointX="33.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTPAGOSERVICIOS" Width="1.5" PointX="33.75" PointY="11.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTPERIODICIDADTIPO" Width="1.5" PointX="33.75" PointY="15.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTPUNTOVENTAPARAM" Width="1.5" PointX="16.75" PointY="33.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTREGIMENPARAM" Width="1.5" PointX="33.75" PointY="18.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTRENTASEXENTAS" Width="1.5" PointX="33.75" PointY="21.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTRIMPEPARAM" Width="1.5" PointX="33.75" PointY="27.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTSERVICIODEVREQ" Width="1.5" PointX="27.75" PointY="33.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTSERVICIOREQUISITOS" Width="1.5" PointX="29.75" PointY="33.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTSERVICIOS" Width="1.5" PointX="33.75" PointY="31.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTSERVICIOSAREAS" Width="1.5" PointX="4.75" PointY="34.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTSERVICIOSLINEA" Width="1.5" PointX="35.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTSERVICIOTIPO" Width="1.5" PointX="35.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTTARIFAS" Width="1.5" PointX="35.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTTELEFONOSPARAM" Width="1.5" PointX="6.75" PointY="35.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTTIPOBIENPARAM" Width="1.5" PointX="8.75" PointY="35.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTTIPOINGRESOASOCIADOPARAM" Width="1.5" PointX="35.75" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GUIADESTINATARIO" Width="1.5" PointX="10.75" PointY="35.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GUIAREMISION" Width="1.5" PointX="35.75" PointY="12.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.IDENTIFICACION" Width="1.5" PointX="0.75" PointY="10" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.IMPUESTOSSRI" Width="1.5" PointX="12.75" PointY="35.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.Mensajes" Width="1.5" PointX="35.75" PointY="18.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.MENU" Width="1.5" PointX="35.75" PointY="21.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.MENUACCESO" Width="1.5" PointX="35.75" PointY="24.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.NOTASCREDITO" Width="1.5" PointX="35.75" PointY="27.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.NOTASDEBITO" Width="1.5" PointX="14.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PAIS" Width="1.5" PointX="16.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PARAMETROSGLOBALES" Width="1.5" PointX="18.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PEDIDOS" Width="1.5" PointX="20.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PEDIDOSDETALLES" Width="1.5" PointX="22.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PERMISO" Width="1.5" PointX="24.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PORCENTAJEICE" Width="1.5" PointX="26.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PORCENTAJEIVA" Width="1.5" PointX="28.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODCARACTERISTICAS" Width="1.5" PointX="30.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODSTOCK" Width="1.5" PointX="37.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTO" Width="1.5" PointX="5.25" PointY="19.25" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOBODEGAS" Width="1.5" PointX="37.75" PointY="5.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOCARACTERISTICAS" Width="1.5" PointX="37.75" PointY="9.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOCLIENTES" Width="1.5" PointX="37.75" PointY="12.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOENVIOEXAMENES" Width="1.5" PointX="37.75" PointY="15.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOGRUPO" Width="1.5" PointX="37.75" PointY="18.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOHOMOLOGADO" Width="1.5" PointX="37.75" PointY="21.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOKARDEX" Width="1.5" PointX="37.75" PointY="25.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOMARCA" Width="1.5" PointX="32.75" PointY="37.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOPRECIOS" Width="1.5" PointX="37.75" PointY="33.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOREQDET" Width="1.5" PointX="34.75" PointY="37.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOREQUISICION" Width="1.5" PointX="36.75" PointY="37.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOSTRANSFERENCIAS" Width="1.5" PointX="0.75" PointY="38.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOSUBTIPO" Width="1.5" PointX="2.75" PointY="38.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOTIPO" Width="1.5" PointX="38.75" PointY="37.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOTIPOPRECIO" Width="1.5" PointX="39.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PRODUCTOVENDEDOR" Width="1.5" PointX="39.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PROVEEDORCUENTAS" Width="1.5" PointX="4.75" PointY="39.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PROVEEDORES" Width="1.5" PointX="39.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PROVINCIA" Width="1.5" PointX="6.75" PointY="39.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.REEMBOLSOS" Width="1.5" PointX="39.75" PointY="14.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.RETENCION" Width="1.5" PointX="39.75" PointY="20.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.RETENCIONINFO" Width="1.5" PointX="39.75" PointY="23.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.RETENCIONINFOVENTAS" Width="1.5" PointX="26.75" PointY="39.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.RETENCIONISD" Width="1.5" PointX="28.75" PointY="39.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.RETENCIONIVA" Width="1.5" PointX="39.75" PointY="33.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.RETENCIONRENTA" Width="1.5" PointX="8.75" PointY="40.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.SUCURSAL" Width="1.5" PointX="16.75" PointY="40.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.sysdiagrams" Width="1.5" PointX="34.75" PointY="40.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.TARJETA" Width="1.5" PointX="40.75" PointY="36.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.TIPOCLIENTE" Width="1.5" PointX="40.75" PointY="40.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.TIPODOCUMENTO" Width="1.5" PointX="41.75" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.TIPOPAGO" Width="1.5" PointX="41.75" PointY="3.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.TRANSPORTISTAS" Width="1.5" PointX="41.75" PointY="6.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.Usuario" Width="1.5" PointX="41.75" PointY="10.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.USUARIOSUCURSAL" Width="1.5" PointX="41.75" PointY="16.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.USUARIOTIPO" Width="1.5" PointX="41.75" PointY="19.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="numerosacesoresModel.VENDEDOR" Width="1.5" PointX="41.75" PointY="22.75" IsExpanded="true" />
+        <AssociationConnector Association="numerosacesoresModel.FK_CLIENTES_IDENTIFICACION" ManuallyRouted="false" />
+        <AssociationConnector Association="numerosacesoresModel.FK_FACTURA_CLIENTES" ManuallyRouted="false" />
+        <AssociationConnector Association="numerosacesoresModel.FK_DETALLEFACTURA_FACTURA" ManuallyRouted="false" />
+        <AssociationConnector Association="numerosacesoresModel.FK_DETALLEFACTURA_PRODUCTO" ManuallyRouted="false" />
+        <AssociationConnector Association="numerosacesoresModel.FK_FACTURA_EMISOR" ManuallyRouted="false" />
+        <EntityTypeShape EntityType="numerosacesoresModel.PERFILES" Width="1.5" PointX="31.375" PointY="41.75" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTORDENES" Width="1.5" PointX="37.375" PointY="41.75" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTANALISISTRAMITES" Width="1.5" PointX="0.75" PointY="42.75" />
+        <EntityTypeShape EntityType="numerosacesoresModel.GTCLIENTESSERVICIOS" Width="1.5" PointX="3.375" PointY="42.75" />
+        <EntityTypeShape EntityType="numerosacesoresModel.Tarea" Width="1.5" PointX="44" PointY="11.625" />
+        <AssociationConnector Association="numerosacesoresModel.FK_Tarea_Usuario" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

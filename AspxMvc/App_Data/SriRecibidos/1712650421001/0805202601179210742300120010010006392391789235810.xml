@@ -1,0 +1,165 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.0.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>SWEADEN COMPANIA DE SEGUROS S.A.</razonSocial>
+    <nombreComercial>SWEADEN COMPANIA DE SEGUROS S.A.</nombreComercial>
+    <ruc>1792107423001</ruc>
+    <claveAcceso>0805202601179210742300120010010006392391789235810</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>001</estab>
+    <ptoEmi>001</ptoEmi>
+    <secuencial>000639239</secuencial>
+    <dirMatriz>EL COMERCIO Y LA RAZON</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>08/05/2026</fechaEmision>
+    <dirEstablecimiento>EL COMERCIO Y LA RAZON</dirEstablecimiento>
+    <contribuyenteEspecial>571</contribuyenteEspecial>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+    <razonSocialComprador>SOSA RODRIGUEZ ANDRES ROBERTO</razonSocialComprador>
+    <identificacionComprador>1712650421001</identificacionComprador>
+    <direccionComprador>AV. DE LOS SHYRIS Y EL TELEGRAFO</direccionComprador>
+    <totalSinImpuestos>741.50</totalSinImpuestos>
+    <totalDescuento>0</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>741.50</baseImponible>
+        <valor>111.23</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0</propina>
+    <importeTotal>852.73</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>19</formaPago>
+        <total>852.73</total>
+        <plazo>30</plazo>
+        <unidadTiempo>dias</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>04/0486375/000000</codigoPrincipal>
+      <codigoAuxiliar>VEHICULOS LIVIANOS</codigoAuxiliar>
+      <descripcion>POLIZA NUEVA DE SEGUROS</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>741.50</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>741.50</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>741.50</baseImponible>
+          <valor>111.23</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="Prima Neta">710.10</campoAdicional>
+    <campoAdicional nombre="Super de Bancos">24.85</campoAdicional>
+    <campoAdicional nombre="Seg.Soc.Campesino">3.55</campoAdicional>
+    <campoAdicional nombre="Derecho de Emision">3.00</campoAdicional>
+    <campoAdicional nombre="Valor Total">852.73</campoAdicional>
+    <campoAdicional nombre="Forma de Pago">TARJETA DE CREDITO</campoAdicional>
+    <campoAdicional nombre="Email">andres.sosa@traineeadventure.com.ec</campoAdicional>
+    <campoAdicional nombre="Gran Contribuyente">Oficio # NAC-GCFOIOC21-00001279-E</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature537522">
+<ds:SignedInfo Id="Signature-SignedInfo253203">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID281454" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature537522-SignedProperties738525">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>lLMt/P3DIw/nedlp88bs0mFNe/4=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1430698">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>vrpcRkgrIGGTQ25GBcF7ujaUzlc=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-284703" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>rcSAS9GPtrcIG7frZiKtSIureOQ=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue287254">
+yAuYUWTa/dWNaZK45Isr2yO52Z1/Shaq3mD4GVnhdXAI07resx8G5kEaBf7ocpHDfhv9ySnQC2MC
+Oq+7qg9rAOVyA8D9V/vBFRlcA09iBURA5NYntDdwNMB/ySLAX4w2tti15qRF6vU609MOrLnLcbw7
+4jv3dlRgyxhdeicz78TKSlKqotjioENb/Uh30UkzaAoigqdxNaMtArc4aztkxOv70+t0UaFTbnOO
+BCifTvYWgFS4yoMBZiqLY4BvK86rmUpUWflafDcNFe7+07Au+xQqLUmJbIsRoBLHq5ApADau4ZyN
+ns12KFoVUpaj7SidExvWaN09RseWFp5c7KGh/g==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1430698">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIJpTCCCI2gAwIBAgIFAMIBkDwwDQYJKoZIhvcNAQELBQAwRzELMAkGA1UEBhMCRUMxGzAZBgNV
+BAoMEkxhenphdGUgQ2lhLiBMdGRhLjEbMBkGA1UEAwwSTGF6emF0ZSBFbWlzb3IgQ0EyMB4XDTI1
+MDcwODE4MzkxOVoXDTI4MDcwNzE4MzkxOVowgaMxCzAJBgNVBAYTAkVDMRswGQYDVQQKDBJMYXp6
+YXRlIENpYS4gTHRkYS4xHjAcBgNVBAsMFUVudGUgZGUgQ2VydGlmaWNhY2lvbjErMCkGA1UEAwwi
+R0FMTyBQQVRSSUNJTyBNQU5DSEVOTyBWSUxMQUNSRVNFUzEqMCgGCSqGSIb3DQEJARYbamFsbWVp
+ZGFAc3dlYWRlbnNlZ3Vyb3MuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz8Rq
+KvrKKGNYvHJ0lCPaXoQc49xemDj8l90lL0jhXeXAEExR2qY/WPRrjZ3GjYGP4UJR1d5/ITBPxANk
+ptEoO/T8xMGAi9Q6xgHZj40JuxlazVpaRn06xLxqyKfoY8whXBoxcwLaNcpqsubfYpGyB67iDxDd
+soR64l/eEC02iF+GWXIKMAzbdmsI/GyNGEcD6w3BIjY2toOwa91RA2UtvZQmyOEwR+13psM40Xes
+FnTxDXlo4jP4NcKivfG7ApqgLDMcITK8SPOjXuDsvqiq62hrAjKHmu9jCrnXG6j0mbPJyNHDHF/7
+nWuQfUK1kvNPQ2xEVwrqtJZ1vFJMo7845QIDAQABo4IGOTCCBjUwGgYKKwYBBAGDz3YDAQQMDAox
+ODAyNjg5NTc4MB0GCisGAQQBg892AwIEDwwNR0FMTyBQQVRSSUNJTzAYBgorBgEEAYPPdgMDBAoM
+CE1BTkNIRU5PMBsGCisGAQQBg892AwQEDQwLVklMTEFDUkVTRVMwIwYKKwYBBAGDz3YDBQQVDBNy
+ZXByZXNlbnRhbnRlIGxlZ2FsMIGrBgorBgEEAYPPdgMHBIGcDIGZQmFycmlvOiBRVUlUTyBDYWxs
+ZTogRUwgQ09NRVJDSU8gTsODwrptZXJvOiBOMzctMTYgSW50ZXJzZWNjacODwrNuOiBMQSBSQVpP
+TiBDb25qdW50bzogTkEgRWRpZmljaW86IFNXRUFERU4gUmVmZXJlbmNpYTogREVUUkFTIERFTCBR
+VUlDRU5UUk8gU0hPUElOIE5PUlRFMBoGCisGAQQBg892AwgEDAwKMDk5NTI4NDg1NjAVBgorBgEE
+AYPPdgMJBAcMBVF1aXRvMBcGCisGAQQBg892AwwECQwHRUNVQURPUjAdBgorBgEEAYPPdgMLBA8M
+DTE3OTIxMDc0MjMwMDEwMwYKKwYBBAGDz3YDCgQlDCNTV0VBREVOIENPTVBBw4PCkUlBIERFIFNF
+R1VST1MgUy5BLjAMBgNVHRMBAf8EAjAAMB0GA1UdDgQWBBSQOrj4rZzphMzTuoQm4eATKKXPEjAf
+BgNVHSMEGDAWgBTtdkiwCvHJhoYMTEZk0gb4zNW9PjAOBgNVHQ8BAf8EBAMCBeAwOgYDVR0fBDMw
+MTAvoC2gK4YpaHR0cDovZW5leHQyLnh5ei9MYXp6YXRlQ0EyL2VtaXNvckNBMi5jcmwwggGEBgNV
+HSAEggF7MIIBdzB8BgorBgEEAYPPdgICMG4wbAYIKwYBBQUHAgIwYBpeRWwgcHJlc2VudGUgY2Vy
+dGlmaWNhZG8gZXMgZW1pdGlkbyBlbiBiYXNlIGEgbGFzIHBvbMOtdGljYXMgZGUgc2VndXJpZGFk
+IGRlIExhenphdGUgQ2lhLiBMdGRhLjCB9gYJKwYBBAGDz3YCMIHoMGwGCCsGAQUFBwICMGAaXkVs
+IHByZXNlbnRlIGNlcnRpZmljYWRvIGVzIGVtaXRpZG8gZW4gYmFzZSBhIGxhcyBwb2zDrXRpY2Fz
+IGRlIHNlZ3VyaWRhZCBkZSBMYXp6YXRlIENpYS4gTHRkYS4weAYIKwYBBQUHAgIwbBpqRWwgcHJl
+c2VudGUgY2VydGlmaWNhZG8gc3Vib3JkaW5hZG8gZXMgZW1pdGlkbyBlbiBiYXNlIGEgbGFzIHBv
+bMOtdGljYXMgZGUgc2VndXJpZGFkIGRlIExhenphdGUgQ2lhLiBMdGRhLjCCAewGA1UdEQSCAeMw
+ggHfoBoGCisGAQQBg892AwGgDAwKMTgwMjY4OTU3OKAdBgorBgEEAYPPdgMCoA8MDUdBTE8gUEFU
+UklDSU+gGAYKKwYBBAGDz3YDA6AKDAhNQU5DSEVOT6AbBgorBgEEAYPPdgMEoA0MC1ZJTExBQ1JF
+U0VToCMGCisGAQQBg892AwWgFQwTcmVwcmVzZW50YW50ZSBsZWdhbKCBpwYKKwYBBAGDz3YDB6CB
+mAyBlUJhcnJpbzogUVVJVE8gQ2FsbGU6IEVMIENPTUVSQ0lPIE7Dum1lcm86IE4zNy0xNiBJbnRl
+cnNlY2Npw7NuOiBMQSBSQVpPTiBDb25qdW50bzogTkEgRWRpZmljaW86IFNXRUFERU4gUmVmZXJl
+bmNpYTogREVUUkFTIERFTCBRVUlDRU5UUk8gU0hPUElOIE5PUlRFoBoGCisGAQQBg892AwigDAwK
+MDk5NTI4NDg1NqAVBgorBgEEAYPPdgMJoAcMBVF1aXRvoBcGCisGAQQBg892AwygCQwHRUNVQURP
+UqAdBgorBgEEAYPPdgMLoA8MDTE3OTIxMDc0MjMwMDGgMQYKKwYBBAGDz3YDCqAjDCFTV0VBREVO
+IENPTVBBw5FJQSBERSBTRUdVUk9TIFMuQS4wPAYIKwYBBQUHAQEEMDAuMCwGCCsGAQUFBzABhiBo
+dHRwOi8vZW5leHQyLnh5ejo4Nzc3L2Fkc3Mvb2NzcDANBgkqhkiG9w0BAQsFAAOCAQEAO6en1K+A
+vbppssWlYSfA/829XCW3ej/HL+JvYifoPXoxCTg+pj2kb/1uB6ONKi7Gti9bgk558Yp6zaRb8rpq
+kT4QORjf+YyDOByRDhNsp6jB7eXRysb8iXVTEahMPtt9d6EcQHZZfGTOPHo39r9UjvfRnJgVkiWk
+que8Q1LhEi3qTqJiR4NHL6G4F15fJJawBbouvBu/AmW3Qf/5LHzJlrj2feSGe5Y2DBMklKFknCon
+gTiP5f5XPt2PSYYdNINaunmhi6Jmeuj2oQhOrlKjzL+S14+1bnTLb6TIte+ZN4vkFYZ7yXnueDeL
+4h/MRc5jCMwSXbupl6e/EwgdRJ2cqA==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+z8RqKvrKKGNYvHJ0lCPaXoQc49xemDj8l90lL0jhXeXAEExR2qY/WPRrjZ3GjYGP4UJR1d5/ITBP
+xANkptEoO/T8xMGAi9Q6xgHZj40JuxlazVpaRn06xLxqyKfoY8whXBoxcwLaNcpqsubfYpGyB67i
+DxDdsoR64l/eEC02iF+GWXIKMAzbdmsI/GyNGEcD6w3BIjY2toOwa91RA2UtvZQmyOEwR+13psM4
+0XesFnTxDXlo4jP4NcKivfG7ApqgLDMcITK8SPOjXuDsvqiq62hrAjKHmu9jCrnXG6j0mbPJyNHD
+HF/7nWuQfUK1kvNPQ2xEVwrqtJZ1vFJMo7845Q==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature537522-Object83114"><etsi:QualifyingProperties Target="#Signature537522"><etsi:SignedProperties Id="Signature537522-SignedProperties738525"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-08T09:35:13-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>nVlI1gzIp64QRHitmFcoqhMEV7s=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=Lazzate Emisor CA2,O=Lazzate Cia. Ltda.,C=EC</ds:X509IssuerName><ds:X509SerialNumber>3254882364</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-284703"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

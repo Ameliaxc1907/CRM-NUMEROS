@@ -1,0 +1,102 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="2.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>ASERLACO S.A.</razonSocial><nombreComercial>CREPES &amp; WAFFLES</nombreComercial><ruc>1791274156001</ruc><claveAcceso>2405202601179127415600120040010005055202023131411</claveAcceso><codDoc>01</codDoc><estab>004</estab><ptoEmi>001</ptoEmi><secuencial>000505520</secuencial><dirMatriz>LA RABIDA N26-249 AV. FCO. ORELLANA LA MARISCAL</dirMatriz></infoTributaria><infoFactura><fechaEmision>24/05/2026</fechaEmision><dirEstablecimiento>AV. DE LA PRENSA S/N AV. JOHN F. KENNEDY COTOCOLLAO</dirEstablecimiento><contribuyenteEspecial>636</contribuyenteEspecial><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>04</tipoIdentificacionComprador><razonSocialComprador>ANDRES SOSA</razonSocialComprador><identificacionComprador>1712650421001</identificacionComprador><direccionComprador>AMAZONAS   </direccionComprador><totalSinImpuestos>5.84</totalSinImpuestos><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>8</codigoPorcentaje><baseImponible>5.84</baseImponible><valor>0.47</valor></totalImpuesto></totalConImpuestos><propina>0.58</propina><importeTotal>6.89</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>19</formaPago><total>6.89</total><plazo>1</plazo><unidadTiempo>dias</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>2146435175</codigoPrincipal><descripcion>COPRONPASAS</descripcion><cantidad>1.000000</cantidad><precioUnitario>4.200000</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>4.20</precioTotalSinImpuesto><detallesAdicionales><detAdicional nombre="Unidad" valor="UNIDAD"/><detAdicional nombre="PorcentajeDescuento" valor="0.0000"/></detallesAdicionales><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>8</codigoPorcentaje><tarifa>8.00</tarifa><baseImponible>4.20</baseImponible><valor>0.34</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>2146435849</codigoPrincipal><descripcion>AGUASIN GASBOTELLA VIDRIO</descripcion><cantidad>1.000000</cantidad><precioUnitario>1.640000</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>1.64</precioTotalSinImpuesto><detallesAdicionales><detAdicional nombre="Unidad" valor="UNIDAD"/><detAdicional nombre="PorcentajeDescuento" valor="0.0000"/></detallesAdicionales><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>8</codigoPorcentaje><tarifa>8.00</tarifa><baseImponible>1.64</baseImponible><valor>0.13</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="Direccion">AMAZONAS   ~QUITO Telf: 2263275</campoAdicional><campoAdicional nombre="Email">andresro16@hotmail.com</campoAdicional><campoAdicional nombre="FechaVencimiento">25/05/2026</campoAdicional><campoAdicional nombre="Vendedor">BISTRO IMPLEMENTACION BISTRO IMPLEMENTACION</campoAdicional><campoAdicional nombre="Ciudad">QUITO</campoAdicional><campoAdicional nombre="CondPago">1 dia</campoAdicional><campoAdicional nombre="Transaccion">348396</campoAdicional></infoAdicional><ds:Signature Id="Signature152638" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#">
+<ds:SignedInfo Id="Signature-SignedInfo643923">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID950964" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature152638-SignedProperties806306">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>m3Bie2vu6IH+g4COWhCcw8qa66M=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1808784">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>X8lHpmxE190IOhaqbiKRGuq/IJY=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-116730" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>0ST/fjJG+Se++DiBnT+ocdVu/Ck=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue808084">
+rw6pMlFQXLj8qaBqQNF5+fOoJFc1JA8i1TzFt2ldRpx900uJdlmGwKGhxPkEO9CVfhvPde3LwMLR
+OdSVBqHUFN5mfAavyZi2VXTIo0GlUbRAHVTwhafsWrmkK8ONhCkX9cDzr+gcFgRSTPz9wV0h10ze
+rEa/hJ5xlL1/WkRkMP1dtrsDiuOuLMidMeRVOlQsk4oWEBVR+Od8AXTJ69oChkWhZjBIpVAWn2zo
+2dQ4n+fdLXPmTNmNlIx/o3mIyttrYvEVt9W01AxQyERp4GPK7XMgdJoIDtVxfETOvuXatZ25Oito
+6FZ9UsGz+Hw8P+Ki07utRXbHJBGxnaI9U10+fA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1808784">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIMBzCCCe+gAwIBAgIEOqkwkTANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNDA5MTExOTMyMjdaFw0yNjA5MTExOTMyMjdaMIGiMSAw
+HgYDVQQDDBdTRVJHSU8gTU9TUVVFUkEgQUdVSVJSRTEgMB4GA1UEBRMXMTcxNTE1NzI0Mi0xMTA5
+MjQxNDQyMTYxMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lP
+TjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIIBIjANBgkqhkiG
+9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzJPrdJ/nYXb4ZPfyqCcjsUpKhB7ZYsJidRR5RnzfP18p+xLw
+c4dekaQsh4KNzGc4QiKIZApHeiXD+TpI5Gir/ym0UI3fpCxPIaU5EfgQ3JsrlRyBuMqj/521vzK6
+CGUCPpAyPssVuPhUxTyE1N+zFkV7iN9J4OFyr9bdmVzvMIn2xteMvlkMe45ZB8fv74kRrEzu16n7
+wo0xvTCoK3Dsae0zjNx/zPSz6P64KK4dim/jyDj1aCvX80uHOT2+9rT+PT8vgMNr/heiVqupNK/I
+Qhz5p3MwbNf+8GCZUUXremvjNxhORcSKsIOUBWmeZ8vForLJH23x0haMVbg3TPkLxwIDAQABo4IH
+SjCCB0YwDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAWgBSMusoRV3glgB1rCktVv42uYt29jzBZBggr
+BgEFBQcBAQRNMEswSQYIKwYBBQUHMAGGPWh0dHA6Ly9vY3NwZ3cuc2VjdXJpdHlkYXRhLm5ldC5l
+Yy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3Awgc8GA1UdLgSBxzCBxDCBwaCBvqCBu4aBuGxk
+YXA6Ly9sZGFwc2RjYTIuc2VjdXJpdHlkYXRhLm5ldC5lYy9DTj1BVVRPUklEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJQ0FDSU9O
+IERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1FQz9kZWx0YVJldm9jYXRp
+b25MaXN0P2Jhc2UwJQYDVR0RBB4wHIEaZHBpemFycm9AY3JlcGVzeXdhZmZsZXMuZWMwggEVBgNV
+HSAEggEMMIIBCDBiBgorBgEEAYKmcgIJMFQwUgYIKwYBBQUHAgIwRh5EAEMAZQByAHQAaQBmAGkA
+YwBhAGQAbwAgAGQAZQAgAFIAZQBwAHIAZQBzAGUAbgB0AGEAbgB0AGUAIABMAGUAZwBhAGwwgaEG
+CisGAQQBgqZyAgMwgZIwgY8GCCsGAQUFBwIBFoGCaHR0cHM6Ly93d3cuc2VjdXJpdHlkYXRhLm5l
+dC5lYy93cC1jb250ZW50L2Rvd25sb2Fkcy9Ob3JtYXRpdmFzL1BfZGVfQ2VydGlmaWNhZG9zL1Bv
+bGl0aWNhcyBkZSBDZXJ0aWZpY2FkbyBSZXByZXNlbnRhbnRlIExlZ2FsLnBkZjCCAqIGA1UdHwSC
+ApkwggKVMIHloEGgP4Y9aHR0cDovL29jc3Bndy5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1
+YmxpY3dlYi9zdGF0dXMvb2NzcKKBn6SBnDCBmTE5MDcGA1UEAwwwQVVUT1JJREFEIERFIENFUlRJ
+RklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJ
+RklDQUNJT04gREUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQsw
+CQYDVQQGEwJFQzCBx6CBxKCBwYaBvmxkYXA6Ly9sZGFwc2RjYTIuc2VjdXJpdHlkYXRhLm5ldC5l
+Yy9DTj1BVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9
+RU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBT
+LkEuIDIsQz1FQz9jZXJ0aWZpY2F0ZVJldm9jYXRpb25MaXN0P2Jhc2UwgeCggd2ggdqGgddodHRw
+czovL3BvcnRhbC1vcGVyYWRvcjIuc2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIv
+d2ViZGlzdC9jZXJ0ZGlzdD9jbWQ9Y3JsJmlzc3Vlcj1DTj1BVVRPUklEQUQgREUgQ0VSVElGSUNB
+Q0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERF
+IElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1FQzAdBgNVHQ4EFgQUh8yD+ijE
+T8H9mYC2rT19e/yN0QQwKwYDVR0QBCQwIoAPMjAyNDA5MTExOTMyMjdagQ8yMDI2MDkxMTE5MzIy
+N1owCwYDVR0PBAQDAgXgMB8GCisGAQQBgqZyAwUEEQwPR0VSRU5URSBHRU5FUkFMMBoGCisGAQQB
+gqZyAwEEDAwKMTcxNTE1NzI0MjAeBgorBgEEAYKmcgMJBBAMDk1BUklTQ0FMIFNVQ1JFMBEGCisG
+AQQBgqZyAyIEAwwBLjAzBgorBgEEAYKmcgMHBCUMI0FWIEZDTyBERSBPUkVMTEFOQSBOMjYgMjQ5
+IFkgUkFCSURBMBYGCisGAQQBgqZyAwIECAwGU0VSR0lPMB8GCisGAQQBgqZyAyAEEQwPMDAyMDAx
+MDAwODY4NDA3MBMGCisGAQQBgqZyAyEEBQwDUEZYMBcGCisGAQQBgqZyAwwECQwHRUNVQURPUjAY
+BgorBgEEAYKmcgMDBAoMCE1PU1FVRVJBMBwGCisGAQQBgqZyAwoEDgwMQVNFUkxBQ08gUyBBMB0G
+CisGAQQBgqZyAwsEDwwNMTc5MTI3NDE1NjAwMTARBgorBgEEAYKmcgMdBAMMAS4wFwYKKwYBBAGC
+pnIDBAQJDAdBR1VJUlJFMBoGCisGAQQBgqZyAwgEDAwKMDk4NzAxMjQ1NjANBgkqhkiG9w0BAQsF
+AAOCAgEAWRsFu+5ZDOQLII3B/82Qds8GXu4twWHc2CsUOzJm2yYIdmvAjZiv4fPOKSL0dkmhugKE
+dfsBN5Lbty6KsCKnKJJ6lvPtjNVyjAXtxoJ6d8nUiNMvs/ECQkko2FoLFDhCVmNbj1ngqJfbb8X1
+o/Fj2I97PyG+swg6TEfqnRMXvSpCN58fAFDqe6PyjrHuIcf5e5cQ4lPwraoTPv6Vl5bEKWRJQmkz
+n3cB4JIM+8EJ19ECwKPDYWFXlrY4MJaku7xBPJBvwUNDJVONdpG44QHi11eTYNO2a07g+uWZO9Rd
+W2rdOdHjOaYk5v5tW5qxouJvnjeXxe4JzDwn3lQuknhHk+riWIQR/KCVaX59L3EsnYHCYFnJlJOT
+WoHbjwDBQQYZQr4+CVo2CUsiNd3YHofcMAayXraOgJKwYOIFk+LeyGySKcr18n47F1S24Ein2mbF
+UsD25oBTfFqZb7UYesSdo+4WFgloqwNR5yVRsven2DWkfHZ4u9TntU+XA8myv6OpCMH4BM6MGYHz
+tlgiF6RV3B0TGcDHgRAvj0Ych1h3yTSVKuIv0yHK4a6SMHW01vQkIJeK5t6ZnbNLviDQ20rYzW+b
+GVVJxDPjIjz4Oluv6xrmXTHuK8Rau/OQ4PsBXvwSBWvekcCqIL5Ye6svcNyD5MytzGZ17l3PkLxk
+Bz445Ko=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+zJPrdJ/nYXb4ZPfyqCcjsUpKhB7ZYsJidRR5RnzfP18p+xLwc4dekaQsh4KNzGc4QiKIZApHeiXD
++TpI5Gir/ym0UI3fpCxPIaU5EfgQ3JsrlRyBuMqj/521vzK6CGUCPpAyPssVuPhUxTyE1N+zFkV7
+iN9J4OFyr9bdmVzvMIn2xteMvlkMe45ZB8fv74kRrEzu16n7wo0xvTCoK3Dsae0zjNx/zPSz6P64
+KK4dim/jyDj1aCvX80uHOT2+9rT+PT8vgMNr/heiVqupNK/IQhz5p3MwbNf+8GCZUUXremvjNxhO
+RcSKsIOUBWmeZ8vForLJH23x0haMVbg3TPkLxw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature152638-Object217905"><etsi:QualifyingProperties Target="#Signature152638"><etsi:SignedProperties Id="Signature152638-SignedProperties806306"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-24T17:44:00-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>kIjDxbYUUNMcbIjdYmZCYotpVas=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>984166545</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-116730"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

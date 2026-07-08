@@ -1,0 +1,95 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>COOPERATIVA DE TRANSPORTES 28 DE SEPTIEMBRE</razonSocial><nombreComercial>ESTACION DE SERVICIOS 28 DE SEPTIEMBRE</nombreComercial><ruc>1090008273001</ruc><claveAcceso>2002202601109000827300120030120012955800000099912</claveAcceso><codDoc>01</codDoc><estab>003</estab><ptoEmi>012</ptoEmi><secuencial>001295580</secuencial><dirMatriz>BARRIO LA QUINTA AV. FRAY VACAS GALINDO Y AURELIO GOMEZ JURADO</dirMatriz><agenteRetencion>1</agenteRetencion></infoTributaria><infoFactura><fechaEmision>20/02/2026</fechaEmision><dirEstablecimiento>BARRIO LA QUINTA AV. FRAY VACAS GALINDO Y AURELIO COMEZ JURADO</dirEstablecimiento><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador><identificacionComprador>1000554715</identificacionComprador><direccionComprador>SIN DIRECCION</direccionComprador><totalSinImpuestos>4.35</totalSinImpuestos><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>4.35</baseImponible><valor>0.65</valor></totalImpuesto></totalConImpuestos><propina>0</propina><importeTotal>5.00</importeTotal><placa>PLZ0132</placa><pagos><pago><formaPago>01</formaPago><total>5.00</total><plazo>0</plazo><unidadTiempo>dias</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>0101</codigoPrincipal><codigoAuxiliar>0101</codigoAuxiliar><descripcion>EXTRA</descripcion><cantidad>1.809</cantidad><precioUnitario>2.402609</precioUnitario><descuento>0</descuento><precioTotalSinImpuesto>4.35</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>4.35</baseImponible><valor>0.65</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="Num_Factura">003-012-001295580</campoAdicional><campoAdicional nombre="E_MAIL">28deseptiembre.efactura@gmail.com</campoAdicional><campoAdicional nombre="Direccion_Cliente">SIN DIRECCION</campoAdicional><campoAdicional nombre="Telefono_Cliente">0</campoAdicional><campoAdicional nombre="Codigo_Cliente">109501</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature890733">
+<ds:SignedInfo Id="Signature-SignedInfo213086">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID1015044" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature890733-SignedProperties250971">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>JOfcy56tNIdQV1bb7y0qcyj5VEQ=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1245297">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>tPTYbEmRIOgLjyZGUkcdxWopT8I=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-760982" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>88jIMkx7y9/nn9Dl9L9KP1Ymq4U=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue464975">
+bkw8zb+3tAL8ETZeMqMbBJBIAvloFQ4SG7GyIcdus7ABORnPoRrwZt/oj2APA/imtd2AJi+Re2V6
+XJhLW+R6R1yHWBc6VQMOjhwE6D7X4JIpjGAbLlyGUpNLN+smZRKzRcNNE2ojzK3DRVuzmk1EA4IM
+0hZSwv8OUru5lvlAdw3XgMxfxOFRJo61PssaiA9SMpbK3+bH15zV3Ut02twmZto567cNWlaa1hcc
+TdtF9X41ZTksGUSDwMUd7cSGhoM/IWKQmg05GZrNSpAgd9fXbwq7laiuU+Z7/NH7TokiY4XxCedX
+NaWawFccsBRdwnDZJLAZI3fWvPWzUWGWprvRXA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1245297">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIK5DCCCMygAwIBAgIEKTpXmzANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNTA1MDgxNDEyNDFaFw0yNzA1MDgxNDEyNDFaMIGpMScw
+JQYDVQQDDB5TSUxWQU5BIE1BUklDRUxBIE1PUkVKT04gUE9OQ0UxIDAeBgNVBAUTFzEwMDIyNDYw
+OTYtMDgwNTI1MDkyMjM1MTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5G
+T1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCCASIw
+DQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMWghTmERup+j2X8YJ1a+S4bcD5A/Ff0gZvSZpgn
+u8d5C29ec9EHRkfumoQAzv7RYSdR9lF+E8++oOoYMzI2mlvOLfs/WImQX/THn/RLZe123EF7vJP9
+bp+ezFMfcZiQE4/4MsBgmxO5sAtJDIhVzcMuitC9ZZLBR3RracqPoRJBHxTrIX1j3BmsYkZFwOxq
+bZtlPgZPmS+/nBlPdcrlqyXPigm4/KNU6bYhL4+uKMLuZyqHn+eXHfsE64swc8Hzkr0/YspU5ABk
+M7eSe8LI+reSePQv2lyAQcb8/P5bi5VzWnh7t54/So5NU/C/QPwAOQ3LBgWh0DMa5DHIelrqT2UC
+AwEAAaOCBiAwggYcMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+NrmLd
+vY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0
+YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMCIGA1UdEQQbMBmBF3NpbHZhbmFt
+b3Jlam9uQHlhaG9vLmVzMIIBFQYDVR0gBIIBDDCCAQgwYgYKKwYBBAGCpnICCTBUMFIGCCsGAQUF
+BwICMEYeRABDAGUAcgB0AGkAZgBpAGMAYQBkAG8AIABkAGUAIABSAGUAcAByAGUAcwBlAG4AdABh
+AG4AdABlACAATABlAGcAYQBsMIGhBgorBgEEAYKmcgIDMIGSMIGPBggrBgEFBQcCARaBgmh0dHBz
+Oi8vd3d3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvd3AtY29udGVudC9kb3dubG9hZHMvTm9ybWF0aXZh
+cy9QX2RlX0NlcnRpZmljYWRvcy9Qb2xpdGljYXMgZGUgQ2VydGlmaWNhZG8gUmVwcmVzZW50YW50
+ZSBMZWdhbC5wZGYwHQYDVR0lBBYwFAYIKwYBBQUHAwIGCCsGAQUFBwMEMIICDwYDVR0fBIICBjCC
+AgIwgd6gOqA4hjZodHRwOi8vY3JsMS5zZWN1cml0eWRhdGEubmV0LmVjL3N1YmNhMmNybDEvY3Js
+ZmlsZS5jcmyigZ+kgZwwgZkxOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERF
+IElORk9STUFDSU9OMR0wGwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMw
+PKA6oDiGNmh0dHA6Ly9jcmwyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvc3ViY2EyY3JsMi9jcmxmaWxl
+LmNybDCB4KCB3aCB2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0
+LmVjL2VqYmNhL3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVyPUNOPUFV
+VE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFE
+IERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixD
+PUVDMB0GA1UdDgQWBBS7G6vqn1WF80qjDnFrG0dKTMTx0jArBgNVHRAEJDAigA8yMDI1MDUwODE0
+MTI0MVqBDzIwMjcwNTA4MTQxMjQxWjALBgNVHQ8EBAMCBeAwFwYKKwYBBAGCpnIDBQQJDAdHRVJF
+TlRFMBoGCisGAQQBgqZyAwEEDAwKMTAwMjI0NjA5NjAYBgorBgEEAYKmcgMJBAoMCFNBR1JBUklP
+MBEGCisGAQQBgqZyAyIEAwwBLjA6BgorBgEEAYKmcgMHBCwMKkFWIENSSVNUT0JBTCBERSBUUk9Z
+QSAyIDE1MSBZIEpFU1VTIFlFUk9WSTAgBgorBgEEAYKmcgMCBBIMEFNJTFZBTkEgTUFSSUNFTEEw
+HwYKKwYBBAGCpnIDIAQRDA8wMTMwMDEwMDAwMTAwNTkwEwYKKwYBBAGCpnIDIQQFDANQRlgwFwYK
+KwYBBAGCpnIDDAQJDAdFQ1VBRE9SMBcGCisGAQQBgqZyAwMECQwHTU9SRUpPTjA7BgorBgEEAYKm
+cgMKBC0MK0NPT1BFUkFUSVZBIERFIFRSQU5TUE9SVEVTIDI4IERFIFNFUFRJRU1CUkUwHQYKKwYB
+BAGCpnIDCwQPDA0xMDkwMDA4MjczMDAxMBEGCisGAQQBgqZyAx0EAwwBLjAVBgorBgEEAYKmcgME
+BAcMBVBPTkNFMBoGCisGAQQBgqZyAwgEDAwKMDk5NzkxNjU4NzANBgkqhkiG9w0BAQsFAAOCAgEA
+x7ZlJvhfjDsLwck/rT8cOOD6z3Mc0Gj+iM1NmWUC/5qi7kAQxGP/F/6T8nOBFgwgJsBj4CZ9tUmz
+DO3IMzxMzWT1GJJTVLOWgUyYGzYJ9ffQ0Nt031boxbVK+vKkQ/05cQ/0UHfzU/627kOmYBQm+KBS
+lcZC/y6P95s5f75jmrv1RSG1CAt9RkHD7FUwT7xJmbiWzZ2fhkAW+sbRBavIXL4rM2PqniUGYMjz
+g1REFddTxuATOdSrxpLF86DFTgEOdH/+McZE4/n9TRc6lwojtUGGnQUU90SbIpGvvax2B1PeEL4A
+Rz4l3Su/3RH0NYj3INbB78BsL5AVi0Mc88o0dFWE6M6U5gJ5cT18mQX/Vel7uNc6QsQeiuTejhxC
+OGRWNFMNE7g3OoILwgloAxO28rq3x7AZE5Um9fq6Mm+Iqfq4Fz7PDlJTTS6/hcXjWA39dfn9Y41E
+tXGttWtm2f1FmmTgYS+1v8n+lQWicJd9LryvH1fH+Kkxn5fBVCSnrcGEq8E6aGN4HUqmGXNhE4RD
+VqUxm786hMeRNLDJHLB9DCHfkA4LB5IzvJjhoPQFjNlgLPo++PQ4jKXW+GGpjpsCV1JSleL1IpzM
+T3VhVS7YRH2yJliR8vy0kQ1TdfqylOyStAYTJ7CUblVkTO3x4AjNNpGmRr/rdJhfWzaAxKslaHI=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+xaCFOYRG6n6PZfxgnVr5LhtwPkD8V/SBm9JmmCe7x3kLb15z0QdGR+6ahADO/tFhJ1H2UX4Tz76g
+6hgzMjaaW84t+z9YiZBf9Mef9Etl7XbcQXu8k/1un57MUx9xmJATj/gywGCbE7mwC0kMiFXNwy6K
+0L1lksFHdGtpyo+hEkEfFOshfWPcGaxiRkXA7Gptm2U+Bk+ZL7+cGU91yuWrJc+KCbj8o1TptiEv
+j64owu5nKoef55cd+wTrizBzwfOSvT9iylTkAGQzt5J7wsj6t5J49C/aXIBBxvz8/luLlXNaeHu3
+nj9Kjk1T8L9A/AA5DcsGBaHQMxrkMch6WupPZQ==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature890733-Object50869"><etsi:QualifyingProperties Target="#Signature890733"><etsi:SignedProperties Id="Signature890733-SignedProperties250971"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-02-20T14:42:26-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>vZ9GS4rAGmcfutsocEqu2nWMnSU=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>691689371</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-760982"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

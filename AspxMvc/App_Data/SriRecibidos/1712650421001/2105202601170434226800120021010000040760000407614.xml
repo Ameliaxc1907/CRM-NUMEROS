@@ -1,0 +1,201 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.1.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>DAVALOS CORDERO SIMON VICENTE</razonSocial>
+    <nombreComercial>DAVALOS CORDERO SIMON VICENTE</nombreComercial>
+    <ruc>1704342268001</ruc>
+    <claveAcceso>2105202601170434226800120021010000040760000407614</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>002</estab>
+    <ptoEmi>101</ptoEmi>
+    <secuencial>000004076</secuencial>
+    <dirMatriz>COCHAPATA E13-57 Y GASPAR DE VILLARROEL, IÑAQUITO, QUITO, PICHINCHA</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>21/05/2026</fechaEmision>
+    <obligadoContabilidad>NO</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>ANDRÉS ROBERTO SOSA RODRÍGUEZ</razonSocialComprador>
+    <identificacionComprador>1712650421</identificacionComprador>
+    <direccionComprador>AV SHYRIS Y EL TELÉGRAFO</direccionComprador>
+    <totalSinImpuestos>196.00</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>7</codigoPorcentaje>
+        <baseImponible>196.00</baseImponible>
+        <valor>0.00</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.00</propina>
+    <importeTotal>196.00</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>196.00</total>
+        <plazo>0.00</plazo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>002</codigoPrincipal>
+      <descripcion>CONSULTA CARDIOLÓGICA SALUDSA</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>41.000000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>41.00</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>7</codigoPorcentaje>
+          <tarifa>0.00</tarifa>
+          <baseImponible>41.00</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>004</codigoPrincipal>
+      <descripcion>ELECTROCARDIOGRAMA SALUDSA</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>35.000000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>35.00</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>7</codigoPorcentaje>
+          <tarifa>0.00</tarifa>
+          <baseImponible>35.00</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>006</codigoPrincipal>
+      <descripcion>ECOCARDIOGRAMA SALUDSA</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>120.000000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>120.00</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>7</codigoPorcentaje>
+          <tarifa>0.00</tarifa>
+          <baseImponible>120.00</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="DOLOR PRECORDIAL">R-07.2</campoAdicional>
+    <campoAdicional nombre="EMAIL">andresro16@hotmail.com</campoAdicional>
+    <campoAdicional nombre="TELEFONO_CLIENTE">0984817083</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature1017638">
+<ds:SignedInfo Id="Signature-SignedInfo193396">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID1002120" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature1017638-SignedProperties433102">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>wrfIEzUGDvlh55+/eHYkqinuLKE=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1907096">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>hJ50Ak5f1y9It1pyuuHqSU8Bu7o=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-844263" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>hCuYEJH51xM1QKG2n3QmVgviUow=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue413089">
+pLwjpKt8/tnRshhEEM/9e3CYx/3XDqaRcFI+MuvfUFZFmGVgW2ic2Hbp2JeueIgUQh4ilu9HJgN/
+NagbD1bQT1D842tqHFfmuqBRUHcI5vnLHj/llEoW0qpRRZeGwoUEZ3MobkLjTsZx9a6NkSrgLUnk
+/RR0M1niqUaElcsBhKT72BlatbyZ7Un6XcE/uoHZ9GlRWGPFewO78uitxKTmZ5HKomyR0RRwdfdI
+o4YjlEZjohkInS2yPrTyOG9ZmcI8xAxj4u0cMl1V5o6lgFHWfUTy/Xg6Q5Pxpj+Zd4ox1TQh7qcn
+h3YwKtg3zdhnvda9mN/DOUplmKbd8XdNVBLCqw==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1907096">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIL2jCCCcKgAwIBAgIEBNaLXjANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yMjEwMDQxNDI2MjZaFw0yNzEwMDQxNDI2MjZaMIGdMSYw
+JAYDVQQDDB1TSU1PTiBWSUNFTlRFIERBVkFMT1MgQ09SREVSTzEVMBMGA1UEBRMMMDQxMDIyMDkz
+NjMxMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xHTAb
+BgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCCASIwDQYJKoZIhvcNAQEB
+BQADggEPADCCAQoCggEBALD7geWgRWNG+sAzgENu9nd7uVrkFXEN96/vNiFKNKBWBUg9UQppFQje
+uB8zN+pNXi1+vMSLzDczjepIbbO4GaSjuivoy5d+AF2RDm8ogPp0JyxlKzQS5MP2l/6i2TIxdBjX
+UHnLUggpZ29fynLlaBPaKdrt7Jt5Emy7EHxWMleZWgi4hQHuoX7NrfsjngomMRTFgvC48HYfOBis
+WwspYzYEOYRPQDbZwt17unkv9cNu8PB9Oe8zVWS5sUaxQSYrLOLlbzuwnG7UR41SPA3wcAdzGXgy
+CZgsfUpjZuj3d6obaaTm+836JDqCXnyN5X4TD2MVO73kkq28gCTvfAOn0YsCAwEAAaOCByIwggce
+MAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+NrmLdvY8wWQYIKwYBBQUH
+AQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpi
+Y2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMIHPBgNVHS4EgccwgcQwgcGggb6ggbuGgbhsZGFwOi8v
+bGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFEIERFIENFUlRJRklDQUNJ
+T04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJ
+TkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/ZGVsdGFSZXZvY2F0aW9uTGlz
+dD9iYXNlMCUGA1UdEQQeMByBGnZpY2VudGVkYXZhbG9zQGhvdG1haWwuY29tMIIBBgYDVR0gBIH+
+MIH7MFoGCisGAQQBgqZyAgcwTDBKBggrBgEFBQcCAjA+HjwAQwBlAHIAdABpAGYAaQBjAGEAZABv
+ACAAZABlACAAUABlAHIAcwBvAG4AYQAgAE4AYQB0AHUAcgBhAGwwgZwGCisGAQQBgqZyAgEwgY0w
+gYoGCCsGAQUFBwIBFn5odHRwczovL3d3dy5zZWN1cml0eWRhdGEubmV0LmVjL3dwLWNvbnRlbnQv
+ZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZpY2Fkb3MvUG9saXRpY2FzIGRlIENlcnRp
+ZmljYWRvIFBlcnNvbmEgTmF0dXJhbC5wZGYwggKiBgNVHR8EggKZMIIClTCB5aBBoD+GPWh0dHA6
+Ly9vY3NwZ3cuc2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3Ci
+gZ+kgZwwgZkxOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VD
+VVJJVFkgREFUQTEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFD
+SU9OMR0wGwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMwgceggcSggcGG
+gb5sZGFwOi8vbGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFEIERFIENF
+UlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNB
+Q0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/Y2VydGlmaWNh
+dGVSZXZvY2F0aW9uTGlzdD9iYXNlMIHgoIHdoIHahoHXaHR0cHM6Ly9wb3J0YWwtb3BlcmFkb3Iy
+LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3dlYmRpc3QvY2VydGRpc3Q/Y21k
+PWNybCZpc3N1ZXI9Q049QVVUT1JJREFEIERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklU
+WSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VS
+SVRZIERBVEEgUy5BLiAyLEM9RUMwHQYDVR0OBBYEFAK9tOx1CGB+wgk/+DhiwHbqiQE+MCsGA1Ud
+EAQkMCKADzIwMjIxMDA0MTQyNjI2WoEPMjAyNzEwMDQxNDI2MjZaMAsGA1UdDwQEAwIF4DAaBgor
+BgEEAYKmcgMBBAwMCjE3MDQzNDIyNjgwFQYKKwYBBAGCpnIDCQQHDAVRVUlUTzARBgorBgEEAYKm
+cgMiBAMMAS4wNgYKKwYBBAGCpnIDBwQoDCZDT0NIQVBBVEEgRTEzNTcgWSBHQVNQQVIgREUgVklM
+TEFSUk9FTDAdBgorBgEEAYKmcgMCBA8MDVNJTU9OIFZJQ0VOVEUwHwYKKwYBBAGCpnIDIAQRDA8w
+MDIwMDEwMDA0MzIwODUwEQYKKwYBBAGCpnIDIwQDDAEuMBMGCisGAQQBgqZyAyEEBQwDUEZYMBcG
+CisGAQQBgqZyAwwECQwHRUNVQURPUjAXBgorBgEEAYKmcgMDBAkMB0RBVkFMT1MwEQYKKwYBBAGC
+pnIDHgQDDAEuMB0GCisGAQQBgqZyAwsEDwwNMTcwNDM0MjI2ODAwMTARBgorBgEEAYKmcgMdBAMM
+AS4wFwYKKwYBBAGCpnIDBAQJDAdDT1JERVJPMBoGCisGAQQBgqZyAwgEDAwKMDk5OTcyNTc2NTAN
+BgkqhkiG9w0BAQsFAAOCAgEABwa9HHz7rsBvJWOyi58atH6KxX7m0ufEauZsJUAmNQHDiZON9r/3
+qpnoSanYGqTHESMuP09EuiOU7xj98nRatjWNSNU5xcqQgyistbXAY3wKS1AHy1Kss9zKy3eGLbAe
+E9qwuUymz9k46qgb2RaBgd+MuuhBQ4IvldZS1c9IBuUuJs1h2f1EjbdT4ETrIxiJR//FjAXO9O1i
+hFxx7vI8qhldzy8oHdcMsFxZFo+HUl/KjqDm38z0GHw9jTu9AEmJATvjAkSRqlIOzPbwatXFCyQL
+Z0xvMSQpNpjoPsCm6ZElWcNiDE0Z3yPczt/kDwQ8eqaG+zqU83dGUEf2cIy+BOSOS4yVtF95QIvT
+Pfva4I2qbr2VpUadzxqaLt/PMirFjhqwNmgzltxIN4yPL1xPya8wJEhaLYH2BWgTcXcq+Zq3s3d6
+rXMMwWgVeTfZmdfyMuEeQmvdGgQ0Lz5/FEBAKgZzOammyR49bey5xhl5X7pAnhe58K7ZLOM99sri
+J6LHZlhPWgBA2/BHipbvJJNeuIm+FLocVJJqu2uzg2mQLw+8lVSvV9oO4ZbTl6adaIEQvyYFXag2
+ZJkWyniP1U5wdrLoWnxQZScQeFek4oQ5S56fUTgje5qjPkeBzFeCW/1xylrKjaOEfbIHWqyfjPRD
+PumGVoQOeickcRWu7r+fWyU=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+sPuB5aBFY0b6wDOAQ272d3u5WuQVcQ33r+82IUo0oFYFSD1RCmkVCN64HzM36k1eLX68xIvMNzON
+6khts7gZpKO6K+jLl34AXZEObyiA+nQnLGUrNBLkw/aX/qLZMjF0GNdQectSCClnb1/KcuVoE9op
+2u3sm3kSbLsQfFYyV5laCLiFAe6hfs2t+yOeCiYxFMWC8Ljwdh84GKxbCyljNgQ5hE9ANtnC3Xu6
+eS/1w27w8H057zNVZLmxRrFBJiss4uVvO7CcbtRHjVI8DfBwB3MZeDIJmCx9SmNm6Pd3qhtppOb7
+zfokOoJefI3lfhMPYxU7veSSrbyAJO98A6fRiw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature1017638-Object71365"><etsi:QualifyingProperties Target="#Signature1017638"><etsi:SignedProperties Id="Signature1017638-SignedProperties433102"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-21T11:09:57-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>jaySpqUmOBGqP9waekjIfjJoc18=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>81169246</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-844263"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

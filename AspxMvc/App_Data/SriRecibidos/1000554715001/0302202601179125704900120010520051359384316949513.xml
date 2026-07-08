@@ -1,0 +1,95 @@
+﻿<factura id="comprobante" version="2.1.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>SALUDSA SISTEMA DE MEDICINA PREPAGADA DEL ECUADOR S.A.</razonSocial>
+    <nombreComercial>SALUD S.A.</nombreComercial>
+    <ruc>1791257049001</ruc>
+    <claveAcceso>0302202601179125704900120010520051359384316949513</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>001</estab>
+    <ptoEmi>052</ptoEmi>
+    <secuencial>005135938</secuencial>
+    <dirMatriz>Quito: REPUBLICA DEL SALVADOR N36-84 Y AV. NACIONES UNIDAS</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>03/02/2026</fechaEmision>
+    <dirEstablecimiento>Quito: REPUBLICA DEL SALVADOR N36-84 Y AV. NACIONES UNIDAS</dirEstablecimiento>
+    <contribuyenteEspecial>02239</contribuyenteEspecial>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador>
+    <identificacionComprador>1000554715</identificacionComprador>
+    <direccionComprador>Av. Seis de Diciembre 113 y Gaspar Canero</direccionComprador>
+    <totalSinImpuestos>413.52</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>0</codigoPorcentaje>
+        <baseImponible>413.52</baseImponible>
+        <tarifa>0.00</tarifa>
+        <valor>0.00</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.00</propina>
+    <importeTotal>415.59</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>415.59</total>
+        <plazo>0</plazo>
+        <unidadTiempo>dias</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>18625-IND</codigoPrincipal>
+      <descripcion>MEDICINA PREPAGADA</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>413.52</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>413.52</precioTotalSinImpuesto>
+      <detallesAdicionales>
+        <detAdicional nombre="Detalle-Adicional" valor="TERAN ARELLANO MARTHA" />
+      </detallesAdicionales>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>0</codigoPorcentaje>
+          <tarifa>0.00</tarifa>
+          <baseImponible>413.52</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <otrosRubrosTerceros>
+    <rubro>
+      <concepto>SeguroCampesino</concepto>
+      <total>2.07</total>
+    </rubro>
+    <rubro>
+      <concepto>SeguroCampesinoRetroactivo</concepto>
+      <total>0.00</total>
+    </rubro>
+  </otrosRubrosTerceros>
+  <infoAdicional>
+    <campoAdicional nombre="emailCliente">mgborja@hotmail.es</campoAdicional>
+    <campoAdicional nombre="Seguro Campesino">2.07</campoAdicional>
+    <campoAdicional nombre="Seguro Campesino Retroactivo">0.00</campoAdicional>
+    <campoAdicional nombre="Periodo Pago">07/02/2026 - 07/03/2026</campoAdicional>
+    <campoAdicional nombre="Total">415.59</campoAdicional>
+    <campoAdicional nombre="Empresa-Lista-Contrato">SIERRA-IND-18625</campoAdicional>
+    <campoAdicional nombre="Vigencia">07/07/1994 - 07/07/2026</campoAdicional>
+    <campoAdicional nombre="Periodo-facturacion">Mensual</campoAdicional>
+    <campoAdicional nombre="Direccion-cliente">Av. Seis de Diciembre 113 y Gaspar Canero</campoAdicional>
+    <campoAdicional nombre="broker">.</campoAdicional>
+    <campoAdicional nombre="email-broker">.</campoAdicional>
+    <campoAdicional nombre="email-contacto">.</campoAdicional>
+    <campoAdicional nombre="telefono-cliente">022257228</campoAdicional>
+    <campoAdicional nombre="tipoContribuyente">Gran Contribuyente según resolución Nro. NAC-GCFOIOC21-00001132-E</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="Signature-b00e2820-ac66-4a48-b024-1c5ca431295a"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315" /><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" /><ds:Reference Id="Reference-b453fe68-cd9d-4b29-8e0d-8c922474fb7e" URI="#comprobante"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><ds:DigestValue>9cQbfXAo+LsS+cuQkK20ptTGrZtwgX36xXPqmp/DK2w=</ds:DigestValue></ds:Reference><ds:Reference Id="ReferenceKeyInfo" URI="#KeyInfoId-Signature-b00e2820-ac66-4a48-b024-1c5ca431295a"><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><ds:DigestValue>j0Z/eax5CAuB9Fh4WpEWXaPXr0f5mOYp3t38AMI+4YM=</ds:DigestValue></ds:Reference><ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#SignedProperties-Signature-b00e2820-ac66-4a48-b024-1c5ca431295a"><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><ds:DigestValue>ff1NKg0HmvCOk9WBGR175ZXCh+zuCwtYXA/VYlI+OSU=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue Id="SignatureValue-b00e2820-ac66-4a48-b024-1c5ca431295a">KxFYiFL6U+olW4cj1KTFgyT6J20kKfvfOtoaecCgNdCXBm/fdb4scIOTw40y/cUnaMikYXJzDuOJjt+Ebw8w6ou7NKgjH2edLku0Wwbt66OQ8z/NidhJtc8AIm9M/vGjiAJXOQFe8+njrGaFORPKjVjlMeZCi3rTTmai48sa9ZrFSOxwAMGjBFRsug5xgLaDPnHkVwanE48l05txY0XmPZpWjHO+HOBzfeaT/uv30csqNfB8WESP6Y6KjKqsR3nf6TPFk3MwrdOIvKgvZ8DssG218jhJU2+eYz7nBaX+Z2aSq59OENx9tJpAt8dddQ+1akeYv8s8om19xssVVfMhIA==</ds:SignatureValue><ds:KeyInfo Id="KeyInfoId-Signature-b00e2820-ac66-4a48-b024-1c5ca431295a"><ds:X509Data><ds:X509Certificate>MIIMpjCCCo6gAwIBAgIEBVCbQDANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNDA3MDMyMDA0NDlaFw0yNjA3MDMyMDA0NDlaMIGrMSkwJwYDVQQDDCBDTEFSQSBET0xPUkVTIEZBUklOQU5HTyBDSVNORVJPUzEgMB4GA1UEBRMXMTcxMzMxMzgxMy0wMzA3MjQxNTE0MzAxMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7gohdogqjKe707RMoZRIecYlqH7OMASoZ772kl8KapmQG3vQsf6kf9QBpmpXd9WJzvclWkwQVFinhbg1KemLU0Ea06gF88ddJla6iRa3DY5aUcHsrTQUMEVBo9hQIP33ilGuyT0/WgrSyN23lRjOrCnGCZ6T2gMkk7WT9ENmb/3xUXarWfeeqLMY/JeEw2GlTq0ZnRjMTRcs3dt28AtjN2Jx1AWZ37wvG3bmfdkvIjTsVCSZ/Mqkl3w209zFZyy9MawAQ8ARd8uJtv077d+nndZ3UGAALonb1Q7i4g+U223L1LkdlNMWT4jVLPh8QyLFTX4cmZCD6+MnLKvsWQ0igQIDAQABo4IH4DCCB9wwDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAWgBSMusoRV3glgB1rCktVv42uYt29jzBZBggrBgEFBQcBAQRNMEswSQYIKwYBBQUHMAGGPWh0dHA6Ly9vY3NwZ3cuc2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3Awgc8GA1UdLgSBxzCBxDCBwaCBvqCBu4aBuGxkYXA6Ly9sZGFwc2RjYTIuc2VjdXJpdHlkYXRhLm5ldC5lYy9DTj1BVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1FQz9kZWx0YVJldm9jYXRpb25MaXN0P2Jhc2UwJAYDVR0RBB0wG4EZY2ZhcmluYW5nb0BzYWx1ZHNhLmNvbS5lYzCCARIGA1UdIASCAQkwggEFMGAGCisGAQQBgqZyAgowUjBQBggrBgEFBQcCAjBEHkIAQwBlAHIAdABpAGYAaQBjAGEAZABvACAAZABlACAATQBpAGUAbQBiAHIAbwAgAGQAZQAgAEUAbQBwAHIAZQBzAGEwgaAGCisGAQQBgqZyAgQwgZEwgY4GCCsGAQUFBwIBFoGBaHR0cHM6Ly93d3cuc2VjdXJpdHlkYXRhLm5ldC5lYy93cC1jb250ZW50L2Rvd25sb2Fkcy9Ob3JtYXRpdmFzL1BfZGVfQ2VydGlmaWNhZG9zL1BvbGl0aWNhcyBkZSBDZXJ0aWZpY2FkbyBNaWVtYnJvIGRlIEVtcHJlc2EucGRmMIICogYDVR0fBIICmTCCApUwgeWgQaA/hj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIHHoIHEoIHBhoG+bGRhcDovL2xkYXBzZGNhMi5zZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDP2NlcnRpZmljYXRlUmV2b2NhdGlvbkxpc3Q/YmFzZTCB4KCB3aCB2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBRgE+zS0A0Sqs/TZ04Z2UjO66WYjjArBgNVHRAEJDAigA8yMDI0MDcwMzIwMDQ0OVqBDzIwMjYwNzAzMjAwNDQ5WjALBgNVHQ8EBAMCBeAwJwYKKwYBBAGCpnIDBQQZDBdHRVJFTlRFIERFIENPTlRBQklMSURBRDAaBgorBgEEAYKmcgMBBAwMCjE3MTMzMTM4MTMwbwYKKwYBBAGCpnIDCQRhDF9RVUlUTyBESVNUUklUTyBNRVRST1BPTElUQU5PIENBQkVDRVJBIENBTlRPTkFMIENBUElUQUwgUFJPVklOQ0lBTCBZIERFIExBIFJFUFVCTElDQSBERUwgRUNVQURPUjARBgorBgEEAYKmcgMiBAMMAS4wQgYKKwYBBAGCpnIDBwQ0DDJSRVBVQkxJQ0EgREVMIFNBTFZBRE9SIE4zNiA4NCBZIEFWIE5BQ0lPTkVTIFVOSURBUzAdBgorBgEEAYKmcgMCBA8MDUNMQVJBIERPTE9SRVMwHwYKKwYBBAGCpnIDIAQRDA8wMDEwMDIwMDA2MTE2NjIwEwYKKwYBBAGCpnIDIQQFDANQRlgwFwYKKwYBBAGCpnIDDAQJDAdFQ1VBRE9SMBkGCisGAQQBgqZyAwMECwwJRkFSSU5BTkdPMEUGCisGAQQBgqZyAwoENww1U0FMVURTQSBTSVNURU1BIERFIE1FRElDSU5BIFBSRVBBR0FEQSBERUwgRUNVQURPUiBTIEEwHQYKKwYBBAGCpnIDCwQPDA0xNzkxMjU3MDQ5MDAxMBEGCisGAQQBgqZyAx0EAwwBLjAYBgorBgEEAYKmcgMEBAoMCENJU05FUk9TMBoGCisGAQQBgqZyAwgEDAwKMDk5MTMzMzM0ODANBgkqhkiG9w0BAQsFAAOCAgEAo6IZ25LtkLM73Xir2leObiWfrY+hkMAmhAOBbJFMtY+Cu4EOwaul/QCWMymPZuAWKaAfzIoNEjwWCylufeblKPkUrbMLbiCQPuBmeg6P16PusB6gITl2eZ8kvLs7GFfUk/2iGJJQrwUr1w5S1sOfElldSCdUFYGRrz7+ZlT7OB5G7w0EiCWAdiHNeoh/04OQOIV8Fg+Gb+EOt7asW6W4OpFRraTmHHuO6UidFFIdeAzjpCaIoik8xeX/mUNo3gWlgumaXfnL6xH94dEwtSr/L54ZJL3/Tq7biHxyjOSTZSMYgX+e+xpaJlvjI3XmeM1Zafq161yMMo+N9pcV3aBe6hK0lPD8gx16Li7oEDYcoGcQH1NaqEXVwL/wFPq3b7GXNizlFen5P0ef/hoMEvtaV01JsS4YYIyGBEfwd7rJPUp/oxxzV79uOqgd09/H9JbMcCEMm6BgWOzWV1TsTiPLuU+OLRETEY95tFxm3t/zppIrqGtQH2JA6NqeU/PFVE0Xex7luWicVi7+4AYrOJqlWndsbD/WvThswYfsm60purHBDkJFm9BAzWmUzESa4kcHhhAtTyGZ+zs1pSlsd/GbwFAYljsl37qJjnQlMzyuIsQif7KikW/CjIfiBjYtGXqZRl/8D944OjIPP3r831hk8Ji3FWELnViR1ul+wfPCxZQ=</ds:X509Certificate></ds:X509Data><ds:KeyValue><ds:RSAKeyValue><ds:Modulus>7gohdogqjKe707RMoZRIecYlqH7OMASoZ772kl8KapmQG3vQsf6kf9QBpmpXd9WJzvclWkwQVFinhbg1KemLU0Ea06gF88ddJla6iRa3DY5aUcHsrTQUMEVBo9hQIP33ilGuyT0/WgrSyN23lRjOrCnGCZ6T2gMkk7WT9ENmb/3xUXarWfeeqLMY/JeEw2GlTq0ZnRjMTRcs3dt28AtjN2Jx1AWZ37wvG3bmfdkvIjTsVCSZ/Mqkl3w209zFZyy9MawAQ8ARd8uJtv077d+nndZ3UGAALonb1Q7i4g+U223L1LkdlNMWT4jVLPh8QyLFTX4cmZCD6+MnLKvsWQ0igQ==</ds:Modulus><ds:Exponent>AQAB</ds:Exponent></ds:RSAKeyValue></ds:KeyValue></ds:KeyInfo><ds:Object Id="XadesObjectId-470426f3-011f-4ffb-9cb9-9d192010316c"><xades:QualifyingProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" Id="QualifyingProperties-4b8d808e-2e59-40d0-be4e-35f53d29dab9" Target="#Signature-b00e2820-ac66-4a48-b024-1c5ca431295a"><xades:SignedProperties Id="SignedProperties-Signature-b00e2820-ac66-4a48-b024-1c5ca431295a"><xades:SignedSignatureProperties><xades:SigningTime>2026-02-03T14:05:28-05:00</xades:SigningTime><xades:SigningCertificate><xades:Cert><xades:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><ds:DigestValue>yr2W0f/2wtyzdnjZfrfEQsFlyDXq/lb7x8tgtxfloBo=</ds:DigestValue></xades:CertDigest><xades:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA, OU=ENTIDAD DE CERTIFICACION DE INFORMACION, O=SECURITY DATA S.A. 2, C=EC</ds:X509IssuerName><ds:X509SerialNumber>89168704</ds:X509SerialNumber></xades:IssuerSerial></xades:Cert></xades:SigningCertificate><xades:SignaturePolicyIdentifier><xades:SignaturePolicyId><xades:SigPolicyId><xades:Identifier>https://info.saludsa.com</xades:Identifier><xades:Description /></xades:SigPolicyId><xades:SigPolicyHash><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1" /><ds:DigestValue>Ohixl6upD6av8N7pEvDABhEL6hM=</ds:DigestValue></xades:SigPolicyHash></xades:SignaturePolicyId></xades:SignaturePolicyIdentifier><xades:SignerRole><xades:ClaimedRoles><xades:ClaimedRole>emisor</xades:ClaimedRole></xades:ClaimedRoles></xades:SignerRole></xades:SignedSignatureProperties><xades:SignedDataObjectProperties><xades:DataObjectFormat ObjectReference="#Reference-b453fe68-cd9d-4b29-8e0d-8c922474fb7e"><xades:MimeType>text/xml</xades:MimeType><xades:Encoding>UTF-8</xades:Encoding></xades:DataObjectFormat></xades:SignedDataObjectProperties></xades:SignedProperties></xades:QualifyingProperties></ds:Object></ds:Signature></factura>

@@ -1,0 +1,105 @@
+//------------------------------------------------------------------------------
+// <generado automáticamente>
+//------------------------------------------------------------------------------
+
+namespace AspxMvc.rrhh
+{
+    public partial class AsistenciaAdmin
+    {
+        protected global::System.Web.UI.HtmlControls.HtmlForm form1;
+        protected global::System.Web.UI.WebControls.Literal litMenuPersonal;
+        protected global::System.Web.UI.WebControls.Literal litMenuHorarios;
+        protected global::System.Web.UI.WebControls.Literal litMenuVacaciones;
+        protected global::System.Web.UI.WebControls.Literal litMenuVestimenta;
+        protected global::System.Web.UI.WebControls.Literal litMenuMultas;
+        protected global::System.Web.UI.WebControls.Literal litMenuFicha;
+        protected global::System.Web.UI.WebControls.HiddenField hfSelectedNovedadId;
+        protected global::System.Web.UI.WebControls.HiddenField hfAprobacionComentario;
+        protected global::System.Web.UI.WebControls.HiddenField hfAprobacionMinutos;
+        protected global::System.Web.UI.WebControls.HiddenField hfRechazoMotivo;
+        protected global::System.Web.UI.WebControls.HiddenField hfShortcutUserId;
+        protected global::System.Web.UI.WebControls.HiddenField hfShortcutTab;
+        protected global::System.Web.UI.WebControls.HiddenField hfActiveTab;
+        protected global::System.Web.UI.WebControls.HiddenField hfHorariosTab;
+        protected global::System.Web.UI.WebControls.HiddenField hfFechasVacaciones;
+        protected global::System.Web.UI.WebControls.Button btnShortcutSelect;
+        protected global::System.Web.UI.WebControls.DropDownList ddlPersonalUsuario;
+        protected global::System.Web.UI.WebControls.Literal litPersonalResumen;
+        protected global::System.Web.UI.WebControls.Label lblSolicitudesCount;
+        protected global::System.Web.UI.WebControls.GridView gridSolicitudes;
+        protected global::System.Web.UI.WebControls.DropDownList ddlTipoReporte;
+        protected global::System.Web.UI.WebControls.PlaceHolder phFiltroDiario;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaReporte;
+        protected global::System.Web.UI.WebControls.PlaceHolder phFiltroMensual;
+        protected global::System.Web.UI.WebControls.DropDownList ddlAnio;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMes;
+        protected global::System.Web.UI.WebControls.Button btnFiltrar;
+        protected global::System.Web.UI.WebControls.Button btnExportar;
+        protected global::System.Web.UI.WebControls.PlaceHolder phGridDiario;
+        protected global::System.Web.UI.WebControls.GridView gridReporteDiario;
+        protected global::System.Web.UI.WebControls.PlaceHolder phGridMensual;
+        protected global::System.Web.UI.WebControls.GridView gridReporteMensual;
+        protected global::System.Web.UI.WebControls.DropDownList ddlAuditoriaUsuario;
+        protected global::System.Web.UI.WebControls.TextBox txtAuditoriaDesde;
+        protected global::System.Web.UI.WebControls.TextBox txtAuditoriaHasta;
+        protected global::System.Web.UI.WebControls.Button btnFiltrarAuditoria;
+        protected global::System.Web.UI.WebControls.Button btnLimpiarAuditoria;
+        protected global::System.Web.UI.WebControls.GridView gridAuditoria;
+        protected global::System.Web.UI.WebControls.CheckBox chkPermiteFinSemana;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaFinSemanaGlobal;
+        protected global::System.Web.UI.WebControls.Button btnAgregarFinSemanaGlobal;
+        protected global::System.Web.UI.WebControls.GridView gridFinSemanaGlobal;
+        protected global::System.Web.UI.WebControls.DropDownList ddlUsuariosHorario;
+        protected global::System.Web.UI.WebControls.TextBox txtSueldoColaborador;
+        protected global::System.Web.UI.WebControls.CheckBox chkPermitirEntradaTemprana;
+        protected global::System.Web.UI.WebControls.HiddenField hfFechasEntradaTemprana;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaEntradaTemprana;
+        protected global::System.Web.UI.WebControls.Button btnAgregarEntradaTemprana;
+        protected global::System.Web.UI.WebControls.GridView gridEntradaTemprana;
+        protected global::System.Web.UI.WebControls.Button btnGuardarConfiguracionUsuario;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDiaSemana;
+        protected global::System.Web.UI.WebControls.TextBox txtHoraEntrada;
+        protected global::System.Web.UI.WebControls.TextBox txtSalidaAlmuerzo;
+        protected global::System.Web.UI.WebControls.TextBox txtEntradaAlmuerzo;
+        protected global::System.Web.UI.WebControls.TextBox txtHoraSalida;
+        protected global::System.Web.UI.WebControls.Button btnGuardarHorario;
+        protected global::System.Web.UI.WebControls.GridView gridHorarios;
+        protected global::System.Web.UI.WebControls.DropDownList ddlVacacionesUsuario;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaVacaciones;
+        protected global::System.Web.UI.WebControls.Button btnGuardarVacaciones;
+        protected global::System.Web.UI.WebControls.GridView gridVacaciones;
+        protected global::System.Web.UI.WebControls.DropDownList ddlVestimentaUsuario;
+        protected global::System.Web.UI.WebControls.TextBox txtVestimentaObservacion;
+        protected global::System.Web.UI.WebControls.Button btnGuardarVestimenta;
+        protected global::System.Web.UI.WebControls.GridView gridVestimenta;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMultasUsuario;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaMulta;
+        protected global::System.Web.UI.WebControls.TextBox txtValorMulta;
+        protected global::System.Web.UI.WebControls.TextBox txtObservacionMulta;
+        protected global::System.Web.UI.WebControls.Button btnGuardarMulta;
+        protected global::System.Web.UI.WebControls.GridView gridMultas;
+        protected global::System.Web.UI.WebControls.DropDownList ddlReporteGeneralAnio;
+        protected global::System.Web.UI.WebControls.DropDownList ddlReporteGeneralMes;
+        protected global::System.Web.UI.WebControls.Button btnActualizarReportesGenerales;
+        protected global::System.Web.UI.WebControls.GridView gridTopMultas;
+        protected global::System.Web.UI.WebControls.GridView gridTopVestimenta;
+        protected global::System.Web.UI.WebControls.DropDownList ddlFichaUsuario;
+        protected global::System.Web.UI.WebControls.Literal litFichaResumen;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaArea;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaCargo;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaJefe;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaCorreoCorporativo;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaTelefono;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaCelular;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaTipoContrato;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaFechaIngreso;
+        protected global::System.Web.UI.WebControls.TextBox txtFichaObservaciones;
+        protected global::System.Web.UI.WebControls.Button btnGuardarFicha;
+        protected global::System.Web.UI.WebControls.Literal litFichaVacaciones;
+        protected global::System.Web.UI.WebControls.Literal litFichaVestimenta;
+        protected global::System.Web.UI.WebControls.Literal litFichaMultas;
+        protected global::System.Web.UI.WebControls.GridView gridHistorialSalarial;
+        protected global::System.Web.UI.WebControls.Button btnPostAprobar;
+        protected global::System.Web.UI.WebControls.Button btnPostRechazar;
+    }
+}

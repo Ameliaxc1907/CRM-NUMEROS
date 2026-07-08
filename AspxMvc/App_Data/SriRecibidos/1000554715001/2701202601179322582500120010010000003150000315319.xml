@@ -1,0 +1,203 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="comprobante" version="1.0.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>NUMEROS ASESORIA LEGAL Y TRIBUTARIA S.A.S.</razonSocial>
+    <nombreComercial>NÚMEROS ASESORÍA LEGAL Y TRIBUTARIA S.A.S.</nombreComercial>
+    <ruc>1793225825001</ruc>
+    <claveAcceso>2701202601179322582500120010010000003150000315319</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>001</estab>
+    <ptoEmi>001</ptoEmi>
+    <secuencial>000000315</secuencial>
+    <dirMatriz>Calle: AV. ELOY ALFARO Interseccion: AV. 6 DE DICIEMBRE Edificio: EDF. MONASTERIO PLAZA Numero de oficina: 604 Numero de piso: SN</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>27/01/2026</fechaEmision>
+    <dirEstablecimiento>Calle: AV. ELOY ALFARO Interseccion: AV. 6 DE DICIEMBRE Edificio: EDF. MONASTERIO PLAZA Numero de oficina: 604 Numero de piso: SN</dirEstablecimiento>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+    <razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador>
+    <identificacionComprador>1000554715001</identificacionComprador>
+    <direccionComprador>Quito</direccionComprador>
+    <totalSinImpuestos>33.30</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>33.30</baseImponible>
+        <tarifa>15.00</tarifa>
+        <valor>5.00</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <importeTotal>38.30</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>38.30</total>
+        <unidadTiempo>dia</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>008</codigoPrincipal>
+      <descripcion>DECLARACION IVA</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>15.000000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>15.00</precioTotalSinImpuesto>
+      <detallesAdicionales>
+        <detAdicional nombre="Detalle" valor="Noviembre 2025"></detAdicional>
+      </detallesAdicionales>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>15.00</baseImponible>
+          <valor>2.25</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>008</codigoPrincipal>
+      <descripcion>DECLARACION IVA</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>15.000000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>15.00</precioTotalSinImpuesto>
+      <detallesAdicionales>
+        <detAdicional nombre="Detalle" valor="Diciembre 2025"></detAdicional>
+      </detallesAdicionales>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>15.00</baseImponible>
+          <valor>2.25</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>013</codigoPrincipal>
+      <descripcion>FACTURACION ELECTRONICA</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>3.300000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>3.30</precioTotalSinImpuesto>
+      <detallesAdicionales>
+        <detAdicional nombre="Detalle" valor="Emisión de factura #34 URBAPARK Mes de Diciembre 2025"></detAdicional>
+      </detallesAdicionales>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>3.30</baseImponible>
+          <valor>0.50</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="Direccion">Quito</campoAdicional>
+    <campoAdicional nombre="Vendedor">NÚMEROS ASESORÍA LEGAL Y TRIBUTARIA  S.A.S.</campoAdicional>
+    <campoAdicional nombre="Email">teranarellanom@gmail.com</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature250872">
+<ds:SignedInfo Id="Signature-SignedInfo104998">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID786031" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature250872-SignedProperties823472">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>1GxoAvPo1nm8OYw2kmievV58FJs=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate147730">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>31gCLAb1spw9G9nQ3++zxDAplxo=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-552492" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>qc8j9uRGzkplgFEBOSps8qPhYME=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue377179">
+bFNxREWInlYmbMrUBGJvEVMtfxjsS2x1CJQI/wcLaGm3KmdgYdhVtHl5/hRZHoCsz9m+oFPYicrI
+a/nxU4/Dk1gnonRXHpv+jy5Cs0MNqKaUi2NnjnuTcGVxiuHpoPIuW9W4xAA8v1zS4VTsacJRHfnl
+JsNqvUCFpUP8g0/YFz4EZh8CQUuASLWY6vyTU7d252I3Br1ipA2ranTGQv7i/z9O/0NjhvTqjRWm
+PVi2pB9Slr03DIHFM1IIXl/879pOVq06y3b0599pL4VJ9N8/sWhosmHiH35q1BA1zxvAdnoXqy8B
+wNgZJqXsm9EJkpTYiMu7YHQlaZi3mBQvAauZhg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate147730">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIKKDCCCBCgAwIBAgIIZQQajvBLs1cwDQYJKoZIhvcNAQELBQAwgbgxCzAJBgNVBAYTAkVTMUQw
+QgYDVQQHDDtCYXJjZWxvbmEgKHNlZSBjdXJyZW50IGFkZHJlc3MgYXQgd3d3LnVhbmF0YWNhLmNv
+bS9hZGRyZXNzKTEWMBQGA1UECgwNVUFOQVRBQ0EgUy5BLjEVMBMGA1UECwwMVFNQLVVBTkFUQUNB
+MRowGAYDVQQDDBFVQU5BVEFDQSBDQTIgMjAxNjEYMBYGA1UEYQwPVkFURVMtQTY2NzIxNDk5MB4X
+DTI1MDUxNTIyNTIwMFoXDTI3MDUxNTIyNTIwMFowgfMxCzAJBgNVBAYTAkVDMTUwMwYDVQQKDCxO
+w5pNRVJPUyBBU0VTT1LDjUEgTEVHQUwgWSBUUklCVVRBUklBIFMuQS5TLjEYMBYGA1UEDAwPR0VS
+RU5URSBHRU5FUkFMMRUwEwYDVQQEDAxKQVJBIE1PUklMTE8xGjAYBgNVBCoMEU1FUkNFREVTIEpF
+QU5ORVRIMRkwFwYDVQQFExBJRENFQy0xNzEzMjAwNzcwMScwJQYDVQQDDB5NRVJDRURFUyBKRUFO
+TkVUSCBKQVJBIE1PUklMTE8xHDAaBgNVBGEME1ZBVEVDLTE3OTMyMjU4MjUwMDEwggEiMA0GCSqG
+SIb3DQEBAQUAA4IBDwAwggEKAoIBAQC7kYqOxJzw0uumLUvvTcgxrKKjYsr5kpup5PMgp2qEPjhb
+Y5s3i3Cq3zDK5OfrH9rSb6Te8XnR+JxHbpwITQ0rr8lN0pOpgE5f1/pqhd23XeIpshK15uytG1Hf
+a+zTrhB43L8bSp3NyauMW2Cd/kGyokz4NI5ngHs8zLPhlpD6TyQLh7XlLycSQxeFmZ8pO9Fii/h2
+sLBjDcIxQKePwtWbb4mnFNsNQ5hgljkeAs8OkunLPSDzFgXqG/U5q0/PosPuBDW3kEgAgo6R2CA3
+s4gH96nAbq0A07oqbX3t4lJWYpFZuc0h0FPe9x6U1HNmPOgapgYylMmxJ3NmPMKE+A4/AgMBAAGj
+ggT3MIIE8zAbBgsrBgEEAYLxNmYDAQQMDAoxNzEzMjAwNzcwMB4GCysGAQQBgvE2ZgMLBA8MDTE3
+OTMyMjU4MjUwMDEwgdcGCCsGAQUFBwEBBIHKMIHHMFUGCCsGAQUFBzAChklodHRwOi8vd3d3LnVh
+bmF0YWNhLmNvbS9wdWJsaWMvZG93bmxvYWQvdHNwX2NlcnRpZmljYXRlcy9zdWJvcmRpbmF0ZTEu
+Y3J0MDYGCCsGAQUFBzABhipodHRwOi8vb2NzcDEudWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvb2Nz
+cC8wNgYIKwYBBQUHMAGGKmh0dHA6Ly9vY3NwMi51YW5hdGFjYS5jb20vcHVibGljL3BraS9vY3Nw
+LzAdBgNVHQ4EFgQUrehF+qIxkDYJJSIte89Uzw/zz2UwDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAW
+gBR9V+dgc84HRqnio2jw4RGydJJz/TCBjgYDVR0gBIGGMIGDMIGABgwrBgEEAYLxNmYCAwEwcDA3
+BggrBgEFBQcCARYraHR0cHM6Ly93d3cudWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvZHBjLWVjLzA1
+BggrBgEFBQcCAjApDCdDRVJUSUZJQ0FETyBERSBSRVBSRVNFTlRBTlRFIEVOIEFSQ0hJVk8wgY8G
+A1UdHwSBhzCBhDBAoD6gPIY6aHR0cDovL2NybDEudWFuYXRhY2EuY29tL3B1YmxpYy9wa2kvY3Js
+L0NBMnN1Ym9yZGluYWRhLmNybDBAoD6gPIY6aHR0cDovL2NybDIudWFuYXRhY2EuY29tL3B1Ymxp
+Yy9wa2kvY3JsL0NBMnN1Ym9yZGluYWRhLmNybDAOBgNVHQ8BAf8EBAMCBeAwHQYDVR0lBBYwFAYI
+KwYBBQUHAwIGCCsGAQUFBwMEMIICOAYDVR0RBIICLzCCAiuBGWpqYXJhQG51bWVyb3Nhc2Vzb3Jl
+cy5jb22gGwYLKwYBBAGC8TZmAwGgDAwKMTcxMzIwMDc3MKAiBgsrBgEEAYLxNmYDAqATDBFNRVJD
+RURFUyBKRUFOTkVUSKAVBgsrBgEEAYLxNmYDA6AGDARKQVJBoBgGCysGAQQBgvE2ZgMEoAkMB01P
+UklMTE+gIAYLKwYBBAGC8TZmAwWgEQwPR0VSRU5URSBHRU5FUkFMoHMGCysGAQQBgvE2ZgMHoGQM
+YkFWLiBFTE9ZIEFMRkFSTyBJTlRFUlNFQ0NJTjogQVYuIDYgREUgRElDSUVNQlJFIEVESUZJQ0lP
+OiBFREYuICBNT05BU1RFUklPIFBMQVpBIE5NRVJPIERFIE9GSUNJTkE6oB8GCysGAQQBgvE2ZgMI
+oBAMDjAwNTkzOTk2MjIwMjgzoDAGCysGAQQBgvE2ZgMJoCEMH0RJU1RSSVRPIE1FVFJPUE9MSVRB
+Tk8gREUgUVVJVE+gPQYLKwYBBAGC8TZmAwqgLgwsTsOaTUVST1MgQVNFU09Sw41BIExFR0FMIFkg
+VFJJQlVUQVJJQSBTLkEuUy6gHgYLKwYBBAGC8TZmAwugDwwNMTc5MzIyNTgyNTAwMaATBgsrBgEE
+AYLxNmYDDKAEDAJFQ6AkBgsrBgEEAYLxNmYDMqAVDBNSRVBSRVNFTlRBTlRFIExFR0FMoBgGCysG
+AQQBgvE2ZgMzoAkMB0FSQ0hJVk8wDQYJKoZIhvcNAQELBQADggIBABRArU/ML1W7fYVV5ptponBY
+xSeV56gIwmwQpoSCvDb6Ow+EWNLaUNNDlYn00mcuLrg5I37mJvm9l+52Yz2jT3UYLGLq5lSyzwMv
+Vd+sElxjNCBVwTZtdF3MSj/0IYuYYNurx8Feok0FjnJq+FBoTSrfNmw2anf1hBaSs6ktkrbmdYFR
+Mll/gbARG51pb2nTSrVmfrxpGCIdW8kYpGgBd14zO4GMQx8jN5+fGn25z2wX1GLnrFCqUWzjxD+H
++tubgp5oiqEWIIJRM5FO12Xafabvi4SfW9HMv6JouBcjb21l+TKdtc4bnORJhuIOrPF9glerdAYU
+9AG5W+bvChypjH/sNFOgNYyIcKwgHR/ZfVsYd4bIE2nHdmVeBHCwEYcWgoUaKudngnCOZEE5oT90
+wOOlpBqbQi64QDPGiToqy823m2sJvHxo2eLgxepbzY61WZzLksRbrxrBbkzgGi5c1kwm1kyiDz3V
+thGyrCkkQEr4vy3o/an9nrHHQegJOrV962TIp7NAgOzb1gbdP9/jvly5J+aXNyae8wl8V9zCcJ6i
+Wp8wqWrMjyhS2burXKAO32KQZ38+b6HO1mfhi8llBclEtRwQ4ZcfTDBAk1qg5kFpbwAlLzyv8yz3
+awykrINYoppsyH+Hora0HadcRmGVb9it1JD9xz0IjKgloRCa///Y
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+u5GKjsSc8NLrpi1L703IMayio2LK+ZKbqeTzIKdqhD44W2ObN4twqt8wyuTn6x/a0m+k3vF50fic
+R26cCE0NK6/JTdKTqYBOX9f6aoXdt13iKbIStebsrRtR32vs064QeNy/G0qdzcmrjFtgnf5BsqJM
++DSOZ4B7PMyz4ZaQ+k8kC4e15S8nEkMXhZmfKTvRYov4drCwYw3CMUCnj8LVm2+JpxTbDUOYYJY5
+HgLPDpLpyz0g8xYF6hv1OatPz6LD7gQ1t5BIAIKOkdggN7OIB/epwG6tANO6Km197eJSVmKRWbnN
+IdBT3vcelNRzZjzoGqYGMpTJsSdzZjzChPgOPw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature250872-Object368485"><etsi:QualifyingProperties Target="#Signature250872"><etsi:SignedProperties Id="Signature250872-SignedProperties823472"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-01-27T09:15:20-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>naf/xE/uc1eCxGlGE0gMhSkTEHU=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>2.5.4.97=#0c0f56415445532d413636373231343939,CN=UANATACA CA2 2016,OU=TSP-UANATACA,O=UANATACA S.A.,L=Barcelona (see current address at www.uanataca.com/address),C=ES</ds:X509IssuerName><ds:X509SerialNumber>7278972098956735319</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate><etsi:SignaturePolicyIdentifier><etsi:SignaturePolicyId><etsi:SigPolicyId><etsi:Identifier>http://www.facturae.es/politica_de_firma_formato_facturae/politica_de_firma_formato_facturae_v3_1.pdf</etsi:Identifier><etsi:Description>Política de Firma FacturaE v3.1</etsi:Description></etsi:SigPolicyId><etsi:SigPolicyHash><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>Ohixl6upD6av8N7pEvDABhEL6hM=</ds:DigestValue></etsi:SigPolicyHash></etsi:SignaturePolicyId></etsi:SignaturePolicyIdentifier></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-552492"><etsi:Description>comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DescagaCompronanteSRI/DescagaCompronanteSRI.csproj" />
+  <Project Path="TwoCaptcha/TwoCaptcha.csproj" />
+</Solution>

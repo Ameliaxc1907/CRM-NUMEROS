@@ -1,0 +1,64 @@
+.app-global-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    padding: 24px;
+    background: rgba(13, 37, 56, 0.34);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+}
+
+.app-global-loader.is-visible {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.app-global-loader__panel {
+    position: fixed;
+    top: var(--app-loader-top, 50vh);
+    left: var(--app-loader-left, 50vw);
+    z-index: 2147483001;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 210px;
+    max-width: calc(100vw - 48px);
+    padding: 16px 20px;
+    border: 1px solid rgba(174, 191, 206, 0.8);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 18px 45px rgba(13, 37, 56, 0.22);
+    color: #111c2c;
+    font: 600 14px/1.35 "Segoe UI", Roboto, Arial, sans-serif;
+    transform: translate(-50%, -50%);
+}
+
+.app-global-loader__spinner {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    border: 3px solid #d5e0ea;
+    border-top-color: #125b7c;
+    border-radius: 50%;
+    animation: app-loader-spin 800ms linear infinite;
+}
+
+.app-global-loader__text {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+body.app-is-loading {
+    cursor: progress;
+}
+
+@keyframes app-loader-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

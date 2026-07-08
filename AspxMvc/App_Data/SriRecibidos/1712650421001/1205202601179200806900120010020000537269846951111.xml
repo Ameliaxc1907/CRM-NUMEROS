@@ -1,0 +1,179 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.1.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>CUSTOMER SERVICES ECUADOR CSRA S.A</razonSocial>
+    <nombreComercial>CUSTOMER SERVICES ECUADOR CSRA S.A</nombreComercial>
+    <ruc>1792008069001</ruc>
+    <claveAcceso>1205202601179200806900120010020000537269846951111</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>001</estab>
+    <ptoEmi>002</ptoEmi>
+    <secuencial>000053726</secuencial>
+    <dirMatriz>CALLE NORUEGA E9-76  Y SUIZA EDIFICIO TORRE NORUEGA</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>12/05/2026</fechaEmision>
+    <dirEstablecimiento>AV FRANCISCO DE ORELLANA E3-77 JUAN MONTALVO</dirEstablecimiento>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>MARCO VINICIO POZO ROSERO</razonSocialComprador>
+    <identificacionComprador>1712650421</identificacionComprador>
+    <direccionComprador>AV DE LOS SHYRIS Y TELEGRAFO   QUITO   EC 170505</direccionComprador>
+    <totalSinImpuestos>11.30</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <descuentoAdicional>0.00</descuentoAdicional>
+        <baseImponible>11.30</baseImponible>
+        <valor>1.70</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.00</propina>
+    <importeTotal>13.00</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>13.00</total>
+        <unidadTiempo>DIAS</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>Premium Point-of-Sale Del</codigoPrincipal>
+      <codigoAuxiliar>Premium Point-of-Sale Del</codigoAuxiliar>
+      <descripcion>Premium Point-of-Sale Delivery 001-002-000053726</descripcion>
+      <cantidad>1.000000</cantidad>
+      <precioUnitario>11.300000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>11.30</precioTotalSinImpuesto>
+      <detallesAdicionales>
+        <detAdicional nombre="UNIDAD MEDIDA" valor="-"></detAdicional>
+      </detallesAdicionales>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>11.30</baseImponible>
+          <valor>1.70</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="Telefono">23815100</campoAdicional>
+    <campoAdicional nombre="Email">patricia.meza@traineeadventure.com.ec;ECBPSCSRA@deloitte.com</campoAdicional>
+    <campoAdicional nombre="Observacion">-</campoAdicional>
+    <campoAdicional nombre="Contrato">-</campoAdicional>
+    <campoAdicional nombre="Banco">-</campoAdicional>
+    <campoAdicional nombre="Cuenta">-</campoAdicional>
+    <campoAdicional nombre="Direccion">AV DE LOS SHYRIS Y TELEGRAFO   QUITO   EC 170505</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature531234">
+<ds:SignedInfo Id="Signature-SignedInfo818894">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID761524" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature531234-SignedProperties178384">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>InY0/LFywtSGM06CLrGNeoAX1PI=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1451921">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>l6KLqC9ihLd0VQlOYEYcP4omhIE=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-45844" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>dt/AxtIaaSKBsAl1Q/If93zsA/Y=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue1000631">
+S4CGaFFtrtG2sjsa5EczWnqsQkMHSSyxxvK4CG4BFbCCYUcUYoa5xOcxZzf5iXYp0HHs96IW/eQe
+cuwUHH4+ydKFRr9RJu5JSU2Nph04Gs2kJ0BMPlcCWCO2omve0NlJHRwxpI+kTKwmcOjvazyMvI07
+C5GwsArjbqcqQkq04eCcW45RqAn62zj2CmFaRtGbXRrFZXA6m205NKOHVnvgmWzOjn2cyysOyEz6
+HqnAzJrInXrVKzkWvcknUj2PZbBXryJjGrmSuoIBzUsVmm+/Jo+tykkBJ8YExnvV7RnDkViiJnRG
+u+VEH+owOScuwrzGFm/Onzc7HWeoC7j7dIsQcw==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1451921">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIMcTCCClmgAwIBAgIELsSZajANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNDA3MDMyMDQ4MDJaFw0yNjA3MDMyMDQ4MDJaMIGoMSYw
+JAYDVQQDDB1QQUJMTyBNQVJDRUxPIEVTUElOT1NBIFFVSVJPWjEgMB4GA1UEBRMXMTcwODIwNzc3
+Mi0wMzA3MjQxNTU3NTAxMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZP
+Uk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIIBIjAN
+BgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzJFUcbpn/sDRwstxub3OQJxm54ppfens2DVi/d3P
+TqexYcQd3RomDMOeI/2LkNr02a6n8TiJNtFcMeBybMkXP6Dw3iyBZGD409ylaE9uD7Zlh93ziOhH
+kkLP0f8r1XB1ReH6NjkTSzutdaYshTWPP7DRQ63MTKyIfHz1EcwzCJy8BUTyXls10mQ9bNTDQVeC
+ffplay5an7kFe1H8dOQrpwou7uXKPXlJoheQzate3opHID9eDkjYxxoPhqxNwPk5ouAErbUPfaX5
+GwrqfDpbmmLuMpRtfwCzqc1J+szMmJcBLrphZLkB/xrAkYP1Dzk/2S0ssmVYDv7vFe2eld0bMwID
+AQABo4IHrjCCB6owDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAWgBSMusoRV3glgB1rCktVv42uYt29
+jzBZBggrBgEFBQcBAQRNMEswSQYIKwYBBQUHMAGGPWh0dHA6Ly9vY3NwZ3cuc2VjdXJpdHlkYXRh
+Lm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3Awgc8GA1UdLgSBxzCBxDCBwaCBvqCB
+u4aBuGxkYXA6Ly9sZGFwc2RjYTIuc2VjdXJpdHlkYXRhLm5ldC5lYy9DTj1BVVRPUklEQUQgREUg
+Q0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1FQz9kZWx0YVJl
+dm9jYXRpb25MaXN0P2Jhc2UwKgYDVR0RBCMwIYEfZm9ydW1hYm9nYWRvc0Bmb3J1bWFib2dhZG9z
+LmNvbTCCARUGA1UdIASCAQwwggEIMGIGCisGAQQBgqZyAgkwVDBSBggrBgEFBQcCAjBGHkQAQwBl
+AHIAdABpAGYAaQBjAGEAZABvACAAZABlACAAUgBlAHAAcgBlAHMAZQBuAHQAYQBuAHQAZQAgAEwA
+ZQBnAGEAbDCBoQYKKwYBBAGCpnICAzCBkjCBjwYIKwYBBQUHAgEWgYJodHRwczovL3d3dy5zZWN1
+cml0eWRhdGEubmV0LmVjL3dwLWNvbnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0
+aWZpY2Fkb3MvUG9saXRpY2FzIGRlIENlcnRpZmljYWRvIFJlcHJlc2VudGFudGUgTGVnYWwucGRm
+MIICogYDVR0fBIICmTCCApUwgeWgQaA/hj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQu
+ZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklE
+QUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElE
+QUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFU
+QSBTLkEuIDIxCzAJBgNVBAYTAkVDMIHHoIHEoIHBhoG+bGRhcDovL2xkYXBzZGNhMi5zZWN1cml0
+eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJ
+VFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNV
+UklUWSBEQVRBIFMuQS4gMixDPUVDP2NlcnRpZmljYXRlUmV2b2NhdGlvbkxpc3Q/YmFzZTCB4KCB
+3aCB2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNh
+L3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURBRCBE
+RSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJ
+RklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1Ud
+DgQWBBSROH5VQrGVJnD20WVB8sTPdVPLkDArBgNVHRAEJDAigA8yMDI0MDcwMzIwNDgwMlqBDzIw
+MjYwNzAzMjA0ODAyWjALBgNVHQ8EBAMCBeAwHwYKKwYBBAGCpnIDBQQRDA9HRVJFTlRFIEdFTkVS
+QUwwGgYKKwYBBAGCpnIDAQQMDAoxNzA4MjA3NzcyMG8GCisGAQQBgqZyAwkEYQxfUVVJVE8gRElT
+VFJJVE8gTUVUUk9QT0xJVEFOTyBDQUJFQ0VSQSBDQU5UT05BTCBDQVBJVEFMIFBST1ZJTkNJQUwg
+WSBERSBMQSBSRVBVQkxJQ0EgREVMIEVDVUFET1IwEQYKKwYBBAGCpnIDIgQDDAEuMCUGCisGAQQB
+gqZyAwcEFwwVTk9SVUVHQSBFOSA3NiBZIFNVSVpBMB0GCisGAQQBgqZyAwIEDwwNUEFCTE8gTUFS
+Q0VMTzAfBgorBgEEAYKmcgMgBBEMDzAwMjAwMTAwMDgzNzUyNzATBgorBgEEAYKmcgMhBAUMA1BG
+WDAXBgorBgEEAYKmcgMMBAkMB0VDVUFET1IwGAYKKwYBBAGCpnIDAwQKDAhFU1BJTk9TQTAyBgor
+BgEEAYKmcgMKBCQMIkNVU1RPTUVSIFNFUlZJQ0VTIEVDVUFET1IgQ1NSQSBTIEEwHQYKKwYBBAGC
+pnIDCwQPDA0xNzkyMDA4MDY5MDAxMBEGCisGAQQBgqZyAx0EAwwBLjAWBgorBgEEAYKmcgMEBAgM
+BlFVSVJPWjAaBgorBgEEAYKmcgMIBAwMCjA5OTkyMDc1MjkwDQYJKoZIhvcNAQELBQADggIBAHfL
+W5l/rfBGpAOUWlKtf5SWzHrtjaK73c4I86ujQqntSmIrOMizrGuJI4CaXc3aP/IMneutFEu7j3XI
+NAPAZ/MjawwxiGVclZIaNCXiA95MwSPxGfWijYEbs+pArTihWXlwKajRbaaxdZR+QyMn0nx0KsBr
+1VWwgK7U8AkvwaEFbXR7hUgx/VOE/958+OWIz6lRiFKeULUdRbkDQLnkIebpp/AyzjtPo4yJTrdr
+3lpMYUH0/+UYuv0QS8e3ZTufNuC/VqrMBJghYspp25Sf9F/xr3NOMEyC5q5tArCkIlBzx+g0wJMk
+ze1MKJwvz47urtgCIUMeTKIPoaDi6TcRMGnzF6cW1oJ53EmGYDSGCuACtA7rZT6xVlSRm2U5PYlU
+mBWIj2M/STuF9hTktx+fLv+OsYvBXurucbuRL4+Ab46yVNP4SE6n5vq983nJajmzhvZwCoaLcqsN
+ECc0UqHvrGxSNB+Mpln7ow3ttg2oJPi07tDrM0eXXh7QAJH2Vse+/f4zwsb2EsIX7h/qw23ICR3P
+uxScWrF8aP1S91g28UUU4mfSKtzSTdAdDisPCgTvtxyjg1Skh4oE001EqVx8zaw4PJaVaKNo/vZt
+n/j+mYBbf2EhlM3tZT3Ps1RUiY4pZesmOu731CGCEc0mk/nYwsz0Yt9md1nHJa3GCj0G8WzG
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+zJFUcbpn/sDRwstxub3OQJxm54ppfens2DVi/d3PTqexYcQd3RomDMOeI/2LkNr02a6n8TiJNtFc
+MeBybMkXP6Dw3iyBZGD409ylaE9uD7Zlh93ziOhHkkLP0f8r1XB1ReH6NjkTSzutdaYshTWPP7DR
+Q63MTKyIfHz1EcwzCJy8BUTyXls10mQ9bNTDQVeCffplay5an7kFe1H8dOQrpwou7uXKPXlJoheQ
+zate3opHID9eDkjYxxoPhqxNwPk5ouAErbUPfaX5GwrqfDpbmmLuMpRtfwCzqc1J+szMmJcBLrph
+ZLkB/xrAkYP1Dzk/2S0ssmVYDv7vFe2eld0bMw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature531234-Object272200"><etsi:QualifyingProperties Target="#Signature531234"><etsi:SignedProperties Id="Signature531234-SignedProperties178384"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-12T12:46:25-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>BZ9tDktwmNpL+NGakhPWcVBZrTQ=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>784636266</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-45844"><etsi:Description>DOCUMENTO EMITIDO CON ECUAFACT. LA FACTURACION ELECTRONICA DEL ECUADOR. Visitenos en http://www.ecuanexus.com </etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

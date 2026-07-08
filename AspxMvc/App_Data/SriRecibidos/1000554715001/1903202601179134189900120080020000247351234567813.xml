@@ -1,0 +1,201 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>CORPMUNAB S.A</razonSocial><nombreComercial>MABEL</nombreComercial><ruc>1791341899001</ruc><claveAcceso>1903202601179134189900120080020000247351234567813</claveAcceso><codDoc>01</codDoc><estab>008</estab><ptoEmi>002</ptoEmi><secuencial>000024735</secuencial><dirMatriz>Avenida 6 diciembre N59-161 y Santa Lucia</dirMatriz></infoTributaria>
+  <infoFactura>
+    <fechaEmision>19/03/2026</fechaEmision>
+    <dirEstablecimiento>Avenida 6 diciembre N59-161 y Santa Lucia</dirEstablecimiento>
+    <contribuyenteEspecial>194</contribuyenteEspecial>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador>
+    <identificacionComprador>1000554715</identificacionComprador>
+    <direccionComprador>GASPAR CANERO EDIE 10-119</direccionComprador>
+    <totalSinImpuestos>60.14</totalSinImpuestos>
+    <totalDescuento>0.28</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>60.14</baseImponible>
+        <tarifa>15.00</tarifa>
+        <valor>9.02</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.00</propina>
+    <importeTotal>69.16</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>19</formaPago>
+        <total>69.16</total>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>M71323</codigoPrincipal>
+      <codigoAuxiliar>7862134633010</codigoAuxiliar>
+      <descripcion>7862134633010 LICUADORA REVERSIBLE INOX 1.8 L WARENHAUS</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>54.4700</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>54.47</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>54.47</baseImponible>
+          <valor>8.17</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>M35477</codigoPrincipal>
+      <codigoAuxiliar>7861187913087</codigoAuxiliar>
+      <descripcion>7861187913087 SET 3 PCS LIMPIONES 40 X 40 CM SURTIDO COLORES</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>1.7700</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>1.77</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>1.77</baseImponible>
+          <valor>0.27</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>M35672</codigoPrincipal>
+      <codigoAuxiliar>7862134630606</codigoAuxiliar>
+      <descripcion>7862134630606 PARAGUAS CON ESTUCHE PLASTICO</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>3.9000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>3.90</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>3.90</baseImponible>
+          <valor>0.58</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>M35271</codigoPrincipal>
+      <descripcion>FUNDA GRANDE 30X36CM WARENHAUS - OSTER</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>0.2800</precioUnitario>
+      <descuento>0.28</descuento>
+      <precioTotalSinImpuesto>0.00</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>0.00</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional><campoAdicional nombre="Nota">14557 ASI474004</campoAdicional><campoAdicional nombre="ordencompra">0</campoAdicional></infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature1017245">
+<ds:SignedInfo Id="Signature-SignedInfo218469">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID626108" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature1017245-SignedProperties976191">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>A1iO1t6wpnJ7FFz+zvWBGq6MwpI=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1179352">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>8lwIWzZCMbjVZbON8Nrj8ULzpvI=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-962790" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>bpQSXh385DTeG1qwT9wbHSFwTJ8=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue381940">
+kCQTAclyooEKbj2NARtHthXmhzuVYtbDNnpSBY9ExuI7kRUKYHx/XUft4wo+fHkHXNTyJdhMFZsj
+PVIy61tXbDQARy/AUx4KjsH7NI0YYowXSBGtiwrOPz2yh90C/hKIXncsodJOxh4ifd4L79B8lcaE
+rFw6Y1H/yHX4DH5uYoZeWi9UcfhLNxA5QcCIUVgUTQrnR1665HKBT8ntcBQ366BeXwNt9vpsLxNP
+NZ60koRdf6m7eh5q7RomXS8yNW2OxDuqosNZhY/hLoztAKIg4T3F5AmLik7Jmay6eBKg2HX7zQnW
+J7FWQYcYvOUdvd6kR052SsMWfdC0ULPKrXogqw==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1179352">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIK9TCCCN2gAwIBAgIMAzjmRpOhiTfMFJkzMA0GCSqGSIb3DQEBCwUAMIG5MRYwFAYDVQQFEw0x
+NzkyNjAxMjE1MDAxMQswCQYDVQQGEwJFQzE2MDQGA1UEChMtQU5GQUMgQVVUT1JJREFEIERFIENF
+UlRJRklDQUNJT04gRUNVQURPUiBDLkEuMSUwIwYDVQQLExxBTkYgQXV0b3JpZGFkIGludGVybWVk
+aWEgIEVDMTMwMQYDVQQDEypBTkYgSGlnaCBBc3N1cmFuY2UgRWN1YWRvciBJbnRlcm1lZGlhdGUg
+Q0EwHhcNMjUwOTIyMTQ0NTA4WhcNMzAwOTE2MTQ0NTA4WjCCAZsxIzAhBgNVBAoMGkNPUlBNVU5B
+QiBTT0NJRURBRCBBTk9OSU1BMRowGAYKKwYBBAGCpEIKBAwKMTcwODQ1OTk1MTEoMCYGA1UECwwf
+Q2VydGlmaWNhZG8gUGVyc29uYSBKdXJpZGljYSBFQzEWMBQGA1UEKgwNSkFJTUUgR1VTVEFWTzEW
+MBQGA1UEYRMNMTc5MTM0MTg5OTAwMTELMAkGA1UEBhMCRUMxEzARBgNVBAUTCjE3MDg0NTk5NTEx
+FjAUBgNVBAQMDVBBTEFDSU9TIFZFR0ExLzAtBgNVBAMMJjE3MDg0NTk5NTEgSkFJTUUgR1VTVEFW
+TyBQQUxBQ0lPUyBWRUdBMRgwFgYDVQQMDA9HRVJFTlRFIEdFTkVSQUwxKDAmBgkqhkiG9w0BCQEW
+GWNvbnRhYmlsaWRhZEBtYWJlbC5jb20uZWMxKzApBgNVBA0MIkNlcnRpZmljYWRvIHBhcmEgUGVy
+c29uYSBKdXLDrWRpY2ExEjAQBgNVBAgMCVBJQ0hJTkNIQTEOMAwGA1UEBwwFUVVJVE8wggEiMA0G
+CSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDC/jBzVNuvCcFGa768kUyYU3fKBXQGZhcOosFPDmzS
+l0qqVuzftkJQBYjOqPgpJ6d+0NSUoP/keq+GRq/0sjF4BdNrq/PZ83tZg/OgGA/z+i5Cgcseikez
+9BKGVqxICBTjP5YsNcX1eGs2dd2gVNH0ag5nYjDhLDTXKS8wm7DhNiRu1JVtvwZAHEdLQaOvMQqs
+Lcro2bEviz9Myqc0mgMlF28KjQLEZ0AyFwvfhxs8pD2DtXJpHBSzsV/gNZnUa5hQsj73b8wI5Hb1
+JHQt56jRDL7o4KP2IodWp5e1rG2aUE6iY9Y3dLV0wUsIBFdfvrpLT6VON2KrlO8gZgBaz0EfAgMB
+AAGjggUWMIIFEjAfBgNVHSMEGDAWgBSSrtTLgrSZxtF7EWxl6sVNaCH5rDAdBgNVHQ4EFgQUmysc
+YhyVGZuLmN1bDhnMubMu5n4wgbIGA1UdEQSBqjCBp4EZY29udGFiaWxpZGFkQG1hYmVsLmNvbS5l
+Y6SBiTCBhjEdMBsGCisGAQQBgqRCCgEMDUpBSU1FIEdVU1RBVk8xGDAWBgorBgEEAYKkQgoCDAhQ
+QUxBQ0lPUzEUMBIGCisGAQQBgqRCCgMMBFZFR0ExGjAYBgorBgEEAYKkQgoEDAoxNzA4NDU5OTUx
+MRkwFwYJKwYBBAGBjxwBDApBLTIyMDkyMDI1MA4GA1UdDwEB/wQEAwIGwDAdBgNVHSUEFjAUBggr
+BgEFBQcDAgYIKwYBBQUHAwQwUAYDVR0fBEkwRzBFoEOgQYY/aHR0cDovL2NybC5hbmYuZXMvY3Js
+L0FORkhpZ2hBc3N1cmFuY2VFY3VhZG9ySW50ZXJtZWRpYXRlQ0EuY3JsMIIBDQYDVR0gBIIBBDCC
+AQAwgecGDCsGAQQBgqRCAgUBAzCB1jAwBggrBgEFBQcCARYkaHR0cHM6Ly9hbmYuZXMvZWMvcmVw
+b3NpdG9yaW8tbGVnYWwvMIGhBggrBgEFBQcCAjCBlAyBkUNlcnRpZmljYWRvIGNvbmZvcm1lIGEg
+bGEgbGVnaXNsYWNpw7NuIGRlIGZpcm1hIGVsZWN0csOzbmljYS4gQW50ZXMgZGUgYWNlcHRhcmxv
+IGNvbXBydWViZSBpbnRlZ3JpZGFkLCBsaW1pdGFjaW9uZXMsIHZpZ2VuY2lhIHkgdXNvcyBhdXRv
+cml6YWRvcy4wCQYHBACL7EABATAJBgdghVQBAwUIMIGbBggrBgEFBQcBAQSBjjCBizAnBggrBgEF
+BQcwAYYbaHR0cDovL29jc3AuYW5mLmVzL3NwYWluL0FWMGAGCCsGAQUFBzAChlRodHRwOi8vd3d3
+LmFuZi5lcy9lcy9jZXJ0aWZpY2F0ZXMtZG93bmxvYWQvQU5GSGlnaEFzc3VyYW5jZUVjdWFkb3JJ
+bnRlcm1lZGlhdGVDQS5jZXIwDAYDVR0TAQH/BAIwADAoBgkrBgEEAYGPHBMEGwwZNjUxMzM2MDEy
+NzY5LTQ4NDY1NjQ3MzQ0MDAVBgorBgEEAYGPHBMCBAcMBTM3NDQyMCkGCisGAQQBgqRCEwEEGwwZ
+NDg0NjU2NDczNDQwLTQ3NjgxOTc0NzA5NTAaBgorBgEEAYKkQgMBBAwMCjE3MDg0NTk5NTEwKgYK
+KwYBBAGCpEIDCgQcDBpDT1JQTVVOQUIgU09DSUVEQUQgQU5PTklNQTAdBgorBgEEAYKkQgMLBA8M
+DTE3OTEzNDE4OTkwMDEwEgYKKwYBBAGCpEIDDAQEDAJFQzAdBgorBgEEAYKkQgMCBA8MDUpBSU1F
+IEdVU1RBVk8wHgYKKwYBBAGCpEIDAwQQDA5QQUxBQ0lPUyAgVkVHQTAfBgorBgEEAYKkQgMFBBEM
+D0dFUkVOVEUgR0VORVJBTDAVBgorBgEEAYKkQgMJBAcMBVFVSVRPMBcGCisGAQQBgqRCKgEECQwH
+VUlPLTAwMzAUBgorBgEEAYKkQi4BBAYMBDE4MjAwUAYKKwYBBAGCpEIvAQRCDEBlNjYzNDNiNjdi
+NWRjMTJjY2RlZTQzZTU1MDlmNjhlM2Y5OGYzNzA4NWY3ZTc2NDg1MDVlMDI1MzNkN2E0NzM5MA0G
+CSqGSIb3DQEBCwUAA4ICAQBwZzS8gUG4fam2R6q+sdn8osjiTtMbH0kUbu6VmTzfThdaaqSXB7Oe
+ofKcHZdycMTl0csHzS7c1iZBQBir9qU2Ur9iFwaOUNJOjvy3d+4zVbBQWPsFpS9oXC7st4lkXEya
+EMTP+FGN3R2E9Vo4kiNYkC5a27Tx+5Bk9ai3ucBSwv530KSuHzeQWmyF1kXjeeFRdOq+ijCrzOuu
+hdS5ZknRIEEb3PVEelExExSfjoujEp6Bw4Zp8GJZJWcqxo44ioYsRD8+FQ6XMRw/3y/1TzUsKunS
+GjdgtXOnEUzr2rpeQy4vMxzwb1g3CALnGLhX7Rt8kCsqo31qOuGgJWSSpHp+aqD8zMfWVIle2Tux
+P8XeAlNvH+mYHi4M45j20Gi64ZgtRAIw54h61YVEohWRO5ToYqZ+5GkroHT/vGfyr7sUFMJWN0BR
+xNptlqdMjKzpeUV2upYlj0Mm1jNni7ykrlp+2oXab8VZ8JqDoseIZyNqgqinn3HFn1Ax16g70Byw
+cfhsrpFFFQBwPGRO0IO3Gj3LBb2K8ATuRZW18NY7WOIbUoTvOkHJd9uF5a5cDmANoTjl+1r1Q7AC
+EAjzWwHbtO1BOAy5qda2jbfR1e9EDCXkfSJov/Ie6vKQlkByHItS+AjkxIhqRSIFYKitvczYi4No
+bUi7mXme9tZWwUsFvENrBw==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+wv4wc1TbrwnBRmu+vJFMmFN3ygV0BmYXDqLBTw5s0pdKqlbs37ZCUAWIzqj4KSenftDUlKD/5Hqv
+hkav9LIxeAXTa6vz2fN7WYPzoBgP8/ouQoHLHopHs/QShlasSAgU4z+WLDXF9XhrNnXdoFTR9GoO
+Z2Iw4Sw01ykvMJuw4TYkbtSVbb8GQBxHS0GjrzEKrC3K6NmxL4s/TMqnNJoDJRdvCo0CxGdAMhcL
+34cbPKQ9g7VyaRwUs7Ff4DWZ1GuYULI+92/MCOR29SR0Leeo0Qy+6OCj9iKHVqeXtaxtmlBOomPW
+N3S1dMFLCARXX766S0+lTjdiq5TvIGYAWs9BHw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature1017245-Object389003"><etsi:QualifyingProperties Target="#Signature1017245"><etsi:SignedProperties Id="Signature1017245-SignedProperties976191"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-03-19T13:55:07-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>+PjhkKrE+INskKyjFblJ90xso00=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=ANF High Assurance Ecuador Intermediate CA,OU=ANF Autoridad intermedia  EC,O=ANFAC AUTORIDAD DE CERTIFICACION ECUADOR C.A.,C=EC,2.5.4.5=#130d31373932363031323135303031</ds:X509IssuerName><ds:X509SerialNumber>997242321563534285591583027</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-962790"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

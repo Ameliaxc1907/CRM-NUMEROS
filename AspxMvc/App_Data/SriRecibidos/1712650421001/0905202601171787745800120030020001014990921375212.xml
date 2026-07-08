@@ -1,0 +1,309 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.0.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>ERAZO SACA LORENA DEL ROCIO</razonSocial>
+    <nombreComercial>TEXAS CHICKEN</nombreComercial>
+    <ruc>1717877458001</ruc>
+    <claveAcceso>0905202601171787745800120030020001014990921375212</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>003</estab>
+    <ptoEmi>002</ptoEmi>
+    <secuencial>000101499</secuencial>
+    <dirMatriz>CALDERON (CARAPUNGO) Calle: A Numero: 412 Interseccion: VIA A POMASQUI</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>09/05/2026</fechaEmision>
+    <dirEstablecimiento>QUITO</dirEstablecimiento>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>04</tipoIdentificacionComprador>
+    <razonSocialComprador>SOSA ANDRES</razonSocialComprador>
+    <identificacionComprador>1712650421001</identificacionComprador>
+    <direccionComprador>AMAZONAS</direccionComprador>
+    <totalSinImpuestos>7.47</totalSinImpuestos>
+    <totalDescuento>0</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>6</codigoPorcentaje>
+        <baseImponible>0</baseImponible>
+        <valor>0</valor>
+      </totalImpuesto>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>7.47</baseImponible>
+        <tarifa>15</tarifa>
+        <valor>1.12</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0</propina>
+    <importeTotal>8.59</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>8.59</total>
+        <plazo>0</plazo>
+        <unidadTiempo>dias</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>TXNAP1</codigoPrincipal>
+      <descripcion>NO APLICA</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>6</codigoPorcentaje>
+          <tarifa>0</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>TXCV</codigoPrincipal>
+      <descripcion>COMBO VAQUERO</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>5.21</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>5.21</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>5.21</baseImponible>
+          <valor>0.78</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>TEXCPL190</codigoPrincipal>
+      <descripcion>CON ARROZ BLANCO</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>6</codigoPorcentaje>
+          <tarifa>0</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>TXNAP</codigoPrincipal>
+      <descripcion>NO APLICA PROMOCION</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>6</codigoPorcentaje>
+          <tarifa>0</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>TXCPFN</codigoPrincipal>
+      <descripcion>CON PAPA FRITA NORMAL</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>6</codigoPorcentaje>
+          <tarifa>0</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>TXCG12</codigoPrincipal>
+      <descripcion>CON GASEOSA 12 ONZ</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>6</codigoPorcentaje>
+          <tarifa>0</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>TXAF</codigoPrincipal>
+      <descripcion>ARROZ FAMILIAR</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>1.39</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>1.39</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>1.39</baseImponible>
+          <valor>0.21</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>TXD</codigoPrincipal>
+      <descripcion>CONTENEDOR COMP.</descripcion>
+      <cantidad>2</cantidad>
+      <precioUnitario>0.43</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0.87</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0.87</baseImponible>
+          <valor>0.13</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>TEXCPL078</codigoPrincipal>
+      <descripcion>TEXCPL078</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>6</codigoPorcentaje>
+          <tarifa>0</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+<ds:Signature Id="Signature570002" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#">
+<ds:SignedInfo Id="Signature-SignedInfo596541">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID300668" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature570002-SignedProperties507632">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>48VPlZ2LVos785Qt3GTBhNv2OPE=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate127983">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>x1Yeel9jU+hTtNz2sExA8gnzQfw=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-978096" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>uuukJV11dQmmTXB3XeVPyjCm0oE=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue943910">
+mSgvO5eWUAOEJqgmv7GLhGJ/yUIe+GTA7BWs1YmyA4Pl2WvKlPNZhBn2ROJOVQMsRZHeCKPsmUXU
+5Hi1zPJpv++jovnLFj3C3vZt1BQLDujjCt0l9xd8iDJQT7woUH524YSenYYPc0vQsD4272BZV6Zd
+8c4GP5O5H3+zkYqbcw/B3z4uv047dgRdQyJkz2s3S7DIxNTcD6CjtMEpJNbWJm6v1y3ue0JGc93H
+whY0u4q0/xkM0YtMQ8N2YbibckIMVdl8F1xbPQyGIzE5lUyFszw9dVaqa5XWsaTg2h6CJ/71Ftoa
+DT6baA7BYR7+1IsjyaBtgjXfI8+53D7mApcssQ==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate127983">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIMQzCCCiugAwIBAgIEO7Z6xTANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNDA5MjcxNzE1MDlaFw0yNjA5MjcxNzE1MDlaMIGmMSQw
+IgYDVQQDDBtMT1JFTkEgREVMIFJPQ0lPIEVSQVpPIFNBQ0ExIDAeBgNVBAUTFzE3MTc4Nzc0NTgt
+MjcwOTI0MTIyNTAzMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JN
+QUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCCASIwDQYJ
+KoZIhvcNAQEBBQADggEPADCCAQoCggEBAKIjk1mZRY90oHSV1zlKn50JRHPfV8jzGxKwJ9r0670N
+V8l7lpvKr8TZaKZaK7/y2knCmYvI5danNTsujJxMfLUD8+wNkFUhiqcdnYX/gVzyqkC8ZhcoayOQ
+dY3OUwRf18f1cEFNwpKcIdslxuWe1WxGjHpOH8BDeA/ZqG+iKwt2k1fkKjZdQEq48kzmHbfnRW4R
+s/i7IV89Z04xu8ywjQpHE9QB5DVWDdAO1NwA9AC8MX6q680AWL7p57l+v17Wad7ovWnPQrpUFYds
+CxUWj00yuc5XmlPDbYS3CseW3zJdEuptphJJR6tnNPKWnU+ugUkHvJptjHc2/euirzwsvpMCAwEA
+AaOCB4Iwggd+MAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+NrmLdvY8w
+WQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5u
+ZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMIHPBgNVHS4EgccwgcQwgcGggb6ggbuG
+gbhsZGFwOi8vbGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFEIERFIENF
+UlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNB
+Q0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/ZGVsdGFSZXZv
+Y2F0aW9uTGlzdD9iYXNlMB0GA1UdEQQWMBSBEmxlcmF6b2ZAZW0ucHJlbi5kbzCCAQYGA1UdIASB
+/jCB+zBaBgorBgEEAYKmcgIHMEwwSgYIKwYBBQUHAgIwPh48AEMAZQByAHQAaQBmAGkAYwBhAGQA
+bwAgAGQAZQAgAFAAZQByAHMAbwBuAGEAIABOAGEAdAB1AHIAYQBsMIGcBgorBgEEAYKmcgIBMIGN
+MIGKBggrBgEFBQcCARZ+aHR0cHM6Ly93d3cuc2VjdXJpdHlkYXRhLm5ldC5lYy93cC1jb250ZW50
+L2Rvd25sb2Fkcy9Ob3JtYXRpdmFzL1BfZGVfQ2VydGlmaWNhZG9zL1BvbGl0aWNhcyBkZSBDZXJ0
+aWZpY2FkbyBQZXJzb25hIE5hdHVyYWwucGRmMIICogYDVR0fBIICmTCCApUwgeWgQaA/hj1odHRw
+Oi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3Nw
+ooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNF
+Q1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1B
+Q0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIHHoIHEoIHB
+hoG+bGRhcDovL2xkYXBzZGNhMi5zZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBD
+RVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklD
+QUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDP2NlcnRpZmlj
+YXRlUmV2b2NhdGlvbkxpc3Q/YmFzZTCB4KCB3aCB2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9y
+Mi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2Nt
+ZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJ
+VFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNV
+UklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBRj6Fz72raL3JCRnRz7LHsSlEu0pjArBgNV
+HRAEJDAigA8yMDI0MDkyNzE3MTUwOVqBDzIwMjYwOTI3MTcxNTA5WjALBgNVHQ8EBAMCBeAwGgYK
+KwYBBAGCpnIDAQQMDAoxNzE3ODc3NDU4MG8GCisGAQQBgqZyAwkEYQxfUVVJVE8gRElTVFJJVE8g
+TUVUUk9QT0xJVEFOTyBDQUJFQ0VSQSBDQU5UT05BTCBDQVBJVEFMIFBST1ZJTkNJQUwgWSBERSBM
+QSBSRVBVQkxJQ0EgREVMIEVDVUFET1IwEQYKKwYBBAGCpnIDIgQDDAEuMD0GCisGAQQBgqZyAwcE
+LwwtQVYgUEFEUkUgTFVJUyBWQUNDQVJJIFMgTiBZIFBBU0FKRSBTQU4gTUlHVUVMMCAGCisGAQQB
+gqZyAwIEEgwQTE9SRU5BIERFTCBST0NJTzAfBgorBgEEAYKmcgMgBBEMDzY2NjY2NjY2NjY2NjY2
+NjARBgorBgEEAYKmcgMjBAMMAS4wEwYKKwYBBAGCpnIDIQQFDANQRlgwFwYKKwYBBAGCpnIDDAQJ
+DAdFQ1VBRE9SMBUGCisGAQQBgqZyAwMEBwwFRVJBWk8wGgYKKwYBBAGCpnIDHgQMDApMSUNFTkNJ
+QURBMB0GCisGAQQBgqZyAwsEDwwNMTcxNzg3NzQ1ODAwMTARBgorBgEEAYKmcgMdBAMMAS4wFAYK
+KwYBBAGCpnIDBAQGDARTQUNBMBoGCisGAQQBgqZyAwgEDAwKMDk5ODMxNDE2NjANBgkqhkiG9w0B
+AQsFAAOCAgEAtyCLulYIcyxD7hxJgxSum3FD4tgMJcUFgxqvaPP3ArgPGoSFfBeESYWEr4C39gkd
+kOh45OLcUjsp2SBs8TT7p0hptRX+brQg+cTl9ujp80d/O3J0JDMmZbqfAFQ4QXhhNRTMpixyVT8Y
+pFk83Flt0KkiaH8c+m+/UBpdc6J6TLhSCYG+yqEuN1apjC2z/6tZd6IpfQHz91oZboAwmmuYaX0j
+yH1ENVrB8OHqyPmWssscDl0CtdAeSVzu6Kz0rYOW53Y/BtbYKG7I2gp1zawtwtlO+VHzYmgKQxbO
+8mBE7KJz0tHfT+3ZnB2WXeIYBXRy47RSxoiRZoJXBMXaogtqznRNDFNGRaHjlVMzF8Ta4oNsDhrO
+DrFePUIY1SAgEEmZ3xPBI+rcGbknAiZ9bTc7NRGJYM4WzlvcjIAy4Rq2bZboj1nNmfg6TcJP9GYT
+fZl03GAuMS2a06vF6Otf9J52hKltKImh3AJWHBqtTAmz+d8IIOt8joMf1+TOJZOse6BMYoTxDpnx
+pxhsgZ/MntdYdaxlly/cwneheI9i9FMMgorxbOWYcIYHoX2A3IILtpObW1lR99TUOtgLdWiiCtDf
+QqIfBK6fnur5PxZrTa1mZ5kOGItOND2cHtotvEU17mpqXz4lqEe88o9FLpM9BPFXczTkLnnb47GG
+TbxyN8MZl3E=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+oiOTWZlFj3SgdJXXOUqfnQlEc99XyPMbErAn2vTrvQ1XyXuWm8qvxNloplorv/LaScKZi8jl1qc1
+Oy6MnEx8tQPz7A2QVSGKpx2dhf+BXPKqQLxmFyhrI5B1jc5TBF/Xx/VwQU3Ckpwh2yXG5Z7VbEaM
+ek4fwEN4D9mob6IrC3aTV+QqNl1ASrjyTOYdt+dFbhGz+LshXz1nTjG7zLCNCkcT1AHkNVYN0A7U
+3AD0ALwxfqrrzQBYvunnuX6/XtZp3ui9ac9CulQVh2wLFRaPTTK5zleaU8NthLcKx5bfMl0S6m2m
+EklHq2c08padT66BSQe8mm2Mdzb966KvPCy+kw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature570002-Object280262"><etsi:QualifyingProperties Target="#Signature570002"><etsi:SignedProperties Id="Signature570002-SignedProperties507632"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-10T04:03:19-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>wLHd8XDRsE8aJ1Q87K/njqDCI3w=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1001814725</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-978096"><etsi:Description>comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

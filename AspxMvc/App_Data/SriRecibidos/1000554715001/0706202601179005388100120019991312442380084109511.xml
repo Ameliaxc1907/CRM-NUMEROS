@@ -1,0 +1,93 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.0.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>Empresa Eléctrica Quito S.A.E.E.Q.</razonSocial><nombreComercial>Empresa Eléctrica Quito S.A.E.E.Q.</nombreComercial><ruc>1790053881001</ruc><claveAcceso>0706202601179005388100120019991312442380084109511</claveAcceso><codDoc>01</codDoc><estab>001</estab><ptoEmi>999</ptoEmi><secuencial>131244238</secuencial><dirMatriz>Bartolome de las Casas E1-24 y Av. 10 de Agosto</dirMatriz></infoTributaria><infoFactura><fechaEmision>07/06/2026</fechaEmision><dirEstablecimiento>Bartolome de las Casas E1-24 y Av. 10 de Agosto</dirEstablecimiento><contribuyenteEspecial>5368</contribuyenteEspecial><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador><identificacionComprador>1000554715</identificacionComprador><direccionComprador>N34E GASPAR CANERO E10-119 6 DE DICEMBRE / EDF.ONYX DP 602 / IÑAQUITO - QUITO</direccionComprador><totalSinImpuestos>14.94</totalSinImpuestos><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>7</codigoPorcentaje><baseImponible>0.01</baseImponible><valor>0.00</valor></totalImpuesto><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>0.23</baseImponible><valor>0.03</valor></totalImpuesto><totalImpuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><baseImponible>14.70</baseImponible><valor>0.00</valor></totalImpuesto></totalConImpuestos><propina>0.00</propina><importeTotal>14.97</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>01</formaPago><total>14.97</total><plazo>15</plazo><unidadTiempo>días</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>STATIT</codigoPrincipal><descripcion>Intereses por Mora</descripcion><cantidad>1.00</cantidad><precioUnitario>0.01</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>0.01</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>7</codigoPorcentaje><tarifa>0</tarifa><baseImponible>0.01</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>STATIT</codigoPrincipal><descripcion>Gastos notificación</descripcion><cantidad>1.00</cantidad><precioUnitario>0.23</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>0.23</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>0.23</baseImponible><valor>0.03</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>ZAPUGE</codigoPrincipal><descripcion>Serv. Alum. Públic. General</descripcion><cantidad>1.00</cantidad><precioUnitario>1.69</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>1.69</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0</tarifa><baseImponible>1.69</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>ZCOMER</codigoPrincipal><descripcion>Comercialización</descripcion><cantidad>1.00</cantidad><precioUnitario>1.41</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>1.41</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0</tarifa><baseImponible>1.41</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>ZENERG</codigoPrincipal><descripcion>Energía total</descripcion><cantidad>1.00</cantidad><precioUnitario>11.60</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>11.60</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0</tarifa><baseImponible>11.60</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="CUENTA CONTRATO">200013411513</campoAdicional><campoAdicional nombre="CODIGO UNICO ELECTRICO NACIONAL">1401747013</campoAdicional><campoAdicional nombre="CONTRIBUCION BOMBEROS">2.41</campoAdicional><campoAdicional nombre="TASA RECOLECCION BASURA">0.00</campoAdicional><campoAdicional nombre="FORMA DE PAGO TERCEROS BASURA Y BOMBEROS">SIN UTILIZACION DEL SISTEMA FINANCIERO</campoAdicional><campoAdicional nombre="TOTAL FORMA DE PAGO TERCEROS BASURA Y BOMBEROS">2.41</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature841201">
+<ds:SignedInfo Id="Signature-SignedInfo577887">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID283302" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature841201-SignedProperties374384">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>Ih8Hc2n3e0W3EXGUMbaET5FBRlI=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1461613">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>rGMFc5YJ9AKQwi7oddhzQkHgy8c=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-337157" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>tblIb6xsrkTPfS3rkQ9aHOq/UoY=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue1043709">
+DGiicOw7n8fPiMMIFkJg93xdOp/KQRXas6lhm7P9llNuF3iXWLan7OVpOTletCng4bx8M3O9Nlt4
+W1jd7vh+kX458UmztYE+7fjntsxNhzZGwpvWSx7bG9TN5RKOQb6gIMgh8aSZzquJ9slwOwZmuepB
+Y5zPCixDM/qx0pIVmDeww3rQUoEtOLtjvBtGf5zUZOTd3yvt1WafApFqx4ECAEBTkG/Y4JMdEIAr
+OGClQ/1KA4xq6eY1Yt8g/ggAxdxdV5M6kuGqtCfzDleYUv+s9zSaUWIOA2E3EDKJcPHqEyHxsHa9
+J+bz1Mp9VoK79O8tvE9uGf0I7Da4EzVvyx1w5Q==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1461613">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIKETCCB/mgAwIBAgIEZehjbDANBgkqhkiG9w0BAQsFADCBoTELMAkGA1UEBhMCRUMxIjAgBgNV
+BAoTGUJBTkNPIENFTlRSQUwgREVMIEVDVUFET1IxNzA1BgNVBAsTLkVOVElEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBERSBJTkZPUk1BQ0lPTi1FQ0lCQ0UxDjAMBgNVBAcTBVFVSVRPMSUwIwYDVQQDExxB
+QyBCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMB4XDTI2MDYwNTE0NDEzOVoXDTI4MDYwNTE1MTEz
+OFowgboxCzAJBgNVBAYTAkVDMSIwIAYDVQQKExlCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMTcw
+NQYDVQQLEy5FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04tRUNJQkNFMQ4w
+DAYDVQQHEwVRVUlUTzE+MBEGA1UEBRMKMDIwMDA2Mzk0OTApBgNVBAMTIlJPU0EgQ09OU1VFTE8g
+Q0FMQUhPUlJBTk8gQ0FMREVST04wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDwiW5r
+jNwK3IS6Rug1n+uPGknJJDH7fukCXkMvAId+FB6NnTLEA6fSQW2d3HXmXwPGk+L8YvuY6aE8SWqm
+zsTKzyFhZJs7YW6JXNX0qPtMXPxLUWmsPJz7/TzHeKKwrWSSd+bD3TVVx+eC10NkOu+vGbsGBWoh
+DV5E2ZLAjy9wLz0QJrJ16J3/sk6EjO8S1KSp48FZc7GroMC25+wn/xftCGcbTaDEah9YOK2xbr2s
+6/jsz2HfNvXkFRbPuX3N+TOSI2+M9DgSzkNv85iv9X5ChIi7tF7GTE1V++2GxaO2c6lu4vZ7EYcH
+ds/96zhPrwjGvVgJbwNbPnMiw7rzfWMPAgMBAAGjggU0MIIFMDALBgNVHQ8EBAMCBsAwZwYDVR0g
+BGAwXjBcBgsrBgEEAYKoOwICATBNMEsGCCsGAQUFBwIBFj9odHRwOi8vd3d3LmVjaS5iY2UuZWMv
+cG9saXRpY2EtY2VydGlmaWNhZG8vcGVyc29uYS1qdXJpZGljYS5wZGYwgZEGCCsGAQUFBwEBBIGE
+MIGBMD4GCCsGAQUFBzABhjJodHRwOi8vb2NzcC5lY2kuYmNlLmVjL2VqYmNhL3B1YmxpY3dlYi9z
+dGF0dXMvb2NzcDA/BggrBgEFBQcwAYYzaHR0cDovL29jc3AxLmVjaS5iY2UuZWMvZWpiY2EvcHVi
+bGljd2ViL3N0YXR1cy9vY3NwMDMGCisGAQQBgqg7AwoEJRMjRU1QUkVTQSBFTEVDVFJJQ0EgUVVJ
+VE8gUy5BLiBFLkUuUS4wHQYKKwYBBAGCqDsDCwQPEw0xNzkwMDUzODgxMDAxMBoGCisGAQQBgqg7
+AwEEDBMKMTcxNDUwODQ1MjAdBgorBgEEAYKoOwMCBA8TDVJPU0EgQ09OU1VFTE8wGwYKKwYBBAGC
+qDsDAwQNEwtDQUxBSE9SUkFOTzAYBgorBgEEAYKoOwMEBAoTCENBTERFUk9OMB8GCisGAQQBgqg7
+AwUEERMPSkVGRSBERSBTRUNDSU9OMDgGCisGAQQBgqg7AwcEKhMoQ0FMQUNBTEkgUElDSElOQ0hB
+IEUgMjMwIFkgSlVBTiBNT05UQUxWTzAZBgorBgEEAYKoOwMIBAsTCTA5ODgzODMyOTAVBgorBgEE
+AYKoOwMJBAcTBVFVSVRPMBcGCisGAQQBgqg7AwwECRMHRUNVQURPUjAgBgorBgEEAYKoOwMzBBIT
+EFNPRlRXQVJFLUFSQ0hJVk8wHQYDVR0RBBYwFIEScm9veTk0QGhvdG1haWwuY29tMIIB4QYDVR0f
+BIIB2DCCAdQwggHQoIIBzKCCAciGgdZsZGFwOi8vYmNlcWxkYXBzdWJwMS5iY2UuZWMvY249Q1JM
+MjM3NCxjbj1BQyUyMEJBTkNPJTIwQ0VOVFJBTCUyMERFTCUyMEVDVUFET1IsbD1RVUlUTyxvdT1F
+TlRJREFEJTIwREUlMjBDRVJUSUZJQ0FDSU9OJTIwREUlMjBJTkZPUk1BQ0lPTi1FQ0lCQ0Usbz1C
+QU5DTyUyMENFTlRSQUwlMjBERUwlMjBFQ1VBRE9SLGM9RUM/Y2VydGlmaWNhdGVSZXZvY2F0aW9u
+TGlzdD9iYXNlhjRodHRwOi8vd3d3LmVjaS5iY2UuZWMvQ1JML2VjaV9iY2VfZWNfY3JsZmlsZWNv
+bWIuY3JspIG2MIGzMQswCQYDVQQGEwJFQzEiMCAGA1UEChMZQkFOQ08gQ0VOVFJBTCBERUwgRUNV
+QURPUjE3MDUGA1UECxMuRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OLUVD
+SUJDRTEOMAwGA1UEBxMFUVVJVE8xJTAjBgNVBAMTHEFDIEJBTkNPIENFTlRSQUwgREVMIEVDVUFE
+T1IxEDAOBgNVBAMTB0NSTDIzNzQwKwYDVR0QBCQwIoAPMjAyNjA2MDUxNDQxMzlagQ8yMDI4MDYw
+NTE1MTEzOFowHwYDVR0jBBgwFoAUSKLfIx8d+CxReowDzUkypQnBlKswHQYDVR0OBBYEFFUPUJwA
+W5BtHm/EWk4+yyN0LVtkMAkGA1UdEwQCMAAwGgYJKoZIhvZ9B0EABA0wCxsFVjEwLjADAgQwMA0G
+CSqGSIb3DQEBCwUAA4ICAQCjCtLrnZhoncisS/wV9K4ptArumJfjJ5ExK0LUjC5JvPF1Gv/u+ira
+d/FDzJiwSGBt1EZ7ZLqkZbgsOacBlKJOl+nFYxnpi3aIzThazOWW7YaHF+fcFb5HffHF5W3nNwox
+D+6EtzMcai1l5y5WQGFOSk63kbKG4lyID2GBTAb3bL2eIWjxA7Q1+XX/3O5vRgzuTBK5UN3mXyUc
+QFrj7DjPS4wY9MXaWRUTj6DJhCoycOm1Pxu67mmtxKkvX4nXHt3UZir6hII2o7XjtdA+o/Y4Umoo
+/ZpKOuz2BhJ0sH/kNwfDnnXBuYwiEO4mFOcP9dSLWW0pvJy2ULBlx1pZZQTTvPx3Ncp07XHNDuqk
+K2QUOTwHN1wneA3JpAgogw9ZECGu/qOyUGxv+6SskKUUR7X9Nzy04piwzCqAlhffKfkIQhERurTT
+0rtYjcfyFqX2kJacbPd2jhBl15m/4ZpfrBM5ZLgkFgtziHgfF1SedDBYt7yZuuO4qQuWCTIfWZDC
+3nAfw3l8KcxUPK8TENM1UOpEB9Dg8CpFFyXjmGvBpaSOQy0qji3K7dzQWroJz0oq8qVioUKyXusT
+n2/bhmEQgUFSZVyXh5a/LuYww6zgWRauFYbBANd9V//K6RaQNSTtIRVs1JQ80Fyjq8S7/Ds84QFg
+R7swOh5hoRZm278CBfpFPQ==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+8Ilua4zcCtyEukboNZ/rjxpJySQx+37pAl5DLwCHfhQejZ0yxAOn0kFtndx15l8DxpPi/GL7mOmh
+PElqps7Eys8hYWSbO2FuiVzV9Kj7TFz8S1FprDyc+/08x3iisK1kknfmw901VcfngtdDZDrvrxm7
+BgVqIQ1eRNmSwI8vcC89ECaydeid/7JOhIzvEtSkqePBWXOxq6DAtufsJ/8X7QhnG02gxGofWDit
+sW69rOv47M9h3zb15BUWz7l9zfkzkiNvjPQ4Es5Db/OYr/V+QoSIu7RexkxNVfvthsWjtnOpbuL2
+exGHB3bP/es4T68Ixr1YCW8DWz5zIsO6831jDw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature841201-Object582532"><etsi:QualifyingProperties Target="#Signature841201"><etsi:SignedProperties Id="Signature841201-SignedProperties374384"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-06-07T01:37:08-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>43JsiT3elmIpnqV53wPHr6ko4vg=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AC BANCO CENTRAL DEL ECUADOR,L=QUITO,OU=ENTIDAD DE CERTIFICACION DE INFORMACION-ECIBCE,O=BANCO CENTRAL DEL ECUADOR,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1709728620</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-337157"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

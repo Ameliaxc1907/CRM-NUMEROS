@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.1.0">
+    <infoTributaria>
+        <ambiente>2</ambiente>
+        <tipoEmision>1</tipoEmision>
+        <razonSocial>JARRIN TROYA DIEGO LEONARDO</razonSocial>
+        <ruc>1704079720001</ruc>
+        <claveAcceso>1102202601170407972000120011000000004992693622510</claveAcceso>
+        <codDoc>01</codDoc>
+        <estab>001</estab>
+        <ptoEmi>100</ptoEmi>
+        <secuencial>000000499</secuencial>
+        <dirMatriz>Calle: ULPIANO PAEZ Numero: 758 Interseccion: VEINTIMILLA </dirMatriz>
+    </infoTributaria>
+    <infoFactura>
+        <fechaEmision>11/02/2026</fechaEmision>
+        <dirEstablecimiento>Calle: ULPIANO PAEZ Numero: 758 Interseccion: VEINTIMILLA </dirEstablecimiento>
+        <obligadoContabilidad>NO</obligadoContabilidad>
+        <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+        <razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador>
+        <identificacionComprador>1000554715</identificacionComprador>
+        <direccionComprador>gaspar cañero E10-119 Y 6 DE DICIEMBRE</direccionComprador>
+        <totalSinImpuestos>70.00</totalSinImpuestos>
+        <totalDescuento>0.00</totalDescuento>
+        <totalConImpuestos>
+            <totalImpuesto>
+                <codigo>2</codigo>
+                <codigoPorcentaje>0</codigoPorcentaje>
+                <baseImponible>70.00</baseImponible>
+                <valor>0.00</valor>
+            </totalImpuesto>
+        </totalConImpuestos>
+        <propina>0</propina>
+        <importeTotal>70.00</importeTotal>
+        <moneda>DOLAR</moneda>
+        <pagos>
+            <pago>
+                <formaPago>20</formaPago>
+                <total>70.00</total>
+            </pago>
+        </pagos>
+    </infoFactura>
+    <detalles>
+        <detalle>
+            <codigoPrincipal>CONSULTA</codigoPrincipal>
+            <descripcion>CONSULTA MEDICA</descripcion>
+            <cantidad>1</cantidad>
+            <precioUnitario>70.00</precioUnitario>
+            <descuento>0</descuento>
+            <precioTotalSinImpuesto>70.00</precioTotalSinImpuesto>
+            <impuestos>
+                <impuesto>
+                    <codigo>2</codigo>
+                    <codigoPorcentaje>0</codigoPorcentaje>
+                    <tarifa>0.0</tarifa>
+                    <baseImponible>70.00</baseImponible>
+                    <valor>0.00</valor>
+                </impuesto>
+            </impuestos>
+        </detalle>
+    </detalles>
+    <infoAdicional>
+        <campoAdicional nombre="Telefono">022461131</campoAdicional>
+        <campoAdicional nombre="Email">mmgdelat@gmail.com</campoAdicional>
+    </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="xmldsig-fc4aede8-0f9a-432a-b560-2b142ade7cb5"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><ds:Reference Id="xmldsig-fc4aede8-0f9a-432a-b560-2b142ade7cb5-ref0" URI="#comprobante"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>mYEj2kZQitlzmDprgN/v4bc+Cik82cevxevkKDtWJ3M=</ds:DigestValue></ds:Reference><ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#xmldsig-fc4aede8-0f9a-432a-b560-2b142ade7cb5-signedprops"><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>jsc+Izbg4tkTUrZ3DrUDXYY4sVmEzAAwTYnSBbkfFuo=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue Id="xmldsig-fc4aede8-0f9a-432a-b560-2b142ade7cb5-sigvalue">f6Zxo7k/qrUIXT7ET/7kveXpw5dNJPKS/ojljHTrsNQta039oxhU+ub4XFl7t8qUmj2kITcJzutcIEML1RCSxYhXUXpmfufSA+cmRsvBePvsH894Hmvx4cQQ+R156ETBPtALWlMaD7um9xMwMWzYpPzpBeWuhl5kBsZFtahHqhT4VxRaSTDC5IhWL/LWP5Su9OAWV5brXz5s0+XxA7tyUJWaf06SApkWhde7VzvNnIwRj2gP8swADwsb2SQzAG970jEL5/iO73Y9/DIWtAqTG86hqMN15JAJTE+CAbhGxr2h7Q9x1x8SWnHUI0Tg7UtexLdMa/GLL7kF7TT46luSAg==</ds:SignatureValue><ds:KeyInfo><ds:X509Data><ds:X509Certificate>MIIL9zCCCd+gAwIBAgIEbdhu7jANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNTAxMjExNDI1NDZaFw0yNzAxMjExNDI1NDZaMIGmMSQwIgYDVQQDDBtESUVHTyBMRU9OQVJETyBKQVJSSU4gVFJPWUExIDAeBgNVBAUTFzE3MDQwNzk3MjAtMjEwMTI1MDkzNTI1MTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAO1mh+n63ktiKcm6/ITGbr5Ro7bQuTLyDwji0UldmAWSy2Wak4vIeee2zzDQZEOQXmXpsnrA8cSVp+7ztiicL8IrGV/qboqOypZcmVumH/HeV4JCyi03ROzGiorlA3rw+4JEP8Kal8uLRUjPe6V4TEX4iry2GPYcnFdTWcuktt44JXMOZM8ZIgBM0lpz0ksBZvIW59ZmV0iTnvBygSwQTDAdYEpEMKNwlah+wmRqbIC59OzfLQIWYHyGxLwHWRG6b0Z8vJdp01nVpt0wM3ke/GEdDFFLDKQlP+Bjst2w+9lz6YpGAdWfQrAPqBZJy5YDZMSkdQu/GdVexk0Cio+mae0CAwEAAaOCBzYwggcyMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+NrmLdvY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMIHPBgNVHS4EgccwgcQwgcGggb6ggbuGgbhsZGFwOi8vbGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFEIERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/ZGVsdGFSZXZvY2F0aW9uTGlzdD9iYXNlMBwGA1UdEQQVMBOBEWRqdEBhbmRpbmFuZXQubmV0MIIBBgYDVR0gBIH+MIH7MFoGCisGAQQBgqZyAgcwTDBKBggrBgEFBQcCAjA+HjwAQwBlAHIAdABpAGYAaQBjAGEAZABvACAAZABlACAAUABlAHIAcwBvAG4AYQAgAE4AYQB0AHUAcgBhAGwwgZwGCisGAQQBgqZyAgEwgY0wgYoGCCsGAQUFBwIBFn5odHRwczovL3d3dy5zZWN1cml0eWRhdGEubmV0LmVjL3dwLWNvbnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZpY2Fkb3MvUG9saXRpY2FzIGRlIENlcnRpZmljYWRvIFBlcnNvbmEgTmF0dXJhbC5wZGYwHQYDVR0lBBYwFAYIKwYBBQUHAwIGCCsGAQUFBwMEMIICogYDVR0fBIICmTCCApUwgeWgQaA/hj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIHHoIHEoIHBhoG+bGRhcDovL2xkYXBzZGNhMi5zZWN1cml0eWRhdGEubmV0LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDP2NlcnRpZmljYXRlUmV2b2NhdGlvbkxpc3Q/YmFzZTCB4KCB3aCB2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBTDYFPV49outi7B75aWY/271isrdDArBgNVHRAEJDAigA8yMDI1MDEyMTE0MjU0NlqBDzIwMjcwMTIxMTQyNTQ2WjALBgNVHQ8EBAMCBeAwGgYKKwYBBAGCpnIDAQQMDAoxNzA0MDc5NzIwMBgGCisGAQQBgqZyAwkECgwIU0FOIEpVQU4wEQYKKwYBBAGCpnIDIgQDDAEuMC4GCisGAQQBgqZyAwcEIAweVUxQSUFOTyBQQUVaIDc1OCBZIFZFSU5USU1JTExBMB4GCisGAQQBgqZyAwIEEAwORElFR08gTEVPTkFSRE8wHwYKKwYBBAGCpnIDIAQRDA8wMDIwMDEwMDA5MzgzMjgwEQYKKwYBBAGCpnIDIwQDDAEuMBMGCisGAQQBgqZyAyEEBQwDUEZYMBcGCisGAQQBgqZyAwwECQwHRUNVQURPUjAWBgorBgEEAYKmcgMDBAgMBkpBUlJJTjAWBgorBgEEAYKmcgMeBAgMBk1FRElDTzAdBgorBgEEAYKmcgMLBA8MDTE3MDQwNzk3MjAwMDEwEQYKKwYBBAGCpnIDHQQDDAEuMBUGCisGAQQBgqZyAwQEBwwFVFJPWUEwGgYKKwYBBAGCpnIDCAQMDAowOTk5MjA4MjA5MA0GCSqGSIb3DQEBCwUAA4ICAQBawM7QxlZXTOaH50fOnqohu/fFyf9AJjc+QPdkxKoBQ/ISPTay751sKZm36qbihrmw6DWq19P1kxXS8SFl5Xl87GwJqTwHmq1ukOKIZZfyPlZn6FaXudMkjFr2otzqET2A3X3uaTkgmXxO3/l2ZGEBfWRAw2LxtStfsjELFwztInc0ERg0+Iv0PYYd9Fa3lx+/ipnSAK9a1CTtCbA2dtzUWyWJ6l7OB1S2SAvURR437fyQ7lc+cavfIM+kzVFjlie96FXBdT8q0M3tffDIg93ewQu2bmCclwlnBqRH4GNRpX+sI0E3Dl/VKmAoMvF8WdUaTjHNUmv+Y7oshy24s6JKWYhAGrYiv2AtBlXyhs2m3PpKJ6AUoSGi96CFU0JIi6lPrh3UAMXkv6IPgCDgT/LxTvqEA2e900dSxJ4zoiNS0PYeR7UgRXlK0IQx31LGMnIFvS3gq4pnjl8XUzRZvVuqmIPG1b8qBvA3gcv/ywaeKt5HuWqZSscPcuFCRU8tkh2xDkLWvt0yazz/sJrUb4/OE6QQVAjqErdblkD5+W6C5cD9Yva07OunxHo7wBXUwbWaYwrtg81sV5D9W5Jk57vS9JgQxBWax2OO1nCuBYJQ0hybwx1T5Z6fndH3B6FAmqJAOGCC6j2qKjx4bP/VjZ0YK/+tWXyp2ZphVSh6BwM6Gw==</ds:X509Certificate></ds:X509Data></ds:KeyInfo><ds:Object><xades:QualifyingProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" xmlns:xades141="http://uri.etsi.org/01903/v1.4.1#" Target="#xmldsig-fc4aede8-0f9a-432a-b560-2b142ade7cb5"><xades:SignedProperties Id="xmldsig-fc4aede8-0f9a-432a-b560-2b142ade7cb5-signedprops"><xades:SignedSignatureProperties><xades:SigningTime>2026-02-11T11:21:34.636-05:00</xades:SigningTime><xades:SigningCertificate><xades:Cert><xades:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>R+VlaOW2vzVtc0LGD3fAdbBEVUNj0l2DAnnyH520AZA=</ds:DigestValue></xades:CertDigest><xades:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1842900718</ds:X509SerialNumber></xades:IssuerSerial></xades:Cert></xades:SigningCertificate></xades:SignedSignatureProperties><xades:SignedDataObjectProperties><xades:DataObjectFormat ObjectReference="#xmldsig-fc4aede8-0f9a-432a-b560-2b142ade7cb5-ref0"><xades:Description>FIRMA DIGITAL SRI</xades:Description><xades:MimeType>text/xml</xades:MimeType><xades:Encoding>UTF-8</xades:Encoding></xades:DataObjectFormat></xades:SignedDataObjectProperties></xades:SignedProperties></xades:QualifyingProperties></ds:Object></ds:Signature></factura>

@@ -1,0 +1,1693 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site.master.cs" Inherits="AspxMvc.SiteMaster" %>
+<%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
+<!DOCTYPE html>
+<html lang="es">
+<head runat="server">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>N&uacute;meros Asesores</title>
+    <asp:ContentPlaceHolder ID="head" runat="server">
+    </asp:ContentPlaceHolder>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/corporate-ui.css?v=20260617-sidebar-blue" rel="stylesheet" runat="server" />
+    <link href="~/Content/theme-polish.css?v=20260617-sidebar-fix3" rel="stylesheet" runat="server" />
+    <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
+    <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
+    <style>
+        /* --- ESTILOS DE BOTONES EN LA CABECERA --- */
+        .app-header-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #334155;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+            font-size: 1.1rem;
+            line-height: 1;
+            padding: 0;
+        }
+        .app-header-btn:hover {
+            transform: translateY(-1px);
+            border-color: #94a3b8;
+            background: #f8fafc;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+        }
+        .app-header-btn.attendance-btn {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #16a34a;
+        }
+        .app-header-btn.attendance-btn:hover {
+            background: #dcfce7;
+            border-color: #86efac;
+        }
+        .app-topbar-divider {
+            width: 1px;
+            height: 24px;
+            background-color: #cbd5e1;
+            margin: 0 6px;
+        }
+        /* --- ESTILOS DE MODALES PREMIUM --- */
+        .app-modal {
+            display: none; 
+            position: fixed; 
+            z-index: 9999; 
+            left: 0; 
+            top: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(15, 23, 42, 0.4); 
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+        }
+        .app-modal-content {
+            background: white;
+            width: 90%;
+            max-width: 480px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            animation: modalSlideUp 0.3s ease-out;
+            border: none;
+        }
+        @keyframes modalSlideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .app-modal-header {
+            padding: 18px 24px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .app-modal-header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0e6687;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .app-modal-body {
+            padding: 24px;
+            text-align: left;
+        }
+        .app-modal-footer {
+            padding: 16px 24px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-control:focus {
+            border-color: #0e6687;
+            box-shadow: 0 0 0 3px rgba(14, 102, 135, 0.15);
+        }
+        .btn-modal {
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-modal-secondary {
+            background: white;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-modal-secondary:hover { background: #f1f5f9; }
+        .btn-modal-primary {
+            background: #0e6687;
+            color: white;
+        }
+        .btn-modal-primary:hover { background: #0a354d; }
+        /* --- RELOJ DE ASISTENCIA --- */
+        .btn-clock {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .btn-clock:hover:not(:disabled) { background: #f8fafc; border-color: #0e6687; }
+        .btn-clock:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+        .btn-clock.completed { border-left: 5px solid #16a34a; background: #f0fdf4; }
+        .attendance-comment-box {
+            text-align: left;
+            margin: 0 0 10px 0;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .attendance-comment-box label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 8px;
+        }
+        /* --- MONITOREO DE INACTIVIDAD --- */
+        .inactivity-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin-top: 15px;
+        }
+        .btn-option {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 12px 16px;
+            border-radius: 10px;
+            text-align: left;
+            font-weight: 500;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-option:hover {
+            background: #e0f2fe;
+            border-color: #0e6687;
+            color: #0a354d;
+            transform: translateX(4px);
+        }
+        .countdown-circle {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: 4px solid #fee2e2;
+            border-top-color: #ef4444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ef4444;
+            margin: 0 auto 15px;
+            animation: spinCircle 1s linear infinite;
+            position: relative;
+        }
+        @keyframes spinCircle {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .countdown-number {
+            position: absolute;
+            transform: rotate(0deg);
+        }
+        /* --- PANEL DE SIMULACIÓN --- */
+        .sim-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            font-size: 0.8rem;
+            z-index: 99999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 200px;
+        }
+        /* --- MENSAJES Y CHAT --- */
+        .pending-message {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            transition: background 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+        .pending-message:hover { background: #f1f5f9; }
+        .pending-message.unread {
+            border-left: 4px solid #0e6687;
+            background: #f0f7ff;
+        }
+        .msg-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .msg-sender { font-weight: 700; color: #334155; font-size: 0.95rem; }
+        .msg-date { font-size: 0.75rem; color: #64748b; }
+        .msg-preview {
+            font-size: 0.85rem;
+            color: #475569;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .recipient-tag {
+            display: inline-flex;
+            align-items: center;
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin: 2px;
+            font-weight: 500;
+        }
+        .remove-recipient {
+            background: none;
+            border: none;
+            color: #1e40af;
+            margin-left: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .alert-active {
+            animation: pulse 2s infinite;
+            color: #2563eb !important;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        /* --- ALERTAS TOAST --- */
+        .toast-alert {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 320px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 99999;
+            border-left: 5px solid #ef4444;
+            display: none;
+            overflow: hidden;
+        }
+        .toast-header {
+            padding: 12px;
+            background: #fef2f2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #fee2e2;
+        }
+        .toast-body { padding: 15px; }
+        .toast-footer {
+            padding: 10px;
+            background: #f8fafc;
+            display: flex;
+            gap: 10px;
+        }
+        .btn-snooze {
+            background: #e2e8f0;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            flex: 1;
+        }
+        .btn-view-task {
+            background: #0e6687;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            flex: 1;
+        }
+        /* --- RECORDATORIO DE TIMBRADO --- */
+        .timbre-toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 370px;
+            background: rgba(255,255,255,0.97);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(15,23,42,0.18), 0 0 0 1px rgba(14,102,135,0.08);
+            z-index: 100000;
+            overflow: hidden;
+            display: none;
+            transform: translateX(420px);
+            opacity: 0;
+            transition: transform 0.45s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease;
+        }
+        .timbre-toast.visible {
+            display: block;
+            transform: translateX(0);
+            opacity: 1;
+        }
+        .timbre-toast.hiding {
+            transform: translateX(420px);
+            opacity: 0;
+        }
+        .timbre-toast-accent {
+            height: 4px;
+            background: linear-gradient(90deg, #f59e0b 0%, #f97316 50%, #ef4444 100%);
+        }
+        .timbre-toast.urgente .timbre-toast-accent {
+            background: linear-gradient(90deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%);
+            animation: pulseAccent 1.2s ease-in-out infinite;
+        }
+        @keyframes pulseAccent {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .timbre-toast-header {
+            padding: 14px 16px 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .timbre-toast-header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .timbre-toast-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+            animation: bellSwing 2s ease-in-out infinite;
+        }
+        .timbre-toast.urgente .timbre-toast-icon {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+        }
+        @keyframes bellSwing {
+            0%, 100% { transform: rotate(0deg); }
+            10% { transform: rotate(12deg); }
+            20% { transform: rotate(-10deg); }
+            30% { transform: rotate(6deg); }
+            40% { transform: rotate(-4deg); }
+            50% { transform: rotate(0deg); }
+        }
+        .timbre-toast-title {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #92400e;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .timbre-toast.urgente .timbre-toast-title {
+            color: #991b1b;
+        }
+        .timbre-toast-subtitle {
+            font-size: 0.78rem;
+            color: #78716c;
+            margin-top: 2px;
+        }
+        .timbre-toast-close {
+            background: none;
+            border: none;
+            font-size: 1.3rem;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 0 2px;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+        .timbre-toast-close:hover {
+            color: #475569;
+        }
+        .timbre-toast-body {
+            padding: 4px 16px 12px;
+        }
+        .timbre-toast-info {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #fffbeb;
+            border: 1px solid #fef08a;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .timbre-toast.urgente .timbre-toast-info {
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+        .timbre-toast-hora {
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: #92400e;
+            letter-spacing: -0.02em;
+        }
+        .timbre-toast.urgente .timbre-toast-hora {
+            color: #991b1b;
+        }
+        .timbre-toast-countdown {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #d97706;
+            text-align: right;
+        }
+        .timbre-toast.urgente .timbre-toast-countdown {
+            color: #dc2626;
+        }
+        .timbre-toast-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .timbre-toast-btn {
+            flex: 1;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+        .timbre-toast-btn.primary {
+            background: linear-gradient(135deg, #0e6687 0%, #0d9488 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(14,102,135,0.3);
+        }
+        .timbre-toast-btn.primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(14,102,135,0.4);
+        }
+        .timbre-toast-btn.secondary {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+        .timbre-toast-btn.secondary:hover {
+            background: #e2e8f0;
+        }
+        .timbre-toast-progress {
+            height: 3px;
+            background: #f1f5f9;
+            position: relative;
+            overflow: hidden;
+        }
+        .timbre-toast-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #f97316);
+            transition: width 1s linear;
+            width: 100%;
+        }
+        .timbre-toast.urgente .timbre-toast-progress-bar {
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+        }
+    </style>
+</head>
+<body class="app-body">
+    <form runat="server">
+        <telerik:RadScriptManager ID="RadScriptManager1" runat="server" EnableScriptGlobalization="true" EnableScriptLocalization="true">
+            <Scripts>
+                <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
+                <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQuery.js" />
+                <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQueryInclude.js" />
+            </Scripts>
+        </telerik:RadScriptManager>
+        <telerik:RadSkinManager ID="RadSkinManager1" runat="server" Skin="Silk"></telerik:RadSkinManager>
+        <telerik:RadFormDecorator ID="RadFormDecorator1" runat="server" Skin="Silk" RenderMode="Lightweight" DecoratedControls="All" ControlsToSkip="Scrollbars" EnableRoundedCorners="true"></telerik:RadFormDecorator>
+        <div class="app-shell">
+            <header class="app-topbar">
+                <div class="app-topbar-inner">
+                    <div class="app-topbar-left">
+                        <button type="button" class="app-sidebar-toggle" data-sidebar-toggle aria-label="Alternar menu"></button>
+                        <a href="<%= ResolveUrl(GetPortalHomeUrl()) %>" class="app-brand">
+                            <img src="<%= ResolveUrl("~/imagenes/LogoOneee.jpeg") %>" alt="Logo" class="app-logo" />
+                            <span class="app-title-block">
+                                <span class="app-title">Numeros One</span>
+                                <span class="app-subtitle"><%= GetModuleDisplayName() %></span>
+                            </span>
+                        </a>
+                    </div>
+                    <div class="app-topbar-actions" style="display:flex; align-items:center; gap:12px;">
+                        
+                        <!-- BOTÓN ASISTENCIA INTEGRADO (⏱️) -->
+                        <button id="btnAsistencia" type="button" class="app-header-btn attendance-btn" title="Control de Asistencia">⏱️</button>
+                        
+                        <!-- BOTÓN AGENDA INTEGRADO (📅) -->
+                        <div id="todo-container" style="position: relative; <%= MostrarBotonAgendaCabecera() ? string.Empty : "display:none;" %>">
+                            <button id="btnTodo" type="button" class="app-header-btn" title="Mi Agenda y Pendientes">📅</button>
+                        </div>
+                        
+                        <!-- BOTÓN MENSAJES INTEGRADO (✉️) -->
+                        <div id="message-container" style="position: relative;">
+                            <button id="btnMensajes" type="button" class="app-header-btn message-icon" title="Mensajes">
+                                ✉️
+                                <span id="message-count" class="badge" style="position: absolute; top:-5px; right:-5px; background:red; color:white; border-radius:10px; padding:2px 7px; font-size:11px; display:none;">0</span>
+                            </button>
+                        </div>
+                        
+                        <!-- BOTÓN CONFIGURACIÓN INTEGRADO (⚙️) -->
+                        <a href="<%= ResolveUrl("~/Comercial/Index") %>" class="app-header-btn module" data-modulo="CONFIG" title="Configuración">⚙️</a>
+                        
+                        <!-- Divisor visual -->
+                        <span class="app-topbar-divider"></span>
+                        <a href="<%= ResolveUrl(GetPortalHomeUrl()) %>" class="app-topbar-link">Inicio</a>
+                        <span class="app-user-chip"><%= GetUserDisplayName() %></span>
+                        <a href="<%= ResolveUrl("~/Cuenta/Salir") %>" class="app-topbar-link app-topbar-link-danger">Cerrar sesion</a>
+                    </div>
+                </div>
+            </header>
+            <div class="app-workspace">
+                <aside class="app-sidebar" aria-label="Men&uacute; principal">
+                    <div class="app-sidebar-panel">
+                        <div class="app-sidebar-title">M&oacute;dulos y acciones</div>
+                        <div class="menu-container-wrapper">
+                            <div class="menu-inner">
+                                <telerik:RadMenu ID="RadMenu1" runat="server" EnableEmbeddedSkins="false" CssClass="custom-rad-menu custom-side-menu" Flow="Vertical" ClickToOpen="true"></telerik:RadMenu>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+                <main class="app-content app-main-panel">
+                    <asp:ContentPlaceHolder ID="MainContent" runat="server">
+                    </asp:ContentPlaceHolder>
+                </main>
+            </div>
+        </div>
+        <!-- =================================================== -->
+        <!-- MODALES DE CONTROL DE ASISTENCIA (MASTER PAGE) -->
+        <!-- =================================================== -->
+        <!-- Modal Registro Diario de Asistencia -->
+        <div id="modalAsistencia" class="app-modal">
+            <div class="app-modal-content" style="max-width: 400px;">
+                <div class="app-modal-header">
+                    <h3>⏱️ Registro de Asistencia</h3>
+                    <span style="cursor:pointer; font-size: 1.5rem;" onclick="$('#modalAsistencia').fadeOut(200)">&times;</span>
+                </div>
+                <div class="app-modal-body" style="text-align: center;">
+                    <h4 id="attendanceClock" style="font-size: 2rem; margin: 0 0 15px 0; color: #334155;">00:00:00</h4>
+                    <p id="attendanceMessage" style="font-size: 0.85rem; color: #64748b; margin-bottom: 20px;">Cargando estado...</p>
+                    <div id="attendanceActions">
+                        <div class="attendance-comment-box">
+                            <label><input type="checkbox" id="chkAttendanceCommentEntrada" onchange="toggleAttendanceComment('Entrada')" /> <span>Observacion para hora de entrada</span></label>
+                            <textarea id="txtAttendanceCommentEntrada" class="form-control" style="display:none; height:70px; resize:none;" placeholder="Observacion opcional para la entrada"></textarea>
+                        </div>
+                        <button id="btnCheckIn" type="button" class="btn-clock" onclick="registrarMarcacion('Entrada')">
+                            <span>🚪 Hora de Entrada</span> <strong id="lblEntrada">--:--</strong>
+                        </button>
+                        <div class="attendance-comment-box">
+                            <label><input type="checkbox" id="chkAttendanceCommentSalidaAlmuerzo" onchange="toggleAttendanceComment('SalidaAlmuerzo')" /> <span>Observacion para salida a almuerzo</span></label>
+                            <textarea id="txtAttendanceCommentSalidaAlmuerzo" class="form-control" style="display:none; height:70px; resize:none;" placeholder="Observacion opcional para la salida a almuerzo"></textarea>
+                        </div>
+                        <button id="btnLunchOut" type="button" class="btn-clock" onclick="registrarMarcacion('SalidaAlmuerzo')">
+                            <span>🍲 Salida a Almuerzo</span> <strong id="lblSalidaAlmuerzo">--:--</strong>
+                        </button>
+                        <div class="attendance-comment-box">
+                            <label><input type="checkbox" id="chkAttendanceCommentEntradaAlmuerzo" onchange="toggleAttendanceComment('EntradaAlmuerzo')" /> <span>Observacion para regreso de almuerzo</span></label>
+                            <textarea id="txtAttendanceCommentEntradaAlmuerzo" class="form-control" style="display:none; height:70px; resize:none;" placeholder="Observacion opcional para el regreso de almuerzo"></textarea>
+                        </div>
+                        <button id="btnLunchIn" type="button" class="btn-clock" onclick="registrarMarcacion('EntradaAlmuerzo')">
+                            <span>💻 Regreso de Almuerzo</span> <strong id="lblEntradaAlmuerzo">--:--</strong>
+                        </button>
+                        <div class="attendance-comment-box">
+                            <label><input type="checkbox" id="chkAttendanceCommentSalida" onchange="toggleAttendanceComment('Salida')" /> <span>Observacion para hora de salida</span></label>
+                            <textarea id="txtAttendanceCommentSalida" class="form-control" style="display:none; height:70px; resize:none;" placeholder="Observacion opcional para la salida"></textarea>
+                        </div>
+                        <button id="btnCheckOut" type="button" class="btn-clock" onclick="registrarMarcacion('Salida')">
+                            <span>🏠 Hora de Salida</span> <strong id="lblSalida">--:--</strong>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Modal de Solicitud de Permiso Temporal -->
+        <div id="modalSolicitarPermiso" class="app-modal">
+            <div class="app-modal-content">
+                <div class="app-modal-header">
+                    <h3>📝 Solicitar Permiso Temporal</h3>
+                    <span style="cursor:pointer; font-size: 1.5rem;" onclick="$('#modalSolicitarPermiso').fadeOut(200)">&times;</span>
+                </div>
+                <div class="app-modal-body">
+                    <div class="form-group">
+                        <label for="tipoPermiso">Tipo de Permiso (Requiere Aprobación)</label>
+                        <select id="tipoPermiso" class="form-control">
+                            <option value="Cita Médica">Cita Médica 🩺</option>
+                            <option value="Permiso Personal">Permiso Personal 👤</option>
+                            <option value="Alimentación Fuera de Horario">Alimentación Fuera de Horario 🍲</option>
+                            <option value="Trámite Personal">Trámite Personal 📄</option>
+                            <option value="Otros">Otros ⚙️</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="fechaPermiso">Fecha</label>
+                        <input type="date" id="fechaPermiso" class="form-control" />
+                    </div>
+                    <div class="form-group" style="display:flex; gap:10px;">
+                        <div style="flex:1;">
+                            <label for="horaInicioPermiso">Hora Inicio</label>
+                            <input type="time" id="horaInicioPermiso" class="form-control" />
+                        </div>
+                        <div style="flex:1;">
+                            <label for="duracionPermiso">Duración (Minutos)</label>
+                            <input type="number" id="duracionPermiso" class="form-control" min="5" max="480" value="60" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="motivoPermiso">Detalle o Motivo</label>
+                        <textarea id="motivoPermiso" class="form-control" style="height: 80px; resize: none;"></textarea>
+                    </div>
+                </div>
+                <div class="app-modal-footer">
+                    <button type="button" class="btn-modal btn-modal-secondary" onclick="$('#modalSolicitarPermiso').fadeOut(200)">Cancelar</button>
+                    <button type="button" class="btn-modal btn-modal-primary" onclick="enviarSolicitudPermiso()">Enviar Solicitud</button>
+                </div>
+            </div>
+        </div>
+        <!-- Modal de Reportar Ausencia Laboral -->
+        <div id="modalReportarAusencia" class="app-modal">
+            <div class="app-modal-content">
+                <div class="app-modal-header">
+                    <h3>🚗 Reportar Ausencia Laboral</h3>
+                    <span style="cursor:pointer; font-size: 1.5rem;" onclick="$('#modalReportarAusencia').fadeOut(200)">&times;</span>
+                </div>
+                <div class="app-modal-body">
+                    <div class="form-group">
+                        <label for="tipoAusencia">Tipo de Ausencia (Solo Reporte)</label>
+                        <select id="tipoAusencia" class="form-control">
+                            <option value="Visita a Cliente">Visita a Cliente 🏢</option>
+                            <option value="Reunión Externa">Reunión Externa 🤝</option>
+                            <option value="Gestión Laboral">Gestión Laboral 💼</option>
+                            <option value="Capacitación">Capacitación 📚</option>
+                            <option value="Otros Asuntos Laborales">Otros Asuntos Laborales ⚙️</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="fechaAusencia">Fecha</label>
+                        <input type="date" id="fechaAusencia" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label for="clienteAusencia">Cliente / Institución / Lugar</label>
+                        <input type="text" id="clienteAusencia" class="form-control" placeholder="Nombre de la empresa o sitio" />
+                    </div>
+                    <div class="form-group" style="display:flex; gap:10px;">
+                        <div style="flex:1;">
+                            <label for="horaSalidaAusencia">Hora de Salida</label>
+                            <input type="time" id="horaSalidaAusencia" class="form-control" />
+                        </div>
+                        <div style="flex:1;">
+                            <label for="horaRetornoAusencia">Retorno Estimado</label>
+                            <input type="time" id="horaRetornoAusencia" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="motivoAusencia">Observaciones / Motivo</label>
+                        <textarea id="motivoAusencia" class="form-control" style="height: 60px; resize: none;"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="evidenciaUrl">Evidencia / Enlace Opcional (Drive/OneDrive)</label>
+                        <input type="text" id="evidenciaUrl" class="form-control" placeholder="URL de documento justificativo" />
+                    </div>
+                </div>
+                <div class="app-modal-footer">
+                    <button type="button" class="btn-modal btn-modal-secondary" onclick="$('#modalReportarAusencia').fadeOut(200)">Cancelar</button>
+                    <button type="button" class="btn-modal btn-modal-primary" onclick="enviarReporteAusencia()">Registrar Reporte</button>
+                </div>
+            </div>
+        </div>
+        <!-- Modal de Alerta de Inactividad Detectada -->
+        <div id="modalInactividad" class="app-modal" style="z-index: 99999;">
+            <div class="app-modal-content" style="max-width: 420px; border: 2px solid #ef4444;">
+                <div class="app-modal-header" style="background: #fef2f2; border-bottom-color: #fca5a5;">
+                    <h3 style="color: #ef4444">⚠️ Detección de Inactividad</h3>
+                </div>
+                <div class="app-modal-body" style="text-align: center;">
+                    <div class="countdown-circle">
+                        <span id="inactivityCountdown" class="countdown-number">60</span>
+                    </div>
+                    <p style="font-weight: 600; color: #1e293b; margin-bottom: 8px;">No hemos detectado actividad en el sistema por más de 15 minutos.</p>
+                    <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 20px;">Por favor, indica tu estado para continuar con la jornada:</p>
+                    
+                    <div class="inactivity-options">
+                        <button type="button" class="btn-option" onclick="resolverInactividad('TRABAJANDO')">🟢 Continúo trabajando</button>
+                        <button type="button" class="btn-option" onclick="resolverInactividad('LLAMADA')">📞 Estoy en una llamada</button>
+                        <button type="button" class="btn-option" onclick="resolverInactividad('REUNION')">🤝 Estoy en reunión</button>
+                        <button type="button" class="btn-option" onclick="resolverInactividad('PERMISO')">📝 Solicitar permiso</button>
+                        <button type="button" class="btn-option" onclick="resolverInactividad('AUSENCIA')">🚗 Registrar ausencia laboral</button>
+                        <button type="button" class="btn-option" onclick="resolverInactividad('PAUSA')">☕ Tomar pausa personal</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Modal Mensajes -->
+        <div id="modalMensajes" class="app-modal">
+            <div class="app-modal-content" style="max-width: 550px;">
+                <div class="app-modal-header">
+                    <h3>Bandeja de Entrada</h3>
+                    <span style="cursor:pointer; font-size: 1.5rem;" onclick="$('#modalMensajes').fadeOut(200)">&times;</span>
+                </div>
+                <div id="messagesList" style="max-height: 300px; overflow-y: auto;"></div>
+                <div style="padding: 20px; background: #fff; border-top:1px solid #e2e8f0;">
+                    <div style="margin-bottom: 15px;">
+                        <label style="display:block; font-size: 0.8rem; font-weight: 600; color: #64748b; margin-bottom: 5px;">PARA:</label>
+                        <div id="recipientsContainer" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px; min-height: 42px; display: flex; flex-wrap: wrap; align-items: center;">
+                            <div id="recipientsList"></div>
+                            <input type="text" id="destinatarioNombre" placeholder="Buscar..." style="border:none; outline:none; flex:1; min-width:120px; padding: 5px; font-size: 0.9rem;">
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 15px;">
+                        <textarea id="messageText" placeholder="Escribe un mensaje..." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; min-height: 100px; resize: none; font-family: inherit; box-sizing:border-box;"></textarea>
+                    </div>
+                    <div class="modal-footer-actions">
+                        <a href="<%= ResolveUrl("~/Mensajes/Index") %>" style="font-size: 0.85rem; color: #0e6687; font-weight: 600; text-decoration: none;">Ver todos</a>
+                        <button type="button" id="btnEnviarMensaje" style="background: #0e6687; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">Enviar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Modal Agenda / Pendientes -->
+        <div id="modalTodo" class="app-modal">
+            <div style="background:white; width: 95%; max-width: 1400px; margin: 30px auto; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); height: 90vh; display: flex; flex-direction: column;">
+                <div style="padding: 15px 25px; background: #1e40af; color: white; display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 1.2rem;">📅</span>
+                        <h3 style="margin:0; font-size: 1.1rem; font-weight: 600;">Mi Agenda y Pendientes</h3>
+                    </div>
+                    <span class="close-todo" style="cursor:pointer; font-size: 2rem; line-height: 1;" onclick="$('#modalTodo').fadeOut(250)">&times;</span>
+                </div>
+                <div style="flex: 1; background: #f8fafc;">
+                    <iframe src="<%= ResolveUrl("~/GestionTributaria/gtToDo.aspx") %>" style="width: 100%; height: 100%; border: none;"></iframe>
+                </div>
+            </div>
+        </div>
+        <!-- =================================================== -->
+        <!-- PANEL DE SIMULACIÓN DE INACTIVIDAD RÁPIDA -->
+        <!-- =================================================== -->
+       <%-- <div class="sim-panel">
+            <strong style="color: #38bdf8;">🔧 Simulador de RRHH</strong>
+            <div>
+                <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+                    <input type="checkbox" id="chkSimActive" checked />
+                    <span>Monitorear Inactividad</span>
+                </label>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:2px;">
+                <span>Límite inactividad:</span>
+                <select id="selSimTime" class="form-control" style="padding: 4px; font-size:0.75rem; background:#334155; color:white; border-color:#475569;">
+                    <option value="10000">10 Segundos</option>
+                    <option value="30000">30 Segundos</option>
+                    <option value="60000">1 Minuto</option>
+                    <option value="900000">15 Minutos (Normal)</option>
+                </select>
+            </div>
+            <button type="button" onclick="resetInactivityTimer()" style="background:#0284c7; border:none; padding:4px; border-radius:4px; color:white; font-size:0.75rem; cursor:pointer;">Reiniciar Cuenta</button>
+        </div>--%>
+        <!-- Toasts de Alertas de Tareas -->
+        <div id="taskToast" class="toast-alert">
+            <div class="toast-header">
+                <span style="font-weight: 700; color: #991b1b;">⚠️ Tarea Pendiente</span>
+                <span onclick="$('#taskToast').fadeOut()" style="cursor:pointer;">&times;</span>
+            </div>
+            <div class="toast-body">
+                <div id="toastTaskTitle" style="font-weight: 600; font-size: 0.9rem;"></div>
+                <div id="toastTaskTime" style="font-size: 0.8rem; color: #64748b; margin-top: 4px;"></div>
+            </div>
+            <div class="toast-footer">
+                <select id="snoozeTime" class="btn-snooze" style="flex: 1.5;">
+                    <option value="5">5 min</option>
+                    <option value="15">15 min</option>
+                    <option value="30">30 min</option>
+                    <option value="60">1 hora</option>
+                </select>
+                <button type="button" class="btn-snooze" onclick="posponerAlerta()">Posponer</button>
+                <button type="button" class="btn-view-task" onclick="verTarea()">Ver</button>
+            </div>
+        </div>
+        <!-- Toast de Recordatorio de Timbrado -->
+        <div id="timbreToast" class="timbre-toast">
+            <div class="timbre-toast-accent"></div>
+            <div class="timbre-toast-header">
+                <div class="timbre-toast-header-left">
+                    <div class="timbre-toast-icon">&#128276;</div>
+                    <div>
+                        <div class="timbre-toast-title" id="timbreToastTitle">Recordatorio de Timbrado</div>
+                        <div class="timbre-toast-subtitle" id="timbreToastSubtitle">Falta poco para tu entrada</div>
+                    </div>
+                </div>
+                <button type="button" class="timbre-toast-close" onclick="dismissTimbreToast()">&times;</button>
+            </div>
+            <div class="timbre-toast-body">
+                <div class="timbre-toast-info">
+                    <div>
+                        <div style="font-size:0.72rem;color:#78716c;font-weight:600;text-transform:uppercase;">Hora programada</div>
+                        <div class="timbre-toast-hora" id="timbreToastHora">08:00</div>
+                    </div>
+                    <div class="timbre-toast-countdown" id="timbreToastCountdown">Faltan 5 min</div>
+                </div>
+                <div class="timbre-toast-actions">
+                    <button type="button" class="timbre-toast-btn primary" onclick="timbreToastTimbrar()">&#9201; Timbrar ahora</button>
+                    <button type="button" class="timbre-toast-btn secondary" onclick="dismissTimbreToast()">Cerrar</button>
+                </div>
+            </div>
+            <div class="timbre-toast-progress">
+                <div class="timbre-toast-progress-bar" id="timbreToastProgressBar"></div>
+            </div>
+        </div>
+        <audio id="alertSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+        <script>
+            (function () {
+                function normalizeGarbledText(root) {
+                    var replacements = {
+                        'NÃƒÆ’Ã‚Âºmeros One': 'NÃƒÂºmeros One',
+                        'Cerrar sesiÃƒÆ’Ã‚Â³n': 'Cerrar sesiÃƒÂ³n',
+                        'Reportes y AuditorÃƒÆ’Ã‚Âa': 'Reportes y AuditorÃƒÂa',
+                        'ParÃƒÆ’Ã‚Â¡metros de BÃƒÆ’Ã‚Âºsqueda': 'ParÃƒÂ¡metros de BÃƒÂºsqueda',
+                        'razÃƒÆ’Ã‚Â³n social': 'razÃƒÂ³n social',
+                        'AdministraciÃƒÆ’Ã‚Â³n': 'AdministraciÃƒÂ³n',
+                        'CreaciÃƒÆ’Ã‚Â³n': 'CreaciÃƒÂ³n',
+                        'GestiÃƒÆ’Ã‚Â³n': 'GestiÃƒÂ³n',
+                        'ConfiguraciÃƒÆ’Ã‚Â³n': 'ConfiguraciÃƒÂ³n',
+                        'MÃƒÆ’Ã‚Â³dulos': 'MÃƒÂ³dulos',
+                        'CotizaciÃƒÆ’Ã‚Â³n': 'CotizaciÃƒÂ³n',
+                        'RenovaciÃƒÆ’Ã‚Â³n': 'RenovaciÃƒÂ³n',
+                        'Consultas ventas': 'Consultas ventas'
+                    };
+                    replacements['N' + '\u00C3' + '\u00BA' + 'meros One'] = 'N' + '\u00FA' + 'meros One';
+                    replacements['Cerrar sesi' + '\u00C3' + '\u00B3' + 'n'] = 'Cerrar sesi' + '\u00F3' + 'n';
+                    replacements['Reportes y Auditor' + '\u00C3' + '\u00AD' + 'a'] = 'Reportes y Auditor' + '\u00ED' + 'a';
+                    replacements['Par' + '\u00C3' + '\u00A1' + 'metros de B' + '\u00C3' + '\u00BAs' + 'queda'] = 'Par' + '\u00E1' + 'metros de B' + '\u00FAs' + 'queda';
+                    replacements['raz' + '\u00C3' + '\u00B3' + 'n social'] = 'raz' + '\u00F3' + 'n social';
+                    replacements['Administraci' + '\u00C3' + '\u00B3' + 'n'] = 'Administraci' + '\u00F3' + 'n';
+                    replacements['Creaci' + '\u00C3' + '\u00B3' + 'n'] = 'Creaci' + '\u00F3' + 'n';
+                    replacements['Gesti' + '\u00C3' + '\u00B3' + 'n'] = 'Gesti' + '\u00F3' + 'n';
+                    replacements['Configuraci' + '\u00C3' + '\u00B3' + 'n'] = 'Configuraci' + '\u00F3' + 'n';
+                    replacements['M' + '\u00C3' + '\u00B3' + 'dulos'] = 'M' + '\u00F3' + 'dulos';
+                    replacements['Cotizaci' + '\u00C3' + '\u00B3' + 'n'] = 'Cotizaci' + '\u00F3' + 'n';
+                    replacements['Renovaci' + '\u00C3' + '\u00B3' + 'n'] = 'Renovaci' + '\u00F3' + 'n';
+                    root = root || document.body;
+                    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+                    var node;
+                    while ((node = walker.nextNode())) {
+                        var value = node.nodeValue;
+                        if (!value || !value.trim()) {
+                            continue;
+                        }
+                        for (var key in replacements) {
+                            if (value.indexOf(key) >= 0) {
+                                value = value.split(key).join(replacements[key]);
+                            }
+                        }
+                        node.nodeValue = value;
+                    }
+                }
+                function initSidebarToggle() {
+                    var triggers = document.querySelectorAll('[data-sidebar-toggle]');
+                    for (var i = 0; i < triggers.length; i++) {
+                        if (triggers[i].getAttribute('data-sidebar-ready') === 'true') {
+                            continue;
+                        }
+                        triggers[i].innerHTML = '';
+                        triggers[i].setAttribute('data-sidebar-ready', 'true');
+                        triggers[i].addEventListener('click', function () {
+                            document.body.classList.toggle('app-sidebar-collapsed');
+                            try {
+                                localStorage.setItem('app-sidebar-collapsed', document.body.classList.contains('app-sidebar-collapsed') ? '1' : '0');
+                            } catch (e) { }
+                        });
+                    }
+                    try {
+                        if (localStorage.getItem('app-sidebar-collapsed') === '1') {
+                            document.body.classList.add('app-sidebar-collapsed');
+                        }
+                    } catch (e) { }
+                }
+                function initCollapsibleSections(root) {
+                    root = root || document;
+                    var headers = root.querySelectorAll('.section-header-modern');
+                    for (var i = 0; i < headers.length; i++) {
+                        var header = headers[i];
+                        if (header.getAttribute('data-collapse-ready') === 'true') {
+                            continue;
+                        }
+                        header.setAttribute('data-collapse-ready', 'true');
+                        header.setAttribute('title', 'Mostrar u ocultar seccion');
+                        header.addEventListener('click', function () {
+                            var card = this.parentNode;
+                            if (!card || !card.classList) {
+                                return;
+                            }
+                            card.classList.toggle('section-collapsed');
+                        });
+                    }
+                }
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', function () {
+                        normalizeGarbledText(document.querySelector('.app-shell') || document.body);
+                        initSidebarToggle();
+                        initCollapsibleSections(document);
+                    });
+                } else {
+                    normalizeGarbledText(document.querySelector('.app-shell') || document.body);
+                    initSidebarToggle();
+                    initCollapsibleSections(document);
+                }
+                if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                    Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
+                        normalizeGarbledText(document.querySelector('.app-main-panel') || document.body);
+                        initSidebarToggle();
+                        initCollapsibleSections(document.querySelector('.app-main-panel') || document);
+                    });
+                }
+            })();
+        </script>
+        <script>
+            (function () {
+                function refreshUiState() {
+                    document.body.classList.toggle('app-scrolled', window.pageYOffset > 8);
+                }
+                function enhanceInputs(root) {
+                    root = root || document;
+                    var controls = root.querySelectorAll('input, select, textarea');
+                    for (var i = 0; i < controls.length; i++) {
+                        var updateValueState = function () {
+                            var type = (this.getAttribute('type') || '').toLowerCase();
+                            if (type === 'checkbox' || type === 'radio' || type === 'hidden' || type === 'file') {
+                                return;
+                            }
+                            var value = this.value || '';
+                            this.classList.toggle('ui-has-value', value.trim().length > 0);
+                        };
+                        if (controls[i].getAttribute('data-ui-enhanced') === 'true') {
+                            updateValueState.call(controls[i]);
+                            continue;
+                        }
+                        controls[i].setAttribute('data-ui-enhanced', 'true');
+                        controls[i].addEventListener('focus', function () {
+                            this.classList.add('ui-focus');
+                        });
+                        controls[i].addEventListener('blur', function () {
+                            this.classList.remove('ui-focus');
+                        });
+                        controls[i].addEventListener('input', updateValueState);
+                        controls[i].addEventListener('change', updateValueState);
+                        updateValueState.call(controls[i]);
+                    }
+                }
+                window.addEventListener('scroll', refreshUiState, { passive: true });
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', function () {
+                        refreshUiState();
+                        enhanceInputs(document);
+                    });
+                } else {
+                    refreshUiState();
+                    enhanceInputs(document);
+                }
+                if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                    Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
+                        enhanceInputs(document.querySelector('.app-main-panel') || document);
+                    });
+                }
+            })();
+        </script>
+        <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+        <!-- =================================================== -->
+        <!-- SCRIPTS DEL SISTEMA DE ASISTENCIA Y COMUNICACIONES -->
+        <!-- =================================================== -->
+        <script>
+            // --- CONSTANTES DEL USUARIO ---
+            const CURRENT_USER_ID = '<%= Session["userId"] ?? "1" %>';
+            const ECUADOR_TIME_ZONE = 'America/Guayaquil';
+            let selectedRecipients = [];
+            let parentMessageToReply = null;
+            function getEcuadorNowParts() {
+                const parts = new Intl.DateTimeFormat('en-CA', {
+                    timeZone: ECUADOR_TIME_ZONE,
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false
+                }).formatToParts(new Date());
+                const map = {};
+                parts.forEach(function (part) {
+                    map[part.type] = part.value;
+                });
+                return {
+                    date: map.year + '-' + map.month + '-' + map.day,
+                    time: map.hour + ':' + map.minute,
+                    clock: map.hour + ':' + map.minute + ':' + map.second
+                };
+            }
+            $(document).ready(function () {
+                // Reloj en tiempo real
+                setInterval(function () {
+                    $('#attendanceClock').text(getEcuadorNowParts().clock);
+                }, 1000);
+                $('#attendanceClock').text(getEcuadorNowParts().clock);
+                function resetAttendanceComments() {
+                    $('#chkAttendanceCommentEntrada, #chkAttendanceCommentSalidaAlmuerzo, #chkAttendanceCommentEntradaAlmuerzo, #chkAttendanceCommentSalida').prop('checked', false);
+                    $('#txtAttendanceCommentEntrada, #txtAttendanceCommentSalidaAlmuerzo, #txtAttendanceCommentEntradaAlmuerzo, #txtAttendanceCommentSalida').hide().val('');
+                }
+                window.toggleAttendanceComment = function (tipo) {
+                    const safeTipo = (tipo || '').replace(/[^A-Za-z]/g, '');
+                    const $check = $('#chkAttendanceComment' + safeTipo);
+                    const $text = $('#txtAttendanceComment' + safeTipo);
+                    if (!$check.length || !$text.length) return;
+                    const visible = $check.is(':checked');
+                    $text.toggle(visible);
+                    if (!visible) {
+                        $text.val('');
+                    }
+                };
+                // Apertura de Asistencia
+                $('#btnAsistencia').click(function () {
+                    resetAttendanceComments();
+                    $('#modalAsistencia').fadeIn(200);
+                    consultarEstadoAsistencia();
+                });
+                // Cierre genérico de modales al presionar ESC o clic fuera
+                $(document).on('keydown', function (e) {
+                    if (e.key === 'Escape') {
+                        $('#modalAsistencia, #modalSolicitarPermiso, #modalReportarAusencia, #modalInactividad, #modalMensajes, #modalTodo').fadeOut(200);
+                    }
+                });
+                // Agenda
+                $('#btnTodo').on('click', function (e) {
+                    e.preventDefault();
+                    $('#modalTodo').fadeIn(300);
+                    const $iframe = $('#modalTodo iframe');
+                    $iframe.attr('src', $iframe.attr('src'));
+                });
+                // Mensajería
+                $('#btnMensajes').off('click').on('click', function () {
+                    $('#modalMensajes').fadeIn(200);
+                    cargarListaMensajes(5);
+                });
+                // Autocomplete de destinatarios
+                $("#destinatarioNombre").autocomplete({
+                    source: function (request, response) {
+                        $.ajax({
+                            url: '<%= ResolveUrl("~/Home/SearchUsers") %>',
+                            type: "POST",
+                            data: { term: request.term },
+                            success: function (data) { response(data); }
+                        });
+                    },
+                    minLength: 2,
+                    select: function (event, ui) {
+                        addRecipient(ui.item.value, ui.item.label);
+                        $(this).val('');
+                        return false;
+                    }
+                });
+                $('#btnEnviarMensaje').click(enviarMensajeChat);
+                // Inicializar comprobaciones automáticas
+                verificarMensajesPendientes();
+                verificarAlertasTareas();
+                setInterval(verificarAlertasTareas, 60000);
+                
+                // Inicializar recordatorios de timbrado
+                setTimeout(verificarRecordatoriosTimbrado, 2000);
+                setInterval(verificarRecordatoriosTimbrado, 30000);
+                
+                try {
+                    if (window.self !== window.top) {
+                        $(window.top).on('scroll resize', _repositionToast);
+                    }
+                } catch(e) {}
+                
+                // Inicializar monitoreo de inactividad
+                initInactivityMonitor();
+            });
+            // --- LÓGICA DE ASISTENCIA ---
+            function consultarEstadoAsistencia() {
+                $.ajax({
+                    url: '<%= ResolveUrl("~/Home/ObtenerMarcacionesHoy") %>',
+                    type: 'GET',
+                    success: function(data) {
+                        if(data.error) {
+                            $('#attendanceMessage').text(data.message).css("color", "red");
+                            $('#attendanceActions button').attr('disabled', true);
+                            return;
+                        }
+                        $('#attendanceMessage').text(data.message).css("color", "#64748b");
+                        $('#lblEntrada').text(data.entrada || '--:--');
+                        $('#lblSalidaAlmuerzo').text(data.salidaAlmuerzo || '--:--');
+                        $('#lblEntradaAlmuerzo').text(data.entradaAlmuerzo || '--:--');
+                        $('#lblSalida').text(data.salida || '--:--');
+                        $('#btnCheckIn').attr('disabled', data.entrada != null).toggleClass('completed', data.entrada != null);
+                        $('#btnLunchOut').attr('disabled', data.entrada == null || data.salidaAlmuerzo != null).toggleClass('completed', data.salidaAlmuerzo != null);
+                        $('#btnLunchIn').attr('disabled', data.salidaAlmuerzo == null || data.entradaAlmuerzo != null).toggleClass('completed', data.entradaAlmuerzo != null);
+                        $('#btnCheckOut').attr('disabled', data.entradaAlmuerzo == null || data.salida != null).toggleClass('completed', data.salida != null);
+                    }
+                });
+            }
+            function registrarMarcacion(tipo) {
+                const safeTipo = (tipo || '').replace(/[^A-Za-z]/g, '');
+                const etiquetasMarcacion = {
+                    Entrada: 'la hora de entrada',
+                    SalidaAlmuerzo: 'la salida a almuerzo',
+                    EntradaAlmuerzo: 'el regreso de almuerzo',
+                    Salida: 'la hora de salida'
+                };
+                const textoConfirmacion = etiquetasMarcacion[tipo] || 'esta marcación';
+                if (!window.confirm('¿Está seguro de registrar ' + textoConfirmacion + '?')) {
+                    return;
+                }
+                const observacion = $('#chkAttendanceComment' + safeTipo).is(':checked')
+                    ? $('#txtAttendanceComment' + safeTipo).val().trim()
+                    : '';
+                $.ajax({
+                    url: '<%= ResolveUrl("~/Home/RegistrarMarcacion") %>',
+                    type: 'POST',
+                    data: { tipoMarcacion: tipo, observacion: observacion },
+                    success: function(res) {
+                        if(res.success) {
+                            $('#chkAttendanceComment' + safeTipo).prop('checked', false);
+                            $('#txtAttendanceComment' + safeTipo).hide().val('');
+                            alert(res.message);
+                            consultarEstadoAsistencia();
+                        } else {
+                            alert(res.message);
+                        }
+                    }
+                });
+            }
+            // --- PERMISOS Y AUSENCIAS ---
+            function abrirModalPermiso() {
+                const now = getEcuadorNowParts();
+                $('#fechaPermiso').val(now.date);
+                $('#horaInicioPermiso').val(now.time);
+                $('#motivoPermiso').val('');
+                $('#modalSolicitarPermiso').fadeIn(200);
+            }
+            function enviarSolicitudPermiso() {
+                const tipo = $('#tipoPermiso').val();
+                const fecha = $('#fechaPermiso').val();
+                const hora = $('#horaInicioPermiso').val();
+                const duracion = $('#duracionPermiso').val();
+                const motivo = $('#motivoPermiso').val().trim();
+                if(!fecha || !hora || !motivo) {
+                    alert('Complete todos los campos obligatorios');
+                    return;
+                }
+                $.ajax({
+                    url: '<%= ResolveUrl("~/Home/SolicitarPermiso") %>',
+                    type: 'POST',
+                    data: { tipoPermiso: tipo, fecha: fecha, horaInicio: hora, duracionMinutos: duracion, motivo: motivo },
+                    success: function(res) {
+                        alert(res.message);
+                        if(res.success) $('#modalSolicitarPermiso').fadeOut(200);
+                    }
+                });
+            }
+            function abrirModalAusencia() {
+                const now = getEcuadorNowParts();
+                $('#fechaAusencia').val(now.date);
+                $('#horaSalidaAusencia').val(now.time);
+                $('#horaRetornoAusencia').val('');
+                $('#clienteAusencia').val('');
+                $('#motivoAusencia').val('');
+                $('#evidenciaUrl').val('');
+                $('#modalReportarAusencia').fadeIn(200);
+            }
+            function enviarReporteAusencia() {
+                const tipo = $('#tipoAusencia').val();
+                const fecha = $('#fechaAusencia').val();
+                const salida = $('#horaSalidaAusencia').val();
+                const retorno = $('#horaRetornoAusencia').val();
+                const cliente = $('#clienteAusencia').val().trim();
+                const motivo = $('#motivoAusencia').val().trim();
+                const evidencia = $('#evidenciaUrl').val().trim();
+                if(!fecha || !salida || !retorno || !cliente || !motivo) {
+                    alert('Complete todos los campos obligatorios');
+                    return;
+                }
+                $.ajax({
+                    url: '<%= ResolveUrl("~/Home/ReportarAusencia") %>',
+                    type: 'POST',
+                    data: { tipoAusencia: tipo, fecha: fecha, horaSalida: salida, horaEstimadaRetorno: retorno, cliente: cliente, motivo: motivo, evidenciaUrl: evidencia },
+                    success: function(res) {
+                        alert(res.message);
+                        if(res.success) $('#modalReportarAusencia').fadeOut(200);
+                    }
+                });
+            }
+            // --- DETECCIÓN DE INACTIVIDAD ---
+            let lastActivityTime = Date.now();
+            let inactivityInterval = null;
+            let countdownInterval = null;
+            let isUserInactive = false;
+            
+            function initInactivityMonitor() {
+                $(document).on('mousemove keydown click scroll', function() {
+                    if (!isUserInactive) lastActivityTime = Date.now();
+                });
+                // Detectar actividad dentro de iframes integrados
+                $('iframe').on('load', function() {
+                    try {
+                        var iframeDoc = this.contentDocument || this.contentWindow.document;
+                        $(iframeDoc).on('mousemove keydown click scroll', function() {
+                            if (!isUserInactive) lastActivityTime = Date.now();
+                        });
+                    } catch(e) {}
+                });
+                inactivityInterval = setInterval(function() {
+                    if (isUserInactive) return;
+                    //simulador
+                    //if (!document.getElementById('chkSimActive').checked) return;
+                    //const limit = parseInt($('#selSimTime').val());
+                    //sin simulador
+                    const limit = 15 * 60 * 1000;
+                    const timeDiff = Date.now() - lastActivityTime;
+                    if (timeDiff > limit) activarAlertaInactividad();
+                }, 1000);
+            }
+            function resetInactivityTimer() {
+                lastActivityTime = Date.now();
+                isUserInactive = false;
+                clearInterval(countdownInterval);
+                $('#modalInactividad').fadeOut(200);
+            }
+            function activarAlertaInactividad() {
+                isUserInactive = true;
+                $('#modalInactividad').fadeIn(300);
+                document.getElementById('alertSound').play().catch(e => {});
+                let countdown = 60;
+                $('#inactivityCountdown').text(countdown);
+                countdownInterval = setInterval(function() {
+                    countdown--;
+                    $('#inactivityCountdown').text(countdown);
+                    if (countdown <= 0) {
+                        clearInterval(countdownInterval);
+                        registrarAusenciaAutomatica();
+                    }
+                }, 1000);
+            }
+            function resolverInactividad(opcion) {
+                clearInterval(countdownInterval);
+                $('#modalInactividad').fadeOut(200);
+                
+                const minutosCalculados = Math.round((Date.now() - lastActivityTime) / 60000);
+                $.ajax({
+                    url: '<%= ResolveUrl("~/Home/RegistrarInactividad") %>',
+                    type: 'POST',
+                    data: { opcionSeleccionada: opcion, minutosTotal: minutosCalculados > 0 ? minutosCalculados : 15 },
+                    success: function(res) {
+                        alert("Estado actualizado: " + opcion);
+                        resetInactivityTimer();
+                    },
+                    error: function() { resetInactivityTimer(); }
+                });
+                if(opcion === 'PERMISO') abrirModalPermiso();
+                else if(opcion === 'AUSENCIA') abrirModalAusencia();
+            }
+            function registrarAusenciaAutomatica() {
+                $('#modalInactividad').fadeOut(200);
+                const minutosCalculados = Math.round((Date.now() - lastActivityTime) / 60000);
+                $.ajax({
+                    url: '<%= ResolveUrl("~/Home/RegistrarInactividad") %>',
+                    type: 'POST',
+                    data: { opcionSeleccionada: 'INACTIVIDAD_AUTO', minutosTotal: minutosCalculados > 0 ? minutosCalculados : 16 },
+                    success: function(res) {
+                        alert("Ausencia registrada automáticamente.");
+                        resetInactivityTimer();
+                    },
+                    error: function() { resetInactivityTimer(); }
+                });
+            }
+            // --- CHAT Y MENSAJES ---
+            function verificarMensajesPendientes() {
+                $.post('<%= ResolveUrl("~/Home/GetMessageCount") %>', function (count) {
+                    const $badge = $('#message-count');
+                    const $btn = $('#btnMensajes');
+                    if (count > 0) {
+                        $badge.text(count).show();
+                        $btn.addClass('alert-active');
+                    } else {
+                        $badge.hide();
+                        $btn.removeClass('alert-active');
+                    }
+                }).fail(function () {
+                    $('#message-count').hide();
+                    $('#btnMensajes').removeClass('alert-active');
+                });
+            }
+            function cargarListaMensajes(limit) {
+                const $list = $('#messagesList');
+                $list.html('<div style="padding:20px; text-align:center;">Cargando...</div>');
+                $.post('<%= ResolveUrl("~/Home/GetPendingMessages") %>', { limit: limit }, function (data) {
+                    $list.empty();
+                    if (!data.Messages || data.Messages.length === 0) {
+                        $list.append('<div style="padding:20px; color:#64748b; text-align:center;">No hay mensajes nuevos</div>');
+                        return;
+                    }
+                    data.Messages.forEach(function (msg) {
+                        const isUnread = !msg.Leido ? 'unread' : '';
+                        const $item = $('<div/>', {
+                            'class': 'pending-message ' + isUnread,
+                            'data-sender-id': msg.SenderId,
+                            'data-sender-name': msg.SenderName || '',
+                            'data-message-id': msg.MessageId
+                        });
+                        const $header = $('<div/>', { 'class': 'msg-header' });
+                        $header.append($('<span/>', { 'class': 'msg-sender', text: msg.SenderName || '' }));
+                        $header.append($('<span/>', { 'class': 'msg-date', text: msg.Date || '' }));
+                        $item.append($header);
+                        $item.append($('<div/>', { 'class': 'msg-preview', text: msg.Message || '' }));
+                        $list.append($item);
+                    });
+                    $list.off('click', '.pending-message').on('click', '.pending-message', function () {
+                        prepareReply($(this).data('sender-id'), $(this).data('sender-name'), $(this).data('message-id'));
+                    });
+                }).fail(function () {
+                    $list.html('<div style="padding:20px; color:#dc2626; text-align:center;">No fue posible cargar la bandeja.</div>');
+                });
+            }
+            function addRecipient(id, name) {
+                if (!selectedRecipients.find(r => r.id == id)) {
+                    selectedRecipients.push({ id: id, name: name });
+                    renderRecipients();
+                }
+            }
+            function renderRecipients() {
+                const $list = $('#recipientsList');
+                $list.empty();
+                selectedRecipients.forEach(r => {
+                    $list.append(`<span class="recipient-tag" style="background:#e0f2fe; color:#0369a1; padding:4px 8px; border-radius:15px; font-size:0.8rem; margin-right:5px; display:inline-flex; align-items:center; gap:4px;">${r.name} <button type="button" onclick="removeRecipient(${r.id})" style="background:none; border:none; color:#0369a1; cursor:pointer; font-weight:bold;">×</button></span>`);
+                });
+            }
+            function removeRecipient(id) {
+                selectedRecipients = selectedRecipients.filter(r => r.id != id);
+                renderRecipients();
+            }
+            function resetMessageForm() {
+                selectedRecipients = [];
+                renderRecipients();
+                $('#messageText').val('');
+                parentMessageToReply = null;
+                $('#messageText').attr('placeholder', 'Escribe un mensaje...');
+            }
+            function prepareReply(sId, sName, mId) {
+                $.post('<%= ResolveUrl("~/Mensajes/MarkAsRead") %>', { messageId: mId });
+                resetMessageForm();
+                addRecipient(sId, sName);
+                parentMessageToReply = mId;
+                $('#messageText').attr('placeholder', 'Respondiendo a ' + sName + '...').focus();
+            }
+            function enviarMensajeChat() {
+                const text = $('#messageText').val().trim();
+                if (selectedRecipients.length === 0 || !text) {
+                    alert('Complete destinatarios y mensaje');
+                    return;
+                }
+                const ids = selectedRecipients.map(r => r.id).join(',');
+                $.post('<%= ResolveUrl("~/Home/SaveMessage") %>', {
+                    senderId: CURRENT_USER_ID,
+                    recipientIds: ids,
+                    messageText: text,
+                    parentMessageId: parentMessageToReply
+                }, function () {
+                    alert("Enviado con éxito");
+                    resetMessageForm();
+                    $('#modalMensajes').fadeOut(200);
+                    verificarMensajesPendientes();
+                });
+            }
+            // --- ALERTAS DE TAREAS ---
+            function verificarAlertasTareas() {
+                if ($('#taskToast').is(':visible')) return;
+                $.post('<%= ResolveUrl("~/Home/GetAlertasPendientes") %>', function (task) {
+                    if (task && task.id) mostrarAlerta(task);
+                });
+            }
+            function mostrarAlerta(task) {
+                currentAlertTask = task;
+                $('#toastTaskTitle').text(task.asunto);
+                $('#toastTaskTime').text("Inicia: " + task.hora);
+                $('#taskToast').fadeIn(500);
+                document.getElementById('alertSound').play().catch(e => {});
+            }
+            function posponerAlerta() {
+                if (!currentAlertTask) return;
+                const mins = parseInt($('#snoozeTime').val());
+                $.post('<%= ResolveUrl("~/Home/GuardarPosponer") %>', { id: currentAlertTask.id, minutos: mins }, function (res) {
+                    if (res.success) {
+                        $('#taskToast').fadeOut(300);
+                    }
+                });
+            }
+            function verTarea() {
+                $('#taskToast').fadeOut(200);
+                $('#btnTodo').click();
+            }
+            // --- RECORDATORIOS DE TIMBRADO ---
+            var timbreToastActivo = null;
+            var timbreCountdownTimer = null;
+            var timbreDismissedKeys = {};
+
+            function _repositionToast() {
+                try {
+                    if (window.self !== window.top && window.frameElement) {
+                        var $parentWin = $(window.top);
+                        var pScrollTop = $parentWin.scrollTop();
+                        var pWinHeight = $parentWin.height();
+                        var iframeTop = $(window.frameElement).offset().top;
+                        
+                        var $toast = $('#timbreToast');
+                        if ($toast.css('display') === 'none') return;
+                        var toastHeight = $toast.outerHeight() || 120;
+                        var targetY = pScrollTop + pWinHeight - iframeTop - 24 - toastHeight;
+                        
+                        var maxTop = $(document).height() - toastHeight - 24;
+                        if (targetY > maxTop) targetY = maxTop;
+                        if (targetY < 0) targetY = 24;
+
+                        $toast.css({
+                            'position': 'absolute',
+                            'bottom': 'auto',
+                            'top': targetY + 'px',
+                            'transition': 'top 0.1s ease-out'
+                        });
+                    }
+                } catch(e) {}
+            }
+
+            function parseHHMM(str) {
+                if (!str) return null;
+                var p = str.split(':');
+                return { h: parseInt(p[0], 10), m: parseInt(p[1], 10) };
+            }
+            function minutosHasta(ahora, objetivo) {
+                return (objetivo.h * 60 + objetivo.m) - (ahora.h * 60 + ahora.m);
+            }
+            function verificarRecordatoriosTimbrado() {
+                $.ajax({
+                    url: '<%= ResolveUrl("~/Home/ObtenerAgendaTimbrado") %>',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data.error || !data.recordatorios || !data.esDiaLaborable || !data.tieneHorario) return;
+                        var ahoraStr = getEcuadorNowParts().clock;
+                        var ahora = parseHHMM(ahoraStr);
+                        if (!ahora) return;
+                        var tiposPermitidos = ['Entrada', 'SalidaAlmuerzo', 'EntradaAlmuerzo'];
+                        var mejor = null;
+                        var mejorMinutos = 999;
+                        for (var i = 0; i < data.recordatorios.length; i++) {
+                            var rec = data.recordatorios[i];
+                            if (tiposPermitidos.indexOf(rec.tipo) < 0) continue;
+                            if (rec.completado) continue;
+                            var claveKey = data.fecha + '_' + rec.tipo;
+                            if (timbreDismissedKeys[claveKey]) continue;
+                            var objetivo = parseHHMM(rec.horaProgramada);
+                            if (!objetivo) continue;
+                            var diff = minutosHasta(ahora, objetivo);
+                            // Ventana: desde 5 min antes hasta 10 min después
+                            if (diff <= 5 && diff > -10) {
+                                if (diff < mejorMinutos) {
+                                    mejorMinutos = diff;
+                                    mejor = rec;
+                                }
+                            }
+                        }
+                        if (mejor) {
+                            mostrarTimbreToast(mejor, mejorMinutos, data.fecha);
+                        } else if (timbreToastActivo) {
+                            // Si el activo ya fue completado o fuera de ventana, ocultar
+                            var activoEnLista = false;
+                            for (var j = 0; j < data.recordatorios.length; j++) {
+                                if (data.recordatorios[j].tipo === timbreToastActivo && !data.recordatorios[j].completado) {
+                                    activoEnLista = true;
+                                    break;
+                                }
+                            }
+                            if (!activoEnLista) ocultarTimbreToast();
+                        }
+                    },
+                    error: function () { /* silencioso */ }
+                });
+            }
+            function mostrarTimbreToast(rec, minutosFaltantes, fecha) {
+                if (timbreToastActivo === rec.tipo && $('#timbreToast').hasClass('visible')) {
+                    // Solo actualizar countdown
+                    actualizarTimbreCountdown(minutosFaltantes, rec.etiqueta);
+                    return;
+                }
+                timbreToastActivo = rec.tipo;
+                var etiquetas = {
+                    'Entrada': { titulo: 'Hora de Entrada', icono: '&#128276;', sub: 'Recuerda timbrar tu entrada' },
+                    'SalidaAlmuerzo': { titulo: 'Salida a Almuerzo', icono: '&#127860;', sub: 'Recuerda timbrar tu salida a almuerzo' },
+                    'EntradaAlmuerzo': { titulo: 'Regreso de Almuerzo', icono: '&#128259;', sub: 'Recuerda timbrar tu regreso de almuerzo' }
+                };
+                var info = etiquetas[rec.tipo] || { titulo: 'Recordatorio', icono: '&#9200;', sub: 'Falta poco para ' + rec.etiqueta };
+                var $toast = $('#timbreToast');
+                var esUrgente = minutosFaltantes <= 0;
+                $toast.toggleClass('urgente', esUrgente);
+                if (esUrgente) {
+                    $('#timbreToastTitle').text('\u00a1TIMBRE PENDIENTE!');
+                    $('#timbreToastSubtitle').text('Ya paso la hora de ' + rec.etiqueta);
+                    $('.timbre-toast-icon').html('&#9888;');
+                } else {
+                    $('#timbreToastTitle').text(info.titulo);
+                    $('#timbreToastSubtitle').text(info.sub);
+                    $('.timbre-toast-icon').html(info.icono);
+                }
+                $('#timbreToastHora').text(rec.horaProgramada);
+                actualizarTimbreCountdown(minutosFaltantes, rec.etiqueta);
+                // Barra de progreso: 5 min = 100%, 0 min = 0%
+                var pct = Math.max(0, Math.min(100, (minutosFaltantes / 5) * 100));
+                $('#timbreToastProgressBar').css('width', pct + '%');
+                // Mostrar con animación
+                $toast.removeClass('hiding').css('display', 'block');
+                _repositionToast();
+                setTimeout(function () { $toast.addClass('visible'); }, 20);
+                // Sonar alerta solo la primera vez
+                try { document.getElementById('alertSound').play().catch(function(e){}); } catch(e) {}
+                // Iniciar actualización de countdown cada segundo
+                clearInterval(timbreCountdownTimer);
+                var tiempoObjetivo = rec.horaProgramada;
+                timbreCountdownTimer = setInterval(function () {
+                    var ahoraStr = getEcuadorNowParts();
+                    var ahoraParsed = parseHHMM(ahoraStr.clock);
+                    var objetivoParsed = parseHHMM(tiempoObjetivo);
+                    if (ahoraParsed && objetivoParsed) {
+                        var segsTotal = (objetivoParsed.h * 3600 + objetivoParsed.m * 60) - (ahoraParsed.h * 3600 + ahoraParsed.m * 60 + parseInt(ahoraStr.clock.split(':')[2] || 0, 10));
+                        var mFalta = Math.ceil(segsTotal / 60);
+                        actualizarTimbreCountdown(mFalta, rec.etiqueta);
+                        var pctNow = Math.max(0, Math.min(100, (segsTotal / 300) * 100));
+                        $('#timbreToastProgressBar').css('width', pctNow + '%');
+                        var $t = $('#timbreToast');
+                        if (segsTotal <= 0 && !$t.hasClass('urgente')) {
+                            $t.addClass('urgente');
+                            $('#timbreToastTitle').text('\u00a1TIMBRE PENDIENTE!');
+                            $('#timbreToastSubtitle').text('Ya paso la hora de ' + rec.etiqueta);
+                            $('.timbre-toast-icon').html('&#9888;');
+                            try { document.getElementById('alertSound').play().catch(function(e){}); } catch(e) {}
+                        }
+                    }
+                }, 1000);
+            }
+            function actualizarTimbreCountdown(minutos, etiqueta) {
+                var $cd = $('#timbreToastCountdown');
+                if (minutos > 0) {
+                    if (minutos === 1) {
+                        $cd.html('<strong>\u00a1Falta 1 min!</strong>');
+                    } else {
+                        $cd.text('Faltan ' + minutos + ' min');
+                    }
+                } else if (minutos === 0) {
+                    $cd.html('<strong>\u00a1Es la hora!</strong>');
+                } else {
+                    $cd.html('<strong style="color:#dc2626;">\u00a1' + Math.abs(minutos) + ' min de retraso!</strong>');
+                }
+            }
+            function dismissTimbreToast() {
+                var $toast = $('#timbreToast');
+                $toast.addClass('hiding');
+                clearInterval(timbreCountdownTimer);
+                setTimeout(function () {
+                    $toast.removeClass('visible hiding urgente').css('display', 'none');
+                }, 450);
+                // Marcar como dismisseado para no volver a mostrar este tipo hoy
+                if (timbreToastActivo) {
+                    var fechaHoy = getEcuadorNowParts().date;
+                    timbreDismissedKeys[fechaHoy + '_' + timbreToastActivo] = true;
+                }
+                timbreToastActivo = null;
+            }
+            function ocultarTimbreToast() {
+                var $toast = $('#timbreToast');
+                if (!$toast.hasClass('visible')) return;
+                $toast.addClass('hiding');
+                clearInterval(timbreCountdownTimer);
+                setTimeout(function () {
+                    $toast.removeClass('visible hiding urgente').css('display', 'none');
+                }, 450);
+                timbreToastActivo = null;
+            }
+            function timbreToastTimbrar() {
+                ocultarTimbreToast();
+                // Abrir el modal de asistencia
+                resetAttendanceComments();
+                $('#modalAsistencia').fadeIn(200);
+                consultarEstadoAsistencia();
+            }
+        </script>
+    </form>
+</body>
+</html>

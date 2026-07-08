@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?><factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>QUIJIA ALQUINGA DANIELA MISHELLE</razonSocial><ruc>1724582125001</ruc><claveAcceso>3103202601172458212500120010020000000891234567819</claveAcceso><codDoc>01</codDoc><estab>001</estab><ptoEmi>002</ptoEmi><secuencial>000000089</secuencial><dirMatriz>HUAYNACAPAC OE2-42</dirMatriz></infoTributaria><infoFactura><fechaEmision>31/03/2026</fechaEmision><dirEstablecimiento>HUAYNACAPAC OE2-42</dirEstablecimiento><obligadoContabilidad>NO</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador><identificacionComprador>1000554715</identificacionComprador><direccionComprador>Gaspar Canero y Seis de Diciembre</direccionComprador><totalSinImpuestos>200.00</totalSinImpuestos><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><baseImponible>200.00</baseImponible><valor>0.00</valor></totalImpuesto></totalConImpuestos><propina>0.00</propina><importeTotal>200.00</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>20</formaPago><total>200.00</total><plazo>0</plazo><unidadTiempo>dias</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>01</codigoPrincipal><descripcion>SESION DE TERAPIA FISICA</descripcion><cantidad>10</cantidad><precioUnitario>20.00</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>200.00</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0</tarifa><baseImponible>200.00</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="Email Cliente">mmgdelatorre@hotmail.com</campoAdicional><campoAdicional nombre="Telef. Cliente">2257228</campoAdicional><campoAdicional nombre="Detalle Adicional">SESIONES DE TRAPIA FISICA POR DIAGNOSTICO: CIE10 M752 TENDINITIS DEL BICEPS/ CIE10 M751 SINDROME DEL MANGUITO ROTATORIO, LOS DIAS 18, 20, 24, 27 DE FEBRERO, 03, 06, 10, 13, 20, 26 DE MARZO DEL 2026</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="xmldsig-a795b75c-87fe-4568-a071-2424350811aa">
+<ds:SignedInfo>
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="xmldsig-a795b75c-87fe-4568-a071-2424350811aa-ref0" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>l2mgABxp5dGu/i5cmZSGa+DwoRc=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#xmldsig-a795b75c-87fe-4568-a071-2424350811aa-signedprops">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>fPkhSpiOYFFikv+gHJTvaxllwws=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="xmldsig-a795b75c-87fe-4568-a071-2424350811aa-sigvalue">
+puwoBklcoKsq7WwvrfUkVwkuhIy/lnL2KVw6PDrC/BvBO+/JUfqv26eFfgPuTSnfJv7NNzYKwtQ0&#13;
+Zxccgqk1sL8+i5mHeW81I3M7kwAgn9JsrDbNHLZN0lm4oUc4aotHbDDfFDOrv/68NPMLo43CIJp6&#13;
+n+iC9ok1640aO4sfsRpriJXKfsmzeLppDFPwZOF0WdZIOiaOzs+ZpWUIbVE921sU5BCpctc+RtH5&#13;
+3ecYnDSklvg2wERV1hVr/ipjDk6v+Bhfaps2HasH5FFm8/QtRFXhloaAlBjesFE0VmlS7wyogqto&#13;
+gSgXz9qhAMT9C19JivtsTabJ+pAqdC/x8bBQzw==
+</ds:SignatureValue>
+<ds:KeyInfo>
+<ds:X509Data>
+<ds:X509Certificate>
+MIIK8jCCCNqgAwIBAgIIYoFGM2kO3lkwDQYJKoZIhvcNAQELBQAwgZkxCzAJBgNVBAYTAkVDMR0w&#13;
+GwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJ&#13;
+Q0FDSU9OIERFIElORk9STUFDSU9OMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lP&#13;
+TiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEwHhcNMjYwMjI1MjA0NjUzWhcNMjcwMjI1MjA0NjUzWjCB&#13;
+qzEpMCcGA1UEAwwgREFOSUVMQSBNSVNIRUxMRSBRVUlKSUEgQUxRVUlOR0ExIDAeBgNVBAUTFzE3&#13;
+MjQ1ODIxMjUtMjUwMjI2MTU1NjQxMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04g&#13;
+REUgSU5GT1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJF&#13;
+QzCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAL+cuTXrJLhJ0OIPHHvfnyjP5l7BuZJV&#13;
+JJaaHobEfNIk0/fGgKNatzJIrtPWghMjyr3evUW0me4vJpmJgfS0p91cWfwaM7qLfwix8njF9kkX&#13;
+hzObUL/YwwpmHSzCrteeYB+tvdLiHCpMzPslCguycBDlphZC4ns9ODQCRfzhB+ESlqfJhNC33O0e&#13;
+WgVQAXxh9tw4u5iUN8hUnCxW3wqRtGaSVEkb3fgpr17TN3F6wMMBImR8zXHxXf8dm+S41aH5VX1O&#13;
+1OHkYi3/R+EHwkDJcj8yr+fxSfEbfLdoBG3F3rHfFSVslJaVzCFHJ6eDm7yodTTUacnDE6HrlFtC&#13;
+LHQJgrsCAwEAAaOCBigwggYkMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpL&#13;
+Vb+NrmLdvY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3Vy&#13;
+aXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMB8GA1UdEQQYMBaBFGRh&#13;
+bmllbGE5M3FAZ21haWwuY29tMIIBBgYDVR0gBIH+MIH7MFoGCisGAQQBgqZyAgcwTDBKBggrBgEF&#13;
+BQcCAjA+HjwAQwBlAHIAdABpAGYAaQBjAGEAZABvACAAZABlACAAUABlAHIAcwBvAG4AYQAgAE4A&#13;
+YQB0AHUAcgBhAGwwgZwGCisGAQQBgqZyAgEwgY0wgYoGCCsGAQUFBwIBFn5odHRwczovL3d3dy5z&#13;
+ZWN1cml0eWRhdGEubmV0LmVjL3dwLWNvbnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9D&#13;
+ZXJ0aWZpY2Fkb3MvUG9saXRpY2FzIGRlIENlcnRpZmljYWRvIFBlcnNvbmEgTmF0dXJhbC5wZGYw&#13;
+HQYDVR0lBBYwFAYIKwYBBQUHAwIGCCsGAQUFBwMEMIICDwYDVR0fBIICBjCCAgIwgd6gOqA4hjZo&#13;
+dHRwOi8vY3JsMS5zZWN1cml0eWRhdGEubmV0LmVjL3N1YmNhMmNybDEvY3JsZmlsZS5jcmyigZ+k&#13;
+gZwwgZkxOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJ&#13;
+VFkgREFUQTEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9O&#13;
+MR0wGwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMwPKA6oDiGNmh0dHA6&#13;
+Ly9jcmwyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvc3ViY2EyY3JsMi9jcmxmaWxlLmNybDCB4KCB3aCB&#13;
+2oaB12h0dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1&#13;
+YmxpY3dlYi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURBRCBERSBD&#13;
+RVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklD&#13;
+QUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQW&#13;
+BBQ50cQeJdy5Vg5geN311tQQwb7LlzArBgNVHRAEJDAigA8yMDI2MDIyNTIwNDY1M1qBDzIwMjcw&#13;
+MjI1MjA0NjUzWjALBgNVHQ8EBAMCBeAwGgYKKwYBBAGCpnIDAQQMDAoxNzI0NTgyMTI1MG8GCisG&#13;
+AQQBgqZyAwkEYQxfUVVJVE8gRElTVFJJVE8gTUVUUk9QT0xJVEFOTyBDQUJFQ0VSQSBDQU5UT05B&#13;
+TCBDQVBJVEFMIFBST1ZJTkNJQUwgWSBERSBMQSBSRVBVQkxJQ0EgREVMIEVDVUFET1IwEQYKKwYB&#13;
+BAGCpnIDIgQDDAEuMCIGCisGAQQBgqZyAwcEFAwSSFVBWU5BQ0FQQUMgT0UyIDQyMCAGCisGAQQB&#13;
+gqZyAwIEEgwQREFOSUVMQSBNSVNIRUxMRTAfBgorBgEEAYKmcgMgBBEMDzAwMjAwMTAwMTE2NTA2&#13;
+ODARBgorBgEEAYKmcgMjBAMMAS4wEwYKKwYBBAGCpnIDIQQFDANQRlgwFwYKKwYBBAGCpnIDDAQJ&#13;
+DAdFQ1VBRE9SMBYGCisGAQQBgqZyAwMECAwGUVVJSklBMBoGCisGAQQBgqZyAx4EDAwKTElDRU5D&#13;
+SUFEQTAdBgorBgEEAYKmcgMLBA8MDTE3MjQ1ODIxMjUwMDEwEQYKKwYBBAGCpnIDHQQDDAEuMBgG&#13;
+CisGAQQBgqZyAwQECgwIQUxRVUlOR0EwGgYKKwYBBAGCpnIDCAQMDAowOTgxOTI4NTQyMA0GCSqG&#13;
+SIb3DQEBCwUAA4ICAQBYr5wXtcKSs67sWshDEsGVLhGM241pP6xunYdtcOPqJkGaEnMqoLUwV7RO&#13;
+YzUV1yzNzalpfVzdOuDAF/p22e/buJpewtI928oyVtHmEA/5FizduYEgcWVVRvhoYWzoX44/CPDF&#13;
+b8UsUQOjPR00OiszF1WlmdxZUebm1NCTLR2RVGXedBs0KaVgUAmxf+oCfPX39WuNj3eC5Cgf7/QR&#13;
+PrqLH39gWLyctviO4fI74A9K9Eu/2vhKoDH0ED1+Rd9iKhfTQN01PGKnvmBMtX17G5vFTomCiDAe&#13;
+Be8EvV4wvhD1+Hvma1c+uNum5iJucXgCqrPAFhbDknDxy8K5nTO6ixhYEVldXD63UQGz8pHfoPmt&#13;
+VLmup0WqtWK/phYMk9HVq+QzuxUi0X0my34D/YFY9dAcztFjMWF3xVpPVh6qRSyxP16ZS/+FxfhY&#13;
+K7KOU9qz8cK2o1yP/yPoFU6eULVU3Za8iiRg/0yiNfJafvEokMtcjV7sNCXsqvybwCoYpdIEj+pI&#13;
+a8OXP2f8hI0oYOeFPFJqeddMxlct6bzs58IFK+jAave3j5BIhAkkgbtnhpRcw8tIrE1vggqKMuox&#13;
+712MvZ/gVJKsAmyFk/8qwguDuyEytq0/PqUsg4wzy2HE0FrDiGv2JiEUFp5LAsHOat5Tr30HtFMk&#13;
+TqIrLGpYI9i3XmclBg==
+</ds:X509Certificate>
+</ds:X509Data>
+</ds:KeyInfo>
+<ds:Object><xades:QualifyingProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" xmlns:xades141="http://uri.etsi.org/01903/v1.4.1#" Target="#xmldsig-a795b75c-87fe-4568-a071-2424350811aa"><xades:SignedProperties Id="xmldsig-a795b75c-87fe-4568-a071-2424350811aa-signedprops"><xades:SignedSignatureProperties><xades:SigningTime>2026-03-31T14:55:05.026-05:00</xades:SigningTime><xades:SigningCertificate><xades:Cert><xades:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>sJu93qJQe8e7a4lwBAefP6b5JqY=</ds:DigestValue></xades:CertDigest><xades:IssuerSerial><ds:X509IssuerName>cn=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,ou=ENTIDAD DE CERTIFICACION DE INFORMACION,o=SECURITY DATA S.A. 2,c=EC</ds:X509IssuerName><ds:X509SerialNumber>7098031674332470873</ds:X509SerialNumber></xades:IssuerSerial></xades:Cert></xades:SigningCertificate></xades:SignedSignatureProperties><xades:SignedDataObjectProperties><xades:DataObjectFormat ObjectReference="#xmldsig-a795b75c-87fe-4568-a071-2424350811aa-ref0"><xades:MimeType>text/xml</xades:MimeType></xades:DataObjectFormat></xades:SignedDataObjectProperties></xades:SignedProperties></xades:QualifyingProperties></ds:Object>
+</ds:Signature></factura>

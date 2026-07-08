@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xs:schema id="dsGasosPersonales" targetNamespace="http://tempuri.org/dsGasosPersonales.xsd" xmlns:mstns="http://tempuri.org/dsGasosPersonales.xsd" xmlns="http://tempuri.org/dsGasosPersonales.xsd" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" xmlns:msprop="urn:schemas-microsoft-com:xml-msprop" attributeFormDefault="qualified" elementFormDefault="qualified">
+  <xs:annotation>
+    <xs:appinfo source="urn:schemas-microsoft-com:xml-msdatasource">
+      <DataSource DefaultConnectionIndex="0" FunctionsComponentName="QueriesTableAdapter" Modifier="AutoLayout, AnsiClass, Class, Public" SchemaSerializationMode="IncludeSchema" xmlns="urn:schemas-microsoft-com:xml-msdatasource">
+        <Connections />
+        <Tables />
+        <Sources />
+      </DataSource>
+    </xs:appinfo>
+  </xs:annotation>
+  <xs:element name="dsGasosPersonales" msdata:IsDataSet="true" msdata:UseCurrentLocale="true" msprop:EnableTableAdapterManager="true" msprop:Generator_DataSetName="dsGasosPersonales" msprop:Generator_UserDSName="dsGasosPersonales">
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:element name="GastosPersonales" msprop:Generator_TableClassName="GastosPersonalesDataTable" msprop:Generator_TableVarName="tableGastosPersonales" msprop:Generator_RowChangedName="GastosPersonalesRowChanged" msprop:Generator_TablePropName="GastosPersonales" msprop:Generator_RowDeletingName="GastosPersonalesRowDeleting" msprop:Generator_RowChangingName="GastosPersonalesRowChanging" msprop:Generator_RowEvHandlerName="GastosPersonalesRowChangeEventHandler" msprop:Generator_RowDeletedName="GastosPersonalesRowDeleted" msprop:Generator_RowClassName="GastosPersonalesRow" msprop:Generator_UserTableName="GastosPersonales" msprop:Generator_RowEvArgName="GastosPersonalesRowChangeEvent">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Alimentación" msprop:Generator_ColumnVarNameInTable="columnAlimentación" msprop:Generator_ColumnPropNameInRow="Alimentación" msprop:Generator_ColumnPropNameInTable="AlimentaciónColumn" msprop:Generator_UserColumnName="Alimentación" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Vestimenta" msprop:Generator_ColumnVarNameInTable="columnVestimenta" msprop:Generator_ColumnPropNameInRow="Vestimenta" msprop:Generator_ColumnPropNameInTable="VestimentaColumn" msprop:Generator_UserColumnName="Vestimenta" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Vivienda" msprop:Generator_ColumnVarNameInTable="columnVivienda" msprop:Generator_ColumnPropNameInRow="Vivienda" msprop:Generator_ColumnPropNameInTable="ViviendaColumn" msprop:Generator_UserColumnName="Vivienda" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Salud" msprop:Generator_ColumnVarNameInTable="columnSalud" msprop:Generator_ColumnPropNameInRow="Salud" msprop:Generator_ColumnPropNameInTable="SaludColumn" msprop:Generator_UserColumnName="Salud" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Educacion" msprop:Generator_ColumnVarNameInTable="columnEducacion" msprop:Generator_ColumnPropNameInRow="Educacion" msprop:Generator_ColumnPropNameInTable="EducacionColumn" msprop:Generator_UserColumnName="Educacion" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Turismo" msprop:Generator_ColumnVarNameInTable="columnTurismo" msprop:Generator_ColumnPropNameInRow="Turismo" msprop:Generator_ColumnPropNameInTable="TurismoColumn" msprop:Generator_UserColumnName="Turismo" type="xs:decimal" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:choice>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -1,0 +1,1626 @@
+﻿@{
+    Layout = null;
+    var moduloActual = Convert.ToString(Session["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
+    var puedeVerAsistenciaAdmin = moduloActual == "ADMINISRTADOR" || moduloActual == "ADMINISTRATIVO";
+    var homeUrl = Convert.ToString(Session["tipouser"]) == "1" ? Url.Action("Index", "Home") : Url.Action("Index", "Comercial");
+    var iframeUrl = moduloActual == "ADMINISTRATIVO"
+        ? Url.Content("~/rrhh/AsistenciaAdmin.aspx")
+        : Url.Content("~/Principal.aspx");
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NumAs - Sistema de Gestión</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="~/Content/modern-style.css">
+    <link rel="stylesheet" href="~/Content/tailwind.generated.css?v=20260601">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <style>
+                /* Optimizaciones de UI para el sistema de correos y general */
+                :root {
+                    --primary: #0e6687;
+                    --primary-dark: #0a354d;
+                    --accent: #237a68;
+                    --danger: #dc3545;
+                    --danger-hover: #b02a37;
+                    --danger-light: #fee2e2;
+                    --success: #16a34a;
+                    --success-hover: #15803d;
+                    --success-light: #dcfce7;
+                    --warning: #d97706;
+                    --warning-light: #fef3c7;
+                    --ink: #172235;
+                    --muted: #66788a;
+                    --line: #d7e3ec;
+                    --panel: rgba(255, 255, 255, 0.92);
+                    --bg-gray: #eef5f8;
+                    --shadow: 0 18px 46px rgba(10, 53, 77, 0.14);
+                    --border-color: #cbd5e1;
+                }
+
+                body.commercial-shell {
+                    min-height: 100vh;
+                    background: radial-gradient(circle at 8% 0%, rgba(14, 102, 135, 0.13), transparent 30%), radial-gradient(circle at 100% 8%, rgba(35, 122, 104, 0.12), transparent 28%), linear-gradient(180deg, #f8fbfd 0%, var(--bg-gray) 48%, #dfeaf0 100%);
+                    color: var(--ink);
+                    font-family: 'Inter', sans-serif;
+                }
+
+                .system-header {
+                    position: sticky;
+                    top: 0;
+                    z-index: 1000;
+                    min-height: 70px;
+                    padding: 10px 22px;
+                    border-bottom: 1px solid rgba(207, 221, 231, 0.86);
+                    background: rgba(255,255,255,0.9);
+                    box-shadow: 0 10px 30px rgba(10, 53, 77, 0.09);
+                    backdrop-filter: blur(14px);
+                }
+
+                .commercial-shell.is-scrolled .system-header {
+                    box-shadow: 0 13px 34px rgba(10, 53, 77, 0.13);
+                }
+
+                .system-brand {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 14px;
+                    color: var(--ink);
+                    text-decoration: none;
+                }
+
+                    .system-brand:hover {
+                        color: var(--primary-dark);
+                        text-decoration: none;
+                    }
+
+                .header-logo {
+                    width: 86px;
+                    max-height: 44px;
+                    object-fit: contain;
+                    padding: 4px 8px;
+                    border: 1px solid rgba(215, 227, 236, 0.9);
+                    border-radius: 8px;
+                    background: #fff;
+                    box-shadow: 0 8px 18px rgba(10, 53, 77, 0.08);
+                }
+
+                .brand-title {
+                    margin: 0;
+                    color: var(--ink);
+                    font-size: 1rem;
+                    font-weight: 800;
+                    letter-spacing: 0;
+                }
+
+                .brand-subtitle {
+                    margin-top: 2px;
+                    color: var(--muted);
+                    font-size: .74rem;
+                    font-weight: 600;
+                }
+
+                .system-actions {
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    margin-left: auto;
+                }
+
+                .app-topbar-divider {
+                    width: 1px;
+                    height: 24px;
+                    background: rgba(203, 213, 225, 0.95);
+                    margin: 0 2px;
+                }
+
+                .app-topbar-link {
+                    display: inline-flex;
+                    align-items: center;
+                    min-height: 36px;
+                    padding: 7px 13px;
+                    border: 1px solid rgba(207, 221, 231, 0.94);
+                    border-radius: 999px;
+                    background: rgba(255,255,255,0.92);
+                    color: var(--primary-dark);
+                    font-size: .82rem;
+                    font-weight: 800;
+                    text-decoration: none;
+                    transition: all .18s ease;
+                }
+
+                    .app-topbar-link:hover {
+                        transform: translateY(-1px);
+                        border-color: rgba(14, 102, 135, 0.36);
+                        background: #f1fbfd;
+                        color: var(--primary-dark);
+                        text-decoration: none;
+                    }
+
+                .app-topbar-link-danger {
+                    color: var(--danger);
+                    border-color: rgba(220, 53, 69, .42);
+                }
+
+                    .app-topbar-link-danger:hover {
+                        background: #fff2f3;
+                        color: var(--danger-hover);
+                    }
+
+                .app-user-chip {
+                    display: inline-flex;
+                    align-items: center;
+                    min-height: 36px;
+                    padding: 7px 14px;
+                    border: 1px solid rgba(207, 221, 231, 0.94);
+                    border-radius: 999px;
+                    background: rgba(255,255,255,0.92);
+                    color: var(--ink);
+                    font-size: .8rem;
+                    font-weight: 800;
+                    white-space: nowrap;
+                }
+
+                .icon-action,
+                .module.icon-action {
+                    position: relative;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 40px;
+                    height: 40px;
+                    border: 1px solid rgba(207, 221, 231, 0.94);
+                    border-radius: 8px;
+                    background: rgba(255,255,255,0.92);
+                    color: var(--primary-dark);
+                    box-shadow: 0 8px 18px rgba(10, 53, 77, 0.07);
+                    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+                    cursor: pointer;
+                }
+
+                    .icon-action:hover,
+                    .module.icon-action:hover {
+                        transform: translateY(-1px);
+                        border-color: rgba(14, 102, 135, 0.36);
+                        background: #f1fbfd;
+                        box-shadow: 0 12px 24px rgba(10, 53, 77, 0.12);
+                    }
+                    /* Estilo especial destacado para asistencia, igual que el Home */
+                    .icon-action.attendance-btn {
+                        background: #f0fdf4;
+                        border-color: #bbf7d0;
+                        color: var(--success);
+                    }
+
+                        .icon-action.attendance-btn:hover {
+                            background: #dcfce7;
+                            border-color: #86efac;
+                            color: var(--success-hover);
+                        }
+
+                    .icon-action img {
+                        width: 23px;
+                        height: 23px;
+                        object-fit: contain;
+                    }
+
+                .system-user {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 10px;
+                    min-height: 42px;
+                    padding: 5px 12px 5px 6px;
+                    border-left: 1px solid rgba(207, 221, 231, 0.85);
+                    color: var(--ink);
+                    text-decoration: none;
+                }
+
+                    .system-user:hover {
+                        color: var(--primary-dark);
+                        text-decoration: none;
+                    }
+
+                .user-avatar {
+                    width: 36px;
+                    height: 36px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    border: 2px solid #fff;
+                    border-radius: 50%;
+                    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+                    color: #fff;
+                    font-size: .85rem;
+                    font-weight: 800;
+                    box-shadow: 0 8px 18px rgba(10, 53, 77, 0.18);
+                }
+
+                .user-name {
+                    display: block;
+                    max-width: 160px;
+                    overflow: hidden;
+                    color: var(--ink);
+                    font-size: .82rem;
+                    font-weight: 800;
+                    line-height: 1.1;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+
+                .logout-link {
+                    display: inline-flex;
+                    align-items: center;
+                    min-height: 36px;
+                    padding: 7px 13px;
+                    border: 1px solid rgba(220, 53, 69, .42);
+                    border-radius: 8px;
+                    background: #fff;
+                    color: var(--danger);
+                    font-size: .78rem;
+                    font-weight: 850;
+                    text-decoration: none;
+                    transition: transform .18s ease, background .18s ease, color .18s ease;
+                }
+
+                    .logout-link:hover {
+                        transform: translateY(-1px);
+                        background: #fff2f3;
+                        color: #b02a37;
+                        text-decoration: none;
+                    }
+
+                .system-frame-shell {
+                    display: block;
+                    flex: 1 1 auto;
+                    align-items: stretch;
+                    justify-content: initial;
+                    width: 100%;
+                    padding: 18px 20px 22px;
+                }
+
+                .system-frame-card {
+                    width: 100%;
+                    max-width: none;
+                    overflow: hidden;
+                    border: 1px solid rgba(205, 221, 231, .92);
+                    border-radius: 8px;
+                    background: var(--panel);
+                    box-shadow: var(--shadow);
+                }
+
+                    .system-frame-card iframe {
+                        display: block;
+                        width: 100%;
+                        background: #eef5f8;
+                    }
+
+                .app-footer {
+                    padding: 0 22px 16px;
+                    color: var(--muted);
+                    font-size: .78rem;
+                }
+
+                .ui-autocomplete {
+                    z-index: 2147483647 !important;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+                }
+                /* --- Estilo de Modales Premium de Asistencia --- */
+                .modal {
+                    display: none;
+                    position: fixed;
+                    z-index: 2000;
+                    left: 0;
+                    top: 0;
+                    width: 100%;
+                    height: 100%;
+                    background: rgba(15, 23, 42, 0.4);
+                    backdrop-filter: blur(4px);
+                    align-items: center;
+                    justify-content: center;
+                }
+
+                .modal-content {
+                    background: white;
+                    width: 90%;
+                    max-width: 480px;
+                    border-radius: 16px;
+                    overflow: hidden;
+                    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+                    animation: modalSlideUp 0.3s ease-out;
+                }
+
+                @@keyframes modalSlideUp {
+                    from {
+                        transform: translateY(20px);
+                        opacity: 0;
+                    }
+
+                    to {
+                        transform: translateY(0);
+                        opacity: 1;
+                    }
+                }
+
+                .modal-header {
+                    padding: 18px 24px;
+                    background: #f8fafc;
+                    border-bottom: 1px solid #e2e8f0;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                }
+
+                    .modal-header h3 {
+                        margin: 0;
+                        font-size: 1.15rem;
+                        font-weight: 700;
+                        color: var(--primary);
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                    }
+
+                .modal-body {
+                    padding: 24px;
+                }
+
+                .form-group {
+                    margin-bottom: 16px;
+                    text-align: left;
+                }
+
+                    .form-group label {
+                        display: block;
+                        font-size: 0.85rem;
+                        font-weight: 600;
+                        color: var(--muted);
+                        margin-bottom: 6px;
+                    }
+
+                .form-control {
+                    width: 100%;
+                    padding: 10px 14px;
+                    border: 1px solid var(--border-color);
+                    border-radius: 8px;
+                    font-family: inherit;
+                    font-size: 0.9rem;
+                    box-sizing: border-box;
+                    outline: none;
+                    transition: border-color 0.2s, box-shadow 0.2s;
+                }
+
+                    .form-control:focus {
+                        border-color: var(--primary);
+                        box-shadow: 0 0 0 3px rgba(14, 102, 135, 0.15);
+                    }
+
+                .modal-footer {
+                    padding: 16px 24px;
+                    background: #f8fafc;
+                    border-top: 1px solid #e2e8f0;
+                    display: flex;
+                    justify-content: flex-end;
+                    gap: 12px;
+                }
+
+                .btn {
+                    padding: 10px 18px;
+                    border-radius: 8px;
+                    font-size: 0.9rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                    border: none;
+                    transition: all 0.2s;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 6px;
+                }
+
+                .btn-secondary {
+                    background: white;
+                    color: var(--ink);
+                    border: 1px solid var(--border-color);
+                }
+
+                    .btn-secondary:hover {
+                        background: #f1f5f9;
+                    }
+
+                .btn-primary {
+                    background: var(--primary);
+                    color: white;
+                }
+
+                    .btn-primary:hover {
+                        background: var(--primary-dark);
+                    }
+
+                .btn-clock {
+                    width: 100%;
+                    padding: 12px;
+                    margin-bottom: 10px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 8px;
+                    background: #fff;
+                    font-weight: 600;
+                    cursor: pointer;
+                    text-align: left;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    transition: all 0.2s;
+                }
+
+                    .btn-clock:hover:not(:disabled) {
+                        background: #f8fafc;
+                        border-color: var(--primary);
+                    }
+
+                    .btn-clock:disabled {
+                        background: #f1f5f9;
+                        color: #94a3b8;
+                        cursor: not-allowed;
+                    }
+
+                    .btn-clock.completed {
+                        border-left: 5px solid var(--success);
+                        background: #f0fdf4;
+                    }
+
+                .attendance-comment-box {
+                    text-align: left;
+                    margin: 0 0 10px 0;
+                    padding: 10px 12px;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 10px;
+                    background: #f8fafc;
+                }
+
+                    .attendance-comment-box label {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        font-size: 0.82rem;
+                        font-weight: 600;
+                        color: #334155;
+                        margin-bottom: 8px;
+                    }
+                /* --- Estilo de Pausas e Inactividad --- */
+                .inactivity-options {
+                    display: grid;
+                    grid-template-columns: 1fr;
+                    gap: 8px;
+                    margin-top: 15px;
+                }
+
+                .btn-option {
+                    background: #f8fafc;
+                    border: 1px solid #e2e8f0;
+                    padding: 12px 16px;
+                    border-radius: 10px;
+                    text-align: left;
+                    font-weight: 500;
+                    font-size: 0.9rem;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                }
+
+                    .btn-option:hover {
+                        background: var(--info-light);
+                        border-color: var(--primary);
+                        color: var(--primary-dark);
+                        transform: translateX(4px);
+                    }
+
+                .countdown-circle {
+                    width: 70px;
+                    height: 70px;
+                    border-radius: 50%;
+                    border: 4px solid var(--danger-light);
+                    border-top-color: var(--danger);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 1.5rem;
+                    font-weight: 700;
+                    color: var(--danger);
+                    margin: 0 auto 15px;
+                    animation: spinCircle 1s linear infinite;
+                }
+        @@keyframes
+                spinCircle {
+                    0%
+
+                {
+                    transform: rotate(0deg);
+                }
+
+                100% {
+                    transform: rotate(360deg);
+                }
+
+                }
+
+                .countdown-number {
+                    position: absolute;
+                    transform: rotate(0deg);
+                }
+                /* --- Panel de Simulación --- */
+                .sim-panel {
+                    position: fixed;
+                    bottom: 20px;
+                    left: 20px;
+                    background: #1e293b;
+                    color: #f8fafc;
+                    padding: 12px 16px;
+                    border-radius: 12px;
+                    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+                    font-size: 0.8rem;
+                    z-index: 999;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    max-width: 200px;
+                }
+                /* Estilo de la lista de mensajes tipo Inbox */
+                .pending-message {
+                    padding: 12px;
+                    border-bottom: 1px solid #e2e8f0;
+                    transition: background 0.2s;
+                    cursor: pointer;
+                    position: relative;
+                }
+
+                    .pending-message:hover {
+                        background: #f1f5f9;
+                    }
+
+                    .pending-message.unread {
+                        border-left: 4px solid var(--primary);
+                        background: #f0f7ff;
+                    }
+
+                .msg-header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 4px;
+                }
+
+                .msg-sender {
+                    font-weight: 700;
+                    color: #334155;
+                    font-size: 0.95rem;
+                }
+
+                .msg-date {
+                    font-size: 0.75rem;
+                    color: #64748b;
+                }
+
+                .msg-preview {
+                    font-size: 0.85rem;
+                    color: #475569;
+                    overflow: hidden;
+                    white-space: nowrap;
+                    text-overflow: ellipsis;
+                }
+
+                .recipient-tag {
+                    display: inline-flex;
+                    align-items: center;
+                    background: #dbeafe;
+                    color: #1e40af;
+                    padding: 4px 10px;
+                    border-radius: 20px;
+                    font-size: 0.85rem;
+                    margin: 2px;
+                    font-weight: 500;
+                }
+
+                .remove-recipient {
+                    background: none;
+                    border: none;
+                    color: #1e40af;
+                    margin-left: 6px;
+                    cursor: pointer;
+                    font-weight: bold;
+                }
+
+                .alert-active {
+                    animation: pulse 2s infinite;
+                    color: #2563eb !important;
+                }
+
+                @@keyframes pulse {
+                    0% {
+                        opacity: 1;
+                    }
+
+                    50% {
+                        opacity: 0.5;
+                    }
+
+                    100% {
+                        opacity: 1;
+                    }
+                }
+
+                .modal-footer-actions {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding-top: 15px;
+                    border-top: 1px solid #e2e8f0;
+                }
+                /* Notificación de Alerta Flotante */
+                .toast-alert {
+                    position: fixed;
+                    bottom: 20px;
+                    right: 20px;
+                    width: 320px;
+                    background: white;
+                    border-radius: 12px;
+                    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+                    z-index: 9999;
+                    border-left: 5px solid #ef4444;
+                    display: none;
+                    overflow: hidden;
+                    font-family: 'Inter', sans-serif;
+                }
+
+                .toast-header {
+                    padding: 12px;
+                    background: #fef2f2;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    border-bottom: 1px solid #fee2e2;
+                }
+
+                .toast-body {
+                    padding: 15px;
+                }
+
+                .toast-footer {
+                    padding: 10px;
+                    background: #f8fafc;
+                    display: flex;
+                    gap: 10px;
+                }
+
+                .btn-snooze {
+                    background: #e2e8f0;
+                    border: none;
+                    padding: 6px 12px;
+                    border-radius: 6px;
+                    font-size: 0.8rem;
+                    cursor: pointer;
+                    flex: 1;
+                }
+
+                .btn-view-task {
+                    background: var(--primary);
+                    color: white;
+                    border: none;
+                    padding: 6px 12px;
+                    border-radius: 6px;
+                    font-size: 0.8rem;
+                    cursor: pointer;
+                    flex: 1;
+                }
+
+                @@media (max-width: 860px) {
+                    .system-header {
+                        position: static;
+                        align-items: flex-start;
+                        gap: 12px;
+                    }
+
+                    .system-actions {
+                        width: 100%;
+                        flex-wrap: wrap;
+                        justify-content: flex-start;
+                        margin-left: 0;
+                    }
+
+                    .system-user {
+                        border-left: 0;
+                        padding-left: 0;
+                    }
+
+                    .system-frame-shell {
+                        padding: 12px;
+                    }
+                }
+    </style>
+    <script>
+        function normalizeIframeShell(frame) {
+            try {
+                var doc = frame.contentDocument || frame.contentWindow.document;
+                if (!doc || !doc.head || doc.getElementById('numas-embedded-shell')) {
+                    return;
+                }
+                var style = doc.createElement('style');
+                style.id = 'numas-embedded-shell';
+                style.textContent = '.app-topbar{display:none !important;}' +
+                    'html,body,.app-shell{min-height:0 !important;height:auto !important;}' +
+                    '.app-workspace{min-height:0 !important;padding-top:0 !important;padding-bottom:0 !important;}' +
+                    '.app-content,.app-main-panel{min-height:0 !important;}' +
+                    '.app-sidebar-panel{top:18px !important;min-height:0 !important;height:auto !important;max-height:calc(100vh - 36px) !important;}';
+                doc.head.appendChild(style);
+            } catch (e) { }
+        }
+
+        function getIframeContentHeight(doc) {
+            var win = doc.defaultView || window;
+            var scrollTop = win.pageYOffset || doc.documentElement.scrollTop || (doc.body ? doc.body.scrollTop : 0) || 0;
+            var maxBottom = 0;
+            var selectors = [
+                '.admin-shell > *',
+                '.app-main-panel > *:not(.admin-shell)',
+                '.app-content > *:not(.admin-shell)',
+                'main > *',
+                'form > *'
+            ].join(',');
+            var elements = doc.querySelectorAll(selectors);
+
+            for (var i = 0; i < elements.length; i++) {
+                var element = elements[i];
+                var style = win.getComputedStyle(element);
+                if (style.display === 'none' || style.visibility === 'hidden' || style.position === 'fixed') {
+                    continue;
+                }
+
+                var rect = element.getBoundingClientRect();
+                if (!rect || (rect.width === 0 && rect.height === 0)) {
+                    continue;
+                }
+
+                var marginBottom = parseFloat(style.marginBottom) || 0;
+                maxBottom = Math.max(maxBottom, rect.bottom + scrollTop + marginBottom);
+            }
+
+            if (maxBottom > 0) {
+                return Math.ceil(maxBottom + 2);
+            }
+
+            var bodyHeight = doc.body ? doc.body.scrollHeight : 0;
+            var docHeight = doc.documentElement ? doc.documentElement.scrollHeight : 0;
+            return Math.ceil(Math.max(bodyHeight, docHeight, 0));
+        }
+
+        function bindIframeAutoResize(frame, doc) {
+            var win = doc.defaultView;
+            if (!win || win.__numasAutoResizeBound) {
+                return;
+            }
+
+            win.__numasAutoResizeBound = true;
+            var scheduleResize = function () {
+                window.clearTimeout(frame.__numasResizeTimer);
+                frame.__numasResizeTimer = window.setTimeout(function () {
+                    resizeIframe(frame);
+                }, 60);
+            };
+
+            if (win.ResizeObserver && doc.body) {
+                frame.__numasResizeObserver = new win.ResizeObserver(scheduleResize);
+                frame.__numasResizeObserver.observe(doc.body);
+                var mainPanel = doc.querySelector('.app-main-panel') || doc.querySelector('.app-content');
+                if (mainPanel) {
+                    frame.__numasResizeObserver.observe(mainPanel);
+                }
+            }
+
+            if (win.MutationObserver && doc.body) {
+                frame.__numasMutationObserver = new win.MutationObserver(scheduleResize);
+                frame.__numasMutationObserver.observe(doc.body, {
+                    attributes: true,
+                    childList: true,
+                    subtree: true,
+                    attributeFilter: ['class', 'style']
+                });
+            }
+
+            win.addEventListener('resize', scheduleResize);
+        }
+
+        function resizeIframe(frame) {
+            try {
+                normalizeIframeShell(frame);
+                var doc = frame.contentDocument || frame.contentWindow.document;
+                var nextHeight = getIframeContentHeight(doc);
+                var currentHeight = parseFloat(frame.style.height) || 0;
+                if (Math.abs(currentHeight - nextHeight) > 1) {
+                    frame.style.height = nextHeight + 'px';
+                }
+                bindIframeAutoResize(frame, doc);
+            } catch (e) {
+                frame.style.height = '0px';
+            }
+        }
+    </script>
+</head>
+<body class="commercial-shell">
+    <header class="system-header d-flex justify-content-between align-items-center">
+        <a href="@homeUrl" class="system-brand">
+            <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" class="header-logo" alt="Logo" />
+            <span>
+                <span class="brand-title d-block">Números Asesores</span>
+                <span class="brand-subtitle d-block">Sistema de Gestión</span>
+            </span>
+        </a>
+        <div class="system-actions">
+            <button id="btnAsistencia" type="button" class="icon-action attendance-btn" title="Control de Asistencia">
+                <span style="font-size: 24px;">⏱️</span>
+            </button>
+            <div id="todo-container" style="position: relative;">
+                <button id="btnTodo" type="button" class="icon-action" title="Mi Agenda y Pendientes">
+                    <span style="font-size: 24px;">📅</span>
+                </button>
+            </div>
+
+            <div id="message-container" style="position: relative;">
+                <button id="btnMensajes" type="button" class="message-icon icon-action" title="Mensajes">
+                    <span style="font-size: 24px;">✉️</span>
+                    <span id="message-count" class="badge" style="position: absolute; top:-5px; right:-5px; background:var(--danger); color:white; border-radius:10px; padding:2px 7px; font-size:11px; display:none;">0</span>
+                </button>
+            </div>
+
+            <a href="@Url.Action("Index", "Comercial")" class="module icon-action" data-modulo="CONFIG" title="Configuración">
+                <span style="font-size: 22px;">⚙️</span>
+            </a>
+            <span class="app-topbar-divider"></span>
+            <a href="@homeUrl" class="app-topbar-link">Inicio</a>
+            <span class="app-user-chip">@ViewBag.Usuario</span>
+            <a href="javascript:document.getElementById('logoutForm').submit()" class="app-topbar-link app-topbar-link-danger">Cerrar sesión</a>
+            @using (Html.BeginForm("CerrarSesion", "Cuenta", FormMethod.Post, new { id = "logoutForm", style = "display:none" }))
+            {
+                @Html.AntiForgeryToken()
+            }
+        </div>
+    </header>
+    <main class="system-frame-shell">
+        <div class="system-frame-card">
+            <iframe src="@iframeUrl" id="mainIframe" onload="resizeIframe(this)" frameborder="0"></iframe>
+        </div>
+    </main>
+    <!-- =================================================== -->
+    <!-- MODALES DE CONTROL DE ASISTENCIA (INTEGRADOS) -->
+    <!-- =================================================== -->
+    <!-- Modal Registro Diario de Asistencia -->
+    <div id="modalAsistencia" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>⏱️ Registro de Asistencia</h3>
+                <span class="close-generic" onclick="$('#modalAsistencia').fadeOut(200)">&times;</span>
+            </div>
+            <div class="modal-body" style="text-align: center;">
+                <h4 id="attendanceClock" style="font-size: 2rem; margin: 0 0 15px 0; color: #334155;">00:00:00</h4>
+                <p id="attendanceMessage" style="font-size: 0.85rem; color: #64748b; margin-bottom: 20px;">Cargando estado...</p>
+                <div id="attendanceActions">
+                    <div class="attendance-comment-box">
+                        <label><input type="checkbox" id="chkAttendanceCommentEntrada" onchange="toggleAttendanceComment('Entrada')" /> <span>Observación para hora de entrada</span></label>
+                        <textarea id="txtAttendanceCommentEntrada" class="form-control" style="display:none; height:70px; resize:none;" placeholder="Observación opcional para la entrada"></textarea>
+                    </div>
+                    <button id="btnCheckIn" class="btn-clock" onclick="registrarMarcacion('Entrada')">
+                        <span>🚪 Hora de Entrada</span> <strong id="lblEntrada">--:--</strong>
+                    </button>
+                    <div class="attendance-comment-box">
+                        <label><input type="checkbox" id="chkAttendanceCommentSalidaAlmuerzo" onchange="toggleAttendanceComment('SalidaAlmuerzo')" /> <span>Observación para salida a almuerzo</span></label>
+                        <textarea id="txtAttendanceCommentSalidaAlmuerzo" class="form-control" style="display:none; height:70px; resize:none;" placeholder="Observación opcional para la salida a almuerzo"></textarea>
+                    </div>
+                    <button id="btnLunchOut" class="btn-clock" onclick="registrarMarcacion('SalidaAlmuerzo')">
+                        <span>🍲 Salida a Almuerzo</span> <strong id="lblSalidaAlmuerzo">--:--</strong>
+                    </button>
+                    <div class="attendance-comment-box">
+                        <label><input type="checkbox" id="chkAttendanceCommentEntradaAlmuerzo" onchange="toggleAttendanceComment('EntradaAlmuerzo')" /> <span>Observación para regreso de almuerzo</span></label>
+                        <textarea id="txtAttendanceCommentEntradaAlmuerzo" class="form-control" style="display:none; height:70px; resize:none;" placeholder="Observación opcional para el regreso de almuerzo"></textarea>
+                    </div>
+                    <button id="btnLunchIn" class="btn-clock" onclick="registrarMarcacion('EntradaAlmuerzo')">
+                        <span>💻 Regreso de Almuerzo</span> <strong id="lblEntradaAlmuerzo">--:--</strong>
+                    </button>
+                    <div class="attendance-comment-box">
+                        <label><input type="checkbox" id="chkAttendanceCommentSalida" onchange="toggleAttendanceComment('Salida')" /> <span>Observación para hora de salida</span></label>
+                        <textarea id="txtAttendanceCommentSalida" class="form-control" style="display:none; height:70px; resize:none;" placeholder="Observación opcional para la salida"></textarea>
+                    </div>
+                    <button id="btnCheckOut" class="btn-clock" onclick="registrarMarcacion('Salida')">
+                        <span>🏠 Hora de Salida</span> <strong id="lblSalida">--:--</strong>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Modal de Solicitud de Permiso Temporal -->
+    <div id="modalSolicitarPermiso" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📝 Solicitar Permiso Temporal</h3>
+                <span class="close-generic" onclick="$('#modalSolicitarPermiso').fadeOut(200)">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="formPermiso">
+                    <div class="form-group">
+                        <label for="tipoPermiso">Tipo de Permiso (Requiere Aprobación)</label>
+                        <select id="tipoPermiso" class="form-control" required>
+                            <option value="Cita Médica">Cita Médica 🩺</option>
+                            <option value="Permiso Personal">Permiso Personal 👤</option>
+                            <option value="Alimentación Fuera de Horario">Alimentación Fuera de Horario 🍲</option>
+                            <option value="Trámite Personal">Trámite Personal 📄</option>
+                            <option value="Otros">Otros ⚙️</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="fechaPermiso">Fecha</label>
+                        <input type="date" id="fechaPermiso" class="form-control" required />
+                    </div>
+                    <div class="form-group" style="display:flex; gap:10px;">
+                        <div style="flex:1;">
+                            <label for="horaInicioPermiso">Hora Inicio</label>
+                            <input type="time" id="horaInicioPermiso" class="form-control" required />
+                        </div>
+                        <div style="flex:1;">
+                            <label for="duracionPermiso">Duración (Minutos)</label>
+                            <input type="number" id="duracionPermiso" class="form-control" min="5" max="480" value="60" required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="motivoPermiso">Detalle o Motivo</label>
+                        <textarea id="motivoPermiso" class="form-control" style="height: 80px; resize: none;" required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="$('#modalSolicitarPermiso').fadeOut(200)">Cancelar</button>
+                <button class="btn btn-primary" onclick="enviarSolicitudPermiso()">Enviar Solicitud</button>
+            </div>
+        </div>
+    </div>
+    <!-- Modal de Reportar Ausencia Laboral -->
+    <div id="modalReportarAusencia" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🚗 Reportar Ausencia Laboral</h3>
+                <span class="close-generic" onclick="$('#modalReportarAusencia').fadeOut(200)">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="formAusencia">
+                    <div class="form-group">
+                        <label for="tipoAusencia">Tipo de Ausencia (Solo Reporte)</label>
+                        <select id="tipoAusencia" class="form-control" required>
+                            <option value="Visita a Cliente">Visita a Cliente 🏢</option>
+                            <option value="Reunión Externa">Reunión Externa 🤝</option>
+                            <option value="Gestión Laboral">Gestión Laboral 💼</option>
+                            <option value="Capacitación">Capacitación 📚</option>
+                            <option value="Otros Asuntos Laborales">Otros Asuntos Laborales ⚙️</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="fechaAusencia">Fecha</label>
+                        <input type="date" id="fechaAusencia" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="clienteAusencia">Cliente / Institución / Lugar</label>
+                        <input type="text" id="clienteAusencia" class="form-control" placeholder="Nombre de la empresa o sitio" required />
+                    </div>
+                    <div class="form-group" style="display:flex; gap:10px;">
+                        <div style="flex:1;">
+                            <label for="horaSalidaAusencia">Hora de Salida</label>
+                            <input type="time" id="horaSalidaAusencia" class="form-control" required />
+                        </div>
+                        <div style="flex:1;">
+                            <label for="horaRetornoAusencia">Retorno Estimado</label>
+                            <input type="time" id="horaRetornoAusencia" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="motivoAusencia">Observaciones / Motivo</label>
+                        <textarea id="motivoAusencia" class="form-control" style="height: 60px; resize: none;" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="evidenciaUrl">Evidencia / Enlace Opcional (Drive/OneDrive)</label>
+                        <input type="text" id="evidenciaUrl" class="form-control" placeholder="URL de documento justificativo" />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="$('#modalReportarAusencia').fadeOut(200)">Cancelar</button>
+                <button class="btn btn-primary" onclick="enviarReporteAusencia()">Registrar Reporte</button>
+            </div>
+        </div>
+    </div>
+    <!-- Modal de Alerta de Inactividad Detectada -->
+    <div id="modalInactividad" class="modal" style="z-index: 9999;">
+        <div class="modal-content" style="max-width: 420px; border: 2px solid var(--danger);">
+            <div class="modal-header" style="background: var(--danger-light); border-bottom-color: #fca5a5;">
+                <h3 style="color: var(--danger)">⚠️ Detección de Inactividad</h3>
+            </div>
+            <div class="modal-body" style="text-align: center;">
+                <div class="countdown-circle">
+                    <span id="inactivityCountdown" class="countdown-number">60</span>
+                </div>
+                <p style="font-weight: 600; color: var(--ink); margin-bottom: 8px;">No hemos detectado actividad en el sistema por más de 15 minutos.</p>
+                <p style="font-size: 0.8rem; color: var(--muted); margin-bottom: 20px;">Por favor, indica tu estado para continuar con la jornada:</p>
+
+                <div class="inactivity-options">
+                    <button class="btn-option" onclick="resolverInactividad('TRABAJANDO')">🟢 Continúo trabajando</button>
+                    <button class="btn-option" onclick="resolverInactividad('LLAMADA')">📞 Estoy en una llamada</button>
+                    <button class="btn-option" onclick="resolverInactividad('REUNION')">🤝 Estoy en reunión</button>
+                    <button class="btn-option" onclick="resolverInactividad('PERMISO')">📝 Solicitar permiso</button>
+                    <button class="btn-option" onclick="resolverInactividad('AUSENCIA')">🚗 Registrar ausencia laboral</button>
+                    <button class="btn-option" onclick="resolverInactividad('PAUSA')">☕ Tomar pausa personal</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- =================================================== -->
+    <!-- MODALES EXISTENTES -->
+    <!-- =================================================== -->
+    <!-- Modal Mensajes -->
+    <div id="modalMensajes" class="modal">
+        <div class="glass-card modal-content" style="background:white; max-width: 550px; margin: 50px auto; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);">
+            <div style="padding: 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin:0; font-size: 1.1rem;">Bandeja de Entrada</h3>
+                <span class="close-btn" style="cursor:pointer; font-size: 1.5rem;">&times;</span>
+            </div>
+            <div id="messagesList" style="max-height: 300px; overflow-y: auto;"></div>
+            <div style="padding: 20px; background: #fff;">
+                <div style="margin-bottom: 15px;">
+                    <label style="display:block; font-size: 0.8rem; font-weight: 600; color: #64748b; margin-bottom: 5px;">PARA:</label>
+                    <div id="recipientsContainer" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px; min-height: 42px; display: flex; flex-wrap: wrap; align-items: center;">
+                        <div id="recipientsList"></div>
+                        <input type="text" id="destinatarioNombre" placeholder="Buscar..." style="border:none; outline:none; flex:1; min-width:120px; padding: 5px; font-size: 0.9rem;">
+                    </div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <textarea id="messageText" placeholder="Escribe un mensaje..." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; min-height: 100px; resize: none; font-family: inherit;"></textarea>
+                </div>
+                <div class="modal-footer-actions">
+                    <a href="@Url.Action("Index", "Mensajes")" style="font-size: 0.85rem; color: var(--primary); font-weight: 600; text-decoration: none;">Ver todos los mensajes</a>
+                    <button id="btnEnviarMensaje" style="background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">Enviar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Modal Agenda / Pendientes -->
+    <div id="modalTodo" class="modal">
+        <div style="background:white; width: 95%; max-width: 1400px; margin: 30px auto; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); height: 90vh; display: flex; flex-direction: column;">
+            <div style="padding: 15px 25px; background: #1e40af; color: white; display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.2rem;">📅</span>
+                    <h3 style="margin:0; font-size: 1.1rem; font-weight: 600;">Mi Agenda y Pendientes</h3>
+                </div>
+                <span class="close-todo" style="cursor:pointer; font-size: 2rem; line-height: 1;">&times;</span>
+            </div>
+            <div style="flex: 1; background: #f8fafc;">
+                <iframe src="~/GestionTributaria/gtToDo.aspx" style="width: 100%; height: 100%; border: none;"></iframe>
+            </div>
+        </div>
+    </div>
+    <!-- =================================================== -->
+    <!-- PANEL DE SIMULACIÓN DE INACTIVIDAD RÁPIDA -->
+    <!-- =================================================== -->
+    @*<div class="sim-panel">
+        <strong style="color: #38bdf8;">🔧 Simulador de Pruebas</strong>
+        <div>
+            <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+                <input type="checkbox" id="chkSimActive" checked />
+                <span>Simular Inactividad</span>
+            </label>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:2px;">
+            <span>Límite inactividad:</span>
+            <select id="selSimTime" class="form-control" style="padding: 4px; font-size:0.75rem; background:#334155; color:white; border-color:#475569;">
+                <option value="10000">10 Segundos</option>
+                <option value="30000">30 Segundos</option>
+                <option value="60000">1 Minuto</option>
+                <option value="900000">15 Minutos (Normal)</option>
+            </select>
+        </div>
+        <button onclick="resetInactivityTimer()" style="background:#0284c7; border:none; padding:4px; border-radius:4px; color:white; font-size:0.75rem; cursor:pointer;">Reiniciar Cuenta</button>
+    </div>*@
+    <footer class="app-footer">
+        © <span id="year"></span> Números Asesores.
+    </footer>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    const CURRENT_USER_ID = '@ViewBag.CurrentUserId';
+    let selectedRecipients = [];
+    let parentMessageToReply = null;
+    function resetAttendanceComments() {
+        ['Entrada', 'SalidaAlmuerzo', 'EntradaAlmuerzo', 'Salida'].forEach(function (tipo) {
+            $('#chkAttendanceComment' + tipo).prop('checked', false);
+            $('#txtAttendanceComment' + tipo).hide().val('');
+        });
+    }
+    window.toggleAttendanceComment = function (tipo) {
+        const safeTipo = (tipo || '').replace(/[^A-Za-z]/g, '');
+        const $check = $('#chkAttendanceComment' + safeTipo);
+        const $text = $('#txtAttendanceComment' + safeTipo);
+        const visible = $check.is(':checked');
+        $text.toggle(visible);
+        if (!visible) {
+            $text.val('');
+        }
+    };
+    $(document).ready(function () {
+        $(window).on('scroll', function () {
+            document.body.classList.toggle('is-scrolled', window.scrollY > 8);
+        }).trigger('scroll');
+        $(document).on('keydown', function (event) {
+            if (event.key === 'Escape') {
+                $('#modalTodo, #modalMensajes, #modalAsistencia, #modalSolicitarPermiso, #modalReportarAusencia').fadeOut(200);
+            }
+        });
+        $(window).on('resize', function () {
+            var iframe = document.getElementById('mainIframe');
+            if (iframe) {
+                resizeIframe(iframe);
+            }
+        });
+        // 1. Configuración de Fecha
+        if(document.getElementById('year')) {
+            document.getElementById('year').textContent = new Date().getFullYear();
+        }
+        // Reloj en tiempo real para el modal de asistencia
+        setInterval(function() {
+            const now = new Date();
+            $('#attendanceClock').text(now.toLocaleTimeString('es-EC'));
+        }, 1000);
+        $('#btnAsistencia').off('click').on('click', function() {
+            resetAttendanceComments();
+            $('#modalAsistencia').fadeIn(200);
+            consultarEstadoAsistencia();
+        });
+        // 2. Lógica de Módulos (Guardar en Sesión y Navegar)
+        $('.module').on('click', function (e) {
+            e.preventDefault();
+            var moduloSeleccionado = $(this).data('modulo');
+            var urlDestino = $(this).attr('href');
+            $.ajax({
+                url: '@Url.Action("GuardarModuloSesion", "Home")',
+                type: 'POST',
+                data: { modulo: moduloSeleccionado },
+                success: function (response) {
+                    if (response.success) { window.location.href = urlDestino; }
+                },
+                error: function () { window.location.href = urlDestino; }
+            });
+        });
+        // 3. Lógica del MODAL TODO
+        $('#btnTodo').on('click', function (e) {
+            e.preventDefault();
+            $('#modalTodo').fadeIn(300);
+            const $iframe = $('#modalTodo iframe');
+            $iframe.attr('src', $iframe.attr('src'));
+        });
+        $('.close-todo').on('click', function () {
+            $('#modalTodo').fadeOut(250);
+        });
+        // 4. Lógica de MENSAJES
+        $('#btnMensajes').off('click').on('click', function () {
+            $('#modalMensajes').fadeIn(200);
+            cargarListaMensajes(5);
+        });
+        $('.close-btn').click(function () { $('#modalMensajes').fadeOut(200); });
+        // Cerrar modales al hacer clic fuera
+        $(window).click(function (event) {
+            if (event.target.id == "modalTodo") $('#modalTodo').fadeOut(250);
+            if (event.target.id == "modalMensajes") $('#modalMensajes').fadeOut(250);
+            if (event.target.id == "modalAsistencia") $('#modalAsistencia').fadeOut(200);
+        });
+        // 5. Autocomplete y Verificaciones
+        verificarMensajesPendientes();
+        $("#destinatarioNombre").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: '@Url.Action("SearchUsers", "Home")',
+                    type: "POST",
+                    data: { term: request.term },
+                    success: function (data) { response(data); }
+                });
+            },
+            minLength: 2,
+            select: function (event, ui) {
+                addRecipient(ui.item.value, ui.item.label);
+                $(this).val('');
+                return false;
+            }
+        });
+        $('#btnEnviarMensaje').click(enviarMensaje);
+        // Inicializar el monitoreo de inactividad
+        initInactivityMonitor();
+    });
+    // --- CONTROL DE ASISTENCIA DIARIA ---
+    function consultarEstadoAsistencia() {
+        $.ajax({
+            url: '@Url.Action("ObtenerMarcacionesHoy", "Home")',
+            type: 'GET',
+            success: function(data) {
+                if(data.error) {
+                    $('#attendanceMessage').text(data.message).css("color", "var(--danger)");
+                    $('#attendanceActions button').attr('disabled', true);
+                    return;
+                }
+                $('#attendanceMessage').text(data.message).css("color", "#64748b");
+                // Renderizar horas registradas
+                $('#lblEntrada').text(data.entrada || '--:--');
+                $('#lblSalidaAlmuerzo').text(data.salidaAlmuerzo || '--:--');
+                $('#lblEntradaAlmuerzo').text(data.entradaAlmuerzo || '--:--');
+                $('#lblSalida').text(data.salida || '--:--');
+                // Habilitación secuencial de botones
+                $('#btnCheckIn').attr('disabled', data.entrada != null).toggleClass('completed', data.entrada != null);
+                $('#btnLunchOut').attr('disabled', data.entrada == null || data.salidaAlmuerzo != null).toggleClass('completed', data.salidaAlmuerzo != null);
+                $('#btnLunchIn').attr('disabled', data.salidaAlmuerzo == null || data.entradaAlmuerzo != null).toggleClass('completed', data.entradaAlmuerzo != null);
+                $('#btnCheckOut').attr('disabled', data.entradaAlmuerzo == null || data.salida != null).toggleClass('completed', data.salida != null);
+            }
+        });
+    }
+    function registrarMarcacion(tipo) {
+        const safeTipo = (tipo || '').replace(/[^A-Za-z]/g, '');
+        const usaObservacion = $('#chkAttendanceComment' + safeTipo).is(':checked');
+        const observacion = usaObservacion
+            ? $('#txtAttendanceComment' + safeTipo).val().trim()
+            : '';
+
+        if (usaObservacion && !observacion) {
+            alert('Debes ingresar el motivo de la observación para enviar la solicitud a RRHH.');
+            return;
+        }
+
+        $.ajax({
+            url: '@Url.Action("RegistrarMarcacion", "Home")',
+            type: 'POST',
+            data: { tipoMarcacion: tipo, observacion: observacion },
+            success: function(res) {
+                if(res.success) {
+                    $('#chkAttendanceComment' + safeTipo).prop('checked', false);
+                    $('#txtAttendanceComment' + safeTipo).hide().val('');
+                    alert(res.message);
+                    consultarEstadoAsistencia();
+                } else {
+                    alert(res.message);
+                }
+            }
+        });
+    }
+    // --- ENVIAR SOLICITUD DE PERMISO TEMPORAL ---
+    function abrirModalPermiso() {
+        $('#fechaPermiso').val(new Date().toISOString().substring(0, 10));
+        $('#horaInicioPermiso').val(new Date().toTimeString().substring(0, 5));
+        $('#motivoPermiso').val('');
+        $('#modalSolicitarPermiso').fadeIn(200);
+    }
+    function enviarSolicitudPermiso() {
+        const form = document.getElementById('formPermiso');
+        if(!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        const data = {
+            tipoPermiso: $('#tipoPermiso').val(),
+            fecha: $('#fechaPermiso').val(),
+            horaInicio: $('#horaInicioPermiso').val(),
+            duracionMinutos: parseInt($('#duracionPermiso').val()),
+            motivo: $('#motivoPermiso').val()
+        };
+        $.ajax({
+            url: '@Url.Action("SolicitarPermiso", "Home")',
+            type: 'POST',
+            data: data,
+            success: function(res) {
+                if(res.success) {
+                    alert(res.message);
+                    $('#modalSolicitarPermiso').fadeOut(200);
+                } else {
+                    alert(res.message);
+                }
+            }
+        });
+    }
+    // --- ENVIAR REPORTE DE AUSENCIA LABORAL ---
+    function abrirModalAusencia() {
+        $('#fechaAusencia').val(new Date().toISOString().substring(0, 10));
+        $('#horaSalidaAusencia').val(new Date().toTimeString().substring(0, 5));
+        $('#horaRetornoAusencia').val('');
+        $('#clienteAusencia').val('');
+        $('#motivoAusencia').val('');
+        $('#evidenciaUrl').val('');
+        $('#modalReportarAusencia').fadeIn(200);
+    }
+    function enviarReporteAusencia() {
+        const form = document.getElementById('formAusencia');
+        if(!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        const data = {
+            tipoAusencia: $('#tipoAusencia').val(),
+            fecha: $('#fechaAusencia').val(),
+            horaSalida: $('#horaSalidaAusencia').val(),
+            horaEstimadaRetorno: $('#horaRetornoAusencia').val(),
+            cliente: $('#clienteAusencia').val(),
+            motivo: $('#motivoAusencia').val(),
+            evidenciaUrl: $('#evidenciaUrl').val()
+        };
+        $.ajax({
+            url: '@Url.Action("ReportarAusencia", "Home")',
+            type: 'POST',
+            data: data,
+            success: function(res) {
+                if(res.success) {
+                    alert(res.message);
+                    $('#modalReportarAusencia').fadeOut(200);
+                } else {
+                    alert(res.message);
+                }
+            }
+        });
+    }
+    // ===================================================
+    // MOTOR DE DETECCIÓN DE INACTIVIDAD
+    // ===================================================
+    let lastActivityTime = Date.now();
+    let inactivityInterval = null;
+    let countdownInterval = null;
+    let isUserInactive = false;
+
+    function initInactivityMonitor() {
+        $(document).on('mousemove keydown click scroll', function() {
+            if (!isUserInactive) {
+                lastActivityTime = Date.now();
+            }
+        });
+        // Eventos también dentro del iframe para que no de falsas inactividades
+        $('#mainIframe').on('load', function() {
+            try {
+                var iframeDoc = this.contentDocument || this.contentWindow.document;
+                $(iframeDoc).on('mousemove keydown click scroll', function() {
+                    if (!isUserInactive) {
+                        lastActivityTime = Date.now();
+                    }
+                });
+            } catch(e) {}
+        });
+        inactivityInterval = setInterval(function() {
+            if (isUserInactive) return;
+            //simulador
+            //if (!document.getElementById('chkSimActive').checked) return;
+            //const limit = parseInt($('#selSimTime').val());
+            //sin simulador
+            const limit = 15 * 60 * 1000;
+            const timeDiff = Date.now() - lastActivityTime;
+            if (timeDiff > limit) {
+                activarAlertaInactividad();
+            }
+        }, 1000);
+    }
+    function resetInactivityTimer() {
+        lastActivityTime = Date.now();
+        isUserInactive = false;
+        clearInterval(countdownInterval);
+        $('#modalInactividad').fadeOut(200);
+    }
+    function activarAlertaInactividad() {
+        isUserInactive = true;
+        $('#modalInactividad').fadeIn(300);
+
+        document.getElementById('alertSound').play().catch(e => console.log("Audio silenciado"));
+        let countdown = 60;
+        $('#inactivityCountdown').text(countdown);
+        countdownInterval = setInterval(function() {
+            countdown--;
+            $('#inactivityCountdown').text(countdown);
+            if (countdown <= 0) {
+                clearInterval(countdownInterval);
+                registrarAusenciaAutomatica();
+            }
+        }, 1000);
+    }
+    function resolverInactividad(opcion) {
+        clearInterval(countdownInterval);
+        $('#modalInactividad').fadeOut(200);
+
+        const minutosCalculados = Math.round((Date.now() - lastActivityTime) / 60000);
+        $.ajax({
+            url: '@Url.Action("RegistrarInactividad", "Home")',
+            type: 'POST',
+            data: {
+                opcionSeleccionada: opcion,
+                minutosTotal: minutosCalculados > 0 ? minutosCalculados : 15
+            },
+            success: function(res) {
+                alert("Estado actualizado: " + opcion);
+                resetInactivityTimer();
+            },
+            error: function() {
+                resetInactivityTimer();
+            }
+        });
+        if(opcion === 'PERMISO') {
+            abrirModalPermiso();
+        } else if(opcion === 'AUSENCIA') {
+            abrirModalAusencia();
+        }
+    }
+    function registrarAusenciaAutomatica() {
+        $('#modalInactividad').fadeOut(200);
+        const minutosCalculados = Math.round((Date.now() - lastActivityTime) / 60000);
+        $.ajax({
+            url: '@Url.Action("RegistrarInactividad", "Home")',
+            type: 'POST',
+            data: {
+                opcionSeleccionada: 'INACTIVIDAD_AUTO',
+                minutosTotal: minutosCalculados > 0 ? minutosCalculados : 16
+            },
+            success: function(res) {
+                alert("Ausencia registrada automáticamente por inactividad.");
+                resetInactivityTimer();
+            },
+            error: function() {
+                resetInactivityTimer();
+            }
+        });
+    }
+    // --- FUNCIONES DE APOYO MENSAJES ---
+    function enviarMensaje() {
+        const text = $('#messageText').val().trim();
+        if (selectedRecipients.length === 0 || !text) {
+            alert('Complete destinatarios y mensaje');
+            return;
+        }
+        const ids = selectedRecipients.map(r => r.id).join(',');
+        $.post('@Url.Action("SaveMessage", "Home")', {
+            senderId: CURRENT_USER_ID,
+            recipientIds: ids,
+            messageText: text,
+            parentMessageId: parentMessageToReply
+        }, function () {
+            alert("Enviado con éxito");
+            resetForm();
+            $('#modalMensajes').fadeOut(200);
+            verificarMensajesPendientes();
+        });
+    }
+    function addRecipient(id, name) {
+        if (!selectedRecipients.find(r => r.id == id)) {
+            selectedRecipients.push({ id: id, name: name });
+            renderRecipients();
+        }
+    }
+    function renderRecipients() {
+        const $list = $('#recipientsList');
+        $list.empty();
+        selectedRecipients.forEach(r => {
+            $list.append(`<span class="recipient-tag">${r.name} <button type="button" onclick="removeRecipient(${r.id})">×</button></span>`);
+        });
+    }
+    function removeRecipient(id) {
+        selectedRecipients = selectedRecipients.filter(r => r.id != id);
+        renderRecipients();
+    }
+    function resetForm() {
+        selectedRecipients = [];
+        renderRecipients();
+        $('#messageText').val('');
+        parentMessageToReply = null;
+    }
+    function cargarListaMensajes(limit) {
+        const $list = $('#messagesList');
+        $list.html('<div style="padding:20px; text-align:center;">Cargando...</div>');
+        $.post('@Url.Action("GetPendingMessages", "Home")', { limit: limit }, function (data) {
+            $list.empty();
+            if (!data.Messages || data.Messages.length === 0) {
+                $list.append('<div style="padding:20px; color:#64748b;">No hay mensajes nuevos</div>');
+                return;
+            }
+            data.Messages.forEach(function (msg) {
+                const isUnread = !msg.Leido ? 'unread' : '';
+                const $item = $('<div/>', {
+                    'class': 'pending-message ' + isUnread,
+                    'data-sender-id': msg.SenderId,
+                    'data-sender-name': msg.SenderName || '',
+                    'data-message-id': msg.MessageId
+                });
+                const $header = $('<div/>', { 'class': 'msg-header' });
+                $header.append($('<span/>', { 'class': 'msg-sender', text: msg.SenderName || '' }));
+                $header.append($('<span/>', { 'class': 'msg-date', text: msg.Date || '' }));
+                $item.append($header);
+                $item.append($('<div/>', { 'class': 'msg-preview', text: msg.Message || '' }));
+                $list.append($item);
+            });
+            $list.off('click', '.pending-message').on('click', '.pending-message', function () {
+                prepareReply($(this).data('sender-id'), $(this).data('sender-name'), $(this).data('message-id'));
+            });
+        }).fail(function () {
+            $list.html('<div style="padding:20px; color:#dc2626; text-align:center;">No fue posible cargar la bandeja.</div>');
+        });
+    }
+    function prepareReply(sId, sName, mId) {
+        $.post('@Url.Action("MarkAsRead", "Mensajes")', { messageId: mId });
+        resetForm();
+        addRecipient(sId, sName);
+        parentMessageToReply = mId;
+        $('#messageText').attr('placeholder', 'Respondiendo a ' + sName + '...').focus();
+    }
+    function verificarMensajesPendientes() {
+        $.post('@Url.Action("GetMessageCount", "Home")', function (count) {
+            const $badge = $('#message-count');
+            const $btn = $('#btnMensajes');
+            if (count > 0) {
+                $badge.text(count).show();
+                $btn.addClass('alert-active');
+            } else {
+                $badge.hide();
+                $btn.removeClass('alert-active');
+            }
+        }).fail(function () {
+            $('#message-count').hide();
+            $('#btnMensajes').removeClass('alert-active');
+        });
+    }
+    let currentAlertTask = null;
+    function verificarAlertasTareas() {
+        if ($('#taskToast').is(':visible')) return;
+        $.post('@Url.Action("GetAlertasPendientes", "Home")', function (task) {
+            if (task && task.id) {
+                mostrarAlerta(task);
+            }
+        });
+    }
+    function mostrarAlerta(task) {
+        currentAlertTask = task;
+        $('#toastTaskTitle').text(task.asunto);
+        $('#toastTaskTime').text("Inicia: " + task.hora);
+        $('#taskToast').fadeIn(500);
+        document.getElementById('alertSound').play().catch(e => console.log("Audio bloqueado"));
+    }
+    function posponerAlerta() {
+        if (!currentAlertTask) return;
+        const mins = parseInt($('#snoozeTime').val());
+        $.post('@Url.Action("GuardarPosponer", "Home")', { id: currentAlertTask.id, minutos: mins }, function(res) {
+            if(res.success) {
+                $('#taskToast').fadeOut(300);
+                console.log("Tarea pospuesta en el servidor");
+            }
+        });
+    }
+    function verTarea() {
+        $('#taskToast').fadeOut(200);
+        $('#btnTodo').click();
+    }
+    </script>
+    <div id="taskToast" class="toast-alert">
+        <div class="toast-header">
+            <span style="font-weight: 700; color: #991b1b;">⚠️ Tarea Pendiente</span>
+            <span onclick="$('#taskToast').fadeOut()" style="cursor:pointer;">&times;</span>
+        </div>
+        <div class="toast-body">
+            <div id="toastTaskTitle" style="font-weight: 600; font-size: 0.9rem;"></div>
+            <div id="toastTaskTime" style="font-size: 0.8rem; color: #64748b; margin-top: 4px;"></div>
+        </div>
+        <div class="toast-footer">
+            <select id="snoozeTime" class="btn-snooze" style="flex: 1.5;">
+                <option value="5">5 min</option>
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="60">1 hora</option>
+            </select>
+            <button class="btn-snooze" onclick="posponerAlerta()">Posponer</button>
+            <button class="btn-view-task" onclick="verTarea()">Ver</button>
+        </div>
+    </div>
+    <audio id="alertSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+</body>
+</html>

@@ -1,0 +1,307 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.0.0" xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>AUDIOVITAL, CIA LTDA</razonSocial>
+    <nombreComercial>GAES</nombreComercial>
+    <ruc>1792129427001</ruc>
+    <claveAcceso>2905202601179212942700120010030003425181792129410</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>001</estab>
+    <ptoEmi>003</ptoEmi>
+    <secuencial>000342518</secuencial>
+    <dirMatriz>Av. ORELLANA E11-160 y WHYMPER</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>29/05/2026</fechaEmision>
+    <dirEstablecimiento>AV 6 DE DICIEMBRE N34-155 - IRLANDA, PB</dirEstablecimiento>
+    <contribuyenteEspecial>306E</contribuyenteEspecial>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>TERAN ARELLANO, MARTHA</razonSocialComprador>
+    <identificacionComprador>1000554715</identificacionComprador>
+    <totalSinImpuestos>1695.65</totalSinImpuestos>
+    <totalDescuento>710.45</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>1695.65</baseImponible>
+        <valor>254.35</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0</propina>
+    <importeTotal>1950</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>01</formaPago>
+        <total>1950</total>
+        <plazo>0</plazo>
+        <unidadTiempo>meses</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>121942</codigoPrincipal>
+      <descripcion>Audífono RIC GN AMPLI-ENERGY R 1|KE R LIB Sterling Grey R/L</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>1043.48</precioUnitario>
+      <descuento>304.35</descuento>
+      <precioTotalSinImpuesto>739.13</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>739.13</baseImponible>
+          <valor>110.87</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>121942</codigoPrincipal>
+      <descripcion>Audífono RIC GN AMPLI-ENERGY R 1|KE R LIB Sterling Grey R/L</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>1043.48</precioUnitario>
+      <descuento>304.35</descuento>
+      <precioTotalSinImpuesto>739.13</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>739.13</baseImponible>
+          <valor>110.87</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>109011</codigoPrincipal>
+      <descripcion>Tubo auricular GN ReSound RIC SF2C MP Nº3 L</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>109012</codigoPrincipal>
+      <descripcion>Tubo auricular GN ReSound RIC SF2C MP Nº3 R</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>111545</codigoPrincipal>
+      <descripcion>Adaptador GN ReSound RIC SF3 Power Pequeño pack 10</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>26.09</precioUnitario>
+      <descuento>26.09</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>122186</codigoPrincipal>
+      <descripcion>Cargador GN TABLE CHARGER RITE RECH KE AUS/ US</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>40.87</precioUnitario>
+      <descuento>40.87</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>123076</codigoPrincipal>
+      <descripcion>Pack kit de entrega Ecuador Garantía Amplifon Product Experience</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>118613</codigoPrincipal>
+      <descripcion>Bolsa Gaes shopping bag Roja</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>0</precioUnitario>
+      <descuento>0</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>111919</codigoPrincipal>
+      <descripcion>Filtro GN ReSound CERUSTOP PACK 8 U</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>8.7</precioUnitario>
+      <descuento>8.7</descuento>
+      <precioTotalSinImpuesto>0</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0</baseImponible>
+          <valor>0</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>122067</codigoPrincipal>
+      <descripcion>Microfono GN MULTI MIC GEN US</descripcion>
+      <cantidad>1</cantidad>
+      <precioUnitario>243.48</precioUnitario>
+      <descuento>26.09</descuento>
+      <precioTotalSinImpuesto>217.39</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>217.39</baseImponible>
+          <valor>32.61</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="emailCliente">mmgdelat@gmail.com</campoAdicional>
+    <campoAdicional nombre="AGENTE DE RETENCION IVA Y RENTA NRO">NAC-DNRASC20-00000001</campoAdicional>
+  </infoAdicional>
+<ds:Signature Id="Signature222492" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#">
+<ds:SignedInfo Id="Signature-SignedInfo368828">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID17792" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature222492-SignedProperties841830">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>jb/2Sw/eIGbJAuCPFjLyj+be4vQ=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1940943">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>7JggGQLQcjDAEa1RMuYsHnShw/U=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-309710" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>zlAf+u9dGrour4QI5wuN9cCOCo0=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue675759">
+Row1Xi2QM8LIroXhuWTHNwcOLS1Nw6OpNpHLsarmNFxrAXBjWb8nf2BedvCY3DB0W9IkG2W9/IQs
+gJokDNmOzsELWHHWvJaZclEZDKmFM0YY2fpxD60xDcYGfxs6xNtqqYSNCIsQ1Cw60JDv0xJoJIsk
+mMD+/PjUF1lWLQA6YsPOyfeg3KNAjXYb7K6dz9Cm1aasRg7FeX3a298X2Qr3AB5sIIMvJDlB+pbF
+iI/LBb+7KY2U2iCRjP2NNi3qT47iFF57sVLrCSqzrPjwSLQ+aNVW/MPyUnW/GweO/kDSplNH896a
+ijtWCJWICn530jduVOERMlYmW4hWSss3bFb1Kw==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1940943">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIIvTCCB6WgAwIBAgIFAMIBOegwDQYJKoZIhvcNAQELBQAwRzELMAkGA1UEBhMCRUMxGzAZBgNV
+BAoMEkxhenphdGUgQ2lhLiBMdGRhLjEbMBkGA1UEAwwSTGF6emF0ZSBFbWlzb3IgQ0EyMB4XDTI1
+MDUyNjIyMDk1MFoXDTI4MDUyNTIyMDk1MFowgZ8xCzAJBgNVBAYTAkVDMRswGQYDVQQKDBJMYXp6
+YXRlIENpYS4gTHRkYS4xHjAcBgNVBAsMFUVudGUgZGUgQ2VydGlmaWNhY2lvbjEnMCUGA1UEAwwe
+REFSV0lOIEVOUklRVUUgQUxWQVJFWiBQRVJBTFRBMSowKAYJKoZIhvcNAQkBFhtkYXJ3aW4uYWx2
+YXJlekBhbXBsaWZvbi5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDgJZqoGRup
+WjhPZ/GhmcCMWy5slkfey3PEzlliC0NgaVvZX7HoWOAiOnz9XVPfLGxLHvNfbQCkWi3mdrp1FKam
+ViS6mWAyrPZBB7fLZGqRbG+eRMqi/Ogw4fLGnIf0YyxnnkI15BxuiAkBO0b92urt3Ivp6rGyDNvA
+1iDLRM3vuGQqDcHe5A7AjJsR0QC8wpEMg4qgATQnmne7cEqDOrV5OfMBy9tc2ssc5XEvqZN7+DMB
+aYZaJWJoesdSnlGz5uHdi6SSofAIRs4V8Pi1YGAtoow6HV4Zm3SM/AROwCZcl3ce5UkdZ5weddYA
+sPIaFjadKJVwxoiHH4EeN+rpjzRbAgMBAAGjggVVMIIFUTAaBgorBgEEAYPPdgMBBAwMCjE3MTg1
+MTE5OTkwHgYKKwYBBAGDz3YDAgQQDA5EQVJXSU4gRU5SSVFVRTAXBgorBgEEAYPPdgMDBAkMB0FM
+VkFSRVowFwYKKwYBBAGDz3YDBAQJDAdQRVJBTFRBMB8GCisGAQQBg892AwUEEQwPR0VSRU5URSBH
+RU5FUkFMME4GCisGAQQBg892AwcEQAw+QmFycmlvOiBHT05aQUxFWiBTVUFSRVogQ2FsbGU6IEFW
+LiBPUkVMTEFOQSBOw4PCum1lcm86IEUxMS0xNjAwGgYKKwYBBAGDz3YDCAQMDAowOTk5MDI5OTYz
+MBUGCisGAQQBg892AwkEBwwFUXVpdG8wFwYKKwYBBAGDz3YDDAQJDAdFQ1VBRE9SMB0GCisGAQQB
+g892AwsEDwwNMTc5MjEyOTQyNzAwMTAlBgorBgEEAYPPdgMKBBcMFUFVRElPVklUQUwgQ0lBLiBM
+VERBLjAMBgNVHRMBAf8EAjAAMB0GA1UdDgQWBBSy6hfHZd5lrTiNzA3K1KdSUU7SczAfBgNVHSME
+GDAWgBTtdkiwCvHJhoYMTEZk0gb4zNW9PjAOBgNVHQ8BAf8EBAMCBeAwOgYDVR0fBDMwMTAvoC2g
+K4YpaHR0cDovZW5leHQyLnh5ei9MYXp6YXRlQ0EyL2VtaXNvckNBMi5jcmwwggGEBgNVHSAEggF7
+MIIBdzB8BgorBgEEAYPPdgICMG4wbAYIKwYBBQUHAgIwYBpeRWwgcHJlc2VudGUgY2VydGlmaWNh
+ZG8gZXMgZW1pdGlkbyBlbiBiYXNlIGEgbGFzIHBvbMOtdGljYXMgZGUgc2VndXJpZGFkIGRlIExh
+enphdGUgQ2lhLiBMdGRhLjCB9gYJKwYBBAGDz3YCMIHoMGwGCCsGAQUFBwICMGAaXkVsIHByZXNl
+bnRlIGNlcnRpZmljYWRvIGVzIGVtaXRpZG8gZW4gYmFzZSBhIGxhcyBwb2zDrXRpY2FzIGRlIHNl
+Z3VyaWRhZCBkZSBMYXp6YXRlIENpYS4gTHRkYS4weAYIKwYBBQUHAgIwbBpqRWwgcHJlc2VudGUg
+Y2VydGlmaWNhZG8gc3Vib3JkaW5hZG8gZXMgZW1pdGlkbyBlbiBiYXNlIGEgbGFzIHBvbMOtdGlj
+YXMgZGUgc2VndXJpZGFkIGRlIExhenphdGUgQ2lhLiBMdGRhLjCCAXwGA1UdEQSCAXMwggFvoBoG
+CisGAQQBg892AwGgDAwKMTcxODUxMTk5OaAeBgorBgEEAYPPdgMCoBAMDkRBUldJTiBFTlJJUVVF
+oBcGCisGAQQBg892AwOgCQwHQUxWQVJFWqAXBgorBgEEAYPPdgMEoAkMB1BFUkFMVEGgHwYKKwYB
+BAGDz3YDBaARDA9HRVJFTlRFIEdFTkVSQUygTAYKKwYBBAGDz3YDB6A+DDxCYXJyaW86IEdPTlpB
+TEVaIFNVQVJFWiBDYWxsZTogQVYuIE9SRUxMQU5BIE7Dum1lcm86IEUxMS0xNjCgGgYKKwYBBAGD
+z3YDCKAMDAowOTk5MDI5OTYzoBUGCisGAQQBg892AwmgBwwFUXVpdG+gFwYKKwYBBAGDz3YDDKAJ
+DAdFQ1VBRE9SoB0GCisGAQQBg892AwugDwwNMTc5MjEyOTQyNzAwMaAlBgorBgEEAYPPdgMKoBcM
+FUFVRElPVklUQUwgQ0lBLiBMVERBLjA8BggrBgEFBQcBAQQwMC4wLAYIKwYBBQUHMAGGIGh0dHA6
+Ly9lbmV4dDIueHl6Ojg3NzcvYWRzcy9vY3NwMA0GCSqGSIb3DQEBCwUAA4IBAQAuX16tMdawk27X
+9f0TzQo88rP9SqtAL2k4LMiaFT/NTwEgjor2sEZfZC939v4fAAiBkS3DSNAzaRxwN+RiDxLzI99y
+iU6kg98k97n7u17OgEZ5jq9AeyykNmH1EnbUqNX2ZHzXTWj+6Zz8kn1lBW1Twt3fTYh8NxhZwxNS
+baJitnA1K3ufKJcJA+5d6jodH47Km5gN8O3PWnctE+bc4Sbijsjc59mrlA3FueQnqfvdVqE86eil
+OOuctzaWEC+na0PCvUS2wjE4yjK3S3yQ/2jsDoDdVxKLXjoi0K2IEihAAX4KCNVJ5xYgMVud4n+V
+G7VZ00isEX+3433VoN9/RT02
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+4CWaqBkbqVo4T2fxoZnAjFsubJZH3stzxM5ZYgtDYGlb2V+x6FjgIjp8/V1T3yxsSx7zX20ApFot
+5na6dRSmplYkuplgMqz2QQe3y2RqkWxvnkTKovzoMOHyxpyH9GMsZ55CNeQcbogJATtG/drq7dyL
+6eqxsgzbwNYgy0TN77hkKg3B3uQOwIybEdEAvMKRDIOKoAE0J5p3u3BKgzq1eTnzAcvbXNrLHOVx
+L6mTe/gzAWmGWiViaHrHUp5Rs+bh3YukkqHwCEbOFfD4tWBgLaKMOh1eGZt0jPwETsAmXJd3HuVJ
+HWecHnXWALDyGhY2nSiVcMaIhx+BHjfq6Y80Ww==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature222492-Object223739"><etsi:QualifyingProperties Target="#Signature222492"><etsi:SignedProperties Id="Signature222492-SignedProperties841830"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-30T01:30:06.112+02:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>AJXaXtJM8yK5+tFOVGvu30hlbOE=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=Lazzate Emisor CA2,O=Lazzate Cia. Ltda.,C=EC</ds:X509IssuerName><ds:X509SerialNumber>3254860264</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate><etsi:SignerRole><etsi:ClaimedRoles><etsi:ClaimedRole>emisor</etsi:ClaimedRole></etsi:ClaimedRoles></etsi:SignerRole></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-309710"><etsi:Description>Factura firmada</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

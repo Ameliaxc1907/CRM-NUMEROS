@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>H&amp;M HENNES &amp; MAURITZ EC S.A.S.</razonSocial><nombreComercial>H&amp;M HENNES &amp; MAURITZ EC S.A.S.</nombreComercial><ruc>1793145906001</ruc><claveAcceso>0401202601179314590600120020010001253655339567817</claveAcceso><codDoc>01</codDoc><estab>002</estab><ptoEmi>001</ptoEmi><secuencial>000125365</secuencial><dirMatriz>Av. 12 de Octubre N26-48 y Lincoln</dirMatriz></infoTributaria><infoFactura><fechaEmision>04/01/2026</fechaEmision><dirEstablecimiento>Avenida Naciones Unidas entre, Av. 6 de Diciembre</dirEstablecimiento><contribuyenteEspecial>011</contribuyenteEspecial><obligadoContabilidad>SI</obligadoContabilidad><comercioExterior>EXPORTADOR</comercioExterior><tipoIdentificacionComprador>04</tipoIdentificacionComprador><razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador><identificacionComprador>1000554715001</identificacionComprador><totalSinImpuestos>59.97</totalSinImpuestos><totalDescuento>35.65</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>59.97</baseImponible><valor>9.00</valor></totalImpuesto></totalConImpuestos><propina>0.00</propina><importeTotal>68.97</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>20</formaPago><total>68.97</total></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>1239744</codigoPrincipal><descripcion>Other Sales</descripcion><cantidad>1.000000</cantidad><precioUnitario>43.470000</precioUnitario><descuento>19.13</descuento><precioTotalSinImpuesto>24.34</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>24.34</baseImponible><valor>3.65</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>1311847</codigoPrincipal><descripcion>Other Sales</descripcion><cantidad>1.000000</cantidad><precioUnitario>17.390000</precioUnitario><descuento>6.09</descuento><precioTotalSinImpuesto>11.30</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>11.30</baseImponible><valor>1.70</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>1297053</codigoPrincipal><descripcion>Sets</descripcion><cantidad>1.000000</cantidad><precioUnitario>34.760000</precioUnitario><descuento>10.43</descuento><precioTotalSinImpuesto>24.33</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15.00</tarifa><baseImponible>24.33</baseImponible><valor>3.65</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="Gran Contribuyente">Oficio No. NAC-ADROGEC24-00000573-M</campoAdicional><campoAdicional nombre="Contribuyente Especial">Resolución Nro. NAC-DGERCGC25-00000011</campoAdicional></infoAdicional><ds:Signature Id="Signature820552" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#">
+<ds:SignedInfo Id="Signature-SignedInfo476773">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID425745" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature820552-SignedProperties865566">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>DPla6bQyVbwz0tnNsDmCebu9a2k=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate11012583">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>1xQmGR2z1UW1iLEG+w2YFuRIhaU=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-324383" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>2qRn7LGfaGoPiI/c5AD6vlowYCg=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue66731">
+ml/kFMuzAXNfXhZcg+Y0/aoAE7mTNm/oQjuWu8+i1d7vtcw+W8GWc3zPhKOpjrGV+7iD5N/XKOyI
+Im6QJiSzlfdu/Rb73h4qtBys5sxZa74bUtspWoKsPJ7otIlNZiiz9D5NtxVt3kcgUKjfynTlXGXT
+4FXYS8DhNOdtS/cIVtb6G5zEyfWJMuNH5DXPVAWj19uNZ4MC9vQaxQ4iwP7eJHgcfbgEwqnDvOLl
+ACAhLUp2zeqnRZuiNdEj6iTL2y0ipvB5m5J8mZSP1/VWcPbhVDgW/JmpaF6jNWdeNJ2RF2gdfTxS
+9D5fiy56Pas+MCzxrWPS9juYgf/lcAPJOUwQWA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate11012583">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIIJzCCBg+gAwIBAgIRALGXJE8EzXWYx6BLkn/aU+EwDQYJKoZIhvcNAQELBQAwgbUxCzAJBgNV
+BAYTAkVDMRgwFgYDVQQKDA9EYXRpbG1lZGlhIFMuQS4xMDAuBgNVBAsMJ0VudGlkYWQgZGUgY2Vy
+dGlmaWNhY2lvbiBkZSBpbmZvcm1hY2lvbjEPMA0GA1UECAwGR3VheWFzMTUwMwYDVQQDDCxEYXRp
+bCBBdXRvcmlkYWQgZGUgQ2VydGlmaWNhY2lvbiBTdWJvcmRpbmFkYTESMBAGA1UEBwwJR3VheWFx
+dWlsMB4XDTI1MTAwNjA5MzQzNFoXDTI4MTAwNTEwMzQzNFowga4xKzApBgNVBAMMIkZlcm5hbmRv
+IEFsZXhhbmRlciBCYXNhbnRlcyBGcmVpcmUxKDAmBgkqhkiG9w0BCQEWGWN1c3RvbWVyc2Vydmlj
+ZS5lY0BobS5jb20xJzAlBgNVBAoMHkgmbSBIZW5uZXMgJiBNYXVyaXR6IEVjIFMuQS5TLjEfMB0G
+A1UECwwWQ2VydGlmaWNhZG9zIERpZ2l0YWxlczELMAkGA1UEBhMCRUMwggEiMA0GCSqGSIb3DQEB
+AQUAA4IBDwAwggEKAoIBAQDBAv2BmZmKTdmhBrBQPkIfRut3J2aslFkp53/4vt5/aBw7hw5L/2I8
+fSF5/ZS8zO5EscqXQDOsm2Q8ESkbsuE3jTadtrtMTNYxNhqBbOVbgmbWtNBegTZVqA3dcAb2tb85
+hLIt6q7GXPnDWYi8fQizre+rG/qHHrX027pi1gpNV6WjAx0cTvm0AvcyOfE9er1kjeVQx/ojVu+G
+oVM+10+K4L0REolw2zr2gI3kVHFC6H+Any4bZhcO/8Pck2kjM3GCan1WSHATSMdcCnjo2AolZhEa
+f7diUX4g6cqrPE8Qv1CSk+xSTdtxsOKs2gcGWjOxilSzyTH27GFpHW6C+3dtAgMBAAGjggM1MIID
+MTAkBgNVHREEHTAbgRljdXN0b21lcnNlcnZpY2UuZWNAaG0uY29tMAkGA1UdEwQCMAAwHwYDVR0j
+BBgwFoAU5Wb5snh2G2r0z8t4UMUFHzqd4HcwHQYDVR0OBBYEFLKekri7SXEGaa51cqhyTJkqb/6N
+MIGjBgNVHSAEgZswgZgwgZUGCysGAQQBg5sjAgUCMIGFMIGCBggrBgEFBQcCARZ2aHR0cHM6Ly9k
+YXRpbC1vcy1wdWJsaWMuczMudXMtd2VzdC0yLmFtYXpvbmF3cy5jb20vOThlMjFkYmQtYjZlYy00
+ZTgzLWI5ZTktZDRhZTEyYjRkOTY3L0RhdGlsX0NQU19QZXJzb25hX0p1cmlkaWNhLnBkZjBvBgNV
+HR8EaDBmMGSgYqBghl5odHRwOi8vZGF0aWwtc3ViY2EtY3JsLnMzLnVzLXdlc3QtMi5hbWF6b25h
+d3MuY29tL2NybC9hMDc4OGVlMC03OGJiLTQwNmItYjM4YS0zMmUzNmFhNGRiZGIuY3JsMDEGCCsG
+AQUFBwEBBCUwIzAhBggrBgEFBQcwAYYVaHR0cDovL29jc3AuZGF0aWwuY29tMA4GA1UdDwEB/wQE
+AwIGwDAaBgorBgEEAYObIwMBBAwMCjE3MTg2NzkwNTEwIgYKKwYBBAGDmyMDAgQUDBJGZXJuYW5k
+byBBbGV4YW5kZXIwGAYKKwYBBAGDmyMDAwQKDAhCYXNhbnRlczAWBgorBgEEAYObIwMEBAgMBkZy
+ZWlyZTAjBgorBgEEAYObIwMFBBUME1JlcHJlc2VudGFudGUgTGVnYWwwFQYKKwYBBAGDmyMDBwQH
+DAVRdWl0bzAZBgorBgEEAYObIwMIBAsMCTAyMzgxMDk1MDAVBgorBgEEAYObIwMJBAcMBVF1aXRv
+MC4GCisGAQQBg5sjAwoEIAweSCZtIEhlbm5lcyAmIE1hdXJpdHogRWMgUy5BLlMuMB0GCisGAQQB
+g5sjAwsEDwwNMTc5MzE0NTkwNjAwMTASBgorBgEEAYObIwMMBAQMAkVDMCEGCisGAQQBg5sjAyAE
+EwwRMDAxLTAwMi0wMDAwMzUzMzMwDQYJKoZIhvcNAQELBQADggIBAFt1jD2PWpHmGLOhotHS9pbb
+D2uRrrEhx9yhNOH/Bipbi653evFlArB2apXADl6qfDgFAoXzBl5Cy8dciWMBzB8GuOAPFEXmVv3i
+HMDugEq8Tbry4lDndW7XSRUV9FU/mees2EGUVZy9CluI5VWZdkWfVZzJoTep0XkLyS1aCgLA/xYT
+0e75qpfeg1XWtNsALta8DotyVsMfzwUIT7O0/z8tavzLum3m2O8t5TkqEeX8QgDfa2yjC9eofOSw
++oafu74h+n77M3MCsV3tGjMC7nBT5mwhoRdum2vVcjaSXpS1JegmaaCzt6+BAoHJdcq83ji8g6Y+
+OLfddqrJHxId83bgfe1DZDclUCta5hw2NJiUQLQYD1DHdzM91jlIDt2t6bpzzIa5zlxlpH2b3Pq8
+W5AAqM0OTQSxtyNZARb7a8G1doHtvYv9hjf+tDc3QPUjqnp5AGmzEjjPXxesnRwB3yf5GA9/in8r
+1RM8pbXVMhPruzyL27SCujj+YbZeAgaXRT39a0qjNrmsrOiEAZ/A6Dy8INPwZRj9qowI0hgqPmTG
+3Oa7v9Zq8NvaVuMt2goH9tPjmQaikksbVwkAL3M/tK4+t/ab0eLv/+EbWPs2TT5LRYublcVFeQW0
+wXYi3MnVXEnOB38RZCIY+Ov3FsqvGsXibMo6ea9xisHUFMwVlQRT
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+wQL9gZmZik3ZoQawUD5CH0brdydmrJRZKed/+L7ef2gcO4cOS/9iPH0hef2UvMzuRLHKl0AzrJtk
+PBEpG7LhN402nba7TEzWMTYagWzlW4Jm1rTQXoE2VagN3XAG9rW/OYSyLequxlz5w1mIvH0Is63v
+qxv6hx619Nu6YtYKTVelowMdHE75tAL3MjnxPXq9ZI3lUMf6I1bvhqFTPtdPiuC9ERKJcNs69oCN
+5FRxQuh/gJ8uG2YXDv/D3JNpIzNxgmp9VkhwE0jHXAp46NgKJWYRGn+3YlF+IOnKqzxPEL9QkpPs
+Uk3bcbDirNoHBlozsYpUs8kx9uxhaR1ugvt3bQ==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature820552-Object390800"><etsi:QualifyingProperties Target="#Signature820552"><etsi:SignedProperties Id="Signature820552-SignedProperties865566"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-01-04T16:45:26+00:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>mKJ3ul+Jx9HM1P47mCAA87uOSgs=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>L=Guayaquil,CN=Datil Autoridad de Certificacion Subordinada,ST=Guayas,OU=Entidad de certificacion de informacion,O=Datilmedia S.A.,C=EC</ds:X509IssuerName><ds:X509SerialNumber>236058128506825763730374441116811023329</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-324383"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

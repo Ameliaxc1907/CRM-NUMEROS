@@ -1,0 +1,169 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>EQUIPOS MEDICOS RESPIRATORIOS EMR S.A</razonSocial><nombreComercial>EMR S.A</nombreComercial><ruc>1792142563001</ruc><claveAcceso>0605202601179214256300120010020000161871234567811</claveAcceso><codDoc>01</codDoc><estab>001</estab><ptoEmi>002</ptoEmi><secuencial>000016187</secuencial><dirMatriz>Av. Ulloa N29-47 y Cristobal de Acuna</dirMatriz><agenteRetencion>1</agenteRetencion></infoTributaria>
+  <infoFactura>
+    <fechaEmision>06/05/2026</fechaEmision>
+    <dirEstablecimiento>Av. Ulloa N29-47 y Cristobal de Acuna</dirEstablecimiento>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>TERAN ARELLANO MARTHA</razonSocialComprador>
+    <identificacionComprador>1000554715</identificacionComprador>
+    <direccionComprador>GASPAR CANERO E10-119 Y AV. 6 DE DICIEMBRE</direccionComprador>
+    <totalSinImpuestos>36.52</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>36.52</baseImponible>
+        <tarifa>15.00</tarifa>
+        <valor>5.48</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.00</propina>
+    <importeTotal>42.00</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>42.00</total>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>1122446</codigoPrincipal>
+      <codigoAuxiliar>5860-DME-1118</codigoAuxiliar>
+      <descripcion>RP Reusable Pollen Filter</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>6.087000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>6.09</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>6.09</baseImponible>
+          <valor>0.91</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>MANTOX</codigoPrincipal>
+      <descripcion>MANTENIMIENTO CONCENTRADOR DE OXIGENO</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>30.435000</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>30.43</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15.00</tarifa>
+          <baseImponible>30.43</baseImponible>
+          <valor>4.57</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional><campoAdicional nombre="AGENTE DE RETENCIÓN">Resolución No. 1</campoAdicional></infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature363710">
+<ds:SignedInfo Id="Signature-SignedInfo106087">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID681408" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature363710-SignedProperties30275">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>iDiWhnzCekPeORWTHS8TL9D8N5s=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1245152">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>FbyCHXmVbXRSVWZ6TyH9BA5rfi8=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-608925" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>mgOfpdHp+Q3Z9qYSlYSrkk7IaA8=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue780217">
+U80VN6aW5dGE1e8ClzOT/7Ex6zep07hMuTvGUWkS2XY21HzHYtzwWcU1t3T8kx8577BWF3n3+4MP
+kBMYRveCRUHBqbFhPI5Ss1Or2HGs7H4FyUEyg3uN0hwPl0Q6XMXXxkirAQ4N2a6rhDZgmaan9mgQ
+oL4UrW78BEZz9ea4z2fCpVPwKB9joS4yp+pHdPzMV1I8cwQGhNRvMoydUyp1XiiWzieWkV/76SQF
+jy1/nbeIfOEnDilFo98kEPFbQjREqEFoycpX0s4v+ij9KuKATtI75e4++3855gZQqu4x46J72QYm
+PbjZBVP/qG+NWqgG3Wuz9oMjPbg9HqTaw4Lvrg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1245152">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIMODCCCiCgAwIBAgIEHFA1NzANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNDA4MjExOTIzNDRaFw0yNzA4MjExOTIzNDRaMIGpMScw
+JQYDVQQDDB5WQU5FU1NBIENSSVNUSU5BIEpJTUVORVogUEFMSVoxIDAeBgNVBAUTFzA2MDMyMTY4
+ODgtMjEwODI0MTQzMzMxMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5G
+T1JNQUNJT04xHTAbBgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCCASIw
+DQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMwETDmmHT/fhWNDc4K4L5agODgjK4r+oe/RAn9j
+tpLmJHbWMJWwGjb6xtxcf+/JG3lqSws7zSZRhZg3iM9z/XPjlBpwL4g9xeFSoagU7qJCeFrmZ5dh
+Xj/uYeGa9LkJoEIWgTMcvJV0FyR5ipEp9o3roigvdoMjnco4M95xx9hdOwxokxDhJD8GcuwNmH2B
+FS4V0zNK/q7Ki/D/p4zCGiIIrsJ42dDOVLwFEvtMwuePNkAzdqHz82gTTS8xctY4nNSgb36roZkV
+Z1tEFA/yG7RPnqByYyCs+y9M+f9+KZlH+B62GCmy370HdmJX4Jdmr7G2VN4vm2akunv1v7A7t50C
+AwEAAaOCB3QwggdwMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+NrmLd
+vY8wWQYIKwYBBQUHAQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0
+YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMIHPBgNVHS4EgccwgcQwgcGggb6g
+gbuGgbhsZGFwOi8vbGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFEIERF
+IENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/ZGVsdGFS
+ZXZvY2F0aW9uTGlzdD9iYXNlMCAGA1UdEQQZMBeBFWNyaXN2YTI0LnZqQGdtYWlsLmNvbTCCARUG
+A1UdIASCAQwwggEIMGIGCisGAQQBgqZyAgkwVDBSBggrBgEFBQcCAjBGHkQAQwBlAHIAdABpAGYA
+aQBjAGEAZABvACAAZABlACAAUgBlAHAAcgBlAHMAZQBuAHQAYQBuAHQAZQAgAEwAZQBnAGEAbDCB
+oQYKKwYBBAGCpnICAzCBkjCBjwYIKwYBBQUHAgEWgYJodHRwczovL3d3dy5zZWN1cml0eWRhdGEu
+bmV0LmVjL3dwLWNvbnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZpY2Fkb3Mv
+UG9saXRpY2FzIGRlIENlcnRpZmljYWRvIFJlcHJlc2VudGFudGUgTGVnYWwucGRmMIICogYDVR0f
+BIICmTCCApUwgeWgQaA/hj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2Ev
+cHVibGljd2ViL3N0YXR1cy9vY3NwooGfpIGcMIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VS
+VElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VS
+VElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIx
+CzAJBgNVBAYTAkVDMIHHoIHEoIHBhoG+bGRhcDovL2xkYXBzZGNhMi5zZWN1cml0eWRhdGEubmV0
+LmVjL0NOPUFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxP
+VT1FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRB
+IFMuQS4gMixDPUVDP2NlcnRpZmljYXRlUmV2b2NhdGlvbkxpc3Q/YmFzZTCB4KCB3aCB2oaB12h0
+dHBzOi8vcG9ydGFsLW9wZXJhZG9yMi5zZWN1cml0eWRhdGEubmV0LmVjL2VqYmNhL3B1YmxpY3dl
+Yi93ZWJkaXN0L2NlcnRkaXN0P2NtZD1jcmwmaXNzdWVyPUNOPUFVVE9SSURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkgREFUQSxPVT1FTlRJREFEIERFIENFUlRJRklDQUNJT04g
+REUgSU5GT1JNQUNJT04sTz1TRUNVUklUWSBEQVRBIFMuQS4gMixDPUVDMB0GA1UdDgQWBBSFwRIr
+QghNSEv8Z1JbPTeg1kEqQjArBgNVHRAEJDAigA8yMDI0MDgyMTE5MjM0NFqBDzIwMjcwODIxMTky
+MzQ0WjALBgNVHQ8EBAMCBeAwHwYKKwYBBAGCpnIDBQQRDA9HRVJFTlRFIEdFTkVSQUwwGgYKKwYB
+BAGCpnIDAQQMDAowNjAzMjE2ODg4MCEGCisGAQQBgqZyAwkEEwwRQkVMSVNBUklPIFFVRVZFRE8w
+EQYKKwYBBAGCpnIDIgQDDAEuMD8GCisGAQQBgqZyAwcEMQwvQVYgQU5UT05JTyBERSBVTExPQSBO
+MjkgNDcgWSBDUklTVE9CQUwgREUgQUNVTkEwIAYKKwYBBAGCpnIDAgQSDBBWQU5FU1NBIENSSVNU
+SU5BMB8GCisGAQQBgqZyAyAEEQwPMDAyMDAxMDAwODU4NjkwMBMGCisGAQQBgqZyAyEEBQwDUEZY
+MBcGCisGAQQBgqZyAwwECQwHRUNVQURPUjAXBgorBgEEAYKmcgMDBAkMB0pJTUVORVowNQYKKwYB
+BAGCpnIDCgQnDCVFUVVJUE9TIE1FRElDT1MgUkVTUElSQVRPUklPUyBFTVIgUyBBMB0GCisGAQQB
+gqZyAwsEDwwNMTc5MjE0MjU2MzAwMTARBgorBgEEAYKmcgMdBAMMAS4wFQYKKwYBBAGCpnIDBAQH
+DAVQQUxJWjAaBgorBgEEAYKmcgMIBAwMCjA5OTUwMTA5NDYwDQYJKoZIhvcNAQELBQADggIBADSP
+7KR5xi2+/Gsls0Kmvu668yeB/zcUEOJIIH3YDzj+pW4OBam0LGJXPreVxTSk3w2WKhPm/IbiEfYI
+woJAZE5I56iPz+3gYYBPmaL0knNtKrP06bTu7RmIpsf02WIoxzi+0Z1fWxRdNog/THXt6H7j+e5X
+9IypTrJcRuRVK6J7elixxtFVgysm1Hudgyf66cbIXGhSXZNR1lj6/QZ+0xZfeGRHHX5b2mU2WxN3
+N/zYMZyyax4q3iAisJqITlQlgP05v2hYsL17Hoy2GJnZlLUbgeWrTBZIaU5KRJwElWr3cbgd/B0Q
+ypbMpUOdOaE78DOtj5lr0QCS7ffh/HxxOKf1L1hBsUYCOW2YctHqkfkhrQ8My2uRBFrN+DnmZDWU
+F1WUZtQlPPfOtfz/twYbnDCMuSEl1MoHaQKoM49AmLwEXUfTUetDxyCgLfvqXFsH06Bs/WE4rWuE
+OOYpF/D1tQcGLX6m6QVMyIaeyXFclP4tfKyyqwkA7NMmuhldOoyIetHSBrfw9Yy0CTDGm5NNsB/T
+r5jYejBGPNOsNpHByNiVNwBwOuNhAgiPsZFhDTNW8w2czcBHTLOocHuRxgtSAiQxQ9Qac6g3URW8
+n6V8eFsMpbcgsXbknVGsGudwMjuOjbKEIi5DwCYC86+CduRBHbdk0tQvURcYRQ6sgq9fDwyG
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+zARMOaYdP9+FY0NzgrgvlqA4OCMriv6h79ECf2O2kuYkdtYwlbAaNvrG3Fx/78kbeWpLCzvNJlGF
+mDeIz3P9c+OUGnAviD3F4VKhqBTuokJ4WuZnl2FeP+5h4Zr0uQmgQhaBMxy8lXQXJHmKkSn2jeui
+KC92gyOdyjgz3nHH2F07DGiTEOEkPwZy7A2YfYEVLhXTM0r+rsqL8P+njMIaIgiuwnjZ0M5UvAUS
++0zC5482QDN2ofPzaBNNLzFy1jic1KBvfquhmRVnW0QUD/IbtE+eoHJjIKz7L0z5/34pmUf4HrYY
+KbLfvQd2Ylfgl2avsbZU3i+bZqS6e/W/sDu3nQ==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature363710-Object255610"><etsi:QualifyingProperties Target="#Signature363710"><etsi:SignedProperties Id="Signature363710-SignedProperties30275"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-05-06T15:50:51-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>tylhZqJDriNCvYRk5wdX80VJAk4=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>475018551</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-608925"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

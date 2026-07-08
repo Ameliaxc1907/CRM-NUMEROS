@@ -1,0 +1,193 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?><factura id="comprobante" version="1.1.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>AIG METROPOLITANA CIA. DE SEGUROS Y REASEGUROS S.A.</razonSocial>
+    <nombreComercial>AIG Metropolitana</nombreComercial>
+    <ruc>1790475247001</ruc>
+    <claveAcceso>0206202601179047524700120010060571991495719914910</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>001</estab>
+    <ptoEmi>006</ptoEmi>
+    <secuencial>057199149</secuencial>
+    <dirMatriz>QUITO BRASIL 293 Y ANTONIO GRANDA CENTENO</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>02/06/2026</fechaEmision>
+    <dirEstablecimiento>GUAYAQUIL:Parque Empresarial Colon Edif. Corp II 2piso Of.203 CUENCA:ROBERTO CRESPO TORAL 2-46 Y MIGUEL CORDERO ESQUINA EDIFICIO LAS ACACIAS</dirEstablecimiento>
+    <contribuyenteEspecial>5368</contribuyenteEspecial>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>PROANO TARRE PAULINA GABRIELA</razonSocialComprador>
+    <identificacionComprador>1706967534</identificacionComprador>
+    <totalSinImpuestos>0.42</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>4</codigoPorcentaje>
+        <baseImponible>0.42</baseImponible>
+        <tarifa>15</tarifa>
+        <valor>0.06</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.00</propina>
+    <importeTotal>0.48</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>0.48</total>
+        <plazo>15</plazo>
+        <unidadTiempo>DIAS</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>1918002</codigoPrincipal>
+      <codigoAuxiliar>3880</codigoAuxiliar>
+      <descripcion>50204_TARJETA PROTEGIDA -CAMBIO DE RAMO A RE</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>0.41</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>0.41</precioTotalSinImpuesto>
+      <detallesAdicionales>
+        <detAdicional nombre="Sucursal" valor="QUITO"/>
+        <detAdicional nombre="Ramo" valor="RIESGOS ESPECIALES"/>
+        <detAdicional nombre="NroPoliza" valor="50204"/>
+      </detallesAdicionales>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0.41</baseImponible>
+          <valor>0.06</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+    <detalle>
+      <codigoPrincipal>0</codigoPrincipal>
+      <codigoAuxiliar>0</codigoAuxiliar>
+      <descripcion>SUPER DE BANCOS</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>0.01</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>0.01</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>0.01</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="CodInternoSAP">62092937</campoAdicional>
+    <campoAdicional nombre="CodSociedad">1078</campoAdicional>
+    <campoAdicional nombre="DetInfoAdic">RIESGOS ESPECIALES</campoAdicional>
+    <campoAdicional nombre="DetInfoAdic1">Suma Asegurada: 1600.00</campoAdicional>
+    <campoAdicional nombre="DetInfoAdic2">Vigencia: 2026.06.01 AL 2026.06.30</campoAdicional>
+    <campoAdicional nombre="Gran Contribuyente">NAC-GCFOIOC21-00001097-E</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature4323">
+<ds:SignedInfo Id="Signature-SignedInfo844333">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID277836" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature4323-SignedProperties165935">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>fVUcjv3+KHY/2i+Iz7FbYj7bljE=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate115487">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>ei6RnEkbV1Fd4g8QdRLoKiCYqaU=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-948581" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>6aN0JhD6yoaT46p0U3F81wGJMzo=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue11355">
+uTtSOnvCiAWM1hppTv0TPX/b0vPfr6SZ46RORgepoF4WfSaa6xYJXkhJeJcU6+tql+Lw+uNugivt
+7irNREbAO2ykTeNnfxOFBqeqXWX2WXND3R9+au+/nkkwnwWj1sRZOsgtjt5ELi9s52hom21VL+jq
+skHK4+x45s4mELNmS2KGz9s1mQ/T3Vab9cJrodnzwAaK3dF6o1laVcsqBJVq6U2l2sFC2Ya6g68H
+DvVIII/Igh7dewE6PkwO9bBNar2kAkgRAo/OFem/FQM1IU+EbHGausQ+toZ4Hl4nPSc/6GNHCnKh
+i1wGx2u7WK9njdGO6Q1YXdn+D+zVW3uJtp57/Q==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate115487">
+<ds:X509Data>
+<ds:X509Certificate>
+MIILQzCCCSugAwIBAgIEEOJ/cTANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNTA0MjUxOTUwMzhaFw0yNzA0MjUxOTUwMzhaMIGdMRww
+GgYDVQQDDBNSSUNBUkRPIFBBQkxPIExFTkdBMR8wHQYDVQQFExZBQUk4Mjg0MzEtMjUwNDI1MTUw
+MDMzMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xHTAb
+BgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCCASIwDQYJKoZIhvcNAQEB
+BQADggEPADCCAQoCggEBAMQpBWxhOrm+66BFBqerHoozkL2I1jFT7ALY+F0sJI+NaNqXw0jAGCoe
+eiKpm12ZE1cum44XSDgVz13POJJswNuNmKIvqgayChuxkeEEnhE4U0YWDMEjdewPGcZCdDL9Mx9x
+crsZMdeOXOGloK4BHWQzuoADZAY3FDHtBcv6kRK0/Tk019uQcPQjBlFRgdf1AY5oLTJXRY63CFDB
+WOCE4wRBnxZLCpdku9LXn2RnIf5MzKMg4MuvyvnUbR143PdufZkmVemD+kB9ciirFb7B6DcRSEDL
+E9/gb7Ux67vRs9r4ttKPp2albjWSr1hfo2ahe9WbNVvj3etUu9jgLiQ3ujkCAwEAAaOCBoswggaH
+MAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+NrmLdvY8wWQYIKwYBBQUH
+AQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpi
+Y2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMCAGA1UdEQQZMBeBFXJpY2FyZG8ubGVuZ2FAYWlnLmNv
+bTCCARUGA1UdIASCAQwwggEIMGIGCisGAQQBgqZyAgkwVDBSBggrBgEFBQcCAjBGHkQAQwBlAHIA
+dABpAGYAaQBjAGEAZABvACAAZABlACAAUgBlAHAAcgBlAHMAZQBuAHQAYQBuAHQAZQAgAEwAZQBn
+AGEAbDCBoQYKKwYBBAGCpnICAzCBkjCBjwYIKwYBBQUHAgEWgYJodHRwczovL3d3dy5zZWN1cml0
+eWRhdGEubmV0LmVjL3dwLWNvbnRlbnQvZG93bmxvYWRzL05vcm1hdGl2YXMvUF9kZV9DZXJ0aWZp
+Y2Fkb3MvUG9saXRpY2FzIGRlIENlcnRpZmljYWRvIFJlcHJlc2VudGFudGUgTGVnYWwucGRmMB0G
+A1UdJQQWMBQGCCsGAQUFBwMCBggrBgEFBQcDBDCCAg8GA1UdHwSCAgYwggICMIHeoDqgOIY2aHR0
+cDovL2NybDEuc2VjdXJpdHlkYXRhLm5ldC5lYy9zdWJjYTJjcmwxL2NybGZpbGUuY3JsooGfpIGc
+MIGZMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZ
+IERBVEExMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTjEd
+MBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMDygOqA4hjZodHRwOi8v
+Y3JsMi5zZWN1cml0eWRhdGEubmV0LmVjL3N1YmNhMmNybDIvY3JsZmlsZS5jcmwwgeCggd2ggdqG
+gddodHRwczovL3BvcnRhbC1vcGVyYWRvcjIuc2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJs
+aWN3ZWIvd2ViZGlzdC9jZXJ0ZGlzdD9jbWQ9Y3JsJmlzc3Vlcj1DTj1BVVRPUklEQUQgREUgQ0VS
+VElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJQ0FD
+SU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1FQzAdBgNVHQ4EFgQU
+gww54o8/GFJ3Je5eTaj7dIqnWGQwKwYDVR0QBCQwIoAPMjAyNTA0MjUxOTUwMzhagQ8yMDI3MDQy
+NTE5NTAzOFowCwYDVR0PBAQDAgXgMDMGCisGAQQBgqZyAwUEJQwjR0VSRU5URSBERSBPUEVSQUNJ
+T05FUyBZIFNJTklFU1RST1MwGQYKKwYBBAGCpnIDAQQLDAlBQUk4Mjg0MzEwbwYKKwYBBAGCpnID
+CQRhDF9RVUlUTyBESVNUUklUTyBNRVRST1BPTElUQU5PIENBQkVDRVJBIENBTlRPTkFMIENBUElU
+QUwgUFJPVklOQ0lBTCBZIERFIExBIFJFUFVCTElDQSBERUwgRUNVQURPUjARBgorBgEEAYKmcgMi
+BAMMAS4wOAYKKwYBBAGCpnIDBwQqDChBViBCUkFTSUwgMzkgOTEgWSBBTlRPTklPIEdSQU5EQSBD
+RU5URU5PMB0GCisGAQQBgqZyAwIEDwwNUklDQVJETyBQQUJMTzAfBgorBgEEAYKmcgMgBBEMDzY2
+NjY2NjY2NjY2NjY2NjATBgorBgEEAYKmcgMhBAUMA1BGWDAXBgorBgEEAYKmcgMMBAkMB0VDVUFE
+T1IwFQYKKwYBBAGCpnIDAwQHDAVMRU5HQTBBBgorBgEEAYKmcgMKBDMMMUFJRyBNRVRST1BPTElU
+QU5BIENJQSBERSBTRUdVUk9TIFkgUkVBU0VHVVJPUyBTIEEwHQYKKwYBBAGCpnIDCwQPDA0xNzkw
+NDc1MjQ3MDAxMBEGCisGAQQBgqZyAx0EAwwBLjARBgorBgEEAYKmcgMEBAMMAS4wGgYKKwYBBAGC
+pnIDCAQMDAowOTk5OTk5OTk5MA0GCSqGSIb3DQEBCwUAA4ICAQCK6fnVM2ALwN6ab1lGy4CuIOBs
+MW6hdY2cTLyx5Vzg7w+6bPoMD1JcVgLgVtD+26NrABFHYupuoVxrMO26vRzlP+iBZ98JWgLEDf/H
+3ch9/9RPCOJxYgv+FWonBRi59p/5LJLrsq8LQx2S2JCyw3R5mQ0bIrftz2xNTqX6oMksYB3X5m48
+MgIkSDPP87dOffVCSrdaLczWOaUgzM/b12Uq3po8M/yF88ceOJ35yhsK5gCzeUSJ/mMq2Qi7T47e
+SINKJXKCQjbyr5yXLnZZ0zxFbUUq90Tbhm+uaUDMwVICKqB/3W0zqwqavcAW8r8i1yfNyuw8HMUf
+FU5JMGww9AZQNbFpcpftZ4iszrzlYYXB2zIp9yn5HKx+HGYRhpVeEbf592ghiBx6SwZ8TjjNedKX
+hHhp03hzcvCKXdnNx8BaEQQxVQPYUgCQKHb397XE7do19/GyXpzsG6JTBm8iAhGXHZHc/wgQDq7u
+t0WvwEXTJ+aCPwfPEUIm/Jm+2cKXp+18s6Z5ZH1FkKFOfj6S4cFtwEEerrMDXicxVhpUcleEiwQE
+X8jgHAVk89AFsJ2k1Pb/dEPnulBeo3fGutFmoylBjKMy5X0JalToF0TkMr2x4n639wzms527pDJF
+BfzGZ1w3eJmAO4VY1s4JdiJsZYjEimIY5Emw51wFqNR30VqIiA==
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+xCkFbGE6ub7roEUGp6seijOQvYjWMVPsAtj4XSwkj41o2pfDSMAYKh56IqmbXZkTVy6bjhdIOBXP
+Xc84kmzA242Yoi+qBrIKG7GR4QSeEThTRhYMwSN17A8ZxkJ0Mv0zH3Fyuxkx145c4aWgrgEdZDO6
+gANkBjcUMe0Fy/qRErT9OTTX25Bw9CMGUVGB1/UBjmgtMldFjrcIUMFY4ITjBEGfFksKl2S70tef
+ZGch/kzMoyDgy6/K+dRtHXjc9259mSZV6YP6QH1yKKsVvsHoNxFIQMsT3+BvtTHru9Gz2vi20o+n
+ZqVuNZKvWF+jZqF71Zs1W+Pd61S72OAuJDe6OQ==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature4323-Object242685"><etsi:QualifyingProperties Target="#Signature4323"><etsi:SignedProperties Id="Signature4323-SignedProperties165935"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-06-03T07:34:38-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>yqlpatNAD85pCMJsp8/zKUZqZkk=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>283279217</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-948581"><etsi:Description>comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>
