@@ -20,6 +20,7 @@ namespace AspxMvc
         private const string UsuariosActivosCacheKey = "Principal.UsuariosActivos";
         private const string ResumenCobranzaCacheKey = "Principal.ResumenCobranza";
         valida v = new valida();
+        private readonly CobranzaDataAccess cobranzaDataAccess = new CobranzaDataAccess();
         private string connStr = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
 
         // Datos serializados para los gráficos del dashboard principal.
@@ -501,6 +502,12 @@ namespace AspxMvc
 
         protected void LinkButton1_Click(object sender, EventArgs e)
         {
+            if (EsPerfilCobranzaActual())
+            {
+                Response.Redirect("~/GestionTributaria/Cobranza/GestionCartera.aspx");
+                return;
+            }
+
             CargaGrid();
             string script = "function f(){$find(\"" + RadWindow4.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
             ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
@@ -556,6 +563,12 @@ namespace AspxMvc
         }
         protected void LinkButton2_Click(object sender, EventArgs e)
         {
+            if (EsPerfilCobranzaActual())
+            {
+                Response.Redirect("~/GestionTributaria/Cobranza/EstadoCuenta.aspx");
+                return;
+            }
+
             int tipoUsuario = (int)Session["tipouser"];
             CargarVentasPendientesPorPerfil(tipoUsuario);
 
@@ -1007,6 +1020,12 @@ namespace AspxMvc
 
         protected void LinkButton3_Click(object sender, EventArgs e)
         {
+            if (EsPerfilCobranzaActual())
+            {
+                Response.Redirect("~/GestionTributaria/Cobranza/PromesasPago.aspx");
+                return;
+            }
+
             CargarDashboard();
             string script = "function f(){$find(\"" + RadWindow5.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
             ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
@@ -1622,6 +1641,13 @@ namespace AspxMvc
                 return resumen;
 
             resumen = new ResumenCobranzaDashboard();
+            if (cobranzaDataAccess.EsquemaCobranzaDisponible() && cobranzaDataAccess.VistaCobranzaDisponible())
+            {
+                resumen = ConstruirResumenCobranzaDesdeModulo();
+                Context.Items[ResumenCobranzaCacheKey] = resumen;
+                return resumen;
+            }
+
             try
             {
                 using (SqlConnection conn = new SqlConnection(connStr))
@@ -1690,6 +1716,66 @@ namespace AspxMvc
             }
 
             Context.Items[ResumenCobranzaCacheKey] = resumen;
+            return resumen;
+        }
+
+        ResumenCobranzaDashboard ConstruirResumenCobranzaDesdeModulo()
+        {
+            ResumenCobranzaDashboard resumen = new ResumenCobranzaDashboard();
+            try
+            {
+                DataTable cartera = cobranzaDataAccess.ObtenerCartera(new CobranzaFiltro());
+                DataTable promesas = cobranzaDataAccess.ObtenerPromesas(0, 0, string.Empty);
+
+                DateTime hoy = DateTime.Today;
+                foreach (DataRow row in cartera.Rows)
+                {
+                    resumen.ProcesosActivos += 1;
+
+                    int diasMora = 0;
+                    int.TryParse(Convert.ToString(row["DiasMora"]), out diasMora);
+                    if (diasMora > 0)
+                        resumen.ProcesosVencidos += 1;
+
+                    DateTime fechaVencimiento;
+                    if (DateTime.TryParse(Convert.ToString(row["FechaVencimiento"]), out fechaVencimiento))
+                    {
+                        if (fechaVencimiento.Date == hoy)
+                        {
+                            resumen.FacturasCobrarHoy += 1;
+                            resumen.MontoCobrarHoy += Convert.ToDecimal(row["SaldoPendiente"]);
+                        }
+                    }
+
+                    if (diasMora > 0)
+                        resumen.FacturasVencidas += 1;
+
+                    if (row.Table.Columns.Contains("FechaUltimaGestion") && row["FechaUltimaGestion"] == DBNull.Value)
+                        resumen.ProcesosSinGestionar += 1;
+                }
+
+                resumen.ServiciosPorCobrar = cartera.Rows.Count;
+                resumen.PagosHoy = ObtenerPagosRegistradosHoy();
+
+                foreach (DataRow row in promesas.Rows)
+                {
+                    DateTime fechaPromesa;
+                    if (!DateTime.TryParse(Convert.ToString(row["FechaPromesa"]), out fechaPromesa))
+                        continue;
+
+                    string estado = Convert.ToString(row["Estado"]).ToUpperInvariant();
+                    if (fechaPromesa.Date == hoy && estado != "CUMPLIDA")
+                        resumen.PromesasHoy += 1;
+                    if (fechaPromesa.Date >= hoy && fechaPromesa.Date < hoy.AddDays(8) && estado != "CUMPLIDA")
+                        resumen.PromesasSemana += 1;
+                    if (estado == "INCUMPLIDA" || (fechaPromesa.Date < hoy && estado != "CUMPLIDA"))
+                        resumen.PromesasIncumplidas += 1;
+                }
+            }
+            catch
+            {
+            }
+
             return resumen;
         }
 
@@ -1840,19 +1926,39 @@ namespace AspxMvc
             DataTable datos = new DataTable();
             datos.Columns.Add("Cliente", typeof(string));
             datos.Columns.Add("Total", typeof(decimal));
+            if (cobranzaDataAccess.EsquemaCobranzaDisponible() && cobranzaDataAccess.VistaCobranzaDisponible())
+            {
+                try
+                {
+                    DataTable topClientes = cobranzaDataAccess.ObtenerTopClientesCriticos();
+                    foreach (DataRow row in topClientes.Rows)
+                    {
+                        if (datos.Rows.Count >= 6)
+                            break;
+                        datos.Rows.Add(Convert.ToString(row["Cliente"]), Convert.ToDecimal(row["SaldoPendiente"]));
+                    }
+                }
+                catch
+                {
+                }
+            }
+
             try
             {
-                sqlMetodos sql = new sqlMetodos();
-                datos = sql.EjecutarConsulta(@"SELECT TOP 6
-                        LEFT(ISNULL(CLIENTES.nombreRazonSocial,'Sin cliente'), 34) AS Cliente,
-                        ISNULL(SUM(CASE
-                            WHEN ISNULL(GTCLIENTESSERVICIOS.total,0) - ISNULL(GTCLIENTESSERVICIOS.anticipo,0) > 0
-                                THEN ISNULL(GTCLIENTESSERVICIOS.total,0) - ISNULL(GTCLIENTESSERVICIOS.anticipo,0)
-                            ELSE ISNULL(GTCLIENTESSERVICIOS.total,0)
-                        END),0) AS Total
-                    " + FiltroBaseCobranzaPendiente() + @"
-                    GROUP BY CLIENTES.nombreRazonSocial
-                    ORDER BY Total DESC", null).Tables[0];
+                if (datos.Rows.Count == 0)
+                {
+                    sqlMetodos sql = new sqlMetodos();
+                    datos = sql.EjecutarConsulta(@"SELECT TOP 6
+                            LEFT(ISNULL(CLIENTES.nombreRazonSocial,'Sin cliente'), 34) AS Cliente,
+                            ISNULL(SUM(CASE
+                                WHEN ISNULL(GTCLIENTESSERVICIOS.total,0) - ISNULL(GTCLIENTESSERVICIOS.anticipo,0) > 0
+                                    THEN ISNULL(GTCLIENTESSERVICIOS.total,0) - ISNULL(GTCLIENTESSERVICIOS.anticipo,0)
+                                ELSE ISNULL(GTCLIENTESSERVICIOS.total,0)
+                            END),0) AS Total
+                        " + FiltroBaseCobranzaPendiente() + @"
+                        GROUP BY CLIENTES.nombreRazonSocial
+                        ORDER BY Total DESC", null).Tables[0];
+                }
             }
             catch
             {
@@ -1867,6 +1973,10 @@ namespace AspxMvc
         void CargarPendientesCobranzaPrioritarios()
         {
             DataTable pendientes = CrearTablaPendientesPrioritarios();
+            if (cobranzaDataAccess.EsquemaCobranzaDisponible() && cobranzaDataAccess.VistaCobranzaDisponible())
+            {
+                AgregarPendientesCobranzaDesdeModulo(pendientes);
+            }
             AgregarFacturasCobranzaPrioritarias(pendientes);
             AgregarPromesasCobranzaPrioritarias(pendientes);
 
@@ -1881,8 +1991,58 @@ namespace AspxMvc
             gridPendientesPrioritarios.DataBind();
         }
 
+        void AgregarPendientesCobranzaDesdeModulo(DataTable pendientes)
+        {
+            try
+            {
+                DataTable cartera = cobranzaDataAccess.ObtenerCartera(new CobranzaFiltro());
+                foreach (DataRow fila in cartera.Rows)
+                {
+                    if (pendientes.Rows.Count >= 12)
+                        break;
+
+                    DateTime limite = ObtenerFecha(fila["FechaVencimiento"]);
+                    int dias = 0;
+                    int.TryParse(Convert.ToString(fila["DiasMora"]), out dias);
+                    string pendiente = Convert.ToString(fila["NumeroDocumento"]) + " · $ " + Convert.ToDecimal(fila["SaldoPendiente"]).ToString("N2") + " · " + Convert.ToString(fila["MotivoPrioridad"]);
+                    string estado = Convert.ToString(fila["NivelPrioridad"]);
+                    AgregarPendiente(pendientes, "Cobranza", pendiente, Convert.ToString(fila["Cliente"]), limite, estado, dias);
+                }
+
+                DataTable promesas = cobranzaDataAccess.ObtenerPromesas(0, 0, string.Empty);
+                foreach (DataRow fila in promesas.Rows)
+                {
+                    if (pendientes.Rows.Count >= 16)
+                        break;
+
+                    DateTime limite = ObtenerFecha(fila["FechaPromesa"]);
+                    int dias = (limite.Date - DateTime.Today).Days;
+                    string estado = Convert.ToString(fila["Estado"]).ToUpperInvariant() == "INCUMPLIDA" ? "Promesa incumplida" : (dias <= 0 ? "Llamar hoy" : "Seguimiento");
+                    AgregarPendiente(pendientes, "Promesa", Convert.ToString(fila["NumeroDocumento"]) + " · " + Convert.ToString(fila["Observacion"]), Convert.ToString(fila["Cliente"]), limite, estado, dias);
+                }
+
+                DataTable recordatorios = cobranzaDataAccess.ObtenerRecordatorios(0, 0, "PENDIENTE");
+                foreach (DataRow fila in recordatorios.Rows)
+                {
+                    if (pendientes.Rows.Count >= 20)
+                        break;
+
+                    DateTime limite = ObtenerFecha(fila["FechaRecordatorio"]);
+                    int dias = (limite.Date - DateTime.Today).Days;
+                    string estado = dias < 0 ? "Recordatorio vencido" : dias == 0 ? "Seguimiento hoy" : "Agendado";
+                    AgregarPendiente(pendientes, "Recordatorio", Convert.ToString(fila["Asunto"]), Convert.ToString(fila["Responsable"]), limite, estado, dias);
+                }
+            }
+            catch
+            {
+            }
+        }
+
         void AgregarFacturasCobranzaPrioritarias(DataTable pendientes)
         {
+            if (cobranzaDataAccess.EsquemaCobranzaDisponible() && cobranzaDataAccess.VistaCobranzaDisponible())
+                return;
+
             try
             {
                 sqlMetodos sql = new sqlMetodos();
@@ -1924,6 +2084,9 @@ namespace AspxMvc
 
         void AgregarPromesasCobranzaPrioritarias(DataTable pendientes)
         {
+            if (cobranzaDataAccess.EsquemaCobranzaDisponible() && cobranzaDataAccess.VistaCobranzaDisponible())
+                return;
+
             try
             {
                 sqlMetodos sql = new sqlMetodos();
@@ -2040,7 +2203,6 @@ namespace AspxMvc
         }
     }
 }
-
 
 
 

@@ -11,6 +11,12 @@ namespace AspxMvc
 {
     public partial class SiteConfiguracion : System.Web.UI.MasterPage
     {
+        private void AsegurarTituloPagina()
+        {
+            if (string.IsNullOrWhiteSpace(Page.Title))
+                Page.Title = "Números Asesores";
+        }
+
         protected string GetUserDisplayName()
         {
             return Convert.ToString(Session["userName"] ?? Session["userId"] ?? "Usuario");
@@ -29,6 +35,8 @@ namespace AspxMvc
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            AsegurarTituloPagina();
+
             if (Session["userName"] == null)
             {
                 try

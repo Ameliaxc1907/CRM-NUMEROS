@@ -1,0 +1,1156 @@
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Text;
+
+namespace AspxMvc.Clases
+{
+    public class CobranzaDataAccess
+    {
+        private const string ConnectionName = "DB_9AE444_facturacionAvConnectionString";
+        private readonly string _connectionString = ConfigurationManager.ConnectionStrings[ConnectionName].ConnectionString;
+        private readonly CobranzaPrioridadService _prioridadService = new CobranzaPrioridadService();
+
+        public string ObtenerMensajeEsquema()
+        {
+            return "La base de datos aun no tiene instalado el esquema de cobranza. Ejecute primero los scripts 20260708_001 al 20260708_004 en la carpeta db.";
+        }
+
+        public bool EsquemaCobranzaDisponible()
+        {
+            return ExisteObjeto("dbo.CobranzaDocumento", "U");
+        }
+
+        public bool VistaCobranzaDisponible()
+        {
+            return ExisteObjeto("dbo.vw_CobranzaCartera", "V");
+        }
+
+        public void ValidarEsquema()
+        {
+            if (!EsquemaCobranzaDisponible())
+                throw new InvalidOperationException(ObtenerMensajeEsquema());
+        }
+
+        public void SincronizarDocumentos()
+        {
+            if (!EsquemaCobranzaDisponible())
+                return;
+
+            if (!ExisteObjeto("dbo.usp_Cobranza_SincronizarDocumentos", "P"))
+                return;
+
+            EjecutarNonQuery("EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
+        }
+
+        public DataTable ObtenerResponsablesCobranza()
+        {
+            return EjecutarTabla(
+                "SELECT usu_secuencial, usu_nombre FROM Usuario WHERE usu_estado = 'A' ORDER BY usu_nombre",
+                null);
+        }
+
+        public DataTable ObtenerClientesCobranza()
+        {
+            return ObtenerClientesCobranza(string.Empty);
+        }
+
+        public DataTable ObtenerClientesCobranza(string filtroCliente)
+        {
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+                return EjecutarTabla(
+                    "SELECT DISTINCT IdCliente, Cliente FROM dbo.vw_CobranzaCartera WHERE (@FiltroCliente = '' OR Cliente LIKE @FiltroCliente) ORDER BY Cliente",
+                    CrearParametros(new SqlParameter("@FiltroCliente", "%" + (filtroCliente ?? string.Empty).Trim() + "%")));
+            }
+
+            return EjecutarTabla(
+                "SELECT codCliente AS IdCliente, nombreRazonSocial AS Cliente FROM CLIENTES WHERE estado = 'A' AND (@FiltroCliente = '' OR nombreRazonSocial LIKE @FiltroCliente) ORDER BY nombreRazonSocial",
+                CrearParametros(new SqlParameter("@FiltroCliente", "%" + (filtroCliente ?? string.Empty).Trim() + "%")));
+        }
+
+        public string ObtenerNombreClienteCobranza(int idCliente)
+        {
+            if (idCliente <= 0)
+                return string.Empty;
+
+            DataTable table;
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+                table = EjecutarTabla(
+                    "SELECT TOP 1 Cliente FROM dbo.vw_CobranzaCartera WHERE IdCliente = @IdCliente",
+                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+            }
+            else
+            {
+                table = EjecutarTabla(
+                    "SELECT TOP 1 nombreRazonSocial AS Cliente FROM CLIENTES WHERE codCliente = @IdCliente",
+                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+            }
+
+            return table.Rows.Count > 0 ? Convert.ToString(table.Rows[0]["Cliente"]) : string.Empty;
+        }
+
+        public int ObtenerIdClienteCobranza(string nombreCliente)
+        {
+            string texto = (nombreCliente ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(texto))
+                return 0;
+
+            DataTable table;
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+                table = EjecutarTabla(
+                    @"SELECT TOP 2 IdCliente
+                      FROM dbo.vw_CobranzaCartera
+                      WHERE Cliente = @Cliente
+                      GROUP BY IdCliente
+                      ORDER BY IdCliente",
+                    CrearParametros(new SqlParameter("@Cliente", texto)));
+            }
+            else
+            {
+                table = EjecutarTabla(
+                    @"SELECT TOP 2 codCliente AS IdCliente
+                      FROM CLIENTES
+                      WHERE nombreRazonSocial = @Cliente
+                      ORDER BY codCliente",
+                    CrearParametros(new SqlParameter("@Cliente", texto)));
+            }
+
+            if (table.Rows.Count == 1)
+                return Convert.ToInt32(table.Rows[0]["IdCliente"]);
+
+            return 0;
+        }
+
+        public DataTable ObtenerDocumentosSelector(int idCliente)
+        {
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+                return EjecutarTabla(
+                    "SELECT IdDocumentoCartera, NumeroDocumento FROM dbo.vw_CobranzaCartera WHERE (@IdCliente = 0 OR IdCliente = @IdCliente) ORDER BY NumeroDocumento",
+                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+            }
+
+            return EjecutarTabla(
+                "SELECT sec AS IdDocumentoCartera, ISNULL(NULLIF(NumCotizacion, ''), CONCAT('SERV-', sec)) AS NumeroDocumento FROM GTCLIENTESSERVICIOS WHERE (@IdCliente = 0 OR idCliente = @IdCliente) AND ISNULL(estado, '') <> 'ELIMINADO' ORDER BY sec DESC",
+                CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+        }
+
+        public DataTable ObtenerCartera(CobranzaFiltro filtro)
+        {
+            if (filtro == null)
+                filtro = new CobranzaFiltro();
+
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+
+                StringBuilder sql = new StringBuilder();
+                sql.Append("SELECT * FROM dbo.vw_CobranzaCartera WHERE 1 = 1");
+
+                List<SqlParameter> parameters = new List<SqlParameter>();
+                if (filtro.IdCliente > 0)
+                {
+                    sql.Append(" AND IdCliente = @IdCliente");
+                    parameters.Add(new SqlParameter("@IdCliente", filtro.IdCliente));
+                }
+                if (!string.IsNullOrWhiteSpace(filtro.Cliente))
+                {
+                    sql.Append(" AND Cliente LIKE @Cliente");
+                    parameters.Add(new SqlParameter("@Cliente", "%" + filtro.Cliente.Trim() + "%"));
+                }
+                if (!string.IsNullOrWhiteSpace(filtro.Identificacion))
+                {
+                    sql.Append(" AND Identificacion LIKE @Identificacion");
+                    parameters.Add(new SqlParameter("@Identificacion", "%" + filtro.Identificacion.Trim() + "%"));
+                }
+                if (!string.IsNullOrWhiteSpace(filtro.EstadoCobranza))
+                {
+                    sql.Append(" AND EstadoCobranza = @EstadoCobranza");
+                    parameters.Add(new SqlParameter("@EstadoCobranza", filtro.EstadoCobranza.Trim()));
+                }
+                if (!string.IsNullOrWhiteSpace(filtro.RangoAntiguedad))
+                {
+                    sql.Append(" AND RangoAntiguedad = @RangoAntiguedad");
+                    parameters.Add(new SqlParameter("@RangoAntiguedad", filtro.RangoAntiguedad.Trim()));
+                }
+                if (filtro.ResponsableCobranzaId > 0)
+                {
+                    sql.Append(" AND ResponsableCobranzaId = @ResponsableCobranzaId");
+                    parameters.Add(new SqlParameter("@ResponsableCobranzaId", filtro.ResponsableCobranzaId));
+                }
+                if (filtro.ConPromesaActiva)
+                    sql.Append(" AND IdPromesa IS NOT NULL");
+                if (filtro.ConAcuerdoActivo)
+                    sql.Append(" AND IdAcuerdo IS NOT NULL");
+                if (filtro.SinGestionReciente)
+                    sql.Append(" AND (FechaUltimaGestion IS NULL OR DATEDIFF(DAY, FechaUltimaGestion, GETDATE()) >= 7)");
+
+                sql.Append(" ORDER BY PuntajePrioridad DESC, DiasMora DESC, SaldoPendiente DESC, Cliente");
+                return EjecutarTabla(sql.ToString(), parameters);
+            }
+
+            DataTable fallback = EjecutarTabla(@"
+                SELECT
+                    s.sec AS IdDocumentoCartera,
+                    s.idCliente AS IdCliente,
+                    c.nombreRazonSocial AS Cliente,
+                    c.numeroIdentificacion AS Identificacion,
+                    c.tipo_cliente AS TipoCliente,
+                    c.celular,
+                    c.telefonoConvencional,
+                    c.correo,
+                    s.sec AS IdOrigen,
+                    'GTCLIENTESSERVICIOS' AS OrigenDocumento,
+                    ISNULL(NULLIF(s.NumCotizacion, ''), CONCAT('SERV-', s.sec)) AS NumeroDocumento,
+                    CAST(ISNULL(s.fechaVenta, s.fechaRegistro) AS DATE) AS FechaEmision,
+                    CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE) AS FechaVencimiento,
+                    ISNULL(s.total, 0) AS MontoOriginal,
+                    ISNULL((SELECT SUM(ps.pago) FROM GTPAGOSERVICIOS ps WHERE ps.idServicio = s.sec AND ISNULL(ps.estado, '') <> 'ELIMINADO'), 0) AS MontoPagado,
+                    CASE
+                        WHEN ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) - ISNULL((SELECT SUM(ps.pago) FROM GTPAGOSERVICIOS ps WHERE ps.idServicio = s.sec AND ISNULL(ps.estado, '') <> 'ELIMINADO'), 0) < 0 THEN 0
+                        ELSE ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) - ISNULL((SELECT SUM(ps.pago) FROM GTPAGOSERVICIOS ps WHERE ps.idServicio = s.sec AND ISNULL(ps.estado, '') <> 'ELIMINADO'), 0)
+                    END AS SaldoPendiente,
+                    ISNULL(s.estadoAprobado, 'PENDIENTE') AS EstadoCobranza,
+                    s.idVendedor1 AS ResponsableCobranzaId,
+                    ISNULL(u.usu_nombre, '') AS ResponsableCobranza,
+                    NULL AS FechaUltimaGestion,
+                    NULL AS UltimaGestionTipo,
+                    NULL AS UltimaGestionResultado,
+                    NULL AS UltimaGestionObservacion,
+                    NULL AS ProximaFechaGestion,
+                    NULL AS IdPromesa,
+                    NULL AS FechaPromesa,
+                    NULL AS MontoPrometido,
+                    NULL AS EstadoPromesa,
+                    NULL AS IdAcuerdo,
+                    NULL AS MontoAcuerdo,
+                    NULL AS NumeroCuotas,
+                    NULL AS EstadoAcuerdo,
+                    (SELECT COUNT(*) FROM GTCLIENTESSERVICIOS x WHERE x.idCliente = s.idCliente AND ISNULL(x.estado, '') <> 'ELIMINADO') AS DocumentosPendientesCliente,
+                    0 AS SaldoPendienteCliente,
+                    CASE
+                        WHEN ISNULL(s.fechaEntrega, s.fechaVenta) IS NULL THEN 0
+                        WHEN CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE) > CAST(GETDATE() AS DATE) THEN 0
+                        ELSE DATEDIFF(DAY, CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE), CAST(GETDATE() AS DATE))
+                    END AS DiasMora,
+                    CASE
+                        WHEN ISNULL(s.fechaEntrega, s.fechaVenta) IS NULL OR CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE) >= CAST(GETDATE() AS DATE) THEN 'VIGENTE'
+                        WHEN DATEDIFF(DAY, CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE), CAST(GETDATE() AS DATE)) BETWEEN 1 AND 30 THEN '1-30'
+                        WHEN DATEDIFF(DAY, CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE), CAST(GETDATE() AS DATE)) BETWEEN 31 AND 60 THEN '31-60'
+                        WHEN DATEDIFF(DAY, CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE), CAST(GETDATE() AS DATE)) BETWEEN 61 AND 90 THEN '61-90'
+                        ELSE '90+'
+                    END AS RangoAntiguedad
+                FROM GTCLIENTESSERVICIOS s
+                INNER JOIN CLIENTES c ON c.codCliente = s.idCliente
+                LEFT JOIN Usuario u ON u.usu_secuencial = s.idVendedor1
+                WHERE ISNULL(s.estado, '') <> 'ELIMINADO'
+                  AND ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) > 0",
+                null);
+
+            _prioridadService.AplicarPrioridad(fallback);
+            return FiltrarCarteraFallback(fallback, filtro);
+        }
+
+        public DataRow ObtenerDetalleDocumento(int idDocumentoCartera)
+        {
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+                DataTable tabla = EjecutarTabla(
+                    "SELECT * FROM dbo.vw_CobranzaCartera WHERE IdDocumentoCartera = @IdDocumentoCartera",
+                    CrearParametros(new SqlParameter("@IdDocumentoCartera", idDocumentoCartera)));
+                if (tabla.Rows.Count > 0)
+                    return tabla.Rows[0];
+            }
+
+            DataTable fallback = ObtenerCartera(new CobranzaFiltro());
+            foreach (DataRow row in fallback.Rows)
+            {
+                if (Convert.ToInt32(row["IdDocumentoCartera"]) == idDocumentoCartera)
+                    return row;
+            }
+
+            return null;
+        }
+
+        public DataTable ObtenerDocumentosCliente(int idCliente)
+        {
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+                return EjecutarTabla(
+                    "SELECT IdDocumentoCartera, NumeroDocumento, FechaVencimiento, SaldoPendiente, EstadoCobranza, DiasMora FROM dbo.vw_CobranzaCartera WHERE IdCliente = @IdCliente ORDER BY PuntajePrioridad DESC, SaldoPendiente DESC",
+                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+            }
+
+            DataTable cartera = ObtenerCartera(new CobranzaFiltro { IdCliente = idCliente });
+            return cartera;
+        }
+
+        public DataTable ObtenerHistorialGestiones(int idDocumentoCartera, int idCliente)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return CrearTablaHistorialVacia();
+
+            return EjecutarTabla(
+                @"SELECT TOP 200
+                    IdGestion,
+                    TipoGestion,
+                    Resultado,
+                    Observacion,
+                    ProximaFechaGestion,
+                    FechaGestion,
+                    ISNULL((SELECT usu_nombre FROM Usuario WHERE usu_secuencial = UsuarioGestion), '') AS UsuarioGestionNombre
+                  FROM dbo.CobranzaGestion
+                  WHERE (@IdDocumentoCartera = 0 OR IdDocumentoCartera = @IdDocumentoCartera)
+                    AND (@IdCliente = 0 OR IdCliente = @IdCliente)
+                  ORDER BY FechaGestion DESC, IdGestion DESC",
+                CrearParametros(
+                    new SqlParameter("@IdDocumentoCartera", idDocumentoCartera),
+                    new SqlParameter("@IdCliente", idCliente)));
+        }
+
+        public DataTable ObtenerPromesas(int idCliente, int idDocumentoCartera, string estado)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return CrearTablaPromesasVacia();
+
+            return EjecutarTabla(
+                @"SELECT
+                    p.IdPromesa,
+                    p.IdDocumentoCartera,
+                    p.IdCliente,
+                    ISNULL(cli.nombreRazonSocial, '') AS Cliente,
+                    ISNULL(doc.NumeroDocumento, '') AS NumeroDocumento,
+                    p.FechaPromesa,
+                    p.MontoPrometido,
+                    p.Estado,
+                    p.Observacion,
+                    p.FechaCumplimiento,
+                    p.MotivoIncumplimiento,
+                    ISNULL((SELECT usu_nombre FROM Usuario WHERE usu_secuencial = p.UsuarioRegistro), '') AS UsuarioRegistroNombre,
+                    p.FechaRegistro
+                  FROM dbo.CobranzaPromesaPago p
+                  LEFT JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = p.IdDocumentoCartera
+                  LEFT JOIN dbo.CLIENTES cli ON cli.codCliente = p.IdCliente
+                  WHERE p.Activo = 1
+                    AND (@IdCliente = 0 OR p.IdCliente = @IdCliente)
+                    AND (@IdDocumentoCartera = 0 OR p.IdDocumentoCartera = @IdDocumentoCartera)
+                    AND (@Estado = '' OR p.Estado = @Estado)
+                  ORDER BY p.FechaPromesa DESC, p.IdPromesa DESC",
+                CrearParametros(
+                    new SqlParameter("@IdCliente", idCliente),
+                    new SqlParameter("@IdDocumentoCartera", idDocumentoCartera),
+                    new SqlParameter("@Estado", estado ?? string.Empty)));
+        }
+
+        public DataTable ObtenerAcuerdos(int idCliente, int idDocumentoCartera, string estado)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return CrearTablaAcuerdosVacia();
+
+            return EjecutarTabla(
+                @"SELECT
+                    a.IdAcuerdo,
+                    a.IdCliente,
+                    a.IdDocumentoCartera,
+                    ISNULL(cli.nombreRazonSocial, '') AS Cliente,
+                    ISNULL(doc.NumeroDocumento, '') AS NumeroDocumento,
+                    a.MontoTotal,
+                    a.MontoInicial,
+                    a.NumeroCuotas,
+                    a.FechaInicio,
+                    a.Estado,
+                    a.Observacion,
+                    a.FechaRegistro,
+                    ISNULL((SELECT usu_nombre FROM Usuario WHERE usu_secuencial = a.UsuarioRegistro), '') AS UsuarioRegistroNombre
+                  FROM dbo.CobranzaAcuerdoPago a
+                  LEFT JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = a.IdDocumentoCartera
+                  LEFT JOIN dbo.CLIENTES cli ON cli.codCliente = a.IdCliente
+                  WHERE a.Activo = 1
+                    AND (@IdCliente = 0 OR a.IdCliente = @IdCliente)
+                    AND (@IdDocumentoCartera = 0 OR a.IdDocumentoCartera = @IdDocumentoCartera)
+                    AND (@Estado = '' OR a.Estado = @Estado)
+                  ORDER BY a.FechaRegistro DESC, a.IdAcuerdo DESC",
+                CrearParametros(
+                    new SqlParameter("@IdCliente", idCliente),
+                    new SqlParameter("@IdDocumentoCartera", idDocumentoCartera),
+                    new SqlParameter("@Estado", estado ?? string.Empty)));
+        }
+
+        public DataTable ObtenerCuotasAcuerdo(int idAcuerdo)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return CrearTablaCuotasVacia();
+
+            return EjecutarTabla(
+                @"SELECT IdCuota, IdAcuerdo, NumeroCuota, FechaVencimiento, MontoCuota, PagoRecibido, Estado, FechaPago
+                  FROM dbo.CobranzaAcuerdoPagoCuota
+                  WHERE IdAcuerdo = @IdAcuerdo
+                  ORDER BY NumeroCuota",
+                CrearParametros(new SqlParameter("@IdAcuerdo", idAcuerdo)));
+        }
+
+        public DataTable ObtenerRecordatorios(int idCliente, int responsableId, string estado)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return CrearTablaRecordatoriosVacia();
+
+            return EjecutarTabla(
+                @"SELECT
+                    r.IdRecordatorio,
+                    r.IdCliente,
+                    r.IdDocumentoCartera,
+                    ISNULL(cli.nombreRazonSocial, '') AS Cliente,
+                    ISNULL(doc.NumeroDocumento, '') AS NumeroDocumento,
+                    r.FechaRecordatorio,
+                    r.Asunto,
+                    r.Descripcion,
+                    r.Estado,
+                    r.UsuarioAsignado,
+                    ISNULL((SELECT usu_nombre FROM Usuario WHERE usu_secuencial = r.UsuarioAsignado), '') AS Responsable,
+                    r.FechaRegistro
+                  FROM dbo.CobranzaRecordatorio r
+                  LEFT JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = r.IdDocumentoCartera
+                  LEFT JOIN dbo.CLIENTES cli ON cli.codCliente = r.IdCliente
+                  WHERE r.Activo = 1
+                    AND (@IdCliente = 0 OR r.IdCliente = @IdCliente)
+                    AND (@ResponsableId = 0 OR r.UsuarioAsignado = @ResponsableId)
+                    AND (@Estado = '' OR r.Estado = @Estado)
+                  ORDER BY r.FechaRecordatorio ASC, r.IdRecordatorio DESC",
+                CrearParametros(
+                    new SqlParameter("@IdCliente", idCliente),
+                    new SqlParameter("@ResponsableId", responsableId),
+                    new SqlParameter("@Estado", estado ?? string.Empty)));
+        }
+
+        public DataTable ObtenerBitacora(string entidad, int idEntidad)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return CrearTablaBitacoraVacia();
+
+            return EjecutarTabla(
+                @"SELECT TOP 300
+                    IdBitacora,
+                    EntidadAfectada,
+                    IdEntidad,
+                    Accion,
+                    ValorAnterior,
+                    ValorNuevo,
+                    UsuarioId,
+                    ISNULL((SELECT usu_nombre FROM Usuario WHERE usu_secuencial = UsuarioId), '') AS UsuarioNombre,
+                    Fecha,
+                    Observacion
+                  FROM dbo.CobranzaBitacora
+                  WHERE (@Entidad = '' OR EntidadAfectada = @Entidad)
+                    AND (@IdEntidad = 0 OR IdEntidad = @IdEntidad)
+                  ORDER BY Fecha DESC, IdBitacora DESC",
+                CrearParametros(
+                    new SqlParameter("@Entidad", entidad ?? string.Empty),
+                    new SqlParameter("@IdEntidad", idEntidad)));
+        }
+
+        public DataTable ObtenerKpisResumen()
+        {
+            if (!VistaCobranzaDisponible())
+                return CrearTablaResumenKpiVacia();
+
+            SincronizarDocumentos();
+            return EjecutarTabla(@"
+                SELECT 'Total por cobrar' AS Indicador, ISNULL(SUM(SaldoPendiente),0) AS Valor FROM dbo.vw_CobranzaCartera
+                UNION ALL
+                SELECT 'Cartera vencida', ISNULL(SUM(CASE WHEN DiasMora > 0 THEN SaldoPendiente ELSE 0 END),0) FROM dbo.vw_CobranzaCartera
+                UNION ALL
+                SELECT 'Promesas activas', COUNT(*) FROM dbo.CobranzaPromesaPago WHERE Activo = 1 AND Estado IN ('PENDIENTE','VIGENTE')
+                UNION ALL
+                SELECT 'Promesas incumplidas', COUNT(*) FROM dbo.CobranzaPromesaPago WHERE Activo = 1 AND Estado = 'INCUMPLIDA'
+                UNION ALL
+                SELECT 'Acuerdos activos', COUNT(*) FROM dbo.CobranzaAcuerdoPago WHERE Activo = 1 AND Estado = 'ACTIVO'
+                UNION ALL
+                SELECT 'Acuerdos incumplidos', COUNT(*) FROM dbo.CobranzaAcuerdoPago WHERE Activo = 1 AND Estado = 'INCUMPLIDO'
+                UNION ALL
+                SELECT 'Recordatorios pendientes', COUNT(*) FROM dbo.CobranzaRecordatorio WHERE Activo = 1 AND Estado = 'PENDIENTE'
+                UNION ALL
+                SELECT 'Clientes criticos', COUNT(DISTINCT IdCliente) FROM dbo.vw_CobranzaCartera WHERE NivelPrioridad = 'CRITICO'
+            ", null);
+        }
+
+        public DataTable ObtenerKpisAntiguedad()
+        {
+            if (!VistaCobranzaDisponible())
+                return new DataTable();
+
+            SincronizarDocumentos();
+            return EjecutarTabla(
+                "SELECT RangoAntiguedad, SUM(SaldoPendiente) AS SaldoPendiente, COUNT(*) AS TotalDocumentos FROM dbo.vw_CobranzaCartera GROUP BY RangoAntiguedad ORDER BY CASE RangoAntiguedad WHEN 'VIGENTE' THEN 1 WHEN '1-30' THEN 2 WHEN '31-60' THEN 3 WHEN '61-90' THEN 4 ELSE 5 END",
+                null);
+        }
+
+        public DataTable ObtenerTopClientesCriticos()
+        {
+            if (!VistaCobranzaDisponible())
+                return new DataTable();
+
+            SincronizarDocumentos();
+            return EjecutarTabla(
+                @"SELECT TOP 20 Cliente, Identificacion, SUM(SaldoPendiente) AS SaldoPendiente, MAX(DiasMora) AS DiasMora, MAX(NivelPrioridad) AS NivelPrioridad
+                  FROM dbo.vw_CobranzaCartera
+                  GROUP BY Cliente, Identificacion
+                  ORDER BY SUM(SaldoPendiente) DESC, MAX(DiasMora) DESC",
+                null);
+        }
+
+        public DataTable ObtenerGestionesPorCobrador()
+        {
+            if (!EsquemaCobranzaDisponible())
+                return new DataTable();
+
+            return EjecutarTabla(
+                @"SELECT
+                    ISNULL((SELECT usu_nombre FROM Usuario WHERE usu_secuencial = UsuarioGestion), 'Sin usuario') AS Cobrador,
+                    COUNT(*) AS TotalGestiones,
+                    SUM(CASE WHEN Resultado = 'PROMESA_REGISTRADA' THEN 1 ELSE 0 END) AS PromesasRegistradas,
+                    SUM(CASE WHEN Resultado = 'PAGO_CONFIRMADO' THEN 1 ELSE 0 END) AS PagosConfirmados
+                  FROM dbo.CobranzaGestion
+                  GROUP BY UsuarioGestion
+                  ORDER BY COUNT(*) DESC",
+                null);
+        }
+
+        public DataTable ObtenerEstadoCuenta(int idCliente)
+        {
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+                return EjecutarTabla(
+                    @"SELECT
+                        Cliente,
+                        Identificacion,
+                        NumeroDocumento,
+                        FechaEmision,
+                        FechaVencimiento,
+                        SaldoPendiente,
+                        EstadoCobranza,
+                        DiasMora,
+                        NivelPrioridad
+                      FROM dbo.vw_CobranzaCartera
+                      WHERE IdCliente = @IdCliente
+                      ORDER BY FechaVencimiento, NumeroDocumento",
+                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+            }
+
+            return ObtenerDocumentosCliente(idCliente);
+        }
+
+        public int GuardarGestion(CobranzaGestionInput input)
+        {
+            ValidarEsquema();
+            SincronizarDocumentos();
+
+            int idGestion = EjecutarEscalarEntero(
+                @"INSERT INTO dbo.CobranzaGestion
+                    (IdDocumentoCartera, IdCliente, TipoGestion, Resultado, Observacion, ProximaFechaGestion, EvidenciaUrl, UsuarioGestion, FechaGestion)
+                  VALUES
+                    (@IdDocumentoCartera, @IdCliente, @TipoGestion, @Resultado, @Observacion, @ProximaFechaGestion, @EvidenciaUrl, @UsuarioGestion, GETDATE());
+                  SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                CrearParametros(
+                    new SqlParameter("@IdDocumentoCartera", ValorNullable(input.IdDocumentoCartera)),
+                    new SqlParameter("@IdCliente", input.IdCliente),
+                    new SqlParameter("@TipoGestion", NullIfEmpty(input.TipoGestion)),
+                    new SqlParameter("@Resultado", NullIfEmpty(input.Resultado)),
+                    new SqlParameter("@Observacion", ValorNullable(input.Observacion)),
+                    new SqlParameter("@ProximaFechaGestion", ValorNullable(input.ProximaFechaGestion)),
+                    new SqlParameter("@EvidenciaUrl", ValorNullable(input.EvidenciaUrl)),
+                    new SqlParameter("@UsuarioGestion", ValorNullable(input.UsuarioGestion))));
+
+            ActualizarDocumentoDespuesGestion(input);
+            RegistrarBitacora("CobranzaGestion", idGestion, "CREAR", null, input.TipoGestion + " - " + input.Resultado, input.UsuarioGestion, input.Observacion);
+
+            if (string.Equals(input.Resultado, "PROMESA_REGISTRADA", StringComparison.OrdinalIgnoreCase)
+                && input.FechaPromesa.HasValue
+                && input.MontoPrometido > 0)
+            {
+                GuardarPromesa(new CobranzaPromesaInput
+                {
+                    IdDocumentoCartera = input.IdDocumentoCartera,
+                    IdCliente = input.IdCliente,
+                    FechaPromesa = input.FechaPromesa.Value,
+                    MontoPrometido = input.MontoPrometido,
+                    Estado = "VIGENTE",
+                    Observacion = input.Observacion,
+                    UsuarioRegistro = input.UsuarioGestion
+                });
+            }
+
+            if (string.Equals(input.TipoGestion, "ACUERDO", StringComparison.OrdinalIgnoreCase)
+                && input.MontoAcuerdo > 0
+                && input.NumeroCuotas > 0)
+            {
+                GuardarAcuerdo(new CobranzaAcuerdoInput
+                {
+                    IdDocumentoCartera = input.IdDocumentoCartera,
+                    IdCliente = input.IdCliente,
+                    MontoTotal = input.MontoAcuerdo,
+                    MontoInicial = input.MontoInicial,
+                    NumeroCuotas = input.NumeroCuotas,
+                    FechaInicio = input.FechaPromesa ?? DateTime.Today,
+                    Estado = "ACTIVO",
+                    Observacion = input.Observacion,
+                    UsuarioRegistro = input.UsuarioGestion
+                });
+            }
+
+            if (input.FechaRecordatorio.HasValue && !string.IsNullOrWhiteSpace(input.AsuntoRecordatorio))
+            {
+                GuardarRecordatorio(new CobranzaRecordatorioInput
+                {
+                    IdDocumentoCartera = input.IdDocumentoCartera,
+                    IdCliente = input.IdCliente,
+                    FechaRecordatorio = input.FechaRecordatorio.Value,
+                    Asunto = input.AsuntoRecordatorio,
+                    Descripcion = input.Observacion,
+                    Estado = "PENDIENTE",
+                    UsuarioAsignado = input.UsuarioGestion,
+                    UsuarioRegistro = input.UsuarioGestion
+                });
+            }
+
+            return idGestion;
+        }
+
+        public int GuardarPromesa(CobranzaPromesaInput input)
+        {
+            ValidarEsquema();
+
+            int idPromesa = EjecutarEscalarEntero(
+                @"INSERT INTO dbo.CobranzaPromesaPago
+                    (IdDocumentoCartera, IdCliente, FechaPromesa, MontoPrometido, Estado, Observacion, FechaCumplimiento, MotivoIncumplimiento, IdPromesaAnterior, UsuarioRegistro, FechaRegistro, Activo)
+                  VALUES
+                    (@IdDocumentoCartera, @IdCliente, @FechaPromesa, @MontoPrometido, @Estado, @Observacion, @FechaCumplimiento, @MotivoIncumplimiento, @IdPromesaAnterior, @UsuarioRegistro, GETDATE(), 1);
+                  SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                CrearParametros(
+                    new SqlParameter("@IdDocumentoCartera", ValorNullable(input.IdDocumentoCartera)),
+                    new SqlParameter("@IdCliente", input.IdCliente),
+                    new SqlParameter("@FechaPromesa", input.FechaPromesa),
+                    new SqlParameter("@MontoPrometido", input.MontoPrometido),
+                    new SqlParameter("@Estado", NullIfEmpty(input.Estado, "VIGENTE")),
+                    new SqlParameter("@Observacion", ValorNullable(input.Observacion)),
+                    new SqlParameter("@FechaCumplimiento", ValorNullable(input.FechaCumplimiento)),
+                    new SqlParameter("@MotivoIncumplimiento", ValorNullable(input.MotivoIncumplimiento)),
+                    new SqlParameter("@IdPromesaAnterior", ValorNullable(input.IdPromesaAnterior)),
+                    new SqlParameter("@UsuarioRegistro", ValorNullable(input.UsuarioRegistro))));
+
+            if (input.IdPromesaAnterior > 0)
+            {
+                EjecutarNonQuery(
+                    "UPDATE dbo.CobranzaPromesaPago SET Estado = 'REPROGRAMADA', Activo = 0 WHERE IdPromesa = @IdPromesaAnterior",
+                    CrearParametros(new SqlParameter("@IdPromesaAnterior", input.IdPromesaAnterior)));
+            }
+
+            if (input.IdDocumentoCartera > 0)
+            {
+                EjecutarNonQuery(
+                    @"UPDATE dbo.CobranzaDocumento
+                      SET EstadoCobranza = CASE WHEN @Estado = 'INCUMPLIDA' THEN 'PROMESA_INCUMPLIDA' ELSE 'PROMESA_ACTIVA' END,
+                          FechaActualizacion = GETDATE(),
+                          UsuarioActualizacion = @UsuarioActualizacion
+                      WHERE IdDocumentoCartera = @IdDocumentoCartera",
+                    CrearParametros(
+                        new SqlParameter("@Estado", NullIfEmpty(input.Estado, "VIGENTE")),
+                        new SqlParameter("@UsuarioActualizacion", ValorNullable(input.UsuarioRegistro)),
+                        new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera)));
+            }
+
+            RegistrarBitacora("CobranzaPromesaPago", idPromesa, "CREAR", null, input.Estado + " - " + input.MontoPrometido, input.UsuarioRegistro, input.Observacion);
+            return idPromesa;
+        }
+
+        public int GuardarAcuerdo(CobranzaAcuerdoInput input)
+        {
+            ValidarEsquema();
+
+            int idAcuerdo = EjecutarEscalarEntero(
+                @"INSERT INTO dbo.CobranzaAcuerdoPago
+                    (IdCliente, IdDocumentoCartera, MontoTotal, MontoInicial, NumeroCuotas, FechaInicio, Estado, Observacion, UsuarioRegistro, FechaRegistro, Activo)
+                  VALUES
+                    (@IdCliente, @IdDocumentoCartera, @MontoTotal, @MontoInicial, @NumeroCuotas, @FechaInicio, @Estado, @Observacion, @UsuarioRegistro, GETDATE(), 1);
+                  SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                CrearParametros(
+                    new SqlParameter("@IdCliente", input.IdCliente),
+                    new SqlParameter("@IdDocumentoCartera", ValorNullable(input.IdDocumentoCartera)),
+                    new SqlParameter("@MontoTotal", input.MontoTotal),
+                    new SqlParameter("@MontoInicial", input.MontoInicial),
+                    new SqlParameter("@NumeroCuotas", input.NumeroCuotas),
+                    new SqlParameter("@FechaInicio", input.FechaInicio),
+                    new SqlParameter("@Estado", NullIfEmpty(input.Estado, "ACTIVO")),
+                    new SqlParameter("@Observacion", ValorNullable(input.Observacion)),
+                    new SqlParameter("@UsuarioRegistro", ValorNullable(input.UsuarioRegistro))));
+
+            decimal baseCuotas = input.MontoTotal - input.MontoInicial;
+            if (baseCuotas < 0)
+                baseCuotas = input.MontoTotal;
+
+            decimal valorCuota = input.NumeroCuotas <= 0 ? baseCuotas : Math.Round(baseCuotas / input.NumeroCuotas, 2);
+            DateTime fechaBase = input.FechaInicio;
+            for (int i = 1; i <= input.NumeroCuotas; i++)
+            {
+                decimal montoCuota = i == input.NumeroCuotas
+                    ? Math.Round(baseCuotas - (valorCuota * (input.NumeroCuotas - 1)), 2)
+                    : valorCuota;
+
+                EjecutarNonQuery(
+                    @"INSERT INTO dbo.CobranzaAcuerdoPagoCuota
+                        (IdAcuerdo, NumeroCuota, FechaVencimiento, MontoCuota, PagoRecibido, Estado)
+                      VALUES
+                        (@IdAcuerdo, @NumeroCuota, @FechaVencimiento, @MontoCuota, 0, 'PENDIENTE')",
+                    CrearParametros(
+                        new SqlParameter("@IdAcuerdo", idAcuerdo),
+                        new SqlParameter("@NumeroCuota", i),
+                        new SqlParameter("@FechaVencimiento", fechaBase.AddMonths(i - 1)),
+                        new SqlParameter("@MontoCuota", montoCuota)));
+            }
+
+            if (input.IdDocumentoCartera > 0)
+            {
+                EjecutarNonQuery(
+                    @"UPDATE dbo.CobranzaDocumento
+                      SET EstadoCobranza = 'ACUERDO_ACTIVO',
+                          FechaActualizacion = GETDATE(),
+                          UsuarioActualizacion = @UsuarioActualizacion
+                      WHERE IdDocumentoCartera = @IdDocumentoCartera",
+                    CrearParametros(
+                        new SqlParameter("@UsuarioActualizacion", ValorNullable(input.UsuarioRegistro)),
+                        new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera)));
+            }
+
+            RegistrarBitacora("CobranzaAcuerdoPago", idAcuerdo, "CREAR", null, input.Estado + " - " + input.MontoTotal, input.UsuarioRegistro, input.Observacion);
+            return idAcuerdo;
+        }
+
+        public int GuardarRecordatorio(CobranzaRecordatorioInput input)
+        {
+            ValidarEsquema();
+
+            int idRecordatorio = EjecutarEscalarEntero(
+                @"INSERT INTO dbo.CobranzaRecordatorio
+                    (IdCliente, IdDocumentoCartera, FechaRecordatorio, Asunto, Descripcion, Estado, UsuarioAsignado, UsuarioRegistro, FechaRegistro, Activo)
+                  VALUES
+                    (@IdCliente, @IdDocumentoCartera, @FechaRecordatorio, @Asunto, @Descripcion, @Estado, @UsuarioAsignado, @UsuarioRegistro, GETDATE(), 1);
+                  SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                CrearParametros(
+                    new SqlParameter("@IdCliente", input.IdCliente),
+                    new SqlParameter("@IdDocumentoCartera", ValorNullable(input.IdDocumentoCartera)),
+                    new SqlParameter("@FechaRecordatorio", input.FechaRecordatorio),
+                    new SqlParameter("@Asunto", NullIfEmpty(input.Asunto)),
+                    new SqlParameter("@Descripcion", ValorNullable(input.Descripcion)),
+                    new SqlParameter("@Estado", NullIfEmpty(input.Estado, "PENDIENTE")),
+                    new SqlParameter("@UsuarioAsignado", ValorNullable(input.UsuarioAsignado)),
+                    new SqlParameter("@UsuarioRegistro", ValorNullable(input.UsuarioRegistro))));
+
+            RegistrarBitacora("CobranzaRecordatorio", idRecordatorio, "CREAR", null, input.Asunto, input.UsuarioRegistro, input.Descripcion);
+            return idRecordatorio;
+        }
+
+        public void ActualizarEstadoPromesa(int idPromesa, string estado, string motivo, int usuarioId)
+        {
+            ValidarEsquema();
+            EjecutarNonQuery(
+                @"UPDATE dbo.CobranzaPromesaPago
+                  SET Estado = @Estado,
+                      MotivoIncumplimiento = @Motivo,
+                      FechaCumplimiento = CASE WHEN @Estado = 'CUMPLIDA' THEN GETDATE() ELSE FechaCumplimiento END
+                  WHERE IdPromesa = @IdPromesa",
+                CrearParametros(
+                    new SqlParameter("@Estado", NullIfEmpty(estado)),
+                    new SqlParameter("@Motivo", ValorNullable(motivo)),
+                    new SqlParameter("@IdPromesa", idPromesa)));
+            RegistrarBitacora("CobranzaPromesaPago", idPromesa, "CAMBIO_ESTADO", null, estado, usuarioId, motivo);
+        }
+
+        public void ActualizarEstadoRecordatorio(int idRecordatorio, string estado, int usuarioId)
+        {
+            ValidarEsquema();
+            EjecutarNonQuery(
+                "UPDATE dbo.CobranzaRecordatorio SET Estado = @Estado WHERE IdRecordatorio = @IdRecordatorio",
+                CrearParametros(
+                    new SqlParameter("@Estado", NullIfEmpty(estado)),
+                    new SqlParameter("@IdRecordatorio", idRecordatorio)));
+            RegistrarBitacora("CobranzaRecordatorio", idRecordatorio, "CAMBIO_ESTADO", null, estado, usuarioId, null);
+        }
+
+        private void ActualizarDocumentoDespuesGestion(CobranzaGestionInput input)
+        {
+            if (input.IdDocumentoCartera <= 0)
+                return;
+
+            EjecutarNonQuery(
+                @"UPDATE dbo.CobranzaDocumento
+                  SET FechaUltimaGestion = GETDATE(),
+                      ResponsableCobranzaId = COALESCE(@ResponsableCobranzaId, ResponsableCobranzaId),
+                      EstadoCobranza =
+                        CASE
+                            WHEN @Resultado = 'PAGO_CONFIRMADO' AND SaldoPendiente <= 0 THEN 'COBRADO_TOTAL'
+                            WHEN @Resultado = 'PAGO_CONFIRMADO' THEN 'COBRADO_PARCIAL'
+                            WHEN @Resultado = 'DISPUTA' THEN 'DISPUTA'
+                            WHEN @Resultado = 'PROMESA_REGISTRADA' THEN 'PROMESA_ACTIVA'
+                            ELSE CASE WHEN EstadoCobranza = 'PENDIENTE' THEN 'EN_GESTION' ELSE EstadoCobranza END
+                        END,
+                      FechaActualizacion = GETDATE(),
+                      UsuarioActualizacion = @UsuarioActualizacion
+                  WHERE IdDocumentoCartera = @IdDocumentoCartera",
+                CrearParametros(
+                    new SqlParameter("@ResponsableCobranzaId", ValorNullable(input.UsuarioGestion)),
+                    new SqlParameter("@Resultado", NullIfEmpty(input.Resultado)),
+                    new SqlParameter("@UsuarioActualizacion", ValorNullable(input.UsuarioGestion)),
+                    new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera)));
+        }
+
+        private void RegistrarBitacora(string entidad, int idEntidad, string accion, string valorAnterior, string valorNuevo, int usuarioId, string observacion)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return;
+
+            EjecutarNonQuery(
+                @"INSERT INTO dbo.CobranzaBitacora
+                    (EntidadAfectada, IdEntidad, Accion, ValorAnterior, ValorNuevo, UsuarioId, Fecha, Observacion)
+                  VALUES
+                    (@EntidadAfectada, @IdEntidad, @Accion, @ValorAnterior, @ValorNuevo, @UsuarioId, GETDATE(), @Observacion)",
+                CrearParametros(
+                    new SqlParameter("@EntidadAfectada", NullIfEmpty(entidad)),
+                    new SqlParameter("@IdEntidad", ValorNullable(idEntidad)),
+                    new SqlParameter("@Accion", NullIfEmpty(accion)),
+                    new SqlParameter("@ValorAnterior", ValorNullable(valorAnterior)),
+                    new SqlParameter("@ValorNuevo", ValorNullable(valorNuevo)),
+                    new SqlParameter("@UsuarioId", ValorNullable(usuarioId)),
+                    new SqlParameter("@Observacion", ValorNullable(observacion))));
+        }
+
+        private bool ExisteObjeto(string nombreCompleto, string tipo)
+        {
+            try
+            {
+                object valor = EjecutarEscalar(
+                    "SELECT 1 FROM sys.objects WHERE object_id = OBJECT_ID(@Nombre) AND type = @Tipo",
+                    CrearParametros(
+                        new SqlParameter("@Nombre", nombreCompleto),
+                        new SqlParameter("@Tipo", tipo)));
+                return valor != null;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private DataTable EjecutarTabla(string sql, IEnumerable<SqlParameter> parameters)
+        {
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            using (SqlCommand command = new SqlCommand(sql, connection))
+            using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+            {
+                AgregarParametros(command, parameters);
+                DataTable table = new DataTable();
+                adapter.Fill(table);
+                return table;
+            }
+        }
+
+        private int EjecutarNonQuery(string sql, IEnumerable<SqlParameter> parameters)
+        {
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            using (SqlCommand command = new SqlCommand(sql, connection))
+            {
+                AgregarParametros(command, parameters);
+                connection.Open();
+                return command.ExecuteNonQuery();
+            }
+        }
+
+        private int EjecutarEscalarEntero(string sql, IEnumerable<SqlParameter> parameters)
+        {
+            object valor = EjecutarEscalar(sql, parameters);
+            if (valor == null || valor == DBNull.Value)
+                return 0;
+
+            int resultado;
+            int.TryParse(Convert.ToString(valor), out resultado);
+            return resultado;
+        }
+
+        private object EjecutarEscalar(string sql, IEnumerable<SqlParameter> parameters)
+        {
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            using (SqlCommand command = new SqlCommand(sql, connection))
+            {
+                AgregarParametros(command, parameters);
+                connection.Open();
+                return command.ExecuteScalar();
+            }
+        }
+
+        private static void AgregarParametros(SqlCommand command, IEnumerable<SqlParameter> parameters)
+        {
+            if (parameters == null)
+                return;
+
+            foreach (SqlParameter parameter in parameters)
+                command.Parameters.Add(parameter);
+        }
+
+        private static List<SqlParameter> CrearParametros(params SqlParameter[] parameters)
+        {
+            return new List<SqlParameter>(parameters);
+        }
+
+        private static object ValorNullable(object valor)
+        {
+            if (valor == null)
+                return DBNull.Value;
+
+            if (valor is string && string.IsNullOrWhiteSpace(Convert.ToString(valor)))
+                return DBNull.Value;
+
+            if (valor is int && Convert.ToInt32(valor) <= 0)
+                return DBNull.Value;
+
+            return valor;
+        }
+
+        private static string NullIfEmpty(string valor)
+        {
+            return string.IsNullOrWhiteSpace(valor) ? string.Empty : valor.Trim();
+        }
+
+        private static string NullIfEmpty(string valor, string valorDefault)
+        {
+            return string.IsNullOrWhiteSpace(valor) ? valorDefault : valor.Trim();
+        }
+
+        private static DataTable CrearTablaHistorialVacia()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("IdGestion", typeof(int));
+            table.Columns.Add("TipoGestion");
+            table.Columns.Add("Resultado");
+            table.Columns.Add("Observacion");
+            table.Columns.Add("ProximaFechaGestion", typeof(DateTime));
+            table.Columns.Add("FechaGestion", typeof(DateTime));
+            table.Columns.Add("UsuarioGestionNombre");
+            return table;
+        }
+
+        private static DataTable CrearTablaPromesasVacia()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("IdPromesa", typeof(int));
+            table.Columns.Add("IdDocumentoCartera", typeof(int));
+            table.Columns.Add("IdCliente", typeof(int));
+            table.Columns.Add("Cliente");
+            table.Columns.Add("NumeroDocumento");
+            table.Columns.Add("FechaPromesa", typeof(DateTime));
+            table.Columns.Add("MontoPrometido", typeof(decimal));
+            table.Columns.Add("Estado");
+            table.Columns.Add("Observacion");
+            table.Columns.Add("FechaCumplimiento", typeof(DateTime));
+            table.Columns.Add("MotivoIncumplimiento");
+            table.Columns.Add("UsuarioRegistroNombre");
+            table.Columns.Add("FechaRegistro", typeof(DateTime));
+            return table;
+        }
+
+        private static DataTable CrearTablaAcuerdosVacia()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("IdAcuerdo", typeof(int));
+            table.Columns.Add("IdCliente", typeof(int));
+            table.Columns.Add("IdDocumentoCartera", typeof(int));
+            table.Columns.Add("Cliente");
+            table.Columns.Add("NumeroDocumento");
+            table.Columns.Add("MontoTotal", typeof(decimal));
+            table.Columns.Add("MontoInicial", typeof(decimal));
+            table.Columns.Add("NumeroCuotas", typeof(int));
+            table.Columns.Add("FechaInicio", typeof(DateTime));
+            table.Columns.Add("Estado");
+            table.Columns.Add("Observacion");
+            table.Columns.Add("FechaRegistro", typeof(DateTime));
+            table.Columns.Add("UsuarioRegistroNombre");
+            return table;
+        }
+
+        private static DataTable CrearTablaCuotasVacia()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("IdCuota", typeof(int));
+            table.Columns.Add("IdAcuerdo", typeof(int));
+            table.Columns.Add("NumeroCuota", typeof(int));
+            table.Columns.Add("FechaVencimiento", typeof(DateTime));
+            table.Columns.Add("MontoCuota", typeof(decimal));
+            table.Columns.Add("PagoRecibido", typeof(decimal));
+            table.Columns.Add("Estado");
+            table.Columns.Add("FechaPago", typeof(DateTime));
+            return table;
+        }
+
+        private static DataTable CrearTablaRecordatoriosVacia()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("IdRecordatorio", typeof(int));
+            table.Columns.Add("IdCliente", typeof(int));
+            table.Columns.Add("IdDocumentoCartera", typeof(int));
+            table.Columns.Add("Cliente");
+            table.Columns.Add("NumeroDocumento");
+            table.Columns.Add("FechaRecordatorio", typeof(DateTime));
+            table.Columns.Add("Asunto");
+            table.Columns.Add("Descripcion");
+            table.Columns.Add("Estado");
+            table.Columns.Add("UsuarioAsignado", typeof(int));
+            table.Columns.Add("Responsable");
+            table.Columns.Add("FechaRegistro", typeof(DateTime));
+            return table;
+        }
+
+        private static DataTable CrearTablaBitacoraVacia()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("IdBitacora", typeof(int));
+            table.Columns.Add("EntidadAfectada");
+            table.Columns.Add("IdEntidad", typeof(int));
+            table.Columns.Add("Accion");
+            table.Columns.Add("ValorAnterior");
+            table.Columns.Add("ValorNuevo");
+            table.Columns.Add("UsuarioId", typeof(int));
+            table.Columns.Add("UsuarioNombre");
+            table.Columns.Add("Fecha", typeof(DateTime));
+            table.Columns.Add("Observacion");
+            return table;
+        }
+
+        private static DataTable CrearTablaResumenKpiVacia()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("Indicador");
+            table.Columns.Add("Valor", typeof(decimal));
+            return table;
+        }
+
+        private static DataTable FiltrarCarteraFallback(DataTable source, CobranzaFiltro filtro)
+        {
+            if (source == null)
+                return new DataTable();
+
+            if (filtro == null)
+                return source;
+
+            DataTable filtered = source.Clone();
+            foreach (DataRow row in source.Rows)
+            {
+                if (filtro.IdCliente > 0 && Convert.ToInt32(row["IdCliente"]) != filtro.IdCliente)
+                    continue;
+
+                if (!string.IsNullOrWhiteSpace(filtro.Cliente) &&
+                    Convert.ToString(row["Cliente"]).IndexOf(filtro.Cliente.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+
+                if (!string.IsNullOrWhiteSpace(filtro.Identificacion) &&
+                    Convert.ToString(row["Identificacion"]).IndexOf(filtro.Identificacion.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+
+                if (!string.IsNullOrWhiteSpace(filtro.EstadoCobranza) &&
+                    !string.Equals(Convert.ToString(row["EstadoCobranza"]), filtro.EstadoCobranza.Trim(), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (!string.IsNullOrWhiteSpace(filtro.RangoAntiguedad) &&
+                    !string.Equals(Convert.ToString(row["RangoAntiguedad"]), filtro.RangoAntiguedad.Trim(), StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                int responsableCobranzaId = row["ResponsableCobranzaId"] == DBNull.Value ? 0 : Convert.ToInt32(row["ResponsableCobranzaId"]);
+                if (filtro.ResponsableCobranzaId > 0 && responsableCobranzaId != filtro.ResponsableCobranzaId)
+                    continue;
+
+                filtered.ImportRow(row);
+            }
+
+            return filtered;
+        }
+    }
+
+    public class CobranzaFiltro
+    {
+        public int IdCliente { get; set; }
+        public int ResponsableCobranzaId { get; set; }
+        public string Cliente { get; set; }
+        public string Identificacion { get; set; }
+        public string EstadoCobranza { get; set; }
+        public string RangoAntiguedad { get; set; }
+        public bool ConPromesaActiva { get; set; }
+        public bool ConAcuerdoActivo { get; set; }
+        public bool SinGestionReciente { get; set; }
+    }
+
+    public class CobranzaGestionInput
+    {
+        public int IdDocumentoCartera { get; set; }
+        public int IdCliente { get; set; }
+        public string TipoGestion { get; set; }
+        public string Resultado { get; set; }
+        public string Observacion { get; set; }
+        public DateTime? ProximaFechaGestion { get; set; }
+        public string EvidenciaUrl { get; set; }
+        public int UsuarioGestion { get; set; }
+        public DateTime? FechaPromesa { get; set; }
+        public decimal MontoPrometido { get; set; }
+        public decimal MontoAcuerdo { get; set; }
+        public decimal MontoInicial { get; set; }
+        public int NumeroCuotas { get; set; }
+        public DateTime? FechaRecordatorio { get; set; }
+        public string AsuntoRecordatorio { get; set; }
+    }
+
+    public class CobranzaPromesaInput
+    {
+        public int IdPromesaAnterior { get; set; }
+        public int IdDocumentoCartera { get; set; }
+        public int IdCliente { get; set; }
+        public DateTime FechaPromesa { get; set; }
+        public decimal MontoPrometido { get; set; }
+        public string Estado { get; set; }
+        public string Observacion { get; set; }
+        public DateTime? FechaCumplimiento { get; set; }
+        public string MotivoIncumplimiento { get; set; }
+        public int UsuarioRegistro { get; set; }
+    }
+
+    public class CobranzaAcuerdoInput
+    {
+        public int IdDocumentoCartera { get; set; }
+        public int IdCliente { get; set; }
+        public decimal MontoTotal { get; set; }
+        public decimal MontoInicial { get; set; }
+        public int NumeroCuotas { get; set; }
+        public DateTime FechaInicio { get; set; }
+        public string Estado { get; set; }
+        public string Observacion { get; set; }
+        public int UsuarioRegistro { get; set; }
+    }
+
+    public class CobranzaRecordatorioInput
+    {
+        public int IdDocumentoCartera { get; set; }
+        public int IdCliente { get; set; }
+        public DateTime FechaRecordatorio { get; set; }
+        public string Asunto { get; set; }
+        public string Descripcion { get; set; }
+        public string Estado { get; set; }
+        public int UsuarioAsignado { get; set; }
+        public int UsuarioRegistro { get; set; }
+    }
+}

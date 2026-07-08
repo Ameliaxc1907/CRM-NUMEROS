@@ -209,6 +209,13 @@
     <Content Include="GestionTributaria\ClientesReporte.aspx" />
     <Content Include="GestionTributaria\Compras.aspx" />
     <Content Include="GestionTributaria\ComprasAnticipos.aspx" />
+    <Content Include="GestionTributaria\Cobranza\AcuerdosPago.aspx" />
+    <Content Include="GestionTributaria\Cobranza\BitacoraCobranza.aspx" />
+    <Content Include="GestionTributaria\Cobranza\EstadoCuenta.aspx" />
+    <Content Include="GestionTributaria\Cobranza\GestionCartera.aspx" />
+    <Content Include="GestionTributaria\Cobranza\KpisCobranza.aspx" />
+    <Content Include="GestionTributaria\Cobranza\PromesasPago.aspx" />
+    <Content Include="GestionTributaria\Cobranza\Recordatorios.aspx" />
     <Content Include="GestionTributaria\DeclaracionIva.aspx" />
     <Content Include="GestionTributaria\DeclaracionRenta.aspx" />
     <Content Include="GestionTributaria\DeclaracionRentaSinMaster.aspx" />
@@ -577,6 +584,7 @@
     <Content Include="Scripts\WebForms\WebParts.js" />
     <Content Include="Scripts\WebForms\WebUIValidation.js" />
     <Content Include="Site.Master" />
+    <Content Include="Controls\AccionesCobranza.ascx" />
     <Content Include="ViewSwitcher.ascx" />
     <Content Include="Web.config" />
     <Content Include="Bundle.config" />
@@ -602,6 +610,8 @@
     <Compile Include="Clases\AppLoaderResponseFilter.cs" />
     <Compile Include="Clases\AsientoObj.cs" />
     <Compile Include="Clases\Asistencia_DataAccess.cs" />
+    <Compile Include="Clases\CobranzaDataAccess.cs" />
+    <Compile Include="Clases\CobranzaPrioridadService.cs" />
     <Compile Include="Clases\CConsultaSri.cs" />
     <Compile Include="Clases\ClienteObj.cs" />
     <Compile Include="Clases\CModelo.cs" />
@@ -1382,6 +1392,55 @@
     </Compile>
     <Compile Include="GestionTributaria\ComprasAnticipos.aspx.designer.cs">
       <DependentUpon>ComprasAnticipos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\AcuerdosPago.aspx.cs">
+      <DependentUpon>AcuerdosPago.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\AcuerdosPago.aspx.designer.cs">
+      <DependentUpon>AcuerdosPago.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\BitacoraCobranza.aspx.cs">
+      <DependentUpon>BitacoraCobranza.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\BitacoraCobranza.aspx.designer.cs">
+      <DependentUpon>BitacoraCobranza.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\EstadoCuenta.aspx.cs">
+      <DependentUpon>EstadoCuenta.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\EstadoCuenta.aspx.designer.cs">
+      <DependentUpon>EstadoCuenta.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\GestionCartera.aspx.cs">
+      <DependentUpon>GestionCartera.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\GestionCartera.aspx.designer.cs">
+      <DependentUpon>GestionCartera.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\KpisCobranza.aspx.cs">
+      <DependentUpon>KpisCobranza.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\KpisCobranza.aspx.designer.cs">
+      <DependentUpon>KpisCobranza.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\PromesasPago.aspx.cs">
+      <DependentUpon>PromesasPago.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\PromesasPago.aspx.designer.cs">
+      <DependentUpon>PromesasPago.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\Recordatorios.aspx.cs">
+      <DependentUpon>Recordatorios.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\Recordatorios.aspx.designer.cs">
+      <DependentUpon>Recordatorios.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\DeclaracionIva.aspx.cs">
       <DependentUpon>DeclaracionIva.aspx</DependentUpon>
@@ -2295,6 +2354,13 @@
     <Compile Include="SiteConfiguracion.Master.designer.cs">
       <DependentUpon>SiteConfiguracion.Master</DependentUpon>
     </Compile>
+    <Compile Include="Controls\AccionesCobranza.ascx.cs">
+      <DependentUpon>AccionesCobranza.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Controls\AccionesCobranza.ascx.designer.cs">
+      <DependentUpon>AccionesCobranza.ascx</DependentUpon>
+    </Compile>
     <Compile Include="ViewSwitcher.ascx.cs">
       <DependentUpon>ViewSwitcher.ascx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2309,6 +2375,10 @@
     <Folder Include="Views\Cuenta\" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="db\20260708_001_cobranza_tablas.sql" />
+    <None Include="db\20260708_002_vw_CobranzaCartera.sql" />
+    <None Include="db\20260708_003_menu_cobranza.sql" />
+    <None Include="db\20260708_004_seed_prioridad_cobranza.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

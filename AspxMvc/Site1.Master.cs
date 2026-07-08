@@ -11,6 +11,12 @@ namespace AspxMvc
 {
     public partial class Site1 : System.Web.UI.MasterPage
     {
+        private void AsegurarTituloPagina()
+        {
+            if (string.IsNullOrWhiteSpace(Page.Title))
+                Page.Title = "Números Asesores";
+        }
+
         private string ObtenerModuloActual()
         {
             string ruta = Convert.ToString(Request.AppRelativeCurrentExecutionFilePath ?? string.Empty).ToUpperInvariant();
@@ -54,6 +60,8 @@ namespace AspxMvc
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            AsegurarTituloPagina();
+
             if (Session["userName"] == null)
             {
                 try
@@ -77,6 +85,7 @@ namespace AspxMvc
                     else
                         cargaMenu();
                     CompletarMenuComercial();
+                    CompletarMenuCobranza();
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
                     PrepararMenuLateral(RadMenu1.Items, 0);
@@ -192,6 +201,29 @@ namespace AspxMvc
             }
             AgregarItemSiNoExiste(reportes.Items, "Clientes", "~/GestionTributaria/ClientesReporte.aspx");
             AgregarItemSiNoExiste(reportes.Items, "Ventas", "~/GestionTributaria/VentasConsultas.aspx");
+        }
+
+        private void CompletarMenuCobranza()
+        {
+            string modulo = ObtenerModuloActual();
+            if (!modulo.ToUpperInvariant().Contains("COBRANZA"))
+                return;
+
+            RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza");
+            if (moduloCobranza == null)
+            {
+                moduloCobranza = new RadMenuItem("Modulo Cobranza");
+                RadMenu1.Items.Add(moduloCobranza);
+            }
+
+            AgregarItemSiNoExiste(moduloCobranza.Items, "Dashboard", "~/Principal.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "Gestion de cartera", "~/GestionTributaria/Cobranza/GestionCartera.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "Promesas de pago", "~/GestionTributaria/Cobranza/PromesasPago.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "Acuerdos de pago", "~/GestionTributaria/Cobranza/AcuerdosPago.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "Recordatorios", "~/GestionTributaria/Cobranza/Recordatorios.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "Estado de cuenta", "~/GestionTributaria/Cobranza/EstadoCuenta.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "KPIs de cobranza", "~/GestionTributaria/Cobranza/KpisCobranza.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "Bitacora de cobranza", "~/GestionTributaria/Cobranza/BitacoraCobranza.aspx");
         }
 
         private void RepararEnlacesComerciales()
