@@ -23,6 +23,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
             {
                 lblSchemaWarning.Visible = !_dataAccess.EsquemaCobranzaDisponible();
                 lblSchemaWarning.Text = _dataAccess.ObtenerMensajeEsquema();
+                lblAutoWarning.Visible = !_dataAccess.EsquemaRecordatoriosAutomaticosDisponible();
+                lblAutoWarning.Text = _dataAccess.ObtenerMensajeEsquemaRecordatoriosAutomaticos();
                 int idCli = LeerEntero(Request.QueryString["idCli"]);
                 if (idCli > 0)
                 {
@@ -57,8 +59,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void CargarRecordatorios()
         {
-            gvRecordatorios.DataSource = _dataAccess.ObtenerRecordatorios(ResolverClienteSeleccionado(), 0, string.Empty);
+            DataTable data = _dataAccess.ObtenerRecordatorios(ResolverClienteSeleccionado(), 0, string.Empty);
+            gvRecordatorios.DataSource = FiltrarPorTipo(data, false);
             gvRecordatorios.DataBind();
+            gvRecordatoriosAutomaticos.DataSource = FiltrarPorTipo(data, true);
+            gvRecordatoriosAutomaticos.DataBind();
+
+            DataTable alertasCriticas = _dataAccess.ObtenerAlertasCriticas(0);
+            lblResumenAutomatico.Text = "Alertas automaticas pendientes: " + gvRecordatoriosAutomaticos.Rows.Count + " | Criticas/altas: " + alertasCriticas.Rows.Count;
         }
 
         protected void txtCliente_TextChanged(object sender, EventArgs e)
@@ -112,14 +120,41 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
 
             int index = Convert.ToInt32(e.CommandArgument);
-            DataTable data = _dataAccess.ObtenerRecordatorios(ResolverClienteSeleccionado(), 0, string.Empty);
-            if (index < 0 || index >= data.Rows.Count)
+            if (index < 0 || index >= gvRecordatorios.DataKeys.Count)
                 return;
 
-            int idRecordatorio = LeerEntero(data.Rows[index]["IdRecordatorio"]);
+            int idRecordatorio = LeerEntero(gvRecordatorios.DataKeys[index].Value);
             _dataAccess.ActualizarEstadoRecordatorio(idRecordatorio, "COMPLETADO", LeerEntero(Session["userId"]));
             CargarRecordatorios();
             MostrarMensaje("El recordatorio se marco como completado.");
+        }
+
+        protected void gvRecordatoriosAutomaticos_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "CompletarAutomatico")
+                return;
+
+            int index = Convert.ToInt32(e.CommandArgument);
+            if (index < 0 || index >= gvRecordatoriosAutomaticos.DataKeys.Count)
+                return;
+
+            int idRecordatorio = LeerEntero(gvRecordatoriosAutomaticos.DataKeys[index].Value);
+            _dataAccess.ActualizarEstadoRecordatorio(idRecordatorio, "COMPLETADO", LeerEntero(Session["userId"]));
+            CargarRecordatorios();
+            MostrarMensaje("La alerta automatica se marco como completada.");
+        }
+
+        protected void btnActualizarAlertas_Click(object sender, EventArgs e)
+        {
+            if (!_dataAccess.EsquemaRecordatoriosAutomaticosDisponible())
+            {
+                MostrarMensaje(_dataAccess.ObtenerMensajeEsquemaRecordatoriosAutomaticos());
+                return;
+            }
+
+            int generados = _dataAccess.GenerarRecordatoriosAutomaticos(LeerEntero(Session["userId"]));
+            CargarRecordatorios();
+            MostrarMensaje("Alertas automaticas actualizadas. Nuevas alertas generadas: " + generados + ".");
         }
 
         private void MostrarMensaje(string texto)
@@ -174,6 +209,27 @@ namespace AspxMvc.GestionTributaria.Cobranza
             int resultado;
             int.TryParse(Convert.ToString(valor), out resultado);
             return resultado;
+        }
+
+        private static DataTable FiltrarPorTipo(DataTable source, bool automatico)
+        {
+            if (source == null)
+                return new DataTable();
+
+            DataTable table = source.Clone();
+            foreach (DataRow row in source.Rows)
+            {
+                bool esAutomatico = source.Columns.Contains("EsAutomatico")
+                    && row["EsAutomatico"] != DBNull.Value
+                    && Convert.ToBoolean(row["EsAutomatico"]);
+
+                if (esAutomatico != automatico)
+                    continue;
+
+                table.ImportRow(row);
+            }
+
+            return table;
         }
     }
 }

@@ -2388,6 +2388,7 @@
     <None Include="db\20260708_003_menu_cobranza.sql" />
     <None Include="db\20260708_004_seed_prioridad_cobranza.sql" />
     <None Include="db\20260709_001_cobranza_pagos.sql" />
+    <None Include="db\20260709_002_cobranza_recordatorios_auto.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

@@ -51,11 +51,12 @@ namespace AspxMvc
         {
             int tipoUsuario = (int)Session["tipouser"];
             string modulo = Session["modulo"] == null ? "GENERAL" : Session["modulo"].ToString();
+            bool esCobranza = EsPerfilCobranzaActual();
             Panel1.Visible = true;
             lblTitulo.Text = "PANEL DE INFORMACIÓN - " + modulo;
             ConfigurarDashboardPorPerfil(tipoUsuario);
 
-            if (EsPerfilCobranzaActual())
+            if (esCobranza)
             {
                 CargarResumenInicialCobranza();
             }
@@ -64,7 +65,8 @@ namespace AspxMvc
                 CargaGrid();
                 CargarVentasPendientesPorPerfil(tipoUsuario);
             }
-            CargarDashboard();
+            if (!esCobranza)
+                CargarDashboard();
             CargarIndicadoresComerciales();
             CargarIndicadoresOperativos();
             CargarPendientesPrioritarios();
@@ -1869,6 +1871,8 @@ namespace AspxMvc
             int serviciosPorCobrar = resumenCobranza.ServiciosPorCobrar;
             int pagosHoy = resumenCobranza.PagosHoy;
             int alertas = v.validaNumInt(lnkAlertasAnuncios.Text);
+            if (cobranzaDataAccess.EsquemaRecordatoriosAutomaticosDisponible())
+                alertas = cobranzaDataAccess.ObtenerAlertasCriticas(0).Rows.Count;
 
             DataTable riesgo = new DataTable();
             riesgo.Columns.Add("Riesgo", typeof(string));
@@ -2029,7 +2033,10 @@ namespace AspxMvc
 
                     DateTime limite = ObtenerFecha(fila["FechaRecordatorio"]);
                     int dias = (limite.Date - DateTime.Today).Days;
+                    string prioridad = fila.Table.Columns.Contains("Prioridad") ? Convert.ToString(fila["Prioridad"]) : string.Empty;
                     string estado = dias < 0 ? "Recordatorio vencido" : dias == 0 ? "Seguimiento hoy" : "Agendado";
+                    if (!string.IsNullOrWhiteSpace(prioridad))
+                        estado = prioridad + " · " + estado;
                     AgregarPendiente(pendientes, "Recordatorio", Convert.ToString(fila["Asunto"]), Convert.ToString(fila["Responsable"]), limite, estado, dias);
                 }
             }
@@ -2203,10 +2210,6 @@ namespace AspxMvc
         }
     }
 }
-
-
-
-
 
 
 

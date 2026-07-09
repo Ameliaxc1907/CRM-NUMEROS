@@ -24,6 +24,7 @@
     <div class="cob-simple-page">
         <h1>Recordatorios</h1>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
+        <asp:Label ID="lblAutoWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
         <asp:Label ID="lblMessage" runat="server" CssClass="cob-message" Visible="false"></asp:Label>
 
         <div class="cob-simple-card">
@@ -58,11 +59,15 @@
                 <div>
                     <asp:Button ID="btnGuardar" runat="server" Text="Guardar recordatorio" CssClass="cob-btn" OnClick="btnGuardar_Click" />
                 </div>
+                <div>
+                    <asp:Button ID="btnActualizarAlertas" runat="server" Text="Actualizar alertas automaticas" CssClass="cob-btn" OnClick="btnActualizarAlertas_Click" />
+                </div>
             </div>
         </div>
 
         <div class="cob-simple-card">
-            <asp:GridView ID="gvRecordatorios" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" OnRowCommand="gvRecordatorios_RowCommand">
+            <h2 style="margin:0 0 12px; color:#163447; font-size:16px; font-weight:800;">Recordatorios manuales</h2>
+            <asp:GridView ID="gvRecordatorios" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatorios_RowCommand">
                 <Columns>
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                     <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
@@ -71,6 +76,23 @@
                     <asp:BoundField DataField="Responsable" HeaderText="Responsable" />
                     <asp:BoundField DataField="Estado" HeaderText="Estado" />
                     <asp:ButtonField ButtonType="Button" CommandName="Completar" Text="Completar" />
+                </Columns>
+            </asp:GridView>
+        </div>
+
+        <div class="cob-simple-card">
+            <h2 style="margin:0 0 6px; color:#163447; font-size:16px; font-weight:800;">Alertas automaticas</h2>
+            <asp:Label ID="lblResumenAutomatico" runat="server" CssClass="cob-help"></asp:Label>
+            <asp:GridView ID="gvRecordatoriosAutomaticos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatoriosAutomaticos_RowCommand">
+                <Columns>
+                    <asp:BoundField DataField="Prioridad" HeaderText="Prioridad" />
+                    <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
+                    <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
+                    <asp:BoundField DataField="FechaRecordatorio" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                    <asp:BoundField DataField="CodigoRegla" HeaderText="Regla" />
+                    <asp:BoundField DataField="Asunto" HeaderText="Asunto" />
+                    <asp:BoundField DataField="Estado" HeaderText="Estado" />
+                    <asp:ButtonField ButtonType="Button" CommandName="CompletarAutomatico" Text="Completar" />
                 </Columns>
             </asp:GridView>
         </div>
