@@ -324,6 +324,7 @@
                         <asp:HyperLink ID="hlWhatsapp" runat="server" Text="WhatsApp" NavigateUrl="#" Target="_blank"></asp:HyperLink>
                         <asp:HyperLink ID="hlCorreo" runat="server" Text="Correo" NavigateUrl="#" Target="_blank"></asp:HyperLink>
                         <asp:HyperLink ID="hlEstadoCuenta" runat="server" Text="Estado de cuenta" NavigateUrl="#" Target="_blank"></asp:HyperLink>
+                        <asp:HyperLink ID="hlRegistrarPago" runat="server" Text="Registrar pago" NavigateUrl="#" Target="_self"></asp:HyperLink>
                     </div>
 
                     <uc:AccionesCobranza ID="accionesCobranza" runat="server" />

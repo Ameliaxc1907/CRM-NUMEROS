@@ -97,7 +97,10 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
             int rowIndex = Convert.ToInt32(e.CommandArgument);
             GridViewRow row = gvCartera.Rows[rowIndex];
-            int idDocumento = LeerEntero(gvCartera.DataKeys.Count > rowIndex ? gvCartera.DataKeys[rowIndex]?.Value : null);
+            object dataKeyValue = gvCartera.DataKeys.Count > rowIndex && gvCartera.DataKeys[rowIndex] != null
+                ? gvCartera.DataKeys[rowIndex].Value
+                : null;
+            int idDocumento = LeerEntero(dataKeyValue);
 
             if (idDocumento <= 0)
             {
@@ -161,6 +164,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             hlWhatsapp.NavigateUrl = !string.IsNullOrWhiteSpace(numeroPrincipal) ? "https://wa.me/" + LimpiarTelefono(numeroPrincipal) : "#";
             hlCorreo.NavigateUrl = !string.IsNullOrWhiteSpace(correo) ? "mailto:" + correo : "#";
             hlEstadoCuenta.NavigateUrl = "~/GestionTributaria/Cobranza/EstadoCuenta.aspx?idCli=" + idCliente;
+            hlRegistrarPago.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + idCliente + "&idDoc=" + idDocumentoCartera;
 
             gvDocumentosCliente.DataSource = _dataAccess.ObtenerDocumentosCliente(idCliente);
             gvDocumentosCliente.DataBind();
@@ -176,6 +180,18 @@ namespace AspxMvc.GestionTributaria.Cobranza
             if (idCliente <= 0)
             {
                 MostrarMensaje("Seleccione primero un documento de la cartera.");
+                return;
+            }
+
+            if (string.Equals(accionesCobranza.TipoGestion, "REGISTRAR_PAGO", StringComparison.OrdinalIgnoreCase))
+            {
+                Response.Redirect("~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + idCliente + "&idDoc=" + idDocumento);
+                return;
+            }
+
+            if (string.Equals(accionesCobranza.TipoGestion, "SUSPENSION", StringComparison.OrdinalIgnoreCase) && !UsuarioPuedeSuspender())
+            {
+                MostrarMensaje("Solo los usuarios de cobranza tipo 14 pueden suspender o cancelar servicios.");
                 return;
             }
 
@@ -295,6 +311,11 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     builder.Append(item);
             }
             return builder.ToString();
+        }
+
+        private bool UsuarioPuedeSuspender()
+        {
+            return LeerEntero(Session["tipouser"]) == 14;
         }
     }
 }

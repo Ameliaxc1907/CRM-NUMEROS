@@ -11,6 +11,7 @@ namespace AspxMvc
 {
 
 
+
     public partial class SiteConfiguracion
     {
 

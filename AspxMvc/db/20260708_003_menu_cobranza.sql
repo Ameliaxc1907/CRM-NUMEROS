@@ -62,6 +62,15 @@ BEGIN
     VALUES (@siguienteId, @idPadreCobranza, 'Recordatorios', '~/GestionTributaria/Cobranza/Recordatorios.aspx', @idPadreCobranza, 'COBRANZA');
 END;
 
+IF NOT EXISTS (SELECT 1 FROM dbo.MENU WHERE tipo = 'COBRANZA' AND descripcion = 'Registro de pagos' AND url = '~/GestionTributaria/Cobranza/RegistroPago.aspx')
+BEGIN
+    SELECT @siguienteId = ISNULL(MAX(id), 0) + 1
+    FROM dbo.MENU;
+
+    INSERT INTO dbo.MENU (id, padre, descripcion, url, padreArbol, tipo)
+    VALUES (@siguienteId, @idPadreCobranza, 'Registro de pagos', '~/GestionTributaria/Cobranza/RegistroPago.aspx', @idPadreCobranza, 'COBRANZA');
+END;
+
 IF NOT EXISTS (SELECT 1 FROM dbo.MENU WHERE tipo = 'COBRANZA' AND descripcion = 'Estado de cuenta' AND url = '~/GestionTributaria/Cobranza/EstadoCuenta.aspx')
 BEGIN
     SELECT @siguienteId = ISNULL(MAX(id), 0) + 1

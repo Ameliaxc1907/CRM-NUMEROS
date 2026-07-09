@@ -215,6 +215,7 @@
     <Content Include="GestionTributaria\Cobranza\GestionCartera.aspx" />
     <Content Include="GestionTributaria\Cobranza\KpisCobranza.aspx" />
     <Content Include="GestionTributaria\Cobranza\PromesasPago.aspx" />
+    <Content Include="GestionTributaria\Cobranza\RegistroPago.aspx" />
     <Content Include="GestionTributaria\Cobranza\Recordatorios.aspx" />
     <Content Include="GestionTributaria\DeclaracionIva.aspx" />
     <Content Include="GestionTributaria\DeclaracionRenta.aspx" />
@@ -1435,6 +1436,13 @@
     <Compile Include="GestionTributaria\Cobranza\PromesasPago.aspx.designer.cs">
       <DependentUpon>PromesasPago.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\Cobranza\RegistroPago.aspx.cs">
+      <DependentUpon>RegistroPago.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\RegistroPago.aspx.designer.cs">
+      <DependentUpon>RegistroPago.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\Cobranza\Recordatorios.aspx.cs">
       <DependentUpon>Recordatorios.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2379,6 +2387,7 @@
     <None Include="db\20260708_002_vw_CobranzaCartera.sql" />
     <None Include="db\20260708_003_menu_cobranza.sql" />
     <None Include="db\20260708_004_seed_prioridad_cobranza.sql" />
+    <None Include="db\20260709_001_cobranza_pagos.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

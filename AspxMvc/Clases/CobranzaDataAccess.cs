@@ -23,9 +23,19 @@ namespace AspxMvc.Clases
             return ExisteObjeto("dbo.CobranzaDocumento", "U");
         }
 
+        public bool EsquemaPagosCobranzaDisponible()
+        {
+            return ExisteObjeto("dbo.CobranzaPago", "U") && ExisteObjeto("dbo.CobranzaComprobante", "U");
+        }
+
         public bool VistaCobranzaDisponible()
         {
             return ExisteObjeto("dbo.vw_CobranzaCartera", "V");
+        }
+
+        public string ObtenerMensajeEsquemaPagos()
+        {
+            return "La base de datos aun no tiene instalado el esquema de pagos de cobranza. Ejecute el script 20260709_001_cobranza_pagos.sql en la carpeta db.";
         }
 
         public void ValidarEsquema()
@@ -141,6 +151,31 @@ namespace AspxMvc.Clases
 
             return EjecutarTabla(
                 "SELECT sec AS IdDocumentoCartera, ISNULL(NULLIF(NumCotizacion, ''), CONCAT('SERV-', sec)) AS NumeroDocumento FROM GTCLIENTESSERVICIOS WHERE (@IdCliente = 0 OR idCliente = @IdCliente) AND ISNULL(estado, '') <> 'ELIMINADO' ORDER BY sec DESC",
+                CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+        }
+
+        public DataTable ObtenerDocumentosPendientesPago(int idCliente)
+        {
+            if (VistaCobranzaDisponible())
+            {
+                SincronizarDocumentos();
+                return EjecutarTabla(
+                    @"SELECT IdDocumentoCartera, Cliente, NumeroDocumento, FechaVencimiento, SaldoPendiente, EstadoCobranza
+                      FROM dbo.vw_CobranzaCartera
+                      WHERE SaldoPendiente > 0
+                        AND (@IdCliente = 0 OR IdCliente = @IdCliente)
+                      ORDER BY DiasMora DESC, FechaVencimiento, NumeroDocumento",
+                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+            }
+
+            return EjecutarTabla(
+                @"SELECT
+                    sec AS IdDocumentoCartera,
+                    ISNULL(NULLIF(NumCotizacion, ''), CONCAT('SERV-', sec)) AS NumeroDocumento
+                  FROM GTCLIENTESSERVICIOS
+                  WHERE (@IdCliente = 0 OR idCliente = @IdCliente)
+                    AND ISNULL(estado, '') <> 'ELIMINADO'
+                  ORDER BY sec DESC",
                 CrearParametros(new SqlParameter("@IdCliente", idCliente)));
         }
 
@@ -551,6 +586,239 @@ namespace AspxMvc.Clases
             return ObtenerDocumentosCliente(idCliente);
         }
 
+        public DataTable ObtenerPagosPorDocumento(int idDocumentoCartera)
+        {
+            if (!EsquemaPagosCobranzaDisponible() || idDocumentoCartera <= 0)
+                return CrearTablaPagosVacia();
+
+            return EjecutarTabla(
+                @"SELECT
+                    p.IdPago,
+                    p.IdDocumentoCartera,
+                    p.IdCliente,
+                    cli.nombreRazonSocial AS Cliente,
+                    doc.NumeroDocumento,
+                    p.FechaPago,
+                    p.MontoPagado,
+                    p.MetodoPago,
+                    p.Referencia,
+                    p.Observacion,
+                    p.Estado,
+                    p.FechaRegistro,
+                    ISNULL(usr.usu_nombre, '') AS UsuarioRegistroNombre,
+                    comp.RutaArchivo
+                  FROM dbo.CobranzaPago p
+                  INNER JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = p.IdDocumentoCartera
+                  INNER JOIN dbo.CLIENTES cli ON cli.codCliente = p.IdCliente
+                  LEFT JOIN dbo.Usuario usr ON usr.usu_secuencial = p.UsuarioRegistro
+                  OUTER APPLY
+                  (
+                      SELECT TOP 1 RutaArchivo
+                      FROM dbo.CobranzaComprobante c
+                      WHERE c.IdPago = p.IdPago
+                      ORDER BY c.FechaCarga DESC, c.IdComprobante DESC
+                  ) comp
+                  WHERE (@IdDocumentoCartera = 0 OR p.IdDocumentoCartera = @IdDocumentoCartera)
+                  ORDER BY p.FechaPago DESC, p.IdPago DESC",
+                CrearParametros(new SqlParameter("@IdDocumentoCartera", idDocumentoCartera)));
+        }
+
+        public DataTable ObtenerPagosPorPeriodo(DateTime? fechaDesde, DateTime? fechaHasta, int idCliente)
+        {
+            if (!EsquemaPagosCobranzaDisponible())
+                return CrearTablaPagosVacia();
+
+            return EjecutarTabla(
+                @"SELECT
+                    p.IdPago,
+                    p.IdDocumentoCartera,
+                    p.IdCliente,
+                    cli.nombreRazonSocial AS Cliente,
+                    doc.NumeroDocumento,
+                    p.FechaPago,
+                    p.MontoPagado,
+                    p.MetodoPago,
+                    p.Referencia,
+                    p.Observacion,
+                    p.Estado,
+                    p.FechaRegistro,
+                    ISNULL(usr.usu_nombre, '') AS UsuarioRegistroNombre
+                  FROM dbo.CobranzaPago p
+                  INNER JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = p.IdDocumentoCartera
+                  INNER JOIN dbo.CLIENTES cli ON cli.codCliente = p.IdCliente
+                  LEFT JOIN dbo.Usuario usr ON usr.usu_secuencial = p.UsuarioRegistro
+                  WHERE (@IdCliente = 0 OR p.IdCliente = @IdCliente)
+                    AND (@FechaDesde IS NULL OR CAST(p.FechaPago AS DATE) >= @FechaDesde)
+                    AND (@FechaHasta IS NULL OR CAST(p.FechaPago AS DATE) <= @FechaHasta)
+                  ORDER BY p.FechaPago DESC, p.IdPago DESC",
+                CrearParametros(
+                    new SqlParameter("@IdCliente", idCliente),
+                    new SqlParameter("@FechaDesde", ValorNullable(fechaDesde)),
+                    new SqlParameter("@FechaHasta", ValorNullable(fechaHasta))));
+        }
+
+        public int RegistrarPago(CobranzaPagoInput input)
+        {
+            ValidarEsquema();
+            if (!EsquemaPagosCobranzaDisponible())
+                throw new InvalidOperationException(ObtenerMensajeEsquemaPagos());
+
+            if (input == null)
+                throw new ArgumentNullException("input");
+            if (input.IdDocumentoCartera <= 0 || input.IdCliente <= 0)
+                throw new InvalidOperationException("Seleccione un cliente y documento validos para registrar el pago.");
+            if (input.MontoPagado <= 0)
+                throw new InvalidOperationException("El monto del pago debe ser mayor a cero.");
+            if (string.IsNullOrWhiteSpace(input.MetodoPago))
+                throw new InvalidOperationException("Seleccione un metodo de pago.");
+
+            SincronizarDocumentos();
+
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        decimal saldoActual = 0m;
+                        decimal montoPagadoActual = 0m;
+                        string estadoActual = string.Empty;
+                        string numeroDocumento = string.Empty;
+
+                        using (SqlCommand command = new SqlCommand(
+                            @"SELECT TOP 1 NumeroDocumento, MontoPagado, SaldoPendiente, EstadoCobranza
+                              FROM dbo.CobranzaDocumento WITH (UPDLOCK, ROWLOCK)
+                              WHERE IdDocumentoCartera = @IdDocumentoCartera
+                                AND IdCliente = @IdCliente", connection, transaction))
+                        {
+                            command.Parameters.Add(new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera));
+                            command.Parameters.Add(new SqlParameter("@IdCliente", input.IdCliente));
+
+                            using (SqlDataReader reader = command.ExecuteReader())
+                            {
+                                if (!reader.Read())
+                                    throw new InvalidOperationException("No se encontro el documento seleccionado para registrar el pago.");
+
+                                numeroDocumento = Convert.ToString(reader["NumeroDocumento"]);
+                                montoPagadoActual = reader["MontoPagado"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["MontoPagado"]);
+                                saldoActual = reader["SaldoPendiente"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["SaldoPendiente"]);
+                                estadoActual = Convert.ToString(reader["EstadoCobranza"]);
+                            }
+                        }
+
+                        if (saldoActual <= 0)
+                            throw new InvalidOperationException("El documento seleccionado ya no tiene saldo pendiente.");
+                        if (input.MontoPagado > saldoActual)
+                            throw new InvalidOperationException("El pago no puede superar el saldo pendiente del documento.");
+
+                        decimal nuevoMontoPagado = Math.Round(montoPagadoActual + input.MontoPagado, 2);
+                        decimal nuevoSaldo = Math.Round(saldoActual - input.MontoPagado, 2);
+                        if (nuevoSaldo < 0)
+                            nuevoSaldo = 0;
+
+                        string nuevoEstado = nuevoSaldo <= 0 ? "COBRADO_TOTAL" : "COBRADO_PARCIAL";
+                        string observacionGestion = string.IsNullOrWhiteSpace(input.Observacion)
+                            ? "Pago registrado desde modulo de cobranza."
+                            : input.Observacion.Trim();
+                        if (!string.IsNullOrWhiteSpace(input.Referencia))
+                            observacionGestion += " Ref: " + input.Referencia.Trim();
+
+                        int idPago = EjecutarEscalarEntero(connection, transaction,
+                            @"INSERT INTO dbo.CobranzaPago
+                                (IdDocumentoCartera, IdCliente, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, Estado, UsuarioRegistro, FechaRegistro)
+                              VALUES
+                                (@IdDocumentoCartera, @IdCliente, @FechaPago, @MontoPagado, @MetodoPago, @Referencia, @Observacion, 'REGISTRADO', @UsuarioRegistro, GETDATE());
+                              SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                            CrearParametros(
+                                new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera),
+                                new SqlParameter("@IdCliente", input.IdCliente),
+                                new SqlParameter("@FechaPago", input.FechaPago),
+                                new SqlParameter("@MontoPagado", input.MontoPagado),
+                                new SqlParameter("@MetodoPago", NullIfEmpty(input.MetodoPago)),
+                                new SqlParameter("@Referencia", ValorNullable(input.Referencia)),
+                                new SqlParameter("@Observacion", ValorNullable(input.Observacion)),
+                                new SqlParameter("@UsuarioRegistro", ValorNullable(input.UsuarioRegistro))));
+
+                        int idComprobante = 0;
+                        if (!string.IsNullOrWhiteSpace(input.RutaArchivo))
+                        {
+                            idComprobante = EjecutarEscalarEntero(connection, transaction,
+                                @"INSERT INTO dbo.CobranzaComprobante
+                                    (IdPago, NombreArchivo, RutaArchivo, TipoArchivo, TamanoBytes, UsuarioCarga, FechaCarga)
+                                  VALUES
+                                    (@IdPago, @NombreArchivo, @RutaArchivo, @TipoArchivo, @TamanoBytes, @UsuarioCarga, GETDATE());
+                                  SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                                CrearParametros(
+                                    new SqlParameter("@IdPago", idPago),
+                                    new SqlParameter("@NombreArchivo", NullIfEmpty(input.NombreArchivo)),
+                                    new SqlParameter("@RutaArchivo", NullIfEmpty(input.RutaArchivo)),
+                                    new SqlParameter("@TipoArchivo", ValorNullable(input.TipoArchivo)),
+                                    new SqlParameter("@TamanoBytes", ValorNullable(input.TamanoBytes)),
+                                    new SqlParameter("@UsuarioCarga", ValorNullable(input.UsuarioRegistro))));
+                        }
+
+                        EjecutarNonQuery(connection, transaction,
+                            @"UPDATE dbo.CobranzaDocumento
+                              SET MontoPagado = @MontoPagadoNuevo,
+                                  SaldoPendiente = @SaldoPendienteNuevo,
+                                  EstadoCobranza = @EstadoCobranza,
+                                  FechaUltimaGestion = GETDATE(),
+                                  ResponsableCobranzaId = COALESCE(@ResponsableCobranzaId, ResponsableCobranzaId),
+                                  FechaActualizacion = GETDATE(),
+                                  UsuarioActualizacion = @UsuarioActualizacion
+                              WHERE IdDocumentoCartera = @IdDocumentoCartera",
+                            CrearParametros(
+                                new SqlParameter("@MontoPagadoNuevo", nuevoMontoPagado),
+                                new SqlParameter("@SaldoPendienteNuevo", nuevoSaldo),
+                                new SqlParameter("@EstadoCobranza", nuevoEstado),
+                                new SqlParameter("@ResponsableCobranzaId", ValorNullable(input.UsuarioRegistro)),
+                                new SqlParameter("@UsuarioActualizacion", ValorNullable(input.UsuarioRegistro)),
+                                new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera)));
+
+                        int idGestion = EjecutarEscalarEntero(connection, transaction,
+                            @"INSERT INTO dbo.CobranzaGestion
+                                (IdDocumentoCartera, IdCliente, TipoGestion, Resultado, Observacion, ProximaFechaGestion, EvidenciaUrl, UsuarioGestion, FechaGestion)
+                              VALUES
+                                (@IdDocumentoCartera, @IdCliente, 'REGISTRAR_PAGO', 'PAGO_CONFIRMADO', @Observacion, NULL, @EvidenciaUrl, @UsuarioGestion, GETDATE());
+                              SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                            CrearParametros(
+                                new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera),
+                                new SqlParameter("@IdCliente", input.IdCliente),
+                                new SqlParameter("@Observacion", observacionGestion),
+                                new SqlParameter("@EvidenciaUrl", ValorNullable(input.RutaArchivo)),
+                                new SqlParameter("@UsuarioGestion", ValorNullable(input.UsuarioRegistro))));
+
+                        RegistrarBitacora(connection, transaction, "CobranzaPago", idPago, "CREAR", null,
+                            input.MetodoPago + " - " + input.MontoPagado.ToString("0.00"), input.UsuarioRegistro, input.Observacion);
+
+                        if (idComprobante > 0)
+                        {
+                            RegistrarBitacora(connection, transaction, "CobranzaComprobante", idComprobante, "CREAR", null,
+                                input.NombreArchivo, input.UsuarioRegistro, input.RutaArchivo);
+                        }
+
+                        RegistrarBitacora(connection, transaction, "CobranzaDocumento", input.IdDocumentoCartera, "REGISTRAR_PAGO",
+                            estadoActual + " | saldo=" + saldoActual.ToString("0.00"),
+                            nuevoEstado + " | saldo=" + nuevoSaldo.ToString("0.00"),
+                            input.UsuarioRegistro,
+                            numeroDocumento);
+
+                        RegistrarBitacora(connection, transaction, "CobranzaGestion", idGestion, "CREAR", null,
+                            "REGISTRAR_PAGO - PAGO_CONFIRMADO", input.UsuarioRegistro, observacionGestion);
+
+                        transaction.Commit();
+                        return idPago;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
         public int GuardarGestion(CobranzaGestionInput input)
         {
             ValidarEsquema();
@@ -834,6 +1102,23 @@ namespace AspxMvc.Clases
                     new SqlParameter("@Observacion", ValorNullable(observacion))));
         }
 
+        private static void RegistrarBitacora(SqlConnection connection, SqlTransaction transaction, string entidad, int idEntidad, string accion, string valorAnterior, string valorNuevo, int usuarioId, string observacion)
+        {
+            EjecutarNonQuery(connection, transaction,
+                @"INSERT INTO dbo.CobranzaBitacora
+                    (EntidadAfectada, IdEntidad, Accion, ValorAnterior, ValorNuevo, UsuarioId, Fecha, Observacion)
+                  VALUES
+                    (@EntidadAfectada, @IdEntidad, @Accion, @ValorAnterior, @ValorNuevo, @UsuarioId, GETDATE(), @Observacion)",
+                CrearParametros(
+                    new SqlParameter("@EntidadAfectada", NullIfEmpty(entidad)),
+                    new SqlParameter("@IdEntidad", ValorNullable(idEntidad)),
+                    new SqlParameter("@Accion", NullIfEmpty(accion)),
+                    new SqlParameter("@ValorAnterior", ValorNullable(valorAnterior)),
+                    new SqlParameter("@ValorNuevo", ValorNullable(valorNuevo)),
+                    new SqlParameter("@UsuarioId", ValorNullable(usuarioId)),
+                    new SqlParameter("@Observacion", ValorNullable(observacion))));
+        }
+
         private bool ExisteObjeto(string nombreCompleto, string tipo)
         {
             try
@@ -893,6 +1178,35 @@ namespace AspxMvc.Clases
             {
                 AgregarParametros(command, parameters);
                 connection.Open();
+                return command.ExecuteScalar();
+            }
+        }
+
+        private static int EjecutarNonQuery(SqlConnection connection, SqlTransaction transaction, string sql, IEnumerable<SqlParameter> parameters)
+        {
+            using (SqlCommand command = new SqlCommand(sql, connection, transaction))
+            {
+                AgregarParametros(command, parameters);
+                return command.ExecuteNonQuery();
+            }
+        }
+
+        private static int EjecutarEscalarEntero(SqlConnection connection, SqlTransaction transaction, string sql, IEnumerable<SqlParameter> parameters)
+        {
+            object valor = EjecutarEscalar(connection, transaction, sql, parameters);
+            if (valor == null || valor == DBNull.Value)
+                return 0;
+
+            int resultado;
+            int.TryParse(Convert.ToString(valor), out resultado);
+            return resultado;
+        }
+
+        private static object EjecutarEscalar(SqlConnection connection, SqlTransaction transaction, string sql, IEnumerable<SqlParameter> parameters)
+        {
+            using (SqlCommand command = new SqlCommand(sql, connection, transaction))
+            {
+                AgregarParametros(command, parameters);
                 return command.ExecuteScalar();
             }
         }
@@ -1034,6 +1348,26 @@ namespace AspxMvc.Clases
             return table;
         }
 
+        private static DataTable CrearTablaPagosVacia()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("IdPago", typeof(int));
+            table.Columns.Add("IdDocumentoCartera", typeof(int));
+            table.Columns.Add("IdCliente", typeof(int));
+            table.Columns.Add("Cliente");
+            table.Columns.Add("NumeroDocumento");
+            table.Columns.Add("FechaPago", typeof(DateTime));
+            table.Columns.Add("MontoPagado", typeof(decimal));
+            table.Columns.Add("MetodoPago");
+            table.Columns.Add("Referencia");
+            table.Columns.Add("Observacion");
+            table.Columns.Add("Estado");
+            table.Columns.Add("FechaRegistro", typeof(DateTime));
+            table.Columns.Add("UsuarioRegistroNombre");
+            table.Columns.Add("RutaArchivo");
+            return table;
+        }
+
         private static DataTable CrearTablaResumenKpiVacia()
         {
             DataTable table = new DataTable();
@@ -1152,5 +1486,21 @@ namespace AspxMvc.Clases
         public string Estado { get; set; }
         public int UsuarioAsignado { get; set; }
         public int UsuarioRegistro { get; set; }
+    }
+
+    public class CobranzaPagoInput
+    {
+        public int IdDocumentoCartera { get; set; }
+        public int IdCliente { get; set; }
+        public DateTime FechaPago { get; set; }
+        public decimal MontoPagado { get; set; }
+        public string MetodoPago { get; set; }
+        public string Referencia { get; set; }
+        public string Observacion { get; set; }
+        public int UsuarioRegistro { get; set; }
+        public string NombreArchivo { get; set; }
+        public string RutaArchivo { get; set; }
+        public string TipoArchivo { get; set; }
+        public long TamanoBytes { get; set; }
     }
 }

@@ -37,6 +37,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.HyperLink hlWhatsapp;
         protected global::System.Web.UI.WebControls.HyperLink hlCorreo;
         protected global::System.Web.UI.WebControls.HyperLink hlEstadoCuenta;
+        protected global::System.Web.UI.WebControls.HyperLink hlRegistrarPago;
         protected global::AspxMvc.Controls.AccionesCobranza accionesCobranza;
         protected global::System.Web.UI.WebControls.Button btnGuardarAccion;
         protected global::System.Web.UI.WebControls.GridView gvDocumentosCliente;

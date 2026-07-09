@@ -69,7 +69,7 @@
                 <asp:ListItem Value="ACUERDO">Acuerdo de pago</asp:ListItem>
                 <asp:ListItem Value="RECORDATORIO">Generar recordatorio</asp:ListItem>
                 <asp:ListItem Value="ESTADO_CUENTA">Enviar estado de cuenta</asp:ListItem>
-                <asp:ListItem Value="FACTURAR_COBRO">Facturar cobro</asp:ListItem>
+                <asp:ListItem Value="REGISTRAR_PAGO">Registrar pago</asp:ListItem>
             </asp:DropDownList>
         </div>
         <div>
