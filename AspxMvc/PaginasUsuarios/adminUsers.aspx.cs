@@ -45,7 +45,12 @@ namespace AspxMvc.PaginasUsuarios
 
         private void SincronizarNombreCompleto()
         {
-            txtNombre.Text = (txtApellidos.Text.Trim() + " " + txtNombres.Text.Trim()).Trim();
+            txtNombre.Text = ObtenerNombreCompletoUsuario();
+        }
+
+        private string ObtenerNombreCompletoUsuario()
+        {
+            return (txtApellidos.Text.Trim() + " " + txtNombres.Text.Trim()).Trim();
         }
 
         public void cagarVendedor()
@@ -160,7 +165,7 @@ namespace AspxMvc.PaginasUsuarios
             {
                 Datos.Usuario us = new Datos.Usuario();
                 us.usu_estado = estado;
-                us.usu_nombre = txtApellidos.Text + " " + txtNombres.Text;
+                us.usu_nombre = ObtenerNombreCompletoUsuario();
                 us.usu_usuPassword = ad.devuelvePass(pass);
                 us.usu_userName = usuario;
                 us.usuario1 = idUser;
@@ -168,8 +173,8 @@ namespace AspxMvc.PaginasUsuarios
                 us.idSucursal = idSucursal;
                 us.idCaja = idCaja;
                 us.tipoUsuario = int.Parse(ddlTipoUsuario.SelectedValue);
-                us.Apellidos = txtApellidos.Text;
-                us.Nombres = txtNombres.Text;
+                us.Apellidos = txtApellidos.Text.Trim();
+                us.Nombres = txtNombres.Text.Trim();
                 us.cobranza = CheckBox1.Checked;
                 db.Usuario.Add(us);
                 db.SaveChanges();
@@ -197,14 +202,14 @@ namespace AspxMvc.PaginasUsuarios
                 int idCaja = int.Parse(lblIdCaja.Text);
                 int idSuc = int.Parse(lblIdSucursal.Text);
                 u = db.Usuario.Single(a => a.usu_secuencial == idUsu);
-                u.usu_nombre = txtApellidos.Text + " " + txtNombres.Text;
+                u.usu_nombre = ObtenerNombreCompletoUsuario();
                 u.usu_userName = txtUserName.Text.Trim();
                 if (txtPass.Text.Trim() != "")
                     u.usu_usuPassword = pass.devuelvePass(txtPass.Text);
                 u.usu_estado = ddlEstado.SelectedValue;
                 u.tipoUsuario = int.Parse(ddlTipoUsuario.SelectedValue);
-                u.Apellidos = txtApellidos.Text;
-                u.Nombres = txtNombres.Text;
+                u.Apellidos = txtApellidos.Text.Trim();
+                u.Nombres = txtNombres.Text.Trim();
                 u.idCaja = idCaja;
                 u.idSucursal = idSuc;
 
@@ -310,10 +315,10 @@ namespace AspxMvc.PaginasUsuarios
                 else
                     us.estado = "N";
                 us.idUsuario = idUsuario;
-                us.nombre = txtApellidos.Text.Trim() + " " + txtNombre.Text.Trim();
+                us.nombre = ObtenerNombreCompletoUsuario();
                 us.Apellidos = txtApellidos.Text.Trim();
                 us.codigo = txtCodigo.Text.Trim();
-                us.Nombres = txtNombre.Text.Trim();
+                us.Nombres = txtNombres.Text.Trim();
                 if (cont == 0 && Vendedor == true)
                     db.VENDEDOR.Add(us);
                 db.SaveChanges();

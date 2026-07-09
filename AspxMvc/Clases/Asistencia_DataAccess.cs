@@ -899,7 +899,7 @@ namespace AspxMvc.Clases
         {
             string query = @"
                 SELECT usu_secuencial, 
-                       ISNULL(Apellidos + ' ' + Nombres, usu_nombre) AS NombreCompleto,
+                       ISNULL(NULLIF(LTRIM(RTRIM(ISNULL(Apellidos, '') + ' ' + ISNULL(Nombres, ''))), ''), usu_nombre) AS NombreCompleto,
                        usu_userName
                 FROM Usuario
                 WHERE usu_estado = 'A' OR usu_estado IS NULL -- Ajustar según su lógica de estados

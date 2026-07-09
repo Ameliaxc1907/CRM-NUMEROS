@@ -4112,7 +4112,7 @@ namespace AspxMvc.rrhh
             dt.Columns.Add("Alias", typeof(string));
 
 
-
+            HashSet<int> usuariosAgregados = new HashSet<int>();
 
 
             foreach (DirectorioPersona persona in ObtenerDirectorioBase())
@@ -4130,13 +4130,19 @@ namespace AspxMvc.rrhh
                     continue;
 
 
+                int usuarioId = Convert.ToInt32(usuario["usu_secuencial"]);
 
+
+                if (usuariosAgregados.Contains(usuarioId))
+
+
+                    continue;
 
 
                 DataRow row = dt.NewRow();
 
 
-                row["usu_secuencial"] = Convert.ToInt32(usuario["usu_secuencial"]);
+                row["usu_secuencial"] = usuarioId;
 
 
                 row["NombreCompleto"] = string.IsNullOrWhiteSpace(persona.NombreMostrar)
@@ -4160,10 +4166,49 @@ namespace AspxMvc.rrhh
                 dt.Rows.Add(row);
 
 
+                usuariosAgregados.Add(usuarioId);
+
+
             }
 
 
+            foreach (DataRow usuario in activos.Rows)
 
+
+            {
+
+
+                int usuarioId = Convert.ToInt32(usuario["usu_secuencial"]);
+
+
+                if (usuariosAgregados.Contains(usuarioId))
+
+
+                    continue;
+
+
+                DataRow row = dt.NewRow();
+
+
+                row["usu_secuencial"] = usuarioId;
+
+
+                row["NombreCompleto"] = Convert.ToString(usuario["NombreCompleto"]);
+
+
+                row["usu_userName"] = Convert.ToString(usuario["usu_userName"]);
+
+
+                row["Area"] = "Otros colaboradores";
+
+
+                row["Alias"] = Convert.ToString(usuario["NombreCompleto"]);
+
+
+                dt.Rows.Add(row);
+
+
+            }
 
 
             return dt;
@@ -4397,7 +4442,46 @@ namespace AspxMvc.rrhh
             DataTable fuente = usuariosAdministrativos;
 
 
+            if (fuente != null && fuente.Rows.Count > 0)
 
+
+            {
+
+
+                foreach (DataRow row in fuente.Rows)
+
+
+                {
+
+
+                    resultado.Add(new DirectorioPersona
+
+
+                    {
+
+
+                        Area = Convert.ToString(row["Area"]),
+
+
+                        Alias = Convert.ToString(row["Alias"]),
+
+
+                        UsuarioId = Convert.ToInt32(row["usu_secuencial"]),
+
+
+                        NombreCompleto = Convert.ToString(row["NombreCompleto"])
+
+
+                    });
+
+
+                }
+
+
+                return resultado;
+
+
+            }
 
 
             foreach (DirectorioPersona baseItem in ObtenerDirectorioBase())
@@ -4406,7 +4490,7 @@ namespace AspxMvc.rrhh
             {
 
 
-                DirectorioPersona persona = new DirectorioPersona
+                resultado.Add(new DirectorioPersona
 
 
                 {
@@ -4424,64 +4508,10 @@ namespace AspxMvc.rrhh
                     NombreCompleto = string.IsNullOrWhiteSpace(baseItem.NombreMostrar) ? baseItem.Alias : baseItem.NombreMostrar
 
 
-                };
-
-
-
-
-
-                if (fuente != null)
-
-
-                {
-
-
-                    foreach (DataRow row in fuente.Rows)
-
-
-                    {
-
-
-                        if (string.Equals(Convert.ToString(row["Alias"]), baseItem.Alias, StringComparison.OrdinalIgnoreCase))
-
-
-                        {
-
-
-                            persona.UsuarioId = Convert.ToInt32(row["usu_secuencial"]);
-
-
-                            persona.NombreCompleto = string.IsNullOrWhiteSpace(baseItem.NombreMostrar)
-
-
-                                ? Convert.ToString(row["NombreCompleto"])
-
-
-                                : baseItem.NombreMostrar;
-
-
-                            break;
-
-
-                        }
-
-
-                    }
-
-
-                }
-
-
-
-
-
-                resultado.Add(persona);
+                });
 
 
             }
-
-
-
 
 
             return resultado;
