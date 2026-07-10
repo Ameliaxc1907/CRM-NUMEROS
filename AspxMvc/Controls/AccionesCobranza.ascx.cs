@@ -1,4 +1,5 @@
 using System;
+using System.Web.UI.WebControls;
 
 namespace AspxMvc.Controls
 {
@@ -108,6 +109,19 @@ namespace AspxMvc.Controls
             get { return txtAsuntoRecordatorio.Text.Trim(); }
         }
 
+        public void ConfigurarPermisos(bool puedeSuspender, bool puedeRegistrarPago)
+        {
+            AjustarOpcion(ddlTipoGestion, "SUSPENSION", puedeSuspender);
+            AjustarOpcion(ddlResultado, "SUSPENDIDO_SERVICIO", puedeSuspender);
+            AjustarOpcion(ddlResultado, "CANCELADO_SERVICIO", puedeSuspender);
+
+            AjustarOpcion(ddlTipoGestion, "REGISTRAR_PAGO", puedeRegistrarPago);
+            AjustarOpcion(ddlResultado, "PAGO_CONFIRMADO", puedeRegistrarPago);
+
+            AsegurarSeleccionValida(ddlTipoGestion);
+            AsegurarSeleccionValida(ddlResultado);
+        }
+
         public void Limpiar()
         {
             ddlTipoGestion.SelectedIndex = 0;
@@ -122,6 +136,25 @@ namespace AspxMvc.Controls
             txtNumeroCuotas.Text = "1";
             txtFechaRecordatorio.Text = string.Empty;
             txtAsuntoRecordatorio.Text = string.Empty;
+        }
+
+        private static void AjustarOpcion(DropDownList lista, string valor, bool permitir)
+        {
+            if (lista == null)
+                return;
+
+            ListItem item = lista.Items.FindByValue(valor);
+            if (!permitir && item != null)
+                lista.Items.Remove(item);
+        }
+
+        private static void AsegurarSeleccionValida(DropDownList lista)
+        {
+            if (lista == null || lista.Items.Count == 0)
+                return;
+
+            if (lista.SelectedIndex < 0)
+                lista.SelectedIndex = 0;
         }
     }
 }

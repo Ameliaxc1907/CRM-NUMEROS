@@ -14,6 +14,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.TextBox txtIdentificacion;
         protected global::System.Web.UI.WebControls.DropDownList ddlEstado;
         protected global::System.Web.UI.WebControls.DropDownList ddlAntiguedad;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMorosidad;
         protected global::System.Web.UI.WebControls.DropDownList ddlResponsable;
         protected global::System.Web.UI.WebControls.CheckBox chkConPromesa;
         protected global::System.Web.UI.WebControls.CheckBox chkConAcuerdo;
@@ -29,9 +30,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.Label lblSaldo;
         protected global::System.Web.UI.WebControls.Label lblVencimiento;
         protected global::System.Web.UI.WebControls.Label lblDiasMora;
+        protected global::System.Web.UI.WebControls.Label lblMorosidad;
+        protected global::System.Web.UI.WebControls.Label lblAccionSugerida;
         protected global::System.Web.UI.WebControls.Label lblPromesa;
         protected global::System.Web.UI.WebControls.Label lblAcuerdo;
         protected global::System.Web.UI.WebControls.Label lblResponsableDetalle;
+        protected global::System.Web.UI.WebControls.Label lblEscalamiento;
         protected global::System.Web.UI.WebControls.Label lblUltimaGestion;
         protected global::System.Web.UI.WebControls.HyperLink hlTelefono;
         protected global::System.Web.UI.WebControls.HyperLink hlWhatsapp;

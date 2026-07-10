@@ -33,6 +33,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     txtCliente.Text = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
             }
 
+            ConfigurarAccionesSegunPermisos();
             ConfigurarAutocompleteClientes();
         }
 
@@ -60,6 +61,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 Identificacion = txtIdentificacion.Text.Trim(),
                 EstadoCobranza = ddlEstado.SelectedValue,
                 RangoAntiguedad = ddlAntiguedad.SelectedValue,
+                EstadoMorosidad = ddlMorosidad.SelectedValue,
                 ConPromesaActiva = chkConPromesa.Checked,
                 ConAcuerdoActivo = chkConAcuerdo.Checked,
                 SinGestionReciente = chkSinGestion.Checked
@@ -82,6 +84,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ddlResponsable.SelectedIndex = 0;
             ddlEstado.SelectedIndex = 0;
             ddlAntiguedad.SelectedIndex = 0;
+            ddlMorosidad.SelectedIndex = 0;
             txtIdentificacion.Text = string.Empty;
             chkConPromesa.Checked = false;
             chkConAcuerdo.Checked = false;
@@ -121,11 +124,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 Cliente = txtCliente.Text.Trim(),
                 ResponsableCobranzaId = LeerEntero(ddlResponsable.SelectedValue),
                 Identificacion = txtIdentificacion.Text.Trim(),
-                EstadoCobranza = ddlEstado.SelectedValue,
-                RangoAntiguedad = ddlAntiguedad.SelectedValue,
-                ConPromesaActiva = chkConPromesa.Checked,
-                ConAcuerdoActivo = chkConAcuerdo.Checked,
-                SinGestionReciente = chkSinGestion.Checked
+                    EstadoCobranza = ddlEstado.SelectedValue,
+                    RangoAntiguedad = ddlAntiguedad.SelectedValue,
+                    EstadoMorosidad = ddlMorosidad.SelectedValue,
+                    ConPromesaActiva = chkConPromesa.Checked,
+                    ConAcuerdoActivo = chkConAcuerdo.Checked,
+                    SinGestionReciente = chkSinGestion.Checked
             });
 
             if (rowIndex >= 0 && rowIndex < cartera.Rows.Count)
@@ -150,9 +154,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
             lblSaldo.Text = string.Format("{0:N2}", detalle["SaldoPendiente"]);
             lblVencimiento.Text = FormatearFecha(detalle["FechaVencimiento"]);
             lblDiasMora.Text = Convert.ToString(detalle["DiasMora"]);
+            lblMorosidad.Text = Convert.ToString(detalle.Table.Columns.Contains("EstadoMorosidad") ? detalle["EstadoMorosidad"] : "-");
+            lblAccionSugerida.Text = Convert.ToString(detalle.Table.Columns.Contains("AccionSugerida") ? detalle["AccionSugerida"] : "-");
             lblPromesa.Text = FormatearPromesa(detalle);
             lblAcuerdo.Text = FormatearAcuerdo(detalle);
             lblResponsableDetalle.Text = Convert.ToString(detalle["ResponsableCobranza"]);
+            lblEscalamiento.Text = Convert.ToString(detalle.Table.Columns.Contains("EscalamientoSugerido") ? detalle["EscalamientoSugerido"] : "COBRANZA");
             lblUltimaGestion.Text = FormatearUltimaGestion(detalle);
 
             string celular = Convert.ToString(detalle.Table.Columns.Contains("celular") ? detalle["celular"] : string.Empty);
@@ -165,12 +172,39 @@ namespace AspxMvc.GestionTributaria.Cobranza
             hlCorreo.NavigateUrl = !string.IsNullOrWhiteSpace(correo) ? "mailto:" + correo : "#";
             hlEstadoCuenta.NavigateUrl = "~/GestionTributaria/Cobranza/EstadoCuenta.aspx?idCli=" + idCliente;
             hlRegistrarPago.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + idCliente + "&idDoc=" + idDocumentoCartera;
+            hlRegistrarPago.Visible = UsuarioPuedeRegistrarPago();
 
             gvDocumentosCliente.DataSource = _dataAccess.ObtenerDocumentosCliente(idCliente);
             gvDocumentosCliente.DataBind();
 
             gvHistorial.DataSource = _dataAccess.ObtenerHistorialGestiones(idDocumentoCartera, idCliente);
             gvHistorial.DataBind();
+        }
+
+        public string CssMorosidad(object valor)
+        {
+            string estado = Convert.ToString(valor).Trim().ToUpperInvariant();
+            switch (estado)
+            {
+                case "VIGENTE":
+                    return "mora-vigente";
+                case "MORA LEVE":
+                    return "mora-leve";
+                case "MORA MEDIA":
+                    return "mora-media";
+                case "MORA ALTA":
+                    return "mora-alta";
+                case "MORA CRITICA":
+                    return "mora-critica";
+                case "SUSPENDIDO":
+                    return "mora-suspendido";
+                case "EN DISPUTA":
+                    return "mora-disputa";
+                case "INCOBRABLE":
+                    return "mora-incobrable";
+                default:
+                    return "mora-vigente";
+            }
         }
 
         protected void btnGuardarAccion_Click(object sender, EventArgs e)
@@ -316,6 +350,17 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private bool UsuarioPuedeSuspender()
         {
             return LeerEntero(Session["tipouser"]) == 14;
+        }
+
+        private bool UsuarioPuedeRegistrarPago()
+        {
+            return LeerEntero(Session["tipouser"]) == 14;
+        }
+
+        private void ConfigurarAccionesSegunPermisos()
+        {
+            accionesCobranza.ConfigurarPermisos(UsuarioPuedeSuspender(), UsuarioPuedeRegistrarPago());
+            hlRegistrarPago.Visible = UsuarioPuedeRegistrarPago();
         }
     }
 }
