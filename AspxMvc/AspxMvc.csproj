@@ -211,6 +211,7 @@
     <Content Include="GestionTributaria\ComprasAnticipos.aspx" />
     <Content Include="GestionTributaria\Cobranza\AcuerdosPago.aspx" />
     <Content Include="GestionTributaria\Cobranza\BitacoraCobranza.aspx" />
+    <Content Include="GestionTributaria\Cobranza\CierreDia.aspx" />
     <Content Include="GestionTributaria\Cobranza\EstadoCuenta.aspx" />
     <Content Include="GestionTributaria\Cobranza\GestionCartera.aspx" />
     <Content Include="GestionTributaria\Cobranza\KpisCobranza.aspx" />
@@ -1407,6 +1408,13 @@
     </Compile>
     <Compile Include="GestionTributaria\Cobranza\BitacoraCobranza.aspx.designer.cs">
       <DependentUpon>BitacoraCobranza.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\CierreDia.aspx.cs">
+      <DependentUpon>CierreDia.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\CierreDia.aspx.designer.cs">
+      <DependentUpon>CierreDia.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\Cobranza\EstadoCuenta.aspx.cs">
       <DependentUpon>EstadoCuenta.aspx</DependentUpon>

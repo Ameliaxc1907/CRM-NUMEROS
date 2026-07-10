@@ -89,6 +89,15 @@ BEGIN
     VALUES (@siguienteId, @idPadreCobranza, 'KPIs de cobranza', '~/GestionTributaria/Cobranza/KpisCobranza.aspx', @idPadreCobranza, 'COBRANZA');
 END;
 
+IF NOT EXISTS (SELECT 1 FROM dbo.MENU WHERE tipo = 'COBRANZA' AND descripcion = 'Cierre del dia' AND url = '~/GestionTributaria/Cobranza/CierreDia.aspx')
+BEGIN
+    SELECT @siguienteId = ISNULL(MAX(id), 0) + 1
+    FROM dbo.MENU;
+
+    INSERT INTO dbo.MENU (id, padre, descripcion, url, padreArbol, tipo)
+    VALUES (@siguienteId, @idPadreCobranza, 'Cierre del dia', '~/GestionTributaria/Cobranza/CierreDia.aspx', @idPadreCobranza, 'COBRANZA');
+END;
+
 IF NOT EXISTS (SELECT 1 FROM dbo.MENU WHERE tipo = 'COBRANZA' AND descripcion = 'Bitacora de cobranza' AND url = '~/GestionTributaria/Cobranza/BitacoraCobranza.aspx')
 BEGIN
     SELECT @siguienteId = ISNULL(MAX(id), 0) + 1

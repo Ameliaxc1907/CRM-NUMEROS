@@ -65,7 +65,7 @@
                 <asp:ListItem Value="LLAMADA">Llamar</asp:ListItem>
                 <asp:ListItem Value="WHATSAPP">Mensaje WhatsApp</asp:ListItem>
                 <asp:ListItem Value="CORREO">Enviar correo</asp:ListItem>
-                <asp:ListItem Value="SUSPENSION">Suspender servicio</asp:ListItem>
+                <asp:ListItem Value="SUSPENSION">Suspender / cancelar servicio</asp:ListItem>
                 <asp:ListItem Value="ACUERDO">Acuerdo de pago</asp:ListItem>
                 <asp:ListItem Value="RECORDATORIO">Generar recordatorio</asp:ListItem>
                 <asp:ListItem Value="ESTADO_CUENTA">Enviar estado de cuenta</asp:ListItem>
@@ -83,6 +83,8 @@
                 <asp:ListItem Value="DISPUTA">DISPUTA</asp:ListItem>
                 <asp:ListItem Value="ESCALADO">ESCALADO</asp:ListItem>
                 <asp:ListItem Value="PAGO_CONFIRMADO">PAGO_CONFIRMADO</asp:ListItem>
+                <asp:ListItem Value="SUSPENDIDO_SERVICIO">SUSPENDIDO_SERVICIO</asp:ListItem>
+                <asp:ListItem Value="CANCELADO_SERVICIO">CANCELADO_SERVICIO</asp:ListItem>
             </asp:DropDownList>
         </div>
         <div>

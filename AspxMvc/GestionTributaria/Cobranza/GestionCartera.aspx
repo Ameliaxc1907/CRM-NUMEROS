@@ -154,6 +154,21 @@
         .cob-level.ALTO { background: #fff1d6; color: #b45309; }
         .cob-level.MEDIO { background: #e0f2fe; color: #0369a1; }
         .cob-level.BAJO { background: #ebf7ee; color: #166534; }
+        .cob-mora {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .cob-mora.mora-vigente { background: #ebf7ee; color: #166534; }
+        .cob-mora.mora-leve { background: #eef6ff; color: #1d4ed8; }
+        .cob-mora.mora-media { background: #fff7db; color: #a16207; }
+        .cob-mora.mora-alta { background: #ffe9d9; color: #c2410c; }
+        .cob-mora.mora-critica { background: #ffe4e6; color: #b91c1c; }
+        .cob-mora.mora-suspendido { background: #ede9fe; color: #6d28d9; }
+        .cob-mora.mora-disputa { background: #e0f2fe; color: #0369a1; }
+        .cob-mora.mora-incobrable { background: #e5e7eb; color: #374151; }
 
         .cob-detail-grid {
             display: grid;
@@ -247,6 +262,8 @@
                     <asp:ListItem>PROMESA_INCUMPLIDA</asp:ListItem>
                     <asp:ListItem>ACUERDO_ACTIVO</asp:ListItem>
                     <asp:ListItem>ACUERDO_INCUMPLIDO</asp:ListItem>
+                    <asp:ListItem>SUSPENDIDO</asp:ListItem>
+                    <asp:ListItem>CANCELADO</asp:ListItem>
                     <asp:ListItem>COBRADO_PARCIAL</asp:ListItem>
                     <asp:ListItem>COBRADO_TOTAL</asp:ListItem>
                     <asp:ListItem>DISPUTA</asp:ListItem>
@@ -261,6 +278,20 @@
                     <asp:ListItem>31-60</asp:ListItem>
                     <asp:ListItem>61-90</asp:ListItem>
                     <asp:ListItem>90+</asp:ListItem>
+                </asp:DropDownList>
+            </div>
+            <div>
+                <label class="cob-label" for="<%= ddlMorosidad.ClientID %>">Morosidad</label>
+                <asp:DropDownList ID="ddlMorosidad" runat="server" CssClass="cob-input">
+                    <asp:ListItem Value="">Todas</asp:ListItem>
+                    <asp:ListItem>VIGENTE</asp:ListItem>
+                    <asp:ListItem>MORA LEVE</asp:ListItem>
+                    <asp:ListItem>MORA MEDIA</asp:ListItem>
+                    <asp:ListItem>MORA ALTA</asp:ListItem>
+                    <asp:ListItem>MORA CRITICA</asp:ListItem>
+                    <asp:ListItem>EN DISPUTA</asp:ListItem>
+                    <asp:ListItem>SUSPENDIDO</asp:ListItem>
+                    <asp:ListItem>INCOBRABLE</asp:ListItem>
                 </asp:DropDownList>
             </div>
             <div class="cob-filter-full">
@@ -292,8 +323,14 @@
                             <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
                             <asp:BoundField DataField="SaldoPendiente" HeaderText="Saldo" DataFormatString="{0:N2}" />
                             <asp:BoundField DataField="DiasMora" HeaderText="Mora (d)" />
+                            <asp:TemplateField HeaderText="Morosidad">
+                                <ItemTemplate>
+                                    <span class='cob-mora <%# CssMorosidad(Eval("EstadoMorosidad")) %>'><%# Eval("EstadoMorosidad") %></span>
+                                </ItemTemplate>
+                            </asp:TemplateField>
                             <asp:BoundField DataField="EstadoCobranza" HeaderText="Estado" />
                             <asp:BoundField DataField="ResponsableCobranza" HeaderText="Responsable" />
+                            <asp:BoundField DataField="AccionSugerida" HeaderText="Accion sugerida" />
                             <asp:BoundField DataField="MotivoPrioridad" HeaderText="Motivo prioridad" />
                             <asp:ButtonField ButtonType="Button" CommandName="SeleccionarDocumento" Text="Ver detalle" />
                         </Columns>
@@ -313,9 +350,12 @@
                         <div class="cob-detail-item"><strong>Saldo</strong><span><asp:Label ID="lblSaldo" runat="server" Text="0.00"></asp:Label></span></div>
                         <div class="cob-detail-item"><strong>Vencimiento</strong><span><asp:Label ID="lblVencimiento" runat="server" Text="-"></asp:Label></span></div>
                         <div class="cob-detail-item"><strong>Dias mora</strong><span><asp:Label ID="lblDiasMora" runat="server" Text="0"></asp:Label></span></div>
+                        <div class="cob-detail-item"><strong>Morosidad</strong><span><asp:Label ID="lblMorosidad" runat="server" Text="-"></asp:Label></span></div>
+                        <div class="cob-detail-item"><strong>Accion sugerida</strong><span><asp:Label ID="lblAccionSugerida" runat="server" Text="-"></asp:Label></span></div>
                         <div class="cob-detail-item"><strong>Promesa activa</strong><span><asp:Label ID="lblPromesa" runat="server" Text="-"></asp:Label></span></div>
                         <div class="cob-detail-item"><strong>Acuerdo activo</strong><span><asp:Label ID="lblAcuerdo" runat="server" Text="-"></asp:Label></span></div>
                         <div class="cob-detail-item"><strong>Responsable</strong><span><asp:Label ID="lblResponsableDetalle" runat="server" Text="-"></asp:Label></span></div>
+                        <div class="cob-detail-item"><strong>Escalamiento</strong><span><asp:Label ID="lblEscalamiento" runat="server" Text="-"></asp:Label></span></div>
                         <div class="cob-detail-item"><strong>Ultima gestion</strong><span><asp:Label ID="lblUltimaGestion" runat="server" Text="-"></asp:Label></span></div>
                     </div>
 
