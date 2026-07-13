@@ -1477,6 +1477,30 @@
             white-space: nowrap;
         }
 
+        .horarios-card-actions {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+        }
+
+        .horarios-filter-field label {
+            display: block;
+            margin-bottom: 4px;
+            color: #64748b;
+            font-size: .68rem;
+            font-weight: 900;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .horarios-filter-field .form-control {
+            min-width: 180px;
+            min-height: 30px;
+            padding-top: 3px;
+            padding-bottom: 3px;
+            font-size: .78rem;
+        }
+
         .horarios-work-grid {
             display: grid;
             grid-template-columns: minmax(0, 1.12fr) minmax(300px, .56fr);
@@ -2938,6 +2962,25 @@
             gap: 12px;
         }
 
+        .dashboard-filter {
+            display: flex;
+            align-items: end;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .dashboard-filter label {
+            margin: 0;
+            color: #475569;
+            font-size: .78rem;
+            font-weight: 800;
+        }
+
+        .dashboard-filter .form-control {
+            min-width: 260px;
+        }
+
         .dashboard-kpi-row {
             display: grid;
             grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -3089,6 +3132,16 @@
         }
 
         @media (max-width: 900px) {
+            .dashboard-filter {
+                justify-content: stretch;
+            }
+
+            .dashboard-filter > div,
+            .dashboard-filter .form-control {
+                width: 100%;
+                min-width: 0;
+            }
+
             .dashboard-kpi-row { grid-template-columns: 1fr; }
             .dashboard-chart-grid .span-3,
             .dashboard-chart-grid .span-4,
@@ -3153,6 +3206,12 @@
         <asp:Button ID="btnShortcutSelect" runat="server" Text="shortcut" OnClick="btnShortcutSelect_Click" Style="display:none;" UseSubmitBehavior="false" />
 
         <section id="sec-personal" class="admin-section section-polished section-dashboard dashboard-compact">
+            <div class="dashboard-filter">
+                <div>
+                    <label for="<%= ddlDashboardUsuario.ClientID %>">Filtrar por colaborador</label>
+                    <asp:DropDownList ID="ddlDashboardUsuario" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlDashboardUsuario_SelectedIndexChanged"></asp:DropDownList>
+                </div>
+            </div>
             <div class="dashboard-kpi-row">
                 <div class="compact-kpi danger dashboard-nav-card" data-dashboard-tab="tab-horarios" data-dashboard-subtab="horarios-diario" role="button" tabindex="0">
                     <span class="kpi-icon">&#128221;</span>
@@ -3403,7 +3462,13 @@
                                         <p>Permisos, atrasos y novedades enviadas por cada colaborador para aprobar o rechazar.</p>
                                     </div>
                                 </div>
-                                <span class="horarios-badge"><asp:Label ID="lblSolicitudesCount" runat="server" Text="0"></asp:Label> pendientes</span>
+                                <div class="horarios-card-actions">
+                                    <div class="horarios-filter-field">
+                                        <label for="<%= ddlTipoSolicitud.ClientID %>">Tipo</label>
+                                        <asp:DropDownList ID="ddlTipoSolicitud" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlTipoSolicitud_SelectedIndexChanged"></asp:DropDownList>
+                                    </div>
+                                    <span class="horarios-badge"><asp:Label ID="lblSolicitudesCount" runat="server" Text="0"></asp:Label> pendientes</span>
+                                </div>
                             </div>
                             <div class="table-wrap">
                                 <asp:GridView ID="gridSolicitudes" runat="server" AutoGenerateColumns="False" CssClass="rrhh-table" GridLines="None" ShowHeaderWhenEmpty="true" OnRowCommand="gridSolicitudes_RowCommand" OnRowDataBound="gridSolicitudes_RowDataBound" OnPageIndexChanging="gridSolicitudes_PageIndexChanging" DataKeyNames="IdNovedad,MinutosSolicitados" AllowPaging="true" PageSize="10">

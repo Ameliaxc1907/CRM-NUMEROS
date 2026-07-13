@@ -98,7 +98,7 @@
 
         .cob-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1.5fr) minmax(340px, 0.95fr);
+            grid-template-columns: minmax(0, 2fr) minmax(280px, 0.7fr);
             gap: 16px;
         }
 
@@ -140,6 +140,37 @@
             text-align: left;
             font-size: 11px;
             text-transform: uppercase;
+        }
+        .cob-grid-cartera {
+            min-width: 1120px;
+            table-layout: auto;
+        }
+        .cob-grid-wrap {
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+        .cob-grid-col-action {
+            width: 112px;
+            min-width: 112px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .cob-grid-col-action .cob-grid-action {
+            min-width: 96px;
+            min-height: 34px;
+            padding: 6px 10px;
+            border: 1px solid #9fc1d6;
+            border-radius: 8px;
+            background: #eff6fb;
+            color: #0b5b88;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .cob-grid-col-sugerida {
+            width: 120px;
+        }
+        .cob-grid-col-motivo {
+            width: 140px;
         }
 
         .cob-level {
@@ -311,30 +342,36 @@
             <div class="cob-card">
                 <div class="cob-card-header">Bandeja priorizada de cartera</div>
                 <div class="cob-card-body">
-                    <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdDocumentoCartera" CssClass="cob-grid" OnRowCommand="gvCartera_RowCommand">
-                        <Columns>
-                            <asp:TemplateField HeaderText="Prioridad">
-                                <ItemTemplate>
-                                    <span class='cob-level <%# Eval("NivelPrioridad") %>'><%# Eval("NivelPrioridad") %></span><br />
-                                    <small><%# Eval("PuntajePrioridad", "{0:N0}") %></small>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
-                            <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
-                            <asp:BoundField DataField="SaldoPendiente" HeaderText="Saldo" DataFormatString="{0:N2}" />
-                            <asp:BoundField DataField="DiasMora" HeaderText="Mora (d)" />
-                            <asp:TemplateField HeaderText="Morosidad">
-                                <ItemTemplate>
-                                    <span class='cob-mora <%# CssMorosidad(Eval("EstadoMorosidad")) %>'><%# Eval("EstadoMorosidad") %></span>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:BoundField DataField="EstadoCobranza" HeaderText="Estado" />
-                            <asp:BoundField DataField="ResponsableCobranza" HeaderText="Responsable" />
-                            <asp:BoundField DataField="AccionSugerida" HeaderText="Accion sugerida" />
-                            <asp:BoundField DataField="MotivoPrioridad" HeaderText="Motivo prioridad" />
-                            <asp:ButtonField ButtonType="Button" CommandName="SeleccionarDocumento" Text="Ver detalle" />
-                        </Columns>
-                    </asp:GridView>
+                    <div class="cob-grid-wrap">
+                        <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdDocumentoCartera" CssClass="cob-grid cob-grid-cartera" OnRowCommand="gvCartera_RowCommand">
+                            <Columns>
+                                <asp:TemplateField HeaderText="Prioridad">
+                                    <ItemTemplate>
+                                        <span class='cob-level <%# Eval("NivelPrioridad") %>'><%# Eval("NivelPrioridad") %></span><br />
+                                        <small><%# Eval("PuntajePrioridad", "{0:N0}") %></small>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
+                                <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
+                                <asp:BoundField DataField="SaldoPendiente" HeaderText="Saldo" DataFormatString="{0:N2}" />
+                                <asp:BoundField DataField="DiasMora" HeaderText="Mora (d)" />
+                                <asp:TemplateField HeaderText="Morosidad">
+                                    <ItemTemplate>
+                                        <span class='cob-mora <%# CssMorosidad(Eval("EstadoMorosidad")) %>'><%# Eval("EstadoMorosidad") %></span>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:BoundField DataField="EstadoCobranza" HeaderText="Estado" />
+                                <asp:BoundField DataField="ResponsableCobranza" HeaderText="Responsable" />
+                                <asp:BoundField DataField="AccionSugerida" HeaderText="Accion sugerida" ItemStyle-CssClass="cob-grid-col-sugerida" HeaderStyle-CssClass="cob-grid-col-sugerida" />
+                                <asp:BoundField DataField="MotivoPrioridad" HeaderText="Motivo prioridad" ItemStyle-CssClass="cob-grid-col-motivo" HeaderStyle-CssClass="cob-grid-col-motivo" />
+                                <asp:TemplateField HeaderText="Detalle" ItemStyle-CssClass="cob-grid-col-action" HeaderStyle-CssClass="cob-grid-col-action">
+                                    <ItemTemplate>
+                                        <asp:Button ID="btnVerDetalle" runat="server" Text="Ver detalle" CommandName="SeleccionarDocumento" CommandArgument="<%# Container.DataItemIndex %>" CssClass="cob-grid-action" UseSubmitBehavior="false" />
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                            </Columns>
+                        </asp:GridView>
+                    </div>
                 </div>
             </div>
 
