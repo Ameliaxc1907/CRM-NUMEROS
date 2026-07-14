@@ -240,6 +240,39 @@
             font-size: 12px;
         }
 
+        .cob-links .cob-link-disabled {
+            background: #edf2f5;
+            color: #8495a2;
+            cursor: not-allowed;
+            opacity: 0.72;
+            pointer-events: none;
+        }
+
+        .cob-pager {
+            padding: 14px 6px 4px;
+            text-align: center;
+        }
+
+        .cob-pager a,
+        .cob-pager span {
+            display: inline-block;
+            min-width: 30px;
+            margin: 0 2px;
+            padding: 6px 9px;
+            border: 1px solid #c9d9e4;
+            border-radius: 6px;
+            color: #0b5b88;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .cob-pager span {
+            background: #176087;
+            border-color: #176087;
+            color: #ffffff;
+        }
+
         @media (max-width: 1100px) {
             .cob-filters {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -329,6 +362,22 @@
                 <label class="cob-label" for="<%= ddlResponsable.ClientID %>">Responsable</label>
                 <asp:DropDownList ID="ddlResponsable" runat="server" CssClass="cob-input"></asp:DropDownList>
             </div>
+            <div>
+                <label class="cob-label" for="<%= ddlTipoCliente.ClientID %>">Tipo de cliente</label>
+                <asp:DropDownList ID="ddlTipoCliente" runat="server" CssClass="cob-input">
+                    <asp:ListItem Value="">Todos</asp:ListItem>
+                    <asp:ListItem Value="NATURAL">Natural</asp:ListItem>
+                    <asp:ListItem Value="JURIDICA">Juridica</asp:ListItem>
+                </asp:DropDownList>
+            </div>
+            <div>
+                <label class="cob-label" for="<%= txtFechaDesde.ClientID %>">Vencimiento desde</label>
+                <asp:TextBox ID="txtFechaDesde" runat="server" TextMode="Date" CssClass="cob-input"></asp:TextBox>
+            </div>
+            <div>
+                <label class="cob-label" for="<%= txtFechaHasta.ClientID %>">Vencimiento hasta</label>
+                <asp:TextBox ID="txtFechaHasta" runat="server" TextMode="Date" CssClass="cob-input"></asp:TextBox>
+            </div>
             <div class="cob-check-line cob-filter-full">
                 <asp:CheckBox ID="chkConPromesa" runat="server" Text="Con promesa activa" />
                 <asp:CheckBox ID="chkConAcuerdo" runat="server" Text="Con acuerdo activo" />
@@ -343,7 +392,9 @@
                 <div class="cob-card-header">Bandeja priorizada de cartera</div>
                 <div class="cob-card-body">
                     <div class="cob-grid-wrap">
-                        <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdDocumentoCartera" CssClass="cob-grid cob-grid-cartera" OnRowCommand="gvCartera_RowCommand">
+                        <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdDocumentoCartera" CssClass="cob-grid cob-grid-cartera" AllowPaging="true" PageSize="20" EmptyDataText="No se encontraron documentos con los filtros seleccionados." OnRowCommand="gvCartera_RowCommand" OnPageIndexChanging="gvCartera_PageIndexChanging">
+                            <PagerSettings Mode="NumericFirstLast" FirstPageText="Primera" LastPageText="Ultima" PageButtonCount="5" />
+                            <PagerStyle CssClass="cob-pager" HorizontalAlign="Center" />
                             <Columns>
                                 <asp:TemplateField HeaderText="Prioridad">
                                     <ItemTemplate>
@@ -366,7 +417,7 @@
                                 <asp:BoundField DataField="MotivoPrioridad" HeaderText="Motivo prioridad" ItemStyle-CssClass="cob-grid-col-motivo" HeaderStyle-CssClass="cob-grid-col-motivo" />
                                 <asp:TemplateField HeaderText="Detalle" ItemStyle-CssClass="cob-grid-col-action" HeaderStyle-CssClass="cob-grid-col-action">
                                     <ItemTemplate>
-                                        <asp:Button ID="btnVerDetalle" runat="server" Text="Ver detalle" CommandName="SeleccionarDocumento" CommandArgument="<%# Container.DataItemIndex %>" CssClass="cob-grid-action" UseSubmitBehavior="false" />
+                                        <asp:Button ID="btnVerDetalle" runat="server" Text="Ver detalle" CommandName="SeleccionarDocumento" CommandArgument='<%# Eval("IdDocumentoCartera") %>' CssClass="cob-grid-action" UseSubmitBehavior="false" />
                                     </ItemTemplate>
                                 </asp:TemplateField>
                             </Columns>

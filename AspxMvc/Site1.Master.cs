@@ -222,6 +222,7 @@ namespace AspxMvc
             AgregarItemSiNoExiste(moduloCobranza.Items, "Acuerdos de pago", "~/GestionTributaria/Cobranza/AcuerdosPago.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Recordatorios", "~/GestionTributaria/Cobranza/Recordatorios.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Registro de pagos", "~/GestionTributaria/Cobranza/RegistroPago.aspx");
+            AgregarItemSiNoExiste(moduloCobranza.Items, "Reportes de cobranza", "~/GestionTributaria/Cobranza/ReportesCobranza.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Estado de cuenta", "~/GestionTributaria/Cobranza/EstadoCuenta.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "KPIs de cobranza", "~/GestionTributaria/Cobranza/KpisCobranza.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Cierre del dia", "~/GestionTributaria/Cobranza/CierreDia.aspx");

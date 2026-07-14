@@ -62,6 +62,8 @@
                 </div>
                 <div>
                     <asp:Button ID="btnGuardar" runat="server" Text="Guardar promesa" CssClass="cob-btn" OnClick="btnGuardar_Click" />
+                    <asp:Button ID="btnCancelarReprogramacion" runat="server" Text="Cancelar reprogramacion" CssClass="cob-btn" Visible="false" OnClick="btnCancelarReprogramacion_Click" />
+                    <asp:HiddenField ID="hfPromesaAnteriorId" runat="server" />
                 </div>
             </div>
         </div>
@@ -77,6 +79,7 @@
                     <asp:BoundField DataField="Observacion" HeaderText="Observacion" />
                     <asp:ButtonField ButtonType="Button" CommandName="Cumplida" Text="Marcar cumplida" />
                     <asp:ButtonField ButtonType="Button" CommandName="Incumplida" Text="Marcar incumplida" />
+                    <asp:ButtonField ButtonType="Button" CommandName="Reprogramar" Text="Reprogramar" />
                 </Columns>
             </asp:GridView>
         </div>

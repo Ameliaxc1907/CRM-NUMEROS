@@ -13,6 +13,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.DropDownList ddlEstado;
         protected global::System.Web.UI.WebControls.TextBox txtObservacion;
         protected global::System.Web.UI.WebControls.Button btnGuardar;
+        protected global::System.Web.UI.WebControls.Button btnCancelarReprogramacion;
+        protected global::System.Web.UI.WebControls.HiddenField hfPromesaAnteriorId;
         protected global::System.Web.UI.WebControls.GridView gvPromesas;
     }
 }
