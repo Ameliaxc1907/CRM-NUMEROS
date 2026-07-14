@@ -416,7 +416,13 @@
     </telerik:RadAjaxManager>
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-        <div class="main-container-modern">
+        <div class="main-container-modern commercial-workflow commercial-workflow--renewal">
+            <div class="crm-stage-flow">
+                <div class="crm-stage-item"><strong>1 Buscar</strong><span>Cliente y servicio</span></div>
+                <div class="crm-stage-item"><strong>2 Seleccionar</strong><span>Periodo pendiente</span></div>
+                <div class="crm-stage-item"><strong>3 Actualizar</strong><span>Valores y requisitos</span></div>
+                <div class="crm-stage-item"><strong>4 Confirmar</strong><span>Renovar servicio</span></div>
+            </div>
             <div class="main-card-service" style="margin-top: 20px;">
                 <div class="section-header-modern" style="background-color: #4B6D80;">
                     <h2 style="color: white; margin: 0; font-size: 1.5rem;">RENOVACIÓN SERVICIOS</h2>
