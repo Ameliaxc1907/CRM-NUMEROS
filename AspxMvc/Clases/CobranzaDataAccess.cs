@@ -19,6 +19,7 @@ namespace AspxMvc.Clases
         private const string AutoReminderCacheKey = "CobranzaDataAccess.AutoReminder.Utc";
         private const string AutoReminderScheduledKey = "CobranzaDataAccess.AutoReminder.Programada";
         private const string AutoReminderRequestKey = "CobranzaDataAccess.AutoReminder.Request";
+        private const string MorosidadCacheKey = "CobranzaDataAccess.EstadosMorosidad";
         private static readonly object SyncLock = new object();
         private static readonly object AutoReminderLock = new object();
         private readonly string _connectionString = ConfigurationManager.ConnectionStrings[ConnectionName].ConnectionString;
@@ -48,6 +49,31 @@ namespace AspxMvc.Clases
         public bool EsquemaCierreDiaDisponible()
         {
             return ExisteObjeto("dbo.CobranzaBitacoraDiaria", "U");
+        }
+
+        public DataTable ObtenerEstadosMorosidad()
+        {
+            DataTable cache = HttpRuntime.Cache[MorosidadCacheKey] as DataTable;
+            if (cache != null)
+                return cache.Copy();
+
+            DataTable estados;
+            if (ExisteObjeto("dbo.CobranzaEstadoMorosidad", "U"))
+            {
+                estados = EjecutarTabla(
+                    @"SELECT Codigo, Descripcion, DiasMoraDesde, DiasMoraHasta, AccionSugerida, EscalamientoSugerido, OrdenVisual
+                      FROM dbo.CobranzaEstadoMorosidad
+                      WHERE Activo = 1
+                      ORDER BY OrdenVisual, Codigo",
+                    null);
+            }
+            else
+            {
+                estados = CrearEstadosMorosidadPredeterminados();
+            }
+
+            HttpRuntime.Cache.Insert(MorosidadCacheKey, estados.Copy(), null, DateTime.UtcNow.AddMinutes(10), System.Web.Caching.Cache.NoSlidingExpiration);
+            return estados;
         }
 
         public void EjecutarAutomatizacionDiaria(int usuarioSistema)
@@ -484,17 +510,67 @@ namespace AspxMvc.Clases
 
         public DataTable ObtenerDocumentosSelector(int idCliente)
         {
+            if (idCliente <= 0)
+                return CrearTablaDocumentosSelectorVacia();
+
+            DataTable documentos;
             if (VistaCobranzaDisponible())
             {
                 SincronizarDocumentos();
-                return EjecutarTabla(
-                    "SELECT IdDocumentoCartera, NumeroDocumento FROM dbo.vw_CobranzaCartera WHERE (@IdCliente = 0 OR IdCliente = @IdCliente) ORDER BY NumeroDocumento",
+                documentos = EjecutarTabla(
+                    @"SELECT IdDocumentoCartera, NumeroDocumento, FechaVencimiento, SaldoPendiente, EstadoCobranza
+                      FROM dbo.vw_CobranzaCartera
+                      WHERE IdCliente = @IdCliente
+                      ORDER BY DiasMora DESC, FechaVencimiento, NumeroDocumento",
+                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+            }
+            else
+            {
+                documentos = EjecutarTabla(
+                    @"SELECT sec AS IdDocumentoCartera,
+                        ISNULL(NULLIF(NumCotizacion, ''), CONCAT('SERV-', sec)) AS NumeroDocumento,
+                        CAST(NULL AS DATETIME) AS FechaVencimiento,
+                        CAST(ISNULL(total, 0) - ISNULL(anticipo, 0) AS DECIMAL(18, 2)) AS SaldoPendiente,
+                        ISNULL(estado, '') AS EstadoCobranza
+                      FROM GTCLIENTESSERVICIOS
+                      WHERE idCliente = @IdCliente AND ISNULL(estado, '') <> 'ELIMINADO'
+                      ORDER BY sec DESC",
                     CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
 
-            return EjecutarTabla(
-                "SELECT sec AS IdDocumentoCartera, ISNULL(NULLIF(NumCotizacion, ''), CONCAT('SERV-', sec)) AS NumeroDocumento FROM GTCLIENTESSERVICIOS WHERE (@IdCliente = 0 OR idCliente = @IdCliente) AND ISNULL(estado, '') <> 'ELIMINADO' ORDER BY sec DESC",
-                CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+            CompletarDescripcionDocumentosSelector(documentos);
+            return documentos;
+        }
+
+        private static DataTable CrearTablaDocumentosSelectorVacia()
+        {
+            DataTable tabla = new DataTable();
+            tabla.Columns.Add("IdDocumentoCartera", typeof(int));
+            tabla.Columns.Add("NumeroDocumento", typeof(string));
+            tabla.Columns.Add("FechaVencimiento", typeof(DateTime));
+            tabla.Columns.Add("SaldoPendiente", typeof(decimal));
+            tabla.Columns.Add("EstadoCobranza", typeof(string));
+            tabla.Columns.Add("Descripcion", typeof(string));
+            return tabla;
+        }
+
+        private static void CompletarDescripcionDocumentosSelector(DataTable documentos)
+        {
+            if (documentos == null || !documentos.Columns.Contains("Descripcion"))
+                documentos.Columns.Add("Descripcion", typeof(string));
+
+            foreach (DataRow documento in documentos.Rows)
+            {
+                string numero = Convert.ToString(documento["NumeroDocumento"]);
+                decimal saldo = documento["SaldoPendiente"] == DBNull.Value ? 0 : Convert.ToDecimal(documento["SaldoPendiente"]);
+                string vencimiento = documento["FechaVencimiento"] == DBNull.Value
+                    ? "Sin fecha de vencimiento"
+                    : Convert.ToDateTime(documento["FechaVencimiento"]).ToString("dd/MM/yyyy");
+                string estado = Convert.ToString(documento["EstadoCobranza"]);
+
+                documento["Descripcion"] = numero + " | Saldo: " + saldo.ToString("N2") + " | Vence: " + vencimiento
+                    + (string.IsNullOrWhiteSpace(estado) ? string.Empty : " | " + estado);
+            }
         }
 
         public DataTable ObtenerDocumentosPendientesPago(int idCliente)
@@ -1342,6 +1418,78 @@ namespace AspxMvc.Clases
                 null);
         }
 
+        public DataTable ObtenerPlantillasRecordatorio()
+        {
+            if (!EsquemaRecordatoriosAutomaticosDisponible())
+                return new DataTable();
+
+            return EjecutarTabla(
+                @"SELECT IdPlantilla, CodigoPlantilla, TipoPlantilla, Asunto, Cuerpo, Activo, FechaCreacion
+                  FROM dbo.CobranzaPlantillaCorreo
+                  ORDER BY CodigoPlantilla",
+                null);
+        }
+
+        public void GuardarConfiguracionRecordatorio(string codigoRegla, string descripcion, int diasReferencia, TimeSpan? hora, string prioridad, bool activo, int usuarioId)
+        {
+            if (!EsquemaRecordatoriosAutomaticosDisponible())
+                throw new InvalidOperationException(ObtenerMensajeEsquemaRecordatoriosAutomaticos());
+            if (string.IsNullOrWhiteSpace(codigoRegla) || string.IsNullOrWhiteSpace(descripcion))
+                throw new InvalidOperationException("Seleccione una regla e ingrese su descripcion.");
+            if (diasReferencia < 0)
+                throw new InvalidOperationException("Los dias de referencia no pueden ser negativos.");
+
+            int afectados = EjecutarNonQuery(
+                @"UPDATE dbo.CobranzaConfiguracionRecordatorio
+                  SET Descripcion = @Descripcion,
+                      DiasReferencia = @DiasReferencia,
+                      HoraRecordatorio = @HoraRecordatorio,
+                      Prioridad = @Prioridad,
+                      Activo = @Activo,
+                      UsuarioConfigura = @UsuarioConfigura,
+                      FechaRegistro = GETDATE()
+                  WHERE CodigoRegla = @CodigoRegla",
+                CrearParametros(
+                    new SqlParameter("@CodigoRegla", codigoRegla.Trim().ToUpperInvariant()),
+                    new SqlParameter("@Descripcion", descripcion.Trim()),
+                    new SqlParameter("@DiasReferencia", diasReferencia),
+                    new SqlParameter("@HoraRecordatorio", ValorNullable(hora)),
+                    new SqlParameter("@Prioridad", NullIfEmpty(prioridad)),
+                    new SqlParameter("@Activo", activo),
+                    new SqlParameter("@UsuarioConfigura", ValorNullable(usuarioId))));
+
+            if (afectados == 0)
+                throw new InvalidOperationException("La regla seleccionada no existe en la configuracion de cobranza.");
+
+            HttpRuntime.Cache.Remove(AutoReminderCacheKey);
+            RegistrarBitacora("CobranzaConfiguracionRecordatorio", 0, "ACTUALIZAR", codigoRegla, prioridad, usuarioId, descripcion);
+        }
+
+        public void GuardarPlantillaRecordatorio(string codigoPlantilla, string asunto, string cuerpo, bool activo, int usuarioId)
+        {
+            if (!EsquemaRecordatoriosAutomaticosDisponible())
+                throw new InvalidOperationException(ObtenerMensajeEsquemaRecordatoriosAutomaticos());
+            if (string.IsNullOrWhiteSpace(codigoPlantilla) || string.IsNullOrWhiteSpace(asunto) || string.IsNullOrWhiteSpace(cuerpo))
+                throw new InvalidOperationException("Seleccione una plantilla e ingrese asunto y contenido.");
+
+            int afectados = EjecutarNonQuery(
+                @"UPDATE dbo.CobranzaPlantillaCorreo
+                  SET Asunto = @Asunto,
+                      Cuerpo = @Cuerpo,
+                      Activo = @Activo
+                  WHERE CodigoPlantilla = @CodigoPlantilla",
+                CrearParametros(
+                    new SqlParameter("@CodigoPlantilla", codigoPlantilla.Trim().ToUpperInvariant()),
+                    new SqlParameter("@Asunto", asunto.Trim()),
+                    new SqlParameter("@Cuerpo", cuerpo.Trim()),
+                    new SqlParameter("@Activo", activo)));
+
+            if (afectados == 0)
+                throw new InvalidOperationException("La plantilla seleccionada no existe en la configuracion de cobranza.");
+
+            RegistrarBitacora("CobranzaPlantillaCorreo", 0, "ACTUALIZAR", codigoPlantilla, activo ? "ACTIVA" : "INACTIVA", usuarioId, asunto);
+        }
+
         public DataTable ObtenerAlertasCriticas(int responsableId)
         {
             if (!EsquemaRecordatoriosAutomaticosDisponible())
@@ -1698,15 +1846,36 @@ namespace AspxMvc.Clases
                             ORDER BY p.FechaPago DESC";
                     break;
                 case "RECUPERACION":
-                    sql = @"SELECT CONVERT(CHAR(7), p.FechaPago, 120) AS Periodo, COUNT(*) AS Pagos,
-                                   SUM(CASE WHEN p.Estado <> 'ANULADO' THEN p.MontoPagado ELSE 0 END) AS MontoRecuperado
-                            FROM dbo.CobranzaPago p
-                            WHERE (@IdCliente = 0 OR p.IdCliente = @IdCliente)
-                              AND (@ResponsableId = 0 OR p.UsuarioRegistro = @ResponsableId)
-                              AND (@FechaDesde IS NULL OR p.FechaPago >= @FechaDesde)
-                              AND (@FechaHasta IS NULL OR p.FechaPago < DATEADD(DAY, 1, @FechaHasta))
-                            GROUP BY CONVERT(CHAR(7), p.FechaPago, 120)
-                            ORDER BY Periodo DESC";
+                    sql = @"WITH Recuperacion AS
+                            (
+                                SELECT CONVERT(CHAR(7), p.FechaPago, 120) AS Periodo,
+                                       COUNT(*) AS Pagos,
+                                       SUM(CASE WHEN p.Estado <> 'ANULADO' THEN p.MontoPagado ELSE 0 END) AS MontoRecuperado
+                                FROM dbo.CobranzaPago p
+                                WHERE (@IdCliente = 0 OR p.IdCliente = @IdCliente)
+                                  AND (@ResponsableId = 0 OR p.UsuarioRegistro = @ResponsableId)
+                                  AND (@FechaDesde IS NULL OR p.FechaPago >= DATEADD(MONTH, -1, @FechaDesde))
+                                  AND (@FechaHasta IS NULL OR p.FechaPago < DATEADD(DAY, 1, @FechaHasta))
+                                GROUP BY CONVERT(CHAR(7), p.FechaPago, 120)
+                            )
+                            SELECT actual.Periodo,
+                                   actual.Pagos,
+                                   actual.MontoRecuperado,
+                                   ISNULL(anterior.MontoRecuperado, 0) AS MontoPeriodoAnterior,
+                                   CASE WHEN ISNULL(anterior.MontoRecuperado, 0) = 0 THEN NULL
+                                        ELSE CAST(((actual.MontoRecuperado - anterior.MontoRecuperado) * 100.0) / anterior.MontoRecuperado AS DECIMAL(18,2))
+                                   END AS VariacionPorcentaje
+                            FROM Recuperacion actual
+                            OUTER APPLY
+                            (
+                                SELECT TOP 1 previo.MontoRecuperado
+                                FROM Recuperacion previo
+                                WHERE previo.Periodo < actual.Periodo
+                                ORDER BY previo.Periodo DESC
+                            ) anterior
+                            WHERE (@FechaDesde IS NULL OR actual.Periodo >= CONVERT(CHAR(7), @FechaDesde, 120))
+                              AND (@FechaHasta IS NULL OR actual.Periodo <= CONVERT(CHAR(7), @FechaHasta, 120))
+                            ORDER BY actual.Periodo DESC";
                     break;
                 case "PROMESAS":
                     sql = @"SELECT p.FechaPromesa, cli.nombreRazonSocial AS Cliente, d.NumeroDocumento, p.MontoPrometido,
@@ -3086,7 +3255,42 @@ namespace AspxMvc.Clases
             return table;
         }
 
-        private static void EnriquecerCarteraConMorosidad(DataTable table)
+        private static DataTable CrearEstadosMorosidadPredeterminados()
+        {
+            DataTable table = new DataTable();
+            table.Columns.Add("Codigo");
+            table.Columns.Add("Descripcion");
+            table.Columns.Add("DiasMoraDesde", typeof(int));
+            table.Columns.Add("DiasMoraHasta", typeof(int));
+            table.Columns.Add("AccionSugerida");
+            table.Columns.Add("EscalamientoSugerido");
+            table.Columns.Add("OrdenVisual", typeof(int));
+
+            AgregarEstadoMorosidadPredeterminado(table, "VIGENTE", "Vigente", 0, 0, "Enviar estado de cuenta", "COBRANZA", 1);
+            AgregarEstadoMorosidadPredeterminado(table, "MORA_LEVE", "Mora leve", 1, 30, "Nueva llamada", "COBRANZA", 2);
+            AgregarEstadoMorosidadPredeterminado(table, "MORA_MEDIA", "Mora media", 31, 60, "Enviar recordatorio", "COBRANZA", 3);
+            AgregarEstadoMorosidadPredeterminado(table, "MORA_ALTA", "Mora alta", 61, 90, "Generar acuerdo de pago", "COBRANZA", 4);
+            AgregarEstadoMorosidadPredeterminado(table, "MORA_CRITICA", "Mora critica", 91, null, "Bloquear / suspender servicio", "SUPERVISOR", 5);
+            AgregarEstadoMorosidadPredeterminado(table, "EN_DISPUTA", "En disputa", null, null, "Escalar a supervisor", "SUPERVISOR", 6);
+            AgregarEstadoMorosidadPredeterminado(table, "SUSPENDIDO", "Suspendido", null, null, "Enviar estado de cuenta", "COBRANZA", 7);
+            AgregarEstadoMorosidadPredeterminado(table, "INCOBRABLE", "Incobrable", null, null, "Escalar a supervisor", "SUPERVISOR", 8);
+            return table;
+        }
+
+        private static void AgregarEstadoMorosidadPredeterminado(DataTable table, string codigo, string descripcion, int? desde, int? hasta, string accion, string escalamiento, int orden)
+        {
+            DataRow row = table.NewRow();
+            row["Codigo"] = codigo;
+            row["Descripcion"] = descripcion;
+            row["DiasMoraDesde"] = desde.HasValue ? (object)desde.Value : DBNull.Value;
+            row["DiasMoraHasta"] = hasta.HasValue ? (object)hasta.Value : DBNull.Value;
+            row["AccionSugerida"] = accion;
+            row["EscalamientoSugerido"] = escalamiento;
+            row["OrdenVisual"] = orden;
+            table.Rows.Add(row);
+        }
+
+        private void EnriquecerCarteraConMorosidad(DataTable table)
         {
             if (table == null)
                 return;
@@ -3094,13 +3298,21 @@ namespace AspxMvc.Clases
             AgregarColumnaSiNoExiste(table, "EstadoMorosidad");
             AgregarColumnaSiNoExiste(table, "AccionSugerida");
             AgregarColumnaSiNoExiste(table, "EscalamientoSugerido");
+            DataTable estados = ObtenerEstadosMorosidad();
 
             foreach (DataRow row in table.Rows)
             {
-                string estadoMorosidad = ResolverEstadoMorosidad(row);
+                DataRow configuracion = ResolverConfiguracionMorosidad(row, estados);
+                string estadoMorosidad = configuracion == null
+                    ? ResolverEstadoMorosidadPredeterminado(row)
+                    : Convert.ToString(configuracion["Descripcion"]);
                 row["EstadoMorosidad"] = estadoMorosidad;
-                row["AccionSugerida"] = ResolverAccionSugerida(row, estadoMorosidad);
-                row["EscalamientoSugerido"] = ResolverEscalamientoSugerido(estadoMorosidad);
+                row["AccionSugerida"] = configuracion == null
+                    ? ResolverAccionSugeridaPredeterminada(estadoMorosidad)
+                    : Convert.ToString(configuracion["AccionSugerida"]);
+                row["EscalamientoSugerido"] = configuracion == null
+                    ? ResolverEscalamientoSugeridoPredeterminado(estadoMorosidad)
+                    : Convert.ToString(configuracion["EscalamientoSugerido"]);
             }
         }
 
@@ -3110,7 +3322,41 @@ namespace AspxMvc.Clases
                 table.Columns.Add(columnName);
         }
 
-        private static string ResolverEstadoMorosidad(DataRow row)
+        private static DataRow ResolverConfiguracionMorosidad(DataRow row, DataTable estados)
+        {
+            if (estados == null || estados.Rows.Count == 0)
+                return null;
+
+            string estadoCobranza = row.Table.Columns.Contains("EstadoCobranza")
+                ? Convert.ToString(row["EstadoCobranza"]).Trim().ToUpperInvariant()
+                : string.Empty;
+            int diasMora = row.Table.Columns.Contains("DiasMora") && row["DiasMora"] != DBNull.Value
+                ? Convert.ToInt32(row["DiasMora"])
+                : 0;
+            string codigo = estadoCobranza == "DISPUTA" ? "EN_DISPUTA"
+                : estadoCobranza == "SUSPENDIDO" ? "SUSPENDIDO"
+                : estadoCobranza == "CANCELADO" ? "INCOBRABLE"
+                : (estadoCobranza == "PROMESA_INCUMPLIDA" || estadoCobranza == "ACUERDO_INCUMPLIDO") ? "MORA_CRITICA"
+                : string.Empty;
+
+            foreach (DataRow estado in estados.Rows)
+            {
+                if (!string.IsNullOrEmpty(codigo) && string.Equals(Convert.ToString(estado["Codigo"]), codigo, StringComparison.OrdinalIgnoreCase))
+                    return estado;
+
+                if (string.IsNullOrEmpty(codigo) && estado["DiasMoraDesde"] != DBNull.Value)
+                {
+                    int desde = Convert.ToInt32(estado["DiasMoraDesde"]);
+                    int hasta = estado["DiasMoraHasta"] == DBNull.Value ? int.MaxValue : Convert.ToInt32(estado["DiasMoraHasta"]);
+                    if (diasMora >= desde && diasMora <= hasta)
+                        return estado;
+                }
+            }
+
+            return null;
+        }
+
+        private static string ResolverEstadoMorosidadPredeterminado(DataRow row)
         {
             string estadoCobranza = row.Table.Columns.Contains("EstadoCobranza")
                 ? Convert.ToString(row["EstadoCobranza"]).Trim().ToUpperInvariant()
@@ -3139,7 +3385,7 @@ namespace AspxMvc.Clases
             return "MORA CRITICA";
         }
 
-        private static string ResolverAccionSugerida(DataRow row, string estadoMorosidad)
+        private static string ResolverAccionSugeridaPredeterminada(string estadoMorosidad)
         {
             switch ((estadoMorosidad ?? string.Empty).Trim().ToUpperInvariant())
             {
@@ -3162,7 +3408,7 @@ namespace AspxMvc.Clases
             }
         }
 
-        private static string ResolverEscalamientoSugerido(string estadoMorosidad)
+        private static string ResolverEscalamientoSugeridoPredeterminado(string estadoMorosidad)
         {
             switch ((estadoMorosidad ?? string.Empty).Trim().ToUpperInvariant())
             {

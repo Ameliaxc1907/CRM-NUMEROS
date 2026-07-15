@@ -19,6 +19,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 lblSchemaWarning.Visible = !_dataAccess.EsquemaCobranzaDisponible();
@@ -34,6 +40,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 CargarResponsables();
                 CargarDocumentos();
                 CargarRecordatorios();
+                CargarConfiguracionAutomatica();
+                CargarPlantillas();
             }
 
             ConfigurarAutocompleteClientes();
@@ -60,23 +68,32 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void CargarRecordatorios()
         {
             DataTable data = _dataAccess.ObtenerRecordatorios(ResolverClienteSeleccionado(), 0, string.Empty);
-            gvRecordatorios.DataSource = FiltrarPorTipo(data, false);
+            DataTable manuales = FiltrarPorTipo(data, false);
+            DataTable automaticos = FiltrarPorTipo(data, true);
+            gvRecordatorios.DataSource = manuales;
             gvRecordatorios.DataBind();
-            gvRecordatoriosAutomaticos.DataSource = FiltrarPorTipo(data, true);
+            gvRecordatoriosAutomaticos.DataSource = automaticos;
             gvRecordatoriosAutomaticos.DataBind();
 
             DataTable alertasCriticas = _dataAccess.ObtenerAlertasCriticas(0);
-            lblResumenAutomatico.Text = "Alertas automaticas pendientes: " + gvRecordatoriosAutomaticos.Rows.Count + " | Criticas/altas: " + alertasCriticas.Rows.Count;
+            lblResumenAutomatico.Text = "Alertas automaticas pendientes: " + automaticos.Rows.Count + " | Criticas/altas: " + alertasCriticas.Rows.Count;
         }
 
         protected void txtCliente_TextChanged(object sender, EventArgs e)
         {
+            ReiniciarPaginacion();
             CargarDocumentos();
             CargarRecordatorios();
         }
 
         protected void btnGuardar_Click(object sender, EventArgs e)
         {
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                MostrarMensaje("No tiene permisos para registrar recordatorios.");
+                return;
+            }
+
             try
             {
                 DateTime fecha;
@@ -105,6 +122,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 txtFechaRecordatorio.Text = string.Empty;
                 txtAsunto.Text = string.Empty;
                 txtDescripcion.Text = string.Empty;
+                ReiniciarPaginacion();
                 CargarRecordatorios();
                 MostrarMensaje("El recordatorio se guardo correctamente.");
             }
@@ -125,6 +143,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
             int idRecordatorio = LeerEntero(gvRecordatorios.DataKeys[index].Value);
             _dataAccess.ActualizarEstadoRecordatorio(idRecordatorio, "COMPLETADO", LeerEntero(Session["userId"]));
+            ReiniciarPaginacion();
             CargarRecordatorios();
             MostrarMensaje("El recordatorio se marco como completado.");
         }
@@ -140,12 +159,19 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
             int idRecordatorio = LeerEntero(gvRecordatoriosAutomaticos.DataKeys[index].Value);
             _dataAccess.ActualizarEstadoRecordatorio(idRecordatorio, "COMPLETADO", LeerEntero(Session["userId"]));
+            ReiniciarPaginacion();
             CargarRecordatorios();
             MostrarMensaje("La alerta automatica se marco como completada.");
         }
 
         protected void btnActualizarAlertas_Click(object sender, EventArgs e)
         {
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                MostrarMensaje("No tiene permisos para actualizar alertas automaticas.");
+                return;
+            }
+
             if (!_dataAccess.EsquemaRecordatoriosAutomaticosDisponible())
             {
                 MostrarMensaje(_dataAccess.ObtenerMensajeEsquemaRecordatoriosAutomaticos());
@@ -153,14 +179,173 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
 
             int generados = _dataAccess.GenerarRecordatoriosAutomaticos(LeerEntero(Session["userId"]));
+            ReiniciarPaginacion();
             CargarRecordatorios();
             MostrarMensaje("Alertas automaticas actualizadas. Nuevas alertas generadas: " + generados + ".");
+        }
+
+        protected void gvRecordatorios_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            gvRecordatorios.PageIndex = e.NewPageIndex;
+            CargarRecordatorios();
+        }
+
+        protected void gvRecordatoriosAutomaticos_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            gvRecordatoriosAutomaticos.PageIndex = e.NewPageIndex;
+            CargarRecordatorios();
+        }
+
+        private void ReiniciarPaginacion()
+        {
+            gvRecordatorios.PageIndex = 0;
+            gvRecordatoriosAutomaticos.PageIndex = 0;
+        }
+
+        protected void ddlReglaConfiguracion_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            CargarReglaSeleccionada();
+        }
+
+        protected void ddlPlantilla_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            CargarPlantillaSeleccionada();
+        }
+
+        protected void btnGuardarConfiguracion_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int diasReferencia;
+                if (!int.TryParse(txtDiasReferencia.Text, out diasReferencia) || diasReferencia < 0)
+                {
+                    MostrarMensaje("Ingrese una cantidad valida de dias de referencia.");
+                    return;
+                }
+
+                TimeSpan hora;
+                TimeSpan? horaRecordatorio = TimeSpan.TryParse(txtHoraRecordatorioConfiguracion.Text, out hora) ? hora : (TimeSpan?)null;
+                _dataAccess.GuardarConfiguracionRecordatorio(
+                    ddlReglaConfiguracion.SelectedValue,
+                    txtDescripcionRegla.Text,
+                    diasReferencia,
+                    horaRecordatorio,
+                    ddlPrioridadRegla.SelectedValue,
+                    chkReglaActiva.Checked,
+                    LeerEntero(Session["userId"]));
+
+                CargarConfiguracionAutomatica();
+                MostrarMensaje("La regla automatica se actualizo correctamente.");
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message);
+            }
+        }
+
+        protected void btnGuardarPlantilla_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                _dataAccess.GuardarPlantillaRecordatorio(
+                    ddlPlantilla.SelectedValue,
+                    txtAsuntoPlantilla.Text,
+                    txtCuerpoPlantilla.Text,
+                    true,
+                    LeerEntero(Session["userId"]));
+
+                CargarPlantillas();
+                MostrarMensaje("La plantilla de recordatorio se actualizo correctamente.");
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message);
+            }
         }
 
         private void MostrarMensaje(string texto)
         {
             lblMessage.Text = texto;
             lblMessage.Visible = true;
+        }
+
+        private void CargarConfiguracionAutomatica()
+        {
+            DataTable configuracion = _dataAccess.ObtenerConfiguracionRecordatorios();
+            ddlReglaConfiguracion.DataSource = configuracion;
+            ddlReglaConfiguracion.DataTextField = "Descripcion";
+            ddlReglaConfiguracion.DataValueField = "CodigoRegla";
+            ddlReglaConfiguracion.DataBind();
+            CargarReglaSeleccionada(configuracion);
+        }
+
+        private void CargarReglaSeleccionada()
+        {
+            CargarReglaSeleccionada(_dataAccess.ObtenerConfiguracionRecordatorios());
+        }
+
+        private void CargarReglaSeleccionada(DataTable configuracion)
+        {
+            if (configuracion == null || ddlReglaConfiguracion.Items.Count == 0)
+                return;
+
+            DataRow regla = BuscarFila(configuracion, "CodigoRegla", ddlReglaConfiguracion.SelectedValue);
+            if (regla == null)
+                return;
+
+            txtDescripcionRegla.Text = Convert.ToString(regla["Descripcion"]);
+            txtDiasReferencia.Text = Convert.ToString(regla["DiasReferencia"]);
+            txtHoraRecordatorioConfiguracion.Text = regla["HoraRecordatorio"] == DBNull.Value
+                ? string.Empty
+                : ((TimeSpan)regla["HoraRecordatorio"]).ToString(@"hh\:mm");
+            SeleccionarValor(ddlPrioridadRegla, Convert.ToString(regla["Prioridad"]));
+            chkReglaActiva.Checked = regla["Activo"] != DBNull.Value && Convert.ToBoolean(regla["Activo"]);
+        }
+
+        private void CargarPlantillas()
+        {
+            DataTable plantillas = _dataAccess.ObtenerPlantillasRecordatorio();
+            ddlPlantilla.DataSource = plantillas;
+            ddlPlantilla.DataTextField = "CodigoPlantilla";
+            ddlPlantilla.DataValueField = "CodigoPlantilla";
+            ddlPlantilla.DataBind();
+            CargarPlantillaSeleccionada(plantillas);
+        }
+
+        private void CargarPlantillaSeleccionada()
+        {
+            CargarPlantillaSeleccionada(_dataAccess.ObtenerPlantillasRecordatorio());
+        }
+
+        private void CargarPlantillaSeleccionada(DataTable plantillas)
+        {
+            if (plantillas == null || ddlPlantilla.Items.Count == 0)
+                return;
+
+            DataRow plantilla = BuscarFila(plantillas, "CodigoPlantilla", ddlPlantilla.SelectedValue);
+            if (plantilla == null)
+                return;
+
+            txtAsuntoPlantilla.Text = Convert.ToString(plantilla["Asunto"]);
+            txtCuerpoPlantilla.Text = Convert.ToString(plantilla["Cuerpo"]);
+        }
+
+        private static DataRow BuscarFila(DataTable table, string columna, string valor)
+        {
+            foreach (DataRow row in table.Rows)
+            {
+                if (string.Equals(Convert.ToString(row[columna]), valor, StringComparison.OrdinalIgnoreCase))
+                    return row;
+            }
+
+            return null;
+        }
+
+        private static void SeleccionarValor(DropDownList lista, string valor)
+        {
+            ListItem item = lista.Items.FindByValue(valor);
+            if (item != null)
+                lista.SelectedValue = item.Value;
         }
 
         private void ConfigurarAutocompleteClientes()
@@ -175,7 +360,13 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             int idCliente = LeerEntero(hfClienteId.Value);
             if (idCliente > 0)
-                return idCliente;
+            {
+                string nombreCliente = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
+                if (string.Equals(nombreCliente, txtCliente.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return idCliente;
+
+                hfClienteId.Value = string.Empty;
+            }
 
             idCliente = _dataAccess.ObtenerIdClienteCobranza(txtCliente.Text.Trim());
             hfClienteId.Value = idCliente > 0 ? idCliente.ToString() : string.Empty;

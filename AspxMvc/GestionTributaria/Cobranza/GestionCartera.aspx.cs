@@ -19,9 +19,16 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            if (!CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/GestionCartera.aspx"))
+            {
+                Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 CargarResponsables();
+                CargarEstadosMorosidad();
                 MostrarEstadoEsquema();
                 CargarCartera();
                 LimpiarDetalleSeleccionado();
@@ -51,6 +58,15 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ddlResponsable.DataValueField = "usu_secuencial";
             ddlResponsable.DataBind();
             ddlResponsable.Items.Insert(0, new ListItem("Todos los responsables", "0"));
+        }
+
+        private void CargarEstadosMorosidad()
+        {
+            ddlMorosidad.DataSource = _dataAccess.ObtenerEstadosMorosidad();
+            ddlMorosidad.DataTextField = "Descripcion";
+            ddlMorosidad.DataValueField = "Descripcion";
+            ddlMorosidad.DataBind();
+            ddlMorosidad.Items.Insert(0, new ListItem("Todas", string.Empty));
         }
 
         private void CargarCartera()
@@ -195,6 +211,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void btnGuardarAccion_Click(object sender, EventArgs e)
         {
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                MostrarMensaje("No tiene permisos para registrar gestiones de cobranza.");
+                return;
+            }
+
             int idDocumento = LeerEntero(hfDocumentoSeleccionado.Value);
             int idCliente = LeerEntero(hfClienteSeleccionado.Value);
             if (idCliente <= 0)
@@ -374,12 +396,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private bool UsuarioPuedeSuspender()
         {
-            return LeerEntero(Session["tipouser"]) == 14;
+            return CobranzaAuthorization.PuedeGestionar(Session);
         }
 
         private bool UsuarioPuedeRegistrarPago()
         {
-            return LeerEntero(Session["tipouser"]) == 14;
+            return CobranzaAuthorization.PuedeGestionar(Session);
         }
 
         private void ConfigurarAccionesSegunPermisos()
@@ -414,9 +436,10 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void ConfigurarAccionesCliente(bool hayClienteSeleccionado)
         {
-            bool puedeRegistrarPago = hayClienteSeleccionado && UsuarioPuedeRegistrarPago();
-            accionesCobranza.Visible = hayClienteSeleccionado;
-            btnGuardarAccion.Visible = hayClienteSeleccionado;
+            bool puedeGestionar = hayClienteSeleccionado && CobranzaAuthorization.PuedeGestionar(Session);
+            bool puedeRegistrarPago = puedeGestionar && UsuarioPuedeRegistrarPago();
+            accionesCobranza.Visible = puedeGestionar;
+            btnGuardarAccion.Visible = puedeGestionar;
 
             if (!hayClienteSeleccionado)
             {

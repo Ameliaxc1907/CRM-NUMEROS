@@ -417,20 +417,20 @@
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
         <div class="main-container-modern commercial-workflow commercial-workflow--renewal">
-            <div class="crm-stage-flow">
-                <div class="crm-stage-item"><strong>1 Buscar</strong><span>Cliente y servicio</span></div>
-                <div class="crm-stage-item"><strong>2 Seleccionar</strong><span>Periodo pendiente</span></div>
-                <div class="crm-stage-item"><strong>3 Actualizar</strong><span>Valores y requisitos</span></div>
-                <div class="crm-stage-item"><strong>4 Confirmar</strong><span>Renovar servicio</span></div>
+            <div class="crm-stage-flow" role="list" aria-label="Etapas de renovación de servicios">
+                <div class="crm-stage-item" role="listitem"><strong>1 Buscar</strong><span>Cliente y servicio</span></div>
+                <div class="crm-stage-item" role="listitem"><strong>2 Seleccionar</strong><span>Periodo pendiente</span></div>
+                <div class="crm-stage-item" role="listitem"><strong>3 Actualizar</strong><span>Valores y requisitos</span></div>
+                <div class="crm-stage-item" role="listitem"><strong>4 Confirmar</strong><span>Renovar servicio</span></div>
             </div>
-            <div class="main-card-service" style="margin-top: 20px;">
+            <div class="main-card-service" role="region" aria-labelledby="renovacionTitulo" style="margin-top: 20px;">
                 <div class="section-header-modern" style="background-color: #4B6D80;">
-                    <h2 style="color: white; margin: 0; font-size: 1.5rem;">RENOVACIÓN SERVICIOS</h2>
+                    <h2 id="renovacionTitulo" style="color: white; margin: 0; font-size: 1.5rem;">RENOVACIÓN SERVICIOS</h2>
                 </div>
 
-                <div style="padding: 20px;">
-                    <div class="search-section-modern" style="display: grid; grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr); align-items: end; gap: 20px; margin-bottom: 25px; padding: 15px; background-color: #f8fafc; border-radius: 8px;">
-                        <div>
+                <div class="crm-section-body" style="padding: 20px;">
+                    <div class="search-section-modern" role="search" aria-label="Filtros de renovación" style="display: grid; grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr); align-items: end; gap: 20px; margin-bottom: 25px; padding: 15px; background-color: #f8fafc; border-radius: 8px;">
+                        <div class="form-group">
                             <span class="label-modern" style="font-weight: 600; display: block; margin-bottom: 8px;">Filtro de búsqueda por nombre:</span>
                             <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server"
                                 Culture="es-ES"
@@ -446,24 +446,27 @@
                                 ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>"
                                 SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
                         </div>
-                        <div>
+                        <div class="form-group">
                             <span class="label-modern" style="font-weight: 600; display: block; margin-bottom: 8px;">Filtro por servicio:</span>
                             <asp:DropDownList ID="ddlFiltroServicio" runat="server"
                                 AutoPostBack="True"
                                 OnSelectedIndexChanged="ddlFiltroServicio_SelectedIndexChanged"
-                                Width="100%">
+                                Width="100%"
+                                CssClass="input-modern-full"
+                                aria-label="Filtrar por servicio">
                             </asp:DropDownList>
                         </div>
                     </div>
 
-                    <div class="grid-container-modern">
+                    <div class="grid-container-modern" role="region" aria-label="Servicios disponibles para renovación">
                         <telerik:RadGrid ID="RadGrid3" runat="server"
                             AllowPaging="True"
                             AllowSorting="True"
                             Culture="es-ES"
                             OnItemCommand="RadGrid3_ItemCommand"
                             PageSize="50"
-                            Width="100%">
+                            Width="100%"
+                            CssClass="modern-radgrid">
 
                             <GroupingSettings CollapseAllTooltip="Collapse all groups" />
 
@@ -498,18 +501,18 @@
 
 
         <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"
-            Width="1200px" Height="700px" Modal="true">
+            Width="1200px" Height="700px" Modal="true" Title="Registrar renovación de servicio">
             <ContentTemplate>
-                <div style="margin: 0 auto; background-color: white" class="auto-style8">
-                    <div class="main-card-service" style="margin-top: 20px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
+                <div style="margin: 0 auto; background-color: white" class="auto-style8 commercial-workflow commercial-workflow--sales crm-renewal-dialog" role="document">
+                    <div class="main-card-service" aria-labelledby="renovacionRegistroTitulo" style="margin-top: 20px; border: 1px solid #e0e0e0; border-radius: 8px; overflow: hidden;">
 
-                        <div style="background-color: #4B6D80; color: white; padding: 15px; text-align: center;">
-                            <h2 style="margin: 0; font-size: 1.4rem;">REGISTRO DE VENTAS</h2>
+                        <div class="section-header-modern" style="background-color: #4B6D80; color: white; padding: 15px; text-align: center;">
+                            <h2 id="renovacionRegistroTitulo" style="margin: 0; font-size: 1.4rem;">REGISTRO DE RENOVACIÓN</h2>
                         </div>
 
-                        <div style="padding: 20px; background-color: #ffffff;">
+                        <div class="crm-dialog-body" style="padding: 20px; background-color: #ffffff;">
 
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+                            <div class="service-grid-layout crm-renewal-context" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 25px;">
                                 <div style="display: flex; flex-direction: column; gap: 10px;">
                                     <div>
                                         <span style="font-weight: bold; color: #34495e;">Cliente:</span><br />
@@ -538,7 +541,7 @@
                                 </div>
                             </div>
 
-                            <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px;">
+                            <table class="crm-form-table" style="width: 100%; border-collapse: collapse; margin-bottom: 25px;">
                                 <tr>
                                     <td style="width: 20%; padding: 8px; font-weight: bold;">Fecha de venta:</td>
                                     <td style="width: 30%; padding: 8px;">
@@ -549,7 +552,7 @@
                                         Ejecutivo de Cuenta:
                                     </td>
                                     <td style="width: 30%; padding: 8px;">
-                                        <asp:DropDownList ID="ddlEjecutivoCuenta" runat="server" Width="100%"></asp:DropDownList>
+                                        <asp:DropDownList ID="ddlEjecutivoCuenta" runat="server" Width="100%" CssClass="input-modern-full" aria-label="Ejecutivo de cuenta"></asp:DropDownList>
                                     </td>
                                 </tr>
                                 <tr>
@@ -565,28 +568,28 @@
                                     </td>
                                     <td style="padding: 8px; font-weight: bold;">Vendedor compartido:</td>
                                     <td style="padding: 8px;">
-                                        <asp:DropDownList ID="cbxVendedor2" runat="server" Width="100%"></asp:DropDownList>
+                                        <asp:DropDownList ID="cbxVendedor2" runat="server" Width="100%" CssClass="input-modern-full" aria-label="Vendedor compartido"></asp:DropDownList>
                                         <br />
                                         <small style="color: #e74c3c;">*Sujeto a autorización</small>
                                     </td>
                                 </tr>
                             </table>
 
-                            <div style="background-color: #4B6D80; color: white; padding: 10px; text-align: center; margin-bottom: 15px;">
-                                <h3 style="margin: 0; font-size: 1.1rem; color: white;">TIPO DE SERVICIO</h3>
+                            <div class="section-header-modern" style="background-color: #4B6D80; color: white; padding: 10px; text-align: center; margin-bottom: 15px;">
+                                <h3 id="renovacionServicioTitulo" style="margin: 0; font-size: 1.1rem; color: white;">TIPO DE SERVICIO</h3>
                             </div>
 
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                                <div style="display: flex; flex-direction: column; gap: 12px;">
-                                    <div>
+                            <div class="service-grid-layout crm-service-details" role="group" aria-labelledby="renovacionServicioTitulo" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div class="crm-service-column" style="display: flex; flex-direction: column; gap: 12px;">
+                                    <div class="form-group">
                                         <label style="font-weight: bold;">Línea de servicio:</label>
-                                        <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" Width="100%"></asp:DropDownList>
+                                        <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" Width="100%" CssClass="input-modern-full" aria-label="Línea de servicio"></asp:DropDownList>
                                         <asp:Label ID="lblAprobado" runat="server" Visible="False"></asp:Label>
                                         <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" Visible="False" Width="100%"></asp:DropDownList>
                                     </div>
-                                    <div>
+                                    <div class="form-group">
                                         <label style="font-weight: bold;">Servicio a realizar:</label>
-                                        <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" Width="100%" AutoPostBack="True"></asp:DropDownList>
+                                        <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" Width="100%" AutoPostBack="True" CssClass="input-modern-full" aria-label="Servicio a realizar"></asp:DropDownList>
                                     </div>
                                     <div style="background-color: #f1f4f6; padding: 10px; border-radius: 4px;">
                                         <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" Font-Bold="true"></asp:Label>
@@ -606,27 +609,27 @@
                                     </div>
                                 </div>
 
-                                <div style="display: flex; flex-direction: column; gap: 12px;">
-                                    <div>
+                                <div class="crm-service-column" style="display: flex; flex-direction: column; gap: 12px;">
+                                    <div class="form-group">
                                         <label style="font-weight: bold;">Detalle:</label>
                                         <asp:TextBox ID="txtDetalle" runat="server" CssClass="controlPersonalizado" Width="100%"></asp:TextBox>
                                     </div>
-                                    <div>
+                                    <div class="form-group">
                                         <label style="font-weight: bold;">Especificaciones del caso:</label>
                                         <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="controlPersonalizado" Width="100%"></asp:TextBox>
                                     </div>
-                                    <div>
+                                    <div class="form-group">
                                         <label style="font-weight: bold;">Fecha Entrega:</label><br />
                                         <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" DateInput-DateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
                                     </div>
                                 </div>
                             </div>
 
-                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" Style="margin-top: 20px; border: 1px border #d9edf7;">
-                                <div style="background-color: #d9edf7; padding: 8px; text-align: center; font-weight: bold; color: #31708f; border-radius: 4px 4px 0 0;">
+                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="crm-requirements-card" Style="margin-top: 20px; border: 1px border #d9edf7;">
+                                <div class="section-header-modern" style="background-color: #d9edf7; padding: 8px; text-align: center; font-weight: bold; color: #31708f; border-radius: 4px 4px 0 0;">
                                     REQUISITOS DEL SERVICIO
                                 </div>
-                                <div style="padding: 15px; border: 1px solid #d9edf7; border-top: none;">
+                                <div class="grid-container-modern" role="region" aria-label="Requisitos del servicio" style="padding: 15px; border: 1px solid #d9edf7; border-top: none;">
                                     <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" Skin="Bootstrap">
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="Id">
                                             <Columns>
@@ -649,8 +652,8 @@
                                 </div>
                             </asp:Panel>
 
-                            <div style="margin-top: 25px; border-top: 2px solid #eee; padding-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
-                                <table style="width: 100%;">
+                            <div class="summary-container-modern service-grid-layout crm-financial-summary" role="group" aria-label="Valores y condiciones de pago" style="margin-top: 25px; border-top: 2px solid #eee; padding-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+                                <table class="crm-value-table" style="width: 100%;">
                                     <tr>
                                         <td style="padding: 5px; font-weight: bold; width: 40%;">
                                             <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
@@ -686,7 +689,7 @@
                                     </tr>
                                 </table>
 
-                                <table style="width: 100%;">
+                                <table class="crm-payment-table" style="width: 100%;">
                                     <tr>
                                         <td style="padding: 5px; font-weight: bold; width: 40%;">Condiciones de Pago:</td>
                                         <td style="padding: 5px;">
@@ -710,7 +713,7 @@
                             </div>
                         </div>
                     </div>
-                    <table class="nav-justified" style="width: 100%; border-collapse: separate; border-spacing: 10px;display:none">
+                    <table class="nav-justified crm-hidden-grid-summary" style="width: 100%; border-collapse: separate; border-spacing: 10px;display:none">
                         <tr>
                             <td colspan="2" style="text-align: center; background-color: #0078D7; color: white; padding: 15px; font-size: 18px; font-weight: bold; border-radius: 8px;">RESUMEN DE SERVICIOS ALMACENADOS
                             </td>
@@ -718,7 +721,7 @@
                         <tr>
                             <td style="text-align: center; vertical-align: top; width: 50%;">
                                 <div style="background: #ffffff; padding: 15px; border-radius: 8px; border: 1px solid #ddd;">
-                                    <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" Width="100%" Style="margin: 0 auto">
+                                    <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" Width="100%" Style="margin: 0 auto" CssClass="modern-radgrid">
                                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                             <Columns>
@@ -770,7 +773,7 @@
                             </td>
                             <td style="text-align: center; vertical-align: top; width: 50%;">
                                 <div style="background: #ffffff; padding: 15px; border-radius: 8px; border: 1px solid #ddd;">
-                                    <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" Width="100%" Style="margin: 0 auto" Visible="False">
+                                    <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" Width="100%" Style="margin: 0 auto" Visible="False" CssClass="modern-radgrid">
                                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                             <Columns>
@@ -820,14 +823,16 @@
                             </td>
                         </tr>
                     </table>
-                    <table class="nav-justified" style="width: 100%; border-collapse: separate; border-spacing: 10px;">
+                    <table class="nav-justified crm-actions-table" style="width: 100%; border-collapse: separate; border-spacing: 10px;">
                         <tr>
                             <td colspan="2" style="text-align: center; padding: 20px;">
-                                <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" Style="background-color: #0078D7; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer;" />
-                                <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Espera" Style="background-color: #ffc107; color: black; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
-                                <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al flujo" Style="background-color: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
-                                <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" Style="background-color: #17a2b8; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
-                                <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" Style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
+                                <div class="crm-action-bar" role="group" aria-label="Acciones de renovación">
+                                    <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn btn-primary" Style="background-color: #0078D7; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer;" />
+                                    <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Espera" CssClass="btn btn-warning" Style="background-color: #ffc107; color: black; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
+                                    <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al flujo" CssClass="btn btn-success" Style="background-color: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
+                                    <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn btn-info" Style="background-color: #17a2b8; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
+                                    <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn btn-danger" Style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
+                                </div>
                             </td>
                         </tr>
                     </table>

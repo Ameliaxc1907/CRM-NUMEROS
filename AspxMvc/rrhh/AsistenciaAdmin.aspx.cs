@@ -13606,6 +13606,15 @@ namespace AspxMvc.rrhh
             dtResultados.Columns.Add("EventosAtrasoAlmuerzo", typeof(int));
 
 
+            dtResultados.Columns.Add("LunchFinSemanaRequeridoMinutos", typeof(int));
+
+
+            dtResultados.Columns.Add("LunchFinSemanaRegistradoMinutos", typeof(int));
+
+
+            dtResultados.Columns.Add("IncumplimientosLunchFinSemana", typeof(int));
+
+
             dtResultados.Columns.Add("MultaAtraso", typeof(decimal));
 
 
@@ -13693,6 +13702,15 @@ namespace AspxMvc.rrhh
                 int eventosAtrasoAlmuerzo = 0;
 
 
+                int totalLunchFinSemanaRequerido = 0;
+
+
+                int totalLunchFinSemanaRegistrado = 0;
+
+
+                int incumplimientosLunchFinSemana = 0;
+
+
                 double totalHorasExtras50 = 0;
 
 
@@ -13771,61 +13789,37 @@ namespace AspxMvc.rrhh
                     DateTime? salida = marcacion["HoraSalida"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(marcacion["HoraSalida"]) : null;
 
 
-                    double minutosTrabajados = 0;
+                    int lunchFinSemanaRequerido;
 
 
+                    int lunchFinSemanaRegistrado;
 
 
-
-                    if (salida.HasValue)
-
-
-                    {
-
-
-                        minutosTrabajados = (salida.Value - entrada).TotalMinutes;
-
-
-                        if (marcacion["HoraSalidaAlmuerzo"] != DBNull.Value && marcacion["HoraEntradaAlmuerzo"] != DBNull.Value)
+                    double minutosTrabajados = CalcularMinutosTrabajadosParaPago(
+                        fecha,
+                        entrada,
+                        salida,
+                        marcacion,
+                        out lunchFinSemanaRequerido,
+                        out lunchFinSemanaRegistrado);
 
 
-                        {
-
-
-                            DateTime salidaAlm = Convert.ToDateTime(marcacion["HoraSalidaAlmuerzo"]);
-
-
-                            DateTime entradaAlm = Convert.ToDateTime(marcacion["HoraEntradaAlmuerzo"]);
-
-
-                            minutosTrabajados -= (entradaAlm - salidaAlm).TotalMinutes;
-
-
-                        }
-
-
-                        else if (minutosTrabajados > 300)
-
-
-                        {
-
-
-                            minutosTrabajados -= 60;
-
-
-                        }
-
-
-                    }
-
-
-                    else
+                    if (lunchFinSemanaRequerido > 0)
 
 
                     {
 
 
-                        minutosTrabajados = 480;
+                        totalLunchFinSemanaRequerido += lunchFinSemanaRequerido;
+
+
+                        totalLunchFinSemanaRegistrado += lunchFinSemanaRegistrado;
+
+
+                        if (lunchFinSemanaRegistrado < lunchFinSemanaRequerido)
+
+
+                            incumplimientosLunchFinSemana++;
 
 
                     }
@@ -14107,6 +14101,16 @@ namespace AspxMvc.rrhh
                     eventosAtrasoAlmuerzo,
 
 
+
+                    totalLunchFinSemanaRequerido,
+
+
+                    totalLunchFinSemanaRegistrado,
+
+
+                    incumplimientosLunchFinSemana,
+
+
                     multaAtraso,
 
 
@@ -14132,6 +14136,95 @@ namespace AspxMvc.rrhh
 
 
             return dtResultados;
+
+
+        }
+
+
+
+        private static bool EsFinDeSemana(DateTime fecha)
+
+
+        {
+
+
+            return fecha.DayOfWeek == DayOfWeek.Saturday || fecha.DayOfWeek == DayOfWeek.Sunday;
+
+
+        }
+
+
+        private static double CalcularMinutosTrabajadosParaPago(
+            DateTime fecha,
+            DateTime entrada,
+            DateTime? salida,
+            DataRow marcacion,
+            out int lunchFinSemanaRequerido,
+            out int lunchFinSemanaRegistrado)
+
+
+        {
+
+
+            lunchFinSemanaRequerido = 0;
+
+
+            lunchFinSemanaRegistrado = 0;
+
+
+            if (!salida.HasValue)
+
+
+                return 0;
+
+
+            double minutosBrutos = Math.Max(0, (salida.Value - entrada).TotalMinutes);
+
+
+            bool tieneLunchRegistrado = marcacion["HoraSalidaAlmuerzo"] != DBNull.Value
+                && marcacion["HoraEntradaAlmuerzo"] != DBNull.Value;
+
+
+            int minutosLunchRegistrado = 0;
+
+
+            if (tieneLunchRegistrado)
+
+
+            {
+
+
+                DateTime salidaAlmuerzo = Convert.ToDateTime(marcacion["HoraSalidaAlmuerzo"]);
+                DateTime entradaAlmuerzo = Convert.ToDateTime(marcacion["HoraEntradaAlmuerzo"]);
+                minutosLunchRegistrado = Math.Max(0, Convert.ToInt32(Math.Round((entradaAlmuerzo - salidaAlmuerzo).TotalMinutes)));
+
+
+            }
+
+
+            if (EsFinDeSemana(fecha))
+
+
+            {
+
+
+                lunchFinSemanaRequerido = minutosBrutos >= 240 ? 30 : 15;
+                lunchFinSemanaRegistrado = minutosLunchRegistrado;
+
+
+                return Math.Max(0, minutosBrutos - Math.Max(lunchFinSemanaRegistrado, lunchFinSemanaRequerido));
+
+
+            }
+
+
+            if (tieneLunchRegistrado)
+
+
+                return Math.Max(0, minutosBrutos - minutosLunchRegistrado);
+
+
+            return minutosBrutos > 300 ? minutosBrutos - 60 : minutosBrutos;
 
 
         }
@@ -14269,6 +14362,18 @@ namespace AspxMvc.rrhh
                 dtDetalle.Columns.Add("AtrasoMinutos", typeof(object));
 
 
+                dtDetalle.Columns.Add("LunchFinSemanaRequerido", typeof(object));
+
+
+                dtDetalle.Columns.Add("LunchFinSemanaRegistrado", typeof(object));
+
+
+                dtDetalle.Columns.Add("EstadoLunchFinSemana", typeof(string));
+
+
+                dtDetalle.Columns.Add("MinutosPagables", typeof(object));
+
+
                 dtDetalle.Columns.Add("HorasExtras50", typeof(object));
 
 
@@ -14365,6 +14470,18 @@ namespace AspxMvc.rrhh
                     object atrasoMin = DBNull.Value;
 
 
+                    object lunchFinSemanaRequerido = DBNull.Value;
+
+
+                    object lunchFinSemanaRegistrado = DBNull.Value;
+
+
+                    string estadoLunchFinSemana = "No aplica";
+
+
+                    object minutosPagables = DBNull.Value;
+
+
                     object he50 = DBNull.Value;
 
 
@@ -14410,52 +14527,56 @@ namespace AspxMvc.rrhh
 
 
 
-                            double minutosTrabajados = 0;
+                            int lunchRequerido;
 
 
-                            if (salida.HasValue)
+                            int lunchRegistrado;
 
 
-                            {
+                            double minutosTrabajados = CalcularMinutosTrabajadosParaPago(
+                                fecha,
+                                entrada,
+                                salida,
+                                marcacion,
+                                out lunchRequerido,
+                                out lunchRegistrado);
 
 
-                                minutosTrabajados = (salida.Value - entrada).TotalMinutes;
+                            minutosPagables = Math.Round(minutosTrabajados, 0);
 
 
-                                if (marcacion["HoraSalidaAlmuerzo"] != DBNull.Value && marcacion["HoraEntradaAlmuerzo"] != DBNull.Value)
-
-
-                                {
-
-
-                                    minutosTrabajados -= (Convert.ToDateTime(marcacion["HoraEntradaAlmuerzo"]) - Convert.ToDateTime(marcacion["HoraSalidaAlmuerzo"])).TotalMinutes;
-
-
-                                }
-
-
-                                else if (minutosTrabajados > 300)
-
-
-                                {
-
-
-                                    minutosTrabajados -= 60;
-
-
-                                }
-
-
-                            }
-
-
-                            else
+                            if (EsFinDeSemana(fecha))
 
 
                             {
 
 
-                                minutosTrabajados = 480;
+                                if (salida.HasValue)
+
+
+                                {
+
+
+                                    lunchFinSemanaRequerido = lunchRequerido;
+                                    lunchFinSemanaRegistrado = lunchRegistrado;
+                                    estadoLunchFinSemana = lunchRegistrado >= lunchRequerido
+                                        ? "Cumple"
+                                        : "Pendiente: requiere " + lunchRequerido + " min";
+
+
+                                }
+
+
+                                else
+
+
+                                {
+
+
+                                    estadoLunchFinSemana = "Pendiente de salida";
+
+
+                                }
 
 
                             }
@@ -14572,7 +14693,20 @@ namespace AspxMvc.rrhh
 
 
 
-                    dtDetalle.Rows.Add(fecha, nombreDia, tipoDia, horaEntrada, horaSalida, atrasoMin, he50, he100, decision);
+                    dtDetalle.Rows.Add(
+                        fecha,
+                        nombreDia,
+                        tipoDia,
+                        horaEntrada,
+                        horaSalida,
+                        atrasoMin,
+                        lunchFinSemanaRequerido,
+                        lunchFinSemanaRegistrado,
+                        estadoLunchFinSemana,
+                        minutosPagables,
+                        he50,
+                        he100,
+                        decision);
 
 
                 }

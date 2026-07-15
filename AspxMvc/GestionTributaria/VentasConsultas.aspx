@@ -503,21 +503,23 @@
     <telerik:RadAjaxManager ID="RadAjaxManager1" runat="server"></telerik:RadAjaxManager>
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     
-    <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-      <div class="header-minimalist tw-admin-header">
+    <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1" CssClass="commercial-workflow commercial-workflow--report">
+      <div class="header-minimalist tw-admin-header crm-page-header">
     <div class="header-content">
-        <span class="header-subtitle">Reportes y Auditoría</span>
-        <h2 class="main-title">CONSULTAS VENTAS</h2>
+        <span class="header-subtitle crm-page-kicker">Reportes y Auditor&iacute;a</span>
+        <h2 class="main-title">Consulta de Ventas</h2>
+        <p class="crm-page-description">Filtre el historial comercial y compare cantidades, totales y saldos en una sola vista.</p>
         <div class="status-badge">Historial de Transacciones</div>
     </div>
 </div>
 
 <div class="main-container-modern tw-admin-shell">
-    <div class="section-divider">
-        <span>Parámetros de Búsqueda</span>
+    <section class="crm-filter-panel" aria-labelledby="crmConsultaFiltrosTitulo">
+    <div class="section-divider crm-section-header">
+        <span id="crmConsultaFiltrosTitulo">Par&aacute;metros de B&uacute;squeda</span>
     </div>
 
-    <div class="report-filter-grid">
+    <div class="report-filter-grid crm-section-body crm-form-grid">
     <div class="form-group report-span-all">
         <label class="label-modern">Filtro por nombre o razón social:</label>
         <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" 
@@ -587,18 +589,19 @@
             </asp:DropDownList>
         </div>
         <div class="form-group report-span-all report-submit-group">
-            <asp:LinkButton ID="Button1" runat="server" OnClick="Button1_Click" CssClass="btn-modern btn-primary tw-report-submit" style="min-width: 200px; text-align: center;">
+            <asp:LinkButton ID="Button1" runat="server" OnClick="Button1_Click" CssClass="btn-modern btn-primary tw-report-submit" style="min-width: 200px; text-align: center;" aria-label="Consultar ventas con los filtros seleccionados">
                 <i class="fas fa-search me-2"></i> CONSULTAR
             </asp:LinkButton>
         </div>
     </div>
+    </section>
 
-    <div class="summary-container-modern">
-        <div class="section-divider-center">
-            <span>Resultados de Venta</span>
+    <div class="summary-container-modern crm-table-panel" aria-labelledby="crmConsultaResultadosTitulo">
+        <div class="section-divider-center crm-section-header">
+            <span id="crmConsultaResultadosTitulo">Resultados de Venta</span>
         </div>
         
-        <div class="grid-box">
+        <div class="grid-box crm-section-body crm-scroll-region" role="region" aria-label="Resultados de la consulta de ventas">
             <telerik:RadGrid ID="RadGrid1" runat="server" ShowFooter="true" CssClass="modern-radgrid" RenderMode="Lightweight" OnItemCommand="RadGrid1_ItemCommand">
                 <GroupingSettings CollapseAllTooltip="Colapsar grupos" />
                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD" TableLayout="Fixed">

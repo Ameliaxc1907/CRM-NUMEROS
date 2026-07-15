@@ -493,27 +493,30 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
+        <div class="commercial-workflow commercial-workflow--clients commercial-page commercial-page--client-report">
 
-        <div class="header-minimalist tw-admin-header">
+        <div class="header-minimalist tw-admin-header crm-page-header" role="banner" aria-labelledby="client-report-title">
             <div class="header-content">
+                <nav class="commercial-breadcrumb crm-page-kicker" aria-label="Ruta de navegación">Comercial / Clientes / Consultas</nav>
                 <span class="header-subtitle">Reportes y Auditoría</span>
-                <h2 class="main-title">CONSULTAS CLIENTES</h2>
+                <h2 id="client-report-title" class="main-title">CONSULTAS CLIENTES</h2>
+                <p class="commercial-page-description crm-page-description">Filtra la cartera, revisa su estado y accede a las acciones comerciales de cada cliente.</p>
                 <div class="status-badge">Historial de Clientes</div>
             </div>
         </div>
 
-        <div class="main-container-modern tw-admin-shell">
-            <div class="section-divider">
-                <span>Parámetros de Búsqueda</span>
+        <div class="main-container-modern tw-admin-shell commercial-section commercial-section--filters crm-section crm-filter-panel" role="region" aria-labelledby="client-report-filters-title">
+            <div class="section-divider crm-section-header">
+                <span id="client-report-filters-title">Parámetros de Búsqueda</span>
             </div>
 
-            <div class="report-filter-grid">
-            <div class="form-group report-span-all">
+            <div class="report-filter-grid crm-form-grid crm-section-body">
+            <div class="form-group report-span-all commercial-filter-primary crm-field-wide">
                 <label class="label-modern">Búsqueda rápida:</label>
                 <asp:TextBox ID="txtBusquedaPrincipal" runat="server" AutoPostBack="True" OnTextChanged="txtBusquedaPrincipal_TextChanged"
                     CssClass="input-modern-full" placeholder="Nombre, identificación, teléfono, vendedor o ejecutivo"></asp:TextBox>
             </div>
-            <div class="form-group report-span-all">
+            <div class="form-group report-span-all commercial-filter-primary crm-field-wide">
                 <label class="label-modern">Filtro de búsqueda por nombre:</label>
                 <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1"
                     DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Escriba el nombre del cliente para filtrar..."
@@ -618,18 +621,18 @@
                     </asp:DropDownList>
                 </div>
 
-                <div class="form-group report-span-3 report-submit-group">
+                <div class="form-group report-span-3 report-submit-group commercial-action-bar crm-action-bar" role="group" aria-label="Acciones de consulta">
                     <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="CONSULTAR"
                         CssClass="btn-modern btn-primary tw-report-submit" Style="min-width: 200px; text-align: center;" />
                 </div>
             </div>
 
-            <div class="summary-container-modern">
-                <div class="section-divider-center">
-                    <span>Resultados de Clientes</span>
+            <div class="summary-container-modern commercial-results crm-table-panel" role="region" aria-labelledby="client-report-results-title">
+                <div class="section-divider-center crm-section-header">
+                    <span id="client-report-results-title">Resultados de Clientes</span>
                 </div>
 
-                <div class="client-report-summary">
+                <div class="client-report-summary commercial-summary-panel crm-summary-panel" aria-label="Resumen de clientes">
                     <div class="client-report-card">
                         <strong>Total</strong>
                         <span><asp:Label ID="lblTotalClientes" runat="server" Text="0"></asp:Label></span>
@@ -648,7 +651,7 @@
                     </div>
                 </div>
 
-                <div class="grid-box">
+                <div class="grid-box crm-scroll-region">
                     <telerik:RadGrid ID="RadGrid1" runat="server" CssClass="modern-radgrid" RenderMode="Lightweight" AllowPaging="True" AllowSorting="True" PageSize="20" OnPageIndexChanged="RadGrid1_PageIndexChanged" OnPageSizeChanged="RadGrid1_PageSizeChanged" OnSortCommand="RadGrid1_SortCommand">
                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
 
@@ -720,6 +723,7 @@
                     </telerik:RadGrid>
                 </div>
             </div>
+        </div>
         </div>
     </telerik:RadAjaxPanel>
 </asp:Content>

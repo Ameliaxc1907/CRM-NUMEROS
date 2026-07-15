@@ -615,6 +615,7 @@
     <Compile Include="Clases\AsientoObj.cs" />
     <Compile Include="Clases\Asistencia_DataAccess.cs" />
     <Compile Include="Clases\CobranzaDataAccess.cs" />
+    <Compile Include="Clases\CobranzaAuthorization.cs" />
     <Compile Include="Clases\CobranzaPrioridadService.cs" />
     <Compile Include="Clases\CConsultaSri.cs" />
     <Compile Include="Clases\ClienteObj.cs" />

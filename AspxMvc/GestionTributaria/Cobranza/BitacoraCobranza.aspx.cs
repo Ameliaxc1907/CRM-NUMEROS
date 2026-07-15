@@ -1,5 +1,6 @@
 using AspxMvc.Clases;
 using System;
+using System.Web.UI.WebControls;
 
 namespace AspxMvc.GestionTributaria.Cobranza
 {
@@ -15,6 +16,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            if (!CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/BitacoraCobranza.aspx"))
+            {
+                Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 lblSchemaWarning.Visible = !_dataAccess.EsquemaCobranzaDisponible();
@@ -25,6 +32,13 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void btnConsultar_Click(object sender, EventArgs e)
         {
+            gvBitacora.PageIndex = 0;
+            CargarBitacora();
+        }
+
+        protected void gvBitacora_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            gvBitacora.PageIndex = e.NewPageIndex;
             CargarBitacora();
         }
 

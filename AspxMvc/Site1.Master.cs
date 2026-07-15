@@ -209,6 +209,10 @@ namespace AspxMvc
             if (!modulo.ToUpperInvariant().Contains("COBRANZA"))
                 return;
 
+            // Los accesos adicionales se reservan al equipo operativo; los demas usuarios usan MENUACCESO.
+            if (!string.Equals(Convert.ToString(Session["tipouser"]), "14", StringComparison.Ordinal))
+                return;
+
             RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza");
             if (moduloCobranza == null)
             {

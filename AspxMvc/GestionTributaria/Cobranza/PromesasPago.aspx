@@ -38,6 +38,7 @@
                 <div class="cob-full">
                     <label class="cob-label" for="<%= ddlDocumento.ClientID %>">Documento</label>
                     <asp:DropDownList ID="ddlDocumento" runat="server" CssClass="cob-input"></asp:DropDownList>
+                    <div class="cob-help">El documento muestra saldo pendiente, vencimiento y estado de cobranza.</div>
                 </div>
                 <div>
                     <label class="cob-label" for="<%= txtFechaPromesa.ClientID %>">Fecha promesa</label>

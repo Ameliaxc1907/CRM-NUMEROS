@@ -277,7 +277,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private bool UsuarioPuedeRegistrarPago()
         {
-            return LeerEntero(Session["tipouser"]) == 14;
+            return CobranzaAuthorization.PuedeGestionar(Session);
         }
 
         private void ConfigurarAutocompleteClientes()
@@ -292,7 +292,13 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             int idCliente = LeerEntero(hfClienteId.Value);
             if (idCliente > 0)
-                return idCliente;
+            {
+                string nombreCliente = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
+                if (string.Equals(nombreCliente, txtCliente.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return idCliente;
+
+                hfClienteId.Value = string.Empty;
+            }
 
             idCliente = _dataAccess.ObtenerIdClienteCobranza(txtCliente.Text.Trim());
             hfClienteId.Value = idCliente > 0 ? idCliente.ToString() : string.Empty;
