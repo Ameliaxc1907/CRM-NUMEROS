@@ -79,6 +79,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
                 _dataAccess.GuardarPromesa(new CobranzaPromesaInput
                 {
+                    IdPromesaAnterior = LeerEntero(hfPromesaAnteriorId.Value),
                     IdDocumentoCartera = LeerEntero(ddlDocumento.SelectedValue),
                     IdCliente = ResolverClienteSeleccionado(),
                     FechaPromesa = fechaPromesa,
@@ -91,6 +92,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 txtMonto.Text = string.Empty;
                 txtObservacion.Text = string.Empty;
                 ddlEstado.SelectedValue = "VIGENTE";
+                hfPromesaAnteriorId.Value = string.Empty;
+                btnCancelarReprogramacion.Visible = false;
+                btnGuardar.Text = "Guardar promesa";
                 CargarPromesas();
                 MostrarMensaje("La promesa se guardo correctamente.");
             }
@@ -102,7 +106,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void gvPromesas_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName != "Cumplida" && e.CommandName != "Incumplida")
+            if (e.CommandName != "Cumplida" && e.CommandName != "Incumplida" && e.CommandName != "Reprogramar")
                 return;
 
             int index = Convert.ToInt32(e.CommandArgument);
@@ -111,10 +115,34 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
 
             int idPromesa = LeerEntero(data.Rows[index]["IdPromesa"]);
+            if (e.CommandName == "Reprogramar")
+            {
+                DataRow promesa = data.Rows[index];
+                hfPromesaAnteriorId.Value = idPromesa.ToString();
+                if (promesa["IdDocumentoCartera"] != DBNull.Value && ddlDocumento.Items.FindByValue(Convert.ToString(promesa["IdDocumentoCartera"])) != null)
+                    ddlDocumento.SelectedValue = Convert.ToString(promesa["IdDocumentoCartera"]);
+                txtFechaPromesa.Text = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+                txtMonto.Text = Convert.ToDecimal(promesa["MontoPrometido"]).ToString("0.00");
+                txtObservacion.Text = "Reprogramacion de promesa #" + idPromesa + ". ";
+                ddlEstado.SelectedValue = "VIGENTE";
+                btnGuardar.Text = "Guardar reprogramacion";
+                btnCancelarReprogramacion.Visible = true;
+                MostrarMensaje("Edite la fecha, monto u observacion y guarde la reprogramacion.");
+                return;
+            }
             string estado = e.CommandName == "Cumplida" ? "CUMPLIDA" : "INCUMPLIDA";
             _dataAccess.ActualizarEstadoPromesa(idPromesa, estado, estado == "INCUMPLIDA" ? "Marcada desde bandeja de promesas." : null, LeerEntero(Session["userId"]));
             CargarPromesas();
             MostrarMensaje("La promesa se actualizo a " + estado + ".");
+        }
+
+        protected void btnCancelarReprogramacion_Click(object sender, EventArgs e)
+        {
+            hfPromesaAnteriorId.Value = string.Empty;
+            btnCancelarReprogramacion.Visible = false;
+            btnGuardar.Text = "Guardar promesa";
+            txtMonto.Text = string.Empty;
+            txtObservacion.Text = string.Empty;
         }
 
         private void MostrarMensaje(string texto)

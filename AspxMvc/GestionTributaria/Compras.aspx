@@ -516,13 +516,14 @@
                 </div>
             <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
             <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-                <div class="col-md-12">
-                    <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="RadMultiPage2" SelectedIndex="1" CausesValidation="False" Skin="Windows7">
+                <div class="col-md-12" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="RadMultiPage2" SelectedIndex="1" CausesValidation="False" Skin="Windows7" style="margin-bottom: 0;">
                         <Tabs>
                             <telerik:RadTab Text="COMPRAS" Width="200px" Selected="True"></telerik:RadTab>
                             <telerik:RadTab Text="NOTAS DE CREDITO" Width="200px" ></telerik:RadTab>
                         </Tabs>
                     </telerik:RadTabStrip>
+                    <asp:Button ID="btnConsultarSRI" runat="server" Text="Consultar SRI" OnClick="btnConsultarSRI_Click" CssClass="btn-modern btn-primary" style="margin: 0;" />
                 </div>
                 <telerik:RadMultiPage runat="server" ID="RadMultiPage2" CssClass="innerMultiPage" SelectedIndex="1">
                     <telerik:RadPageView runat="server" ID="AnulaciónReimpresión" Selected="true">

@@ -24,7 +24,7 @@ namespace AspxMvc.Clases
         public void conectarse()
         {
             //local
-            CadenaConexion = @"Data Source=190-204-178-68\SQLEXPRESS;Initial Catalog=db_aab800_numerosacesores;User ID=numericasoft;Password=numericaecuador";
+            CadenaConexion = @"Data Source=68.178.204.190;Initial Catalog=db_aab800_numerosacesores;User ID=numericasoft;Password=numericaecuador";
             //nube
            //  CadenaConexion = "Data Source=sql8005.site4now.net;Initial Catalog=db_aab800_numerosacesores;User ID=db_aab800_numerosacesores_admin;Password=Numeros2024";
         }

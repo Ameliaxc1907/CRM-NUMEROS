@@ -1030,14 +1030,13 @@ namespace AspxMvc.rrhh
         {
 
 
+            CargarUsuariosDropDown();
+
+
             CargarSolicitudesPendientes();
 
 
             CargarIndicadoresHoy();
-
-
-            CargarUsuariosDropDown();
-
 
             CargarResumenAdministrativoGeneral();
 
@@ -1102,11 +1101,13 @@ namespace AspxMvc.rrhh
                 DataTable dt = Asistencia_DataAccess.ObtenerSolicitudesPendientes();
                 DataTable dtSolicitudesEmpleado = FiltrarSolicitudesPendientes(dt, false);
                 DataTable dtAusenciasAutomaticas = FiltrarSolicitudesPendientes(dt, true);
+                CargarFiltroTipoSolicitudes(dtSolicitudesEmpleado);
+                DataTable dtSolicitudesFiltradas = FiltrarSolicitudesPorTipo(dtSolicitudesEmpleado, ddlTipoSolicitud.SelectedValue);
 
-                AjustarPaginacionGrid(gridSolicitudes, dtSolicitudesEmpleado.Rows.Count);
+                AjustarPaginacionGrid(gridSolicitudes, dtSolicitudesFiltradas.Rows.Count);
                 AjustarPaginacionGrid(gridAusenciasAutomaticas, dtAusenciasAutomaticas.Rows.Count);
 
-                gridSolicitudes.DataSource = dtSolicitudesEmpleado;
+                gridSolicitudes.DataSource = dtSolicitudesFiltradas;
                 gridSolicitudes.DataBind();
 
                 gridAusenciasAutomaticas.DataSource = dtAusenciasAutomaticas;
@@ -1115,7 +1116,7 @@ namespace AspxMvc.rrhh
                 TotalSolicitudesPendientes = dt.Rows.Count;
                 TotalSolicitudesEmpleadoPendientes = dtSolicitudesEmpleado.Rows.Count;
                 TotalAusenciasAutomaticasPendientes = dtAusenciasAutomaticas.Rows.Count;
-                lblSolicitudesCount.Text = dtSolicitudesEmpleado.Rows.Count.ToString();
+                lblSolicitudesCount.Text = dtSolicitudesFiltradas.Rows.Count.ToString();
 
 
             }
@@ -1220,7 +1221,8 @@ namespace AspxMvc.rrhh
             {
 
 
-                var ind = Asistencia_DataAccess.ObtenerIndicadoresPersonal();
+                int usuarioId = ObtenerUsuarioDashboardSeleccionado();
+                var ind = Asistencia_DataAccess.ObtenerIndicadoresPersonal(usuarioId > 0 ? (int?)usuarioId : null);
 
 
                 IndTrabajando = ind.ContainsKey("Trabajando") ? ind["Trabajando"] : 0;
@@ -1848,6 +1850,21 @@ namespace AspxMvc.rrhh
 
 
                 grid.PageIndex = e.NewPageIndex;
+
+
+            CargarSolicitudesPendientes();
+
+
+        }
+
+
+        protected void ddlTipoSolicitud_SelectedIndexChanged(object sender, EventArgs e)
+
+
+        {
+
+
+            gridSolicitudes.PageIndex = 0;
 
 
             CargarSolicitudesPendientes();
@@ -3914,6 +3931,9 @@ namespace AspxMvc.rrhh
                 BindDropDownPreservando(ddlAuditoriaUsuario, fuente, "NombreCompleto", "usu_secuencial", true);
 
 
+                BindDropDownPreservando(ddlDashboardUsuario, fuente, "NombreCompleto", "usu_secuencial", true, false);
+
+
             }
 
 
@@ -3932,7 +3952,7 @@ namespace AspxMvc.rrhh
         }
 
 
-        private void BindDropDownPreservando(DropDownList ddl, DataTable fuente, string textField, string valueField, bool incluirTodos)
+        private void BindDropDownPreservando(DropDownList ddl, DataTable fuente, string textField, string valueField, bool incluirTodos, bool seleccionarPrimeroPorDefecto = true)
 
 
         {
@@ -4010,13 +4030,25 @@ namespace AspxMvc.rrhh
 
 
 
-            if (ddl.Items.Count > (incluirTodos ? 1 : 0))
+            if (seleccionarPrimeroPorDefecto && ddl.Items.Count > (incluirTodos ? 1 : 0))
 
 
             {
 
 
                 ddl.SelectedIndex = incluirTodos ? 1 : 0;
+
+
+            }
+
+
+            else if (incluirTodos && ddl.Items.Count > 0)
+
+
+            {
+
+
+                ddl.SelectedIndex = 0;
 
 
             }
@@ -4519,6 +4551,166 @@ namespace AspxMvc.rrhh
 
         }
 
+        private void CargarFiltroTipoSolicitudes(DataTable solicitudes)
+
+
+        {
+
+
+            string seleccionado = ddlTipoSolicitud.SelectedValue;
+
+
+            if (string.IsNullOrEmpty(seleccionado) && Page.IsPostBack)
+
+
+                seleccionado = Request.Form[ddlTipoSolicitud.UniqueID];
+
+
+            ddlTipoSolicitud.Items.Clear();
+            ddlTipoSolicitud.Items.Add(new ListItem("Atraso entrada", "ATRASO_ENTRADA"));
+            ddlTipoSolicitud.Items.Add(new ListItem("Todos los tipos", ""));
+
+
+            if (solicitudes != null)
+
+
+            {
+
+
+                foreach (string tipo in solicitudes.AsEnumerable()
+                    .Select(r => Convert.ToString(r["SubTipo"]).Trim())
+                    .Where(tipo => !string.IsNullOrEmpty(tipo) && !string.Equals(tipo, "ATRASO_ENTRADA", StringComparison.OrdinalIgnoreCase))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(tipo => tipo))
+
+
+                {
+
+
+                    ddlTipoSolicitud.Items.Add(new ListItem(FormatearTipoSolicitud(tipo), tipo));
+
+
+                }
+
+
+            }
+
+
+            ListItem itemSeleccionado = ddlTipoSolicitud.Items.FindByValue(string.IsNullOrEmpty(seleccionado) && !Page.IsPostBack ? "ATRASO_ENTRADA" : seleccionado);
+
+
+            ddlTipoSolicitud.ClearSelection();
+
+
+            (itemSeleccionado ?? ddlTipoSolicitud.Items.FindByValue("ATRASO_ENTRADA")).Selected = true;
+
+
+        }
+
+
+        private static DataTable FiltrarSolicitudesPorTipo(DataTable origen, string tipo)
+
+
+        {
+
+
+            if (origen == null || string.IsNullOrWhiteSpace(tipo))
+
+
+                return origen ?? new DataTable();
+
+
+            DataTable resultado = origen.Clone();
+
+
+            foreach (DataRow row in origen.Rows)
+
+
+            {
+
+
+                if (string.Equals(Convert.ToString(row["SubTipo"]), tipo, StringComparison.OrdinalIgnoreCase))
+
+
+                    resultado.ImportRow(row);
+
+
+            }
+
+
+            return resultado;
+
+
+        }
+
+
+        private static string FormatearTipoSolicitud(string tipo)
+
+
+        {
+
+
+            return CultureInfo.CurrentCulture.TextInfo.ToTitleCase((tipo ?? string.Empty).Replace("_", " ").ToLower());
+
+
+        }
+
+        private int ObtenerUsuarioDashboardSeleccionado()
+
+
+        {
+
+
+            int usuarioId;
+
+
+            return int.TryParse(ddlDashboardUsuario.SelectedValue, out usuarioId) && usuarioId > 0
+
+
+                ? usuarioId
+
+
+                : 0;
+
+
+        }
+
+
+        private static DataTable FiltrarPorUsuario(DataTable origen, int usuarioId)
+
+
+        {
+
+
+            if (origen == null || usuarioId <= 0 || !origen.Columns.Contains("UsuarioId"))
+
+
+                return origen ?? new DataTable();
+
+
+            DataTable resultado = origen.Clone();
+
+
+            foreach (DataRow row in origen.Rows)
+
+
+            {
+
+
+                if (row["UsuarioId"] != DBNull.Value && Convert.ToInt32(row["UsuarioId"]) == usuarioId)
+
+
+                    resultado.ImportRow(row);
+
+
+            }
+
+
+            return resultado;
+
+
+        }
+
 
         private string RenderizarMenuPersonas(string tabId, List<DirectorioPersona> directorio, bool incluirResumen)
 
@@ -4810,10 +5002,19 @@ namespace AspxMvc.rrhh
                 Dictionary<string, int> areas = new Dictionary<string, int>();
 
 
+                int usuarioDashboard = ObtenerUsuarioDashboardSeleccionado();
+
+
                 foreach (DirectorioPersona persona in ObtenerDirectorioResuelto())
 
 
                 {
+
+
+                    if (usuarioDashboard > 0 && persona.UsuarioId != usuarioDashboard)
+
+
+                        continue;
 
 
                     if (!areas.ContainsKey(persona.Area))
@@ -4844,6 +5045,12 @@ namespace AspxMvc.rrhh
 
 
                     {
+
+
+                        if (usuarioDashboard > 0 && persona.UsuarioId != usuarioDashboard)
+
+
+                            continue;
 
 
                         if (!areas.ContainsKey(persona.Area))
@@ -5010,6 +5217,8 @@ namespace AspxMvc.rrhh
 
         {
 
+            int usuarioId = ObtenerUsuarioDashboardSeleccionado();
+
 
             DateTime fechaInicio = new DateTime(anio, mes, 1);
 
@@ -5049,7 +5258,37 @@ namespace AspxMvc.rrhh
             DataTable dtTopMultas = ObtenerTopMultasSeguro(anio, mes);
 
 
-            DataTable dtMensajesPendientes = ObtenerMensajesPendientesDashboard();
+            DataTable dtMensajesPendientes = ObtenerMensajesPendientesDashboard(usuarioId > 0 ? (int?)usuarioId : null);
+
+
+            if (usuarioId > 0)
+
+
+            {
+
+
+                dtGerencial = FiltrarPorUsuario(dtGerencial, usuarioId);
+                dtSolicitudes = FiltrarPorUsuario(dtSolicitudes, usuarioId);
+                dtSolicitudesEmpleado = FiltrarSolicitudesPendientes(dtSolicitudes, false);
+                dtAusenciasAutomaticas = FiltrarSolicitudesPendientes(dtSolicitudes, true);
+                dtVacacionesMes = FiltrarPorUsuario(dtVacacionesMes, usuarioId);
+                dtEventosPersonal = FiltrarPorUsuario(dtEventosPersonal, usuarioId);
+                dtEventosAdmin = dtEventosAdmin.Clone();
+                dtReporteDiario = FiltrarPorUsuario(dtReporteDiario, usuarioId);
+                dtTopMultas = FiltrarPorUsuario(dtTopMultas, usuarioId);
+
+
+                TotalPersonalActivo = 1;
+                TotalPersonalConHorario = Asistencia_DataAccess.ObtenerHorariosUsuario(usuarioId).Rows.Count > 0 ? 1 : 0;
+                TotalMarcacionesMes = ObtenerSumaEntera(dtGerencial, "DiasLaborados");
+                TotalVacacionesMes = dtVacacionesMes.Rows.Count;
+                TotalVestimentaMes = Administrativo_DataAccess.ObtenerVestimentaUsuario(usuarioId).AsEnumerable()
+                    .Count(r => r.Field<DateTime>("FechaRegistro").Year == anio && r.Field<DateTime>("FechaRegistro").Month == mes);
+                TotalMultasMes = ObtenerSumaEntera(dtTopMultas, "TotalMultas");
+                ValorMultasMes = ObtenerSumaDecimal(dtTopMultas, "ValorAcumulado");
+
+
+            }
 
 
 
@@ -6635,7 +6874,7 @@ namespace AspxMvc.rrhh
         }
 
 
-        private DataTable ObtenerMensajesPendientesDashboard()
+        private DataTable ObtenerMensajesPendientesDashboard(int? usuarioId = null)
 
 
         {
@@ -6698,6 +6937,8 @@ namespace AspxMvc.rrhh
 
                         WHERE ISNULL(T.Estado, 'PENDIENTE') IN ('PENDIENTE', 'ABIERTO', 'POR_REVISAR')
 
+                          AND (@UsuarioId IS NULL OR T.UsuarioId = @UsuarioId)
+
 
                         GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(ISNULL(U.Apellidos, '') + ' ' + ISNULL(U.Nombres, ''))), ''), U.usu_nombre)
 
@@ -6712,6 +6953,7 @@ namespace AspxMvc.rrhh
 
 
                     cmd.CommandTimeout = 30;
+                    cmd.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = (object)usuarioId ?? DBNull.Value;
 
 
                     using (SqlDataAdapter da = new SqlDataAdapter(cmd))
@@ -10787,6 +11029,24 @@ namespace AspxMvc.rrhh
 
 
             }
+
+
+        }
+
+
+        protected void ddlDashboardUsuario_SelectedIndexChanged(object sender, EventArgs e)
+
+
+        {
+
+
+            resumenAdministrativoCargado = false;
+
+
+            hfActiveTab.Value = "tab-personal";
+
+
+            CargarDatosDashboard();
 
 
         }

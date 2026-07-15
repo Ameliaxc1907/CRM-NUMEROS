@@ -74,32 +74,6 @@
             background: #ffffff;
             border-radius: 12px;
             box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .row-flex {
-            order: 1;
-        }
-
-        .client-search-row {
-            order: 2;
-        }
-
-        .summary-container-modern {
-            order: 3;
-        }
-
-        .service-period-row {
-            order: 4;
-        }
-
-        .main-card-service {
-            order: 5;
-        }
-
-        .actions-footer {
-            order: 6;
         }
 
         .row-grid {
@@ -453,7 +427,7 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-        <div style="margin: 0 auto; background-color: white">
+        <div class="commercial-workflow commercial-workflow--sales" style="margin: 0 auto; background-color: white">
             <div class="header-minimalist">
                 <div class="header-content">
                     <span class="header-subtitle">Gestion de Operaciones</span>
@@ -462,6 +436,25 @@
                 </div>
             </div>
             <div class="main-container-modern">
+
+                <div class="crm-stage-flow">
+                    <div class="crm-stage-item">
+                        <strong>1 Selecci&oacute;n</strong>
+                        <span>Venta y cliente</span>
+                    </div>
+                    <div class="crm-stage-item">
+                        <strong>2 Servicio</strong>
+                        <span>Detalle contratado</span>
+                    </div>
+                    <div class="crm-stage-item">
+                        <strong>3 Valores</strong>
+                        <span>IVA y saldo</span>
+                    </div>
+                    <div class="crm-stage-item">
+                        <strong>4 Confirmaci&oacute;n</strong>
+                        <span>Guardar o enviar</span>
+                    </div>
+                </div>
 
                 <div class="row-flex">
                     <div class="col-20">
@@ -486,10 +479,14 @@
                     </div>
 
                     <div class="form-group col-side">
-                        <label class="label-modern">N Cotizacion:</label>
-                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
-                        <label class="label-modern" style="margin-top: 8px;">Numero del proceso:</label>
-                        <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        <div class="form-item">
+                            <label class="label-modern">N Cotizacion:</label>
+                            <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        </div>
+                        <div class="form-item">
+                            <label class="label-modern">Numero del proceso:</label>
+                            <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        </div>
                     </div>
                 </div>
 
@@ -550,7 +547,7 @@
                     </div>
                 </div>
 
-                <div class="main-card-service">
+                <div class="main-card-service sales-service-card">
                     <div class="section-header-modern">
                         <h3>TIPO DE SERVICIO</h3>
                     </div>

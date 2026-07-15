@@ -620,6 +620,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnEjecutar;
 
         /// <summary>
+        /// Control btnConsultarSRI.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnConsultarSRI;
+
+        /// <summary>
         /// Control RadWindow2.
         /// </summary>
         /// <remarks>

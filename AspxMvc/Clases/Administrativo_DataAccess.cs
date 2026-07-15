@@ -1235,13 +1235,14 @@ namespace AspxMvc.Clases
         {
             string query = @"
                 SELECT TOP 10
+                    M.UsuarioId,
                     " + ObtenerNombreUsuarioSql("U") + @" AS NombreUsuario,
                     COUNT(1) AS TotalMultas,
                     ISNULL(SUM(M.Valor), 0) AS ValorAcumulado
                 FROM Administrativo_Multas M
                 INNER JOIN Usuario U ON U.usu_secuencial = M.UsuarioId
                 WHERE YEAR(M.Fecha) = @Anio AND MONTH(M.Fecha) = @Mes
-                GROUP BY " + ObtenerNombreUsuarioSql("U") + @"
+                GROUP BY M.UsuarioId, " + ObtenerNombreUsuarioSql("U") + @"
                 ORDER BY COUNT(1) DESC, ISNULL(SUM(M.Valor), 0) DESC";
 
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
@@ -1286,6 +1287,7 @@ namespace AspxMvc.Clases
             string query = @"
                 SELECT
                     V.IdVacacion,
+                    V.UsuarioId,
                     ISNULL(V.FechaInicio, V.Fecha) AS Fecha,
                     V.FechaInicio,
                     V.FechaRetorno,

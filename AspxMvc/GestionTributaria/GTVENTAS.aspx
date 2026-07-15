@@ -434,7 +434,7 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-        <div style="margin: 0 auto; background-color: white">
+        <div class="commercial-workflow commercial-workflow--sales" style="margin: 0 auto; background-color: white">
             <div class="header-minimalist">
                 <div class="header-content">
                     <span class="header-subtitle">Gestion de Operaciones</span>
@@ -469,7 +469,7 @@
                     </div>
                 </div>
 
-                <div class="row-grid">
+                <div class="row-grid sales-client-row">
                     <div class="form-group col-main">
                         <label class="label-modern">Filtro de b&uacute;squeda por nombre:</label>
                         <asp:LinkButton ID="LinkButton1" runat="server" OnClick="LinkButton1_Click" Visible="False" CssClass="link-small">Ver clientes sin servicio seleccionado en este mes</asp:LinkButton>
@@ -486,10 +486,14 @@
                     </div>
 
                     <div class="form-group col-side">
-                        <label class="label-modern">N&uacute;mero de cotizaci&oacute;n:</label>
-                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
-                        <label class="label-modern" style="margin-top: 8px;">N&uacute;mero del proceso:</label>
-                        <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        <div class="form-item">
+                            <label class="label-modern">N&uacute;mero de cotizaci&oacute;n:</label>
+                            <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        </div>
+                        <div class="form-item">
+                            <label class="label-modern">N&uacute;mero del proceso:</label>
+                            <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        </div>
                     </div>
                 </div>
 
@@ -516,7 +520,7 @@
                     <span>Servicios con periodicidad</span>
                 </div>--%>
 
-                <div class="row-grid">
+                <div class="row-grid service-period-row">
                     <div class="col-main">
                         <label class="label-modern">Servicios con periodicidad:</label>
                         <div class="grid-container-modern">
@@ -568,7 +572,7 @@
                     </div>
                 </div>
 
-                <div class="main-card-service">
+                <div class="main-card-service sales-service-card">
                     <div class="section-header-modern">
                         <h3>TIPO DE SERVICIO</h3>
                     </div>

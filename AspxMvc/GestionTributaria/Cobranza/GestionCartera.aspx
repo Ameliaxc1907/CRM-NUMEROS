@@ -98,7 +98,7 @@
 
         .cob-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1.5fr) minmax(340px, 0.95fr);
+            grid-template-columns: minmax(0, 2fr) minmax(280px, 0.7fr);
             gap: 16px;
         }
 
@@ -140,6 +140,37 @@
             text-align: left;
             font-size: 11px;
             text-transform: uppercase;
+        }
+        .cob-grid-cartera {
+            min-width: 1120px;
+            table-layout: auto;
+        }
+        .cob-grid-wrap {
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+        .cob-grid-col-action {
+            width: 112px;
+            min-width: 112px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .cob-grid-col-action .cob-grid-action {
+            min-width: 96px;
+            min-height: 34px;
+            padding: 6px 10px;
+            border: 1px solid #9fc1d6;
+            border-radius: 8px;
+            background: #eff6fb;
+            color: #0b5b88;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .cob-grid-col-sugerida {
+            width: 120px;
+        }
+        .cob-grid-col-motivo {
+            width: 140px;
         }
 
         .cob-level {
@@ -207,6 +238,39 @@
             text-decoration: none;
             font-weight: 700;
             font-size: 12px;
+        }
+
+        .cob-links .cob-link-disabled {
+            background: #edf2f5;
+            color: #8495a2;
+            cursor: not-allowed;
+            opacity: 0.72;
+            pointer-events: none;
+        }
+
+        .cob-pager {
+            padding: 14px 6px 4px;
+            text-align: center;
+        }
+
+        .cob-pager a,
+        .cob-pager span {
+            display: inline-block;
+            min-width: 30px;
+            margin: 0 2px;
+            padding: 6px 9px;
+            border: 1px solid #c9d9e4;
+            border-radius: 6px;
+            color: #0b5b88;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .cob-pager span {
+            background: #176087;
+            border-color: #176087;
+            color: #ffffff;
         }
 
         @media (max-width: 1100px) {
@@ -298,6 +362,22 @@
                 <label class="cob-label" for="<%= ddlResponsable.ClientID %>">Responsable</label>
                 <asp:DropDownList ID="ddlResponsable" runat="server" CssClass="cob-input"></asp:DropDownList>
             </div>
+            <div>
+                <label class="cob-label" for="<%= ddlTipoCliente.ClientID %>">Tipo de cliente</label>
+                <asp:DropDownList ID="ddlTipoCliente" runat="server" CssClass="cob-input">
+                    <asp:ListItem Value="">Todos</asp:ListItem>
+                    <asp:ListItem Value="NATURAL">Natural</asp:ListItem>
+                    <asp:ListItem Value="JURIDICA">Juridica</asp:ListItem>
+                </asp:DropDownList>
+            </div>
+            <div>
+                <label class="cob-label" for="<%= txtFechaDesde.ClientID %>">Vencimiento desde</label>
+                <asp:TextBox ID="txtFechaDesde" runat="server" TextMode="Date" CssClass="cob-input"></asp:TextBox>
+            </div>
+            <div>
+                <label class="cob-label" for="<%= txtFechaHasta.ClientID %>">Vencimiento hasta</label>
+                <asp:TextBox ID="txtFechaHasta" runat="server" TextMode="Date" CssClass="cob-input"></asp:TextBox>
+            </div>
             <div class="cob-check-line cob-filter-full">
                 <asp:CheckBox ID="chkConPromesa" runat="server" Text="Con promesa activa" />
                 <asp:CheckBox ID="chkConAcuerdo" runat="server" Text="Con acuerdo activo" />
@@ -311,30 +391,38 @@
             <div class="cob-card">
                 <div class="cob-card-header">Bandeja priorizada de cartera</div>
                 <div class="cob-card-body">
-                    <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdDocumentoCartera" CssClass="cob-grid" OnRowCommand="gvCartera_RowCommand">
-                        <Columns>
-                            <asp:TemplateField HeaderText="Prioridad">
-                                <ItemTemplate>
-                                    <span class='cob-level <%# Eval("NivelPrioridad") %>'><%# Eval("NivelPrioridad") %></span><br />
-                                    <small><%# Eval("PuntajePrioridad", "{0:N0}") %></small>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
-                            <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
-                            <asp:BoundField DataField="SaldoPendiente" HeaderText="Saldo" DataFormatString="{0:N2}" />
-                            <asp:BoundField DataField="DiasMora" HeaderText="Mora (d)" />
-                            <asp:TemplateField HeaderText="Morosidad">
-                                <ItemTemplate>
-                                    <span class='cob-mora <%# CssMorosidad(Eval("EstadoMorosidad")) %>'><%# Eval("EstadoMorosidad") %></span>
-                                </ItemTemplate>
-                            </asp:TemplateField>
-                            <asp:BoundField DataField="EstadoCobranza" HeaderText="Estado" />
-                            <asp:BoundField DataField="ResponsableCobranza" HeaderText="Responsable" />
-                            <asp:BoundField DataField="AccionSugerida" HeaderText="Accion sugerida" />
-                            <asp:BoundField DataField="MotivoPrioridad" HeaderText="Motivo prioridad" />
-                            <asp:ButtonField ButtonType="Button" CommandName="SeleccionarDocumento" Text="Ver detalle" />
-                        </Columns>
-                    </asp:GridView>
+                    <div class="cob-grid-wrap">
+                        <asp:GridView ID="gvCartera" runat="server" AutoGenerateColumns="False" DataKeyNames="IdDocumentoCartera" CssClass="cob-grid cob-grid-cartera" AllowPaging="true" PageSize="20" EmptyDataText="No se encontraron documentos con los filtros seleccionados." OnRowCommand="gvCartera_RowCommand" OnPageIndexChanging="gvCartera_PageIndexChanging">
+                            <PagerSettings Mode="NumericFirstLast" FirstPageText="Primera" LastPageText="Ultima" PageButtonCount="5" />
+                            <PagerStyle CssClass="cob-pager" HorizontalAlign="Center" />
+                            <Columns>
+                                <asp:TemplateField HeaderText="Prioridad">
+                                    <ItemTemplate>
+                                        <span class='cob-level <%# Eval("NivelPrioridad") %>'><%# Eval("NivelPrioridad") %></span><br />
+                                        <small><%# Eval("PuntajePrioridad", "{0:N0}") %></small>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
+                                <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
+                                <asp:BoundField DataField="SaldoPendiente" HeaderText="Saldo" DataFormatString="{0:N2}" />
+                                <asp:BoundField DataField="DiasMora" HeaderText="Mora (d)" />
+                                <asp:TemplateField HeaderText="Morosidad">
+                                    <ItemTemplate>
+                                        <span class='cob-mora <%# CssMorosidad(Eval("EstadoMorosidad")) %>'><%# Eval("EstadoMorosidad") %></span>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:BoundField DataField="EstadoCobranza" HeaderText="Estado" />
+                                <asp:BoundField DataField="ResponsableCobranza" HeaderText="Responsable" />
+                                <asp:BoundField DataField="AccionSugerida" HeaderText="Accion sugerida" ItemStyle-CssClass="cob-grid-col-sugerida" HeaderStyle-CssClass="cob-grid-col-sugerida" />
+                                <asp:BoundField DataField="MotivoPrioridad" HeaderText="Motivo prioridad" ItemStyle-CssClass="cob-grid-col-motivo" HeaderStyle-CssClass="cob-grid-col-motivo" />
+                                <asp:TemplateField HeaderText="Detalle" ItemStyle-CssClass="cob-grid-col-action" HeaderStyle-CssClass="cob-grid-col-action">
+                                    <ItemTemplate>
+                                        <asp:Button ID="btnVerDetalle" runat="server" Text="Ver detalle" CommandName="SeleccionarDocumento" CommandArgument='<%# Eval("IdDocumentoCartera") %>' CssClass="cob-grid-action" UseSubmitBehavior="false" />
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                            </Columns>
+                        </asp:GridView>
+                    </div>
                 </div>
             </div>
 

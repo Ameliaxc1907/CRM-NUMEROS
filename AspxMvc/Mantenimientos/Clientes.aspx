@@ -613,7 +613,7 @@
         </telerik:RadMultiPage>--%>
         <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
             <ContentTemplate>
-                <div style="font-size: 13px; width: 95%; margin: 0 auto">
+                <div class="commercial-workflow commercial-workflow--clients" style="font-size: 13px; width: 95%; margin: 0 auto">
 
                     <div class="header-minimalist tw-admin-header">
                         <div class="header-content">
@@ -625,6 +625,12 @@
                     <div class="record-actions-top tw-record-actions">
                         <asp:Button ID="btnGuardarSuperior" runat="server" Text="Guardar y continuar" CssClass="tw-record-link" OnClick="btnGuardarSuperior_Click" />
                         <a class="tw-record-link" href="../GestionTributaria/ClientesReporte.aspx">Consultar clientes</a>
+                    </div>
+                    <div class="crm-stage-flow">
+                        <div class="crm-stage-item"><strong>1 Selecci&oacute;n</strong><span>Tipo de cliente</span></div>
+                        <div class="crm-stage-item"><strong>2 Informaci&oacute;n</strong><span>Datos comerciales</span></div>
+                        <div class="crm-stage-item"><strong>3 Identificaci&oacute;n</strong><span>Persona o sociedad</span></div>
+                        <div class="crm-stage-item"><strong>4 Servicios</strong><span>Accesos y contratos</span></div>
                     </div>
                     <div class="main-container-modern tw-admin-shell">
                         <div class="main-card-service">

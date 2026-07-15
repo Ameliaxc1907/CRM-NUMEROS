@@ -2124,6 +2124,126 @@ namespace AspxMvc.GestionTributaria
                     chkEliminar.Checked = false;
             }
         }
+
+        protected void btnConsultarSRI_Click(object sender, EventArgs e)
+        {
+            lblErrores.Text = "";
+            lblErroresNC.Text = "";
+
+            try
+            {
+                int idCli = v.validaNumInt(lblIdCli.Text);
+                int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
+
+                if (idCli <= 0 || idMovimiento <= 0)
+                {
+                    lblErrores.Text = "Error: ID de cliente o movimiento no válido.";
+                    return;
+                }
+
+                string usuario = "";
+                string password = "";
+                int anio = 0;
+                int mes = 0;
+
+                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    // Buscar credenciales SRI
+                    var cp = db.CLIENTEPASSWORD.FirstOrDefault(a => a.idCliente == idCli && a.Institucion.Contains("SRI"));
+                    if (cp == null)
+                    {
+                        lblErrores.Text = "No se encontraron credenciales SRI para el cliente.";
+                        return;
+                    }
+                    usuario = cp.NombreUsuario;
+                    password = cp.Password;
+
+                    // Buscar año y mes
+                    var ini = db.GTINICIAL.FirstOrDefault(a => a.sec == idMovimiento);
+                    if (ini == null)
+                    {
+                        lblErrores.Text = "No se encontró el registro inicial de movimiento.";
+                        return;
+                    }
+                    anio = ini.anio ?? 0;
+                    mes = ini.desdeMesNum ?? 0;
+                }
+
+                if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(password))
+                {
+                    lblErrores.Text = "Error: El usuario o clave de SRI están vacíos.";
+                    return;
+                }
+
+                if (anio <= 0 || mes <= 0 || mes > 12)
+                {
+                    lblErrores.Text = "Error: Mes o Año del movimiento no válidos.";
+                    return;
+                }
+
+                // Invocamos la API de Compras y de Notas de Crédito con dia = 0 (para todo el mes) y sin campo adicional
+                ProcesarComprobantesDesdeApi(usuario, password, anio, mes, 1); // 1 = Factura
+                //ProcesarComprobantesDesdeApi(usuario, password, anio, mes, 3); // 3 = Nota de Crédito
+
+                cargaInformacion();
+                //cargaInformacionNC();
+                limpiar();
+            }
+            catch (Exception ex)
+            {
+                lblErrores.Text = "Error al consultar SRI: " + ex.Message;
+            }
+        }
+
+        private void ProcesarComprobantesDesdeApi(string usuario, string password, int anio, int mes, int comprobante)
+        {
+            try
+            {
+                // dia = 0 para obtener todos los comprobantes del mes en una sola petición
+                string url = string.Format("http://localhost:8081/api/consultacomprobantes2/consultar?usuario={0}&password={1}&dia=0&anio={2}&mes={3}&comprobante={4}&xmlpdf=true",
+                    Uri.EscapeDataString(usuario),
+                    Uri.EscapeDataString(password),
+                    anio, mes, comprobante);
+
+                var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
+                request.Timeout = 300000; // 5 minutos
+                request.Method = "GET";
+
+                using (var response = (System.Net.HttpWebResponse)request.GetResponse())
+                using (var stream = response.GetResponseStream())
+                using (var reader = new System.IO.StreamReader(stream))
+                {
+                    string body = reader.ReadToEnd();
+                    if (!string.IsNullOrWhiteSpace(body))
+                    {
+                        var dto = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(body);
+                        var lista = dto.listaComprobantes ?? dto.ListaComprobantes;
+                        if (lista != null)
+                        {
+                            foreach (var item in lista)
+                            {
+                                string xmlLink = (string)(item.xmlLink ?? item.XmlLink);
+                                if (!string.IsNullOrWhiteSpace(xmlLink) && File.Exists(xmlLink))
+                                {
+                                    if (comprobante == 1)
+                                    {
+                                        cargaArchivos(xmlLink);
+                                    }
+                                    else if (comprobante == 3)
+                                    {
+                                        cargaArchivosNC(xmlLink);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                lblErrores.Text += "Error consultando tipo " + comprobante + ": " + ex.Message + "<br>";
+            }
+        }
     }
 }
 

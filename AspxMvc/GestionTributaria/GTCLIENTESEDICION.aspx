@@ -658,7 +658,7 @@
 </script>--%>
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-            <div style="width: 95%; margin: 0 auto; font-size: 13px; background-color: white">
+            <div class="commercial-workflow commercial-workflow--clients" style="width: 95%; margin: 0 auto; font-size: 13px; background-color: white">
                 <div class="header-minimalist">
                     <div class="header-content">
                         <span class="header-subtitle">Administracion de Clientes</span>
@@ -669,6 +669,12 @@
                     <asp:Button ID="btnGuardarSuperior" runat="server" Text="Guardar cambios" CssClass="btn btn-primary" OnClick="btnGuardarSuperior_Click" />
                     <asp:HyperLink ID="lnkAccionVentaSuperior" runat="server" Text="Crear venta" CssClass="btn btn-primary"></asp:HyperLink>
                     <asp:HyperLink ID="lnkAccionCotizacionSuperior" runat="server" Text="Crear cotizacion" CssClass="btn btn-primary"></asp:HyperLink>
+                </div>
+                <div class="crm-stage-flow">
+                    <div class="crm-stage-item"><strong>1 Selecci&oacute;n</strong><span>Buscar cliente</span></div>
+                    <div class="crm-stage-item"><strong>2 Informaci&oacute;n</strong><span>Datos comerciales</span></div>
+                    <div class="crm-stage-item"><strong>3 Contacto</strong><span>Persona o sociedad</span></div>
+                    <div class="crm-stage-item"><strong>4 Servicios</strong><span>Historial y contratos</span></div>
                 </div>
                 <div class="main-container-modern">
                     <div class="main-card-service">

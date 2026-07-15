@@ -185,6 +185,7 @@
     <Content Include="Content\bootstrap.css" />
     <Content Include="Content\bootstrap.min.css" />
     <Content Include="Content\app-loader.css" />
+    <Content Include="Content\commercial-workflow.css" />
     <Content Include="Content\corporate-ui.css" />
     <Content Include="Content\Site.css" />
     <Content Include="Content\tailwind.generated.css" />
@@ -217,6 +218,7 @@
     <Content Include="GestionTributaria\Cobranza\KpisCobranza.aspx" />
     <Content Include="GestionTributaria\Cobranza\PromesasPago.aspx" />
     <Content Include="GestionTributaria\Cobranza\RegistroPago.aspx" />
+    <Content Include="GestionTributaria\Cobranza\ReportesCobranza.aspx" />
     <Content Include="GestionTributaria\Cobranza\Recordatorios.aspx" />
     <Content Include="GestionTributaria\DeclaracionIva.aspx" />
     <Content Include="GestionTributaria\DeclaracionRenta.aspx" />
@@ -1450,6 +1452,13 @@
     </Compile>
     <Compile Include="GestionTributaria\Cobranza\RegistroPago.aspx.designer.cs">
       <DependentUpon>RegistroPago.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\ReportesCobranza.aspx.cs">
+      <DependentUpon>ReportesCobranza.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\ReportesCobranza.aspx.designer.cs">
+      <DependentUpon>ReportesCobranza.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\Cobranza\Recordatorios.aspx.cs">
       <DependentUpon>Recordatorios.aspx</DependentUpon>
