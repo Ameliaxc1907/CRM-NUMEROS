@@ -98,7 +98,13 @@
         </div>
 
         <div class="cob-simple-card">
-            <asp:GridView ID="gvPagos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid">
+            <div style="display:flex; gap:10px; align-items:end; margin-bottom:12px;">
+                <div style="flex:1;">
+                    <label class="cob-label" for="<%= txtMotivoAnulacion.ClientID %>">Motivo para anular un pago</label>
+                    <asp:TextBox ID="txtMotivoAnulacion" runat="server" CssClass="cob-input" placeholder="Obligatorio al anular"></asp:TextBox>
+                </div>
+            </div>
+            <asp:GridView ID="gvPagos" runat="server" AutoGenerateColumns="False" DataKeyNames="IdPago" CssClass="cob-grid" OnRowCommand="gvPagos_RowCommand">
                 <Columns>
                     <asp:BoundField DataField="FechaPago" HeaderText="Fecha pago" DataFormatString="{0:dd/MM/yyyy}" />
                     <asp:BoundField DataField="MontoPagado" HeaderText="Monto" DataFormatString="{0:N2}" />
@@ -110,6 +116,7 @@
                             <asp:HyperLink ID="hlComprobante" runat="server" NavigateUrl='<%# Eval("RutaArchivo") %>' Target="_blank" Text='<%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("RutaArchivo"))) ? "-" : "Ver archivo" %>'></asp:HyperLink>
                         </ItemTemplate>
                     </asp:TemplateField>
+                    <asp:ButtonField ButtonType="Button" CommandName="AnularPago" Text="Anular" />
                 </Columns>
             </asp:GridView>
         </div>

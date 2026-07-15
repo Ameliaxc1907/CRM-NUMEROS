@@ -83,7 +83,7 @@
         </div>
 
         <div class="cob-simple-card">
-            <h3 class="cob-card-title">Pendientes para mañana</h3>
+            <h3 class="cob-card-title">Pendientes para ma&ntilde;ana</h3>
             <p class="cob-card-subtitle">Compromisos y seguimientos programados para el siguiente dia.</p>
             <asp:GridView ID="gvPendientes" runat="server" AutoGenerateColumns="True" CssClass="cob-grid"></asp:GridView>
         </div>

@@ -151,6 +151,31 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
         }
 
+        protected void gvPagos_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "AnularPago")
+                return;
+
+            try
+            {
+                int index = Convert.ToInt32(e.CommandArgument);
+                int idPago = Convert.ToInt32(gvPagos.DataKeys[index].Value);
+                int idDocumento = LeerEntero(ddlDocumento.SelectedValue);
+                _dataAccess.AnularPago(idPago, LeerEntero(Session["userId"]), txtMotivoAnulacion.Text.Trim());
+                txtMotivoAnulacion.Text = string.Empty;
+                CargarDocumentos();
+                if (ddlDocumento.Items.FindByValue(idDocumento.ToString()) != null)
+                    ddlDocumento.SelectedValue = idDocumento.ToString();
+                CargarDetalleDocumento();
+                CargarPagos();
+                MostrarMensaje("El pago se anulo y el saldo fue recalculado correctamente.");
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message);
+            }
+        }
+
         private void CargarDocumentos()
         {
             int idCliente = ResolverClienteSeleccionado();

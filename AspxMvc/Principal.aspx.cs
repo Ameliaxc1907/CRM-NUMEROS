@@ -1726,53 +1726,22 @@ namespace AspxMvc
             ResumenCobranzaDashboard resumen = new ResumenCobranzaDashboard();
             try
             {
-                DataTable cartera = cobranzaDataAccess.ObtenerCartera(new CobranzaFiltro());
-                DataTable promesas = cobranzaDataAccess.ObtenerPromesas(0, 0, string.Empty);
+                DataTable tabla = cobranzaDataAccess.ObtenerResumenDashboardCobranza();
+                if (tabla.Rows.Count == 0)
+                    return resumen;
 
-                DateTime hoy = DateTime.Today;
-                foreach (DataRow row in cartera.Rows)
-                {
-                    resumen.ProcesosActivos += 1;
-
-                    int diasMora = 0;
-                    int.TryParse(Convert.ToString(row["DiasMora"]), out diasMora);
-                    if (diasMora > 0)
-                        resumen.ProcesosVencidos += 1;
-
-                    DateTime fechaVencimiento;
-                    if (DateTime.TryParse(Convert.ToString(row["FechaVencimiento"]), out fechaVencimiento))
-                    {
-                        if (fechaVencimiento.Date == hoy)
-                        {
-                            resumen.FacturasCobrarHoy += 1;
-                            resumen.MontoCobrarHoy += Convert.ToDecimal(row["SaldoPendiente"]);
-                        }
-                    }
-
-                    if (diasMora > 0)
-                        resumen.FacturasVencidas += 1;
-
-                    if (row.Table.Columns.Contains("FechaUltimaGestion") && row["FechaUltimaGestion"] == DBNull.Value)
-                        resumen.ProcesosSinGestionar += 1;
-                }
-
-                resumen.ServiciosPorCobrar = cartera.Rows.Count;
-                resumen.PagosHoy = ObtenerPagosRegistradosHoy();
-
-                foreach (DataRow row in promesas.Rows)
-                {
-                    DateTime fechaPromesa;
-                    if (!DateTime.TryParse(Convert.ToString(row["FechaPromesa"]), out fechaPromesa))
-                        continue;
-
-                    string estado = Convert.ToString(row["Estado"]).ToUpperInvariant();
-                    if (fechaPromesa.Date == hoy && estado != "CUMPLIDA")
-                        resumen.PromesasHoy += 1;
-                    if (fechaPromesa.Date >= hoy && fechaPromesa.Date < hoy.AddDays(8) && estado != "CUMPLIDA")
-                        resumen.PromesasSemana += 1;
-                    if (estado == "INCUMPLIDA" || (fechaPromesa.Date < hoy && estado != "CUMPLIDA"))
-                        resumen.PromesasIncumplidas += 1;
-                }
+                DataRow row = tabla.Rows[0];
+                resumen.ProcesosActivos = LeerEntero(row, "ProcesosActivos");
+                resumen.ProcesosVencidos = LeerEntero(row, "FacturasVencidas");
+                resumen.ProcesosSinGestionar = LeerEntero(row, "ProcesosSinGestionar");
+                resumen.ServiciosPorCobrar = LeerEntero(row, "ServiciosPorCobrar");
+                resumen.FacturasCobrarHoy = LeerEntero(row, "FacturasCobrarHoy");
+                resumen.MontoCobrarHoy = LeerDecimal(row, "MontoCobrarHoy");
+                resumen.FacturasVencidas = LeerEntero(row, "FacturasVencidas");
+                resumen.PagosHoy = LeerEntero(row, "PagosHoy");
+                resumen.PromesasHoy = LeerEntero(row, "PromesasHoy");
+                resumen.PromesasSemana = LeerEntero(row, "PromesasSemana");
+                resumen.PromesasIncumplidas = LeerEntero(row, "PromesasIncumplidas");
             }
             catch
             {
@@ -1785,6 +1754,20 @@ namespace AspxMvc
         {
             int indice = reader.GetOrdinal(columna);
             return reader.IsDBNull(indice) ? 0 : Convert.ToInt32(reader[indice]);
+        }
+
+        int LeerEntero(DataRow row, string columna)
+        {
+            return row.Table.Columns.Contains(columna) && row[columna] != DBNull.Value
+                ? Convert.ToInt32(row[columna])
+                : 0;
+        }
+
+        decimal LeerDecimal(DataRow row, string columna)
+        {
+            return row.Table.Columns.Contains(columna) && row[columna] != DBNull.Value
+                ? Convert.ToDecimal(row[columna])
+                : 0m;
         }
 
         decimal LeerDecimal(SqlDataReader reader, string columna)
@@ -1862,6 +1845,7 @@ namespace AspxMvc
 
         void CargarGraficosCobranza()
         {
+            cobranzaDataAccess.EjecutarAutomatizacionDiaria(v.validaNumInt(Convert.ToString(Session["userId"])));
             ResumenCobranzaDashboard resumenCobranza = ObtenerResumenCobranzaDashboard();
             int cobrarHoy = resumenCobranza.FacturasCobrarHoy;
             int facturasVencidas = resumenCobranza.FacturasVencidas;
@@ -1977,12 +1961,16 @@ namespace AspxMvc
         void CargarPendientesCobranzaPrioritarios()
         {
             DataTable pendientes = CrearTablaPendientesPrioritarios();
-            if (cobranzaDataAccess.EsquemaCobranzaDisponible() && cobranzaDataAccess.VistaCobranzaDisponible())
+            bool usarModuloCobranza = cobranzaDataAccess.EsquemaCobranzaDisponible() && cobranzaDataAccess.VistaCobranzaDisponible();
+            if (usarModuloCobranza)
             {
                 AgregarPendientesCobranzaDesdeModulo(pendientes);
             }
-            AgregarFacturasCobranzaPrioritarias(pendientes);
-            AgregarPromesasCobranzaPrioritarias(pendientes);
+            else
+            {
+                AgregarFacturasCobranzaPrioritarias(pendientes);
+                AgregarPromesasCobranzaPrioritarias(pendientes);
+            }
 
             DataView vista = pendientes.DefaultView;
             vista.Sort = "Orden ASC, Dias ASC, Tipo ASC";
@@ -1999,7 +1987,7 @@ namespace AspxMvc
         {
             try
             {
-                DataTable cartera = cobranzaDataAccess.ObtenerCartera(new CobranzaFiltro());
+                DataTable cartera = cobranzaDataAccess.ObtenerCarteraPrioritaria(12);
                 foreach (DataRow fila in cartera.Rows)
                 {
                     if (pendientes.Rows.Count >= 12)
@@ -2210,7 +2198,5 @@ namespace AspxMvc
         }
     }
 }
-
-
 
 

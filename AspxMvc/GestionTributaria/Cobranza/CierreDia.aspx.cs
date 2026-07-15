@@ -84,7 +84,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
             if (_dataAccess.EsquemaCobranzaDisponible())
             {
-                _dataAccess.SincronizarDocumentos(true);
+                _dataAccess.SincronizarDocumentos();
                 _dataAccess.MarcarPromesasIncumplidas(LeerEntero(Session["userId"]));
             }
 

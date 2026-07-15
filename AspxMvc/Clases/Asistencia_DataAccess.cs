@@ -775,6 +775,11 @@ namespace AspxMvc.Clases
         }
         public static Dictionary<string, int> ObtenerIndicadoresPersonal()
         {
+            return ObtenerIndicadoresPersonal(null);
+        }
+
+        public static Dictionary<string, int> ObtenerIndicadoresPersonal(int? usuarioId)
+        {
             var ind = new Dictionary<string, int>
             {
                 { "Trabajando", 0 },
@@ -788,7 +793,8 @@ namespace AspxMvc.Clases
                 ;WITH UsuariosActivos AS (
                     SELECT usu_secuencial AS UsuarioId
                     FROM Usuario
-                    WHERE usu_estado = 'A' OR usu_estado IS NULL
+                    WHERE (usu_estado = 'A' OR usu_estado IS NULL)
+                      AND (@UsuarioId IS NULL OR usu_secuencial = @UsuarioId)
                 ),
                 MarcacionHoy AS (
                     SELECT UsuarioId, HoraEntrada, HoraSalidaAlmuerzo, HoraEntradaAlmuerzo, HoraSalida
@@ -851,6 +857,7 @@ namespace AspxMvc.Clases
                     DateTime ahora = ObtenerAhoraEcuador();
                     cmd.Parameters.AddWithValue("@Ahora", ahora);
                     cmd.Parameters.AddWithValue("@FechaHoy", ahora.Date);
+                    cmd.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = (object)usuarioId ?? DBNull.Value;
                     conn.Open();
                     using (SqlDataReader reader = cmd.ExecuteReader())
                     {
