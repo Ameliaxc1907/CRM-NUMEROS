@@ -13,17 +13,18 @@ using System.Xml.Serialization;
 
 public class CConsultaComprobantes2
 {
-    private readonly IWebHostEnvironment env;
-    private IPlaywright _playwright;
-    private IBrowser _browser;
-    private IBrowserContext _context;
-    private IPage _page;
+    private readonly BrowserManager _browserManager;
+    private IBrowserContext _context = null!;
+    private IPage _page = null!;
 
     private const string JSF_URL =
         "https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet" +
         "/pages/consultas/recibidos/comprobantesRecibidos.jsf";
 
-    public CConsultaComprobantes2(IWebHostEnvironment env) { this.env = env; }
+    public CConsultaComprobantes2(BrowserManager browserManager)
+    {
+        _browserManager = browserManager;
+    }
 
     public class Usuario
     {
@@ -67,25 +68,9 @@ public class CConsultaComprobantes2
         [Required] public bool XMLpdf { get; set; }
     }
 
-    private async Task InicializarPlaywright()
+    private async Task InicializarPlaywright(CancellationToken cancellationToken)
     {
-        _playwright = await Playwright.CreateAsync();
-        _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = true,
-            Channel = "chrome",
-            Args = new[]
-            {
-                "--no-sandbox", "--disable-setuid-sandbox",
-                "--disable-blink-features=AutomationControlled",
-                "--disable-dev-shm-usage", "--window-size=1920,1080",
-                "--disable-gpu-sandbox", "--use-gl=swiftshader", "--enable-webgl",
-                "--hide-scrollbars", "--mute-audio", "--use-fake-ui-for-media-stream",
-                "--disable-features=IsolateOrigins,site-per-process"
-            }
-        });
-
-        _context = await _browser.NewContextAsync(new BrowserNewContextOptions
+        _context = await _browserManager.CreateContextAsync(new BrowserNewContextOptions
         {
             Locale = "es-ES",
             TimezoneId = "America/Guayaquil",
@@ -93,8 +78,9 @@ public class CConsultaComprobantes2
             ViewportSize = new ViewportSize { Width = 1920, Height = 1080 },
             UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                                 "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
-        });
+        }, cancellationToken);
 
+        cancellationToken.ThrowIfCancellationRequested();
         await _context.AddInitScriptAsync(@"
             Object.defineProperty(navigator, 'webdriver',  { get: () => undefined });
             Object.defineProperty(navigator, 'plugins',    { get: () => [1,2,3,4,5] });
@@ -104,10 +90,11 @@ public class CConsultaComprobantes2
             delete window.cdc_adoQpoasnfa76pfcZLmcfl_Symbol;
         ");
 
+        cancellationToken.ThrowIfCancellationRequested();
         _page = await _context.NewPageAsync();
     }
 
-    private async Task CerrarModalAsync()
+    private async Task CerrarModalAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -115,14 +102,14 @@ public class CConsultaComprobantes2
                 new() { Timeout = 3500, State = WaitForSelectorState.Visible });
             Console.WriteLine("   Modal cerrando...");
             await _page.Keyboard.PressAsync("Escape");
-            await Task.Delay(600);
+            await Task.Delay(600, cancellationToken);
             if (await _page.QuerySelectorAsync("mat-dialog-container") != null)
             {
                 var x = await _page.QuerySelectorAsync(
                     "mat-dialog-container button.sri-boton-cerrar," +
                     "mat-dialog-container button[aria-label='Cerrar dialogo']," +
                     "mat-dialog-container .fa-close");
-                if (x != null) { await x.ClickAsync(); await Task.Delay(600); }
+                if (x != null) { await x.ClickAsync(); await Task.Delay(600, cancellationToken); }
             }
             if (await _page.QuerySelectorAsync("mat-dialog-container") != null)
                 await _page.EvaluateAsync(@"() => {
@@ -179,13 +166,15 @@ public class CConsultaComprobantes2
 
     public async Task<Usuario> CConsultaFacturaComprobantesAsync(
         SriDatosRecibidosDto2 dto,
-        string directorioArchivoPrincipal)
+        string directorioArchivoPrincipal,
+        CancellationToken cancellationToken = default)
     {
-        await InicializarPlaywright();
         var usuario = new Usuario { listaComprobantes = new List<ComprobanteSRI>() };
 
         try
         {
+            await InicializarPlaywright(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             Console.WriteLine("PASO 1: Login...");
             await _page.GotoAsync(
                 "https://srienlinea.sri.gob.ec/auth/realms/Internet/protocol/openid-connect/auth" +
@@ -224,7 +213,7 @@ public class CConsultaComprobantes2
                 return null;
             }
             Console.WriteLine("   Login OK");
-            await CerrarModalAsync();
+            await CerrarModalAsync(cancellationToken);
 
             try
             {
@@ -241,7 +230,7 @@ public class CConsultaComprobantes2
             var resp2a = await _page.GotoAsync(
                 "https://srienlinea.sri.gob.ec/tuportal-internet/accederAplicacion.jspa?redireccion=57&idGrupo=55",
                 new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 30000 });
-            await CerrarModalAsync();
+            await CerrarModalAsync(cancellationToken);
 
             var tokens = await _page.EvaluateAsync<JsonElement>(@"() => {
                 const inputs = document.querySelectorAll('#form1 input, form input[name^=""j_""]');
@@ -291,12 +280,12 @@ public class CConsultaComprobantes2
                           redirect:'follow' }
                     );
                 }", new { u = jUser, p = jPass, t = jToken });
-                await Task.Delay(800);
+                await Task.Delay(800, cancellationToken);
             }
 
             await _page.GotoAsync(JSF_URL,
                 new() { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 30000 });
-            await CerrarModalAsync();
+            await CerrarModalAsync(cancellationToken);
 
             Console.WriteLine("   Esperando formulario JSF...");
             await _page.WaitForSelectorAsync(
@@ -334,7 +323,7 @@ public class CConsultaComprobantes2
                               redirect:'follow' });
                         return r.url;
                     }", jscBody);
-                    await Task.Delay(1000);
+                    await Task.Delay(1000, cancellationToken);
                 }
 
                 await _page.GotoAsync(JSF_URL,
@@ -376,7 +365,7 @@ public class CConsultaComprobantes2
             await _page.Mouse.MoveAsync(700, 350, new() { Steps = 25 });
             await _page.Mouse.MoveAsync(300, 450, new() { Steps = 15 });
             await _page.Mouse.MoveAsync(600, 300, new() { Steps = 18 });
-            await Task.Delay(2500);
+            await Task.Delay(2500, cancellationToken);
 
             Console.WriteLine("PASO 5: Buscando...");
             bool consultaOk = false;
@@ -385,8 +374,9 @@ public class CConsultaComprobantes2
 
             for (int intento = 1; intento <= 5 && !consultaOk; intento++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 Console.WriteLine($"\n   Intento {intento}/5 (boton: {btnId})");
-                await CerrarModalAsync();
+                await CerrarModalAsync(cancellationToken);
 
                 await _page.EvaluateAsync(@"(bid) => {
                     const b = document.getElementById(bid);
@@ -401,7 +391,7 @@ public class CConsultaComprobantes2
                 await _page.EvaluateAsync(@"(bid) =>
                     document.getElementById(bid)
                             ?.scrollIntoView({ behavior:'smooth', block:'center' })", btnId);
-                await Task.Delay(600);
+                await Task.Delay(600, cancellationToken);
 
                 var box = await _page.Locator(btnCss).BoundingBoxAsync();
                 if (box == null)
@@ -414,9 +404,9 @@ public class CConsultaComprobantes2
                     float cx = box.X + box.Width / 2;
                     float cy = box.Y + box.Height / 2;
                     await _page.Mouse.MoveAsync(cx - 100, cy - 50, new() { Steps = 20 });
-                    await Task.Delay(150);
+                    await Task.Delay(150, cancellationToken);
                     await _page.Mouse.MoveAsync(cx, cy, new() { Steps = 10 });
-                    await Task.Delay(200);
+                    await Task.Delay(200, cancellationToken);
                     await _page.Mouse.ClickAsync(cx, cy);
                 }
 
@@ -431,7 +421,7 @@ public class CConsultaComprobantes2
                 }
                 catch { Console.WriteLine("   Timeout 90s"); }
 
-                await Task.Delay(1500);
+                await Task.Delay(1500, cancellationToken);
 
                 var st = await _page.EvaluateAsync<JsonElement>(@"() => ({
                     pag:   !!document.querySelector('#frmPrincipal\\:tablaCompRecibidos_paginator_bottom'),
@@ -452,9 +442,9 @@ public class CConsultaComprobantes2
                     {
                         await _page.Mouse.MoveAsync(rnd.Next(100, 1800), rnd.Next(100, 900),
                             new() { Steps = rnd.Next(8, 28) });
-                        await Task.Delay(rnd.Next(80, 300));
+                        await Task.Delay(rnd.Next(80, 300), cancellationToken);
                     }
-                    await Task.Delay(5000 * intento);
+                    await Task.Delay(5000 * intento, cancellationToken);
                     continue;
                 }
 
@@ -470,7 +460,7 @@ public class CConsultaComprobantes2
                     consultaOk = true; filasTotal = filas;
                     Console.WriteLine($"   {filas} comprobantes");
                 }
-                else await Task.Delay(3000);
+                else await Task.Delay(3000, cancellationToken);
             }
 
             if (!consultaOk)
@@ -489,6 +479,7 @@ public class CConsultaComprobantes2
 
             for (int i = 0; i < filasTotal; i++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var comp = new ComprobanteSRI();
                 try
                 {
@@ -531,7 +522,7 @@ public class CConsultaComprobantes2
 
                     Console.WriteLine($"\n   [{i + 1}/{filasTotal}] {comp.NumeroAutorizacion}");
                     await rows[i].EvaluateAsync("el => el.scrollIntoView({ block:'center' })");
-                    await Task.Delay(300);
+                    await Task.Delay(300, cancellationToken);
 
                     string linkId = dto.XMLpdf ? comp.XmlLink : comp.PdfLink;
                     if (string.IsNullOrEmpty(linkId)) { fallidos++; continue; }
@@ -539,6 +530,7 @@ public class CConsultaComprobantes2
                     bool ok = false;
                     for (int t = 1; t <= 3 && !ok; t++)
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
                         try
                         {
                             if (dto.XMLpdf)
@@ -560,16 +552,20 @@ public class CConsultaComprobantes2
                                 }", new { lid = linkId, url = JSF_URL });
 
                                 if (string.IsNullOrWhiteSpace(xmlRaw))
-                                { await Task.Delay(2000 * t); continue; }
+                                { await Task.Delay(2000 * t, cancellationToken); continue; }
 
                                 string xmlComp = ExtraerXmlComprobante(xmlRaw);
                                 if (string.IsNullOrWhiteSpace(xmlComp))
                                 {
                                     if (xmlRaw.TrimStart().StartsWith("<")) xmlComp = xmlRaw;
-                                    else { await Task.Delay(2000 * t); continue; }
+                                    else { await Task.Delay(2000 * t, cancellationToken); continue; }
                                 }
 
-                                await File.WriteAllTextAsync(ruta, xmlComp, Encoding.UTF8);
+                                await File.WriteAllTextAsync(
+                                    ruta,
+                                    xmlComp,
+                                    Encoding.UTF8,
+                                    cancellationToken);
 
                                 var cdataXml = XDocument.Parse(xmlComp);
                                 switch (dto.Comprobante)
@@ -618,25 +614,34 @@ public class CConsultaComprobantes2
                                 await dl.SaveAsAsync(ruta);
 
                                 byte[] h = new byte[4];
-                                using (var fs = File.OpenRead(ruta)) await fs.ReadAsync(h.AsMemory(0, 4));
+                                using (var fs = File.OpenRead(ruta))
+                                    await fs.ReadAsync(h.AsMemory(0, 4), cancellationToken);
                                 if (h[0] != 0x25 || h[1] != 0x50 || h[2] != 0x44 || h[3] != 0x46)
-                                { File.Delete(ruta); await Task.Delay(2000 * t); continue; }
+                                { File.Delete(ruta); await Task.Delay(2000 * t, cancellationToken); continue; }
 
                                 comp.PdfLink = ruta;
                                 Console.WriteLine($"      PDF: {Path.GetFileName(ruta)}");
                                 ok = true; descargados++;
                             }
                         }
+                        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                        {
+                            throw;
+                        }
                         catch (Exception ex)
                         {
                             Console.WriteLine($"      t{t}: {ex.Message}");
-                            if (t < 3) await Task.Delay(2000 * t);
+                            if (t < 3) await Task.Delay(2000 * t, cancellationToken);
                         }
                     }
                     if (!ok) fallidos++;
                     else usuario.listaComprobantes.Add(comp);
 
-                    await Task.Delay(500);
+                    await Task.Delay(500, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
                 }
                 catch (Exception ex)
                 {
@@ -649,6 +654,10 @@ public class CConsultaComprobantes2
             Console.WriteLine($"\n {descargados} |  {fallidos} de {filasTotal}");
             return usuario;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             Console.WriteLine($" {ex.Message}\n{ex.StackTrace}");
@@ -656,10 +665,20 @@ public class CConsultaComprobantes2
         }
         finally
         {
-            await _page.CloseAsync();
-            await _context.CloseAsync();
-            await _browser.CloseAsync();
-            _playwright.Dispose();
+            if (_page is not null)
+            {
+                try { await _page.CloseAsync(); }
+                catch (PlaywrightException) { }
+            }
+
+            if (_context is not null)
+            {
+                try { await _context.CloseAsync(); }
+                catch (PlaywrightException) { }
+            }
+
+            _page = null!;
+            _context = null!;
         }
     }
 }

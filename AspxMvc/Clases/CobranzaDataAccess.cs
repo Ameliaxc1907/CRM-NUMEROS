@@ -315,77 +315,6 @@ namespace AspxMvc.Clases
                 null);
         }
 
-        private void RecalcularSaldosPagosCobranza()
-        {
-            if (!ExisteObjeto("dbo.CobranzaPago", "U")
-                || !ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U")
-                || !ExisteObjeto("dbo.GTPAGOSERVICIOS", "U"))
-            {
-                return;
-            }
-
-            EjecutarNonQuery(
-                @";WITH PagosCobranza AS
-                (
-                    SELECT
-                        cp.IdDocumentoCartera,
-                        SUM(ISNULL(cp.MontoPagado, 0)) AS MontoPagadoCobranza
-                    FROM dbo.CobranzaPago cp
-                    WHERE ISNULL(cp.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
-                    GROUP BY cp.IdDocumentoCartera
-                ),
-                PagosSistema AS
-                (
-                    SELECT
-                        d.IdDocumentoCartera,
-                        SUM(ISNULL(ps.pago, 0)) AS MontoPagadoSistema
-                    FROM dbo.CobranzaDocumento d
-                    INNER JOIN dbo.GTCLIENTESSERVICIOS s ON s.sec = d.IdOrigen
-                    LEFT JOIN dbo.GTPAGOSERVICIOS ps ON ps.idServicio = s.sec
-                        AND ISNULL(ps.estado, '') <> 'ELIMINADO'
-                    WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                    GROUP BY d.IdDocumentoCartera
-                ),
-                Base AS
-                (
-                    SELECT
-                        d.IdDocumentoCartera,
-                        CAST(ISNULL(ps.MontoPagadoSistema, 0) AS DECIMAL(18,2)) AS MontoPagadoSistema,
-                        CAST(ISNULL(pc.MontoPagadoCobranza, 0) AS DECIMAL(18,2)) AS MontoPagadoCobranza,
-                        CAST(
-                            CASE
-                                WHEN ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) - ISNULL(ps.MontoPagadoSistema, 0) < 0 THEN 0
-                                ELSE ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) - ISNULL(ps.MontoPagadoSistema, 0)
-                            END
-                            AS DECIMAL(18,2)) AS SaldoBase
-                    FROM dbo.CobranzaDocumento d
-                    INNER JOIN dbo.GTCLIENTESSERVICIOS s ON s.sec = d.IdOrigen
-                    LEFT JOIN PagosSistema ps ON ps.IdDocumentoCartera = d.IdDocumentoCartera
-                    LEFT JOIN PagosCobranza pc ON pc.IdDocumentoCartera = d.IdDocumentoCartera
-                    WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                      AND d.Activo = 1
-                )
-                UPDATE d
-                SET
-                    d.MontoPagado = b.MontoPagadoSistema + b.MontoPagadoCobranza,
-                    d.SaldoPendiente =
-                        CASE
-                            WHEN b.SaldoBase - b.MontoPagadoCobranza < 0 THEN 0
-                            ELSE b.SaldoBase - b.MontoPagadoCobranza
-                        END,
-                    d.EstadoCobranza =
-                        CASE
-                            WHEN b.SaldoBase - b.MontoPagadoCobranza <= 0 THEN 'COBRADO_TOTAL'
-                            WHEN d.EstadoCobranza IN ('ACUERDO_INCUMPLIDO', 'ACUERDO_ACTIVO', 'PROMESA_INCUMPLIDA', 'PROMESA_ACTIVA', 'SUSPENDIDO', 'CANCELADO') THEN d.EstadoCobranza
-                            WHEN b.MontoPagadoSistema + b.MontoPagadoCobranza > 0 THEN 'COBRADO_PARCIAL'
-                            ELSE 'PENDIENTE'
-                        END,
-                    d.FechaActualizacion = GETDATE()
-                FROM dbo.CobranzaDocumento d
-                INNER JOIN Base b ON b.IdDocumentoCartera = d.IdDocumentoCartera;",
-                null);
-        }
-
         public DataTable ObtenerResponsablesCobranza()
         {
             return EjecutarTabla(
@@ -2227,57 +2156,6 @@ namespace AspxMvc.Clases
             }
 
             return idGestion;
-        }
-
-        private void ValidarGestion(CobranzaGestionInput input)
-        {
-            if (input == null)
-                throw new ArgumentNullException("input");
-            if (input.IdCliente <= 0)
-                throw new InvalidOperationException("Seleccione un cliente valido para registrar la gestion.");
-            if (string.IsNullOrWhiteSpace(input.TipoGestion))
-                throw new InvalidOperationException("Seleccione la accion de cobranza.");
-            if (string.IsNullOrWhiteSpace(input.Resultado))
-                throw new InvalidOperationException("Seleccione el resultado de la gestion.");
-
-            string tipoGestion = input.TipoGestion.Trim().ToUpperInvariant();
-            string resultado = input.Resultado.Trim().ToUpperInvariant();
-
-            if (tipoGestion == "SUSPENSION")
-            {
-                if (resultado != "SUSPENDIDO_SERVICIO" && resultado != "CANCELADO_SERVICIO")
-                    throw new InvalidOperationException("Para suspender o cancelar un servicio, seleccione el resultado SUSPENDIDO_SERVICIO o CANCELADO_SERVICIO.");
-                if (string.IsNullOrWhiteSpace(input.Observacion))
-                    throw new InvalidOperationException("Ingrese la observacion de cobranza para suspender o cancelar el servicio.");
-            }
-
-            if (resultado == "PROMESA_REGISTRADA")
-            {
-                if (!input.FechaPromesa.HasValue)
-                    throw new InvalidOperationException("Ingrese la fecha de la promesa de pago.");
-                if (input.MontoPrometido <= 0)
-                    throw new InvalidOperationException("Ingrese un monto prometido mayor a cero.");
-            }
-
-            if (tipoGestion == "ACUERDO")
-            {
-                if (input.MontoAcuerdo <= 0)
-                    throw new InvalidOperationException("Ingrese el monto total del acuerdo.");
-                if (input.NumeroCuotas <= 0)
-                    throw new InvalidOperationException("Ingrese un numero de cuotas valido.");
-                if (input.MontoInicial < 0)
-                    throw new InvalidOperationException("El monto inicial del acuerdo no puede ser negativo.");
-                if (input.MontoInicial > input.MontoAcuerdo)
-                    throw new InvalidOperationException("El monto inicial del acuerdo no puede superar el monto total.");
-            }
-
-            if (tipoGestion == "RECORDATORIO")
-            {
-                if (!input.FechaRecordatorio.HasValue)
-                    throw new InvalidOperationException("Ingrese la fecha del recordatorio.");
-                if (string.IsNullOrWhiteSpace(input.AsuntoRecordatorio))
-                    throw new InvalidOperationException("Ingrese el asunto del recordatorio.");
-            }
         }
 
         private void ValidarGestion(CobranzaGestionInput input)
