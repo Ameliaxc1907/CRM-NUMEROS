@@ -503,7 +503,7 @@
     <telerik:RadAjaxManager ID="RadAjaxManager1" runat="server"></telerik:RadAjaxManager>
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     
-    <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1" CssClass="commercial-workflow commercial-workflow--report">
+    <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1" CssClass="commercial-workflow crm-reference-layout commercial-workflow--report">
       <div class="header-minimalist tw-admin-header crm-page-header">
     <div class="header-content">
         <span class="header-subtitle crm-page-kicker">Reportes y Auditor&iacute;a</span>
@@ -522,7 +522,7 @@
     <div class="report-filter-grid crm-section-body crm-form-grid">
     <div class="form-group report-span-all">
         <label class="label-modern">Filtro por nombre o razón social:</label>
-        <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" 
+        <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" 
             DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" 
             EmptyMessage="Escriba el nombre del cliente para filtrar..." Width="100%"
             RenderMode="Lightweight">

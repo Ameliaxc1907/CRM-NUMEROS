@@ -416,7 +416,7 @@
     </telerik:RadAjaxManager>
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-        <div class="main-container-modern commercial-workflow commercial-workflow--renewal">
+        <div class="main-container-modern commercial-workflow crm-reference-layout commercial-workflow--renewal">
             <div class="crm-stage-flow" role="list" aria-label="Etapas de renovación de servicios">
                 <div class="crm-stage-item" role="listitem"><strong>1 Buscar</strong><span>Cliente y servicio</span></div>
                 <div class="crm-stage-item" role="listitem"><strong>2 Seleccionar</strong><span>Periodo pendiente</span></div>
@@ -432,7 +432,7 @@
                     <div class="search-section-modern" role="search" aria-label="Filtros de renovación" style="display: grid; grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr); align-items: end; gap: 20px; margin-bottom: 25px; padding: 15px; background-color: #f8fafc; border-radius: 8px;">
                         <div class="form-group">
                             <span class="label-modern" style="font-weight: 600; display: block; margin-bottom: 8px;">Filtro de búsqueda por nombre:</span>
-                            <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server"
+                            <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AutoPostBack="True" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding"
                                 Culture="es-ES"
                                 DataSourceID="SqlDataSource1"
                                 DataTextField="nombreRazonSocial"

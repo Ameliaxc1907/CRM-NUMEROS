@@ -558,6 +558,7 @@
     <Content Include="Principal.aspx" />
     <Content Include="PrincipalConfiguracion.aspx" />
     <Content Include="rrhh\AsistenciaAdmin.aspx" />
+    <Content Include="Scripts\commercial-reference-ui.js" />
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\app-loader.js" />

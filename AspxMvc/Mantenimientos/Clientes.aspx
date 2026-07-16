@@ -613,7 +613,7 @@
         </telerik:RadMultiPage>--%>
         <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
             <ContentTemplate>
-                <div class="commercial-workflow commercial-workflow--clients commercial-page commercial-page--clients commercial-client-create" style="font-size: 13px; width: 95%; margin: 0 auto">
+                <div class="commercial-workflow crm-reference-layout commercial-workflow--clients commercial-page commercial-page--clients commercial-client-create" style="font-size: 13px; width: 95%; margin: 0 auto">
 
                     <div class="header-minimalist tw-admin-header crm-page-header">
                         <div class="header-content">
@@ -623,7 +623,7 @@
                                 <span aria-current="page">Nuevo cliente</span>
                             </nav>
                             <span class="header-subtitle">Administracion de Clientes</span>
-                            <h1 id="client-create-title" class="main-title">CREACION DE CLIENTES</h1>
+                            <h1 id="client-create-title" class="main-title">Nuevo Cliente</h1>
                             <p class="commercial-page-description crm-page-description">Registra la informaci&oacute;n general, identificaci&oacute;n, contactos y servicios del cliente.</p>
                             <%-- <div class="status-badge">MÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³dulo de FacturaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n</div>--%>
                         </div>
@@ -662,7 +662,7 @@
 
                                 <div class="form-group" style="display: none">
                                     <label class="label-modern">Buscar Cliente Existente:</label>
-                                    <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Escriba nombre del cliente..." OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Visible="False" Width="100%" DropDownWidth="300px">
+                                    <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AutoPostBack="True" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Escriba nombre del cliente..." OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Visible="False" Width="100%" DropDownWidth="300px">
                                     </telerik:RadAutoCompleteBox>
 
                                     <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>

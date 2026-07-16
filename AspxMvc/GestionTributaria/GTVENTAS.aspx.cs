@@ -1474,8 +1474,18 @@ namespace AspxMvc
 
         protected void txtNombreC_EntryAdded1(object sender, AutoCompleteEntryEventArgs e)
         {
+            AutoCompleteBoxEntry entradaSeleccionada = e != null ? e.Entry : null;
+            if (entradaSeleccionada == null && txtNombreC.Entries.Count > 0)
+                entradaSeleccionada = txtNombreC.Entries[txtNombreC.Entries.Count - 1];
+
+            int idCli = entradaSeleccionada == null ? 0 : v.validaNumInt(entradaSeleccionada.Value);
+            if (idCli <= 0)
+                return;
+
+            string nombreCliente = entradaSeleccionada.Text;
             limpiar();
-            int idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+            txtNombreC.Entries.Clear();
+            txtNombreC.Entries.Add(new AutoCompleteBoxEntry(nombreCliente, idCli.ToString()));
             lblIdCliente.Text = idCli.ToString();
             CargaGrid();
             cagarParametrosCliente(idCli);
@@ -3050,7 +3060,8 @@ namespace AspxMvc
             int id = v.validaNumInt(item["sec"].Text);
             lblIdOrden.Text = item["sec"].Text;
             int idCliente = v.validaNumInt(item["idCliente"].Text);
-            txtNombreC.Entries.Insert(0, new AutoCompleteBoxEntry(db.CLIENTES.Single(a => a.codCliente == idCliente).nombreRazonSocial, idCliente.ToString()));
+            txtNombreC.Entries.Clear();
+            txtNombreC.Entries.Add(new AutoCompleteBoxEntry(db.CLIENTES.Single(a => a.codCliente == idCliente).nombreRazonSocial, idCliente.ToString()));
             txtNombreC_EntryAdded1(null, null);
             txtValorReclamo.Text = item["valor"].Text;
         }

@@ -493,13 +493,13 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-        <div class="commercial-workflow commercial-workflow--clients commercial-page commercial-page--client-report">
+        <div class="commercial-workflow crm-reference-layout commercial-workflow--clients commercial-page commercial-page--client-report">
 
         <div class="header-minimalist tw-admin-header crm-page-header" role="banner" aria-labelledby="client-report-title">
             <div class="header-content">
                 <nav class="commercial-breadcrumb crm-page-kicker" aria-label="Ruta de navegación">Comercial / Clientes / Consultas</nav>
                 <span class="header-subtitle">Reportes y Auditoría</span>
-                <h2 id="client-report-title" class="main-title">CONSULTAS CLIENTES</h2>
+                <h2 id="client-report-title" class="main-title">Consulta de Clientes</h2>
                 <p class="commercial-page-description crm-page-description">Filtra la cartera, revisa su estado y accede a las acciones comerciales de cada cliente.</p>
                 <div class="status-badge">Historial de Clientes</div>
             </div>
@@ -518,7 +518,7 @@
             </div>
             <div class="form-group report-span-all commercial-filter-primary crm-field-wide">
                 <label class="label-modern">Filtro de búsqueda por nombre:</label>
-                <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1"
+                <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlDataSource1"
                     DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Escriba el nombre del cliente para filtrar..."
                     Width="100%" RenderMode="Lightweight">
                 </telerik:RadAutoCompleteBox>
