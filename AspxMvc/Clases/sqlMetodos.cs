@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
@@ -23,10 +24,11 @@ namespace AspxMvc.Clases
         }
         public void conectarse()
         {
-            //local
-            CadenaConexion = @"Data Source=190-204-178-68\SQLEXPRESS;Initial Catalog=db_aab800_numerosacesores;User ID=numericasoft;Password=numericaecuador";
-            //nube
-           //  CadenaConexion = "Data Source=sql8005.site4now.net;Initial Catalog=db_aab800_numerosacesores;User ID=db_aab800_numerosacesores_admin;Password=Numeros2024";
+            ConnectionStringSettings configuracion = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"];
+            if (configuracion == null || string.IsNullOrWhiteSpace(configuracion.ConnectionString))
+                throw new ConfigurationErrorsException("No se encontro la cadena de conexion principal.");
+
+            CadenaConexion = configuracion.ConnectionString;
         }
         public DataSet EjecutarConsulta(string Consulta, SqlParameter[] Parametros)
         {

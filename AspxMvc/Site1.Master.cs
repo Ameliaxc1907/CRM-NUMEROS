@@ -136,7 +136,7 @@ namespace AspxMvc
         {
             string cacheKey = ObtenerClaveMenu();
             DataTable menu = Session[cacheKey] as DataTable;
-            if (menu != null)
+            if (menu != null && menu.Rows.Count > 0)
                 return menu.Copy();
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
@@ -152,7 +152,7 @@ namespace AspxMvc
         {
             string cacheKey = ObtenerClaveMenu();
             DataTable menu = Session[cacheKey] as DataTable;
-            if (menu != null)
+            if (menu != null && menu.Rows.Count > 0)
                 return menu.Copy();
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
