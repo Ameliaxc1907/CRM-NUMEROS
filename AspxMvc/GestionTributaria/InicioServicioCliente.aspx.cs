@@ -1,191 +1,681 @@
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
 using System.Linq;
-using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
-using Telerik.Web.UI;
 
 namespace AspxMvc.GestionTributaria
 {
-    public partial class InicioServicioCliente : System.Web.UI.Page
+    public partial class InicioServicioCliente : Page
     {
-        Clases.valida v = new Clases.valida();
+        private readonly string connStr = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
+            {
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
-            if (Page.IsPostBack == false)
-            {
-                CargaGrid();
-            }
-        }
-
-        void CargaGrid()
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                int idVendedor = 0;
-                int idUser = (int)Session["userId"];
-                try
-                {
-                    idVendedor = int.Parse(db.Usuario.Single(a => a.usu_secuencial == idUser).idVendedor.ToString());
-                }
-                catch
-                {
-
-                }
-
-                Clases.sqlMetodos sql = new Clases.sqlMetodos();
-                DataTable dtNovedades = sql.EjecutarConsulta("SELECT GTCLIENTESSERVICIOS.SEC AS COD, isnull((select descripcion from gtestadoproceso where idEstadoProc = ESTADOPROCESO),'') as PROCESO,VENDEDOR.nombre AS VENDEDOR,CONVERT(varchar,fechaVenta,103) as fechaVenta, CLIENTES.nombreRazonSocial as CLIENTE, GTSERVICIOS.descripcion AS SERVICIO, DETALLE,OBSERVACIONANALISIS AS OBSERVACION, CONVERT(varchar,FECHAOBSANALISIS,103) AS FECHA"
-                       + " FROM     GTCLIENTESSERVICIOS INNER JOIN"
-                       + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio INNER JOIN "
-                       + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente INNER JOIN "
-                       + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec where ESTADOPROCESO = 2 and OBSERVACIONANALISIS <> ''", null).Tables[0];// WHERE idCliente = " + lblIdCliente.Text + "", null).Tables[0];
-                RadGrid1.DataSource = dtNovedades;
-                RadGrid1.DataBind();
-
-
-                DataTable dtPeriodicas = sql.EjecutarConsulta("SELECT GTCLIENTESSERVICIOS.SEC AS COD,  VENDEDOR.nombre AS VENDEDOR,CONVERT(varchar,fechaVenta,103) as fechaVenta, CLIENTES.nombreRazonSocial as CLIENTE, GTSERVICIOS.descripcion AS SERVICIO, DETALLE,isnull((select descripcion from gtCONDICIONES where idCondicion = condicionesPago),'') AS CONDICIONESPAGO, acuerdoPago,observacionCoordinador as OBSERVACION,GTCLIENTESSERVICIOS.estadoEliminado as estado"
-                     + " FROM     GTCLIENTESSERVICIOS INNER JOIN"
-                     + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio INNER JOIN "
-                     + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente INNER JOIN "
-                     + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec where ESTADOAPROBADO = 'APROBADO' AND IDSERVICIOTIPO = 2", null).Tables[0];// WHERE idCliente = " + lblIdCliente.Text + "", null).Tables[0];
-                RadGrid2.DataSource = dtPeriodicas;
-                RadGrid2.DataBind();
-                CargarDashboardServicio(dtNovedades, dtPeriodicas);
-                //for (int i = 0; i < RadGrid2.Items.Count; i++)
-                //{
-                //    string estadoAprobado = RadGrid2.Items[i]["estado"].Text;
-                //    DropDownList ddlEstadoServicio = (DropDownList)RadGrid2.Items[i].FindControl("ddlEstadoServicio");
-                //    ddlEstadoServicio.SelectedValue = estadoAprobado;
-                //}
-            }
-        }
-
-        void CargarDashboardServicio(DataTable novedades, DataTable periodicas)
-        {
-            int totalNovedades = novedades == null ? 0 : novedades.Rows.Count;
-            int totalPeriodicas = periodicas == null ? 0 : periodicas.Rows.Count;
-
-            DataTable tipos = new DataTable();
-            tipos.Columns.Add("Tipo", typeof(string));
-            tipos.Columns.Add("Total", typeof(int));
-            tipos.Rows.Add("Novedades", totalNovedades);
-            tipos.Rows.Add("Ventas peri骴icas", totalPeriodicas);
-
-            Dictionary<string, int> cargaVendedor = new Dictionary<string, int>();
-            AgregarCargaDesdeTabla(cargaVendedor, novedades);
-            AgregarCargaDesdeTabla(cargaVendedor, periodicas);
-
-            DataTable vendedores = new DataTable();
-            vendedores.Columns.Add("Vendedor", typeof(string));
-            vendedores.Columns.Add("Total", typeof(int));
-
-            string mayorResponsable = "-";
-            int mayorTotal = 0;
-            foreach (KeyValuePair<string, int> item in cargaVendedor.OrderByDescending(a => a.Value).Take(8))
-            {
-                if (mayorTotal == 0)
-                {
-                    mayorResponsable = item.Key;
-                    mayorTotal = item.Value;
-                }
-                vendedores.Rows.Add(item.Key, item.Value);
-            }
-
-            chartSvcTipo.DataSource = tipos;
-            chartSvcTipo.DataBind();
-            chartSvcVendedor.DataSource = vendedores;
-            chartSvcVendedor.DataBind();
-
-            lblSvcNovedades.Text = totalNovedades.ToString();
-            lblSvcPeriodicas.Text = totalPeriodicas.ToString();
-            lblSvcTotal.Text = (totalNovedades + totalPeriodicas).ToString();
-            lblSvcMayorResponsable.Text = mayorResponsable;
-            lblSvcMayorDetalle.Text = mayorTotal + " casos";
-        }
-
-        void AgregarCargaDesdeTabla(Dictionary<string, int> cargaVendedor, DataTable tabla)
-        {
-            if (tabla == null || !tabla.Columns.Contains("VENDEDOR"))
-            {
                 return;
             }
 
-            foreach (DataRow row in tabla.Rows)
+            if (!IsPostBack)
             {
-                string vendedor = row["VENDEDOR"].ToString();
-                if (string.IsNullOrWhiteSpace(vendedor))
-                {
-                    vendedor = "Sin asignar";
-                }
-
-                if (!cargaVendedor.ContainsKey(vendedor))
-                {
-                    cargaVendedor[vendedor] = 0;
-                }
-
-                cargaVendedor[vendedor]++;
+                EjecutarCargaInicial();
             }
         }
 
-        protected void RadGrid1_ItemCommand(object sender, Telerik.Web.UI.GridCommandEventArgs e)
+        private void EjecutarCargaInicial()
         {
-            Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
-            GridDataItem item = e.Item as GridDataItem;
-            int cod = v.validaNumInt(item["COD"].Text);
-            if (e.CommandName == "Editar")
+            try
             {
-                string txtRespuesta = (item.FindControl("txtRespuesta") as TextBox).Text;
-                DropDownList ddlEstadoAnalisis = (DropDownList)item.FindControl("ddlEstadoAnalisis");
-                Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
-                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
-                if (ddlEstadoAnalisis.SelectedValue == "SI")
-                {
-                    p.estadoAprobado = "APROBADO";
-                    p.estadoProceso = 6;
-                }
-                else
-                {
-                    p.estadoAprobado = "Pendiente Aprobaci髇";
-                    p.estadoProceso = 7;
-                }
-                p.observacionCoordinador = txtRespuesta;
-
-                db.SaveChanges();
+                CargarFiltros();
+                CargarDashboard();
+            }
+            catch (Exception ex)
+            {
+                MostrarError(ex);
             }
         }
 
-        protected void RadGrid2_ItemCommand(object sender, Telerik.Web.UI.GridCommandEventArgs e)
+        protected void btnFiltrar_Click(object sender, EventArgs e)
         {
-            Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
-            GridDataItem item = e.Item as GridDataItem;
-            int cod = v.validaNumInt(item["COD"].Text);
-            if (e.CommandName == "Editar")
-            {
-                string txtRespuesta = (item.FindControl("txtRespuesta") as TextBox).Text;
-                DropDownList ddlReenviar = (DropDownList)item.FindControl("ddlEstadoAnalisis");
-                DropDownList ddlEstadoServicio = (DropDownList)item.FindControl("ddlEstadoServicio");
-                Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
-                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
-                if (ddlEstadoServicio.SelectedValue == "SI")
-                {
-                    p.estadoAprobado = "ELIMINADO";
-                    p.estadoEliminado = "SI";
+            gvCasos.PageIndex = 0;
+            EjecutarCargaDashboard();
+        }
 
-                }
-                else
+        protected void btnLimpiar_Click(object sender, EventArgs e)
+        {
+            txtBusqueda.Text = string.Empty;
+            ddlEstado.SelectedValue = "0";
+            ddlServicio.SelectedValue = "0";
+            ddlResponsable.SelectedValue = "0";
+            txtFechaDesde.Text = string.Empty;
+            txtFechaHasta.Text = string.Empty;
+            gvCasos.PageIndex = 0;
+            EjecutarCargaDashboard();
+        }
+
+        protected void gvCasos_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            gvCasos.PageIndex = e.NewPageIndex;
+            EjecutarCargaDashboard();
+        }
+
+        protected string GetRiskCss(object value)
+        {
+            string riesgo = Convert.ToString(value);
+            if (riesgo == "Vencido") return "sc-badge sc-badge--danger";
+            if (riesgo == "Vence hoy") return "sc-badge sc-badge--today";
+            if (riesgo == "Pr贸ximo") return "sc-badge sc-badge--warning";
+            if (riesgo == "En plazo") return "sc-badge sc-badge--ok";
+            return "sc-badge sc-badge--muted";
+        }
+
+        protected string GetStatusCss(object value)
+        {
+            string estado = Convert.ToString(value).ToUpperInvariant();
+            if (estado.Contains("VENC") || estado.Contains("RECHAZ")) return "sc-badge sc-badge--danger";
+            if (estado.Contains("PEND")) return "sc-badge sc-badge--warning";
+            if (estado.Contains("RESP") || estado.Contains("ATEND") || estado.Contains("PROGRAM")) return "sc-badge sc-badge--ok";
+            return "sc-badge sc-badge--blue";
+        }
+
+        protected string GetInitials(object value)
+        {
+            string nombre = Convert.ToString(value).Trim();
+            if (string.IsNullOrEmpty(nombre)) return "--";
+
+            string[] partes = nombre.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            string iniciales = partes[0].Substring(0, 1);
+            if (partes.Length > 1) iniciales += partes[1].Substring(0, 1);
+            return iniciales.ToUpperInvariant();
+        }
+
+        private void EjecutarCargaDashboard()
+        {
+            try
+            {
+                CargarDashboard();
+            }
+            catch (Exception ex)
+            {
+                MostrarError(ex);
+            }
+        }
+
+        private void CargarFiltros()
+        {
+            CargarCombo(
+                ddlEstado,
+                "SELECT idEstadoProc, descripcion FROM GTESTADOPROCESO WHERE NULLIF(LTRIM(RTRIM(descripcion)), '') IS NOT NULL ORDER BY descripcion",
+                "descripcion",
+                "idEstadoProc",
+                "Todos los estados");
+
+            CargarCombo(
+                ddlServicio,
+                "SELECT idServicio, descripcion FROM GTSERVICIOS WHERE NULLIF(LTRIM(RTRIM(descripcion)), '') IS NOT NULL ORDER BY descripcion",
+                "descripcion",
+                "idServicio",
+                "Todos los servicios");
+
+            CargarCombo(
+                ddlResponsable,
+                "SELECT usu_secuencial, usu_nombre FROM Usuario WHERE usu_estado = 'A' ORDER BY usu_nombre",
+                "usu_nombre",
+                "usu_secuencial",
+                "Todos los responsables");
+        }
+
+        private void CargarCombo(DropDownList combo, string consulta, string campoTexto, string campoValor, string opcionInicial)
+        {
+            using (SqlConnection conn = new SqlConnection(connStr))
+            using (SqlDataAdapter da = new SqlDataAdapter(consulta, conn))
+            {
+                DataTable tabla = new DataTable();
+                da.Fill(tabla);
+                combo.DataSource = tabla;
+                combo.DataTextField = campoTexto;
+                combo.DataValueField = campoValor;
+                combo.DataBind();
+                combo.Items.Insert(0, new ListItem(opcionInicial, "0"));
+            }
+        }
+
+        private void CargarDashboard()
+        {
+            pnlError.Visible = false;
+
+            int idUsuario = ObtenerEnteroSesion("userId");
+            int tipoUsuario = ObtenerEnteroSesion("tipouser");
+            bool esGlobal = EsPerfilGlobal(tipoUsuario);
+
+            lblAlcance.Text = esGlobal ? "Alcance: todos los casos" : "Alcance: mis asignaciones";
+            lblActualizacion.Text = "Actualizado " + DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+
+            DataTable casos = ObtenerCasos(idUsuario, tipoUsuario);
+            if (gvCasos.PageIndex > 0 && gvCasos.PageIndex * gvCasos.PageSize >= casos.Rows.Count)
+            {
+                gvCasos.PageIndex = 0;
+            }
+
+            gvCasos.DataSource = casos;
+            gvCasos.DataBind();
+            lblResultados.Text = casos.Rows.Count == 1 ? "1 caso" : casos.Rows.Count + " casos";
+
+            CargarIndicadores(casos, idUsuario, esGlobal);
+            CargarClientesAtencion(casos);
+            CargarPendientesCliente(casos);
+            CargarTareas(idUsuario);
+            CargarMensajes(idUsuario, esGlobal);
+        }
+
+        private DataTable ObtenerCasos(int idUsuario, int tipoUsuario)
+        {
+            string consulta = @"
+                SELECT
+                    S.sec AS COD,
+                    ISNULL(NULLIF(LTRIM(RTRIM(S.proceso)), ''), CAST(S.sec AS varchar(20))) AS Proceso,
+                    COALESCE(S.fechaVenta, S.fechaRegistro) AS FechaIngreso,
+                    S.FechaEntrega AS FechaLimite,
+                    ISNULL(C.nombreRazonSocial, '') AS Cliente,
+                    ISNULL(C.numeroIdentificacion, '') AS Identificacion,
+                    ISNULL(SV.descripcion, 'Sin servicio') AS Servicio,
+                    ISNULL(NULLIF(EP.descripcion, ''), 'Sin estado') AS EstadoProceso,
+                    COALESCE(NULLIF(UA.usu_nombre, ''), NULLIF(UN.usu_nombre, ''), NULLIF(UR.usu_nombre, ''), 'Sin asignar') AS Responsable,
+                    CASE
+                        WHEN S.FechaEntrega IS NULL THEN 'Sin fecha'
+                        WHEN CAST(S.FechaEntrega AS date) < CONVERT(date, GETDATE()) THEN 'Vencido'
+                        WHEN CAST(S.FechaEntrega AS date) = CONVERT(date, GETDATE()) THEN 'Vence hoy'
+                        WHEN CAST(S.FechaEntrega AS date) <= DATEADD(day, 3, CONVERT(date, GETDATE())) THEN 'Pr贸ximo'
+                        ELSE 'En plazo'
+                    END AS Riesgo,
+                    CASE WHEN S.FechaEntrega IS NOT NULL AND CAST(S.FechaEntrega AS date) < CONVERT(date, GETDATE()) THEN 1 ELSE 0 END AS EsVencido,
+                    CASE WHEN S.FechaEntrega IS NOT NULL AND CAST(S.FechaEntrega AS date) BETWEEN CONVERT(date, GETDATE()) AND DATEADD(day, 3, CONVERT(date, GETDATE())) THEN 1 ELSE 0 END AS EsProximo,
+                    CASE
+                        WHEN ISNULL(S.asignacionUsuario, 0) = 0
+                         AND ISNULL(S.asignacionNovedades, 0) = 0
+                         AND NOT EXISTS (
+                            SELECT 1
+                            FROM GTFLUJOESTADO FP
+                            WHERE FP.idServicioFlujo = S.sec
+                              AND FP.estado = 'PENDIENTE'
+                              AND ISNULL(FP.atendido, 0) = 0
+                              AND ISNULL(FP.idReceptor, 0) > 0
+                         ) THEN 1 ELSE 0
+                    END AS EsSinAsignar,
+                    CASE
+                        WHEN NULLIF(LTRIM(RTRIM(ISNULL(S.observacionAnalisis, ''))), '') IS NOT NULL
+                          OR EXISTS (
+                            SELECT 1
+                            FROM GTFLUJOESTADO FN
+                            WHERE FN.idServicioFlujo = S.sec
+                              AND FN.estado = 'PENDIENTE'
+                              AND ISNULL(FN.atendido, 0) = 0
+                          ) THEN 1 ELSE 0
+                    END AS EsNovedad,
+                    CASE WHEN S.idServicioTipo = 2 AND UPPER(ISNULL(S.estadoAprobado, '')) = 'APROBADO' THEN 1 ELSE 0 END AS EsPeriodico,
+                    LEFT(COALESCE(NULLIF(F.mensajeReceptor, ''), NULLIF(F.mensajeEmisor, ''), 'Sin mensajes'), 120) AS UltimoMensaje,
+                    F.FechaUltimoMensaje
+                FROM GTCLIENTESSERVICIOS S
+                INNER JOIN CLIENTES C ON C.codCliente = S.idCliente
+                LEFT JOIN GTSERVICIOS SV ON SV.idServicio = S.idServicio
+                LEFT JOIN GTESTADOPROCESO EP ON EP.idEstadoProc = S.estadoProceso
+                LEFT JOIN Usuario UA ON UA.usu_secuencial = S.asignacionUsuario
+                LEFT JOIN Usuario UN ON UN.usu_secuencial = S.asignacionNovedades
+                OUTER APPLY (
+                    SELECT TOP (1)
+                        FF.idReceptor,
+                        FF.mensajeEmisor,
+                        FF.mensajeReceptor,
+                        COALESCE(FF.fechaReceptor, FF.fechaEmisor) AS FechaUltimoMensaje
+                    FROM GTFLUJOESTADO FF
+                    WHERE FF.idServicioFlujo = S.sec
+                      AND ISNULL(FF.origen, 'FLUJO') = 'FLUJO'
+                    ORDER BY FF.sec DESC
+                ) F
+                LEFT JOIN Usuario UR ON UR.usu_secuencial = F.idReceptor
+                WHERE ISNULL(S.ESTADO, '') <> 'ELIMINADO'
+                  AND ISNULL(S.estadoEliminado, 'NO') <> 'SI'
+                  AND ISNULL(S.estadoProceso, 0) <> 1
+                  AND (UPPER(ISNULL(S.estadoAprobado, '')) = 'APROBADO' OR UPPER(ISNULL(S.estadoAprobado, '')) LIKE 'PENDIENTE%')
+                  AND " + ConstruirFiltroAlcance(tipoUsuario) + ConstruirFiltrosPantalla() + @"
+                ORDER BY
+                    CASE
+                        WHEN S.FechaEntrega IS NOT NULL AND CAST(S.FechaEntrega AS date) < CONVERT(date, GETDATE()) THEN 0
+                        WHEN S.FechaEntrega IS NOT NULL AND CAST(S.FechaEntrega AS date) <= DATEADD(day, 3, CONVERT(date, GETDATE())) THEN 1
+                        WHEN S.FechaEntrega IS NULL THEN 3
+                        ELSE 2
+                    END,
+                    S.FechaEntrega,
+                    COALESCE(S.fechaVenta, S.fechaRegistro) DESC";
+
+            using (SqlConnection conn = new SqlConnection(connStr))
+            using (SqlCommand cmd = new SqlCommand(consulta, conn))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                cmd.Parameters.Add("@IdUsuario", SqlDbType.Int).Value = idUsuario;
+                AgregarParametrosFiltros(cmd);
+                DataTable tabla = new DataTable();
+                da.Fill(tabla);
+                return tabla;
+            }
+        }
+
+        private string ConstruirFiltroAlcance(int tipoUsuario)
+        {
+            if (EsPerfilGlobal(tipoUsuario))
+            {
+                return "1 = 1";
+            }
+
+            if (tipoUsuario == 2 || tipoUsuario == 3)
+            {
+                return @"(
+                    C.idVendedor = @IdUsuario
+                    OR C.idVendedor IN (SELECT sec FROM VENDEDOR WHERE idUsuario = @IdUsuario)
+                    OR S.idUser = @IdUsuario
+                    OR S.idVendedor1 = @IdUsuario
+                    OR S.idVendedor1 IN (SELECT sec FROM VENDEDOR WHERE idUsuario = @IdUsuario)
+                )";
+            }
+
+            if (tipoUsuario == 5 || tipoUsuario == 8)
+            {
+                return "C.idEjecutivoCuenta = @IdUsuario";
+            }
+
+            if (tipoUsuario == 4 || tipoUsuario == 10)
+            {
+                return @"(
+                    C.idEjecutivoCuenta = @IdUsuario
+                    OR S.asignacionUsuario = @IdUsuario
+                    OR S.asignacionNovedades = @IdUsuario
+                    OR EXISTS (SELECT 1 FROM GTFLUJOESTADO FA WHERE FA.idServicioFlujo = S.sec AND FA.idReceptor = @IdUsuario)
+                )";
+            }
+
+            if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
+            {
+                return "S.ESTADO = 'PROCESADO'";
+            }
+
+            if (tipoUsuario == 15)
+            {
+                return @"(
+                    S.asignacionUsuario = @IdUsuario
+                    OR EXISTS (SELECT 1 FROM GTFLUJOESTADO FA WHERE FA.idServicioFlujo = S.sec AND FA.idReceptor = @IdUsuario)
+                )";
+            }
+
+            return @"(
+                S.asignacionUsuario = @IdUsuario
+                OR S.asignacionNovedades = @IdUsuario
+                OR EXISTS (SELECT 1 FROM GTFLUJOESTADO FA WHERE FA.idServicioFlujo = S.sec AND FA.idReceptor = @IdUsuario)
+            )";
+        }
+
+        private string ConstruirFiltrosPantalla()
+        {
+            string filtros = string.Empty;
+            int valor;
+
+            if (!string.IsNullOrWhiteSpace(txtBusqueda.Text))
+            {
+                filtros += @" AND (
+                    C.nombreRazonSocial LIKE @Busqueda
+                    OR C.numeroIdentificacion LIKE @Busqueda
+                    OR S.proceso LIKE @Busqueda
+                    OR SV.descripcion LIKE @Busqueda
+                )";
+            }
+
+            if (int.TryParse(ddlEstado.SelectedValue, out valor) && valor > 0)
+            {
+                filtros += " AND S.estadoProceso = @Estado";
+            }
+
+            if (int.TryParse(ddlServicio.SelectedValue, out valor) && valor > 0)
+            {
+                filtros += " AND S.idServicio = @Servicio";
+            }
+
+            if (int.TryParse(ddlResponsable.SelectedValue, out valor) && valor > 0)
+            {
+                filtros += @" AND (
+                    S.asignacionUsuario = @Responsable
+                    OR S.asignacionNovedades = @Responsable
+                    OR EXISTS (SELECT 1 FROM GTFLUJOESTADO FR WHERE FR.idServicioFlujo = S.sec AND FR.idReceptor = @Responsable)
+                )";
+            }
+
+            DateTime fecha;
+            if (TryParseHtmlDate(txtFechaDesde.Text, out fecha))
+            {
+                filtros += " AND COALESCE(S.fechaVenta, S.fechaRegistro) >= @FechaDesde";
+            }
+
+            if (TryParseHtmlDate(txtFechaHasta.Text, out fecha))
+            {
+                filtros += " AND COALESCE(S.fechaVenta, S.fechaRegistro) < @FechaHasta";
+            }
+
+            return filtros;
+        }
+
+        private void AgregarParametrosFiltros(SqlCommand cmd)
+        {
+            int valor;
+            DateTime fecha;
+
+            if (!string.IsNullOrWhiteSpace(txtBusqueda.Text))
+            {
+                cmd.Parameters.Add("@Busqueda", SqlDbType.NVarChar, 260).Value = "%" + txtBusqueda.Text.Trim() + "%";
+            }
+
+            if (int.TryParse(ddlEstado.SelectedValue, out valor) && valor > 0)
+            {
+                cmd.Parameters.Add("@Estado", SqlDbType.Int).Value = valor;
+            }
+
+            if (int.TryParse(ddlServicio.SelectedValue, out valor) && valor > 0)
+            {
+                cmd.Parameters.Add("@Servicio", SqlDbType.Int).Value = valor;
+            }
+
+            if (int.TryParse(ddlResponsable.SelectedValue, out valor) && valor > 0)
+            {
+                cmd.Parameters.Add("@Responsable", SqlDbType.Int).Value = valor;
+            }
+
+            if (TryParseHtmlDate(txtFechaDesde.Text, out fecha))
+            {
+                cmd.Parameters.Add("@FechaDesde", SqlDbType.DateTime).Value = fecha.Date;
+            }
+
+            if (TryParseHtmlDate(txtFechaHasta.Text, out fecha))
+            {
+                cmd.Parameters.Add("@FechaHasta", SqlDbType.DateTime).Value = fecha.Date.AddDays(1);
+            }
+        }
+
+        private void CargarIndicadores(DataTable casos, int idUsuario, bool esGlobal)
+        {
+            int sinAsignar = 0;
+            int vencidos = 0;
+            int proximos = 0;
+            int novedades = 0;
+            int periodicos = 0;
+            int casosHoy = 0;
+            HashSet<string> clientesActivos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (DataRow row in casos.Rows)
+            {
+                sinAsignar += ObtenerEntero(row, "EsSinAsignar");
+                vencidos += ObtenerEntero(row, "EsVencido");
+                proximos += ObtenerEntero(row, "EsProximo");
+                novedades += ObtenerEntero(row, "EsNovedad");
+                periodicos += ObtenerEntero(row, "EsPeriodico");
+
+                string cliente = Convert.ToString(row["Cliente"]).Trim();
+                if (!string.IsNullOrEmpty(cliente)) clientesActivos.Add(cliente);
+
+                if (row["FechaIngreso"] != DBNull.Value && Convert.ToDateTime(row["FechaIngreso"]).Date == DateTime.Today)
                 {
-                    if (ddlReenviar.SelectedValue == "SI")
+                    casosHoy++;
+                }
+            }
+
+            int mensajesPendientes;
+            int atendidosHoy;
+            decimal? minutosPromedio;
+            ObtenerResumenConversaciones(idUsuario, esGlobal, out mensajesPendientes, out atendidosHoy, out minutosPromedio);
+
+            int nivelServicio = casos.Rows.Count == 0
+                ? 100
+                : Convert.ToInt32(Math.Round(((casos.Rows.Count - vencidos) * 100m) / casos.Rows.Count, MidpointRounding.AwayFromZero));
+            nivelServicio = Math.Max(0, Math.Min(100, nivelServicio));
+
+            lblCasosActivos.Text = clientesActivos.Count.ToString("N0");
+            lblSinAsignar.Text = sinAsignar.ToString("N0");
+            lblVencidos.Text = vencidos.ToString("N0");
+            lblProximos.Text = proximos.ToString("N0");
+            lblNovedades.Text = novedades.ToString("N0");
+            lblMensajes.Text = mensajesPendientes.ToString("N0");
+            lblPeriodicos.Text = periodicos.ToString("N0");
+            lblTiempoRespuesta.Text = FormatearDuracion(minutosPromedio);
+            lblCasosHoy.Text = casosHoy.ToString("N0");
+            lblAtendidosHoy.Text = atendidosHoy.ToString("N0");
+            lblClientesActivos.Text = clientesActivos.Count.ToString("N0");
+            lblNivelServicio.Text = nivelServicio + "%";
+            barNivelServicio.Style["width"] = nivelServicio + "%";
+        }
+
+        private void ObtenerResumenConversaciones(int idUsuario, bool esGlobal, out int pendientes, out int atendidosHoy, out decimal? minutosPromedio)
+        {
+            pendientes = 0;
+            atendidosHoy = 0;
+            minutosPromedio = null;
+
+            string consulta = @"
+                SELECT COUNT(*)
+                FROM GTFLUJOESTADO
+                WHERE estado = 'PENDIENTE'
+                  AND ISNULL(atendido, 0) = 0
+                  AND ISNULL(origen, 'FLUJO') = 'FLUJO'
+                  AND (@EsGlobal = 1 OR idReceptor = @IdUsuario);
+
+                SELECT AVG(CAST(DATEDIFF(minute, fechaEmisor, fechaReceptor) AS decimal(18,2)))
+                FROM GTFLUJOESTADO
+                WHERE fechaEmisor IS NOT NULL
+                  AND fechaReceptor IS NOT NULL
+                  AND fechaReceptor >= fechaEmisor
+                  AND fechaEmisor >= DATEADD(day, -90, GETDATE())
+                  AND ISNULL(origen, 'FLUJO') = 'FLUJO'
+                  AND (@EsGlobal = 1 OR idReceptor = @IdUsuario);
+
+                SELECT COUNT(*)
+                FROM GTFLUJOESTADO
+                WHERE fechaReceptor IS NOT NULL
+                  AND CAST(fechaReceptor AS date) = CONVERT(date, GETDATE())
+                  AND ISNULL(origen, 'FLUJO') = 'FLUJO'
+                  AND (@EsGlobal = 1 OR idReceptor = @IdUsuario);";
+
+            using (SqlConnection conn = new SqlConnection(connStr))
+            using (SqlCommand cmd = new SqlCommand(consulta, conn))
+            {
+                cmd.Parameters.Add("@IdUsuario", SqlDbType.Int).Value = idUsuario;
+                cmd.Parameters.Add("@EsGlobal", SqlDbType.Bit).Value = esGlobal;
+                conn.Open();
+
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    if (reader.Read() && !reader.IsDBNull(0))
                     {
-                        p.estadoAprobado = "Pendiente Aprobaci髇";
-                        p.estadoEliminado = "NO";
+                        pendientes = Convert.ToInt32(reader[0]);
+                    }
+
+                    if (reader.NextResult() && reader.Read() && !reader.IsDBNull(0))
+                    {
+                        minutosPromedio = Convert.ToDecimal(reader[0]);
+                    }
+
+                    if (reader.NextResult() && reader.Read() && !reader.IsDBNull(0))
+                    {
+                        atendidosHoy = Convert.ToInt32(reader[0]);
                     }
                 }
-                db.SaveChanges();
             }
+        }
+
+        private void CargarClientesAtencion(DataTable casos)
+        {
+            DataTable principales = casos.Clone();
+            foreach (DataRow row in casos.Rows.Cast<DataRow>().Take(5))
+            {
+                principales.ImportRow(row);
+            }
+
+            rptClientesAtencion.DataSource = principales;
+            rptClientesAtencion.DataBind();
+        }
+
+        private void CargarPendientesCliente(DataTable casos)
+        {
+            Dictionary<string, ResumenClientePendiente> resumen = new Dictionary<string, ResumenClientePendiente>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow row in casos.Rows)
+            {
+                string cliente = Convert.ToString(row["Cliente"]).Trim();
+                if (string.IsNullOrEmpty(cliente)) cliente = "Cliente sin identificar";
+
+                ResumenClientePendiente item;
+                if (!resumen.TryGetValue(cliente, out item))
+                {
+                    item = new ResumenClientePendiente { Cliente = cliente };
+                    resumen[cliente] = item;
+                }
+
+                item.Total++;
+                item.Vencidos += ObtenerEntero(row, "EsVencido");
+                string servicio = Convert.ToString(row["Servicio"]).Trim();
+                if (!string.IsNullOrEmpty(servicio)) item.Servicios.Add(servicio);
+            }
+
+            DataTable tabla = new DataTable();
+            tabla.Columns.Add("Cliente", typeof(string));
+            tabla.Columns.Add("Total", typeof(int));
+            tabla.Columns.Add("Vencidos", typeof(int));
+            tabla.Columns.Add("Porcentaje", typeof(int));
+            tabla.Columns.Add("Servicios", typeof(string));
+
+            foreach (ResumenClientePendiente item in resumen.Values.OrderByDescending(x => x.Vencidos).ThenByDescending(x => x.Total).Take(3))
+            {
+                int porcentaje = item.Total == 0 ? 100 : Convert.ToInt32(Math.Round(((item.Total - item.Vencidos) * 100m) / item.Total));
+                string servicios = string.Join(", ", item.Servicios.Take(2));
+                tabla.Rows.Add(item.Cliente, item.Total, item.Vencidos, porcentaje, servicios);
+            }
+
+            rptPendientesCliente.DataSource = tabla;
+            rptPendientesCliente.DataBind();
+        }
+
+        private void CargarTareas(int idUsuario)
+        {
+            const string consulta = @"
+                SELECT TOP (5)
+                    ISNULL(tar_asunto, 'Tarea sin asunto') AS Asunto,
+                    ISNULL(tar_descripcion, 'Seguimiento programado') AS Detalle,
+                    CASE
+                        WHEN tar_fin IS NOT NULL AND tar_fin < GETDATE() THEN 'Vencida'
+                        ELSE 'Programada'
+                    END AS Estado,
+                    COALESCE(tar_inicio, tar_fin, GETDATE()) AS FechaAgenda
+                FROM Tarea
+                WHERE usu_asignado = @IdUsuario
+                  AND ISNULL(tar_estado, '') NOT IN ('Completada', 'Eliminado')
+                ORDER BY
+                    CASE WHEN CAST(COALESCE(tar_inicio, tar_fin, GETDATE()) AS date) = CONVERT(date, GETDATE()) THEN 0 ELSE 1 END,
+                    COALESCE(tar_inicio, tar_fin, GETDATE()) ASC";
+
+            rptTareas.DataSource = EjecutarTablaConUsuario(consulta, idUsuario, false);
+            rptTareas.DataBind();
+        }
+
+        private void CargarMensajes(int idUsuario, bool esGlobal)
+        {
+            const string consulta = @"
+                SELECT TOP (5)
+                    ISNULL(C.nombreRazonSocial, 'Cliente sin identificar') AS Cliente,
+                    LEFT(COALESCE(NULLIF(F.mensajeReceptor, ''), NULLIF(F.mensajeEmisor, ''), 'Mensaje de seguimiento'), 160) AS Mensaje,
+                    COALESCE(F.fechaReceptor, F.fechaEmisor) AS Fecha,
+                    ISNULL(UR.usu_nombre, 'Sin asignar') AS Responsable,
+                    CASE
+                        WHEN F.estado = 'PENDIENTE' AND ISNULL(F.atendido, 0) = 0 THEN 'Pendiente'
+                        WHEN F.fechaReceptor IS NOT NULL OR ISNULL(F.atendido, 0) = 1 THEN 'Respondido'
+                        ELSE ISNULL(NULLIF(F.estado, ''), 'En atenci贸n')
+                    END AS Estado
+                FROM GTFLUJOESTADO F
+                INNER JOIN GTCLIENTESSERVICIOS S ON S.sec = F.idServicioFlujo
+                INNER JOIN CLIENTES C ON C.codCliente = S.idCliente
+                LEFT JOIN Usuario UR ON UR.usu_secuencial = F.idReceptor
+                WHERE ISNULL(F.origen, 'FLUJO') = 'FLUJO'
+                  AND (@EsGlobal = 1 OR F.idReceptor = @IdUsuario OR F.idEmisor = @IdUsuario)
+                ORDER BY COALESCE(F.fechaReceptor, F.fechaEmisor) DESC, F.sec DESC";
+
+            rptMensajes.DataSource = EjecutarTablaConUsuario(consulta, idUsuario, esGlobal);
+            rptMensajes.DataBind();
+        }
+
+        private DataTable EjecutarTablaConUsuario(string consulta, int idUsuario, bool esGlobal)
+        {
+            using (SqlConnection conn = new SqlConnection(connStr))
+            using (SqlCommand cmd = new SqlCommand(consulta, conn))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                cmd.Parameters.Add("@IdUsuario", SqlDbType.Int).Value = idUsuario;
+                if (consulta.Contains("@EsGlobal"))
+                {
+                    cmd.Parameters.Add("@EsGlobal", SqlDbType.Bit).Value = esGlobal;
+                }
+
+                DataTable tabla = new DataTable();
+                da.Fill(tabla);
+                return tabla;
+            }
+        }
+
+        private sealed class ResumenClientePendiente
+        {
+            public string Cliente { get; set; }
+            public int Total { get; set; }
+            public int Vencidos { get; set; }
+            public HashSet<string> Servicios { get; private set; }
+
+            public ResumenClientePendiente()
+            {
+                Servicios = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
+        private static bool TryParseHtmlDate(string value, out DateTime result)
+        {
+            return DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out result);
+        }
+
+        private int ObtenerEnteroSesion(string clave)
+        {
+            int valor;
+            return Session[clave] != null && int.TryParse(Session[clave].ToString(), out valor) ? valor : 0;
+        }
+
+        private static int ObtenerEntero(DataRow row, string columna)
+        {
+            return row[columna] == DBNull.Value ? 0 : Convert.ToInt32(row[columna]);
+        }
+
+        private static bool EsPerfilGlobal(int tipoUsuario)
+        {
+            return tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13;
+        }
+
+        private static string FormatearDuracion(decimal? minutos)
+        {
+            if (!minutos.HasValue) return "-";
+            int total = Convert.ToInt32(Math.Round(minutos.Value, MidpointRounding.AwayFromZero));
+            if (total < 60) return total + " min";
+            if (total < 1440) return (total / 60) + " h";
+            return (total / 1440) + " d " + ((total % 1440) / 60) + " h";
+        }
+
+        private void MostrarError(Exception ex)
+        {
+            pnlError.Visible = true;
+            lblError.Text = "No fue posible cargar el dashboard. Revise la conexi贸n y la estructura de datos del m贸dulo.";
+            Trace.Warn("ServicioClienteDashboard", ex.Message, ex);
         }
     }
 }

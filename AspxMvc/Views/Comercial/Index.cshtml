@@ -1,11 +1,13 @@
-﻿@{
+@{
     Layout = null;
     var moduloActual = Convert.ToString(Session["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
     var puedeVerAsistenciaAdmin = moduloActual == "ADMINISRTADOR" || moduloActual == "ADMINISTRATIVO";
     var homeUrl = Convert.ToString(Session["tipouser"]) == "1" ? Url.Action("Index", "Home") : Url.Action("Index", "Comercial");
     var iframeUrl = moduloActual == "ADMINISTRATIVO"
         ? Url.Content("~/rrhh/AsistenciaAdmin.aspx")
-        : Url.Content("~/Principal.aspx");
+        : moduloActual == "EXPERTICIA"
+            ? Url.Content("~/GestionTributaria/InicioServicioCliente.aspx")
+            : Url.Content("~/Principal.aspx");
 }
 <!DOCTYPE html>
 <html lang="es">
