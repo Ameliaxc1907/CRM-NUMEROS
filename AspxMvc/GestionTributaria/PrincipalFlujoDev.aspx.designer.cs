@@ -41,6 +41,12 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::Telerik.Web.UI.RadAutoCompleteBox txtNombreC;
 
+        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEstado;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnLimpiarFiltros;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnExportar;
+
         /// <summary>
         /// Control RadGrid1.
         /// </summary>
@@ -49,6 +55,26 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadGrid RadGrid1;
+
+        protected global::System.Web.UI.WebControls.Panel pnlGestionTramite;
+
+        protected global::System.Web.UI.WebControls.Label lblProcesoSeleccionado;
+
+        protected global::System.Web.UI.WebControls.GridView grdObservaciones;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfServicioSeleccionado;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfObservacionSeleccionada;
+
+        protected global::System.Web.UI.WebControls.DropDownList ddlVendedorObservacion;
+
+        protected global::System.Web.UI.WebControls.TextBox txtObservacion;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnGuardarObservacion;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnEliminarObservacion;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnLimpiarObservacion;
 
         /// <summary>
         /// Control SqlDataSource1.
