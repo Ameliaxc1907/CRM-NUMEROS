@@ -7,12 +7,14 @@ namespace AspxMvc.Clases
 {
     public static class CobranzaAuthorization
     {
+        private const int TipoUsuarioAdministrador = 1;
         private const int TipoUsuarioCobranza = 14;
         private const string ConnectionName = "DB_9AE444_facturacionAvConnectionString";
 
         public static bool PuedeGestionar(HttpSessionState session)
         {
-            return LeerEntero(session, "tipouser") == TipoUsuarioCobranza;
+            int tipoUsuario = LeerEntero(session, "tipouser");
+            return tipoUsuario == TipoUsuarioAdministrador || tipoUsuario == TipoUsuarioCobranza;
         }
 
         public static bool PuedeVer(HttpSessionState session, string url)

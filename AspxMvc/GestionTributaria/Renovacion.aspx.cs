@@ -111,6 +111,9 @@ namespace AspxMvc.GestionTributaria
 
         DateTime? periodoRenovacionPendiente(DateTime ultimoPeriodo, int mesesPeriodicidad, DateTime limite)
         {
+            if (ultimoPeriodo > limite)
+                return null;
+
             if (mesesPeriodicidad == 1)
                 return limite > ultimoPeriodo ? limite : (DateTime?)null;
 
@@ -146,7 +149,7 @@ namespace AspxMvc.GestionTributaria
                 return null;
             int anio = v.validaNumInt(venta.anio);
             int mes = v.validaNumInt(venta.mes);
-            if (anio < 1990 || mes < 1 || mes > 12)
+            if (anio < 1990 || anio > DateTime.MaxValue.Year || mes < 1 || mes > 12)
                 return null;
             return new DateTime(anio, mes, 1);
         }
