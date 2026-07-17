@@ -150,6 +150,15 @@ namespace AspxMvc.rrhh
         protected global::System.Web.UI.WebControls.Button btnShortcutSelect;
 
         /// <summary>
+        /// Control ddlDashboardUsuario.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlDashboardUsuario;
+
+        /// <summary>
         /// Control ddlPersonalUsuario.
         /// </summary>
         /// <remarks>
@@ -166,6 +175,15 @@ namespace AspxMvc.rrhh
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Literal litPersonalResumen;
+
+        /// <summary>
+        /// Control ddlTipoSolicitud.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlTipoSolicitud;
 
         /// <summary>
         /// Control lblSolicitudesCount.

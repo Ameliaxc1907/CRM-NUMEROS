@@ -46,9 +46,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="CrystalDecisions.CrystalReports.Engine, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
-    <Reference Include="CrystalDecisions.Enterprise.Viewing.ReportSource, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL">
-      <EmbedInteropTypes>True</EmbedInteropTypes>
-    </Reference>
     <Reference Include="CrystalDecisions.ReportSource, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
     <Reference Include="CrystalDecisions.Shared, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
     <Reference Include="CrystalDecisions.Web, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
@@ -185,6 +182,7 @@
     <Content Include="Content\bootstrap.css" />
     <Content Include="Content\bootstrap.min.css" />
     <Content Include="Content\app-loader.css" />
+    <Content Include="Content\commercial-workflow.css" />
     <Content Include="Content\corporate-ui.css" />
     <Content Include="Content\Site.css" />
     <Content Include="Content\tailwind.generated.css" />
@@ -217,6 +215,7 @@
     <Content Include="GestionTributaria\Cobranza\KpisCobranza.aspx" />
     <Content Include="GestionTributaria\Cobranza\PromesasPago.aspx" />
     <Content Include="GestionTributaria\Cobranza\RegistroPago.aspx" />
+    <Content Include="GestionTributaria\Cobranza\ReportesCobranza.aspx" />
     <Content Include="GestionTributaria\Cobranza\Recordatorios.aspx" />
     <Content Include="GestionTributaria\DeclaracionIva.aspx" />
     <Content Include="GestionTributaria\DeclaracionRenta.aspx" />
@@ -266,6 +265,7 @@
     <Content Include="GestionTributaria\ReporteIva1.aspx" />
     <Content Include="GestionTributaria\Reportes.aspx" />
     <Content Include="GestionTributaria\ReportesCliente.aspx" />
+    <Content Include="GestionTributaria\RepositorioCotizaciones.aspx" />
     <Content Include="GestionTributaria\VentasConsultas.aspx" />
     <Content Include="Global.asax" />
     <Content Include="fonts\glyphicons-halflings-regular.woff2" />
@@ -556,6 +556,7 @@
     <Content Include="Principal.aspx" />
     <Content Include="PrincipalConfiguracion.aspx" />
     <Content Include="rrhh\AsistenciaAdmin.aspx" />
+    <Content Include="Scripts\commercial-reference-ui.js" />
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\app-loader.js" />
@@ -613,6 +614,7 @@
     <Compile Include="Clases\AsientoObj.cs" />
     <Compile Include="Clases\Asistencia_DataAccess.cs" />
     <Compile Include="Clases\CobranzaDataAccess.cs" />
+    <Compile Include="Clases\CobranzaAuthorization.cs" />
     <Compile Include="Clases\CobranzaPrioridadService.cs" />
     <Compile Include="Clases\CConsultaSri.cs" />
     <Compile Include="Clases\ClienteObj.cs" />
@@ -1451,6 +1453,13 @@
     <Compile Include="GestionTributaria\Cobranza\RegistroPago.aspx.designer.cs">
       <DependentUpon>RegistroPago.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\Cobranza\ReportesCobranza.aspx.cs">
+      <DependentUpon>ReportesCobranza.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\ReportesCobranza.aspx.designer.cs">
+      <DependentUpon>ReportesCobranza.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\Cobranza\Recordatorios.aspx.cs">
       <DependentUpon>Recordatorios.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -1784,6 +1793,13 @@
     </Compile>
     <Compile Include="GestionTributaria\ReportesCliente.aspx.designer.cs">
       <DependentUpon>ReportesCliente.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\RepositorioCotizaciones.aspx.cs">
+      <DependentUpon>RepositorioCotizaciones.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\RepositorioCotizaciones.aspx.designer.cs">
+      <DependentUpon>RepositorioCotizaciones.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\VentasConsultas.aspx.cs">
       <DependentUpon>VentasConsultas.aspx</DependentUpon>

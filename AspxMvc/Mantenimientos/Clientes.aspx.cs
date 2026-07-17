@@ -26,7 +26,7 @@ namespace AspxMvc
     {
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
-        private const bool OmitirValidacionesFormularioTemporalmente = true;
+        private static readonly bool OmitirValidacionesFormularioTemporalmente = true;
         private static readonly string[] OpcionesReferenciaRelacion = new string[]
         {
             "hija de", "hijo de", "sobrina de", "sobrino de", "padre de", "madre de",

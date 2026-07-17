@@ -38,6 +38,7 @@
                 <div class="cob-full">
                     <label class="cob-label" for="<%= ddlDocumento.ClientID %>">Documento</label>
                     <asp:DropDownList ID="ddlDocumento" runat="server" CssClass="cob-input"></asp:DropDownList>
+                    <div class="cob-help">El documento muestra saldo pendiente, vencimiento y estado de cobranza.</div>
                 </div>
                 <div>
                     <label class="cob-label" for="<%= txtFechaPromesa.ClientID %>">Fecha promesa</label>
@@ -62,6 +63,8 @@
                 </div>
                 <div>
                     <asp:Button ID="btnGuardar" runat="server" Text="Guardar promesa" CssClass="cob-btn" OnClick="btnGuardar_Click" />
+                    <asp:Button ID="btnCancelarReprogramacion" runat="server" Text="Cancelar reprogramacion" CssClass="cob-btn" Visible="false" OnClick="btnCancelarReprogramacion_Click" />
+                    <asp:HiddenField ID="hfPromesaAnteriorId" runat="server" />
                 </div>
             </div>
         </div>
@@ -77,6 +80,7 @@
                     <asp:BoundField DataField="Observacion" HeaderText="Observacion" />
                     <asp:ButtonField ButtonType="Button" CommandName="Cumplida" Text="Marcar cumplida" />
                     <asp:ButtonField ButtonType="Button" CommandName="Incumplida" Text="Marcar incumplida" />
+                    <asp:ButtonField ButtonType="Button" CommandName="Reprogramar" Text="Reprogramar" />
                 </Columns>
             </asp:GridView>
         </div>

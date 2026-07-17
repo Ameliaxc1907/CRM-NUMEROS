@@ -21,6 +21,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.Label lblEstadoDocumento;
         protected global::System.Web.UI.WebControls.Label lblFechaVencimiento;
         protected global::System.Web.UI.WebControls.Label lblDiasMora;
+        protected global::System.Web.UI.WebControls.TextBox txtMotivoAnulacion;
         protected global::System.Web.UI.WebControls.GridView gvPagos;
     }
 }

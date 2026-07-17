@@ -74,32 +74,6 @@
             background: #ffffff;
             border-radius: 12px;
             box-shadow: 0 5px 15px rgba(0,0,0,0.05);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .row-flex {
-            order: 1;
-        }
-
-        .client-search-row {
-            order: 2;
-        }
-
-        .summary-container-modern {
-            order: 3;
-        }
-
-        .service-period-row {
-            order: 4;
-        }
-
-        .main-card-service {
-            order: 5;
-        }
-
-        .actions-footer {
-            order: 6;
         }
 
         .row-grid {
@@ -453,28 +427,56 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-        <div style="margin: 0 auto; background-color: white">
-            <div class="header-minimalist">
+        <div class="commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar" style="margin: 0 auto; background-color: white">
+            <div class="header-minimalist crm-page-header">
                 <div class="header-content">
-                    <span class="header-subtitle">Gestion de Operaciones</span>
-                    <h2 class="main-title">Actualizacion de Ventas</h2>
+                    <span class="header-subtitle crm-page-kicker">Gesti&oacute;n de Operaciones</span>
+                    <h2 class="main-title">Editar Venta de Servicios</h2>
+                    <p class="crm-page-description">Localice el registro, actualice su configuraci&oacute;n y confirme los valores antes de guardar los cambios.</p>
                     <asp:Label ID="lblPago" runat="server" Visible="false" CssClass="status-badge"></asp:Label>
                 </div>
             </div>
             <div class="main-container-modern">
 
-                <div class="row-flex">
-                    <div class="col-20">
-                        <asp:LinkButton ID="LinkButton2" runat="server" OnClick="LinkButton2_Click" CssClass="btn-modern-action">Seleccionar Orden</asp:LinkButton>
+                <div class="crm-stage-flow crm-stepper" role="list" aria-label="Etapas de actualizaci&oacute;n de la venta">
+                    <div class="crm-stage-item" role="listitem">
+                        <strong>1 Selecci&oacute;n</strong>
+                        <span>Venta y cliente</span>
+                    </div>
+                    <div class="crm-stage-item" role="listitem">
+                        <strong>2 Servicio</strong>
+                        <span>Detalle contratado</span>
+                    </div>
+                    <div class="crm-stage-item" role="listitem">
+                        <strong>3 Valores</strong>
+                        <span>IVA y saldo</span>
+                    </div>
+                    <div class="crm-stage-item" role="listitem">
+                        <strong>4 Confirmaci&oacute;n</strong>
+                        <span>Guardar o enviar</span>
                     </div>
                 </div>
 
-                <div class="row-grid client-search-row">
+                <section class="crm-section crm-section--client" aria-labelledby="crmEdicionClienteTitulo">
+                    <div class="crm-section-header">
+                        <div>
+                            <h3 id="crmEdicionClienteTitulo">Venta y cliente</h3>
+                            <p>Seleccione la orden o busque al cliente para cargar la operaci&oacute;n que desea actualizar.</p>
+                        </div>
+                    </div>
+                    <div class="crm-section-body">
+                <div class="row-flex crm-action-bar">
+                    <div class="col-20">
+                        <asp:LinkButton ID="LinkButton2" runat="server" OnClick="LinkButton2_Click" CssClass="btn-modern-action" aria-haspopup="dialog">Seleccionar Orden</asp:LinkButton>
+                    </div>
+                </div>
+
+                <div class="row-grid client-search-row crm-form-grid">
                     <div class="form-group col-main">
                         <label class="label-modern">Filtro de busqueda por nombre:</label>
                         <asp:LinkButton ID="LinkButton1" runat="server" OnClick="LinkButton1_Click" Visible="False" CssClass="link-small">Ver clientes sin servicio seleccionado en este mes</asp:LinkButton>
 
-                        <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%">
+                        <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AutoPostBack="True" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%">
                         </telerik:RadAutoCompleteBox>
 
                         <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
@@ -486,18 +488,32 @@
                     </div>
 
                     <div class="form-group col-side">
-                        <label class="label-modern">N Cotizacion:</label>
-                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
-                        <label class="label-modern" style="margin-top: 8px;">Numero del proceso:</label>
-                        <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        <div class="form-item">
+                            <label class="label-modern">N Cotizacion:</label>
+                            <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        </div>
+                        <div class="form-item">
+                            <label class="label-modern">Numero del proceso:</label>
+                            <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                        </div>
                     </div>
                 </div>
+                    </div>
+                </section>
 
                 <%--<div class="section-divider">
                     <span>Servicios con periodicidad</span>
                 </div>--%>
 
-                <div class="row-grid service-period-row">
+                <section class="crm-section crm-section--assignment" aria-labelledby="crmEdicionAsignacionTitulo">
+                    <div class="crm-section-header">
+                        <div>
+                            <h3 id="crmEdicionAsignacionTitulo">Asignaci&oacute;n comercial</h3>
+                            <p>Revise la fecha, la periodicidad y los responsables asociados a la venta.</p>
+                        </div>
+                    </div>
+                    <div class="crm-section-body">
+                <div class="row-grid service-period-row crm-form-grid">
                     <div class="col-main">
                         <label class="label-modern">Servicios con periodicidad:</label>
                         <div class="grid-container-modern">
@@ -549,14 +565,19 @@
                         </div>
                     </div>
                 </div>
+                    </div>
+                </section>
 
-                <div class="main-card-service">
-                    <div class="section-header-modern">
-                        <h3>TIPO DE SERVICIO</h3>
+                <div class="main-card-service sales-service-card crm-section" aria-labelledby="crmEdicionServicioTitulo">
+                    <div class="section-header-modern crm-section-header">
+                        <div>
+                            <h3 id="crmEdicionServicioTitulo">Servicio, configuraci&oacute;n y valores</h3>
+                            <p>Actualice el alcance del servicio y verifique el total, el anticipo y el saldo.</p>
+                        </div>
                     </div>
 
-                    <div class="service-grid-layout">
-                        <div class="service-config-col">
+                    <div class="service-grid-layout crm-section-body crm-layout">
+                        <div class="service-config-col crm-main-column">
 
                             <div class="form-item">
                                 <label class="label-modern">Seleccione linea de servicio</label>
@@ -595,7 +616,7 @@
                                 </div>
                             </asp:Panel>
 
-                            <div class="price-summary-card">
+                            <div class="price-summary-card crm-summary-panel" aria-label="Resumen econ&oacute;mico de la venta">
                                 <div class="price-row">
                                     <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
                                     <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
@@ -642,7 +663,7 @@
                                 </div>
                         </div>
 
-                        <div class="service-details-col">
+                        <div class="service-details-col crm-main-column">
                             <div class="form-item">
                                 <label class="label-modern">Detalle del Servicio:</label>
                                 <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
@@ -658,9 +679,9 @@
                                 <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%"></telerik:RadDatePicker>
                             </div>
 
-                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel">
-                                <div class="req-title">REQUISITOS</div>
-                                <div class="req-content">
+                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel crm-section">
+                                <div class="req-title crm-section-header">REQUISITOS</div>
+                                <div class="req-content crm-section-body crm-scroll-region">
                                     <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="Id">
                                             <Columns>
@@ -687,13 +708,13 @@
                         </div>
                     </div>
                 </div>
-                <div class="summary-container-modern">
-                    <div class="section-divider-center">
-                        <span>Resumen de Servicios Almacenados</span>
+                <div class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmEdicionServiciosTitulo">
+                    <div class="section-divider-center crm-section-header">
+                        <span id="crmEdicionServiciosTitulo">Resumen de Servicios Almacenados</span>
                     </div>
 
-                    <div class="grids-layout">
-                        <div class="grid-box">
+                    <div class="grids-layout crm-section-body">
+                        <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios pendientes o en proceso">
                             <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" CssClass="modern-radgrid">
                                 <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
@@ -754,7 +775,7 @@
                             <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
                         </div>
 
-                        <div class="grid-box">
+                        <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios aprobados">
                             <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" Visible="False" CssClass="modern-radgrid">
                                 <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
@@ -817,7 +838,7 @@
                     </div>
 
                 </div>
-                <div class="actions-footer">
+                <div class="actions-footer crm-action-bar" role="group" aria-label="Acciones de actualizaci&oacute;n de la venta">
                     <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
                     <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Poner en Espera" CssClass="btn-modern btn-wait" />
                     <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al Flujo" CssClass="btn-modern btn-flow" />
@@ -829,7 +850,7 @@
         <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"
                         Width="1050px" Height="600px" Modal="true" Title="Generacion de Servicios" Behaviors="Close, Move">
             <ContentTemplate>
-                <div class="window-content-wrapper">
+                <div class="window-content-wrapper crm-section">
                     <telerik:RadGrid ID="RadGrid3" runat="server" AllowPaging="True" AllowSorting="True"
                         Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="50" CssClass="modern-radgrid">
                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
@@ -862,7 +883,7 @@
                         </MasterTableView>
                     </telerik:RadGrid>
 
-                    <div class="modal-footer-actions">
+                    <div class="modal-footer-actions crm-action-bar" role="group" aria-label="Acciones de generaci&oacute;n de servicios">
                         <asp:Button ID="btnGenerar" runat="server" Text="Generar Servicios Seleccionados"
                             OnClick="btnGenerar_Click" CssClass="btn-modern btn-flow" />
                     </div>
@@ -872,11 +893,11 @@
         <telerik:RadWindow ID="RadWindow2" runat="server" Width="950px" Height="600px" Modal="true"
                     Title="Consulta de Ordenes" Behaviors="Close, Move">
             <ContentTemplate>
-                <div class="window-content-wrapper">
+                <div class="window-content-wrapper crm-section">
                     <asp:Label ID="lblIdOrden" runat="server" CssClass="id-label-hidden"></asp:Label>
 
-                    <div class="section-divider-center">
-                                <span>Ordenes Registradas</span>
+                    <div class="section-divider-center crm-section-header">
+                                <span>&Oacute;rdenes Registradas</span>
                     </div>
 
                     <telerik:RadGrid ID="rdgOrdenes" runat="server" Culture="es-ES" OnItemCommand="rdgOrdenes_ItemCommand"

@@ -19,6 +19,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 lblSchemaWarning.Visible = !_dataAccess.EsquemaCobranzaDisponible();
@@ -40,10 +46,19 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void CargarDocumentos()
         {
             int idCliente = ResolverClienteSeleccionado();
+            ddlDocumento.Items.Clear();
+            if (idCliente <= 0)
+            {
+                ddlDocumento.Items.Add(new ListItem("Seleccione primero un cliente", "0"));
+                ddlDocumento.Enabled = false;
+                return;
+            }
+
             ddlDocumento.DataSource = _dataAccess.ObtenerDocumentosSelector(idCliente);
-            ddlDocumento.DataTextField = "NumeroDocumento";
+            ddlDocumento.DataTextField = "Descripcion";
             ddlDocumento.DataValueField = "IdDocumentoCartera";
             ddlDocumento.DataBind();
+            ddlDocumento.Enabled = true;
             ddlDocumento.Items.Insert(0, new ListItem("Sin documento especifico", "0"));
 
             int idDoc = LeerEntero(Request.QueryString["idDoc"]);
@@ -65,6 +80,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void btnGuardar_Click(object sender, EventArgs e)
         {
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                MostrarMensaje("No tiene permisos para registrar promesas de pago.");
+                return;
+            }
+
             try
             {
                 DateTime fechaPromesa;
@@ -79,6 +100,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
                 _dataAccess.GuardarPromesa(new CobranzaPromesaInput
                 {
+                    IdPromesaAnterior = LeerEntero(hfPromesaAnteriorId.Value),
                     IdDocumentoCartera = LeerEntero(ddlDocumento.SelectedValue),
                     IdCliente = ResolverClienteSeleccionado(),
                     FechaPromesa = fechaPromesa,
@@ -91,6 +113,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 txtMonto.Text = string.Empty;
                 txtObservacion.Text = string.Empty;
                 ddlEstado.SelectedValue = "VIGENTE";
+                hfPromesaAnteriorId.Value = string.Empty;
+                btnCancelarReprogramacion.Visible = false;
+                btnGuardar.Text = "Guardar promesa";
                 CargarPromesas();
                 MostrarMensaje("La promesa se guardo correctamente.");
             }
@@ -102,7 +127,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void gvPromesas_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName != "Cumplida" && e.CommandName != "Incumplida")
+            if (e.CommandName != "Cumplida" && e.CommandName != "Incumplida" && e.CommandName != "Reprogramar")
                 return;
 
             int index = Convert.ToInt32(e.CommandArgument);
@@ -111,10 +136,34 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
 
             int idPromesa = LeerEntero(data.Rows[index]["IdPromesa"]);
+            if (e.CommandName == "Reprogramar")
+            {
+                DataRow promesa = data.Rows[index];
+                hfPromesaAnteriorId.Value = idPromesa.ToString();
+                if (promesa["IdDocumentoCartera"] != DBNull.Value && ddlDocumento.Items.FindByValue(Convert.ToString(promesa["IdDocumentoCartera"])) != null)
+                    ddlDocumento.SelectedValue = Convert.ToString(promesa["IdDocumentoCartera"]);
+                txtFechaPromesa.Text = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+                txtMonto.Text = Convert.ToDecimal(promesa["MontoPrometido"]).ToString("0.00");
+                txtObservacion.Text = "Reprogramacion de promesa #" + idPromesa + ". ";
+                ddlEstado.SelectedValue = "VIGENTE";
+                btnGuardar.Text = "Guardar reprogramacion";
+                btnCancelarReprogramacion.Visible = true;
+                MostrarMensaje("Edite la fecha, monto u observacion y guarde la reprogramacion.");
+                return;
+            }
             string estado = e.CommandName == "Cumplida" ? "CUMPLIDA" : "INCUMPLIDA";
             _dataAccess.ActualizarEstadoPromesa(idPromesa, estado, estado == "INCUMPLIDA" ? "Marcada desde bandeja de promesas." : null, LeerEntero(Session["userId"]));
             CargarPromesas();
             MostrarMensaje("La promesa se actualizo a " + estado + ".");
+        }
+
+        protected void btnCancelarReprogramacion_Click(object sender, EventArgs e)
+        {
+            hfPromesaAnteriorId.Value = string.Empty;
+            btnCancelarReprogramacion.Visible = false;
+            btnGuardar.Text = "Guardar promesa";
+            txtMonto.Text = string.Empty;
+            txtObservacion.Text = string.Empty;
         }
 
         private void MostrarMensaje(string texto)
@@ -135,7 +184,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             int idCliente = LeerEntero(hfClienteId.Value);
             if (idCliente > 0)
-                return idCliente;
+            {
+                string nombreCliente = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
+                if (string.Equals(nombreCliente, txtCliente.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return idCliente;
+
+                // El usuario cambio el nombre despues de seleccionar otra sugerencia.
+                hfClienteId.Value = string.Empty;
+            }
 
             idCliente = _dataAccess.ObtenerIdClienteCobranza(txtCliente.Text.Trim());
             hfClienteId.Value = idCliente > 0 ? idCliente.ToString() : string.Empty;

@@ -46,7 +46,7 @@
         </div>
 
         <div class="cob-simple-card">
-            <asp:GridView ID="gvBitacora" runat="server" AutoGenerateColumns="True" CssClass="cob-grid"></asp:GridView>
+            <asp:GridView ID="gvBitacora" runat="server" AutoGenerateColumns="True" CssClass="cob-grid" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvBitacora_PageIndexChanging"></asp:GridView>
         </div>
     </div>
 </asp:Content>

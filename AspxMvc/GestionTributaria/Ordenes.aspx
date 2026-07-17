@@ -411,11 +411,11 @@
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
- <div class="tw-erp-shell">
-    <div class="tw-erp-header">
+ <div class="tw-erp-shell commercial-workflow commercial-workflow--orders">
+    <div class="tw-erp-header crm-page-header" aria-labelledby="ordenesTitulo">
         <div>
             <span class="tw-erp-kicker">Operación Comercial</span>
-            <h1 class="tw-erp-title">Registro de órdenes</h1>
+            <h1 id="ordenesTitulo" class="tw-erp-title">Registro de órdenes</h1>
             <p class="tw-erp-subtitle">Cargue la solicitud, asigne asesor y deje seguimiento operativo sobre cada orden desde una vista única.</p>
             <asp:TextBox ID="txtCodigo" runat="server" Visible="False"></asp:TextBox>
             <asp:TextBox ID="txtOrigen" runat="server" Visible="False"></asp:TextBox>
@@ -436,11 +436,16 @@
         </div>
     </div>
 
-    <div class="tw-erp-section">
+    <div class="crm-stage-flow" role="list" aria-label="Etapas del registro de órdenes">
+        <div class="crm-stage-item" role="listitem"><strong>1 Registrar</strong><span>Datos de la solicitud</span></div>
+        <div class="crm-stage-item" role="listitem"><strong>2 Dar seguimiento</strong><span>Estado y observaciones</span></div>
+    </div>
+
+    <div class="tw-erp-section" role="region" aria-labelledby="ordenesDatosTitulo">
     <div class="tw-erp-section-header">
         <div>
             <span class="tw-erp-section-step">Paso 1</span>
-            <div class="tw-erp-section-title">Datos principales</div>
+            <div id="ordenesDatosTitulo" class="tw-erp-section-title">Datos principales</div>
             <div class="tw-erp-section-copy">Defina agencia, asesor, identidad del cliente y trámite solicitado antes de registrar la orden.</div>
         </div>
     </div>
@@ -448,63 +453,63 @@
     <div class="service-grid-layout tw-erp-section-body">
         <div class="form-group">
             <label class="label-modern">Fecha</label>
-            <telerik:RadDatePicker ID="txtFecha" runat="server" Width="100%" Skin="Bootstrap"></telerik:RadDatePicker>
+            <telerik:RadDatePicker ID="txtFecha" runat="server" Width="100%" Skin="Bootstrap" ToolTip="Fecha de la orden"></telerik:RadDatePicker>
         </div>
         <div class="form-group">
             <label class="label-modern">Agencia</label>
-            <asp:DropDownList ID="ddlPuntoVenta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+            <asp:DropDownList ID="ddlPuntoVenta" runat="server" CssClass="input-modern-full" aria-label="Agencia"></asp:DropDownList>
         </div>
         <div class="form-group">
             <label class="label-modern">Asesor</label>
-            <asp:DropDownList ID="ddlAsesor" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+            <asp:DropDownList ID="ddlAsesor" runat="server" CssClass="input-modern-full" aria-label="Asesor"></asp:DropDownList>
         </div>
         
         <div class="form-group">
             <label class="label-modern">Apellido Paterno</label>
-            <asp:TextBox ID="txtAp1" runat="server" CssClass="input-modern-full"></asp:TextBox>
+            <asp:TextBox ID="txtAp1" runat="server" CssClass="input-modern-full" aria-label="Apellido paterno"></asp:TextBox>
         </div>
         <div class="form-group">
             <label class="label-modern">Apellido Materno</label>
-            <asp:TextBox ID="txtAp2" runat="server" CssClass="input-modern-full"></asp:TextBox>
+            <asp:TextBox ID="txtAp2" runat="server" CssClass="input-modern-full" aria-label="Apellido materno"></asp:TextBox>
         </div>
         <div class="form-group">
             <label class="label-modern">Primer Nombre</label>
-            <asp:TextBox ID="txtNom1" runat="server" CssClass="input-modern-full"></asp:TextBox>
+            <asp:TextBox ID="txtNom1" runat="server" CssClass="input-modern-full" aria-label="Primer nombre"></asp:TextBox>
         </div>
 
         <div class="form-group">
             <label class="label-modern">Segundo Nombre</label>
-            <asp:TextBox ID="txtNom2" runat="server" CssClass="input-modern-full"></asp:TextBox>
+            <asp:TextBox ID="txtNom2" runat="server" CssClass="input-modern-full" aria-label="Segundo nombre"></asp:TextBox>
         </div>
         <div class="form-group">
             <label class="label-modern">Trámite</label>
-            <asp:DropDownList ID="ddlServicio" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+            <asp:DropDownList ID="ddlServicio" runat="server" CssClass="input-modern-full" aria-label="Trámite"></asp:DropDownList>
         </div>
         <div class="form-group">
             <label class="label-modern">Periodos</label>
-            <asp:TextBox ID="txtPeriodos" runat="server" CssClass="input-modern-full" placeholder="Ej: 2023-2024"></asp:TextBox>
+            <asp:TextBox ID="txtPeriodos" runat="server" CssClass="input-modern-full" placeholder="Ej: 2023-2024" aria-label="Periodos"></asp:TextBox>
         </div>
     </div>
 
-    <div class="tw-erp-toolbar-actions" style="justify-content: center; padding: 0 20px 20px;">
+    <div class="tw-erp-toolbar-actions crm-action-bar" role="group" aria-label="Acciones de la orden" style="justify-content: center; padding: 0 20px 20px;">
         <asp:LinkButton ID="Button1" runat="server" OnClick="Button1_Click" CssClass="tw-erp-btn-secondary">
-            <i class="fa fa-file-o"></i> Nuevo
+            <i class="fa fa-file-o" aria-hidden="true"></i> Nuevo
         </asp:LinkButton>
         <asp:LinkButton ID="Button2" runat="server" OnClick="Button2_Click" CssClass="tw-erp-btn-primary">
-            <i class="fa fa-save"></i> Registrar Orden
+            <i class="fa fa-save" aria-hidden="true"></i> Registrar Orden
         </asp:LinkButton>
     </div>
     </div>
 
-    <div class="tw-erp-section">
+    <div class="tw-erp-section" role="region" aria-labelledby="ordenesSeguimientoTitulo">
         <div class="tw-erp-section-header">
             <div>
                 <span class="tw-erp-section-step">Paso 2</span>
-                <div class="tw-erp-section-title">Seguimiento y observaciones</div>
+                <div id="ordenesSeguimientoTitulo" class="tw-erp-section-title">Seguimiento y observaciones</div>
                 <div class="tw-erp-section-copy">Actualice valores, estado, observaciones y carga al SRI directamente desde el listado.</div>
             </div>
         </div>
-        <div class="tw-erp-grid-wrap">
+        <div class="tw-erp-grid-wrap grid-container-modern" role="region" aria-label="Órdenes registradas y seguimiento">
             <telerik:RadGrid ID="rdgPagos" runat="server" AllowPaging="True" AllowSorting="True" 
                 Culture="es-ES" OnItemCommand="rdgPagos_ItemCommand" PageSize="50" 
                 CssClass="modern-radgrid" Skin="Bootstrap">

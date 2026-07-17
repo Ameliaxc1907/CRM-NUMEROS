@@ -1,0 +1,2387 @@
+/* Distribucion compartida para las pantallas del modulo Comercial. */
+body.module-comercial .app-content {
+    --crm-gap: 18px;
+    --crm-card-border: #d7e4ed;
+    --crm-card-shadow: 0 12px 28px rgba(13, 37, 56, 0.08);
+    --crm-surface-soft: #f5f9fc;
+}
+
+body.module-comercial .app-content .commercial-workflow {
+    display: flow-root;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    background: transparent !important;
+}
+
+body.module-comercial .app-content .header-minimalist {
+    min-height: 0 !important;
+    margin: 0 0 14px !important;
+    padding: 18px 24px !important;
+    align-items: center !important;
+    border-radius: 16px !important;
+}
+
+body.module-comercial .app-content .header-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+body.module-comercial .app-content .header-subtitle {
+    flex: 0 0 100%;
+    margin: 0 !important;
+}
+
+body.module-comercial .app-content .main-title {
+    flex: 0 1 auto;
+    margin: 0 !important;
+    font-size: clamp(24px, 2.2vw, 32px) !important;
+    line-height: 1.15 !important;
+}
+
+body.module-comercial .app-content .status-badge {
+    margin: 0 !important;
+}
+
+body.module-comercial .app-content .main-container-modern,
+body.module-comercial .app-content .tw-admin-shell {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 16px !important;
+    padding: 20px 22px !important;
+    border-radius: 16px !important;
+}
+
+body.module-comercial .app-content .main-card-service {
+    width: 100%;
+    margin: 0 0 16px !important;
+    border: 1px solid var(--crm-card-border) !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    box-shadow: var(--crm-card-shadow) !important;
+    overflow: hidden !important;
+}
+
+body.module-comercial .app-content .section-header-modern,
+body.module-comercial .app-content form .section-header-modern {
+    min-height: 46px !important;
+    margin: 0 !important;
+    padding: 12px 20px !important;
+    border-radius: 13px 13px 0 0 !important;
+    text-align: left !important;
+    background: linear-gradient(135deg, #0a4663 0%, #0e6f8d 100%) !important;
+}
+
+body.module-comercial .app-content .section-header-modern h2,
+body.module-comercial .app-content .section-header-modern h3,
+body.module-comercial .app-content form .section-header-modern h2,
+body.module-comercial .app-content form .section-header-modern h3 {
+    margin: 0 !important;
+    color: #fff !important;
+    font-size: 15px !important;
+    font-weight: 900 !important;
+    line-height: 1.35 !important;
+    letter-spacing: .04em !important;
+}
+
+body.module-comercial .app-content .service-grid-layout {
+    display: grid !important;
+    gap: 16px 20px !important;
+    align-items: start !important;
+}
+
+body.module-comercial .app-content .main-card-service > .service-grid-layout {
+    padding: 20px 22px !important;
+}
+
+body.module-comercial .app-content .service-grid-layout > .form-group,
+body.module-comercial .app-content .service-grid-layout > .form-item,
+body.module-comercial .app-content .row-grid > .form-group,
+body.module-comercial .app-content .row-grid > .form-item,
+body.module-comercial .app-content .report-filter-grid > .form-group {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+body.module-comercial .app-content .input-modern,
+body.module-comercial .app-content .input-modern-full,
+body.module-comercial .app-content .controlPersonalizado,
+body.module-comercial .app-content .RadAutoCompleteBox,
+body.module-comercial .app-content .RadComboBox,
+body.module-comercial .app-content .RadInput,
+body.module-comercial .app-content .RadPicker,
+body.module-comercial .app-content .RadDatePicker,
+body.module-comercial .app-content .RadDateTimePicker {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+}
+
+body.module-comercial .app-content .row-flex {
+    margin: 0 0 14px !important;
+}
+
+body.module-comercial .app-content .record-actions-top {
+    position: sticky !important;
+    top: 82px !important;
+    z-index: 1100 !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 0 14px !important;
+    padding: 10px 12px !important;
+    border: 1px solid var(--crm-card-border) !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    box-shadow: 0 10px 24px rgba(13, 37, 56, 0.09) !important;
+    backdrop-filter: blur(10px);
+}
+
+body.module-comercial .app-content .record-actions-top input,
+body.module-comercial .app-content .record-actions-top a,
+body.module-comercial .app-content .record-actions-top button {
+    width: auto !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+}
+
+body.module-comercial .app-content .crm-stage-flow,
+body.module-comercial .app-content .client-summary-strip {
+    gap: 12px !important;
+    margin: 0 0 18px !important;
+}
+
+body.module-comercial .app-content .crm-stage-item,
+body.module-comercial .app-content .client-summary-item {
+    min-width: 0;
+    padding: 13px 14px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 7px 18px rgba(13, 37, 56, 0.06) !important;
+}
+
+body.module-comercial .app-content .crm-stage-item strong,
+body.module-comercial .app-content .client-summary-item strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 10px !important;
+    letter-spacing: .08em !important;
+    text-transform: uppercase;
+}
+
+body.module-comercial .app-content .crm-stage-item span,
+body.module-comercial .app-content .client-summary-item span {
+    display: block;
+    overflow: hidden;
+    color: #0b3851 !important;
+    font-size: 14px !important;
+    font-weight: 850 !important;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.module-comercial .app-content .grid-container-modern,
+body.module-comercial .app-content .grid-box,
+body.module-comercial .app-content .tw-erp-grid-wrap {
+    width: 100%;
+    max-width: none !important;
+    min-width: 0;
+    overflow-x: auto;
+    border-radius: 12px;
+}
+
+body.module-comercial .app-content .summary-container-modern {
+    margin: 0 0 16px !important;
+    padding: 16px 18px !important;
+    border: 1px solid var(--crm-card-border);
+    border-radius: 14px !important;
+    background: #fff !important;
+    box-shadow: var(--crm-card-shadow);
+}
+
+body.module-comercial .app-content .section-divider-center {
+    margin: 8px 0 18px !important;
+}
+
+body.module-comercial .app-content .section-divider-center span {
+    background: #fff !important;
+}
+
+body.module-comercial .app-content .grids-layout {
+    gap: 14px !important;
+    align-items: stretch !important;
+}
+
+body.module-comercial .app-content .modern-radgrid,
+body.module-comercial .app-content .RadGrid {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+/* Ventas y cotizaciones: busqueda, responsables y configuracion. */
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .row-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 2fr) minmax(320px, .72fr) !important;
+    gap: 18px !important;
+    align-items: start !important;
+    margin: 0 0 18px !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .row-grid > .col-main,
+body.module-comercial .app-content .commercial-workflow--sales .row-grid > .col-side {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .client-search-row,
+body.module-comercial .app-content .commercial-workflow--sales .sales-client-row {
+    padding: 16px 18px;
+    border: 1px solid #dce7ef;
+    border-radius: 13px;
+    background: var(--crm-surface-soft);
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .client-search-row .col-side,
+body.module-comercial .app-content .commercial-workflow--sales .sales-client-row .col-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .service-period-row {
+    grid-template-columns: minmax(0, 1.35fr) minmax(480px, 1fr) !important;
+    padding: 16px 18px;
+    border: 1px solid #dce7ef;
+    border-radius: 13px;
+    background: #fff;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .service-period-row > .col-side {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .service-period-row .form-group {
+    margin: 0 !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .sales-service-card > .service-grid-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(340px, .75fr) !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .sales-service-card .service-config-col {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px !important;
+    width: 100% !important;
+    max-width: none !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .sales-service-card .service-config-col > .form-item:nth-of-type(1),
+body.module-comercial .app-content .commercial-workflow--sales .sales-service-card .service-config-col > .form-item:nth-of-type(2),
+body.module-comercial .app-content .commercial-workflow--sales .sales-service-card .service-config-col > .period-box,
+body.module-comercial .app-content .commercial-workflow--sales .sales-service-card .service-config-col > .price-summary-card {
+    grid-column: 1 / -1 !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .sales-service-card .service-details-col {
+    grid-column: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .actions-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 60;
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    margin: 18px -22px -20px !important;
+    padding: 12px 22px !important;
+    border-top: 1px solid #d8e4ed !important;
+    background: rgba(255, 255, 255, .96) !important;
+    box-shadow: 0 -8px 22px rgba(13, 37, 56, .06) !important;
+    backdrop-filter: blur(10px);
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .actions-footer input,
+body.module-comercial .app-content .commercial-workflow--sales .actions-footer a,
+body.module-comercial .app-content .commercial-workflow--sales .actions-footer button {
+    width: auto !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+}
+
+body.module-comercial.page-gtventasedicion .commercial-workflow--sales .main-container-modern {
+    display: block !important;
+}
+
+body.module-comercial.page-gtventasedicion .commercial-workflow--sales .main-container-modern > * {
+    order: initial !important;
+}
+
+/* Clientes: dos columnas base, tres para informacion general y cuatro para datos detallados. */
+body.module-comercial.page-clientes .commercial-workflow--clients .main-container-modern,
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .main-container-modern {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients [id$="pnlResumenCliente"].main-container-modern {
+    padding: 18px 20px !important;
+    border: 1px solid var(--crm-card-border) !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    box-shadow: var(--crm-card-shadow) !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .main-card-service > .service-grid-layout,
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .main-card-service > .service-grid-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout[style*="repeat(3"],
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout[style*="repeat(3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout[style*="repeat(4"],
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout[style*="repeat(4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout > [style*="grid-column: 1 / -1"],
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout > [style*="grid-column: 1 / -1"] {
+    grid-column: 1 / -1 !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .form-group,
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .form-group {
+    max-width: none !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .flex-row-wrap,
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .flex-row-wrap {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px !important;
+}
+
+/* Consultas y ordenes: filtros densos y grillas legibles. */
+body.module-comercial.page-clientesreporte .report-filter-grid,
+body.module-comercial.page-ventasconsultas .report-filter-grid {
+    gap: 14px 16px !important;
+}
+
+body.module-comercial.page-clientesreporte .report-filter-grid .form-group,
+body.module-comercial.page-ventasconsultas .report-filter-grid .form-group {
+    max-width: none !important;
+}
+
+body.module-comercial.page-ordenes .tw-erp-section-body {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.page-renovacion .main-container-modern {
+    padding: 0 !important;
+}
+
+body.module-comercial.page-renovacion .main-card-service {
+    margin-top: 0 !important;
+}
+
+body.module-comercial.page-renovacion .search-section-modern {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    margin: 0 0 18px !important;
+    padding: 16px 18px !important;
+    border: 1px solid #dce7ef;
+    background: var(--crm-surface-soft) !important;
+}
+
+@media (max-width: 1280px) {
+    body.module-comercial .app-content .commercial-workflow--sales .service-period-row,
+    body.module-comercial .app-content .commercial-workflow--sales .sales-service-card > .service-grid-layout {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial.page-clientes .commercial-workflow--clients .main-card-service > .service-grid-layout,
+    body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .main-card-service > .service-grid-layout,
+    body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout[style*="repeat(4"],
+    body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout[style*="repeat(4"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 900px) {
+    body.module-comercial .app-content {
+        padding: 14px !important;
+    }
+
+    body.module-comercial .app-content .commercial-workflow--sales .row-grid,
+    body.module-comercial .app-content .commercial-workflow--sales .service-period-row,
+    body.module-comercial .app-content .commercial-workflow--sales .sales-service-card > .service-grid-layout,
+    body.module-comercial.page-clientes .commercial-workflow--clients .main-container-modern .service-grid-layout,
+    body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .main-container-modern .service-grid-layout,
+    body.module-comercial.page-ordenes .tw-erp-section-body {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial.page-renovacion .search-section-modern {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial .app-content .commercial-workflow--sales .service-period-row > .col-side,
+    body.module-comercial .app-content .commercial-workflow--sales .client-search-row .col-side,
+    body.module-comercial .app-content .commercial-workflow--sales .sales-client-row .col-side,
+    body.module-comercial .app-content .commercial-workflow--sales .sales-service-card .service-config-col {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial .app-content .record-actions-top,
+    body.module-comercial .app-content .commercial-workflow--sales .actions-footer {
+        position: static !important;
+        justify-content: stretch !important;
+    }
+
+    body.module-comercial .app-content .record-actions-top > *,
+    body.module-comercial .app-content .commercial-workflow--sales .actions-footer > * {
+        flex: 1 1 180px;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Sistema visual Comercial v2
+   La capa se mantiene aislada por modulo y por el contenedor de cada flujo.
+   -------------------------------------------------------------------------- */
+body.module-comercial .app-content {
+    --crm-primary: var(--corp-primary, #0e6687);
+    --crm-primary-dark: var(--corp-primary-dark, #0a354d);
+    --crm-accent: var(--corp-accent, #247a66);
+    --crm-text: var(--corp-text, #102033);
+    --crm-muted: var(--corp-muted, #607285);
+    --crm-border: var(--corp-border, #d8e2eb);
+    --crm-border-strong: var(--corp-border-strong, #a9bac8);
+    --crm-surface: var(--corp-surface, #fff);
+    --crm-surface-soft: var(--corp-surface-soft, #f7fafc);
+    --crm-primary-soft: var(--corp-primary-soft, #e5f3f8);
+    --crm-accent-soft: var(--corp-accent-soft, #e6f4ef);
+    --crm-warning-soft: var(--corp-warning-soft, #fff3dd);
+    --crm-danger: #b42318;
+    --crm-radius: 12px;
+    --crm-radius-sm: 9px;
+    --crm-shadow: 0 8px 22px rgba(13, 37, 56, .07);
+    --crm-control-height: 42px;
+}
+
+body.module-comercial .app-content .commercial-workflow {
+    color: var(--crm-text);
+    font-size: 14px;
+}
+
+body.module-comercial .app-content .commercial-workflow *,
+body.module-comercial .app-content .commercial-workflow *::before,
+body.module-comercial .app-content .commercial-workflow *::after {
+    box-sizing: border-box;
+}
+
+body.module-comercial .app-content .crm-page-header,
+body.module-comercial .app-content .commercial-workflow > .header-minimalist,
+body.module-comercial .app-content .commercial-workflow .tw-admin-header {
+    position: relative;
+    display: flex !important;
+    min-height: 0 !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 16px !important;
+    margin: 0 0 16px !important;
+    padding: 20px 22px !important;
+    overflow: hidden;
+    border: 1px solid var(--crm-border) !important;
+    border-top: 3px solid var(--crm-primary) !important;
+    border-radius: var(--crm-radius) !important;
+    background:
+        linear-gradient(108deg, rgba(229, 243, 248, .86), rgba(255, 255, 255, .96) 58%, rgba(230, 244, 239, .72)) !important;
+    box-shadow: 0 6px 18px rgba(13, 37, 56, .05) !important;
+}
+
+body.module-comercial .app-content .crm-page-header::after,
+body.module-comercial .app-content .commercial-workflow > .header-minimalist::after,
+body.module-comercial .app-content .commercial-workflow .tw-admin-header::after {
+    content: "";
+    position: absolute;
+    right: -48px;
+    bottom: -78px;
+    width: 190px;
+    height: 190px;
+    border-radius: 50%;
+    background: rgba(14, 102, 135, .06);
+    pointer-events: none;
+}
+
+body.module-comercial .app-content .crm-page-header > *,
+body.module-comercial .app-content .commercial-workflow > .header-minimalist > *,
+body.module-comercial .app-content .commercial-workflow .tw-admin-header > * {
+    position: relative;
+    z-index: 1;
+}
+
+body.module-comercial .app-content .crm-page-kicker,
+body.module-comercial .app-content .header-subtitle,
+body.module-comercial .app-content .tw-admin-eyebrow {
+    margin: 0 0 5px !important;
+    color: var(--crm-primary) !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: .08em !important;
+    text-transform: uppercase;
+}
+
+body.module-comercial .app-content .crm-page-header h1,
+body.module-comercial .app-content .commercial-workflow .main-title,
+body.module-comercial .app-content .commercial-workflow .tw-admin-title {
+    margin: 0 !important;
+    color: var(--crm-primary-dark) !important;
+    font-size: clamp(25px, 2.1vw, 34px) !important;
+    font-weight: 900 !important;
+    line-height: 1.12 !important;
+}
+
+body.module-comercial .app-content .crm-page-description,
+body.module-comercial .app-content .commercial-workflow .header-description,
+body.module-comercial .app-content .commercial-workflow .tw-admin-subtitle {
+    max-width: 820px;
+    margin: 7px 0 0 !important;
+    color: var(--crm-muted) !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+}
+
+body.module-comercial .app-content .main-container-modern,
+body.module-comercial .app-content .tw-admin-shell,
+body.module-comercial .app-content .crm-page-body {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    margin: 0 0 18px !important;
+    padding: 20px !important;
+    border: 1px solid var(--crm-border) !important;
+    border-radius: var(--crm-radius) !important;
+    background: rgba(255, 255, 255, .94) !important;
+    box-shadow: var(--crm-shadow) !important;
+}
+
+body.module-comercial .app-content .crm-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 310px);
+    gap: 18px;
+    align-items: start;
+}
+
+body.module-comercial .app-content .crm-main-column {
+    display: grid;
+    min-width: 0;
+    gap: 16px;
+}
+
+body.module-comercial .app-content .commercial-client-layout > .crm-main-column {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+body.module-comercial .app-content .commercial-client-layout > .crm-summary-panel {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+body.module-comercial .app-content .crm-summary-panel,
+body.module-comercial .app-content .client-summary-strip {
+    min-width: 0;
+    padding: 17px !important;
+    border: 1px solid #bcd1de !important;
+    border-radius: var(--crm-radius) !important;
+    background: linear-gradient(180deg, #f7fbfd 0%, #eef6f9 100%) !important;
+    box-shadow: 0 7px 18px rgba(13, 37, 56, .06) !important;
+}
+
+body.module-comercial .app-content .client-summary-strip::before {
+    content: "Resumen";
+    display: block;
+    grid-column: 1 / -1;
+    margin: 0 0 4px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--crm-border);
+    color: var(--crm-primary-dark);
+    font-size: 14px;
+    font-weight: 900;
+}
+
+body.module-comercial .app-content .crm-summary-panel {
+    display: grid;
+    gap: 12px;
+}
+
+body.module-comercial .app-content .crm-summary-panel > :first-child {
+    margin-top: 0;
+}
+
+body.module-comercial .app-content .crm-summary-title {
+    margin: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--crm-border);
+    color: var(--crm-primary-dark);
+    font-size: 15px;
+    font-weight: 900;
+}
+
+body.module-comercial .app-content .crm-summary-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(169, 186, 200, .42);
+}
+
+body.module-comercial .app-content .crm-summary-row:last-child {
+    border-bottom: 0;
+}
+
+body.module-comercial .app-content .crm-summary-row > span:first-child {
+    color: var(--crm-muted);
+    font-size: 12px;
+}
+
+body.module-comercial .app-content .crm-summary-row > strong,
+body.module-comercial .app-content .crm-summary-total {
+    color: var(--crm-primary-dark);
+    font-weight: 900;
+}
+
+body.module-comercial .app-content .crm-summary-total {
+    margin-top: 4px;
+    padding: 13px 14px;
+    border: 1px solid #b9d9d0;
+    border-radius: var(--crm-radius-sm);
+    background: var(--crm-accent-soft);
+    font-size: 18px;
+}
+
+body.module-comercial .app-content .crm-stepper,
+body.module-comercial .app-content .crm-stage-flow {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 0 !important;
+    margin: 0 0 18px !important;
+    padding: 0 !important;
+    overflow: hidden;
+    border: 1px solid var(--crm-border) !important;
+    border-radius: var(--crm-radius) !important;
+    background: #fff !important;
+}
+
+body.module-comercial .app-content .crm-step,
+body.module-comercial .app-content .crm-stage-item {
+    position: relative;
+    min-width: 0 !important;
+    min-height: 58px;
+    padding: 11px 14px 11px 42px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--crm-border) !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial .app-content .crm-step:last-child,
+body.module-comercial .app-content .crm-stage-item:last-child {
+    border-right: 0 !important;
+}
+
+body.module-comercial .app-content .crm-step::before,
+body.module-comercial .app-content .crm-stage-item::before {
+    content: counter(crm-step);
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    background: var(--crm-primary-soft);
+    color: var(--crm-primary);
+    font-size: 11px;
+    font-weight: 900;
+}
+
+body.module-comercial .app-content .crm-stepper,
+body.module-comercial .app-content .crm-stage-flow {
+    counter-reset: crm-step;
+}
+
+body.module-comercial .app-content .crm-step,
+body.module-comercial .app-content .crm-stage-item {
+    counter-increment: crm-step;
+}
+
+body.module-comercial .app-content .crm-step.is-active,
+body.module-comercial .app-content .crm-stage-item.is-active,
+body.module-comercial .app-content .crm-stage-item:first-child {
+    background: linear-gradient(180deg, #f3fafc, #e8f4f8) !important;
+    box-shadow: inset 0 -3px 0 var(--crm-primary) !important;
+}
+
+body.module-comercial .app-content .crm-step.is-active::before,
+body.module-comercial .app-content .crm-stage-item.is-active::before,
+body.module-comercial .app-content .crm-stage-item:first-child::before {
+    background: var(--crm-primary);
+    color: #fff;
+}
+
+body.module-comercial .app-content .crm-section,
+body.module-comercial .app-content .main-card-service,
+body.module-comercial .app-content .crm-filter-panel,
+body.module-comercial .app-content .crm-table-panel {
+    width: 100%;
+    min-width: 0;
+    margin: 0 0 16px !important;
+    overflow: visible !important;
+    border: 1px solid var(--crm-border) !important;
+    border-radius: var(--crm-radius) !important;
+    background: var(--crm-surface) !important;
+    box-shadow: 0 5px 16px rgba(13, 37, 56, .05) !important;
+}
+
+body.module-comercial .app-content .crm-section-header,
+body.module-comercial .app-content .section-header-modern,
+body.module-comercial .app-content form .section-header-modern {
+    position: relative;
+    display: flex !important;
+    min-height: 0 !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 !important;
+    padding: 13px 17px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--crm-border) !important;
+    border-radius: var(--crm-radius) var(--crm-radius) 0 0 !important;
+    background: linear-gradient(180deg, #fff 0%, #f7fafc 100%) !important;
+    color: var(--crm-primary-dark) !important;
+    text-align: left !important;
+}
+
+body.module-comercial .app-content .crm-section-header::before,
+body.module-comercial .app-content .section-header-modern::before {
+    content: "";
+    width: 4px;
+    height: 24px;
+    flex: 0 0 4px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, var(--crm-primary), var(--crm-accent));
+}
+
+body.module-comercial .app-content .crm-section-header h2,
+body.module-comercial .app-content .crm-section-header h3,
+body.module-comercial .app-content .section-header-modern h2,
+body.module-comercial .app-content .section-header-modern h3,
+body.module-comercial .app-content form .section-header-modern h2,
+body.module-comercial .app-content form .section-header-modern h3 {
+    flex: 1 1 auto;
+    margin: 0 !important;
+    color: var(--crm-primary-dark) !important;
+    font-size: 14px !important;
+    font-weight: 900 !important;
+    line-height: 1.35 !important;
+    letter-spacing: .025em !important;
+}
+
+body.module-comercial .app-content .crm-section-header p,
+body.module-comercial .app-content .section-header-modern p {
+    margin: 3px 0 0 !important;
+    color: var(--crm-muted) !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.45 !important;
+}
+
+body.module-comercial .app-content .crm-section-description {
+    margin: 3px 0 0;
+    color: var(--crm-muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+body.module-comercial .app-content .crm-section-body,
+body.module-comercial .app-content .crm-filter-panel,
+body.module-comercial .app-content .crm-table-panel {
+    padding: 17px 18px;
+}
+
+body.module-comercial .app-content .main-card-service > .service-grid-layout {
+    padding: 17px 18px !important;
+}
+
+body.module-comercial .app-content .crm-form-grid,
+body.module-comercial .app-content .service-grid-layout,
+body.module-comercial .app-content .report-filter-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px !important;
+    align-items: start !important;
+}
+
+body.module-comercial .app-content .crm-form-grid--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body.module-comercial .app-content .crm-form-grid--four {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+body.module-comercial .app-content .crm-field-wide,
+body.module-comercial .app-content .crm-form-grid > [style*="grid-column: 1 / -1"] {
+    grid-column: 1 / -1 !important;
+}
+
+body.module-comercial .app-content .commercial-workflow label,
+body.module-comercial .app-content .commercial-workflow .label-modern,
+body.module-comercial .app-content .commercial-workflow .tw-erp-label {
+    display: block;
+    margin: 0 0 6px !important;
+    color: #27445b !important;
+    font-size: 11px !important;
+    font-weight: 850 !important;
+    letter-spacing: .035em;
+}
+
+body.module-comercial .app-content .commercial-workflow input[type="text"],
+body.module-comercial .app-content .commercial-workflow input[type="number"],
+body.module-comercial .app-content .commercial-workflow input[type="email"],
+body.module-comercial .app-content .commercial-workflow input[type="password"],
+body.module-comercial .app-content .commercial-workflow input[type="date"],
+body.module-comercial .app-content .commercial-workflow select,
+body.module-comercial .app-content .commercial-workflow textarea,
+body.module-comercial .app-content .commercial-workflow .input-modern,
+body.module-comercial .app-content .commercial-workflow .input-modern-full,
+body.module-comercial .app-content .commercial-workflow .controlPersonalizado {
+    min-height: var(--crm-control-height) !important;
+    max-width: 100% !important;
+    border-color: var(--crm-border-strong) !important;
+    border-radius: 8px !important;
+    background-color: #fff !important;
+    color: var(--crm-text) !important;
+    font-size: 13px !important;
+}
+
+body.module-comercial .app-content .commercial-workflow textarea {
+    min-height: 86px !important;
+    resize: vertical;
+}
+
+body.module-comercial .app-content .commercial-workflow input:focus,
+body.module-comercial .app-content .commercial-workflow select:focus,
+body.module-comercial .app-content .commercial-workflow textarea:focus,
+body.module-comercial .app-content .commercial-workflow a:focus-visible,
+body.module-comercial .app-content .commercial-workflow button:focus-visible {
+    outline: 3px solid rgba(14, 102, 135, .22) !important;
+    outline-offset: 2px;
+    border-color: var(--crm-primary) !important;
+}
+
+body.module-comercial .app-content .crm-help-panel,
+body.module-comercial .app-content .crm-info-banner {
+    padding: 13px 15px;
+    border: 1px solid #bcd7e2;
+    border-left: 4px solid var(--crm-primary);
+    border-radius: var(--crm-radius-sm);
+    background: #f2f9fb;
+    color: #315469;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+body.module-comercial .app-content .crm-info-banner--warning {
+    border-color: #e4c58f;
+    border-left-color: var(--corp-warning, #b46f14);
+    background: var(--crm-warning-soft);
+}
+
+body.module-comercial .app-content .crm-status-badge,
+body.module-comercial .app-content .status-badge {
+    display: inline-flex;
+    min-height: 26px;
+    align-items: center;
+    padding: 4px 9px !important;
+    border: 1px solid #bcd7e2;
+    border-radius: 999px !important;
+    background: var(--crm-primary-soft) !important;
+    color: var(--crm-primary-dark) !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+}
+
+body.module-comercial .app-content .crm-action-bar,
+body.module-comercial .app-content .record-actions-top,
+body.module-comercial .app-content .commercial-workflow--sales .actions-footer {
+    position: static !important;
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end !important;
+    gap: 9px !important;
+    margin: 16px 0 0 !important;
+    padding: 13px 0 0 !important;
+    border: 0 !important;
+    border-top: 1px solid var(--crm-border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none;
+}
+
+body.module-comercial .app-content .record-actions-top {
+    margin: 0 0 14px !important;
+    padding: 0 0 13px !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--crm-border) !important;
+}
+
+body.module-comercial .app-content .crm-section-body > .crm-action-bar:first-child {
+    margin: 0 0 14px !important;
+    padding: 0 0 13px !important;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--crm-border) !important;
+}
+
+body.module-comercial .app-content .crm-action-bar input,
+body.module-comercial .app-content .crm-action-bar a,
+body.module-comercial .app-content .crm-action-bar button,
+body.module-comercial .app-content .record-actions-top input,
+body.module-comercial .app-content .record-actions-top a,
+body.module-comercial .app-content .record-actions-top button,
+body.module-comercial .app-content .actions-footer input,
+body.module-comercial .app-content .actions-footer a,
+body.module-comercial .app-content .actions-footer button {
+    width: auto !important;
+    min-width: 108px;
+    min-height: 40px !important;
+    margin: 0 !important;
+}
+
+body.module-comercial .app-content .crm-scroll-region,
+body.module-comercial .app-content .grid-container-modern,
+body.module-comercial .app-content .grid-box,
+body.module-comercial .app-content .tw-erp-grid-wrap,
+body.module-comercial .app-content .crm-table-panel {
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-inline: contain;
+    scrollbar-gutter: stable;
+}
+
+body.module-comercial .app-content .commercial-workflow .RadGrid,
+body.module-comercial .app-content .commercial-workflow .modern-radgrid {
+    max-width: 100% !important;
+    font-size: 12px !important;
+}
+
+body.module-comercial .app-content .commercial-workflow .RadGrid .rgHeader,
+body.module-comercial .app-content .commercial-workflow .modern-radgrid th,
+body.module-comercial .app-content .commercial-workflow .crm-data-table th {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    background: #eef5f8 !important;
+    color: #29465b !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+
+body.module-comercial .app-content .commercial-workflow .RadGrid .rgRow td,
+body.module-comercial .app-content .commercial-workflow .RadGrid .rgAltRow td,
+body.module-comercial .app-content .commercial-workflow .modern-radgrid td,
+body.module-comercial .app-content .commercial-workflow .crm-data-table td {
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+    vertical-align: middle !important;
+}
+
+body.module-comercial .app-content .crm-empty-state {
+    display: grid;
+    min-height: 150px;
+    place-items: center;
+    padding: 24px;
+    border: 1px dashed var(--crm-border-strong);
+    border-radius: var(--crm-radius-sm);
+    background: var(--crm-surface-soft);
+    color: var(--crm-muted);
+    text-align: center;
+}
+
+/* Venta y cotizacion: columna principal mas resumen contextual. */
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 300px) !important;
+    gap: 16px 18px !important;
+    align-items: start !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales.commercial-workflow--no-sidebar .main-container-modern {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > * {
+    grid-column: 1 !important;
+    min-width: 0;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .crm-stage-flow,
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .crm-stepper,
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .record-actions-top,
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .actions-footer,
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .crm-action-bar {
+    grid-column: 1 / -1 !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .client-summary-strip,
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .crm-summary-panel {
+    grid-column: 2 !important;
+    grid-row: 2 / span 6;
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    align-self: start;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .client-summary-item {
+    padding: 11px 2px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--crm-border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .client-summary-item:last-child {
+    border-bottom: 0 !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .row-grid {
+    grid-template-columns: minmax(0, 1.55fr) minmax(250px, .65fr) !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .service-period-row {
+    grid-template-columns: minmax(0, 1.1fr) minmax(380px, .9fr) !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .price-summary-card {
+    border-color: #b9d9d0 !important;
+    background: linear-gradient(180deg, #f6fbf9, #edf8f4) !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--sales .summary-container-modern,
+body.module-comercial .app-content .commercial-workflow--sales .grids-layout {
+    min-width: 0;
+}
+
+/* Clientes: navegación visual y formularios densos sin alterar sus paneles. */
+body.module-comercial .app-content .commercial-workflow--clients .crm-tabs,
+body.module-comercial .app-content .commercial-workflow--clients .nav-tabs {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 16px;
+    padding: 4px;
+    overflow-x: auto;
+    border: 1px solid var(--crm-border);
+    border-radius: var(--crm-radius-sm);
+    background: #f3f7fa;
+}
+
+body.module-comercial .app-content .commercial-workflow--clients .crm-tabs > *,
+body.module-comercial .app-content .commercial-workflow--clients .nav-tabs > * {
+    flex: 0 0 auto;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .main-container-modern,
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .main-container-modern {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .main-card-service > .service-grid-layout,
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .main-card-service > .service-grid-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial .app-content .commercial-workflow--clients .main-card-service.crm-section-body {
+    padding: 0 !important;
+}
+
+body.module-comercial .app-content .commercial-client-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 330px);
+}
+
+body.module-comercial .app-content .commercial-client-layout .client-summary-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial .app-content .commercial-client-layout .client-summary-strip::before {
+    display: none;
+}
+
+body.module-comercial .app-content .commercial-client-layout .client-summary-item {
+    padding: 10px !important;
+    border: 1px solid var(--crm-border) !important;
+    border-radius: var(--crm-radius-sm) !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout[style*="repeat(3"],
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout[style*="repeat(3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout[style*="repeat(4"],
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout[style*="repeat(4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout > [style*="grid-column: 2 / span 3"],
+body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout > [style*="grid-column: 2 / span 3"] {
+    grid-column: span 2 !important;
+}
+
+/* Listados, filtros, ordenes y renovaciones. */
+body.module-comercial.page-clientesreporte .commercial-workflow,
+body.module-comercial.page-ventasconsultas .commercial-workflow,
+body.module-comercial.page-ordenes .commercial-workflow,
+body.module-comercial.page-renovacion .commercial-workflow,
+body.module-comercial.page-gtservicios .commercial-workflow {
+    display: grid;
+    gap: 16px;
+}
+
+body.module-comercial.page-clientesreporte .report-filter-grid,
+body.module-comercial.page-ventasconsultas .report-filter-grid,
+body.module-comercial.page-ordenes .tw-erp-section-body {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.page-clientesreporte .report-filter-grid > :first-child,
+body.module-comercial.page-ventasconsultas .report-filter-grid > :first-child {
+    grid-column: span 2;
+}
+
+body.module-comercial.page-renovacion .search-section-modern {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding: 16px !important;
+    border: 1px solid var(--crm-border) !important;
+    border-radius: var(--crm-radius) !important;
+}
+
+body.module-comercial.page-gtservicios .commercial-workflow table[width],
+body.module-comercial.page-gtservicios .commercial-workflow .RadGrid[style] {
+    width: 100% !important;
+}
+
+body.module-comercial.page-gtservicios .commercial-workflow--legacy-sales .crm-legacy-form,
+body.module-comercial.page-gtservicios .commercial-workflow--legacy-sales .crm-results-table,
+body.module-comercial.page-renovacion .crm-form-table,
+body.module-comercial.page-renovacion .crm-actions-table {
+    display: block;
+    width: 100% !important;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+body.module-comercial .RadWindow,
+body.module-comercial .RadWindow .rwTable,
+body.module-comercial .RadWindow .rwContent {
+    max-width: calc(100vw - 28px) !important;
+}
+
+@media (max-width: 1180px) {
+    body.module-comercial .app-content .crm-layout,
+    body.module-comercial .app-content .commercial-workflow--sales .main-container-modern {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > *,
+    body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .client-summary-strip,
+    body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .crm-summary-panel {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+
+    body.module-comercial .app-content .commercial-client-layout > .crm-main-column,
+    body.module-comercial .app-content .commercial-client-layout > .crm-summary-panel {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .client-summary-strip {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+
+    body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout[style*="repeat(4"],
+    body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout[style*="repeat(4"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    body.module-comercial .RadWindow,
+    body.module-comercial .RadWindow .rwTable {
+        width: calc(100vw - 28px) !important;
+        left: 14px !important;
+    }
+}
+
+@media (max-width: 900px) {
+    body.module-comercial .app-content {
+        padding: 14px !important;
+    }
+
+    body.module-comercial .app-content .crm-page-header,
+    body.module-comercial .app-content .commercial-workflow > .header-minimalist,
+    body.module-comercial .app-content .commercial-workflow .tw-admin-header {
+        align-items: flex-start !important;
+        padding: 17px !important;
+    }
+
+    body.module-comercial .app-content .main-container-modern,
+    body.module-comercial .app-content .tw-admin-shell,
+    body.module-comercial .app-content .crm-page-body {
+        padding: 15px !important;
+    }
+
+    body.module-comercial .app-content .crm-stepper,
+    body.module-comercial .app-content .crm-stage-flow {
+        display: flex !important;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+    }
+
+    body.module-comercial .app-content .crm-step,
+    body.module-comercial .app-content .crm-stage-item {
+        min-width: 170px !important;
+        scroll-snap-align: start;
+    }
+
+    body.module-comercial .app-content .crm-form-grid,
+    body.module-comercial .app-content .service-grid-layout,
+    body.module-comercial .app-content .report-filter-grid,
+    body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout,
+    body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout,
+    body.module-comercial.page-clientesreporte .report-filter-grid,
+    body.module-comercial.page-ventasconsultas .report-filter-grid,
+    body.module-comercial.page-ordenes .tw-erp-section-body,
+    body.module-comercial .app-content .commercial-workflow--sales .row-grid,
+    body.module-comercial .app-content .commercial-workflow--sales .service-period-row,
+    body.module-comercial .app-content .commercial-workflow--sales .sales-service-card > .service-grid-layout,
+    body.module-comercial .app-content .commercial-workflow--sales .sales-service-card .service-config-col {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .client-summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    body.module-comercial.page-clientesreporte .report-filter-grid > :first-child,
+    body.module-comercial.page-ventasconsultas .report-filter-grid > :first-child,
+    body.module-comercial.page-clientes .commercial-workflow--clients .service-grid-layout > [style*="grid-column"],
+    body.module-comercial.page-gtclientesedicion .commercial-workflow--clients .service-grid-layout > [style*="grid-column"] {
+        grid-column: 1 !important;
+    }
+}
+
+@media (max-width: 560px) {
+    body.module-comercial .app-content {
+        padding: 10px !important;
+    }
+
+    body.module-comercial .app-content .crm-page-header,
+    body.module-comercial .app-content .commercial-workflow > .header-minimalist,
+    body.module-comercial .app-content .commercial-workflow .tw-admin-header {
+        display: block !important;
+        padding: 15px !important;
+    }
+
+    body.module-comercial .app-content .crm-page-header h1,
+    body.module-comercial .app-content .commercial-workflow .main-title,
+    body.module-comercial .app-content .commercial-workflow .tw-admin-title {
+        font-size: 23px !important;
+    }
+
+    body.module-comercial .app-content .main-container-modern,
+    body.module-comercial .app-content .tw-admin-shell,
+    body.module-comercial .app-content .crm-page-body,
+    body.module-comercial .app-content .crm-section-body,
+    body.module-comercial .app-content .crm-filter-panel,
+    body.module-comercial .app-content .crm-table-panel,
+    body.module-comercial .app-content .main-card-service > .service-grid-layout {
+        padding: 12px !important;
+    }
+
+    body.module-comercial .app-content .commercial-workflow--sales .main-container-modern > .client-summary-strip {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial .app-content .crm-action-bar,
+    body.module-comercial .app-content .record-actions-top,
+    body.module-comercial .app-content .commercial-workflow--sales .actions-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    body.module-comercial .app-content .crm-action-bar > *,
+    body.module-comercial .app-content .record-actions-top > *,
+    body.module-comercial .app-content .commercial-workflow--sales .actions-footer > * {
+        width: 100% !important;
+        flex: 1 1 auto !important;
+    }
+
+    body.module-comercial .app-content .commercial-workflow input[type="text"],
+    body.module-comercial .app-content .commercial-workflow input[type="number"],
+    body.module-comercial .app-content .commercial-workflow input[type="email"],
+    body.module-comercial .app-content .commercial-workflow input[type="password"],
+    body.module-comercial .app-content .commercial-workflow select,
+    body.module-comercial .app-content .commercial-workflow textarea,
+    body.module-comercial .app-content .commercial-workflow .RadComboBox,
+    body.module-comercial .app-content .commercial-workflow .RadInput,
+    body.module-comercial .app-content .commercial-workflow .RadPicker {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+}
+
+/* Commercial reference layout v3 - Word reference 2026-07-16
+   Capa final, limitada a paginas que declaran .crm-reference-layout.
+   Mantiene los controles de servidor y reduce el aspecto generico de Telerik. */
+body.module-comercial.crm-reference-active .app-content {
+    --ref-primary: #07875d;
+    --ref-primary-dark: #07543f;
+    --ref-primary-soft: #eaf8f2;
+    --ref-blue-soft: #f1f7fb;
+    --ref-ink: #193247;
+    --ref-muted: #66788a;
+    --ref-line: #d8e3ea;
+    --ref-line-strong: #bdcdd8;
+    --ref-warning: #fff7e8;
+    --ref-danger: #b42318;
+    --ref-radius: 8px;
+    --ref-control: 36px;
+    padding: 14px 18px 28px !important;
+    background: #f6f8fa !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout {
+    width: 100% !important;
+    max-width: 1500px !important;
+    margin: 0 auto !important;
+    color: var(--ref-ink) !important;
+    font-size: 13px !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout > .crm-page-header,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout > .header-minimalist,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .tw-admin-header {
+    min-height: 72px !important;
+    margin: 0 0 10px !important;
+    padding: 13px 17px !important;
+    border: 1px solid var(--ref-line) !important;
+    border-top: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #fff !important;
+    box-shadow: 0 2px 8px rgba(25, 50, 71, .04) !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout > .crm-page-header::after,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout > .header-minimalist::after,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .tw-admin-header::after {
+    display: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-page-kicker,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .header-subtitle,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .commercial-breadcrumb {
+    margin: 0 0 3px !important;
+    color: var(--ref-primary) !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: .055em !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .main-title,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .tw-admin-title {
+    color: var(--ref-ink) !important;
+    font-size: clamp(23px, 1.8vw, 29px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.025em !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-page-description,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .header-description,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .commercial-page-description {
+    max-width: 900px !important;
+    margin: 3px 0 0 !important;
+    color: var(--ref-muted) !important;
+    font-size: 11.5px !important;
+    line-height: 1.4 !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .record-actions-top,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-action-bar,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer {
+    gap: 8px !important;
+    margin: 0 0 10px !important;
+    padding: 8px 10px !important;
+    border: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .record-actions-top input,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .record-actions-top a,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-action-bar input,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-action-bar a,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer input,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer a {
+    min-height: 34px !important;
+    width: auto !important;
+    padding: 7px 13px !important;
+    border: 1px solid var(--ref-line-strong) !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    color: var(--ref-ink) !important;
+    font-size: 11px !important;
+    font-weight: 750 !important;
+    line-height: 18px !important;
+    text-decoration: none !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .record-actions-top input:first-child,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer .btn-flow,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer .btn-primary {
+    border-color: var(--ref-primary) !important;
+    background: var(--ref-primary) !important;
+    color: #fff !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stepper,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-flow {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+    gap: 0 !important;
+    min-height: 48px !important;
+    margin: 0 0 10px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-item,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .commercial-step {
+    position: relative;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    padding: 9px 12px 8px 41px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--ref-line) !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: var(--ref-muted) !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-item:last-child {
+    border-right: 0 !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-item::before {
+    left: 12px !important;
+    top: 50% !important;
+    width: 21px !important;
+    height: 21px !important;
+    transform: translateY(-50%) !important;
+    border: 1px solid var(--ref-line-strong) !important;
+    background: #fff !important;
+    color: var(--ref-muted) !important;
+    font-size: 10px !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-item strong {
+    display: block !important;
+    color: var(--ref-ink) !important;
+    font-size: 10.5px !important;
+    line-height: 1.15 !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-item span {
+    display: block !important;
+    margin-top: 2px !important;
+    font-size: 9.5px !important;
+    line-height: 1.15 !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-item.is-active {
+    background: var(--ref-primary-soft) !important;
+    box-shadow: inset 0 -3px 0 var(--ref-primary) !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-item.is-active::before {
+    border-color: var(--ref-primary) !important;
+    background: var(--ref-primary) !important;
+    color: #fff !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .main-container-modern,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .tw-admin-shell,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .main-card-service,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-filter-panel,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-table-panel {
+    min-width: 0 !important;
+    margin: 0 0 10px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #fff !important;
+    box-shadow: 0 2px 8px rgba(25, 50, 71, .035) !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .main-card-service {
+    border: 0 !important;
+    border-radius: inherit !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section-header,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .section-header-modern {
+    min-height: 38px !important;
+    padding: 9px 13px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) var(--ref-radius) 0 0 !important;
+    background: #fbfcfd !important;
+    color: var(--ref-ink) !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section-header::before,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .section-header-modern::before {
+    width: 3px !important;
+    height: 18px !important;
+    flex-basis: 3px !important;
+    background: var(--ref-primary) !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section-header h2,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section-header h3,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .section-header-modern h2,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .section-header-modern h3 {
+    color: var(--ref-ink) !important;
+    font-size: 11.5px !important;
+    font-weight: 850 !important;
+    letter-spacing: .025em !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section-header p,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .section-header-modern p {
+    margin: 1px 0 0 !important;
+    font-size: 10.5px !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section-body,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .main-card-service > .service-grid-layout,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-filter-panel,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-table-panel {
+    padding: 12px 13px !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-form-grid,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .service-grid-layout,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .report-filter-grid {
+    gap: 10px 12px !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .form-group,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .form-item {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout label,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .label-modern,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .tw-erp-label {
+    margin: 0 0 4px !important;
+    color: #3a5367 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: .025em !important;
+    text-transform: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout input[type="text"],
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout input[type="number"],
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout input[type="email"],
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout input[type="password"],
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout input[type="date"],
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout select,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout textarea,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .input-modern,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .input-modern-full,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .controlPersonalizado {
+    min-height: var(--ref-control) !important;
+    height: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 7px 9px !important;
+    border: 1px solid var(--ref-line-strong) !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    color: var(--ref-ink) !important;
+    font-size: 11.5px !important;
+    line-height: 18px !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout textarea,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout textarea.input-modern-full {
+    min-height: 62px !important;
+    resize: vertical !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout input:focus,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout select:focus,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout textarea:focus {
+    border-color: var(--ref-primary) !important;
+    outline: 2px solid rgba(7, 135, 93, .14) !important;
+    outline-offset: 0 !important;
+}
+
+/* Neutraliza alturas y bordes genericos de los wrappers Telerik sin cambiar su comportamiento. */
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadAutoCompleteBox,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadPicker,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadDatePicker,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadComboBox,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadInput,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .rfdSelect {
+    min-height: var(--ref-control) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadAutoCompleteBox .racTokenList,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadAutoCompleteBox .racInput,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadPicker .riTextBox,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadDatePicker .riTextBox,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadInput .riTextBox {
+    min-height: var(--ref-control) !important;
+    height: var(--ref-control) !important;
+    padding: 7px 9px !important;
+    border-color: var(--ref-line-strong) !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    font-size: 11.5px !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadPicker .rcCalPopup,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadDatePicker .rcCalPopup {
+    height: var(--ref-control) !important;
+    border-color: var(--ref-line-strong) !important;
+    background-color: #f7fafb !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadGrid,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .modern-radgrid {
+    width: 100% !important;
+    border: 1px solid var(--ref-line) !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    font-size: 10.5px !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadGrid .rgHeader,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadGrid th {
+    padding: 7px 8px !important;
+    border-color: var(--ref-line) !important;
+    background: #f1f6f8 !important;
+    color: #385369 !important;
+    font-size: 9.5px !important;
+    font-weight: 850 !important;
+    letter-spacing: .025em !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadGrid .rgRow td,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadGrid .rgAltRow td {
+    padding: 7px 8px !important;
+    border-color: #e8eef2 !important;
+    vertical-align: middle !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .grid-box,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-scroll-region {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+}
+
+/* Pestañas generadas para conservar la ficha completa sin crear una pagina interminable. */
+body.module-comercial.crm-reference-active .app-content .crm-reference-tabs {
+    display: flex;
+    gap: 2px;
+    margin: 0 0 10px;
+    padding: 4px;
+    overflow-x: auto;
+    border: 1px solid var(--ref-line);
+    border-radius: var(--ref-radius);
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(25, 50, 71, .03);
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-tab {
+    flex: 1 0 150px;
+    min-height: 34px;
+    padding: 7px 11px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ref-muted);
+    font-size: 10.5px;
+    font-weight: 750;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-tab:hover {
+    background: var(--ref-blue-soft);
+    color: var(--ref-ink);
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-tab.is-active {
+    border-bottom-color: var(--ref-primary);
+    background: var(--ref-primary-soft);
+    color: var(--ref-primary-dark);
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-tab-hidden {
+    display: none !important;
+}
+
+/* Clientes: seleccion compacta, informacion general y detalle en columnas. */
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section {
+    margin-bottom: 10px !important;
+}
+
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--selection .service-grid-layout,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--selection .service-grid-layout {
+    grid-template-columns: minmax(190px, .55fr) minmax(360px, 1.45fr) !important;
+}
+
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--general .service-grid-layout,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--general .service-grid-layout {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--natural .service-grid-layout,
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--company .service-grid-layout,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--natural .service-grid-layout,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--company .service-grid-layout {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-client-layout,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-client-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 290px) !important;
+    gap: 10px !important;
+}
+
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-summary-panel,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-summary-panel,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout [id$="pnlResumenCliente"] {
+    padding: 12px !important;
+    border: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #f8fbfa !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout .commercial-client-related .main-card-service {
+    margin-bottom: 0 !important;
+}
+
+/* Venta, cotizacion y edicion: contenido principal mas resumen economico lateral. */
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern {
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 285px) !important;
+    gap: 10px !important;
+    padding: 10px !important;
+    background: #f8fafb !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales.commercial-workflow--no-sidebar .main-container-modern {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern > .row-grid {
+    grid-template-columns: minmax(0, 1.55fr) minmax(230px, .62fr) !important;
+    gap: 10px !important;
+    margin-bottom: 10px !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .client-search-row,
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .sales-client-row,
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .service-period-row {
+    padding: 11px 12px !important;
+    border: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #fff !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .service-period-row {
+    grid-template-columns: minmax(0, 1.15fr) minmax(330px, .85fr) !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .sales-service-card > .service-grid-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(330px, .9fr) !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .sales-service-card .service-config-col {
+    gap: 10px !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .client-summary-strip,
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .crm-summary-panel {
+    padding: 12px !important;
+    border-color: var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .client-summary-item {
+    padding: 8px 0 !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .price-summary-card {
+    margin-top: 8px !important;
+    padding: 11px !important;
+    border: 1px solid #b9dccf !important;
+    border-left: 3px solid var(--ref-primary) !important;
+    border-radius: 6px !important;
+    background: var(--ref-primary-soft) !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales.is-quotation .status-badge,
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales.is-quotation .price-summary-card {
+    border-color: #b9dccf !important;
+    background: var(--ref-primary-soft) !important;
+    color: var(--ref-primary-dark) !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .actions-footer {
+    position: sticky !important;
+    bottom: 8px !important;
+    z-index: 70 !important;
+    justify-content: flex-end !important;
+    margin: 10px 0 0 !important;
+    background: rgba(255, 255, 255, .97) !important;
+    box-shadow: 0 -5px 16px rgba(25, 50, 71, .06) !important;
+}
+
+/* Renovacion: elimina la sensacion de formulario heredado basado en tablas. */
+body.module-comercial.crm-reference-active.page-renovacion .crm-reference-layout {
+    padding: 10px !important;
+    border: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #f8fafb !important;
+}
+
+body.module-comercial.crm-reference-active.page-renovacion .crm-reference-layout .search-section-modern {
+    grid-template-columns: minmax(0, 1.4fr) minmax(220px, .6fr) !important;
+    gap: 10px !important;
+    margin: 0 0 10px !important;
+    padding: 11px 12px !important;
+    border: 1px solid var(--ref-line) !important;
+    border-radius: var(--ref-radius) !important;
+    background: #fff !important;
+}
+
+body.module-comercial.crm-reference-active.page-renovacion .crm-reference-layout table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-spacing: 0 !important;
+}
+
+body.module-comercial.crm-reference-active.page-renovacion .crm-reference-layout td {
+    padding: 5px 6px !important;
+    vertical-align: top !important;
+}
+
+/* Consultas: filtros en una sola banda y resultados auditables. */
+body.module-comercial.crm-reference-active.page-ventasconsultas .crm-reference-layout .report-filter-grid,
+body.module-comercial.crm-reference-active.page-clientesreporte .crm-reference-layout .report-filter-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 9px 11px !important;
+}
+
+body.module-comercial.crm-reference-active.page-ventasconsultas .crm-reference-layout .report-span-all,
+body.module-comercial.crm-reference-active.page-clientesreporte .crm-reference-layout .report-span-all {
+    grid-column: span 2 !important;
+}
+
+body.module-comercial.crm-reference-active.page-ventasconsultas .crm-reference-layout .report-submit-group,
+body.module-comercial.crm-reference-active.page-clientesreporte .crm-reference-layout .report-submit-group {
+    align-self: end !important;
+}
+
+body.module-comercial.crm-reference-active.page-ventasconsultas .crm-reference-layout .summary-container-modern,
+body.module-comercial.crm-reference-active.page-clientesreporte .crm-reference-layout .summary-container-modern {
+    padding: 0 !important;
+}
+
+@media (max-width: 1180px) {
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern,
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .commercial-client-layout {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern > .client-summary-strip,
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern > .crm-summary-panel {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+
+    body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--natural .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--company .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--natural .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--company .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-ventasconsultas .crm-reference-layout .report-filter-grid,
+    body.module-comercial.crm-reference-active.page-clientesreporte .crm-reference-layout .report-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 820px) {
+    body.module-comercial.crm-reference-active .app-content {
+        padding: 10px !important;
+    }
+
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stepper,
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-flow {
+        display: flex !important;
+        overflow-x: auto !important;
+    }
+
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-stage-item {
+        flex: 0 0 165px !important;
+    }
+
+    body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--selection .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--selection .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--general .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--general .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--natural .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .commercial-section--company .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--natural .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-section--company .service-grid-layout,
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern > .row-grid,
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .service-period-row,
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .sales-service-card > .service-grid-layout,
+    body.module-comercial.crm-reference-active.page-renovacion .crm-reference-layout .search-section-modern,
+    body.module-comercial.crm-reference-active.page-ventasconsultas .crm-reference-layout .report-filter-grid,
+    body.module-comercial.crm-reference-active.page-clientesreporte .crm-reference-layout .report-filter-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern > .client-summary-strip,
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern > .crm-summary-panel {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    body.module-comercial.crm-reference-active.page-ventasconsultas .crm-reference-layout .report-span-all,
+    body.module-comercial.crm-reference-active.page-clientesreporte .crm-reference-layout .report-span-all {
+        grid-column: 1 !important;
+    }
+}
+
+@media (max-width: 520px) {
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout > .crm-page-header,
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout > .header-minimalist {
+        display: block !important;
+        padding: 12px !important;
+    }
+
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .main-title {
+        font-size: 21px !important;
+    }
+
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern > .client-summary-strip,
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern > .crm-summary-panel {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .record-actions-top,
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer {
+        position: static !important;
+        align-items: stretch !important;
+        flex-direction: column !important;
+    }
+
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .record-actions-top > *,
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer > * {
+        width: 100% !important;
+    }
+}
+
+/* Client type reference cards */
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-enhanced {
+    position: relative;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(135px, 1fr));
+    gap: 8px;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option {
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border: 1px solid var(--ref-line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--ref-ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option:hover {
+    border-color: #8fc9b5;
+    background: #f8fcfa;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option.is-active {
+    border-color: var(--ref-primary);
+    background: var(--ref-primary-soft);
+    box-shadow: inset 0 0 0 1px var(--ref-primary);
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-icon {
+    display: inline-grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+    place-items: center;
+    border-radius: 7px;
+    background: #f0f5f7;
+    color: var(--ref-primary);
+    font-size: 18px;
+    font-weight: 800;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option.is-active .crm-client-type-icon {
+    background: #d9f2e8;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option strong,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option small {
+    display: block;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option strong {
+    font-size: 11px;
+    font-weight: 800;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option small {
+    margin-top: 2px;
+    color: var(--ref-muted);
+    font-size: 9.5px;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-enhanced > select,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-enhanced > .rfdSelect {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+}
+
+@media (max-width: 520px) {
+    body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-picker {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+
+/* Correcciones funcionales de buscadores Telerik y legibilidad de resumen (v4). */
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadAutoCompleteBox {
+    overflow: visible !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadAutoCompleteBox .racTokenList {
+    min-height: var(--ref-control) !important;
+    height: auto !important;
+    padding: 3px 7px !important;
+    overflow: visible !important;
+    border: 1px solid var(--ref-line-strong) !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadAutoCompleteBox .racInput {
+    width: auto !important;
+    min-width: 150px !important;
+    max-width: 100% !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 4px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.module-comercial.crm-reference-active .RadAutoCompleteBoxPopup,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .RadAutoCompleteBoxPopup {
+    z-index: 100000 !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .commercial-section--selection,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .commercial-section--selection .main-card-service,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section--client,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-section--client .crm-section-body {
+    overflow: visible !important;
+}
+
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-client-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 420px) !important;
+}
+
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout [id$="pnlResumenCliente"] .crm-scroll-region {
+    overflow-x: auto !important;
+}
+
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout [id$="pnlResumenCliente"] [id$="rdgHistorialCliente"] {
+    min-width: 560px !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 350px) !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout .client-summary-item span {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1180px) {
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .commercial-client-layout,
+    body.module-comercial.crm-reference-active .crm-reference-layout.commercial-workflow--sales .main-container-modern {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+
+/* Organización administrativa de clientes y paleta del sidebar (v5). */
+body.module-comercial.crm-reference-active .app-content {
+    --ref-primary: #0b42bf;
+    --ref-primary-dark: #07308f;
+    --ref-primary-soft: #edf3ff;
+    --ref-blue-soft: #f3f6ff;
+}
+
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .crm-general-info-grid,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .crm-general-info-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 12px 16px !important;
+    align-items: start !important;
+    padding: 16px !important;
+}
+
+body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .crm-general-info-grid > .crm-general-field,
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .crm-general-info-grid > .crm-general-field {
+    min-width: 0 !important;
+    margin: 0 !important;
+    align-self: start !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--empty {
+    display: none !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--date { order: 10; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--state { order: 20; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--channel { order: 30; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--client-type { order: 40; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--group { order: 50; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--seller { order: 60; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--point { order: 70; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--executive { order: 80; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--inactive {
+    order: 45;
+    grid-column: 1 / -1 !important;
+}
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--ref-type { order: 90; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--ref-name { order: 100; }
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--ref-dates {
+    order: 110;
+    grid-column: span 2 !important;
+}
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--observations {
+    order: 200;
+    grid-column: 1 / -1 !important;
+}
+
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .crm-general-field--group {
+    order: 40;
+}
+
+body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .crm-general-field--executive {
+    grid-column: span 2 !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-info-grid .label-modern,
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-info-grid label {
+    min-height: 16px;
+    margin-bottom: 5px !important;
+}
+
+body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-info-grid [id$="lblTipoCliente"] {
+    display: flex;
+    min-height: var(--ref-control);
+    align-items: center;
+    padding: 7px 10px;
+    border: 1px solid #b8c9ec;
+    border-radius: 6px;
+    background: var(--ref-primary-soft);
+    color: var(--ref-primary-dark) !important;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-reference-tabs .crm-reference-tab,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-picker .crm-client-type-option {
+    border: 1px solid #2d73ff !important;
+    background: linear-gradient(180deg, #0f4fd8 0%, #0b42bf 100%) !important;
+    color: #fff !important;
+    box-shadow: 0 4px 10px rgba(7, 48, 143, .16) !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-reference-tabs .crm-reference-tab:hover,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-picker .crm-client-type-option:hover {
+    border-color: #6b9cff !important;
+    background: #2d73ff !important;
+    color: #fff !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-reference-tabs .crm-reference-tab.is-active,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-picker .crm-client-type-option.is-active {
+    border-color: #07308f !important;
+    background: linear-gradient(180deg, #0b42bf 0%, #07308f 100%) !important;
+    color: #fff !important;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 5px 12px rgba(7,48,143,.24) !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option small,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option strong,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option .crm-client-type-icon {
+    color: #fff !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option .crm-client-type-icon,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-client-type-option.is-active .crm-client-type-icon {
+    background: rgba(255,255,255,.14) !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .record-actions-top input:first-child,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer .btn-flow,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer .btn-primary,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-action-bar .btn-primary {
+    border-color: #0b42bf !important;
+    background: #0b42bf !important;
+    color: #fff !important;
+}
+
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .record-actions-top input:first-child:hover,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer .btn-flow:hover,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .actions-footer .btn-primary:hover,
+body.module-comercial.crm-reference-active .app-content .crm-reference-layout .crm-action-bar .btn-primary:hover {
+    border-color: #2d73ff !important;
+    background: #2d73ff !important;
+}
+
+@media (max-width: 1180px) {
+    body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .crm-general-info-grid,
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .crm-general-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .crm-general-field--executive {
+        grid-column: auto !important;
+    }
+}
+
+@media (max-width: 620px) {
+    body.module-comercial.crm-reference-active.page-clientes .crm-reference-layout .crm-general-info-grid,
+    body.module-comercial.crm-reference-active.page-gtclientesedicion .crm-reference-layout .crm-general-info-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        padding: 12px !important;
+    }
+
+    body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--inactive,
+    body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--ref-dates,
+    body.module-comercial.crm-reference-active .crm-reference-layout .crm-general-field--observations {
+        grid-column: auto !important;
+    }
+}

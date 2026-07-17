@@ -26,35 +26,40 @@ builder.Services.Configure<HostOptions>(options =>
 builder.Services.AddCors();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
 
-
+builder.Services.AddSingleton<BrowserManager>();
 builder.Services.AddScoped<CConsultaComprobantes2>();
 
-
-
-builder.Services.AddSwaggerGen(c =>
+if (builder.Environment.IsDevelopment())
 {
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "Nessoft", Version = "v1" });
-    c.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen(c =>
     {
-        Description = "ApiKey must appear in header",
-        Type = SecuritySchemeType.ApiKey,
-        Name = "XApiKey",
-        In = ParameterLocation.Header,
-        Scheme = "ApiKeyScheme"
-    });
-    var key = new OpenApiSecurityScheme
-    {
-        Reference = new OpenApiReference
+        c.SwaggerDoc("v1", new OpenApiInfo { Title = "Nessoft", Version = "v1" });
+        c.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
         {
-            Type = ReferenceType.SecurityScheme,
-            Id = "ApiKey"
-        },
-        In = ParameterLocation.Header
-    };
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement { { key, new List<string>() } });
-});
+            Description = "ApiKey must appear in header",
+            Type = SecuritySchemeType.ApiKey,
+            Name = "XApiKey",
+            In = ParameterLocation.Header,
+            Scheme = "ApiKeyScheme"
+        });
+        var key = new OpenApiSecurityScheme
+        {
+            Reference = new OpenApiReference
+            {
+                Type = ReferenceType.SecurityScheme,
+                Id = "ApiKey"
+            },
+            In = ParameterLocation.Header
+        };
+        c.AddSecurityRequirement(new OpenApiSecurityRequirement { { key, new List<string>() } });
+    });
+}
 
 builder.Services.AddHttpClient("sri", c =>
 {
@@ -63,8 +68,13 @@ builder.Services.AddHttpClient("sri", c =>
 
 var app = builder.Build();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseResponseCompression();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 var fileProvider = new PhysicalFileProvider(
     Path.Combine(builder.Environment.ContentRootPath, "wwwroot")

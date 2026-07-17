@@ -151,6 +151,31 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
         }
 
+        protected void gvPagos_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "AnularPago")
+                return;
+
+            try
+            {
+                int index = Convert.ToInt32(e.CommandArgument);
+                int idPago = Convert.ToInt32(gvPagos.DataKeys[index].Value);
+                int idDocumento = LeerEntero(ddlDocumento.SelectedValue);
+                _dataAccess.AnularPago(idPago, LeerEntero(Session["userId"]), txtMotivoAnulacion.Text.Trim());
+                txtMotivoAnulacion.Text = string.Empty;
+                CargarDocumentos();
+                if (ddlDocumento.Items.FindByValue(idDocumento.ToString()) != null)
+                    ddlDocumento.SelectedValue = idDocumento.ToString();
+                CargarDetalleDocumento();
+                CargarPagos();
+                MostrarMensaje("El pago se anulo y el saldo fue recalculado correctamente.");
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message);
+            }
+        }
+
         private void CargarDocumentos()
         {
             int idCliente = ResolverClienteSeleccionado();
@@ -252,7 +277,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private bool UsuarioPuedeRegistrarPago()
         {
-            return LeerEntero(Session["tipouser"]) == 14;
+            return CobranzaAuthorization.PuedeGestionar(Session);
         }
 
         private void ConfigurarAutocompleteClientes()
@@ -267,7 +292,13 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             int idCliente = LeerEntero(hfClienteId.Value);
             if (idCliente > 0)
-                return idCliente;
+            {
+                string nombreCliente = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
+                if (string.Equals(nombreCliente, txtCliente.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return idCliente;
+
+                hfClienteId.Value = string.Empty;
+            }
 
             idCliente = _dataAccess.ObtenerIdClienteCobranza(txtCliente.Text.Trim());
             hfClienteId.Value = idCliente > 0 ? idCliente.ToString() : string.Empty;

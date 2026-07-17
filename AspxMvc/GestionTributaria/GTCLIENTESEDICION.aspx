@@ -658,25 +658,37 @@
 </script>--%>
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-            <div style="width: 95%; margin: 0 auto; font-size: 13px; background-color: white">
-                <div class="header-minimalist">
+            <div class="commercial-workflow crm-reference-layout commercial-workflow--clients commercial-page commercial-page--clients commercial-client-edit" style="width: 95%; margin: 0 auto; font-size: 13px; background-color: white">
+                <div class="header-minimalist crm-page-header">
                     <div class="header-content">
+                        <nav class="commercial-breadcrumb crm-page-kicker" aria-label="Ruta de navegaci&oacute;n">
+                            <span>Comercial</span>
+                            <span aria-hidden="true">/</span>
+                            <span aria-current="page">Editar cliente</span>
+                        </nav>
                         <span class="header-subtitle">Administracion de Clientes</span>
-                        <h1 class="main-title">EDICION CLIENTES</h1>
+                        <h1 id="client-edit-title" class="main-title">Editar Cliente</h1>
+                        <p class="commercial-page-description crm-page-description">Busca un cliente y actualiza su informaci&oacute;n, contactos, credenciales y servicios.</p>
                     </div>
                 </div>
-                <div class="record-actions-top">
+                <div class="record-actions-top commercial-action-bar crm-action-bar" role="group" aria-label="Acciones del cliente seleccionado">
                     <asp:Button ID="btnGuardarSuperior" runat="server" Text="Guardar cambios" CssClass="btn btn-primary" OnClick="btnGuardarSuperior_Click" />
                     <asp:HyperLink ID="lnkAccionVentaSuperior" runat="server" Text="Crear venta" CssClass="btn btn-primary"></asp:HyperLink>
                     <asp:HyperLink ID="lnkAccionCotizacionSuperior" runat="server" Text="Crear cotizacion" CssClass="btn btn-primary"></asp:HyperLink>
                 </div>
-                <div class="main-container-modern">
-                    <div class="main-card-service">
-                        <div class="section-header-modern">
+                <div class="crm-stage-flow commercial-stepper crm-stepper" role="list" aria-label="Etapas de la edici&oacute;n del cliente">
+                    <div class="crm-stage-item commercial-step is-active" role="listitem" aria-current="step"><strong>1 Selecci&oacute;n</strong><span>Buscar cliente</span></div>
+                    <div class="crm-stage-item commercial-step" role="listitem"><strong>2 Informaci&oacute;n</strong><span>Datos comerciales</span></div>
+                    <div class="crm-stage-item commercial-step" role="listitem"><strong>3 Contacto</strong><span>Persona o sociedad</span></div>
+                    <div class="crm-stage-item commercial-step" role="listitem"><strong>4 Servicios</strong><span>Historial y contratos</span></div>
+                </div>
+                <div class="main-container-modern commercial-section commercial-section--selection crm-section" data-commercial-section="seleccion">
+                    <div class="main-card-service commercial-section-card crm-section-body">
+                        <div class="section-header-modern commercial-section-header crm-section-header">
                             <h3>DATOS DE SELECCION</h3>
                         </div>
 
-                        <div class="service-grid-layout">
+                        <div class="service-grid-layout crm-form-grid">
                             <div class="form-group">
                                 <label class="label-modern">Buscar por:</label>
                                 <asp:DropDownList ID="cbx_opcion" runat="server" AutoPostBack="True" OnSelectedIndexChanged="cbx_opcion_SelectedIndexChanged" CssClass="input-modern-full">
@@ -686,7 +698,7 @@
                             </div>
                             <div class="form-group">
                                 <label class="label-modern">Buscar Cliente Existente:</label>
-                                <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Escriba nombre del cliente..." OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%" DropDownWidth="300px">
+                                <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AutoPostBack="True" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Escriba nombre del cliente..." OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%" DropDownWidth="300px">
                                 </telerik:RadAutoCompleteBox>
 
                                 <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
@@ -707,7 +719,12 @@
                     </div>
                 </div>
 
-                <asp:Panel ID="pnlResumenCliente" runat="server" CssClass="main-container-modern" Visible="False">
+                <div class="crm-layout commercial-client-layout">
+                <asp:Panel ID="pnlResumenCliente" runat="server" CssClass="main-container-modern commercial-summary-panel crm-summary-panel" Visible="False" role="region" aria-label="Resumen del cliente seleccionado">
+                    <div class="commercial-summary-heading">
+                        <span class="crm-page-kicker">Expediente comercial</span>
+                        <h2>Resumen del cliente</h2>
+                    </div>
                     <div class="client-summary-strip">
                         <div class="client-summary-item">
                             <strong>Estado</strong>
@@ -732,7 +749,7 @@
                         <asp:HyperLink ID="lnkResumenPagos" runat="server" Text="Ver pagos"></asp:HyperLink>
                     </div>
                     <asp:Label ID="lblResumenAlertas" runat="server" CssClass="status-chip" Style="margin-top: 12px;"></asp:Label>
-                    <div class="grid-box" style="margin-top: 16px;">
+                    <div class="grid-box crm-scroll-region" style="margin-top: 16px;">
                         <telerik:RadGrid ID="rdgHistorialCliente" runat="server" AllowPaging="True" AllowSorting="True" OnNeedDataSource="rdgHistorialCliente_NeedDataSource" PageSize="10" CssClass="modern-radgrid" Width="100%">
                             <MasterTableView AutoGenerateColumns="False">
                                 <Columns>
@@ -746,14 +763,15 @@
                     </div>
                 </asp:Panel>
 
-                <asp:Panel ID="Panel1" runat="server">
-                    <div class="main-container-modern">
-                        <div class="main-card-service">
-                            <div class="section-header-modern">
+                <div class="crm-main-column">
+                <asp:Panel ID="Panel1" runat="server" CssClass="commercial-client-form">
+                    <div class="main-container-modern commercial-section commercial-section--general crm-section" data-commercial-section="informacion-general">
+                        <div class="main-card-service commercial-section-card crm-section-body">
+                            <div class="section-header-modern commercial-section-header crm-section-header">
                                 <h3>INFORMACION GENERAL</h3>
                             </div>
 
-                            <div class="service-grid-layout" style="grid-template-columns: repeat(3, 1fr);">
+                            <div class="service-grid-layout crm-form-grid" style="grid-template-columns: repeat(3, 1fr);">
 
                                 <div class="form-group">
                                     <label class="label-modern">Fecha Ingreso:</label>
@@ -884,7 +902,7 @@
                                     </div>
                                 </div>
 
-                                <div class="form-group" style="grid-column: 1 / -1;">
+                                <div class="form-group crm-field-wide" style="grid-column: 1 / -1;">
                                     <label class="label-modern">Observaciones:</label>
                                     <asp:TextBox ID="txtObservacion" runat="server" Width="100%" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                 </div>
@@ -892,14 +910,14 @@
                             </div>
                         </div>
                     </div>
-                    <asp:Panel ID="Panel4" runat="server" Visible="False">
-                        <div class="main-container-modern">
-                            <div class="main-card-service">
-                                <div class="section-header-modern">
+                    <asp:Panel ID="Panel4" runat="server" Visible="False" CssClass="commercial-client-variant commercial-client-variant--natural">
+                        <div class="main-container-modern commercial-section commercial-section--natural crm-section" data-commercial-section="persona-natural">
+                            <div class="main-card-service commercial-section-card crm-section-body">
+                                <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3>PERSONA NATURAL</h3>
                                 </div>
 
-                                <div class="service-grid-layout" style="grid-template-columns: repeat(4, 1fr);">
+                                <div class="service-grid-layout crm-form-grid" style="grid-template-columns: repeat(4, 1fr);">
 
                                     <div class="form-group">
                                         <label class="label-modern">Tipo Identificacion:</label>
@@ -990,7 +1008,7 @@
                                         <label class="label-modern">Nombre del referido:</label>
                                         <div style="display: flex; gap: 6px; align-items: center;">
                                             <asp:TextBox ID="txtReferenciaNombreNat" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                            <button type="button" class="icon-action-button" style="width: 30px; height: 30px;" onclick="return agregarReferido('<%= ddlReferenciaRelacionNat.ClientID %>', '<%= txtReferenciaNombreNat.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaNat');">+</button>
+                                            <button type="button" class="icon-action-button" style="width: 30px; height: 30px;" aria-label="Agregar referido de persona natural" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionNat.ClientID %>', '<%= txtReferenciaNombreNat.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaNat');">+</button>
                                         </div>
                                     </div>
 
@@ -1016,7 +1034,7 @@
                                         <label class="label-modern">Correo Electronico:</label>
                                         <div style="display: flex; gap: 5px; margin-bottom: 5px;">
                                             <asp:TextBox ID="txtCorreoNat" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                            <asp:ImageButton ID="btnCorreo" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnCorreo_Click" CssClass="icon-action-button" />
+                                            <asp:ImageButton ID="btnCorreo" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnCorreo_Click" CssClass="icon-action-button" AlternateText="Agregar correo electr&oacute;nico" ToolTip="Agregar correo electr&oacute;nico" />
                                         </div>
                                         <div class="grid-container-modern">
                                             <telerik:RadGrid ID="rdgCorreo" runat="server" OnItemCommand="rdgCorreo_ItemCommand" ShowHeader="false" Skin="Metro">
@@ -1035,7 +1053,7 @@
                                         <label class="label-modern">Telefono Fijo:</label>
                                         <div style="display: flex; gap: 5px; margin-bottom: 5px;">
                                             <asp:TextBox ID="txtTelfCNat" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                            <asp:ImageButton ID="btnTelfFijo" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnTelfFijo_Click" CssClass="icon-action-button" />
+                                            <asp:ImageButton ID="btnTelfFijo" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnTelfFijo_Click" CssClass="icon-action-button" AlternateText="Agregar tel&eacute;fono fijo" ToolTip="Agregar tel&eacute;fono fijo" />
                                         </div>
                                         <div class="grid-container-modern">
                                             <telerik:RadGrid ID="rdgTelfFijo" runat="server" OnItemCommand="rdgTelfFijo_ItemCommand" ShowHeader="false" Skin="Metro">
@@ -1054,7 +1072,7 @@
                                         <label class="label-modern">Telefono Movil:</label>
                                         <div style="display: flex; gap: 5px; margin-bottom: 5px;">
                                             <asp:TextBox ID="txtMovilNat" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                            <asp:ImageButton ID="btnTelfMovil" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnTelfMovil_Click" CssClass="icon-action-button" />
+                                            <asp:ImageButton ID="btnTelfMovil" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnTelfMovil_Click" CssClass="icon-action-button" AlternateText="Agregar tel&eacute;fono m&oacute;vil" ToolTip="Agregar tel&eacute;fono m&oacute;vil" />
                                         </div>
                                         <div class="grid-container-modern">
                                             <telerik:RadGrid ID="rdgTelfMovil" runat="server" OnItemCommand="rdgTelfMovil_ItemCommand" ShowHeader="false" Skin="Metro">
@@ -1069,7 +1087,7 @@
                                         </div>
                                     </div>
 
-                                    <div class="form-group" style="grid-column: 1 / -1;">
+                                    <div class="form-group crm-field-wide" style="grid-column: 1 / -1;">
                                         <label class="label-modern">Direccion:</label>
                                         <asp:TextBox ID="txtDireccionNat" runat="server" CssClass="input-modern-full"></asp:TextBox>
                                     </div>
@@ -1079,7 +1097,7 @@
                                         <asp:DropDownList ID="ddlRegimenNat" runat="server" CssClass="input-modern-full"></asp:DropDownList>
                                     </div>
 
-                                    <div class="form-group" style="grid-column: 2 / span 3;">
+                                    <div class="form-group crm-field-wide" style="grid-column: 2 / span 3;">
                                         <label class="label-modern">Actividad Economica:</label>
                                         <asp:CheckBoxList ID="chkActividades" runat="server" RepeatColumns="6" Visible="False" CssClass="checkboxlist-style"></asp:CheckBoxList>
                                         <asp:TextBox ID="txtActividadNat" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
@@ -1089,14 +1107,14 @@
                             </div>
                         </div>
                     </asp:Panel>
-                    <asp:Panel ID="Panel3" runat="server" Visible="False">
-                        <div class="main-container-modern">
-                            <div class="main-card-service">
-                                <div class="section-header-modern">
+                    <asp:Panel ID="Panel3" runat="server" Visible="False" CssClass="commercial-client-variant commercial-client-variant--company">
+                        <div class="main-container-modern commercial-section commercial-section--company crm-section" data-commercial-section="sociedad">
+                            <div class="main-card-service commercial-section-card crm-section-body">
+                                <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3>SOCIEDADES</h3>
                                 </div>
 
-                                <div class="service-grid-layout">
+                                <div class="service-grid-layout crm-form-grid">
                                     <div>
                                         <div class="form-group">
                                             <label class="label-modern">Tipo Identificacion</label>
@@ -1155,7 +1173,7 @@
                                             <label class="label-modern">Nombre del referido</label>
                                             <div style="display: flex; gap: 6px; align-items: center;">
                                                 <asp:TextBox ID="txtReferenciaNombreSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                                <button type="button" class="icon-action-button" style="width: 30px; height: 30px;" onclick="return agregarReferido('<%= ddlReferenciaRelacionSoc.ClientID %>', '<%= txtReferenciaNombreSoc.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaSoc');">+</button>
+                                                <button type="button" class="icon-action-button" style="width: 30px; height: 30px;" aria-label="Agregar referido de sociedad" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionSoc.ClientID %>', '<%= txtReferenciaNombreSoc.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaSoc');">+</button>
                                             </div>
                                         </div>
 
@@ -1179,12 +1197,12 @@
                                 </div>
                             </div>
 
-                            <div class="main-card-service">
-                                <div class="section-header-modern">
+                            <div class="main-card-service commercial-section-card crm-section-body commercial-section-card--contacts" data-commercial-section="contactos">
+                                <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3>CONTACTOS</h3>
                                 </div>
 
-                                <div class="service-grid-layout">
+                                <div class="service-grid-layout crm-form-grid">
                                     <div>
                                         <div class="form-group">
                                             <label class="label-modern">Persona de Contacto</label>
@@ -1205,7 +1223,7 @@
                                             <label class="label-modern">Correo Electronico</label>
                                             <div class="flex-row-wrap" style="margin-bottom: 5px;">
                                                 <asp:TextBox ID="txtEmailSoc" runat="server" CssClass="input-modern-mid" Style="flex: 1"></asp:TextBox>
-                                                <asp:ImageButton ID="btnCorreo0" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnCorreo0_Click" CssClass="icon-action-button" />
+                                                <asp:ImageButton ID="btnCorreo0" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnCorreo0_Click" CssClass="icon-action-button" AlternateText="Agregar correo del contacto" ToolTip="Agregar correo del contacto" />
                                             </div>
                                             <telerik:RadGrid ID="rdgCorreo0" runat="server" OnItemCommand="rdgCorreo0_ItemCommand" ShowHeader="false" CssClass="modern-radgrid">
                                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
@@ -1222,7 +1240,7 @@
                                             <label class="label-modern">Telefono Fijo</label>
                                             <div class="flex-row-wrap" style="margin-bottom: 5px;">
                                                 <asp:TextBox ID="txtTelefonoSoc" runat="server" CssClass="input-modern-mid" Style="flex: 1"></asp:TextBox>
-                                                <asp:ImageButton ID="btnTelfFijo0" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnTelfFijo0_Click" CssClass="icon-action-button" />
+                                                <asp:ImageButton ID="btnTelfFijo0" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnTelfFijo0_Click" CssClass="icon-action-button" AlternateText="Agregar tel&eacute;fono fijo del contacto" ToolTip="Agregar tel&eacute;fono fijo del contacto" />
                                             </div>
                                             <telerik:RadGrid ID="rdgTelfFijo0" runat="server" OnItemCommand="rdgTelfFijo0_ItemCommand" ShowHeader="false" CssClass="modern-radgrid">
                                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
@@ -1239,7 +1257,7 @@
                                             <label class="label-modern">Telefono Movil</label>
                                             <div class="flex-row-wrap" style="margin-bottom: 5px;">
                                                 <asp:TextBox ID="txtMovilSoc" runat="server" CssClass="input-modern-mid" Style="flex: 1"></asp:TextBox>
-                                                <asp:ImageButton ID="btnTelfMovil0" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnTelfMovil0_Click" CssClass="icon-action-button" />
+                                                <asp:ImageButton ID="btnTelfMovil0" runat="server" ImageUrl="~/imagenes/agregar.png" OnClick="btnTelfMovil0_Click" CssClass="icon-action-button" AlternateText="Agregar tel&eacute;fono m&oacute;vil del contacto" ToolTip="Agregar tel&eacute;fono m&oacute;vil del contacto" />
                                             </div>
                                             <telerik:RadGrid ID="rdgTelfMovil0" runat="server" OnItemCommand="rdgTelfMovil0_ItemCommand" ShowHeader="false" CssClass="modern-radgrid">
                                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
@@ -1256,7 +1274,7 @@
 
                                 <div style="text-align: center; padding: 20px; border-top: 1px solid #f1f5f9;">
                                     <asp:Label ID="lblIdContacto" runat="server" Visible="False"></asp:Label>
-                                    <asp:ImageButton ID="ImageButton2" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="btnAgregar0_Click" CssClass="icon-action-button" />
+                                    <asp:ImageButton ID="ImageButton2" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="btnAgregar0_Click" CssClass="icon-action-button" AlternateText="Agregar contacto" ToolTip="Agregar contacto" />
                                 </div>
                             </div>
 
@@ -1264,7 +1282,7 @@
                                 <div class="section-divider-center">
                                     <span>Listado General de Contactos</span>
                                 </div>
-                                <div class="grid-box">
+                                <div class="grid-box crm-scroll-region">
                                     <telerik:RadGrid ID="RadGrid3" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="5" CssClass="modern-radgrid" Width="100%">
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
                                             <Columns>
@@ -1284,15 +1302,15 @@
                             </div>
                         </div>
                     </asp:Panel>
-                    <asp:Panel ID="Panel2" runat="server">
-                        <div class="main-container-modern">
-                            <div class="main-card-service" style="margin-top: 20px;">
-                                <div class="section-header-modern">
+                    <asp:Panel ID="Panel2" runat="server" CssClass="commercial-client-related commercial-client-related--credentials">
+                        <div class="main-container-modern commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales">
+                            <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
+                                <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3 class="label label-info" style="font-size: 14px">ACCESOS Y CREDENCIALES</h3>
                                 </div>
 
                                 <div style="padding: 20px;">
-                                    <div class="service-grid-layout" style="grid-template-columns: 1fr 1fr 60px; gap: 15px; align-items: flex-end;">
+                                    <div class="service-grid-layout crm-form-grid" style="grid-template-columns: 1fr 1fr 60px; gap: 15px; align-items: flex-end;">
 
                                         <div class="form-group">
                                             <label class="label-modern">Nombre de la Institucion:</label>
@@ -1305,7 +1323,7 @@
                                         </div>
 
                                         <div style="text-align: center; padding-bottom: 10px;">
-                                            <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="ImageButton3_Click" CssClass="icon-action-button" />
+                                            <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="ImageButton3_Click" CssClass="icon-action-button" AlternateText="Agregar credencial" ToolTip="Agregar credencial" />
                                         </div>
 
                                         <div class="form-group">
@@ -1324,7 +1342,7 @@
                                         </asp:DropDownList>
                                     </div>
 
-                                    <div class="grid-box" style="margin-top: 20px;">
+                                    <div class="grid-box crm-scroll-region" style="margin-top: 20px;">
                                         <telerik:RadGrid ID="RadGrid2" runat="server" Culture="es-ES" OnItemCommand="RadGrid2_ItemCommand" AllowPaging="True" AllowSorting="True" PageSize="5" CssClass="modern-radgrid">
                                             <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                             <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
@@ -1359,14 +1377,14 @@
                             </div>
                         </div>
                     </asp:Panel>
-                    <div class="main-container-modern">
-                        <div class="main-card-service" style="margin-top: 20px;">
-                            <div class="section-header-modern">
+                    <div class="main-container-modern commercial-section commercial-section--services crm-section" data-commercial-section="servicios">
+                        <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
+                            <div class="section-header-modern commercial-section-header crm-section-header">
                                 <h3 class="label label-info" style="font-size: 14px; font-weight: bold">TIPO DE SERVICIO</h3>
                             </div>
 
                             <div style="padding: 20px;">
-                                <div class="service-grid-layout" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: flex-end;">
+                                <div class="service-grid-layout crm-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: flex-end;">
 
                                     <div class="form-group">
                                         <asp:Label ID="lblPeriodicidad" runat="server" Text="Agregar periodicidad:" CssClass="label-modern"></asp:Label>
@@ -1399,7 +1417,7 @@
                                     </div>
 
                                     <div style="text-align: center; padding-bottom: 10px;">
-                                        <asp:ImageButton ID="ImageButton5" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="ImageButton5_Click" CssClass="icon-action-button" />
+                                        <asp:ImageButton ID="ImageButton5" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="ImageButton5_Click" CssClass="icon-action-button" AlternateText="Agregar servicio" ToolTip="Agregar servicio" />
                                     </div>
                                 </div>
 
@@ -1408,7 +1426,7 @@
                                     <asp:TextBox ID="txtObs" runat="server" CssClass="input-modern-full" Width="99%"></asp:TextBox>
                                 </div>
 
-                                <div class="grid-box" style="margin-top: 20px;">
+                                <div class="grid-box crm-scroll-region" style="margin-top: 20px;">
                                     <telerik:RadGrid ID="RadGrid4" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" OnItemCommand="RadGrid4_ItemCommand" OnNeedDataSource="RadGrid4_NeedDataSource" PageSize="5" CssClass="modern-radgrid">
                                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
@@ -1435,8 +1453,8 @@
                                 </div>
                             </div>
 
-                            <div class="record-actions-sticky" style="text-align: center; padding: 20px;">
-                                <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" CssClass="icon-save-button" Style="margin: 0 10px;" />
+                            <div class="record-actions-sticky commercial-action-bar crm-action-bar" role="group" aria-label="Acciones finales del cliente" style="text-align: center; padding: 20px;">
+                                <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" CssClass="icon-save-button" Style="margin: 0 10px;" AlternateText="Guardar cambios del cliente" ToolTip="Guardar cambios del cliente" />
 
                                 <asp:Button ID="btnEliminar" runat="server" class="btn btn-primary" OnClick="btnEliminar_Click"
                                     OnClientClick="if (!confirm('Esta seguro?')) return false;" Text="Eliminar" Visible="False" Style="margin: 0 10px;" />
@@ -1447,6 +1465,8 @@
                         </div>
                     </div>
                 </asp:Panel>
+                </div>
+                </div>
 
             </div>
         </ContentTemplate>

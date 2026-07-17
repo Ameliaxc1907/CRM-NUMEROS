@@ -20,7 +20,7 @@
 
         .admin-shell {
             display: grid;
-            grid-template-columns: 250px minmax(0, 1fr);
+            grid-template-columns: 284px minmax(0, 1fr);
             align-items: start;
             gap: 18px;
             padding-bottom: 18px;
@@ -66,7 +66,7 @@
             gap: 10px;
             min-height: 0;
             max-height: calc(100vh - 36px);
-            padding: 18px 14px;
+            padding: 16px 14px 22px;
             border: 1px solid #d8e6f0;
             border-radius: 24px;
             background: linear-gradient(180deg, #0f2f44 0%, #123a52 55%, #0f2537 100%);
@@ -1477,6 +1477,30 @@
             white-space: nowrap;
         }
 
+        .horarios-card-actions {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+        }
+
+        .horarios-filter-field label {
+            display: block;
+            margin-bottom: 4px;
+            color: #64748b;
+            font-size: .68rem;
+            font-weight: 900;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .horarios-filter-field .form-control {
+            min-width: 180px;
+            min-height: 30px;
+            padding-top: 3px;
+            padding-bottom: 3px;
+            font-size: .78rem;
+        }
+
         .horarios-work-grid {
             display: grid;
             grid-template-columns: minmax(0, 1.12fr) minmax(300px, .56fr);
@@ -2702,19 +2726,88 @@
             --success: #16A34A;
         }
 
-        .admin-modules {
-            border-color: rgba(147, 197, 253, 0.22) !important;
-            background: linear-gradient(180deg, #0B1F3A 0%, #123B63 55%, #071A2E 100%) !important;
-            box-shadow: 0 18px 36px rgba(11, 31, 58, 0.28) !important;
+        .admin-shell {
+            grid-template-columns: 284px minmax(0, 1fr);
+            gap: 18px;
         }
 
-        .module-trigger:hover,
-        .module-direct:hover,
-        .module-trigger.active,
-        .module-direct.active {
-            border-color: rgba(191, 219, 254, 0.55) !important;
-            background: linear-gradient(90deg, #1D4ED8 0%, #0EA5E9 100%) !important;
-            box-shadow: 0 12px 24px rgba(29, 78, 216, 0.28) !important;
+        .admin-modules {
+            gap: 0;
+            padding: 16px 14px 22px;
+            border-color: rgba(255, 255, 255, 0.16) !important;
+            border-radius: 0 !important;
+            background: linear-gradient(180deg, #0F4FD8 0%, #0B42BF 42%, #07308F 100%) !important;
+            box-shadow: 0 20px 36px rgba(5, 23, 77, 0.28) !important;
+        }
+
+        .admin-sidebar-title {
+            margin: 0 0 13px;
+            padding: 2px 2px 11px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.72);
+            font-size: 12px;
+            font-weight: 850;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .admin-menu-section {
+            position: relative;
+            min-height: 39px;
+            padding: 9px 28px 9px 10px;
+            border: 1px solid #D6E4EE;
+            border-radius: 8px;
+            background: #FFFFFF;
+            color: #2D4156;
+            font-size: 12px;
+            font-weight: 820;
+            text-transform: uppercase;
+        }
+
+        .admin-menu-section::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #BFDBFE;
+            transform: translateY(-50%);
+        }
+
+        .admin-menu-items {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger,
+        body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct {
+            min-height: 34px !important;
+            padding: 8px 10px !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            border-radius: 10px !important;
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: rgba(255, 255, 255, 0.92) !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            text-shadow: none !important;
+            box-shadow: none !important;
+            transform: none !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger:hover,
+        body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct:hover,
+        body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger.active,
+        body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct.active {
+            border-color: rgba(255, 255, 255, 0.20) !important;
+            background: rgba(255, 255, 255, 0.16) !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+            transform: none !important;
         }
 
         .btn-primary-soft,
@@ -2722,6 +2815,12 @@
             border-color: #1D4ED8 !important;
             background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%) !important;
             color: #ffffff !important;
+        }
+
+        @media (max-width: 1400px) {
+            .admin-shell {
+                grid-template-columns: 1fr;
+            }
         }
 
         .btn-primary-soft:hover,
@@ -2938,6 +3037,25 @@
             gap: 12px;
         }
 
+        .dashboard-filter {
+            display: flex;
+            align-items: end;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .dashboard-filter label {
+            margin: 0;
+            color: #475569;
+            font-size: .78rem;
+            font-weight: 800;
+        }
+
+        .dashboard-filter .form-control {
+            min-width: 260px;
+        }
+
         .dashboard-kpi-row {
             display: grid;
             grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -3089,6 +3207,16 @@
         }
 
         @media (max-width: 900px) {
+            .dashboard-filter {
+                justify-content: stretch;
+            }
+
+            .dashboard-filter > div,
+            .dashboard-filter .form-control {
+                width: 100%;
+                min-width: 0;
+            }
+
             .dashboard-kpi-row { grid-template-columns: 1fr; }
             .dashboard-chart-grid .span-3,
             .dashboard-chart-grid .span-4,
@@ -3107,35 +3235,37 @@
         </section>
 
         <div class="admin-modules">
-            <div class="admin-modules-title">Recursos Humanos</div>
-            <div class="admin-modules-subtitle">Accesos del panel administrativo y control de jornadas.</div>
-            <button type="button" class="module-direct" onclick="switchTab('tab-personal'); return false;">Dashboard</button>
-            <div class="module-dropdown">
-                <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuHorarios'); return false;">Horarios</button>
-                <div id="menuHorarios" class="module-menu">
-                    <asp:Literal ID="litMenuHorarios" runat="server"></asp:Literal>
+            <div class="admin-sidebar-title">M&oacute;dulos y acciones</div>
+            <div class="admin-menu-section">Recursos Humanos</div>
+            <div class="admin-menu-items">
+                <button type="button" class="module-direct" onclick="switchTab('tab-personal'); return false;">Dashboard</button>
+                <div class="module-dropdown">
+                    <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuHorarios'); return false;">Horarios</button>
+                    <div id="menuHorarios" class="module-menu">
+                        <asp:Literal ID="litMenuHorarios" runat="server"></asp:Literal>
+                    </div>
                 </div>
-            </div>
-            <div class="module-dropdown">
-                <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuVacaciones'); return false;">Vacaciones</button>
-                <div id="menuVacaciones" class="module-menu">
-                    <asp:Literal ID="litMenuVacaciones" runat="server"></asp:Literal>
+                <div class="module-dropdown">
+                    <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuVacaciones'); return false;">Vacaciones</button>
+                    <div id="menuVacaciones" class="module-menu">
+                        <asp:Literal ID="litMenuVacaciones" runat="server"></asp:Literal>
+                    </div>
                 </div>
-            </div>
-            <button type="button" class="module-direct" onclick="switchTab('tab-vestimenta'); return false;">Vestimenta</button>
-            <button type="button" class="module-direct" onclick="switchTab('tab-eventos'); return false;">Eventos</button>
-            <div class="module-dropdown">
-                <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuMultas'); return false;">Multas</button>
-                <div id="menuMultas" class="module-menu">
-                    <asp:Literal ID="litMenuMultas" runat="server"></asp:Literal>
+                <button type="button" class="module-direct" onclick="switchTab('tab-vestimenta'); return false;">Vestimenta</button>
+                <button type="button" class="module-direct" onclick="switchTab('tab-eventos'); return false;">Eventos</button>
+                <div class="module-dropdown">
+                    <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuMultas'); return false;">Multas</button>
+                    <div id="menuMultas" class="module-menu">
+                        <asp:Literal ID="litMenuMultas" runat="server"></asp:Literal>
+                    </div>
                 </div>
-            </div>
-            <button type="button" class="module-direct" onclick="switchTab('tab-rol-pagos'); return false;">Rol de pagos</button>
-            <button type="button" class="module-direct" onclick="switchTab('tab-reportes'); return false;">Reportes</button>
-            <div class="module-dropdown">
-                <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuFicha'); return false;">Ficha personal</button>
-                <div id="menuFicha" class="module-menu">
-                    <asp:Literal ID="litMenuFicha" runat="server"></asp:Literal>
+                <button type="button" class="module-direct" onclick="switchTab('tab-rol-pagos'); return false;">Rol de pagos</button>
+                <button type="button" class="module-direct" onclick="switchTab('tab-reportes'); return false;">Reportes</button>
+                <div class="module-dropdown">
+                    <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuFicha'); return false;">Ficha personal</button>
+                    <div id="menuFicha" class="module-menu">
+                        <asp:Literal ID="litMenuFicha" runat="server"></asp:Literal>
+                    </div>
                 </div>
             </div>
         </div>
@@ -3153,6 +3283,12 @@
         <asp:Button ID="btnShortcutSelect" runat="server" Text="shortcut" OnClick="btnShortcutSelect_Click" Style="display:none;" UseSubmitBehavior="false" />
 
         <section id="sec-personal" class="admin-section section-polished section-dashboard dashboard-compact">
+            <div class="dashboard-filter">
+                <div>
+                    <label for="<%= ddlDashboardUsuario.ClientID %>">Filtrar por colaborador</label>
+                    <asp:DropDownList ID="ddlDashboardUsuario" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlDashboardUsuario_SelectedIndexChanged"></asp:DropDownList>
+                </div>
+            </div>
             <div class="dashboard-kpi-row">
                 <div class="compact-kpi danger dashboard-nav-card" data-dashboard-tab="tab-horarios" data-dashboard-subtab="horarios-diario" role="button" tabindex="0">
                     <span class="kpi-icon">&#128221;</span>
@@ -3403,7 +3539,13 @@
                                         <p>Permisos, atrasos y novedades enviadas por cada colaborador para aprobar o rechazar.</p>
                                     </div>
                                 </div>
-                                <span class="horarios-badge"><asp:Label ID="lblSolicitudesCount" runat="server" Text="0"></asp:Label> pendientes</span>
+                                <div class="horarios-card-actions">
+                                    <div class="horarios-filter-field">
+                                        <label for="<%= ddlTipoSolicitud.ClientID %>">Tipo</label>
+                                        <asp:DropDownList ID="ddlTipoSolicitud" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlTipoSolicitud_SelectedIndexChanged"></asp:DropDownList>
+                                    </div>
+                                    <span class="horarios-badge"><asp:Label ID="lblSolicitudesCount" runat="server" Text="0"></asp:Label> pendientes</span>
+                                </div>
                             </div>
                             <div class="table-wrap">
                                 <asp:GridView ID="gridSolicitudes" runat="server" AutoGenerateColumns="False" CssClass="rrhh-table" GridLines="None" ShowHeaderWhenEmpty="true" OnRowCommand="gridSolicitudes_RowCommand" OnRowDataBound="gridSolicitudes_RowDataBound" OnPageIndexChanging="gridSolicitudes_PageIndexChanging" DataKeyNames="IdNovedad,MinutosSolicitados" AllowPaging="true" PageSize="10">
@@ -3521,6 +3663,11 @@
                             </span>
                             <asp:CheckBox ID="chkPermiteFinSemana" runat="server" />
                         </label>
+
+                        <div class="horarios-inline-note" style="margin:12px 0;">
+                            <strong>i</strong>
+                            <div><b>Regla de lunch para fin de semana:</b> con una jornada bruta de 4 horas o m&aacute;s se requieren 30 min; con menos de 4 horas, 15 min. En la auditor&iacute;a de horas extra se descuenta el mayor valor entre el lunch registrado y el requerido.</div>
+                        </div>
 
                         <div id="panelFinSemanaGlobal">
                             <div class="horarios-calendar-layout">
@@ -4683,6 +4830,9 @@
                                 <asp:BoundField DataField="AtrasoAlmuerzoMinutos" HeaderText="Min. almuerzo" />
                                 <asp:BoundField DataField="EventosAtrasoIngreso" HeaderText="Eventos tarde" />
                                 <asp:BoundField DataField="EventosAtrasoAlmuerzo" HeaderText="Retornos tarde" />
+                                <asp:BoundField DataField="LunchFinSemanaRequeridoMinutos" HeaderText="Lunch fin sem. req. (min)" />
+                                <asp:BoundField DataField="LunchFinSemanaRegistradoMinutos" HeaderText="Lunch fin sem. real (min)" />
+                                <asp:BoundField DataField="IncumplimientosLunchFinSemana" HeaderText="Lunch fin sem. pend." />
                                 <asp:BoundField DataField="HorasExtras50Horas" HeaderText="H.E. 50% hrs" DataFormatString="{0:N1}" />
                                 <asp:BoundField DataField="HorasExtras100Horas" HeaderText="H.E. 100% hrs" DataFormatString="{0:N1}" />
                                 <asp:BoundField DataField="MultaAtraso" HeaderText="Multa tarde" DataFormatString="{0:N2}" />
@@ -4720,6 +4870,10 @@
                                     <asp:BoundField DataField="HoraEntrada" HeaderText="Ingreso" DataFormatString="{0:HH:mm}" NullDisplayText="--" />
                                     <asp:BoundField DataField="HoraSalida" HeaderText="Salida" DataFormatString="{0:HH:mm}" NullDisplayText="--" />
                                     <asp:BoundField DataField="AtrasoMinutos" HeaderText="Atraso (min)" NullDisplayText="--" />
+                                    <asp:BoundField DataField="LunchFinSemanaRequerido" HeaderText="Lunch fin sem. req. (min)" NullDisplayText="--" />
+                                    <asp:BoundField DataField="LunchFinSemanaRegistrado" HeaderText="Lunch fin sem. real (min)" NullDisplayText="--" />
+                                    <asp:BoundField DataField="EstadoLunchFinSemana" HeaderText="Estado lunch" />
+                                    <asp:BoundField DataField="MinutosPagables" HeaderText="Min. pagables" NullDisplayText="--" />
                                     <asp:BoundField DataField="HorasExtras50" HeaderText="H.Extras 50%" NullDisplayText="--" />
                                     <asp:BoundField DataField="HorasExtras100" HeaderText="H.Extras 100%" NullDisplayText="--" />
                                     <asp:TemplateField HeaderText="Decision dia descanso">

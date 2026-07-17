@@ -16,6 +16,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.DropDownList ddlAntiguedad;
         protected global::System.Web.UI.WebControls.DropDownList ddlMorosidad;
         protected global::System.Web.UI.WebControls.DropDownList ddlResponsable;
+        protected global::System.Web.UI.WebControls.DropDownList ddlTipoCliente;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaDesde;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaHasta;
         protected global::System.Web.UI.WebControls.CheckBox chkConPromesa;
         protected global::System.Web.UI.WebControls.CheckBox chkConAcuerdo;
         protected global::System.Web.UI.WebControls.CheckBox chkSinGestion;

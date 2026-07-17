@@ -3,6 +3,8 @@
 <html>
 <head runat="server">
     <title>Valores Sistema</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="../Content/commercial-workflow.css" rel="stylesheet" type="text/css" />
     <style>
         /* ... (Tus estilos proporcionados) ... */
         .header-minimalist {
@@ -40,63 +42,64 @@
         .modern-radgrid td { padding: 12px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
     </style>
 </head>
-<body>
-    <form id="form1" runat="server">
+<body class="module-comercial">
+    <form id="form1" runat="server" class="app-content">
+        <div class="commercial-workflow commercial-workflow--tariffs">
         
-        <header class="header-minimalist">
+        <header class="header-minimalist" role="banner" aria-labelledby="tarifasTitulo">
             <div class="header-content">
                 <span class="header-subtitle">Configuración de Tarifas</span>
-                <h1 class="main-title">GESTIÓN DE SERVICIOS</h1>
+                <h1 id="tarifasTitulo" class="main-title">GESTIÓN DE SERVICIOS</h1>
             </div>
         </header>
 
         <main class="main-container-modern">
             
-            <section class="main-card-service">
+            <section class="main-card-service" aria-labelledby="registroTarifaTitulo">
                 <div class="section-header-modern">
-                    <h3>REGISTRAR NUEVO VALOR</h3>
+                    <h3 id="registroTarifaTitulo">REGISTRAR NUEVO VALOR</h3>
                 </div>
                 
-                <div style="padding: 25px;">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                <div class="crm-section-body" style="padding: 25px;">
+                    <div class="service-grid-layout crm-tariff-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
                         
                         <div class="form-group">
                             <label class="label-modern">Línea de Servicio</label>
-                            <asp:DropDownList ID="ddlServicioLinea" runat="server" CssClass="input-modern" DataValueField="idServicio" DataTextField="descripcion" AutoPostBack="True" OnSelectedIndexChanged="ddlServicioLinea_SelectedIndexChanged"></asp:DropDownList>
+                            <asp:DropDownList ID="ddlServicioLinea" runat="server" CssClass="input-modern" DataValueField="idServicio" DataTextField="descripcion" AutoPostBack="True" OnSelectedIndexChanged="ddlServicioLinea_SelectedIndexChanged" aria-label="Línea de servicio"></asp:DropDownList>
                         </div>
 
                         <div class="form-group">
                             <label class="label-modern">Servicio Específico</label>
-                            <asp:DropDownList ID="ddlServicio" runat="server" CssClass="input-modern" DataValueField="idServicio" DataTextField="descripcion"></asp:DropDownList>
+                            <asp:DropDownList ID="ddlServicio" runat="server" CssClass="input-modern" DataValueField="idServicio" DataTextField="descripcion" aria-label="Servicio específico"></asp:DropDownList>
                         </div>
 
                         <div class="form-group">
                             <label class="label-modern">Periodicidad</label>
-                            <asp:DropDownList ID="ddlPeriodicidad" runat="server" CssClass="input-modern" DataValueField="idPeriodicidad" DataTextField="descripcion"></asp:DropDownList>
+                            <asp:DropDownList ID="ddlPeriodicidad" runat="server" CssClass="input-modern" DataValueField="idPeriodicidad" DataTextField="descripcion" aria-label="Periodicidad"></asp:DropDownList>
                         </div>
 
                         <div class="form-group">
                             <label class="label-modern">Movimientos mínimos por cobrar</label>
-                            <asp:TextBox ID="txtMovMin" runat="server" CssClass="input-modern" placeholder="0.00" AutoPostBack="True" OnTextChanged="txtMovMin_TextChanged"></asp:TextBox>
+                            <asp:TextBox ID="txtMovMin" runat="server" CssClass="input-modern" placeholder="0.00" AutoPostBack="True" OnTextChanged="txtMovMin_TextChanged" aria-label="Movimientos mínimos por cobrar"></asp:TextBox>
                         </div>
 
                         <div class="form-group">
                             <label class="label-modern">Valor por Movimiento</label>
-                            <asp:TextBox ID="txtValorMov" runat="server" CssClass="input-modern" placeholder="0.00" AutoPostBack="True" OnTextChanged="txtMovMin_TextChanged"></asp:TextBox>
+                            <asp:TextBox ID="txtValorMov" runat="server" CssClass="input-modern" placeholder="0.00" AutoPostBack="True" OnTextChanged="txtMovMin_TextChanged" aria-label="Valor por movimiento"></asp:TextBox>
                         </div>
 
                         <div class="form-group">
                             <label class="label-modern">Cant. Movimientos</label>
-                            <asp:TextBox ID="txtMovimientos" runat="server" CssClass="input-modern" placeholder="Ej: 10" AutoPostBack="True" OnTextChanged="txtMovMin_TextChanged"></asp:TextBox>
+                            <asp:TextBox ID="txtMovimientos" runat="server" CssClass="input-modern" placeholder="Ej: 10" AutoPostBack="True" OnTextChanged="txtMovMin_TextChanged" aria-label="Cantidad de movimientos"></asp:TextBox>
                         </div>
 
                         <div class="form-group">
                             <label class="label-modern">Tarifa Final ($)</label>
-                            <asp:TextBox ID="txtTarifa" runat="server" CssClass="input-modern" placeholder="0.00" AutoPostBack="True" OnTextChanged="txtMovMin_TextChanged"></asp:TextBox>
+                            <asp:TextBox ID="txtTarifa" runat="server" CssClass="input-modern" placeholder="0.00" AutoPostBack="True" OnTextChanged="txtMovMin_TextChanged" aria-label="Tarifa final"></asp:TextBox>
                         </div>
                     </div>
 
-                    <div style="text-align: right; margin-top: 20px;">
+                    <div class="crm-action-bar" role="group" aria-label="Acciones de tarifa" style="text-align: right; margin-top: 20px;">
                         <asp:Button ID="btnRegistrar" runat="server" Text="Registrar Servicio" OnClick="btnRegistrar_Click" CssClass="btn-primary" />
                     </div>
                 </div>
@@ -106,8 +109,8 @@
 
             <asp:Repeater ID="rptServicios" runat="server" OnItemDataBound="rptServicios_ItemDataBound">
                 <ItemTemplate>
-                    <div class="main-card-service" style="margin-bottom: 30px;">
-                        <div style="padding: 15px; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+                    <div class="main-card-service crm-tariff-summary" style="margin-bottom: 30px;">
+                        <div class="crm-summary-header" style="padding: 15px; background-color: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
                             <span style="font-weight: 800; color: #4B6D80; text-transform: uppercase;">
                                 SERVICIO: <%# Eval("NombreServicio") %>
                             </span>
@@ -116,7 +119,7 @@
                             </span>
                         </div>
                         
-                        <div style="padding: 15px;">
+                        <div class="grid-container-modern" role="region" aria-label="Detalle de tarifas" style="padding: 15px;">
                             <asp:GridView ID="gvDetalleTarifas" runat="server" AutoGenerateColumns="False" 
                                 CssClass="modern-radgrid" GridLines="None">
                                 <Columns>
@@ -131,6 +134,7 @@
             </asp:Repeater>
 
         </main>
+        </div>
     </form>
 </body>
 </html>

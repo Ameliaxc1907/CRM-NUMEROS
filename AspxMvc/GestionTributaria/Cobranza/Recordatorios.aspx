@@ -66,8 +66,63 @@
         </div>
 
         <div class="cob-simple-card">
+            <h2 style="margin:0 0 12px; color:#163447; font-size:16px; font-weight:800;">Configuracion de alertas automaticas</h2>
+            <div class="cob-form-grid">
+                <div>
+                    <label class="cob-label" for="<%= ddlReglaConfiguracion.ClientID %>">Regla</label>
+                    <asp:DropDownList ID="ddlReglaConfiguracion" runat="server" CssClass="cob-input" AutoPostBack="true" OnSelectedIndexChanged="ddlReglaConfiguracion_SelectedIndexChanged"></asp:DropDownList>
+                </div>
+                <div>
+                    <label class="cob-label" for="<%= txtDescripcionRegla.ClientID %>">Descripcion</label>
+                    <asp:TextBox ID="txtDescripcionRegla" runat="server" CssClass="cob-input"></asp:TextBox>
+                </div>
+                <div>
+                    <label class="cob-label" for="<%= txtDiasReferencia.ClientID %>">Dias de referencia</label>
+                    <asp:TextBox ID="txtDiasReferencia" runat="server" TextMode="Number" CssClass="cob-input"></asp:TextBox>
+                </div>
+                <div>
+                    <label class="cob-label" for="<%= txtHoraRecordatorioConfiguracion.ClientID %>">Hora</label>
+                    <asp:TextBox ID="txtHoraRecordatorioConfiguracion" runat="server" TextMode="Time" CssClass="cob-input"></asp:TextBox>
+                </div>
+                <div>
+                    <label class="cob-label" for="<%= ddlPrioridadRegla.ClientID %>">Prioridad</label>
+                    <asp:DropDownList ID="ddlPrioridadRegla" runat="server" CssClass="cob-input">
+                        <asp:ListItem Value="MEDIA">Media</asp:ListItem>
+                        <asp:ListItem Value="ALTA">Alta</asp:ListItem>
+                        <asp:ListItem Value="CRITICA">Critica</asp:ListItem>
+                    </asp:DropDownList>
+                </div>
+                <div style="padding-top:24px;">
+                    <asp:CheckBox ID="chkReglaActiva" runat="server" Text="Regla activa" Checked="true" />
+                </div>
+                <div style="padding-top:18px;">
+                    <asp:Button ID="btnGuardarConfiguracion" runat="server" Text="Guardar regla" CssClass="cob-btn" OnClick="btnGuardarConfiguracion_Click" />
+                </div>
+            </div>
+
+            <div class="cob-form-grid" style="margin-top:18px; padding-top:16px; border-top:1px solid #e8eff4;">
+                <div>
+                    <label class="cob-label" for="<%= ddlPlantilla.ClientID %>">Plantilla</label>
+                    <asp:DropDownList ID="ddlPlantilla" runat="server" CssClass="cob-input" AutoPostBack="true" OnSelectedIndexChanged="ddlPlantilla_SelectedIndexChanged"></asp:DropDownList>
+                </div>
+                <div class="cob-full">
+                    <label class="cob-label" for="<%= txtAsuntoPlantilla.ClientID %>">Asunto</label>
+                    <asp:TextBox ID="txtAsuntoPlantilla" runat="server" CssClass="cob-input"></asp:TextBox>
+                </div>
+                <div class="cob-full">
+                    <label class="cob-label" for="<%= txtCuerpoPlantilla.ClientID %>">Contenido</label>
+                    <asp:TextBox ID="txtCuerpoPlantilla" runat="server" TextMode="MultiLine" Rows="4" CssClass="cob-input"></asp:TextBox>
+                    <div class="cob-help">Variables disponibles: {CLIENTE}, {DOCUMENTO}, {MONTO}, {SALDO}, {FECHA}.</div>
+                </div>
+                <div style="padding-top:18px;">
+                    <asp:Button ID="btnGuardarPlantilla" runat="server" Text="Guardar plantilla" CssClass="cob-btn" OnClick="btnGuardarPlantilla_Click" />
+                </div>
+            </div>
+        </div>
+
+        <div class="cob-simple-card">
             <h2 style="margin:0 0 12px; color:#163447; font-size:16px; font-weight:800;">Recordatorios manuales</h2>
-            <asp:GridView ID="gvRecordatorios" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatorios_RowCommand">
+            <asp:GridView ID="gvRecordatorios" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatorios_RowCommand" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvRecordatorios_PageIndexChanging">
                 <Columns>
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                     <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
@@ -83,7 +138,7 @@
         <div class="cob-simple-card">
             <h2 style="margin:0 0 6px; color:#163447; font-size:16px; font-weight:800;">Alertas automaticas</h2>
             <asp:Label ID="lblResumenAutomatico" runat="server" CssClass="cob-help"></asp:Label>
-            <asp:GridView ID="gvRecordatoriosAutomaticos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatoriosAutomaticos_RowCommand">
+            <asp:GridView ID="gvRecordatoriosAutomaticos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatoriosAutomaticos_RowCommand" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvRecordatoriosAutomaticos_PageIndexChanging">
                 <Columns>
                     <asp:BoundField DataField="Prioridad" HeaderText="Prioridad" />
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
