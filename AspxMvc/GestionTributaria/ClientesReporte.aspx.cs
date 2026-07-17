@@ -135,7 +135,7 @@ namespace AspxMvc.GestionTributaria
             string cond = "";
             if (txtNombreC.Entries.Count > 0)
             {
-                cond = " and codCliente = " + txtNombreC.Entries[0].Value + "";
+                cond = " and codCliente = " + txtNombreC.Entries[txtNombreC.Entries.Count - 1].Value + "";
             }
             string busqueda = (txtBusquedaPrincipal.Text ?? "").Trim().Replace("'", "''");
             if (busqueda != "")

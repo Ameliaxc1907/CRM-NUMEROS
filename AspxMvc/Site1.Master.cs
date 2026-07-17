@@ -85,6 +85,7 @@ namespace AspxMvc
                     else
                         cargaMenu();
                     CompletarMenuComercial();
+                    CompletarAccesosCotizaciones();
                     CompletarMenuCobranza();
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
@@ -136,7 +137,7 @@ namespace AspxMvc
         {
             string cacheKey = ObtenerClaveMenu();
             DataTable menu = Session[cacheKey] as DataTable;
-            if (menu != null)
+            if (menu != null && menu.Rows.Count > 0)
                 return menu.Copy();
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
@@ -152,7 +153,7 @@ namespace AspxMvc
         {
             string cacheKey = ObtenerClaveMenu();
             DataTable menu = Session[cacheKey] as DataTable;
-            if (menu != null)
+            if (menu != null && menu.Rows.Count > 0)
                 return menu.Copy();
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
@@ -190,7 +191,13 @@ namespace AspxMvc
             AgregarItemSiNoExiste(clientes.Items, "Editar cliente", "~/GestionTributaria/GTCLIENTESEDICION.aspx");
             AgregarItemSiNoExiste(clientes.Items, "Consultar clientes", "~/GestionTributaria/ClientesReporte.aspx");
 
-            AgregarItemSiNoExiste(crm.Items, "Cotizaciones", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
+            RadMenuItem cotizaciones = BuscarItemPorTexto(crm.Items, "Cotizaciones");
+            if (cotizaciones == null)
+            {
+                cotizaciones = new RadMenuItem("Cotizaciones");
+                crm.Items.Add(cotizaciones);
+            }
+            CompletarAccesosCotizaciones();
             AgregarItemSiNoExiste(crm.Items, "Ventas", "~/GestionTributaria/GTVENTAS.aspx");
 
             RadMenuItem reportes = BuscarItemPorTexto(crm.Items, "Reportes");
@@ -203,10 +210,24 @@ namespace AspxMvc
             AgregarItemSiNoExiste(reportes.Items, "Ventas", "~/GestionTributaria/VentasConsultas.aspx");
         }
 
+        private void CompletarAccesosCotizaciones()
+        {
+            RadMenuItem cotizaciones = BuscarItemPorTexto(RadMenu1.Items, "Cotizaciones");
+            if (cotizaciones == null)
+                return;
+
+            AgregarItemAlGrupoSiNoExiste(cotizaciones, "Nueva cotización", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
+            AgregarItemAlGrupoSiNoExiste(cotizaciones, "Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
+        }
+
         private void CompletarMenuCobranza()
         {
             string modulo = ObtenerModuloActual();
             if (!modulo.ToUpperInvariant().Contains("COBRANZA"))
+                return;
+
+            // Los accesos adicionales se reservan al equipo operativo; los demas usuarios usan MENUACCESO.
+            if (!string.Equals(Convert.ToString(Session["tipouser"]), "14", StringComparison.Ordinal))
                 return;
 
             RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza");
@@ -232,6 +253,7 @@ namespace AspxMvc
         private void RepararEnlacesComerciales()
         {
             ActualizarUrlItemSiExiste("Cotizaciones", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
+            ActualizarUrlItemSiExiste("Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
         }
 
         private void NormalizarMenuLateral()
@@ -350,6 +372,17 @@ namespace AspxMvc
             RadMenuItem item = new RadMenuItem(texto);
             item.NavigateUrl = url;
             items.Add(item);
+        }
+
+        private void AgregarItemAlGrupoSiNoExiste(RadMenuItem padre, string texto, string url)
+        {
+            RadMenuItem item = BuscarItemPorTexto(padre.Items, texto);
+            if (item == null)
+            {
+                item = new RadMenuItem(texto);
+                padre.Items.Add(item);
+            }
+            item.NavigateUrl = url;
         }
 
         private RadMenuItem BuscarItemPorTexto(RadMenuItemCollection items, string texto)

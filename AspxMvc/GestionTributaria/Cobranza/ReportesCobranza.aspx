@@ -30,7 +30,7 @@
                     <asp:ListItem Value="PENDIENTES">Documentos pendientes</asp:ListItem>
                     <asp:ListItem Value="ANTIGUEDAD">Deuda por antiguedad</asp:ListItem>
                     <asp:ListItem Value="PAGOS">Pagos registrados</asp:ListItem>
-                    <asp:ListItem Value="RECUPERACION">Recuperacion mensual</asp:ListItem>
+                    <asp:ListItem Value="RECUPERACION">Recuperacion mensual vs. periodo anterior</asp:ListItem>
                     <asp:ListItem Value="PROMESAS">Promesas de pago</asp:ListItem>
                     <asp:ListItem Value="GESTIONES">Gestiones por cobrador</asp:ListItem>
                     <asp:ListItem Value="TOP_CLIENTES">Top clientes</asp:ListItem>
@@ -59,8 +59,8 @@
             </div>
             <div class="cob-report-actions">
                 <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-report-btn primary" OnClick="btnConsultar_Click" />
-                <asp:Button ID="btnExcel" runat="server" Text="Exportar Excel" CssClass="cob-report-btn" OnClick="btnExcel_Click" />
-                <asp:Button ID="btnPdf" runat="server" Text="Exportar PDF" CssClass="cob-report-btn" OnClick="btnPdf_Click" />
+                <asp:Button ID="btnExcel" runat="server" Text="Exportar Excel" CssClass="cob-report-btn" OnClick="btnExcel_Click" OnClientClick="window.setTimeout(function () { if (window.AppGlobalLoader) { window.AppGlobalLoader.hide(); } }, 1500);" />
+                <asp:Button ID="btnPdf" runat="server" Text="Exportar PDF" CssClass="cob-report-btn" OnClick="btnPdf_Click" OnClientClick="window.setTimeout(function () { if (window.AppGlobalLoader) { window.AppGlobalLoader.hide(); } }, 1500);" />
             </div>
         </div>
 
@@ -68,8 +68,7 @@
             <asp:Label ID="lblResumen" runat="server" CssClass="cob-report-summary"></asp:Label>
             <telerik:RadGrid ID="rgReporte" runat="server" RenderMode="Lightweight" AllowPaging="true" AllowSorting="true" PageSize="30" OnPageIndexChanged="rgReporte_PageIndexChanged" OnPageSizeChanged="rgReporte_PageSizeChanged" OnSortCommand="rgReporte_SortCommand">
                 <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="true" FileName="ReporteCobranza">
-                    <Pdf PageHeight="210mm" PageWidth="297mm" DefaultFontFamily="Arial" />
-                    <Excel Format="Xlsx" />
+                    <Pdf PageHeight="297mm" PageWidth="420mm" PageTopMargin="8mm" PageBottomMargin="8mm" PageLeftMargin="8mm" PageRightMargin="8mm" DefaultFontFamily="Arial" ForceTextWrap="true" />
                 </ExportSettings>
                 <MasterTableView AutoGenerateColumns="true" />
             </telerik:RadGrid>

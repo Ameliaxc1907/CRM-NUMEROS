@@ -111,7 +111,14 @@ namespace AspxMvc.Clases
             if (!closed)
             {
                 closed = true;
-                WriteBufferedResponse();
+                try
+                {
+                    WriteBufferedResponse();
+                }
+                finally
+                {
+                    buffer.Dispose();
+                }
             }
 
             responseStream.Close();
@@ -120,18 +127,19 @@ namespace AspxMvc.Clases
 
         private void WriteBufferedResponse()
         {
-            var bytes = buffer.ToArray();
+            var bytes = buffer.GetBuffer();
+            var length = checked((int)buffer.Length);
             var context = HttpContext.Current;
 
             if (!ShouldInject(context))
             {
-                responseStream.Write(bytes, 0, bytes.Length);
+                responseStream.Write(bytes, 0, length);
                 responseStream.Flush();
                 return;
             }
 
             var encoding = context.Response.ContentEncoding ?? Encoding.UTF8;
-            var html = encoding.GetString(bytes);
+            var html = encoding.GetString(bytes, 0, length);
             var injectedHtml = InjectAssets(html);
             var injectedBytes = encoding.GetBytes(injectedHtml);
 

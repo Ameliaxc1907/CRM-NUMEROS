@@ -19,6 +19,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 lblSchemaWarning.Visible = !_dataAccess.EsquemaCobranzaDisponible();
@@ -40,10 +46,19 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void CargarDocumentos()
         {
             int idCliente = ResolverClienteSeleccionado();
+            ddlDocumento.Items.Clear();
+            if (idCliente <= 0)
+            {
+                ddlDocumento.Items.Add(new ListItem("Seleccione primero un cliente", "0"));
+                ddlDocumento.Enabled = false;
+                return;
+            }
+
             ddlDocumento.DataSource = _dataAccess.ObtenerDocumentosSelector(idCliente);
-            ddlDocumento.DataTextField = "NumeroDocumento";
+            ddlDocumento.DataTextField = "Descripcion";
             ddlDocumento.DataValueField = "IdDocumentoCartera";
             ddlDocumento.DataBind();
+            ddlDocumento.Enabled = true;
             ddlDocumento.Items.Insert(0, new ListItem("Sin documento especifico", "0"));
 
             int idDoc = LeerEntero(Request.QueryString["idDoc"]);
@@ -65,6 +80,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         protected void btnGuardar_Click(object sender, EventArgs e)
         {
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                MostrarMensaje("No tiene permisos para registrar promesas de pago.");
+                return;
+            }
+
             try
             {
                 DateTime fechaPromesa;
@@ -163,7 +184,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             int idCliente = LeerEntero(hfClienteId.Value);
             if (idCliente > 0)
-                return idCliente;
+            {
+                string nombreCliente = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
+                if (string.Equals(nombreCliente, txtCliente.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return idCliente;
+
+                // El usuario cambio el nombre despues de seleccionar otra sugerencia.
+                hfClienteId.Value = string.Empty;
+            }
 
             idCliente = _dataAccess.ObtenerIdClienteCobranza(txtCliente.Text.Trim());
             hfClienteId.Value = idCliente > 0 ? idCliente.ToString() : string.Empty;

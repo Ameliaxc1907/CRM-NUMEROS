@@ -346,17 +346,7 @@
             </div>
             <div>
                 <label class="cob-label" for="<%= ddlMorosidad.ClientID %>">Morosidad</label>
-                <asp:DropDownList ID="ddlMorosidad" runat="server" CssClass="cob-input">
-                    <asp:ListItem Value="">Todas</asp:ListItem>
-                    <asp:ListItem>VIGENTE</asp:ListItem>
-                    <asp:ListItem>MORA LEVE</asp:ListItem>
-                    <asp:ListItem>MORA MEDIA</asp:ListItem>
-                    <asp:ListItem>MORA ALTA</asp:ListItem>
-                    <asp:ListItem>MORA CRITICA</asp:ListItem>
-                    <asp:ListItem>EN DISPUTA</asp:ListItem>
-                    <asp:ListItem>SUSPENDIDO</asp:ListItem>
-                    <asp:ListItem>INCOBRABLE</asp:ListItem>
-                </asp:DropDownList>
+                <asp:DropDownList ID="ddlMorosidad" runat="server" CssClass="cob-input"></asp:DropDownList>
             </div>
             <div class="cob-filter-full">
                 <label class="cob-label" for="<%= ddlResponsable.ClientID %>">Responsable</label>

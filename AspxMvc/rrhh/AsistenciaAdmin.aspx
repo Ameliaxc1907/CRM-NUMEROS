@@ -3664,6 +3664,11 @@
                             <asp:CheckBox ID="chkPermiteFinSemana" runat="server" />
                         </label>
 
+                        <div class="horarios-inline-note" style="margin:12px 0;">
+                            <strong>i</strong>
+                            <div><b>Regla de lunch para fin de semana:</b> con una jornada bruta de 4 horas o m&aacute;s se requieren 30 min; con menos de 4 horas, 15 min. En la auditor&iacute;a de horas extra se descuenta el mayor valor entre el lunch registrado y el requerido.</div>
+                        </div>
+
                         <div id="panelFinSemanaGlobal">
                             <div class="horarios-calendar-layout">
                                 <div>
@@ -4825,6 +4830,9 @@
                                 <asp:BoundField DataField="AtrasoAlmuerzoMinutos" HeaderText="Min. almuerzo" />
                                 <asp:BoundField DataField="EventosAtrasoIngreso" HeaderText="Eventos tarde" />
                                 <asp:BoundField DataField="EventosAtrasoAlmuerzo" HeaderText="Retornos tarde" />
+                                <asp:BoundField DataField="LunchFinSemanaRequeridoMinutos" HeaderText="Lunch fin sem. req. (min)" />
+                                <asp:BoundField DataField="LunchFinSemanaRegistradoMinutos" HeaderText="Lunch fin sem. real (min)" />
+                                <asp:BoundField DataField="IncumplimientosLunchFinSemana" HeaderText="Lunch fin sem. pend." />
                                 <asp:BoundField DataField="HorasExtras50Horas" HeaderText="H.E. 50% hrs" DataFormatString="{0:N1}" />
                                 <asp:BoundField DataField="HorasExtras100Horas" HeaderText="H.E. 100% hrs" DataFormatString="{0:N1}" />
                                 <asp:BoundField DataField="MultaAtraso" HeaderText="Multa tarde" DataFormatString="{0:N2}" />
@@ -4862,6 +4870,10 @@
                                     <asp:BoundField DataField="HoraEntrada" HeaderText="Ingreso" DataFormatString="{0:HH:mm}" NullDisplayText="--" />
                                     <asp:BoundField DataField="HoraSalida" HeaderText="Salida" DataFormatString="{0:HH:mm}" NullDisplayText="--" />
                                     <asp:BoundField DataField="AtrasoMinutos" HeaderText="Atraso (min)" NullDisplayText="--" />
+                                    <asp:BoundField DataField="LunchFinSemanaRequerido" HeaderText="Lunch fin sem. req. (min)" NullDisplayText="--" />
+                                    <asp:BoundField DataField="LunchFinSemanaRegistrado" HeaderText="Lunch fin sem. real (min)" NullDisplayText="--" />
+                                    <asp:BoundField DataField="EstadoLunchFinSemana" HeaderText="Estado lunch" />
+                                    <asp:BoundField DataField="MinutosPagables" HeaderText="Min. pagables" NullDisplayText="--" />
                                     <asp:BoundField DataField="HorasExtras50" HeaderText="H.Extras 50%" NullDisplayText="--" />
                                     <asp:BoundField DataField="HorasExtras100" HeaderText="H.Extras 100%" NullDisplayText="--" />
                                     <asp:TemplateField HeaderText="Decision dia descanso">

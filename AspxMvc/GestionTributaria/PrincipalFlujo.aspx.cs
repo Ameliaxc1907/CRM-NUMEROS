@@ -174,6 +174,12 @@ namespace AspxMvc.GestionTributaria
                 cond = " and GTCLIENTESSERVICIOS.idCliente = " + idCli + "";
             }
 
+            int idServicioDashboard = v.validaNumInt(Request.QueryString["servicio"]);
+            if (idServicioDashboard > 0)
+            {
+                cond += " and GTCLIENTESSERVICIOS.sec = " + idServicioDashboard;
+            }
+
             if (!string.IsNullOrEmpty(txtFiltroProceso.Text.Trim()))
             {
                 cond += " and GTCLIENTESSERVICIOS.proceso like '%" + txtFiltroProceso.Text.Trim().Replace("'", "''") + "%'";
@@ -219,6 +225,12 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnLimpiarFiltros_Click(object sender, EventArgs e)
         {
+            if (v.validaNumInt(Request.QueryString["servicio"]) > 0)
+            {
+                Response.Redirect("PrincipalFlujo.aspx");
+                return;
+            }
+
             txtNombreC.Entries.Clear();
             txtFiltroProceso.Text = string.Empty;
             ddlFiltroEstado.SelectedValue = "0";

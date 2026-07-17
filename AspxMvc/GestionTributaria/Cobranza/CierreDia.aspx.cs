@@ -131,7 +131,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private bool UsuarioPuedeCerrarDia()
         {
-            return LeerEntero(Session["tipouser"]) == 14;
+            return CobranzaAuthorization.PuedeGestionar(Session);
         }
     }
 }

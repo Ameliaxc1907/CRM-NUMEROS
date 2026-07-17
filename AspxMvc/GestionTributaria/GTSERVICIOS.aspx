@@ -24,23 +24,24 @@
     </telerik:RadAjaxManager>
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-        <div style="margin: 0 auto" class="auto-style8">
-            <table class="nav-justified">
-                <tr>
-                    <td class="text-center">
-                        <h2>REGISTRO DE VENTAS</h2>
-                        <hr />
-                    </td>
-                </tr>
-            </table>
-            <table class="nav-justified">
+        <div style="margin: 0 auto" class="auto-style8 commercial-workflow commercial-workflow--sales commercial-workflow--legacy-sales">
+            <header class="header-minimalist" aria-labelledby="serviciosVentaTitulo">
+                <div class="header-content">
+                    <span class="header-subtitle">Gestión de operaciones</span>
+                    <h1 id="serviciosVentaTitulo" class="main-title">Registro de ventas</h1>
+                    <p>Seleccione el cliente, configure el servicio y confirme sus valores antes de almacenarlo.</p>
+                </div>
+            </header>
+            <table class="nav-justified main-card-service crm-legacy-form">
                 <tr>
                     <td colspan="6" class="text-center label-info">
-                        <h3 class="label label-info" style="font-size: 14px; font-weight: bold">REGISTRO DE VENTAS</h3>
+                        <div class="section-header-modern">
+                            <h3 id="serviciosVentaDatosTitulo" class="label label-info" style="font-size: 14px; font-weight: bold">DATOS DE LA VENTA</h3>
+                        </div>
                     </td>
                 </tr>
                 <tr>
-                    <td colspan="2">
+                    <td colspan="2" class="crm-quick-action">
                         <asp:LinkButton ID="LinkButton1" runat="server" OnClick="LinkButton1_Click">Ver clientes sin servicio seleccionado en este mes</asp:LinkButton>
                     </td>
                     <td>&nbsp;</td>
@@ -49,13 +50,13 @@
                     <td>&nbsp;</td>
                 </tr>
                 <tr>
-                    <td style="width: 20%">Filtro de búsqueda por nombre:</td>
+                    <td class="label-modern" style="width: 20%">Filtro de búsqueda por nombre:</td>
                     <td>
                         <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%">
                         </telerik:RadAutoCompleteBox>
                     </td>
                     <td>
-                        <asp:DropDownList ID="cbx_opcion" runat="server" AutoPostBack="True" Visible="False" Width="100%">
+                        <asp:DropDownList ID="cbx_opcion" runat="server" AutoPostBack="True" Visible="False" Width="100%" CssClass="input-modern-full" aria-label="Tipo de búsqueda de cliente">
                             <asp:ListItem Value="N">NOMBRE</asp:ListItem>
                             <asp:ListItem Value="C">CEDULA/RUC</asp:ListItem>
                         </asp:DropDownList>
@@ -74,7 +75,7 @@
                     </td>
                     <td>Nº Cotización:</td>
                     <td>
-                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado"></asp:TextBox>
+                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern-full" aria-label="Número de cotización"></asp:TextBox>
                     </td>
                     <td>&nbsp;</td>
                     <td>&nbsp;</td>
@@ -100,14 +101,14 @@
                 <tr>
                     <td>Vendedor compartido:</td>
                     <td>
-                        <asp:DropDownList ID="cbxVendedor2" runat="server" Width="220px">
+                        <asp:DropDownList ID="cbxVendedor2" runat="server" Width="220px" CssClass="input-modern-full" aria-label="Vendedor compartido">
                         </asp:DropDownList>
                     </td>
                     <td>
                         <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
                         Ejecutivo de Cuenta:</td>
                     <td>
-                        <asp:DropDownList ID="ddlEjecutivoCuenta" runat="server" Width="220px">
+                        <asp:DropDownList ID="ddlEjecutivoCuenta" runat="server" Width="220px" CssClass="input-modern-full" aria-label="Ejecutivo de cuenta">
                         </asp:DropDownList>
                     </td>
                     <td>&nbsp;</td>
@@ -115,7 +116,9 @@
                 </tr>
                 <tr>
                     <td class="text-center label-info" colspan="6">
-                        <h3 class="label label-info" style="font-size: 14px; font-weight: bold">TIPO DE SERVICIO</h3>
+                        <div class="section-header-modern">
+                            <h3 class="label label-info" style="font-size: 14px; font-weight: bold">TIPO DE SERVICIO</h3>
+                        </div>
                     </td>
                 </tr>
                 <tr>
@@ -123,7 +126,7 @@
                         <asp:Label ID="lblPeriodicidad" runat="server" Text="Agregar periodicidad:"></asp:Label>
                     </td>
                     <td>
-                        <asp:DropDownList ID="ddlPeriodicidad" runat="server" Width="220px" AutoPostBack="True" OnSelectedIndexChanged="ddlPeriodicidad_SelectedIndexChanged">
+                        <asp:DropDownList ID="ddlPeriodicidad" runat="server" Width="220px" AutoPostBack="True" OnSelectedIndexChanged="ddlPeriodicidad_SelectedIndexChanged" CssClass="input-modern-full" aria-label="Periodicidad">
                         </asp:DropDownList>
                     </td>
                     <td>&nbsp;</td>
@@ -134,14 +137,14 @@
                 <tr>
                     <td>Categoría:</td>
                     <td colspan="5">
-                        <asp:DropDownList ID="ddlServicio" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" Width="220px">
+                        <asp:DropDownList ID="ddlServicio" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" Width="220px" CssClass="input-modern-full" aria-label="Categoría de servicio">
                         </asp:DropDownList>
                     </td>
                 </tr>
                 <tr>
                     <td>Servicio Solicitado:</td>
                     <td>
-                        <asp:DropDownList ID="cbxServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" Width="220px" AutoPostBack="True">
+                        <asp:DropDownList ID="cbxServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" Width="220px" AutoPostBack="True" CssClass="input-modern-full" aria-label="Servicio solicitado">
                         </asp:DropDownList>
                     </td>
                     <td>&nbsp;</td>
@@ -187,19 +190,19 @@
                         <asp:Label ID="lblDetalle" runat="server" Text="Detalle:"></asp:Label>
                     </td>
                     <td colspan="5">
-                        <asp:TextBox ID="txtDetalle" runat="server" OnTextChanged="txtDetalle_TextChanged" Width="95%" CssClass="controlPersonalizado"></asp:TextBox>
+                        <asp:TextBox ID="txtDetalle" runat="server" OnTextChanged="txtDetalle_TextChanged" Width="95%" CssClass="controlPersonalizado input-modern-full" aria-label="Detalle del servicio"></asp:TextBox>
                     </td>
                 </tr>
                 <tr>
                     <td>Especificaciones:</td>
                     <td colspan="5">
-                        <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="controlPersonalizado" Width="95%"></asp:TextBox>
+                        <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="controlPersonalizado input-modern-full" Width="95%" aria-label="Especificaciones del caso"></asp:TextBox>
                     </td>
                 </tr>
                 <tr>
                     <td>Observaciones adicionales:</td>
                     <td colspan="5">
-                        <asp:TextBox ID="txtObs" runat="server" CssClass="controlPersonalizado" Width="95%"></asp:TextBox>
+                        <asp:TextBox ID="txtObs" runat="server" CssClass="controlPersonalizado input-modern-full" Width="95%" aria-label="Observaciones adicionales"></asp:TextBox>
                     </td>
                 </tr>
                 <tr>
@@ -249,10 +252,12 @@
                     </td>
                     <td colspan="4" rowspan="4">
                         <asp:Panel ID="pnlRequisitos" runat="server" Visible="False">
-                            <table style="width: 100%">
+                            <table class="crm-requirements-table" style="width: 100%">
                                 <tr>
                                     <td class="text-center label-info">
-                                        <h3 class="label label-info" style="font-size: 14px; font-weight: bold">REQUISITOS</h3>
+                                        <div class="section-header-modern">
+                                            <h3 class="label label-info" style="font-size: 14px; font-weight: bold">REQUISITOS</h3>
+                                        </div>
                                     </td>
 
                                 </tr>
@@ -323,14 +328,14 @@
                     </td>
                 </tr>
             </table>
-            <table class="nav-justified">
+            <table class="nav-justified main-card-service crm-results-table">
                 <tr>
-                    <td style="text-align: center">RESUMEN DE SERVCIOS ALMACENADOS</td>
-                    <td style="text-align: center">RESUMEN DE SERVCIOS PROCESADOS</td>
+                    <td class="crm-summary-heading" style="text-align: center">RESUMEN DE SERVICIOS ALMACENADOS</td>
+                    <td class="crm-summary-heading" style="text-align: center">RESUMEN DE SERVICIOS PROCESADOS</td>
                 </tr>
                 <tr>
-                    <td style="text-align: center">
-                        <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" Width="60%" Style="margin: 0 auto">
+                    <td role="region" aria-label="Servicios almacenados" style="text-align: center">
+                        <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" Width="60%" Style="margin: 0 auto" CssClass="modern-radgrid">
                             <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                             <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                 <Columns>
@@ -404,8 +409,8 @@
                         <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>
                         <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
                     </td>
-                    <td style="text-align: center">
-                        <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" Width="60%" Style="margin: 0 auto">
+                    <td role="region" aria-label="Servicios procesados" style="text-align: center">
+                        <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" Width="60%" Style="margin: 0 auto" CssClass="modern-radgrid">
                             <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                             <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                 <Columns>
@@ -480,20 +485,21 @@
                     </td>
                 </tr>
                 <tr>
-                    <td colspan="2" style="text-align: center">&nbsp;<asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" />
-                        <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Almacenar" />
-                        &nbsp;&nbsp;&nbsp;
-                        <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" />
-                        &nbsp;&nbsp;
-                        <asp:Button ID="nuevo" runat="server" Text="Nuevo" OnClick="nuevo_Click1" />
+                    <td colspan="2" style="text-align: center">
+                        <div class="crm-action-bar" role="group" aria-label="Acciones del registro de venta">
+                            <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn btn-primary" />
+                            <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Almacenar" CssClass="btn btn-primary" />
+                            <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" CssClass="btn btn-primary" />
+                            <asp:Button ID="nuevo" runat="server" Text="Nuevo" OnClick="nuevo_Click1" CssClass="btn btn-secondary" />
+                        </div>
                     </td>
                 </tr>
             </table>
         </div>
         <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"
-            Width="1000px" Height="500px" Modal="true">
+            Width="1000px" Height="500px" Modal="true" Title="Generar servicios periódicos">
             <ContentTemplate>
-                <telerik:RadGrid ID="RadGrid3" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="50">
+                <telerik:RadGrid ID="RadGrid3" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="50" CssClass="modern-radgrid">
                     <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                     <MasterTableView AutoGenerateColumns="False" DataKeyNames="IdServCli">
                         <Columns>
@@ -526,8 +532,8 @@
                         </Columns>
                     </MasterTableView>
                 </telerik:RadGrid>
-                <div style="width: 100%; text-align: center">
-                    <asp:Button ID="btnGenerar" runat="server" Text="Generar" OnClick="btnGenerar_Click" />
+                <div class="crm-action-bar" role="group" aria-label="Acciones de generación periódica" style="width: 100%; text-align: center">
+                    <asp:Button ID="btnGenerar" runat="server" Text="Generar" OnClick="btnGenerar_Click" CssClass="btn btn-primary" />
 
                 </div>
             </ContentTemplate>

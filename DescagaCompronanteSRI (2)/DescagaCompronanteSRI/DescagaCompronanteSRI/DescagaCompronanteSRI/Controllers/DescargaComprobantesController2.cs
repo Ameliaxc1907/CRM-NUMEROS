@@ -7,10 +7,14 @@ using System.Threading.Tasks;
 public class ConsultaComprobantes2Controller : ControllerBase
 {
     private readonly IWebHostEnvironment _env;
+    private readonly CConsultaComprobantes2 _servicio;
 
-    public ConsultaComprobantes2Controller(IWebHostEnvironment env)
+    public ConsultaComprobantes2Controller(
+        IWebHostEnvironment env,
+        CConsultaComprobantes2 servicio)
     {
         _env = env;
+        _servicio = servicio;
     }
 
     [HttpGet("consultar")]
@@ -22,7 +26,8 @@ public class ConsultaComprobantes2Controller : ControllerBase
         [FromQuery] string anio,
         [FromQuery] int mes,
         [FromQuery] int comprobante,
-        [FromQuery] bool xmlpdf)
+        [FromQuery] bool xmlpdf,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(password))
             return BadRequest(new { mensaje = "usuario y password son requeridos" });
@@ -48,13 +53,19 @@ public class ConsultaComprobantes2Controller : ControllerBase
             string directorio = Path.Combine(_env.ContentRootPath, "recibidos", rucLimpio);
             Directory.CreateDirectory(directorio); // Crea si no existe, no falla si ya existe
 
-            var servicio = new CConsultaComprobantes2(_env);
-            var resultado = await servicio.CConsultaFacturaComprobantesAsync(dto, directorio);
+            var resultado = await _servicio.CConsultaFacturaComprobantesAsync(
+                dto,
+                directorio,
+                cancellationToken);
 
             if (resultado == null)
                 return StatusCode(500, new { mensaje = "No se pudo completar la consulta." });
 
             return Ok(resultado);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return new StatusCodeResult(499);
         }
         catch (Exception ex)
         {

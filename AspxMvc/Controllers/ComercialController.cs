@@ -19,15 +19,31 @@ namespace AspxMvc.Controllers
         public ActionResult Index()
         {
             // 1. Manejo de Sesión y Redirección (Middleware en MVC)
-            if (Session[SessionKey] == null || string.IsNullOrEmpty(Session[SessionKey].ToString()))
+            int currentUserId;
+            if (Session[SessionKey] == null || !int.TryParse(Convert.ToString(Session[SessionKey]), out currentUserId))
             {
                 // Redirige al login si la sesión no existe
                 return RedirectToAction("IngresoSistema", "PaginasUsuarios");
             }
+
             // 2. Pasar el ID de Usuario a la vista a través del ViewBag
-            ViewBag.CurrentUserId = Session[SessionKey].ToString();
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            ViewBag.Usuario = sql.EjecutarConsulta("select usu_nombre from usuario where usu_secuencial = "+Session[SessionKey].ToString(),null).Tables [0].Rows[0][0].ToString ();
+            string usuario;
+            using (var conexion = new SqlConnection(ConnString))
+            using (var comando = new SqlCommand("SELECT usu_nombre FROM Usuario WHERE usu_secuencial = @UsuarioId", conexion))
+            {
+                comando.Parameters.Add("@UsuarioId", System.Data.SqlDbType.Int).Value = currentUserId;
+                conexion.Open();
+                usuario = Convert.ToString(comando.ExecuteScalar());
+            }
+
+            if (string.IsNullOrWhiteSpace(usuario))
+                usuario = Convert.ToString(Session["userName"]);
+
+            if (string.IsNullOrWhiteSpace(usuario))
+                usuario = "Usuario";
+
+            ViewBag.CurrentUserId = currentUserId;
+            ViewBag.Usuario = usuario;
             return View();
         }
 

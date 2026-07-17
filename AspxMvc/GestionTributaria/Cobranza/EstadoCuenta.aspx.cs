@@ -19,6 +19,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            if (!CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/EstadoCuenta.aspx"))
+            {
+                Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 lblSchemaWarning.Visible = !_dataAccess.EsquemaCobranzaDisponible();
@@ -94,7 +100,13 @@ namespace AspxMvc.GestionTributaria.Cobranza
         {
             int idCliente = LeerEntero(hfClienteId.Value);
             if (idCliente > 0)
-                return idCliente;
+            {
+                string nombreCliente = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
+                if (string.Equals(nombreCliente, txtCliente.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                    return idCliente;
+
+                hfClienteId.Value = string.Empty;
+            }
 
             idCliente = _dataAccess.ObtenerIdClienteCobranza(txtCliente.Text.Trim());
             hfClienteId.Value = idCliente > 0 ? idCliente.ToString() : string.Empty;

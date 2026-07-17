@@ -15,6 +15,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
+            if (!CobranzaAuthorization.PuedeVer(Session, "~/GestionTributaria/Cobranza/KpisCobranza.aspx"))
+            {
+                Response.Redirect("~/Principal.aspx");
+                return;
+            }
+
             if (!IsPostBack)
             {
                 lblSchemaWarning.Visible = !_dataAccess.EsquemaCobranzaDisponible();

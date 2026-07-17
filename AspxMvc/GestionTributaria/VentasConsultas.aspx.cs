@@ -92,8 +92,9 @@ namespace AspxMvc.GestionTributaria
             List<SqlParameter> parametros = new List<SqlParameter>();
             if (txtNombreC.Entries.Count > 0)
             {
-                string valorCliente = (txtNombreC.Entries[0].Value ?? string.Empty).Trim();
-                string nombreCliente = (txtNombreC.Entries[0].Text ?? string.Empty).Trim();
+                AutoCompleteBoxEntry clienteSeleccionado = txtNombreC.Entries[txtNombreC.Entries.Count - 1];
+                string valorCliente = (clienteSeleccionado.Value ?? string.Empty).Trim();
+                string nombreCliente = (clienteSeleccionado.Text ?? string.Empty).Trim();
                 int idCliente = v.validaNumInt(valorCliente);
 
                 if (idCliente > 0)

@@ -1501,6 +1501,13 @@ namespace AspxMvc
             {
             }
 
+            if (!datos.Columns.Contains("Servicio") || !datos.Columns.Contains("Total"))
+            {
+                datos = new DataTable();
+                datos.Columns.Add("Servicio", typeof(string));
+                datos.Columns.Add("Total", typeof(int));
+            }
+
             if (datos.Rows.Count == 0)
                 datos.Rows.Add("Sin datos", 0);
 
@@ -2198,5 +2205,4 @@ namespace AspxMvc
         }
     }
 }
-
 
