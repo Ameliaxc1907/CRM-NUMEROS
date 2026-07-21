@@ -173,8 +173,8 @@
                         <PagerSettings Mode="NumericFirstLast" FirstPageText="‹" LastPageText="›" PageButtonCount="4" /><PagerStyle CssClass="cartera-pager" HorizontalAlign="Center" />
                         <Columns>
                             <asp:TemplateField HeaderText="Prioridad"><ItemTemplate><span class='priority <%# Eval("NivelPrioridad") %>'><%# Eval("NivelPrioridad") %></span></ItemTemplate></asp:TemplateField>
-                            <asp:TemplateField HeaderText="Cliente"><ItemTemplate><span class="client-name"><%# Eval("Cliente") %></span><span class="client-id"><%# Eval("Identificacion") %></span></ItemTemplate></asp:TemplateField>
-                            <asp:TemplateField HeaderText="Tipo"><ItemTemplate><span class="type-pill"><%# Eval("TipoCliente") %></span></ItemTemplate></asp:TemplateField>
+                            <asp:TemplateField HeaderText="Cliente"><ItemTemplate><span class="client-name"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></span><span class="client-id"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Identificacion"))) %></span></ItemTemplate></asp:TemplateField>
+                            <asp:TemplateField HeaderText="Tipo"><ItemTemplate><span class="type-pill"><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("TipoCliente"))) %></span></ItemTemplate></asp:TemplateField>
                             <asp:BoundField DataField="SaldoActual" HeaderText="Saldo actual" DataFormatString="{0:C2}" ItemStyle-CssClass="money" />
                             <asp:BoundField DataField="FechaVencimiento" HeaderText="Vencimiento" DataFormatString="{0:dd/MM/yyyy}" NullDisplayText="-" />
                             <asp:BoundField DataField="DiasMora" HeaderText="Días mora" ItemStyle-CssClass="days" />
@@ -216,7 +216,7 @@
                 </div>
                 <div id="carteraHistorial" class="detail-panel">
                     <div class="detail-section-title">Historial de gestiones</div>
-                    <asp:Repeater ID="rpHistorial" runat="server"><ItemTemplate><article class="history-item"><strong><%# Eval("TipoGestion") %> · <%# Eval("Resultado") %></strong><time><%# Eval("FechaGestion", "{0:dd/MM/yy HH:mm}") %></time><p><%# Eval("Observacion") %></p><span class="history-next"><%# FormatearProximaGestion(Eval("ProximaFechaGestion")) %></span></article></ItemTemplate></asp:Repeater>
+                    <asp:Repeater ID="rpHistorial" runat="server"><ItemTemplate><article class="history-item"><strong><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("TipoGestion"))) %> · <%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Resultado"))) %></strong><time><%# Eval("FechaGestion", "{0:dd/MM/yy HH:mm}") %></time><p><%# System.Web.HttpUtility.HtmlEncode(Convert.ToString(Eval("Observacion"))) %></p><span class="history-next"><%# FormatearProximaGestion(Eval("ProximaFechaGestion")) %></span></article></ItemTemplate></asp:Repeater>
                     <asp:Label ID="lblHistorialVacio" runat="server" CssClass="empty-detail" Text="Aún no existen gestiones registradas para este cliente." />
                 </div>
                 <div id="carteraAcciones" class="detail-panel"><p class="empty-detail">Registra una llamada, mensaje, correo, acuerdo, recordatorio u otra gestión para el cliente seleccionado.</p><asp:Button ID="btnAbrirAcciones" runat="server" Text="Ir a acciones  →" CssClass="cartera-btn full" OnClick="btnAbrirAcciones_Click" /></div>
