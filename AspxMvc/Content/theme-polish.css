@@ -3003,3 +3003,11 @@ body.app-sidebar-collapsed .custom-side-menu .rmRootGroup > .rmItem > .rmRootLin
     color: #ffffff !important;
     box-shadow: 0 10px 20px rgba(14, 102, 135, 0.2) !important;
 }
+
+.app-content .commercial-workflow--report .tw-report-submit,
+.app-content .commercial-page .commercial-add-referido {
+    background: linear-gradient(135deg, var(--corp-primary) 0%, var(--corp-accent) 100%) !important;
+    border-color: rgba(14, 102, 135, 0.34) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 16px rgba(14, 102, 135, 0.2) !important;
+}
