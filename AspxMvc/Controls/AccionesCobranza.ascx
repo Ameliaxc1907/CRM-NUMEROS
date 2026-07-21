@@ -1,15 +1,15 @@
 <%@ Control Language="C#" AutoEventWireup="true" CodeBehind="AccionesCobranza.ascx.cs" Inherits="AspxMvc.Controls.AccionesCobranza" %>
 
 <style>
-    .gestion-form { padding:13px; border:1px solid #dce6f2; border-radius:9px; background:#fbfcfe; }
-    .gestion-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+    .gestion-form { padding:19px; border:1px solid #d6e2f0; border-radius:11px; background:#fbfcfe; }
+    .gestion-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
     .gestion-full { grid-column:1 / -1; } .gestion-hidden { display:none; }
     .gestion-conditional { display:none; }
-    .gestion-label { display:block; margin-bottom:4px; color:#5f718a; font-size:9px; font-weight:900; text-transform:uppercase; }
-    .gestion-input { width:100%; min-height:35px; border:1px solid #cfdaea; border-radius:7px; padding:7px 9px; background:#fff; box-sizing:border-box; color:#20344e; font-size:11px; }
+    .gestion-label { display:block; margin-bottom:6px; color:#516782; font-size:12px; line-height:1.3; font-weight:900; text-transform:uppercase; }
+    .gestion-input { width:100%; min-height:44px; border:1px solid #c4d3e5; border-radius:8px; padding:10px 12px; background:#fff; box-sizing:border-box; color:#20344e; font-size:14px; }
     .gestion-input:focus { outline:0; border-color:#6ca4ed; box-shadow:0 0 0 3px rgba(7,92,207,.09); }
-    .gestion-textarea { min-height:78px; resize:vertical; }
-    .gestion-help { margin:0 0 10px; color:#708198; font-size:10px; }
+    .gestion-textarea { min-height:118px; line-height:1.5; resize:vertical; }
+    .gestion-help { margin:0 0 15px; color:#657993; font-size:13px; line-height:1.5; }
     @media(max-width:620px){.gestion-grid{grid-template-columns:1fr}.gestion-full{grid-column:span 1}}
 </style>
 
