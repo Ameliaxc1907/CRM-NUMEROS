@@ -2992,3 +2992,14 @@ body.app-sidebar-collapsed .custom-side-menu .rmRootGroup > .rmItem > .rmRootLin
 @media (max-width: 980px) {
     .app-sidebar { position: static !important; height: auto; }
 }
+
+/* Acciones del módulo Comercial: un solo color primario azul. */
+.app-content .commercial-page .btn-modern,
+.app-content .commercial-page .btn-flow,
+.app-content .commercial-page .btn-success,
+.app-content .commercial-page .btn-primary {
+    background: linear-gradient(135deg, var(--corp-primary) 0%, var(--corp-accent) 100%) !important;
+    border-color: rgba(14, 102, 135, 0.34) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 20px rgba(14, 102, 135, 0.2) !important;
+}

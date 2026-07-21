@@ -755,7 +755,7 @@
 
                                 <div class="form-group">
                                     <label class="label-modern">Grupo:</label>
-                                    <asp:TextBox ID="txtGrupo" runat="server" CssClass="input-modern-full" Height="32px" Width="94%"></asp:TextBox>
+                                    <asp:DropDownList ID="txtGrupo" runat="server" CssClass="input-modern-full"></asp:DropDownList>
                                 </div>
 
                                 <div class="form-group">
@@ -1270,8 +1270,15 @@
                                     <div class="service-grid-layout crm-form-grid" style="grid-template-columns: 1fr 1fr 60px; gap: 15px; align-items: flex-end;">
 
                                         <div class="form-group">
-                                            <label class="label-modern">Nombre de la Institucion:</label>
-                                            <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%"></asp:TextBox>
+                                            <label class="label-modern">Institución / Empresa:</label>
+                                            <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%" style="display:none;"></asp:TextBox>
+                                            <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="90%" onchange="document.getElementById('<%= txtNomInst.ClientID %>').value=this.value;">
+                                                <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
+                                                <asp:ListItem Value="Servicio de Rentas Internas (SRI)">Servicio de Rentas Internas (SRI)</asp:ListItem>
+                                                <asp:ListItem Value="IESS">IESS</asp:ListItem>
+                                                <asp:ListItem Value="Municipio del DMQ">Municipio del DMQ</asp:ListItem>
+                                                <asp:ListItem Value="Superintendencia de Compañias">Superintendencia de Compañias</asp:ListItem>
+                                            </asp:DropDownList>
                                         </div>
 
                                         <div class="form-group">

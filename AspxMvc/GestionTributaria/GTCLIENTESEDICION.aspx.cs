@@ -53,6 +53,8 @@ namespace AspxMvc.GestionTributaria
                     cargaActividades();
                     cargaPeriodicidad();
                     cargaCanal();
+                    cargaGrupo();
+                    SeleccionarInstitucion("Servicio de Rentas Internas (SRI)");
                     cargaVendedor();
                     cargaPuntoVenta();
                     cargaCausaInac();
@@ -231,6 +233,31 @@ namespace AspxMvc.GestionTributaria
             ddlCanal.DataSource = db.GTCANAL.Where(a => a.estado == true).ToList();
             ddlCanal.DataBind();
             ddlCanal.Items.Insert(0, "Seleccione Canal");
+        }
+        void cargaGrupo()
+        {
+            var grupos = db.CLIENTES.Where(c => c.grupo != null && c.grupo.Trim() != "").Select(c => c.grupo.Trim()).Distinct().OrderBy(g => g).ToList();
+            txtGrupo.Items.Clear();
+            txtGrupo.Items.Add(new ListItem("Seleccione grupo", ""));
+            foreach (string grupo in grupos)
+                txtGrupo.Items.Add(new ListItem(grupo, grupo));
+        }
+
+        void SeleccionarGrupo(string grupo)
+        {
+            string valor = (grupo ?? "").Trim();
+            if (txtGrupo.Items.FindByValue(valor) == null && valor != "")
+                txtGrupo.Items.Add(new ListItem(valor, valor));
+            txtGrupo.SelectedValue = valor;
+        }
+
+        void SeleccionarInstitucion(string institucion)
+        {
+            string valor = (institucion ?? "").Trim();
+            txtNomInst.Text = valor;
+            if (ddlInstitucion.Items.FindByValue(valor) == null && valor != "")
+                ddlInstitucion.Items.Add(new ListItem(valor, valor));
+            ddlInstitucion.SelectedValue = valor;
         }
         void cargaActividades()
         {
@@ -461,7 +488,7 @@ namespace AspxMvc.GestionTributaria
 
         void LimpiarCamposClaves()
         {
-            txtNomInst.Text = "";
+            SeleccionarInstitucion("");
             txtUsuario.Text = "";
             txtContrasena.Text = "";
             lblIdClaves.Text = "";
@@ -929,7 +956,7 @@ namespace AspxMvc.GestionTributaria
                 Mensaje("Seleccione Canal");
                 return false;
             }
-            if (txtGrupo.Text.Trim() == "")
+            if (txtGrupo.SelectedValue == "")
             {
                 Mensaje("Ingrese Grupo");
                 return false;
@@ -1335,7 +1362,7 @@ namespace AspxMvc.GestionTributaria
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.fechaNomina = txtFechaNomina.SelectedDate;
                 c.fechaReporte = txtFechaIngEgr.SelectedDate;
-                c.grupo = txtGrupo.Text.Trim();
+                c.grupo = txtGrupo.SelectedValue;
                 c.nomina = v.validaNumInt(ddlNomina.SelectedValue);
                 c.observaciones = txtObservacion.Text.Trim();
                 c.reporteIngresosEgresos = v.validaNumInt(ddlIngEgr.SelectedValue);
@@ -1719,7 +1746,7 @@ namespace AspxMvc.GestionTributaria
                 txtFechaIngreso.SelectedDate = c.fechaIngreso;
                 txtFechaNomina.SelectedDate = c.fechaNomina;
                 txtFechaIngEgr.SelectedDate = c.fechaReporte;
-                txtGrupo.Text = c.grupo;
+                SeleccionarGrupo(c.grupo);
                 try
                 {
                     ddlNomina.SelectedValue = c.nomina.ToString();
@@ -1938,7 +1965,7 @@ namespace AspxMvc.GestionTributaria
                 string password = HttpUtility.HtmlDecode(item["password"].Text);
                 txtContrasena.Text = password == "\u00A0" ? "" : password;
                 txtUsuario.Text = item["nombreusuario"].Text;
-                txtNomInst.Text = item["institucion"].Text;
+                SeleccionarInstitucion(item["institucion"].Text);
             }
             if (e.CommandName == "Eliminar")
             {

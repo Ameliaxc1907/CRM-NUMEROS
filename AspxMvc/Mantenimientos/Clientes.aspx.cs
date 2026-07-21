@@ -63,6 +63,7 @@ namespace AspxMvc
                     cargaPeriodicidad();
                     cargaCanal();
                     cargaGrupo();
+                    SeleccionarInstitucion("Servicio de Rentas Internas (SRI)");
                     cargaVendedor();
                     cargaPuntoVenta();
                     cargaCausaInac();
@@ -362,7 +363,7 @@ namespace AspxMvc
             row["nombreusuario"] = txtUsuario.Text.Trim();
             row["password"] = txtContrasena.Text.Trim();
             cargarUsuarios();
-            txtNomInst.Text = "";
+            SeleccionarInstitucion("");
             txtUsuario.Text = "";
             txtContrasena.Text = "";
             lblIdClaves.Text = "";
@@ -778,7 +779,7 @@ namespace AspxMvc
                 c.estado = string.IsNullOrWhiteSpace(cbxEstado.SelectedValue) ? "A" : cbxEstado.SelectedValue;
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.canal = ComboSeleccionado(ddlCanal) ? ddlCanal.SelectedValue : null;
-                c.grupo = txtGrupo.Text.Trim();
+                c.grupo = txtGrupo.SelectedValue;
                 c.origen = ComboSeleccionado(cbxOrigen) ? (int?)v.validaNumInt(cbxOrigen.SelectedValue) : null;
                 c.idEjecutivoCuenta = ComboSeleccionado(ddlEjecutivoCuenta) ? (int?)v.validaNumInt(ddlEjecutivoCuenta.SelectedValue) : null;
                 if (ComboSeleccionado(cbxVendedor))
@@ -981,8 +982,27 @@ namespace AspxMvc
         void cargaGrupo()
         {
             var grupos = db.CLIENTES.Where(c => c.grupo != null && c.grupo.Trim() != "").Select(c => c.grupo.Trim()).Distinct().OrderBy(g => g).ToList();
-            txtGrupo.DataSource = grupos;
-            txtGrupo.DataBind();
+            txtGrupo.Items.Clear();
+            txtGrupo.Items.Add(new ListItem("Seleccione grupo", ""));
+            foreach (string grupo in grupos)
+                txtGrupo.Items.Add(new ListItem(grupo, grupo));
+        }
+
+        void SeleccionarGrupo(string grupo)
+        {
+            string valor = (grupo ?? "").Trim();
+            if (txtGrupo.Items.FindByValue(valor) == null && valor != "")
+                txtGrupo.Items.Add(new ListItem(valor, valor));
+            txtGrupo.SelectedValue = valor;
+        }
+
+        void SeleccionarInstitucion(string institucion)
+        {
+            string valor = (institucion ?? "").Trim();
+            txtNomInst.Text = valor;
+            if (ddlInstitucion.Items.FindByValue(valor) == null && valor != "")
+                ddlInstitucion.Items.Add(new ListItem(valor, valor));
+            ddlInstitucion.SelectedValue = valor;
         }
         void cargaActividades()
         {
@@ -1078,7 +1098,7 @@ namespace AspxMvc
                 Mensaje("Seleccione Canal");
                 return false;
             }
-            if (txtGrupo.Text.Trim() == "")
+            if (txtGrupo.SelectedValue == "")
             {
                 Mensaje("Ingrese Grupo");
                 return false;
@@ -1488,7 +1508,7 @@ namespace AspxMvc
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.fechaNomina = txtFechaNomina.SelectedDate;
                 c.fechaReporte = txtFechaIngEgr.SelectedDate;
-                c.grupo = txtGrupo.Text.Trim();
+                c.grupo = txtGrupo.SelectedValue;
                 c.nomina = v.validaNumInt(ddlNomina.SelectedValue);
                 c.observaciones = txtObservacion.Text.Trim();
 
@@ -1815,7 +1835,7 @@ namespace AspxMvc
                 txtFechaIngreso.SelectedDate = c.fechaIngreso;
                 txtFechaNomina.SelectedDate = c.fechaNomina;
                 txtFechaIngEgr.SelectedDate = c.fechaReporte;
-                txtGrupo.Text = c.grupo;
+                SeleccionarGrupo(c.grupo);
                 try
                 {
                     ddlNomina.SelectedValue = c.nomina.ToString();
@@ -2033,7 +2053,7 @@ namespace AspxMvc
 
                 txtContrasena.Text = item["password"].Text;
                 txtUsuario.Text = item["nombreusuario"].Text;
-                txtNomInst.Text = item["institucion"].Text;
+                SeleccionarInstitucion(item["institucion"].Text);
             }
             if (e.CommandName == "Eliminar")
             {

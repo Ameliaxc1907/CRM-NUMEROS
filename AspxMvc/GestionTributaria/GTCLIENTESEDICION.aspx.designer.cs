@@ -156,7 +156,7 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtGrupo;
+        protected global::System.Web.UI.WebControls.DropDownList txtGrupo;
 
         /// <summary>
         /// Control cbxVendedor.
@@ -958,6 +958,8 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNomInst;
+
+        protected global::System.Web.UI.WebControls.DropDownList ddlInstitucion;
 
         /// <summary>
         /// Control txtUsuario.

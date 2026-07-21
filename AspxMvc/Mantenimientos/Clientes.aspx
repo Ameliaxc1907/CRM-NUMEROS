@@ -642,6 +642,18 @@
             }
         }
         function updateTabs(targetId, stepIndex) {
+            var sectionByTarget = {
+                'sec-informacion-general': 'informacion-general',
+                'sec-credenciales': 'credenciales',
+                'sec-servicios': 'servicios'
+            };
+            var section = sectionByTarget[targetId];
+            var tab = section ? document.querySelector('.crm-reference-tab[data-reference-tab="' + section + '"]') : null;
+            if (tab) {
+                tab.click();
+                return false;
+            }
+
             var steps = document.querySelectorAll('.commercial-step');
             for(var i=0; i<steps.length; i++) {
                 if(i <= stepIndex) steps[i].className = 'crm-stage-item commercial-step is-active';
@@ -664,6 +676,7 @@
                     if(inputs.length > 0) inputs[0].focus();
                 }
             }
+            return false;
         }
     </script>
 
@@ -798,7 +811,7 @@
 
                                     <div class="form-group">
                                         <label class="label-modern">Grupo:</label>
-                                        <telerik:RadComboBox ID="txtGrupo" runat="server" EmptyMessage="Seleccionar grupo" AllowCustomText="true" MarkFirstMatch="true" Width="100%" MaxHeight="200px" DropDownHeight="200px" CssClass="input-modern-full"></telerik:RadComboBox>
+                                        <asp:DropDownList ID="txtGrupo" runat="server" CssClass="input-modern-full"></asp:DropDownList>
                                     </div>
 
                                     <div class="form-group">
@@ -1315,50 +1328,15 @@
                                         <div class="service-grid-layout crm-form-grid" style="grid-template-columns: 1fr 1fr 60px; gap: 15px; align-items: flex-end;">
 
                                             <div class="form-group">
-                                                <label class="label-modern">Institución / Empresa <i class="fa fa-info-circle" style="color: #6b7280; font-size: 12px; margin-left: 5px;" title="Seleccione o escriba la institución"></i></label>
+                                                <label class="label-modern">Institución / Empresa</label>
                                                 <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%" style="display:none;"></asp:TextBox>
-                                                
-                                                <telerik:RadComboBox ID="rcbInstitucion" runat="server" EmptyMessage="Buscar institución..." AllowCustomText="true" MarkFirstMatch="true" Filter="Contains" Width="90%" CssClass="input-modern-full" OnClientSelectedIndexChanged="syncInstitucion" OnClientTextChange="syncInstitucionText">
-                                                    <Items>
-                                                        <telerik:RadComboBoxItem Text="Servicio de Rentas Internas (SRI)" Value="Servicio de Rentas Internas (SRI)" />
-                                                        <telerik:RadComboBoxItem Text="IESS" Value="IESS" />
-                                                        <telerik:RadComboBoxItem Text="Municipio del DMQ" Value="Municipio del DMQ" />
-                                                        <telerik:RadComboBoxItem Text="Superintendencia de Compañias" Value="Superintendencia de Compañias" />
-                                                    </Items>
-                                                </telerik:RadComboBox>
-
-                                                <script type="text/javascript">
-                                                    function syncInstitucion(sender, args) {
-                                                        var hiddenTxt = document.getElementById('<%= txtNomInst.ClientID %>');
-                                                        if(hiddenTxt) {
-                                                            hiddenTxt.value = args.get_item().get_value();
-                                                        }
-                                                    }
-                                                    function syncInstitucionText(sender, args) {
-                                                        var hiddenTxt = document.getElementById('<%= txtNomInst.ClientID %>');
-                                                        if(hiddenTxt) {
-                                                            hiddenTxt.value = sender.get_text();
-                                                        }
-                                                    }
-                                                    Sys.Application.add_load(function() {
-                                                        var hiddenTxt = document.getElementById('<%= txtNomInst.ClientID %>');
-                                                        var combo = $find('<%= rcbInstitucion.ClientID %>');
-                                                        if(hiddenTxt && combo) {
-                                                            if(hiddenTxt.value === "") {
-                                                                hiddenTxt.value = "Servicio de Rentas Internas (SRI)";
-                                                                var defaultItem = combo.findItemByValue("Servicio de Rentas Internas (SRI)");
-                                                                if(defaultItem) defaultItem.select();
-                                                            } else {
-                                                                var item = combo.findItemByValue(hiddenTxt.value);
-                                                                if(item) {
-                                                                    item.select();
-                                                                } else {
-                                                                    combo.set_text(hiddenTxt.value);
-                                                                }
-                                                            }
-                                                        }
-                                                    });
-                                                </script>
+                                                <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="90%" onchange="document.getElementById('<%= txtNomInst.ClientID %>').value=this.value;">
+                                                    <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
+                                                    <asp:ListItem Value="Servicio de Rentas Internas (SRI)">Servicio de Rentas Internas (SRI)</asp:ListItem>
+                                                    <asp:ListItem Value="IESS">IESS</asp:ListItem>
+                                                    <asp:ListItem Value="Municipio del DMQ">Municipio del DMQ</asp:ListItem>
+                                                    <asp:ListItem Value="Superintendencia de Compañias">Superintendencia de Compañias</asp:ListItem>
+                                                </asp:DropDownList>
                                             </div>
 
                                             <div class="form-group">
