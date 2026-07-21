@@ -588,9 +588,31 @@
             }
             else {
                 alert("Verifique que la cedula o RUC sea correcto, de ser asi continue con el proceso.");
-                //document.getElementById('MainContent_txtTIdentificacion').value = '';
-                //document.getElementById('MainContent_txtDireccionC').focus();
                 return false;
+            }
+        }
+        function updateTabs(targetId, stepIndex) {
+            var steps = document.querySelectorAll('.commercial-step');
+            for(var i=0; i<steps.length; i++) {
+                if(i <= stepIndex) steps[i].className = 'crm-stage-item commercial-step is-active';
+                else steps[i].className = 'crm-stage-item commercial-step';
+            }
+            
+            if (typeof jQuery !== 'undefined') {
+                var offset = jQuery('#' + targetId).offset();
+                if (offset) {
+                    jQuery('html, body').animate({ scrollTop: offset.top - 20 }, 400);
+                }
+                setTimeout(function() {
+                    jQuery('#' + targetId).find('input[type="text"], select').first().focus();
+                }, 450);
+            } else {
+                var target = document.getElementById(targetId);
+                if (target) {
+                    target.scrollIntoView();
+                    var inputs = target.querySelectorAll('input[type="text"], select');
+                    if(inputs.length > 0) inputs[0].focus();
+                }
             }
         }
     </script>
@@ -726,7 +748,7 @@
 
                                     <div class="form-group">
                                         <label class="label-modern">Grupo:</label>
-                                        <asp:TextBox ID="txtGrupo" runat="server" CssClass="input-modern-full" Height="32px" Width="94%"></asp:TextBox>
+                                        <telerik:RadComboBox ID="txtGrupo" runat="server" EmptyMessage="Seleccionar grupo" AllowCustomText="true" MarkFirstMatch="true" Width="100%" MaxHeight="200px" DropDownHeight="200px" CssClass="input-modern-full"></telerik:RadComboBox>
                                     </div>
 
                                     <div class="form-group">
@@ -1031,6 +1053,8 @@
                                             <asp:TextBox ID="txtActividadNat" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                         </div>
 
+                                    <div style="display: flex; justify-content: flex-end; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-credenciales', 2)">Siguiente &rarr;</a>
                                     </div>
                                 </div>
                             </div>
@@ -1217,19 +1241,21 @@
                                                     <telerik:GridBoundColumn DataField="cargo" HeaderText="Cargo" SortExpression="cargo" UniqueName="cargo"></telerik:GridBoundColumn>
                                                    <telerik:GridBoundColumn DataField="email" HeaderText="Email" SortExpression="email" UniqueName="email"></telerik:GridBoundColumn>
                                                     <telerik:GridBoundColumn DataField="telefono" HeaderText="Telefono" SortExpression="telefono" UniqueName="telefono"></telerik:GridBoundColumn>
-                                                    <telerik:GridBoundColumn DataField="movil" HeaderText="Movil" SortExpression="movil" UniqueName="movil"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="movil" HeaderText="Movil" SortExpression="movil" UniqueName="movil"></telerik:GridBoundColumn>
                                                     <telerik:GridBoundColumn DataField="direccion" HeaderText="Direccion" SortExpression="direccion" UniqueName="direccion"></telerik:GridBoundColumn>
                                                     <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" Text="Editar" UniqueName="Editar"></telerik:GridButtonColumn>
                                                     <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" UniqueName="DeleteColumn"></telerik:GridButtonColumn>
                                                 </Columns>
                                             </MasterTableView>
                                         </telerik:RadGrid>
+                                    <div style="display: flex; justify-content: flex-end; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-credenciales', 2)">Siguiente &rarr;</a>
                                     </div>
                                 </div>
                             </div>
                         </asp:Panel>
                         <asp:Panel ID="Panel2" runat="server" CssClass="commercial-client-related commercial-client-related--credentials">
-                            <div class="main-container-modern tw-admin-shell commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales">
+                            <div id="sec-credenciales" class="main-container-modern tw-admin-shell commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales">
                                 <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
                                     <div class="section-header-modern commercial-section-header crm-section-header">
                                         <h3 class="label label-info" style="font-size: 14px">CLAVES Y CONTRASENAS</h3>
@@ -1239,8 +1265,50 @@
                                         <div class="service-grid-layout crm-form-grid" style="grid-template-columns: 1fr 1fr 60px; gap: 15px; align-items: flex-end;">
 
                                             <div class="form-group">
-                                                <label class="label-modern">Nombre de la Institucion:</label>
-                                                <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%"></asp:TextBox>
+                                                <label class="label-modern">Institución / Empresa <i class="fa fa-info-circle" style="color: #6b7280; font-size: 12px; margin-left: 5px;" title="Seleccione o escriba la institución"></i></label>
+                                                <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%" style="display:none;"></asp:TextBox>
+                                                
+                                                <telerik:RadComboBox ID="rcbInstitucion" runat="server" EmptyMessage="Buscar institución..." AllowCustomText="true" MarkFirstMatch="true" Filter="Contains" Width="90%" CssClass="input-modern-full" OnClientSelectedIndexChanged="syncInstitucion" OnClientTextChange="syncInstitucionText">
+                                                    <Items>
+                                                        <telerik:RadComboBoxItem Text="Servicio de Rentas Internas (SRI)" Value="Servicio de Rentas Internas (SRI)" />
+                                                        <telerik:RadComboBoxItem Text="IESS" Value="IESS" />
+                                                        <telerik:RadComboBoxItem Text="Municipio del DMQ" Value="Municipio del DMQ" />
+                                                        <telerik:RadComboBoxItem Text="Superintendencia de Compañias" Value="Superintendencia de Compañias" />
+                                                    </Items>
+                                                </telerik:RadComboBox>
+
+                                                <script type="text/javascript">
+                                                    function syncInstitucion(sender, args) {
+                                                        var hiddenTxt = document.getElementById('<%= txtNomInst.ClientID %>');
+                                                        if(hiddenTxt) {
+                                                            hiddenTxt.value = args.get_item().get_value();
+                                                        }
+                                                    }
+                                                    function syncInstitucionText(sender, args) {
+                                                        var hiddenTxt = document.getElementById('<%= txtNomInst.ClientID %>');
+                                                        if(hiddenTxt) {
+                                                            hiddenTxt.value = sender.get_text();
+                                                        }
+                                                    }
+                                                    Sys.Application.add_load(function() {
+                                                        var hiddenTxt = document.getElementById('<%= txtNomInst.ClientID %>');
+                                                        var combo = $find('<%= rcbInstitucion.ClientID %>');
+                                                        if(hiddenTxt && combo) {
+                                                            if(hiddenTxt.value === "") {
+                                                                hiddenTxt.value = "Servicio de Rentas Internas (SRI)";
+                                                                var defaultItem = combo.findItemByValue("Servicio de Rentas Internas (SRI)");
+                                                                if(defaultItem) defaultItem.select();
+                                                            } else {
+                                                                var item = combo.findItemByValue(hiddenTxt.value);
+                                                                if(item) {
+                                                                    item.select();
+                                                                } else {
+                                                                    combo.set_text(hiddenTxt.value);
+                                                                }
+                                                            }
+                                                        }
+                                                    });
+                                                </script>
                                             </div>
 
                                             <div class="form-group">
@@ -1300,10 +1368,14 @@
                                             </telerik:RadGrid>
                                         </div>
                                     </div>
+                                    <div style="display: flex; justify-content: space-between; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
+                                        <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none;" onclick="updateTabs('sec-informacion-general', 1)">&larr; Regresar</a>
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-servicios', 3)">Siguiente &rarr;</a>
+                                    </div>
                                 </div>
                             </div>
                         </asp:Panel>
-                        <div class="main-container-modern tw-admin-shell commercial-section commercial-section--services crm-section" data-commercial-section="servicios">
+                        <div id="sec-servicios" class="main-container-modern tw-admin-shell commercial-section commercial-section--services crm-section" data-commercial-section="servicios">
                             <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
                                 <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3 class="label label-info" style="font-size: 14px; font-weight: bold">TIPO DE SERVICIO</h3>
@@ -1381,6 +1453,8 @@
                                 </div>
 
                                 <div class="record-actions-sticky commercial-action-bar crm-action-bar" role="group" aria-label="Acciones finales del cliente" style="text-align: center; padding: 20px;">
+                                    <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; margin: 0 10px;" onclick="updateTabs('sec-credenciales', 2)">&larr; Regresar</a>
+                                    
                                     <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" Width="35px" Style="margin: 0 10px;" CssClass="icon-save-button" AlternateText="Guardar cliente" ToolTip="Guardar cliente" />
 
                                     <asp:Button ID="btnEliminar" runat="server" CssClass="tw-record-link" OnClick="btnEliminar_Click"

@@ -719,51 +719,8 @@
                     </div>
                 </div>
 
-                <div class="crm-layout commercial-client-layout">
-                <asp:Panel ID="pnlResumenCliente" runat="server" CssClass="main-container-modern commercial-summary-panel crm-summary-panel" Visible="False" role="region" aria-label="Resumen del cliente seleccionado">
-                    <div class="commercial-summary-heading">
-                        <span class="crm-page-kicker">Expediente comercial</span>
-                        <h2>Resumen del cliente</h2>
-                    </div>
-                    <div class="client-summary-strip">
-                        <div class="client-summary-item">
-                            <strong>Estado</strong>
-                            <span><asp:Label ID="lblResumenEstado" runat="server" Text="-"></asp:Label></span>
-                        </div>
-                        <div class="client-summary-item">
-                            <strong>Servicios</strong>
-                            <span><asp:Label ID="lblResumenServicios" runat="server" Text="0"></asp:Label></span>
-                        </div>
-                        <div class="client-summary-item">
-                            <strong>Ventas</strong>
-                            <span><asp:Label ID="lblResumenVentas" runat="server" Text="0"></asp:Label></span>
-                        </div>
-                        <div class="client-summary-item">
-                            <strong>Pagos</strong>
-                            <span><asp:Label ID="lblResumenPagos" runat="server" Text="0"></asp:Label></span>
-                        </div>
-                    </div>
-                    <div class="grid-actions-inline" style="margin-top: 10px;">
-                        <asp:HyperLink ID="lnkResumenVenta" runat="server" Text="Crear venta"></asp:HyperLink>
-                        <asp:HyperLink ID="lnkResumenCotizacion" runat="server" Text="Crear cotizacion"></asp:HyperLink>
-                        <asp:HyperLink ID="lnkResumenPagos" runat="server" Text="Ver pagos"></asp:HyperLink>
-                    </div>
-                    <asp:Label ID="lblResumenAlertas" runat="server" CssClass="status-chip" Style="margin-top: 12px;"></asp:Label>
-                    <div class="grid-box crm-scroll-region" style="margin-top: 16px;">
-                        <telerik:RadGrid ID="rdgHistorialCliente" runat="server" AllowPaging="True" AllowSorting="True" OnNeedDataSource="rdgHistorialCliente_NeedDataSource" PageSize="10" CssClass="modern-radgrid" Width="100%">
-                            <MasterTableView AutoGenerateColumns="False">
-                                <Columns>
-                                    <telerik:GridBoundColumn DataField="fecha" HeaderText="Fecha" UniqueName="fecha"></telerik:GridBoundColumn>
-                                    <telerik:GridBoundColumn DataField="tipo" HeaderText="Tipo" UniqueName="tipo"></telerik:GridBoundColumn>
-                                    <telerik:GridBoundColumn DataField="detalle" HeaderText="Detalle" UniqueName="detalle"></telerik:GridBoundColumn>
-                                    <telerik:GridBoundColumn DataField="estado" HeaderText="Estado" UniqueName="estado"></telerik:GridBoundColumn>
-                                </Columns>
-                            </MasterTableView>
-                        </telerik:RadGrid>
-                    </div>
-                </asp:Panel>
-
-                <div class="crm-main-column">
+                <div style="display: block;">
+                  <div class="crm-main-column">
                 <asp:Panel ID="Panel1" runat="server" CssClass="commercial-client-form">
                     <div class="main-container-modern commercial-section commercial-section--general crm-section" data-commercial-section="informacion-general">
                         <div class="main-card-service commercial-section-card crm-section-body">

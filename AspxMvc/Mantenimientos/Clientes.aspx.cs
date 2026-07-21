@@ -62,6 +62,7 @@ namespace AspxMvc
                     cargaActividades();
                     cargaPeriodicidad();
                     cargaCanal();
+                    cargaGrupo();
                     cargaVendedor();
                     cargaPuntoVenta();
                     cargaCausaInac();
@@ -80,6 +81,16 @@ namespace AspxMvc
                     cargaEjecutivo();
                     cargaTipoServicio();
                     cargaServicios();
+
+                    if (string.IsNullOrEmpty(Request.QueryString["nhcl"]))
+                    {
+                        txtFechaIngreso.SelectedDate = DateTime.Today;
+                        if (cbxTCliente.Items.FindByValue("1") != null)
+                        {
+                            cbxTCliente.SelectedValue = "1";
+                            cbxTCliente_SelectedIndexChanged(null, null);
+                        }
+                    }
                 }
                 catch
                 {
@@ -862,7 +873,7 @@ namespace AspxMvc
         {
             cbxOrigen.DataTextField = "descripcion";
             cbxOrigen.DataValueField = "idPuntoVenta";
-            cbxOrigen.DataSource = db.GTPUNTOVENTAPARAM.Where(a => a.estado == true).ToList();
+            cbxOrigen.DataSource = db.GTPUNTOVENTAPARAM.Where(a => a.estado == true && a.descripcion.ToUpper().Contains("MATRIZ")).ToList();
             cbxOrigen.DataBind();
             cbxOrigen.Items.Insert(0, "Seleccione Punto de Venta");
         }
@@ -948,6 +959,13 @@ namespace AspxMvc
             ddlCanal.DataSource = db.GTCANAL.Where(a => a.estado == true).ToList();
             ddlCanal.DataBind();
             ddlCanal.Items.Insert(0, "Seleccione Canal");
+        }
+
+        void cargaGrupo()
+        {
+            var grupos = db.CLIENTES.Where(c => c.grupo != null && c.grupo.Trim() != "").Select(c => c.grupo.Trim()).Distinct().OrderBy(g => g).ToList();
+            txtGrupo.DataSource = grupos;
+            txtGrupo.DataBind();
         }
         void cargaActividades()
         {

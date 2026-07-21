@@ -2220,65 +2220,15 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                Datos.CLIENTES cliente = db.CLIENTES.Single(a => a.codCliente == idCli);
-                int servicios = db.GTCLIENTEPERIODSERV.Count(a => a.idCliente == idCli && a.estado == true);
-                int ventas = db.GTCLIENTESSERVICIOS.Count(a => a.idCliente == idCli && a.estado != "ELIMINADO");
-                int pagos = db.GTPAGOS.Count(a => a.idCliente == idCli);
-                int pendientes = db.GTCLIENTESSERVICIOS.Count(a => a.idCliente == idCli && a.estado != "ELIMINADO" && a.estadoAprobado != "APROBADO");
-
-                pnlResumenCliente.Visible = true;
-                lblResumenEstado.Text = cliente.estado == "A" ? "Activo" : "Inactivo";
-                lblResumenServicios.Text = servicios.ToString();
-                lblResumenVentas.Text = ventas.ToString();
-                lblResumenPagos.Text = pagos.ToString();
-                lblResumenAlertas.Text = pendientes > 0 ? "Ventas pendientes de aprobación: " + pendientes : "Sin alertas pendientes";
-                lnkResumenVenta.NavigateUrl = "~/GestionTributaria/GTVENTAS.aspx?idCli=" + idCli;
-                lnkResumenCotizacion.NavigateUrl = "~/GestionTributaria/GTVENTAS.aspx?idCli=" + idCli + "&modo=COTIZACION";
-                lnkResumenPagos.NavigateUrl = "~/GestionTributaria/Pagos.aspx?idCli=" + idCli;
-                lnkAccionVentaSuperior.NavigateUrl = lnkResumenVenta.NavigateUrl;
-                lnkAccionCotizacionSuperior.NavigateUrl = lnkResumenCotizacion.NavigateUrl;
-                CargarHistorialCliente(idCli);
+                lnkAccionVentaSuperior.NavigateUrl = "~/GestionTributaria/GTVENTAS.aspx?idCli=" + idCli;
+                lnkAccionCotizacionSuperior.NavigateUrl = "~/GestionTributaria/GTVENTAS.aspx?idCli=" + idCli + "&modo=COTIZACION";
+                lblIdCliente.Text = idCli.ToString();
             }
             catch
             {
-                pnlResumenCliente.Visible = false;
             }
         }
 
-        DataTable ObtenerHistorialClienteData(int idCli)
-        {
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            string consulta = "select * from ("
-                + " select fechaVenta as fechaOrden, CONVERT(varchar, fechaVenta, 103) as fecha, CASE WHEN ISNULL(NumCotizacion,'') <> '' THEN 'Cotización/Venta' ELSE 'Venta' END as tipo,"
-                + " ISNULL(NumCotizacion,'') + ' ' + ISNULL((select descripcion from GTSERVICIOS where GTSERVICIOS.idServicio = GTCLIENTESSERVICIOS.idServicio),'') as detalle,"
-                + " ISNULL(estadoAprobado, estado) as estado from GTCLIENTESSERVICIOS where idCliente = " + idCli + " and estado <> 'ELIMINADO'"
-                + " union all select fecha as fechaOrden, CONVERT(varchar, fecha, 103) as fecha, 'Pago' as tipo, ISNULL(codigo,'') + ' ' + ISNULL(nombre,'') as detalle, CONVERT(varchar, valor) as estado"
-                + " from GTPAGOS where idCliente = " + idCli
-                + " ) historial order by fechaOrden desc";
-            try
-            {
-                return sql.EjecutarConsulta(consulta, null).Tables[0];
-            }
-            catch
-            {
-                return new DataTable();
-            }
-        }
-        void CargarHistorialCliente(int idCli)
-        {
-            lblIdCliente.Text = idCli.ToString();
-            rdgHistorialCliente.Rebind();
-        }
-        protected void rdgHistorialCliente_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
-        {
-            int idCli = v.validaNumInt(lblIdCliente.Text);
-            if (idCli == 0)
-                idCli = v.validaNumInt(Request.QueryString["nhcl"]);
-
-            rdgHistorialCliente.DataSource = idCli > 0
-                ? ObtenerHistorialClienteData(idCli)
-                : new DataTable();
-        }
         void grabaCorreo()
         {
             AgregarCorreoMemoria("natural", txtCorreoNat.Text, 0);
