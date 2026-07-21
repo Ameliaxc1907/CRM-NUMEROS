@@ -637,29 +637,46 @@ namespace AspxMvc
             string valor = ((tipoIdentificacion.SelectedValue ?? "") + " " + (tipoIdentificacion.SelectedItem == null ? "" : tipoIdentificacion.SelectedItem.Text)).ToUpper();
             return valor.Contains("RUC") || valor.Contains("04");
         }
+        bool EsPasaporte(ListControl tipoIdentificacion)
+        {
+            string valor = ((tipoIdentificacion.SelectedValue ?? "") + " " + (tipoIdentificacion.SelectedItem == null ? "" : tipoIdentificacion.SelectedItem.Text)).ToUpper();
+            return valor.Contains("PASAPORTE") || valor.Contains("06");
+        }
 
         bool IdentificacionValida(ListControl tipoIdentificacion, string numero, out string mensaje)
         {
             numero = (numero ?? "").Trim();
             if (!ComboSeleccionado(tipoIdentificacion))
             {
-                mensaje = "Seleccione Tipo Identificación";
+                mensaje = "Seleccione Tipo Identificacin";
                 return false;
             }
-            if (!SoloNumeros(numero))
+            
+            if (EsPasaporte(tipoIdentificacion))
             {
-                mensaje = "El número de identificación debe contener solo números";
-                return false;
+                if (!numero.All(char.IsLetterOrDigit))
+                {
+                    mensaje = "El pasaporte debe contener solo nmeros y letras";
+                    return false;
+                }
             }
-            if (EsCedula(tipoIdentificacion) && numero.Length != 10)
+            else
             {
-                mensaje = "La cédula debe tener 10 números";
-                return false;
-            }
-            if (EsRuc(tipoIdentificacion) && (numero.Length != 13 || !numero.EndsWith("001")))
-            {
-                mensaje = "El RUC debe tener 13 números y terminar en 001";
-                return false;
+                if (!SoloNumeros(numero))
+                {
+                    mensaje = "El nmero de identificacin debe contener solo nmeros";
+                    return false;
+                }
+                if (EsCedula(tipoIdentificacion) && numero.Length != 10)
+                {
+                    mensaje = "La cdula debe tener 10 nmeros";
+                    return false;
+                }
+                if (EsRuc(tipoIdentificacion) && (numero.Length != 13 || !numero.EndsWith("001")))
+                {
+                    mensaje = "El RUC debe tener 13 nmeros y terminar en 001";
+                    return false;
+                }
             }
             mensaje = "";
             return true;
@@ -2086,42 +2103,40 @@ namespace AspxMvc
                         Clases.DatosPersonaSri d = new DatosPersonaSri();
                         Clases.CConsultaSri r = new Clases.CConsultaSri();
                         d = r.GetRucSri(txtNIdentNat.Text);
-                        string[] nombre;
-                        try
-                        {
-                            nombre = d.razonSocial.Split(' ');
-                            lblNombre.Text = d.razonSocial + " - nombre extraido del SRI, por favor revíselo y digítelo de ser necesario en los campos requeridos";
-                            if (nombre.Length == 4)
-                            {
-                                txtApellidoP.Text = nombre[0];
-                                txtApellidoM.Text = nombre[1];
-                                txtNombre1.Text = nombre[2];
-                                txtNombre2.Text = nombre[3];
-
-                            }
-                            if (nombre.Length == 3)
-                            {
-                                txtApellidoP.Text = nombre[0];
-                                txtApellidoM.Text = nombre[1];
-                                txtNombre1.Text = nombre[2];
-
-
-                            }
-                            if (nombre.Length == 2)
-                            {
-                                txtApellidoP.Text = nombre[0];
-                                txtNombre1.Text = nombre[1];
-                            }
-                        }
-                        catch
-                        {
-
-                           
-                        }
                         
-                       
+                        if (d != null && !string.IsNullOrEmpty(d.razonSocial))
+                        {
+                            string[] nombre;
+                            try
+                            {
+                                nombre = d.razonSocial.Split(' ');
+                                lblNombre.Text = d.razonSocial + " - nombre extraido del SRI, por favor revíselo y digítelo de ser necesario en los campos requeridos";
+                                if (nombre.Length == 4)
+                                {
+                                    txtApellidoP.Text = nombre[0];
+                                    txtApellidoM.Text = nombre[1];
+                                    txtNombre1.Text = nombre[2];
+                                    txtNombre2.Text = nombre[3];
 
-
+                                }
+                                if (nombre.Length == 3)
+                                {
+                                    txtApellidoP.Text = nombre[0];
+                                    txtApellidoM.Text = nombre[1];
+                                    txtNombre1.Text = nombre[2];
+                                }
+                                if (nombre.Length == 2)
+                                {
+                                    txtApellidoP.Text = nombre[0];
+                                    txtNombre1.Text = nombre[1];
+                                }
+                                if (nombre.Length == 1)
+                                {
+                                    txtApellidoP.Text = nombre[0];
+                                }
+                            }
+                            catch { }
+                        }
                     }
                     cargaFechaDeclaracionSRI();
                     cargaFechaDeclaracionMunicipio();
@@ -2151,7 +2166,11 @@ namespace AspxMvc
                         Clases.DatosPersonaSri d = new DatosPersonaSri();
                         Clases.CConsultaSri r = new Clases.CConsultaSri();
                         d = r.GetRucSri(txtNumIdSoc.Text);
-                        txtRazonSocialSoc.Text = d.razonSocial;
+                        
+                        if (d != null && !string.IsNullOrEmpty(d.razonSocial))
+                        {
+                            txtRazonSocialSoc.Text = d.razonSocial;
+                        }
                     }
                     cargaFechaDeclaracionSRI();
                     cargaFechaDeclaracionMunicipio();

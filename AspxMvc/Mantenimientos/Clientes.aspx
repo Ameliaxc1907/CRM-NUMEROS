@@ -3,6 +3,56 @@
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
+        function bindIdentificacionValidation(ddlId, txtId) {
+            var ddl = document.getElementById(ddlId);
+            var txt = document.getElementById(txtId);
+            if (!ddl || !txt) return;
+
+            function applyValidation() {
+                if (ddl.selectedIndex < 0) return;
+                var selectedText = ddl.options[ddl.selectedIndex].text.toUpperCase();
+                var valDropdown = ddl.options[ddl.selectedIndex].value;
+                var val = txt.value;
+
+                if (selectedText.indexOf('CED') !== -1 || valDropdown === '05' || valDropdown === '02') {
+                    txt.maxLength = 10;
+                    txt.value = val.replace(/[^0-9]/g, '').substring(0, 10);
+                } else if (selectedText.indexOf('RUC') !== -1 || valDropdown === '04' || valDropdown === '01') {
+                    txt.maxLength = 13;
+                    txt.value = val.replace(/[^0-9]/g, '').substring(0, 13);
+                } else if (selectedText.indexOf('PASAPORTE') !== -1 || valDropdown === '06') {
+                    txt.maxLength = 20; 
+                    txt.value = val.replace(/[^0-9a-zA-Z]/g, ''); 
+                } else {
+                    txt.maxLength = 13; 
+                }
+            }
+
+            // Remove previous event listeners if they exist to prevent duplicates
+            ddl.removeEventListener('change', applyValidation);
+            txt.removeEventListener('input', applyValidation);
+
+            ddl.addEventListener('change', applyValidation);
+            txt.addEventListener('input', applyValidation);
+            
+            // Apply immediately
+            applyValidation();
+        }
+
+        window.addEventListener('load', function() {
+            // Initial load binding
+            bindIdentificacionValidation('<%= cbxTIdentNat.ClientID %>', '<%= txtNIdentNat.ClientID %>');
+            bindIdentificacionValidation('<%= ddlTipoIdSoc.ClientID %>', '<%= txtNumIdSoc.ClientID %>');
+
+            // Re-bind after ASP.NET AJAX UpdatePanel partial postbacks
+            if (typeof Sys !== 'undefined' && Sys.Application) {
+                Sys.Application.add_load(function() {
+                    bindIdentificacionValidation('<%= cbxTIdentNat.ClientID %>', '<%= txtNIdentNat.ClientID %>');
+                    bindIdentificacionValidation('<%= ddlTipoIdSoc.ClientID %>', '<%= txtNumIdSoc.ClientID %>');
+                });
+            }
+        });
+
         function formatearReferidos(texto) {
             return (texto || "").split(" | ").join("\n");
         }
@@ -876,7 +926,7 @@
 
                                         <div class="form-group">
                                             <label class="label-modern">Numero ID:</label>
-                                            <asp:TextBox ID="txtNIdentNat" runat="server" AutoPostBack="True" CssClass="input-modern-full" MaxLength="13" OnTextChanged="txtNIdentNat_TextChanged"></asp:TextBox>
+                                            <asp:TextBox ID="txtNIdentNat" runat="server" AutoPostBack="True" CssClass="input-modern-full" MaxLength="13" OnTextChanged="txtNIdentNat_TextChanged" autocomplete="nope"></asp:TextBox>
                                         </div>
 
                                         <div class="form-group">
@@ -1074,7 +1124,7 @@
                                             </div>
                                             <div class="form-group">
                                                 <label class="label-modern">Numero ID</label>
-                                                <asp:TextBox ID="txtNumIdSoc" runat="server" AutoPostBack="True" CssClass="input-modern-full" MaxLength="13" OnTextChanged="txtNumIdSoc_TextChanged"></asp:TextBox>
+                                                <asp:TextBox ID="txtNumIdSoc" runat="server" AutoPostBack="True" CssClass="input-modern-full" MaxLength="13" OnTextChanged="txtNumIdSoc_TextChanged" autocomplete="nope"></asp:TextBox>
                                             </div>
                                         </div>
 
