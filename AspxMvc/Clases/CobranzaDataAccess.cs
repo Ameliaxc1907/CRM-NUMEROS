@@ -352,7 +352,7 @@ namespace AspxMvc.Clases
 
             SincronizarDocumentos();
 
-            string cobradoPendienteFacturar = EsquemaPagosCobranzaDisponible()
+            string cobradoPendienteFacturar = ExisteObjeto("dbo.CobranzaPago", "U")
                 ? @"ISNULL((
                         SELECT SUM(ISNULL(p.MontoPagado, 0))
                         FROM dbo.CobranzaPago p
@@ -363,7 +363,7 @@ namespace AspxMvc.Clases
                     ), 0)"
                 : "CAST(0 AS DECIMAL(18,2))";
 
-            string clientesCobradoPendienteFacturar = EsquemaPagosCobranzaDisponible()
+            string clientesCobradoPendienteFacturar = ExisteObjeto("dbo.CobranzaPago", "U")
                 ? @"ISNULL((
                         SELECT COUNT(DISTINCT p.IdCliente)
                         FROM dbo.CobranzaPago p
