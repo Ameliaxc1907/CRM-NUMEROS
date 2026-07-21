@@ -345,6 +345,55 @@ namespace AspxMvc.Clases
                 null);
         }
 
+        public DataTable ObtenerResumenGestionCartera()
+        {
+            if (!EsquemaCobranzaDisponible())
+                return new DataTable();
+
+            SincronizarDocumentos();
+
+            string cobradoPendienteFacturar = EsquemaPagosCobranzaDisponible()
+                ? @"ISNULL((
+                        SELECT SUM(ISNULL(p.MontoPagado, 0))
+                        FROM dbo.CobranzaPago p
+                        INNER JOIN dbo.CobranzaDocumento pd ON pd.IdDocumentoCartera = p.IdDocumentoCartera
+                        WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                          AND pd.Activo = 1
+                          AND pd.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    ), 0)"
+                : "CAST(0 AS DECIMAL(18,2))";
+
+            string clientesCobradoPendienteFacturar = EsquemaPagosCobranzaDisponible()
+                ? @"ISNULL((
+                        SELECT COUNT(DISTINCT p.IdCliente)
+                        FROM dbo.CobranzaPago p
+                        INNER JOIN dbo.CobranzaDocumento pd ON pd.IdDocumentoCartera = p.IdDocumentoCartera
+                        WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                          AND pd.Activo = 1
+                          AND pd.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    ), 0)"
+                : "0";
+
+            string sql = @"
+                SELECT
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 THEN d.SaldoPendiente ELSE 0 END), 0) AS TotalPorCobrar,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 THEN d.IdCliente END) AS ClientesTotal,
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 1 AND 30 THEN d.SaldoPendiente ELSE 0 END), 0) AS Vencido30,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 1 AND 30 THEN d.IdCliente END) AS Clientes30,
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 31 AND 60 THEN d.SaldoPendiente ELSE 0 END), 0) AS Vencido60,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 31 AND 60 THEN d.IdCliente END) AS Clientes60,
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 61 AND 90 THEN d.SaldoPendiente ELSE 0 END), 0) AS Vencido90,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 61 AND 90 THEN d.IdCliente END) AS Clientes90,
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) > 90 THEN d.SaldoPendiente ELSE 0 END), 0) AS VencidoMas90,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) > 90 THEN d.IdCliente END) AS ClientesMas90,
+                    " + cobradoPendienteFacturar + @" AS CobradoPendienteFacturar,
+                    " + clientesCobradoPendienteFacturar + @" AS ClientesCobradoPendienteFacturar
+                FROM dbo.CobranzaDocumento d
+                WHERE d.Activo = 1";
+
+            return EjecutarTabla(sql, null);
+        }
+
         public DataTable ObtenerCarteraPrioritaria(int cantidad)
         {
             if (!VistaCobranzaDisponible())
