@@ -434,7 +434,7 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-        <div class="commercial-workflow crm-reference-layout commercial-workflow--sales" style="margin: 0 auto; background-color: white">
+        <div class="commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar" style="margin: 0 auto; background-color: white">
             <div class="header-minimalist crm-page-header">
                 <div class="header-content">
                     <span class="header-subtitle crm-page-kicker">Gesti&oacute;n de Operaciones</span>
@@ -509,24 +509,7 @@
                     </div>
                 </section>
 
-                <div class="client-summary-strip crm-summary-panel" aria-label="Resumen del cliente seleccionado">
-                    <div class="client-summary-item">
-                        <strong>Cliente</strong>
-                        <span><asp:Label ID="lblClienteResumen" runat="server" Text="Sin seleccionar"></asp:Label></span>
-                    </div>
-                    <div class="client-summary-item">
-                        <strong>Ejecutivo</strong>
-                        <span><asp:Label ID="lblEjecutivoResumen" runat="server" Text="-"></asp:Label></span>
-                    </div>
-                    <div class="client-summary-item">
-                        <strong>Vendedor</strong>
-                        <span><asp:Label ID="lblVendedorResumen" runat="server" Text="-"></asp:Label></span>
-                    </div>
-                    <div class="client-summary-item">
-                        <strong>Saldo</strong>
-                        <span><asp:Label ID="lblSaldoResumen" runat="server" Text="$0.00"></asp:Label></span>
-                    </div>
-                </div>
+
 
                 <%--<div class="section-divider">
                     <span>Servicios con periodicidad</span>
@@ -1134,8 +1117,6 @@
             }
 
             function initSalesChoiceUx() {
-                renderChipRow(document.querySelector("[id$='ddlServicioLinea']"), 'sales-linea-choices');
-                renderOptionPanel(document.querySelector("[id$='ddlServicios']"), 'sales-servicio-choices');
                 renderChipRow(document.querySelector("[id$='ddlCondiciones']"), 'sales-condiciones-choices');
             }
 

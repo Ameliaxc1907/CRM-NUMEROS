@@ -1,4 +1,4 @@
-﻿using AspxMvc.Clases;
+using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -1191,10 +1191,6 @@ namespace AspxMvc
 
         void ActualizarResumenCliente()
         {
-            lblClienteResumen.Text = txtNombreC.Entries.Count > 0 ? txtNombreC.Entries[0].Text : "Sin seleccionar";
-            lblEjecutivoResumen.Text = string.IsNullOrWhiteSpace(lblEjecutivoCuenta.Text) ? "-" : lblEjecutivoCuenta.Text;
-            lblVendedorResumen.Text = string.IsNullOrWhiteSpace(lblVendedor.Text) ? "-" : lblVendedor.Text;
-            lblSaldoResumen.Text = string.IsNullOrWhiteSpace(lblSaldo.Text) ? "$0.00" : lblSaldo.Text;
         }
         void cargaTipoServicio()
         {
