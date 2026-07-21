@@ -176,6 +176,7 @@ namespace AspxMvc
             }
 
             AgregarItemSiNoExiste(crm.Items, "Dashboard", "~/Principal.aspx");
+            AgregarItemSiNoExiste(crm.Items, "Oportunidades", "~/GestionTributaria/Oportunidades.aspx");
             AgregarItemSiNoExiste(crm.Items, "Prospectos", "~/GestionTributaria/Ordenes.aspx");
 
             RadMenuItem clientes = BuscarItemPorTexto(crm.Items, "Clientes");
@@ -238,7 +239,7 @@ namespace AspxMvc
             PromoverHijosPorTexto(RadMenu1.Items, "Nueva Venta");
             EliminarItemPorTexto(RadMenu1.Items, "Nueva Venta");
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
-                EliminarDesdeTexto(RadMenu1.Items, "Pendientes Coordinador");
+                EliminarItemPorTexto(RadMenu1.Items, "Pendientes Coordinador");
         }
 
         private bool PromoverHijosPorTexto(RadMenuItemCollection items, string texto)

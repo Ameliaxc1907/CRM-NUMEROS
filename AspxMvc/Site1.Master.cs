@@ -170,44 +170,6 @@ namespace AspxMvc
             string modulo = ObtenerModuloActual();
             if (!modulo.ToUpperInvariant().Contains("COMERCIAL"))
                 return;
-
-            RadMenuItem crm = BuscarItemPorTexto(RadMenu1.Items, "CRM Comercial");
-            if (crm == null)
-            {
-                crm = new RadMenuItem("CRM Comercial");
-                RadMenu1.Items.Add(crm);
-            }
-
-            AgregarItemSiNoExiste(crm.Items, "Dashboard", "~/Principal.aspx");
-            AgregarItemSiNoExiste(crm.Items, "Prospectos", "~/GestionTributaria/Ordenes.aspx");
-
-            RadMenuItem clientes = BuscarItemPorTexto(crm.Items, "Clientes");
-            if (clientes == null)
-            {
-                clientes = new RadMenuItem("Clientes");
-                crm.Items.Add(clientes);
-            }
-            AgregarItemSiNoExiste(clientes.Items, "Crear cliente", "~/Mantenimientos/Clientes.aspx");
-            AgregarItemSiNoExiste(clientes.Items, "Editar cliente", "~/GestionTributaria/GTCLIENTESEDICION.aspx");
-            AgregarItemSiNoExiste(clientes.Items, "Consultar clientes", "~/GestionTributaria/ClientesReporte.aspx");
-
-            RadMenuItem cotizaciones = BuscarItemPorTexto(crm.Items, "Cotizaciones");
-            if (cotizaciones == null)
-            {
-                cotizaciones = new RadMenuItem("Cotizaciones");
-                crm.Items.Add(cotizaciones);
-            }
-            CompletarAccesosCotizaciones();
-            AgregarItemSiNoExiste(crm.Items, "Ventas", "~/GestionTributaria/GTVENTAS.aspx");
-
-            RadMenuItem reportes = BuscarItemPorTexto(crm.Items, "Reportes");
-            if (reportes == null)
-            {
-                reportes = new RadMenuItem("Reportes");
-                crm.Items.Add(reportes);
-            }
-            AgregarItemSiNoExiste(reportes.Items, "Clientes", "~/GestionTributaria/ClientesReporte.aspx");
-            AgregarItemSiNoExiste(reportes.Items, "Ventas", "~/GestionTributaria/VentasConsultas.aspx");
         }
 
         private void CompletarAccesosCotizaciones()
@@ -262,7 +224,55 @@ namespace AspxMvc
             PromoverHijosPorTexto(RadMenu1.Items, "Nueva Venta");
             EliminarItemPorTexto(RadMenu1.Items, "Nueva Venta");
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
-                EliminarDesdeTexto(RadMenu1.Items, "Pendientes Coordinador");
+            {
+                EliminarItemPorTexto(RadMenu1.Items, "Pendientes Coordinador");
+                AgregarAccesoOportunidades();
+                ConservarSoloMenuComercial();
+            }
+        }
+
+        private void ConservarSoloMenuComercial()
+        {
+            string[] permitidos = { "VENTAS", "CLIENTES", "COTIZACIONES", "NOVEDADES", "OPORTUNIDADES" };
+            for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
+            {
+                string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();
+                if (!permitidos.Contains(texto))
+                    RadMenu1.Items.RemoveAt(i);
+            }
+        }
+
+        private void AgregarAccesoOportunidades()
+        {
+            const string texto = "Oportunidades";
+            const string urlTablero = "~/GestionTributaria/Oportunidades.aspx";
+            const string urlCrear = "~/GestionTributaria/Oportunidades.aspx?vista=crear";
+
+            for (int i = 0; i < RadMenu1.Items.Count; i++)
+            {
+                RadMenuItem actual = RadMenu1.Items[i];
+                if (string.Equals(actual.Text, texto, StringComparison.OrdinalIgnoreCase))
+                {
+                    actual.NavigateUrl = string.Empty;
+                    AgregarItemAlGrupoSiNoExiste(actual, "Ver oportunidades", urlTablero);
+                    AgregarItemAlGrupoSiNoExiste(actual, "Crear oportunidad", urlCrear);
+                    return;
+                }
+
+                if (string.Equals(actual.Text, "Cotizaciones", StringComparison.OrdinalIgnoreCase))
+                {
+                    RadMenuItem oportunidades = new RadMenuItem(texto);
+                    AgregarItemAlGrupoSiNoExiste(oportunidades, "Ver oportunidades", urlTablero);
+                    AgregarItemAlGrupoSiNoExiste(oportunidades, "Crear oportunidad", urlCrear);
+                    RadMenu1.Items.Insert(i + 1, oportunidades);
+                    return;
+                }
+            }
+
+            RadMenuItem accesoFinal = new RadMenuItem(texto);
+            AgregarItemAlGrupoSiNoExiste(accesoFinal, "Ver oportunidades", urlTablero);
+            AgregarItemAlGrupoSiNoExiste(accesoFinal, "Crear oportunidad", urlCrear);
+            RadMenu1.Items.Add(accesoFinal);
         }
 
         private bool PromoverHijosPorTexto(RadMenuItemCollection items, string texto)
