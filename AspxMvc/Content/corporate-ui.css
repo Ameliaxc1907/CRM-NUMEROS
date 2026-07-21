@@ -268,6 +268,11 @@ h3 {
     box-shadow: 0 6px 22px rgba(13, 37, 56, 0.08);
 }
 
+/* Cuando una página WebForms se muestra dentro de la vista MVC, la barra exterior es la única cabecera. */
+body.embedded-shell .app-topbar {
+    display: none;
+}
+
 .app-topbar-inner {
     display: flex;
     align-items: center;

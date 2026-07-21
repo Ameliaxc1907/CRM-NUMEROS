@@ -4,10 +4,10 @@
     var puedeVerAsistenciaAdmin = moduloActual == "ADMINISRTADOR" || moduloActual == "ADMINISTRATIVO";
     var homeUrl = Convert.ToString(Session["tipouser"]) == "1" ? Url.Action("Index", "Home") : Url.Action("Index", "Comercial");
     var iframeUrl = moduloActual == "ADMINISTRATIVO"
-        ? Url.Content("~/rrhh/AsistenciaAdmin.aspx")
+        ? Url.Content("~/rrhh/AsistenciaAdmin.aspx?embedded=1")
         : moduloActual == "EXPERTICIA"
-            ? Url.Content("~/GestionTributaria/InicioServicioCliente.aspx")
-            : Url.Content("~/Principal.aspx");
+            ? Url.Content("~/GestionTributaria/InicioServicioCliente.aspx?embedded=1")
+            : Url.Content("~/Principal.aspx?embedded=1");
 }
 <!DOCTYPE html>
 <html lang="es">
