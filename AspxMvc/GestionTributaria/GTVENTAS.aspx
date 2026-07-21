@@ -151,11 +151,28 @@
             font-style: italic;
         }
 
-        /* Ajuste para pantallas pequeÃ¯Â¿Â½as */
+        /* Ajuste para pantallas pequeñas */
         @media (max-width: 900px) {
             .row-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: 1fr !important;
             }
+        }
+        .row-grid {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important; /* Columnas simétricas */
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+        .row-grid .col-side .input-modern, .row-grid .col-side .controlPersonalizado {
+            width: 100%;
+        }
+        .crm-section-header, 
+        .section-header-modern {
+            justify-content: flex-start !important;
+            gap: 15px !important;
+        }
+        .crm-action-bar {
+            justify-content: flex-start !important;
         }
     </style>
     <style>
