@@ -14,13 +14,15 @@
         .cartera-message { background:#ecfdf3; color:#17633c; border:1px solid #a7e1bd; }
 
         .kpi-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:15px; }
-        .kpi-card { min-height:108px; padding:16px; border:1px solid var(--cartera-border); border-radius:12px; background:#fff; box-shadow:0 3px 12px rgba(15,43,84,.04); position:relative; overflow:hidden; }
-        .kpi-card:after { content:""; position:absolute; width:54px; height:54px; border-radius:50%; right:-17px; bottom:-20px; background:currentColor; opacity:.07; }
+        .kpi-card { min-height:108px; padding:16px; border:1px solid var(--cartera-border); border-top:5px solid currentColor; border-radius:12px; background:#fff; box-shadow:0 6px 16px rgba(15,43,84,.08); position:relative; overflow:hidden; }
+        .kpi-card:before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:currentColor; opacity:.8; }
+        .kpi-card:after { content:""; position:absolute; width:82px; height:82px; border-radius:50%; right:-25px; bottom:-34px; background:currentColor; opacity:.15; }
         .kpi-title { font-size:12px; line-height:1.3; font-weight:800; color:#5e708a; min-height:31px; }
         .kpi-value { margin-top:4px; font-size:23px; line-height:1.1; font-weight:900; color:#102b58; }
         .kpi-count { margin-top:8px; font-size:12px; color:#7888a0; font-weight:700; }
-        .kpi-total { color:#3977db; } .kpi-green { color:#2e9d5b; } .kpi-orange { color:#f2942f; }
-        .kpi-red { color:#eb5757; } .kpi-purple { color:#8556dc; } .kpi-blue { color:#4c79e8; }
+        .kpi-total { color:#2563eb; background:linear-gradient(145deg,#ffffff 58%,#eaf2ff 100%); } .kpi-green { color:#1f9d55; background:linear-gradient(145deg,#ffffff 58%,#e7f8ee 100%); } .kpi-orange { color:#ed8a18; background:linear-gradient(145deg,#ffffff 58%,#fff1df 100%); }
+        .kpi-red { color:#e5484d; background:linear-gradient(145deg,#ffffff 58%,#ffe8e9 100%); } .kpi-purple { color:#7c4dcc; background:linear-gradient(145deg,#ffffff 58%,#f1eaff 100%); } .kpi-blue { color:#4169d8; background:linear-gradient(145deg,#ffffff 58%,#e8edff 100%); }
+        .kpi-card .kpi-title { color:currentColor; }
 
         .cartera-card { border:1px solid var(--cartera-border); border-radius:10px; background:#fff; box-shadow:0 4px 16px rgba(16,43,88,.045); }
         .filter-card { padding:16px; margin-bottom:15px; }
@@ -71,9 +73,10 @@
         .detail-client { flex:1; min-width:0; }
         .detail-client strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:normal; color:#17365f; font-size:14px; line-height:1.35; }
         .detail-client small { display:block; margin-top:4px; color:#71839b; font-size:11px; }
-        .detail-tabs { display:grid; grid-template-columns:repeat(3,1fr); padding:0 12px; border-bottom:1px solid #e2eaf4; }
-        .detail-tab { padding:12px 4px; border:0; border-bottom:3px solid transparent; background:transparent; color:#657790; font-size:12px; font-weight:900; cursor:pointer; }
-        .detail-tab.active { color:#075ccf; border-color:#075ccf; }
+        .detail-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; padding:0 14px 13px; border-bottom:1px solid #e2eaf4; }
+        .detail-card .detail-tab { min-height:42px; padding:10px 6px !important; border:1px solid rgba(255,255,255,.18) !important; border-radius:8px !important; background:linear-gradient(180deg,#0f4fd8 0%,#0b42bf 58%,#07308f 100%) !important; color:#ffffff !important; box-shadow:0 5px 12px rgba(7,48,143,.2) !important; font-size:12px !important; font-weight:900 !important; text-shadow:0 1px 1px rgba(0,0,0,.18); cursor:pointer; }
+        .detail-card .detail-tab:hover { background:linear-gradient(180deg,#2d73ff 0%,#0d57f2 100%) !important; transform:translateY(-1px); }
+        .detail-card .detail-tab.active { border-color:#8ab0ff !important; background:linear-gradient(180deg,#2d73ff 0%,#0d57f2 100%) !important; box-shadow:0 6px 15px rgba(13,87,242,.3) !important; }
         .detail-panel { display:none; padding:16px; max-height:610px; overflow:auto; }
         .detail-panel.active { display:block; }
         .summary-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
@@ -93,14 +96,19 @@
         .detail-action-block strong { display:block; color:#173c70; font-size:14px; }
         .detail-action-block p { margin:6px 0 12px; color:#60738e; font-size:12px; line-height:1.45; }
         .contact-links-hidden { display:none !important; }
+        .call-number-card { margin:2px 0 18px; padding:20px; border:2px solid #2d73ff; border-radius:12px; background:linear-gradient(145deg,#eef5ff 0%,#ffffff 100%); text-align:center; box-shadow:0 8px 22px rgba(13,87,242,.13); }
+        .call-number-card span { display:block; color:#54708f; font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.04em; }
+        .call-number-card strong { display:block; margin:8px 0 5px; color:#07308f; font-size:32px; line-height:1.15; font-weight:950; letter-spacing:.035em; }
+        .call-number-card small { display:block; color:#657993; font-size:13px; line-height:1.4; }
+        .call-number-card.no-phone { border-color:#d69e2e; background:#fff9e8; }
 
         .modal-mask { position:fixed; inset:0; z-index:10050; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(10,25,48,.48); }
         .action-modal { width:min(960px,96vw); max-height:92vh; overflow:auto; border-radius:16px; background:#fff; box-shadow:0 24px 70px rgba(5,22,50,.28); }
         .modal-head { display:flex; justify-content:space-between; gap:18px; padding:24px 26px 18px; border-bottom:1px solid #e5ebf4; }
         .modal-head h2 { margin:0; color:#172e52; font-size:24px; line-height:1.3; } .modal-head p { margin:8px 0 0; color:#687b94; font-size:14px; }
         .modal-close { width:42px; height:42px; border:1px solid #d5e0ed; background:#f8fafc; border-radius:9px; color:#3e5572; font-size:23px; cursor:pointer; }
-        .modal-body { padding:22px 26px 26px; }
-        .action-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+        .cartera-modal-body { padding:26px 32px 30px !important; }
+        .action-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:4px; }
         .action-option { display:flex; align-items:center; width:100%; min-height:62px; padding:12px 15px; border:1px solid #d6e1ef; border-radius:10px; background:#fff; color:#294563; text-align:left; font-size:14px; font-weight:900; text-decoration:none; box-sizing:border-box; cursor:pointer; }
         .action-option:hover { border-color:#77a7e7; background:#f4f8ff; color:#075ccf; }
         .action-icon { display:inline-flex; flex:0 0 36px; width:36px; height:36px; margin-right:12px; align-items:center; justify-content:center; border-radius:8px; background:#edf4ff; color:#075ccf; font-size:17px; }
@@ -112,7 +120,7 @@
 
         @media(max-width:1280px){ .kpi-grid{grid-template-columns:repeat(3,1fr)} .filter-grid{grid-template-columns:repeat(3,1fr)} .filter-secondary{grid-template-columns:repeat(3,1fr)} }
         @media(max-width:980px){ .work-layout{grid-template-columns:1fr} .detail-card{position:static} .filter-secondary{grid-template-columns:repeat(2,1fr)} }
-        @media(max-width:680px){ .cartera-page{padding:10px} .kpi-grid{grid-template-columns:repeat(2,1fr)} .filter-grid,.filter-secondary{grid-template-columns:1fr} .filter-checks{white-space:normal;flex-wrap:wrap} .action-options{grid-template-columns:1fr} }
+        @media(max-width:680px){ .cartera-page{padding:10px} .kpi-grid{grid-template-columns:repeat(2,1fr)} .filter-grid,.filter-secondary{grid-template-columns:1fr} .filter-checks{white-space:normal;flex-wrap:wrap} .cartera-modal-body{padding:20px 16px 22px !important} .action-options{grid-template-columns:1fr;padding:0} .call-number-card strong{font-size:26px} }
     </style>
     <script type="text/javascript">
         function carteraTab(button, panelId) {
@@ -190,7 +198,7 @@
             </section>
 
             <aside class="cartera-card detail-card">
-                <asp:HiddenField ID="hfDocumentoSeleccionado" runat="server" /><asp:HiddenField ID="hfClienteSeleccionado" runat="server" /><asp:HiddenField ID="hfAccionSeleccionada" runat="server" />
+                <asp:HiddenField ID="hfDocumentoSeleccionado" runat="server" /><asp:HiddenField ID="hfClienteSeleccionado" runat="server" /><asp:HiddenField ID="hfAccionSeleccionada" runat="server" /><asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <div class="detail-head"><div class="detail-avatar">▦</div><div class="detail-client"><strong><asp:Label ID="lblCliente" runat="server" Text="Seleccione un cliente" /></strong><small>RUC / Cédula: <asp:Label ID="lblIdentificacion" runat="server" Text="-" /></small></div></div>
                 <div class="detail-tabs">
                     <button type="button" class="detail-tab active" onclick="carteraTab(this,'carteraResumen')">Resumen</button>
@@ -230,7 +238,7 @@
         <asp:Panel ID="pnlActionModal" runat="server" Visible="false" CssClass="modal-mask">
             <div class="action-modal" role="dialog" aria-modal="true" aria-labelledby="modalActionTitle">
                 <div class="modal-head"><div><h2 id="modalActionTitle">Acciones para: <asp:Label ID="lblClienteAccion" runat="server" /></h2><p>Selecciona una acción y registra el resultado de la gestión.</p></div><asp:Button ID="btnCerrarAcciones" runat="server" Text="×" CssClass="modal-close" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /></div>
-                <div class="modal-body">
+                <div class="cartera-modal-body">
                     <asp:Panel ID="pnlSeleccionAccion" runat="server">
                         <div class="detail-section-title">Seleccionar acción</div>
                         <div class="action-options">
@@ -247,6 +255,11 @@
                     <asp:Panel ID="pnlRegistroAccion" runat="server" Visible="false">
                         <div class="selected-action"><span>Acción seleccionada: <asp:Label ID="lblAccionSeleccionada" runat="server" /></span><asp:LinkButton ID="btnCambiarAccion" runat="server" Text="Cambiar" OnClick="btnCambiarAccion_Click" /></div>
                         <div class="modal-document"><label class="cartera-label" for="<%= ddlDocumentoAccion.ClientID %>">Servicio relacionado</label><asp:DropDownList ID="ddlDocumentoAccion" runat="server" CssClass="cartera-input" /></div>
+                        <asp:Panel ID="pnlNumeroLlamada" runat="server" Visible="false" CssClass="call-number-card">
+                            <span>Número telefónico del cliente</span>
+                            <strong><asp:Label ID="lblNumeroLlamada" runat="server" /></strong>
+                            <small>Márcalo manualmente desde tu celular personal. El sistema no intentará abrir ninguna aplicación de llamadas.</small>
+                        </asp:Panel>
                         <asp:HyperLink ID="hlEjecutarCanal" runat="server" CssClass="channel-link" Visible="false" Target="_blank" />
                         <uc:AccionesCobranza ID="accionesCobranza" runat="server" />
                         <div class="modal-actions"><asp:Button ID="btnCancelarAccion" runat="server" Text="Cancelar" CssClass="cartera-btn secondary" OnClick="btnCerrarAcciones_Click" CausesValidation="false" /><asp:Button ID="btnGuardarAccion" runat="server" Text="Guardar gestión" CssClass="cartera-btn" OnClick="btnGuardarAccion_Click" /></div>
