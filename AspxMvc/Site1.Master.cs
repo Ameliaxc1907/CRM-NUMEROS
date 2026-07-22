@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -86,6 +86,7 @@ namespace AspxMvc
                         cargaMenu();
                     CompletarMenuComercial();
                     CompletarAccesosCotizaciones();
+                    CompletarAccesosClientes();
                     CompletarMenuCobranza();
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
@@ -182,6 +183,36 @@ namespace AspxMvc
             AgregarItemAlGrupoSiNoExiste(cotizaciones, "Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
         }
 
+        private void CompletarAccesosClientes()
+        {
+            RadMenuItem clientes = BuscarItemPorTexto(RadMenu1.Items, "Clientes");
+            if (clientes != null)
+            {
+                // Remove from Clientes if it exists
+                RadMenuItem serviciosSub = BuscarItemPorTexto(clientes.Items, "Servicios");
+                if (serviciosSub != null)
+                {
+                    clientes.Items.Remove(serviciosSub);
+                }
+
+                // Add SERVICIOS as a top-level menu item below CLIENTES
+                RadMenuItem serviciosMain = BuscarItemPorTexto(RadMenu1.Items, "SERVICIOS");
+                if (serviciosMain == null)
+                {
+                    serviciosMain = new RadMenuItem("SERVICIOS");
+                    int idx = RadMenu1.Items.IndexOf(clientes);
+                    if (idx >= 0)
+                        RadMenu1.Items.Insert(idx + 1, serviciosMain);
+                    else
+                        RadMenu1.Items.Add(serviciosMain);
+                }
+
+                // Add sub-options matching CLIENTES
+                AgregarItemSiNoExiste(serviciosMain.Items, "NUEVO", "~/Mantenimientos/ServiciosCliente.aspx?op=nuevo");
+                AgregarItemSiNoExiste(serviciosMain.Items, "CONSULTAS", "~/Mantenimientos/ServiciosCliente.aspx?op=consultas");
+            }
+        }
+
         private void CompletarMenuCobranza()
         {
             string modulo = ObtenerModuloActual();
@@ -233,7 +264,7 @@ namespace AspxMvc
 
         private void ConservarSoloMenuComercial()
         {
-            string[] permitidos = { "VENTAS", "CLIENTES", "COTIZACIONES", "NOVEDADES", "OPORTUNIDADES" };
+            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "OPORTUNIDADES" };
             for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
             {
                 string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();
