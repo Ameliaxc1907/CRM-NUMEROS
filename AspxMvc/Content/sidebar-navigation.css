@@ -588,3 +588,53 @@ body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-branch.is-expanded > .si
     display: block !important;
     visibility: visible !important;
 }
+
+
+/* Ajustes v3: alineación embebida y hover siempre legible. */
+@media (min-width: 981px) {
+    body.sidebar-v2.embedded-shell .app-sidebar {
+        top: 0 !important;
+        height: 100vh !important;
+    }
+
+    body.sidebar-v2.embedded-shell .app-sidebar-panel {
+        top: 0 !important;
+        height: 100% !important;
+        max-height: 100vh !important;
+    }
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmHovered > .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmHovered > .rmRootLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmLink.rmHovered,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootLink.rmHovered,
+body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-link:hover,
+body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-link:focus,
+body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-link:focus-visible {
+    border-color: rgba(119, 174, 238, .42) !important;
+    border-left-color: #58a6f4 !important;
+    background: rgba(43, 112, 199, .18) !important;
+    background-color: rgba(43, 112, 199, .18) !important;
+    background-image: none !important;
+    color: #eef6ff !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmHovered > .rmLink .rmText,
+body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmHovered > .rmRootLink .rmText,
+body.app-body.sidebar-v2 .custom-side-menu .rmLink.rmHovered .rmText,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootLink.rmHovered .rmText,
+body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-link:hover .rmText,
+body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-link:focus .rmText {
+    color: #eef6ff !important;
+    background: transparent !important;
+    text-shadow: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmHovered,
+body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmFocused {
+    background: transparent !important;
+    background-image: none !important;
+}
