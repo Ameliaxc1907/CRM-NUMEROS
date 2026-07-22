@@ -14,7 +14,7 @@
     <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
     <link href="~/Content/commercial-workflow.css?v=20260715b" rel="stylesheet" runat="server" />
-    <link href="~/Content/sidebar-navigation.css?v=20260722-v2" rel="stylesheet" runat="server" />
+    <link href="~/Content/sidebar-navigation.css?v=20260722-v3" rel="stylesheet" runat="server" />
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
     <style>
         /* --- ESTILOS DE BOTONES EN LA CABECERA --- */
