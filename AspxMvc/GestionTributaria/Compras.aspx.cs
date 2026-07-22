@@ -2200,7 +2200,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 // dia = 0 para obtener todos los comprobantes del mes en una sola petición
-                string url = string.Format("http://localhost:8081/api/consultacomprobantes2/consultar?usuario={0}&password={1}&dia=0&anio={2}&mes={3}&comprobante={4}&xmlpdf=true",
+                string url = string.Format("http://68.178.204.190:8081/api/consultacomprobantes2/consultar?usuario={0}&password={1}&dia=0&anio={2}&mes={3}&comprobante={4}&xmlpdf=true",
                     Uri.EscapeDataString(usuario),
                     Uri.EscapeDataString(password),
                     anio, mes, comprobante);

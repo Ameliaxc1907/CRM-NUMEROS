@@ -123,13 +123,13 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblNombre;
 
         /// <summary>
-        /// Control btnMostrarFormulario.
+        /// Control lnkSubirExcel.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnMostrarFormulario;
+        protected global::System.Web.UI.WebControls.LinkButton lnkSubirExcel;
 
         /// <summary>
         /// Control ImageButton3.
@@ -139,6 +139,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ImageButton ImageButton3;
+
+        /// <summary>
+        /// Control btnMostrarFormulario.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnMostrarFormulario;
 
         /// <summary>
         /// Control RadButton1.
@@ -249,13 +258,13 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtBase;
 
         /// <summary>
-        /// Control txtBaseIvaFac.
+        /// Control ddlTarifa.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtBaseIvaFac;
+        protected global::System.Web.UI.WebControls.DropDownList ddlTarifa;
 
         /// <summary>
         /// Control txtIva.
@@ -274,15 +283,6 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtValorIva;
-
-        /// <summary>
-        /// Control ddlTarifa.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlTarifa;
 
         /// <summary>
         /// Control ddlCasilla.
@@ -402,42 +402,6 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblCasilla;
 
         /// <summary>
-        /// Control chkTodas.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.RadioButton chkTodas;
-
-        /// <summary>
-        /// Control chkSinRegistro.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.RadioButton chkSinRegistro;
-
-        /// <summary>
-        /// Control chkRevisados.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.RadioButton chkRevisados;
-
-        /// <summary>
-        /// Control chkSinRevisar.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.RadioButton chkSinRevisar;
-
-        /// <summary>
         /// Control pnlTotalesResumen.
         /// </summary>
         /// <remarks>
@@ -517,6 +481,33 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlDirFecha;
+
+        /// <summary>
+        /// Control chkTodas.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.RadioButton chkTodas;
+
+        /// <summary>
+        /// Control chkRevisados.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.RadioButton chkRevisados;
+
+        /// <summary>
+        /// Control chkSinRevisar.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.RadioButton chkSinRevisar;
 
         /// <summary>
         /// Control rdgFactura.

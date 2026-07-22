@@ -3,6 +3,56 @@
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
+        function bindIdentificacionValidation(ddlId, txtId) {
+            var ddl = document.getElementById(ddlId);
+            var txt = document.getElementById(txtId);
+            if (!ddl || !txt) return;
+
+            function applyValidation() {
+                if (ddl.selectedIndex < 0) return;
+                var selectedText = ddl.options[ddl.selectedIndex].text.toUpperCase();
+                var valDropdown = ddl.options[ddl.selectedIndex].value;
+                var val = txt.value;
+
+                if (selectedText.indexOf('CED') !== -1 || valDropdown === '05' || valDropdown === '02') {
+                    txt.maxLength = 10;
+                    txt.value = val.replace(/[^0-9]/g, '').substring(0, 10);
+                } else if (selectedText.indexOf('RUC') !== -1 || valDropdown === '04' || valDropdown === '01') {
+                    txt.maxLength = 13;
+                    txt.value = val.replace(/[^0-9]/g, '').substring(0, 13);
+                } else if (selectedText.indexOf('PASAPORTE') !== -1 || valDropdown === '06') {
+                    txt.maxLength = 20; 
+                    txt.value = val.replace(/[^0-9a-zA-Z]/g, ''); 
+                } else {
+                    txt.maxLength = 13; 
+                }
+            }
+
+            // Remove previous event listeners if they exist to prevent duplicates
+            ddl.removeEventListener('change', applyValidation);
+            txt.removeEventListener('input', applyValidation);
+
+            ddl.addEventListener('change', applyValidation);
+            txt.addEventListener('input', applyValidation);
+            
+            // Apply immediately
+            applyValidation();
+        }
+
+        window.addEventListener('load', function() {
+            // Initial load binding
+            bindIdentificacionValidation('<%= cbxTIdentNat.ClientID %>', '<%= txtNIdentNat.ClientID %>');
+            bindIdentificacionValidation('<%= ddlTipoIdSoc.ClientID %>', '<%= txtNumIdSoc.ClientID %>');
+
+            // Re-bind after ASP.NET AJAX UpdatePanel partial postbacks
+            if (typeof Sys !== 'undefined' && Sys.Application) {
+                Sys.Application.add_load(function() {
+                    bindIdentificacionValidation('<%= cbxTIdentNat.ClientID %>', '<%= txtNIdentNat.ClientID %>');
+                    bindIdentificacionValidation('<%= ddlTipoIdSoc.ClientID %>', '<%= txtNumIdSoc.ClientID %>');
+                });
+            }
+        });
+
         function formatearReferidos(texto) {
             return (texto || "").split(" | ").join("\n");
         }
@@ -588,10 +638,45 @@
             }
             else {
                 alert("Verifique que la cedula o RUC sea correcto, de ser asi continue con el proceso.");
-                //document.getElementById('MainContent_txtTIdentificacion').value = '';
-                //document.getElementById('MainContent_txtDireccionC').focus();
                 return false;
             }
+        }
+        function updateTabs(targetId, stepIndex) {
+            var sectionByTarget = {
+                'sec-informacion-general': 'informacion-general',
+                'sec-credenciales': 'credenciales',
+                'sec-servicios': 'servicios'
+            };
+            var section = sectionByTarget[targetId];
+            var tab = section ? document.querySelector('.crm-reference-tab[data-reference-tab="' + section + '"]') : null;
+            if (tab) {
+                tab.click();
+                return false;
+            }
+
+            var steps = document.querySelectorAll('.commercial-step');
+            for(var i=0; i<steps.length; i++) {
+                if(i <= stepIndex) steps[i].className = 'crm-stage-item commercial-step is-active';
+                else steps[i].className = 'crm-stage-item commercial-step';
+            }
+            
+            if (typeof jQuery !== 'undefined') {
+                var offset = jQuery('#' + targetId).offset();
+                if (offset) {
+                    jQuery('html, body').animate({ scrollTop: offset.top - 20 }, 400);
+                }
+                setTimeout(function() {
+                    jQuery('#' + targetId).find('input[type="text"], select').first().focus();
+                }, 450);
+            } else {
+                var target = document.getElementById(targetId);
+                if (target) {
+                    target.scrollIntoView();
+                    var inputs = target.querySelectorAll('input[type="text"], select');
+                    if(inputs.length > 0) inputs[0].focus();
+                }
+            }
+            return false;
         }
     </script>
 
@@ -636,7 +721,7 @@
                         <div class="crm-stage-item commercial-step is-active" role="listitem" aria-current="step"><strong>1 Selecci&oacute;n</strong><span>Tipo de cliente</span></div>
                         <div class="crm-stage-item commercial-step" role="listitem"><strong>2 Informaci&oacute;n</strong><span>Datos comerciales</span></div>
                         <div class="crm-stage-item commercial-step" role="listitem"><strong>3 Identificaci&oacute;n</strong><span>Persona o sociedad</span></div>
-                        <div class="crm-stage-item commercial-step" role="listitem"><strong>4 Servicios</strong><span>Accesos y contratos</span></div>
+                        <div class="crm-stage-item commercial-step" role="listitem" style="display:none;"><strong>4 Servicios</strong><span>Accesos y contratos</span></div>
                     </div>
                     <div class="main-container-modern tw-admin-shell commercial-section commercial-section--selection crm-section" data-commercial-section="seleccion">
                         <div class="main-card-service commercial-section-card crm-section-body">
@@ -726,7 +811,7 @@
 
                                     <div class="form-group">
                                         <label class="label-modern">Grupo:</label>
-                                        <asp:TextBox ID="txtGrupo" runat="server" CssClass="input-modern-full" Height="32px" Width="94%"></asp:TextBox>
+                                        <asp:DropDownList ID="txtGrupo" runat="server" CssClass="input-modern-full"></asp:DropDownList>
                                     </div>
 
                                     <div class="form-group">
@@ -854,7 +939,7 @@
 
                                         <div class="form-group">
                                             <label class="label-modern">Numero ID:</label>
-                                            <asp:TextBox ID="txtNIdentNat" runat="server" AutoPostBack="True" CssClass="input-modern-full" MaxLength="13" OnTextChanged="txtNIdentNat_TextChanged"></asp:TextBox>
+                                            <asp:TextBox ID="txtNIdentNat" runat="server" AutoPostBack="True" CssClass="input-modern-full" MaxLength="13" OnTextChanged="txtNIdentNat_TextChanged" autocomplete="nope"></asp:TextBox>
                                         </div>
 
                                         <div class="form-group">
@@ -936,7 +1021,7 @@
                                             <label class="label-modern">Nombre del referido:</label>
                                             <div style="display: flex; gap: 6px; align-items: center;">
                                                 <asp:TextBox ID="txtReferenciaNombreNat" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                                <button type="button" class="icon-action-button" style="width: 30px; height: 30px;" aria-label="Agregar referido de persona natural" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionNat.ClientID %>', '<%= txtReferenciaNombreNat.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaNat');">+</button>
+                                                <button type="button" class="icon-action-button commercial-add-referido" style="width: 30px; height: 30px;" aria-label="Agregar referido de persona natural" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionNat.ClientID %>', '<%= txtReferenciaNombreNat.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaNat');">+</button>
                                             </div>
                                         </div>
 
@@ -1031,6 +1116,8 @@
                                             <asp:TextBox ID="txtActividadNat" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                         </div>
 
+                                    <div style="display: flex; justify-content: flex-end; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-credenciales', 2)">Siguiente &rarr;</a>
                                     </div>
                                 </div>
                             </div>
@@ -1050,7 +1137,7 @@
                                             </div>
                                             <div class="form-group">
                                                 <label class="label-modern">Numero ID</label>
-                                                <asp:TextBox ID="txtNumIdSoc" runat="server" AutoPostBack="True" CssClass="input-modern-full" MaxLength="13" OnTextChanged="txtNumIdSoc_TextChanged"></asp:TextBox>
+                                                <asp:TextBox ID="txtNumIdSoc" runat="server" AutoPostBack="True" CssClass="input-modern-full" MaxLength="13" OnTextChanged="txtNumIdSoc_TextChanged" autocomplete="nope"></asp:TextBox>
                                             </div>
                                         </div>
 
@@ -1101,7 +1188,7 @@
                                                 <label class="label-modern">Nombre del referido</label>
                                                 <div style="display: flex; gap: 6px; align-items: center;">
                                                     <asp:TextBox ID="txtReferenciaNombreSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                                    <button type="button" class="icon-action-button" style="width: 30px; height: 30px;" aria-label="Agregar referido de sociedad" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionSoc.ClientID %>', '<%= txtReferenciaNombreSoc.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaSoc');">+</button>
+                                                    <button type="button" class="icon-action-button commercial-add-referido" style="width: 30px; height: 30px;" aria-label="Agregar referido de sociedad" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionSoc.ClientID %>', '<%= txtReferenciaNombreSoc.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaSoc');">+</button>
                                                 </div>
                                             </div>
 
@@ -1217,19 +1304,21 @@
                                                     <telerik:GridBoundColumn DataField="cargo" HeaderText="Cargo" SortExpression="cargo" UniqueName="cargo"></telerik:GridBoundColumn>
                                                    <telerik:GridBoundColumn DataField="email" HeaderText="Email" SortExpression="email" UniqueName="email"></telerik:GridBoundColumn>
                                                     <telerik:GridBoundColumn DataField="telefono" HeaderText="Telefono" SortExpression="telefono" UniqueName="telefono"></telerik:GridBoundColumn>
-                                                    <telerik:GridBoundColumn DataField="movil" HeaderText="Movil" SortExpression="movil" UniqueName="movil"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="movil" HeaderText="Movil" SortExpression="movil" UniqueName="movil"></telerik:GridBoundColumn>
                                                     <telerik:GridBoundColumn DataField="direccion" HeaderText="Direccion" SortExpression="direccion" UniqueName="direccion"></telerik:GridBoundColumn>
                                                     <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" Text="Editar" UniqueName="Editar"></telerik:GridButtonColumn>
                                                     <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" UniqueName="DeleteColumn"></telerik:GridButtonColumn>
                                                 </Columns>
                                             </MasterTableView>
                                         </telerik:RadGrid>
+                                    <div style="display: flex; justify-content: flex-end; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-credenciales', 2)">Siguiente &rarr;</a>
                                     </div>
                                 </div>
                             </div>
                         </asp:Panel>
                         <asp:Panel ID="Panel2" runat="server" CssClass="commercial-client-related commercial-client-related--credentials">
-                            <div class="main-container-modern tw-admin-shell commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales">
+                            <div id="sec-credenciales" class="main-container-modern tw-admin-shell commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales">
                                 <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
                                     <div class="section-header-modern commercial-section-header crm-section-header">
                                         <h3 class="label label-info" style="font-size: 14px">CLAVES Y CONTRASENAS</h3>
@@ -1239,8 +1328,15 @@
                                         <div class="service-grid-layout crm-form-grid" style="grid-template-columns: 1fr 1fr 60px; gap: 15px; align-items: flex-end;">
 
                                             <div class="form-group">
-                                                <label class="label-modern">Nombre de la Institucion:</label>
-                                                <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%"></asp:TextBox>
+                                                <label class="label-modern">Institución / Empresa</label>
+                                                <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%" style="display:none;"></asp:TextBox>
+                                                <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="90%" onchange="document.getElementById('<%= txtNomInst.ClientID %>').value=this.value;">
+                                                    <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
+                                                    <asp:ListItem Value="Servicio de Rentas Internas (SRI)">Servicio de Rentas Internas (SRI)</asp:ListItem>
+                                                    <asp:ListItem Value="IESS">IESS</asp:ListItem>
+                                                    <asp:ListItem Value="Municipio del DMQ">Municipio del DMQ</asp:ListItem>
+                                                    <asp:ListItem Value="Superintendencia de Compañias">Superintendencia de Compañias</asp:ListItem>
+                                                </asp:DropDownList>
                                             </div>
 
                                             <div class="form-group">
@@ -1300,10 +1396,14 @@
                                             </telerik:RadGrid>
                                         </div>
                                     </div>
+                                    <div style="display: flex; justify-content: space-between; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
+                                        <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none;" onclick="updateTabs('sec-informacion-general', 1)">&larr; Regresar</a>
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-servicios', 3)">Siguiente &rarr;</a>
+                                    </div>
                                 </div>
                             </div>
                         </asp:Panel>
-                        <div class="main-container-modern tw-admin-shell commercial-section commercial-section--services crm-section" data-commercial-section="servicios">
+                        <div id="sec-servicios" class="main-container-modern tw-admin-shell commercial-section commercial-section--services crm-section" data-commercial-section="servicios" style="display:none;">
                             <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
                                 <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3 class="label label-info" style="font-size: 14px; font-weight: bold">TIPO DE SERVICIO</h3>
@@ -1381,6 +1481,8 @@
                                 </div>
 
                                 <div class="record-actions-sticky commercial-action-bar crm-action-bar" role="group" aria-label="Acciones finales del cliente" style="text-align: center; padding: 20px;">
+                                    <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; margin: 0 10px;" onclick="updateTabs('sec-credenciales', 2)">&larr; Regresar</a>
+                                    
                                     <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" Width="35px" Style="margin: 0 10px;" CssClass="icon-save-button" AlternateText="Guardar cliente" ToolTip="Guardar cliente" />
 
                                     <asp:Button ID="btnEliminar" runat="server" CssClass="tw-record-link" OnClick="btnEliminar_Click"
@@ -1470,4 +1572,67 @@
             </ProgressTemplate>
         </asp:UpdateProgress>
     </div>
+
+    <!-- Modal Exito Creacion Cliente -->
+    <div id="modalExito" class="modal-exito-overlay" style="display: none;">
+        <div class="modal-exito-content">
+            <div class="modal-exito-icon">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 60px; height: 60px;">
+                    <circle cx="12" cy="12" r="12" fill="#E6F4EA"/>
+                    <path d="M16 8L10.5 13.5L8 11" stroke="#137333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h2 style="color: #1a237e; font-size: 22px; font-weight: bold; margin-bottom: 10px;">Cliente creado exitosamente</h2>
+            <p style="color: #5f6368; font-size: 15px; margin-bottom: 25px;">La información del cliente ha sido guardada correctamente.</p>
+            <hr style="border-top: 1px solid #e0e0e0; margin-bottom: 25px;" />
+            <p style="color: #3c4043; font-size: 15px; margin-bottom: 25px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px;">
+                <span style="display: inline-block; background-color: #E6F4EA; color: #137333; border-radius: 50%; width: 24px; height: 24px; text-align: center; line-height: 24px; font-weight: bold; font-size: 18px;">+</span> 
+                ¿Desea agregar un servicio para este cliente?
+            </p>
+            <div style="display: flex; justify-content: center; gap: 15px;">
+                <button type="button" id="btnFinalizarModal" class="btn-modern btn-secondary" style="background: white; color: #1a73e8; border: 1px solid #1a73e8; padding: 10px 30px; border-radius: 5px; cursor: pointer; font-weight: 500; font-size: 14px;">Finalizar</button>
+                <button type="button" id="btnAgregarServicioModal" class="btn-modern btn-primary" style="background: #1a73e8; color: white; border: none; padding: 10px 30px; border-radius: 5px; cursor: pointer; font-weight: 500; font-size: 14px;">+ Agregar servicio</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+    .modal-exito-overlay {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background-color: rgba(0,0,0,0.5);
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-exito-content {
+        background-color: white;
+        padding: 40px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 4px 25px rgba(0,0,0,0.2);
+        width: 450px;
+        max-width: 90%;
+        font-family: 'Inter', sans-serif;
+    }
+    .modal-exito-icon {
+        margin-bottom: 20px;
+    }
+    </style>
+
+    <script>
+        function mostrarModalExito(urlFinalizar, urlServicios) {
+            var modal = document.getElementById('modalExito');
+            if(modal) {
+                modal.style.display = 'flex';
+                document.getElementById('btnFinalizarModal').onclick = function() {
+                    window.location.href = urlFinalizar;
+                };
+                document.getElementById('btnAgregarServicioModal').onclick = function() {
+                    window.location.href = urlServicios;
+                };
+            }
+        }
+    </script>
 </asp:Content>

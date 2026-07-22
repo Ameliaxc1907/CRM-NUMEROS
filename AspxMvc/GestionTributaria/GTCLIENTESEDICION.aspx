@@ -719,51 +719,8 @@
                     </div>
                 </div>
 
-                <div class="crm-layout commercial-client-layout">
-                <asp:Panel ID="pnlResumenCliente" runat="server" CssClass="main-container-modern commercial-summary-panel crm-summary-panel" Visible="False" role="region" aria-label="Resumen del cliente seleccionado">
-                    <div class="commercial-summary-heading">
-                        <span class="crm-page-kicker">Expediente comercial</span>
-                        <h2>Resumen del cliente</h2>
-                    </div>
-                    <div class="client-summary-strip">
-                        <div class="client-summary-item">
-                            <strong>Estado</strong>
-                            <span><asp:Label ID="lblResumenEstado" runat="server" Text="-"></asp:Label></span>
-                        </div>
-                        <div class="client-summary-item">
-                            <strong>Servicios</strong>
-                            <span><asp:Label ID="lblResumenServicios" runat="server" Text="0"></asp:Label></span>
-                        </div>
-                        <div class="client-summary-item">
-                            <strong>Ventas</strong>
-                            <span><asp:Label ID="lblResumenVentas" runat="server" Text="0"></asp:Label></span>
-                        </div>
-                        <div class="client-summary-item">
-                            <strong>Pagos</strong>
-                            <span><asp:Label ID="lblResumenPagos" runat="server" Text="0"></asp:Label></span>
-                        </div>
-                    </div>
-                    <div class="grid-actions-inline" style="margin-top: 10px;">
-                        <asp:HyperLink ID="lnkResumenVenta" runat="server" Text="Crear venta"></asp:HyperLink>
-                        <asp:HyperLink ID="lnkResumenCotizacion" runat="server" Text="Crear cotizacion"></asp:HyperLink>
-                        <asp:HyperLink ID="lnkResumenPagos" runat="server" Text="Ver pagos"></asp:HyperLink>
-                    </div>
-                    <asp:Label ID="lblResumenAlertas" runat="server" CssClass="status-chip" Style="margin-top: 12px;"></asp:Label>
-                    <div class="grid-box crm-scroll-region" style="margin-top: 16px;">
-                        <telerik:RadGrid ID="rdgHistorialCliente" runat="server" AllowPaging="True" AllowSorting="True" OnNeedDataSource="rdgHistorialCliente_NeedDataSource" PageSize="10" CssClass="modern-radgrid" Width="100%">
-                            <MasterTableView AutoGenerateColumns="False">
-                                <Columns>
-                                    <telerik:GridBoundColumn DataField="fecha" HeaderText="Fecha" UniqueName="fecha"></telerik:GridBoundColumn>
-                                    <telerik:GridBoundColumn DataField="tipo" HeaderText="Tipo" UniqueName="tipo"></telerik:GridBoundColumn>
-                                    <telerik:GridBoundColumn DataField="detalle" HeaderText="Detalle" UniqueName="detalle"></telerik:GridBoundColumn>
-                                    <telerik:GridBoundColumn DataField="estado" HeaderText="Estado" UniqueName="estado"></telerik:GridBoundColumn>
-                                </Columns>
-                            </MasterTableView>
-                        </telerik:RadGrid>
-                    </div>
-                </asp:Panel>
-
-                <div class="crm-main-column">
+                <div style="display: block;">
+                  <div class="crm-main-column">
                 <asp:Panel ID="Panel1" runat="server" CssClass="commercial-client-form">
                     <div class="main-container-modern commercial-section commercial-section--general crm-section" data-commercial-section="informacion-general">
                         <div class="main-card-service commercial-section-card crm-section-body">
@@ -798,7 +755,7 @@
 
                                 <div class="form-group">
                                     <label class="label-modern">Grupo:</label>
-                                    <asp:TextBox ID="txtGrupo" runat="server" CssClass="input-modern-full" Height="32px" Width="94%"></asp:TextBox>
+                                    <asp:DropDownList ID="txtGrupo" runat="server" CssClass="input-modern-full"></asp:DropDownList>
                                 </div>
 
                                 <div class="form-group">
@@ -1008,7 +965,7 @@
                                         <label class="label-modern">Nombre del referido:</label>
                                         <div style="display: flex; gap: 6px; align-items: center;">
                                             <asp:TextBox ID="txtReferenciaNombreNat" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                            <button type="button" class="icon-action-button" style="width: 30px; height: 30px;" aria-label="Agregar referido de persona natural" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionNat.ClientID %>', '<%= txtReferenciaNombreNat.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaNat');">+</button>
+                                            <button type="button" class="icon-action-button commercial-add-referido" style="width: 30px; height: 30px;" aria-label="Agregar referido de persona natural" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionNat.ClientID %>', '<%= txtReferenciaNombreNat.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaNat');">+</button>
                                         </div>
                                     </div>
 
@@ -1173,7 +1130,7 @@
                                             <label class="label-modern">Nombre del referido</label>
                                             <div style="display: flex; gap: 6px; align-items: center;">
                                                 <asp:TextBox ID="txtReferenciaNombreSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
-                                                <button type="button" class="icon-action-button" style="width: 30px; height: 30px;" aria-label="Agregar referido de sociedad" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionSoc.ClientID %>', '<%= txtReferenciaNombreSoc.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaSoc');">+</button>
+                                                <button type="button" class="icon-action-button commercial-add-referido" style="width: 30px; height: 30px;" aria-label="Agregar referido de sociedad" title="Agregar referido" onclick="return agregarReferido('<%= ddlReferenciaRelacionSoc.ClientID %>', '<%= txtReferenciaNombreSoc.ClientID %>', '<%= txtReferidoGT.ClientID %>', 'txtReferidosListaSoc');">+</button>
                                             </div>
                                         </div>
 
@@ -1313,8 +1270,15 @@
                                     <div class="service-grid-layout crm-form-grid" style="grid-template-columns: 1fr 1fr 60px; gap: 15px; align-items: flex-end;">
 
                                         <div class="form-group">
-                                            <label class="label-modern">Nombre de la Institucion:</label>
-                                            <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%"></asp:TextBox>
+                                            <label class="label-modern">Institución / Empresa:</label>
+                                            <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%" style="display:none;"></asp:TextBox>
+                                            <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="90%" onchange="document.getElementById('<%= txtNomInst.ClientID %>').value=this.value;">
+                                                <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
+                                                <asp:ListItem Value="Servicio de Rentas Internas (SRI)">Servicio de Rentas Internas (SRI)</asp:ListItem>
+                                                <asp:ListItem Value="IESS">IESS</asp:ListItem>
+                                                <asp:ListItem Value="Municipio del DMQ">Municipio del DMQ</asp:ListItem>
+                                                <asp:ListItem Value="Superintendencia de Compañias">Superintendencia de Compañias</asp:ListItem>
+                                            </asp:DropDownList>
                                         </div>
 
                                         <div class="form-group">

@@ -1,0 +1,85 @@
+<%@ Page Title="Oportunidades" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Oportunidades.aspx.cs" Inherits="AspxMvc.GestionTributaria.Oportunidades" Culture="es-EC" UICulture="es-EC" %>
+
+<asp:Content ID="OportunidadesHead" ContentPlaceHolderID="head" runat="server">
+    <style>
+        .op-page{max-width:1600px;margin:0 auto;padding:24px;color:#172235;font-family:Inter,Segoe UI,sans-serif}.op-header{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:18px}.op-kicker{color:#0e6687;font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.op-header h1{margin:3px 0;font-size:1.65rem}.op-header p{margin:0;color:#66788a;font-size:.88rem}.op-btn{border:0;border-radius:8px;padding:10px 15px;font-weight:750;cursor:pointer;text-decoration:none;display:inline-block}.op-btn-primary{background:#0e6687;color:#fff}.op-btn-light{background:#edf5f8;color:#0a526e}.op-btn-danger{background:#fff1f2;color:#be123c;border:1px solid #fecdd3}.op-filter{background:#fff;border:1px solid #d7e3ec;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;box-shadow:0 6px 16px rgba(10,53,77,.05)}.op-input,.op-select,.op-textarea{width:100%;box-sizing:border-box;border:1px solid #cbdbe4;border-radius:7px;padding:9px;background:#fff;color:#172235;font:inherit}.op-input:focus,.op-select:focus,.op-textarea:focus{outline:2px solid rgba(14,102,135,.16);border-color:#0e6687}.op-filter .op-input{max-width:270px}.op-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.op-metric{background:#fff;border:1px solid #dce8ee;border-radius:11px;padding:14px}.op-metric small{display:block;color:#66788a;font-weight:700}.op-metric strong{display:block;margin-top:5px;font-size:1.28rem;color:#0a354d}.op-board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}.op-stage{background:#f5f9fb;border:1px solid #dce8ee;border-radius:11px;min-height:300px;padding:10px}.op-stage-head{border-bottom:3px solid var(--stage);padding-bottom:8px;margin-bottom:9px}.op-stage-head strong{font-size:.84rem}.op-stage-head span{float:right;background:#fff;border-radius:999px;padding:2px 7px;font-size:.72rem;font-weight:800}.op-stage-head small{display:block;color:#66788a;margin-top:4px}.op-card{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid #dbe7ed;border-left:3px solid var(--stage);border-radius:8px;padding:10px;margin-bottom:8px;box-shadow:0 3px 8px rgba(10,53,77,.05);transition:.16s}.op-card:hover{transform:translateY(-1px);box-shadow:0 7px 16px rgba(10,53,77,.1);color:inherit}.op-card h4{margin:0 0 5px;font-size:.84rem}.op-card p{margin:0 0 6px;color:#64748b;font-size:.74rem;line-height:1.35}.op-card-value{font-size:.9rem;font-weight:850}.op-card-meta{display:flex;justify-content:space-between;color:#66788a;font-size:.68rem}.op-priority{border-radius:999px;padding:2px 6px;font-size:.64rem;font-weight:800}.op-priority.ALTA{background:#fee2e2;color:#b91c1c}.op-priority.MEDIA{background:#fef3c7;color:#a16207}.op-priority.BAJA{background:#dcfce7;color:#15803d}.op-analytics{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:14px;margin-top:18px}.op-analytics-card{background:#fff;border:1px solid #dce8ee;border-radius:12px;padding:15px}.op-analytics-card h3{margin:0 0 13px;font-size:.95rem}.op-funnel-row{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:.74rem}.op-funnel-bar{height:20px;min-width:26px;border-radius:4px;background:linear-gradient(90deg,#0e6687,#21a1a9)}.op-funnel-row small{margin-left:auto;color:#486174;font-weight:700}.op-origin{display:flex;align-items:center;gap:14px}.op-donut{width:122px;height:122px;border-radius:50%;flex:0 0 auto;position:relative}.op-donut:after{content:'';position:absolute;inset:28px;background:#fff;border-radius:50%}.op-origin-list{margin:0;padding:0;list-style:none;width:100%;font-size:.76rem}.op-origin-list li{display:flex;justify-content:space-between;border-bottom:1px solid #edf2f5;padding:5px 0}.op-origin-list i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.op-conv-row{margin:10px 0}.op-conv-label{display:flex;justify-content:space-between;font-size:.74rem;color:#486174;margin-bottom:4px}.op-progress{height:8px;background:#e8f0f4;border-radius:99px;overflow:hidden}.op-progress b{height:100%;display:block;background:#16a34a;border-radius:99px}.op-form{background:#fff;border:1px solid #cfe0e8;border-radius:13px;margin:0 0 18px;box-shadow:0 12px 30px rgba(10,53,77,.08)}.op-form-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;border-bottom:1px solid #e3edf1}.op-form-head h2{margin:0;font-size:1.05rem}.op-form-body{padding:18px}.op-section-title{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:#0e6687;font-weight:850;margin:0 0 12px}.op-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 15px}.op-field label{display:block;font-size:.76rem;font-weight:750;color:#486174;margin-bottom:5px}.op-field-wide{grid-column:span 2}.op-field-full{grid-column:1/-1}.op-readonly{padding:9px;border-radius:7px;background:#f3f7f9;color:#486174;font-size:.85rem}.op-form-actions{display:flex;gap:9px;justify-content:flex-end;border-top:1px solid #e3edf1;padding:14px 18px;flex-wrap:wrap}.op-activity-list{margin-top:12px;padding:0;list-style:none}.op-activity-list li{padding:7px 0;border-bottom:1px solid #edf2f5;font-size:.76rem;color:#526878}.op-empty{color:#738799;font-size:.82rem;padding:12px 2px}.op-message{display:block;margin-bottom:10px;padding:10px;border-radius:8px;background:#eaf8ef;color:#166534;font-size:.82rem}.op-error{background:#fff1f2;color:#be123c}.op-search-action{position:relative}.op-client-suggestions{position:absolute;z-index:30;top:100%;left:0;right:0;background:#fff;border:1px solid #cbdbe4;border-radius:7px;box-shadow:0 10px 20px rgba(10,53,77,.15);overflow:hidden}.op-client-suggestion{display:block;width:100%;padding:9px 10px;text-align:left;border:0;border-bottom:1px solid #edf2f5;background:#fff;color:#172235;cursor:pointer;font:inherit;font-size:.8rem}.op-client-suggestion:hover{background:#eef8fb}.op-selected-client{display:block;margin-top:5px;color:#166534;font-size:.74rem;font-weight:700}.op-multi-help{display:block;margin-top:4px;color:#66788a;font-size:.7rem}.op-multi-select option{padding:5px 7px;border-bottom:1px solid #edf2f5;cursor:pointer}.op-multi-select option:checked{background:#d9f1f3 linear-gradient(0deg,#d9f1f3,#d9f1f3);color:#0a526e;font-weight:750}@media(max-width:1000px){.op-board{grid-template-columns:repeat(5,240px)}.op-analytics{grid-template-columns:1fr}.op-metric-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:700px){.op-page{padding:14px}.op-header{display:block}.op-header .op-btn{margin-top:10px}.op-form-grid{grid-template-columns:1fr}.op-field-wide{grid-column:auto}.op-metric-grid{grid-template-columns:1fr}.op-form-actions{justify-content:stretch}.op-form-actions .op-btn{flex:1;text-align:center}}
+    </style>
+    <script type="text/javascript">
+        (function () {
+            function iniciarSeleccionMultiple() {
+                var adicionales = document.getElementById('<%= lstServiciosAdicionales.ClientID %>');
+                if (!adicionales) return;
+                adicionales.addEventListener('mousedown', function (evento) {
+                    var opcion = evento.target;
+                    if (opcion && opcion.tagName === 'OPTION') {
+                        evento.preventDefault();
+                        opcion.selected = !opcion.selected;
+                        adicionales.focus();
+                    }
+                });
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarSeleccionMultiple);
+            else iniciarSeleccionMultiple();
+        }());
+    </script>
+</asp:Content>
+
+<asp:Content ID="OportunidadesBody" ContentPlaceHolderID="MainContent" runat="server">
+    <div class="op-page">
+        <div class="op-header">
+            <div><div class="op-kicker">Comercial · CRM</div><h1>Oportunidades</h1><p>Gestione el avance comercial desde la cita hasta la oportunidad ganada.</p></div>
+            <asp:Button ID="btnNueva" runat="server" Text="+ Nueva oportunidad" CssClass="op-btn op-btn-primary" OnClick="btnNueva_Click" CausesValidation="false" />
+        </div>
+        <asp:Panel ID="pnlFormulario" runat="server" Visible="false" CssClass="op-form">
+            <div class="op-form-head"><h2><asp:Literal ID="litTituloFormulario" runat="server" Text="Nueva oportunidad" /></h2><asp:Button ID="btnCerrarFormulario" runat="server" Text="×" CssClass="op-btn op-btn-light" OnClick="btnCerrarFormulario_Click" CausesValidation="false" /></div>
+            <div class="op-form-body">
+                <asp:Label ID="lblMensaje" runat="server" Visible="false" CssClass="op-message" />
+                <div class="op-section-title">1. Cliente y origen</div>
+                <div class="op-form-grid">
+                    <div class="op-field"><label>Origen del contacto</label><asp:DropDownList ID="ddlOrigen" runat="server" CssClass="op-select"><asp:ListItem>Referido</asp:ListItem><asp:ListItem>Redes sociales</asp:ListItem><asp:ListItem>Web</asp:ListItem><asp:ListItem>WhatsApp</asp:ListItem><asp:ListItem>Llamada</asp:ListItem><asp:ListItem>Otro</asp:ListItem></asp:DropDownList></div>
+                    <div class="op-field"><label>Fecha de creación</label><div class="op-readonly"><asp:Label ID="lblFechaCreacion" runat="server" /></div></div>
+                    <div class="op-field"><label>Vendedor responsable</label><div class="op-readonly"><asp:Label ID="lblResponsable" runat="server" /></div></div>
+                    <div class="op-field op-field-wide"><label>Buscar cliente existente</label><telerik:RadAutoCompleteBox ID="acbCliente" runat="server" Width="100%" EmptyMessage="Escriba el nombre del cliente" AllowCustomEntry="False" InputType="Token" AutoPostBack="True" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlClientesOportunidad" DataTextField="nombreRazonSocial" DataValueField="codCliente" OnDataSourceSelect="acbCliente_DataSourceSelect" OnEntryAdded="acbCliente_EntryAdded"></telerik:RadAutoCompleteBox><asp:SqlDataSource ID="SqlClientesOportunidad" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT TOP 15 codCliente,nombreRazonSocial FROM CLIENTES WHERE estado='A' AND (nombreRazonSocial LIKE @filtro OR numeroIdentificacion LIKE @filtro OR celular LIKE @filtro) ORDER BY nombreRazonSocial"><SelectParameters><asp:Parameter Name="filtro" DefaultValue="%" /></SelectParameters></asp:SqlDataSource><asp:HiddenField ID="hdnClienteId" runat="server" /><asp:Label ID="lblClienteSeleccionado" runat="server" CssClass="op-selected-client" /></div>
+                    <div class="op-field"><label>Cliente</label><asp:DropDownList ID="ddlCliente" runat="server" CssClass="op-select" style="display:none" /><span class="op-readonly">Seleccione un cliente desde la búsqueda.</span></div>
+                    <div class="op-field"><label>¿Cliente nuevo?</label><a class="op-btn op-btn-light" href="../Mantenimientos/Clientes.aspx">Crear cliente</a></div>
+                </div>
+                <div class="op-section-title" style="margin-top:22px">2. Información de la oportunidad</div>
+                <div class="op-form-grid">
+                    <div class="op-field"><label>Servicio de interés principal</label><asp:DropDownList ID="ddlServicioPrincipal" runat="server" CssClass="op-select" /></div>
+                    <div class="op-field"><label>Servicios adicionales</label><asp:ListBox ID="lstServiciosAdicionales" runat="server" SelectionMode="Multiple" CssClass="op-select op-multi-select" style="height:110px" /><span class="op-multi-help">Haga clic para seleccionar o quitar cada servicio.</span></div>
+                    <div class="op-field"><label>Valor estimado</label><asp:TextBox ID="txtValorEstimado" runat="server" CssClass="op-input" TextMode="Number" /></div>
+                    <div class="op-field"><label>Moneda</label><asp:DropDownList ID="ddlMoneda" runat="server" CssClass="op-select"><asp:ListItem Value="USD">USD ($)</asp:ListItem><asp:ListItem Value="EUR">EUR (€)</asp:ListItem></asp:DropDownList></div>
+                    <div class="op-field"><label>Probabilidad de cierre (%)</label><asp:TextBox ID="txtProbabilidad" runat="server" CssClass="op-input" TextMode="Number" /></div>
+                    <div class="op-field"><label>Etapa inicial</label><asp:DropDownList ID="ddlEtapa" runat="server" CssClass="op-select"><asp:ListItem Value="CITA_AGENDADA">Cita agendada</asp:ListItem><asp:ListItem Value="PRIMERA_REUNION">Primera reunión</asp:ListItem><asp:ListItem Value="PROPUESTA">Propuesta</asp:ListItem><asp:ListItem Value="COTIZACION">Cotización</asp:ListItem><asp:ListItem Value="GANADA">Ganada</asp:ListItem></asp:DropDownList></div>
+                    <div class="op-field"><label>Fecha estimada de cierre</label><asp:TextBox ID="txtFechaCierre" runat="server" CssClass="op-input" TextMode="Date" /></div>
+                    <div class="op-field"><label>Prioridad</label><asp:DropDownList ID="ddlPrioridad" runat="server" CssClass="op-select"><asp:ListItem Value="ALTA">Alta</asp:ListItem><asp:ListItem Value="MEDIA" Selected="True">Media</asp:ListItem><asp:ListItem Value="BAJA">Baja</asp:ListItem></asp:DropDownList></div>
+                    <div class="op-field op-field-full"><label>Descripción de la necesidad</label><asp:TextBox ID="txtDescripcion" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="3" /></div>
+                </div>
+                <div class="op-section-title" style="margin-top:22px">3. Próxima actividad</div>
+                <div class="op-form-grid">
+                    <div class="op-field"><label>Fecha</label><asp:TextBox ID="txtFechaActividad" runat="server" CssClass="op-input" TextMode="Date" /></div>
+                    <div class="op-field"><label>Hora</label><asp:TextBox ID="txtHoraActividad" runat="server" CssClass="op-input" TextMode="Time" /></div>
+                    <div class="op-field"><label>Tipo de actividad</label><asp:DropDownList ID="ddlTipoActividad" runat="server" CssClass="op-select"><asp:ListItem Value="">Seleccione</asp:ListItem><asp:ListItem>Llamada</asp:ListItem><asp:ListItem>Reunión</asp:ListItem><asp:ListItem>Correo</asp:ListItem><asp:ListItem>Seguimiento</asp:ListItem><asp:ListItem>Cotización</asp:ListItem></asp:DropDownList></div>
+                    <div class="op-field"><label>Asignar a</label><asp:DropDownList ID="ddlResponsableActividad" runat="server" CssClass="op-select" /></div>
+                    <div class="op-field op-field-wide"><label>Nota u observación</label><asp:TextBox ID="txtNotaActividad" runat="server" CssClass="op-input" /></div>
+                </div>
+                <asp:Literal ID="litActividades" runat="server" />
+            </div>
+            <div class="op-form-actions">
+                <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="op-btn op-btn-danger" OnClick="btnEliminar_Click" CausesValidation="false" Visible="false" OnClientClick="return confirm('¿Eliminar esta oportunidad y sus actividades?');" />
+                <asp:Button ID="btnAvanzar" runat="server" Text="Avanzar a siguiente etapa" CssClass="op-btn op-btn-light" OnClick="btnAvanzar_Click" CausesValidation="false" Visible="false" />
+                <asp:Button ID="btnGuardar" runat="server" Text="Guardar oportunidad" CssClass="op-btn op-btn-primary" OnClick="btnGuardar_Click" />
+            </div>
+        </asp:Panel>
+        <asp:Panel ID="pnlTablero" runat="server">
+            <div class="op-filter">
+                <asp:TextBox ID="txtFiltro" runat="server" CssClass="op-input" placeholder="Buscar por cliente, servicio o responsable" />
+                <asp:DropDownList ID="ddlFiltroOrigen" runat="server" CssClass="op-select" style="max-width:180px"><asp:ListItem Value="">Todos los orígenes</asp:ListItem></asp:DropDownList>
+                <asp:Button ID="btnFiltrar" runat="server" Text="Filtrar" CssClass="op-btn op-btn-light" OnClick="btnFiltrar_Click" CausesValidation="false" />
+            </div>
+            <div class="op-metric-grid"><asp:Literal ID="litMetricas" runat="server" /></div>
+            <div class="op-board"><asp:Literal ID="litTablero" runat="server" /></div>
+            <div class="op-analytics"><div class="op-analytics-card"><h3>Forecast por etapa</h3><asp:Literal ID="litForecast" runat="server" /></div><div class="op-analytics-card"><h3>Origen de oportunidades</h3><asp:Literal ID="litOrigenGrafico" runat="server" /></div><div class="op-analytics-card"><h3>Conversión del progreso</h3><asp:Literal ID="litConversion" runat="server" /></div></div>
+        </asp:Panel>
+    </div>
+</asp:Content>

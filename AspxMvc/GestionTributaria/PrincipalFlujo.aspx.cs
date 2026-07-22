@@ -359,6 +359,22 @@ namespace AspxMvc.GestionTributaria
                     Session["IdServicio"] = cod;                    
                     Session["Cliente"] = item["CLIENTE"].Text;
                     string idCli = Session["idCliente"].ToString();
+                    Label lblAnio = (Label)item.FindControl("lblAnio");
+                    Label lblMes = (Label)item.FindControl("lblMes");
+                    Label lblAnio2 = (Label)item.FindControl("lblAnio2");
+                    Label lblMes2 = (Label)item.FindControl("lblMes2");
+                    string mesTexto = "";
+                    string anioTexto = "";
+                    if (lblMes != null && !string.IsNullOrEmpty(lblMes.Text) && lblMes.Text != "0")
+                        mesTexto = lblMes.Text.Replace("/", " ").Trim();
+                    if (lblMes2 != null && !string.IsNullOrEmpty(lblMes2.Text) && lblMes2.Text != "0")
+                        mesTexto += (mesTexto != "" ? " - " : "") + lblMes2.Text.Replace("/", " ").Trim();
+                    if (lblAnio != null && !string.IsNullOrEmpty(lblAnio.Text) && lblAnio.Text != "0")
+                        anioTexto = lblAnio.Text;
+                    if (lblAnio2 != null && !string.IsNullOrEmpty(lblAnio2.Text) && lblAnio2.Text != "0" && lblAnio2.Text != lblAnio.Text)
+                        anioTexto += (anioTexto != "" ? " - " : "") + lblAnio2.Text;
+                    Session["mesTextoGrid"] = mesTexto;
+                    Session["anioTextoGrid"] = anioTexto;
                    
                     int idServParam = v.validaNumInt(db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod).idServicio.ToString());
                     if (idServParam == 58)

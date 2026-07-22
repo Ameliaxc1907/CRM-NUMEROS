@@ -26,5 +26,24 @@ namespace AspxMvc
         {
             AppLoaderResponseFilter.Attach(Context);
         }
+
+        void Application_Error(object sender, EventArgs e)
+        {
+            var exception = Server.GetLastError();
+            if (!(exception is HttpAntiForgeryException))
+                return;
+
+            Server.ClearError();
+            FormsAuthentication.SignOut();
+
+            if (Context.Session != null)
+            {
+                Context.Session.Clear();
+                Context.Session.Abandon();
+            }
+
+            Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx?motivo=sesion-vencida", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
     }
 }

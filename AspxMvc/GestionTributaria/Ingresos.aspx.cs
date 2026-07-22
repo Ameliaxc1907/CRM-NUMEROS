@@ -374,10 +374,10 @@ namespace AspxMvc.GestionTributaria
             string cond = "";
             if (chkTodas.Checked == false)
             {
-                if (chkSinRegistro.Checked == true)
-                {
-                    cond = " and concepto = 'Sin registros'";
-                }
+                //if (chkSinRegistro.Checked == true)
+                //{
+                //    cond = " and concepto = 'Sin registros'";
+                //}
                 if (chkRevisados.Checked == true)
                 {
                     cond = " and (tipoFacturacion IS NOT NULL and  tipoFacturacion <> 0) AND (casilla IS NOT NULL and casilla <> '')";
@@ -417,74 +417,162 @@ namespace AspxMvc.GestionTributaria
             catch { }
         }
 
-        void cargaInformacion()
+                void cargaInformacion()
         {
-            DataTable dt = GetIngresosDataTable();
-            rdgFactura.DataSource = dt;
-            rdgFactura.DataBind();
-            for (int i = 0; i < rdgFactura.Items.Count; i++)
+            rdgFactura.Rebind();
+        }
+
+        protected void rdgFactura_ItemDataBound(object sender, Telerik.Web.UI.GridItemEventArgs e)
+        {
+            try
             {
-                if (rdgFactura.Items[i].IsInEditMode) continue;
-                string lblIdTipoFactura = rdgFactura.Items[i]["tipoFacturacion"].Text;
-                string lblIdCasilla = rdgFactura.Items[i]["casilla"].Text;
-                string lblIdTarifa = rdgFactura.Items[i]["tarifa"].Text;
-
-                Label lblCasillaGrid = (Label)rdgFactura.Items[i].FindControl("lblCasillaGrid");
-                LinkButton txtconceptoGrid = (LinkButton)rdgFactura.Items[i].FindControl("txtconceptoGrid");
-                DropDownList ddlTipoFacturacionGrid = (DropDownList)rdgFactura.Items[i].FindControl("ddlTipoFacturacionGrid");
-
-                ddlTipoFacturacionGrid.Items.Insert(0, "Seleccione tipo");
-                try
+                if (e.Item is Telerik.Web.UI.GridDataItem)
                 {
-                    ddlTipoFacturacionGrid.SelectedValue = lblIdTipoFactura;
-                }
-                catch
-                {
-
-                }
-                DropDownList ddlcasillaGrid = (DropDownList)rdgFactura.Items[i].FindControl("ddlcasillaGrid");
-                ddlcasillaGrid.Items.Insert(0, "Seleccione casilla");
-                try
-                {
-                    ddlcasillaGrid.SelectedValue = lblIdCasilla;
-                    if (ddlcasillaGrid.SelectedIndex != 0)
+                    Telerik.Web.UI.GridDataItem item = (Telerik.Web.UI.GridDataItem)e.Item;
+                    if (item.IsInEditMode)
                     {
-                        string idCasilla = ddlcasillaGrid.SelectedValue;
-                        using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                        Telerik.Web.UI.GridEditableItem editItem = item as Telerik.Web.UI.GridEditableItem;
+                        if (editItem != null)
                         {
-                            var casObj = db.GTCASILLAS.FirstOrDefault(a => a.idCasilla == idCasilla); if (casObj != null) { lblCasillaGrid.Text = casObj.descripcion; ddlcasillaGrid.ToolTip = "Casilla " + idCasilla + ": " + casObj.descripcion; }
+                            DropDownList ddlTipoFacturacionGridEdit = editItem.FindControl("ddlTipoFacturacionGridEdit") as DropDownList;
+                            DropDownList ddlcasillaGridEdit = editItem.FindControl("ddlcasillaGridEdit") as DropDownList;
+                            DropDownList ddlTarifaGridEdit = editItem.FindControl("ddlTarifaGridEdit") as DropDownList;
+                            CheckBox credito = (CheckBox)editItem.FindControl("chkGridVentaCreditoEdit");
+                            TextBox txtValorIvaCredGridEdit = (TextBox)editItem.FindControl("txtValorIvaCredGridEdit");
+                            TextBox txtValorAlIvaGridEdit = (TextBox)editItem.FindControl("txtValorAlIvaGridEdit");
+                            TextBox txtBaseGridEdit = (TextBox)editItem.FindControl("txtBaseGridEdit");
+                            TextBox txtBaseGridEditCred = (TextBox)editItem.FindControl("txtBaseGridEditCred");
+                            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                            {
+                                if(credito.Checked == true)
+                                {
+                                    txtValorIvaCredGridEdit.Visible = true;
+                                    txtBaseGridEditCred.Visible = true;
+                                    txtValorAlIvaGridEdit.Visible = false;
+                                    txtBaseGridEdit.Visible = false;
+                                }
+                                else
+                                {
+                                    txtValorIvaCredGridEdit.Visible = false;
+                                    txtBaseGridEditCred.Visible = false;
+                                    txtValorAlIvaGridEdit.Visible = true;
+                                    txtBaseGridEdit.Visible = true;
+                                }
+                                if (ddlTarifaGridEdit != null)
+                                {
+                                    ddlTarifaGridEdit.DataTextField = "descripcion";
+                                    ddlTarifaGridEdit.DataValueField = "valor";
+                                    ddlTarifaGridEdit.DataSource = db.PORCENTAJEIVA.Where(b => b.estadoTributario == "A").ToList().OrderBy(a => a.Valor);
+                                    ddlTarifaGridEdit.DataBind();
+                                    ddlTarifaGridEdit.Items.Insert(0, new ListItem("0", "0"));
+                                    try { ddlTarifaGridEdit.SelectedValue = DataBinder.Eval(item.DataItem, "tarifa").ToString(); } catch { }
+                                }
+                                if (ddlcasillaGridEdit != null)
+                                {
+                                    ddlcasillaGridEdit.DataTextField = "idCasilla";
+                                    ddlcasillaGridEdit.DataValueField = "idCasilla";
+                                    ddlcasillaGridEdit.DataSource = db.GTCASILLAS.Where(b => b.ventas == true).ToList().OrderBy(a => a.idCasilla);
+                                    ddlcasillaGridEdit.DataBind();
+                                    ddlcasillaGridEdit.Items.Insert(0, new ListItem("", "0"));
+                                    //ddlcasillaGridEdit.Items.Insert(1, new ListItem("", ""));
+                                    //ddlcasillaGridEdit.Items.Insert(2, new ListItem("", "&nbsp;"));
+                                    try { ddlcasillaGridEdit.SelectedValue = DataBinder.Eval(item.DataItem, "casilla").ToString(); } catch { }
+                                }
+                                if (ddlTipoFacturacionGridEdit != null)
+                                {
+                                    ddlTipoFacturacionGridEdit.DataTextField = "descripcion";
+                                    ddlTipoFacturacionGridEdit.DataValueField = "idActividad";
+                                    ddlTipoFacturacionGridEdit.DataSource = db.GTACTIVIDADESPARAM.Where(a => a.tipo == "I" || a.tipo == "T").ToList().OrderBy(a => a.descripcion);
+                                    ddlTipoFacturacionGridEdit.DataBind();
+                                    ddlTipoFacturacionGridEdit.Items.Insert(0, new ListItem("", "0"));
+                                    //ddlTipoFacturacionGridEdit.Items.Insert(1, new ListItem("", ""));
+                                    //ddlTipoFacturacionGridEdit.Items.Insert(2, new ListItem("", "&nbsp;"));
+                                    try { ddlTipoFacturacionGridEdit.SelectedValue = DataBinder.Eval(item.DataItem, "tipoFacturacion").ToString(); } catch { }
+                                }
+                            }
                         }
                     }
                     else
-                        lblCasillaGrid.Text = "";
-                }
-                catch
-                {
+                    {
+                        string lblIdTipoFactura = item["tipoFacturacion"].Text;
+                        string lblIdCasilla = item["casilla"].Text;
+                        if (lblIdTipoFactura == "&nbsp;") lblIdTipoFactura = "";
+                        if (lblIdCasilla == "&nbsp;") lblIdCasilla = "";
 
-                }
-                if (txtconceptoGrid.Text == "Sin registros")
-                {
-                    rdgFactura.Items[i].BackColor = System.Drawing.Color.LightPink;
-                }
-                else
-                {
-                    if (ddlTipoFacturacionGrid.SelectedIndex == 0)
-                    {
-                        rdgFactura.Items[i].BackColor = System.Drawing.Color.LightBlue;
-                    }
-                    else
-                    {
-                        if (ddlcasillaGrid.SelectedIndex == 0)
+                        Label lblCasillaGrid = (Label)item.FindControl("lblCasillaGrid");
+                        LinkButton txtconceptoGrid = (LinkButton)item.FindControl("txtconceptoGrid");
+                        DropDownList ddlTipoFacturacionGrid = (DropDownList)item.FindControl("ddlTipoFacturacionGrid");
+                        DropDownList ddlcasillaGrid = (DropDownList)item.FindControl("ddlcasillaGrid");
+
+                        if (ddlTipoFacturacionGrid != null)
                         {
-                            rdgFactura.Items[i].BackColor = System.Drawing.Color.LightBlue;
+                            ddlTipoFacturacionGrid.Items.Insert(0, "Seleccione tipo");
+                            try { ddlTipoFacturacionGrid.SelectedValue = lblIdTipoFactura; } catch { }
+                        }
+
+                        if (ddlcasillaGrid != null)
+                        {
+                            ddlcasillaGrid.Items.Insert(0, "Seleccione casilla");
+                            try
+                            {
+                                ddlcasillaGrid.SelectedValue = lblIdCasilla;
+                                if (ddlcasillaGrid.SelectedIndex != 0 && lblCasillaGrid != null)
+                                {
+                                    string idCasilla = ddlcasillaGrid.SelectedValue;
+                                    using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                                    {
+                                        var casObj = db.GTCASILLAS.FirstOrDefault(a => a.idCasilla == idCasilla);
+                                        if (casObj != null) { lblCasillaGrid.Text = casObj.descripcion; ddlcasillaGrid.ToolTip = "Casilla " + idCasilla + ": " + casObj.descripcion; }
+                                    }
+                                }
+                                else if (lblCasillaGrid != null) lblCasillaGrid.Text = "";
+                            }
+                            catch { }
+                        }
+
+                        // Logic for displaying Credit vs Normal values
+                        CheckBox ventasCredIva = null;
+                        try { ventasCredIva = (CheckBox)item.FindControl("chkGridVentaCredito"); } catch { }
+                        Label txtBaseGrid = (Label)item.FindControl("txtBaseGrid");
+                        Label txtBaseGridCred = (Label)item.FindControl("txtBaseGridCred");
+                        Label txtValorAlIvaGrid = (Label)item.FindControl("txtValorAlIvaGrid");
+                        Label txtValorIvaCredGrid = (Label)item.FindControl("txtValorIvaCredGrid");
+                        //Label txtVentasCredIvaGrid = (Label)item.FindControl("txtVentasCredIvaGrid");
+
+                        if (ventasCredIva.Checked == true)
+                        {
+                            if (txtBaseGrid != null) txtBaseGrid.Visible = false;
+                            if (txtBaseGridCred != null) txtBaseGridCred.Visible = true;
+                            if (txtValorAlIvaGrid != null) txtValorAlIvaGrid.Visible = false;
+                            if (txtValorIvaCredGrid != null) txtValorIvaCredGrid.Visible = true;
+                            //if (txtVentasCredIvaGrid != null) txtVentasCredIvaGrid.Visible = true;
                         }
                         else
                         {
-                            rdgFactura.Items[i].BackColor = System.Drawing.Color.White;
+                            if (txtBaseGrid != null) txtBaseGrid.Visible = true;
+                            if (txtBaseGridCred != null) txtBaseGridCred.Visible = false;
+                            if (txtValorAlIvaGrid != null) txtValorAlIvaGrid.Visible = true;
+                            if (txtValorIvaCredGrid != null) txtValorIvaCredGrid.Visible = false;
+                            //if (txtVentasCredIvaGrid != null) txtVentasCredIvaGrid.Visible = false;
+                        }
+
+                        if (txtconceptoGrid != null && txtconceptoGrid.Text == "Sin registros")
+                        {
+                            item.BackColor = System.Drawing.Color.LightPink;
+                        }
+                        else
+                        {
+                            if (ddlTipoFacturacionGrid != null && ddlTipoFacturacionGrid.SelectedIndex <= 0)
+                                item.BackColor = System.Drawing.Color.LightBlue;
+                            else if (ddlcasillaGrid != null && ddlcasillaGrid.SelectedIndex <= 0)
+                                item.BackColor = System.Drawing.Color.LightBlue;
+                            else
+                                item.BackColor = System.Drawing.Color.White;
                         }
                     }
                 }
             }
+            catch { }
         }
         void ConfigArchivos()
         {
@@ -839,7 +927,7 @@ namespace AspxMvc.GestionTributaria
                 //    if (ddlTipoFac.SelectedIndex != 0)
                 //        c.tipoFacturacion = v.validaNumInt(ddlTipoFac.SelectedValue);
                 //    if (chkVentasCredito.Checked) {
-                //        c.ventasCredIva = c.valorAlIva > 0 ? c.valorAlIva : (c.@base > 0 ? c.@base : 1);
+                //        c.ventasCredIva = c.@base; c.valorIva = c.valorAlIva; // FIXED MAPPING
                 //    } else {
                 //        c.ventasCredIva = v.validaNum(txtVentasCredito.Text);
                 //    }
@@ -860,7 +948,7 @@ namespace AspxMvc.GestionTributaria
                     c.ventasCredIva = v.validaNum(txtBase.Text);
                     c.valorIva = v.validaNum(txtIva.Text);
                     c.credito = true;
-                    c.baseIva = v.validaNum(txtBaseIvaFac.Text) ;
+                    //c.baseIva = v.validaNum(txtBaseIvaFac.Text) ;
                 }
                 else
                 {
@@ -869,7 +957,7 @@ namespace AspxMvc.GestionTributaria
                     c.@base = v.validaNum(txtBase.Text);
                     c.valorAlIva = v.validaNum(txtIva.Text);
                     c.credito = false;
-                    c.baseIva = v.validaNum(txtBaseIvaFac.Text);
+                    //c.baseIva = v.validaNum(txtBaseIvaFac.Text);
                 }
                 
                 c.idMovimiento = idMovimiento;
@@ -1331,7 +1419,12 @@ namespace AspxMvc.GestionTributaria
             }
             return listaDetalle;
         }
-        protected void ImageButton3_Click(object sender, ImageClickEventArgs e)
+        protected void ImageButton3_Click(object sender, System.Web.UI.ImageClickEventArgs e)
+        {
+            lnkSubirExcel_Click(sender, e);
+        }
+
+        protected void lnkSubirExcel_Click(object sender, EventArgs e)
         {
             sqlMetodos sql = new sqlMetodos();
             sql.eliminarArchivos(Server.MapPath("archivosXml/" + Session["userName"].ToString()));
@@ -1459,7 +1552,22 @@ namespace AspxMvc.GestionTributaria
                         Datos.GTINGRESOS c = db.GTINGRESOS.SingleOrDefault(a => a.sec == idSec);
                         if (c != null)
                         {
-                            c.ventasCredIva = isChecked ? (c.valorAlIva > 0 ? c.valorAlIva : (c.@base > 0 ? c.@base : 1)) : 0;
+                            if (isChecked)
+                              {
+                                  c.ventasCredIva = c.@base;
+                                  c.valorIva = c.valorAlIva; // FIXED MAPPING
+                                  c.@base = 0;
+                                  c.valorAlIva = 0;
+                                  c.credito = true;
+                              }
+                              else
+                              {                               
+                                      c.valorAlIva = c.valorIva ;
+                                      c.@base = c.ventasCredIva;                                 
+                                  c.ventasCredIva = 0;
+                                c.valorIva = 0;
+                                  c.credito = false;
+                              }
                             db.SaveChanges();
                         }
                     }
@@ -1529,12 +1637,25 @@ namespace AspxMvc.GestionTributaria
                     if (txtBaseEdit != null) c.@base = v.validaNum(txtBaseEdit.Text);
                     if (txtValorAlIvaEdit != null) c.valorAlIva = v.validaNum(txtValorAlIvaEdit.Text);
                     if (txtValorIvaEdit != null) c.valorIva = v.validaNum(txtValorIvaEdit.Text);
+                        DropDownList ddlTarifaEdit = item.FindControl("ddlTarifaGridEdit") as DropDownList;
+                        if (ddlTarifaEdit != null && ddlTarifaEdit.SelectedIndex >= 0) c.tarifa = v.validaNumInt(ddlTarifaEdit.SelectedValue);
                     if (ddlCasillaEdit != null && ddlCasillaEdit.SelectedIndex >= 0) c.casilla = ddlCasillaEdit.SelectedValue;
                     if (ddlTipoFacEdit != null && ddlTipoFacEdit.SelectedIndex >= 0) c.tipoFacturacion = v.validaNumInt(ddlTipoFacEdit.SelectedValue);
 
                     if (chkCreditoEdit != null)
                     {
-                        c.ventasCredIva = chkCreditoEdit.Checked ? (c.valorAlIva > 0 ? c.valorAlIva : (c.@base > 0 ? c.@base : 1)) : 0;
+                        if (chkCreditoEdit.Checked)
+                            {
+                                c.ventasCredIva = c.@base; c.valorIva = c.valorAlIva; // FIXED MAPPING
+                                c.@base = 0;
+                                c.valorAlIva = 0;
+                                c.credito = true;
+                            }
+                            else
+                            {
+                                c.ventasCredIva = 0;
+                                c.credito = false;
+                            }
                     }
 
                     db.GTINGRESOS.Add(c);
@@ -1558,6 +1679,7 @@ namespace AspxMvc.GestionTributaria
                 System.Web.UI.WebControls.TextBox txtRazonSocialEdit = item.FindControl("txtRazonSocialGridEdit") as System.Web.UI.WebControls.TextBox;
                 System.Web.UI.WebControls.TextBox txtConceptoEdit = item.FindControl("txtconceptoGridEdit") as System.Web.UI.WebControls.TextBox;
                 System.Web.UI.WebControls.TextBox txtBaseEdit = item.FindControl("txtBaseGridEdit") as System.Web.UI.WebControls.TextBox;
+                System.Web.UI.WebControls.TextBox txtBaseCredEdit = item.FindControl("txtBaseGridEditCred") as System.Web.UI.WebControls.TextBox;
                 System.Web.UI.WebControls.TextBox txtValorAlIvaEdit = item.FindControl("txtValorAlIvaGridEdit") as System.Web.UI.WebControls.TextBox;
                 System.Web.UI.WebControls.TextBox txtValorIvaEdit = item.FindControl("txtValorIvaCredGridEdit") as System.Web.UI.WebControls.TextBox;
                 System.Web.UI.WebControls.DropDownList ddlCasillaEdit = item.FindControl("ddlcasillaGridEdit") as System.Web.UI.WebControls.DropDownList;
@@ -1583,12 +1705,29 @@ namespace AspxMvc.GestionTributaria
                         if (txtBaseEdit != null) c.@base = v.validaNum(txtBaseEdit.Text);
                         if (txtValorAlIvaEdit != null) c.valorAlIva = v.validaNum(txtValorAlIvaEdit.Text);
                         if (txtValorIvaEdit != null) c.valorIva = v.validaNum(txtValorIvaEdit.Text);
+                        DropDownList ddlTarifaEdit = item.FindControl("ddlTarifaGridEdit") as DropDownList;
+                        if (ddlTarifaEdit != null && ddlTarifaEdit.SelectedIndex >= 0) c.tarifa = v.validaNumInt(ddlTarifaEdit.SelectedValue);
                         if (ddlCasillaEdit != null && ddlCasillaEdit.SelectedIndex >= 0) c.casilla = ddlCasillaEdit.SelectedValue;
                         if (ddlTipoFacEdit != null && ddlTipoFacEdit.SelectedIndex >= 0) c.tipoFacturacion = v.validaNumInt(ddlTipoFacEdit.SelectedValue);
                         
                         if (chkCreditoEdit != null)
                         {
-                            c.ventasCredIva = chkCreditoEdit.Checked ? (c.valorAlIva > 0 ? c.valorAlIva : (c.@base > 0 ? c.@base : 1)) : 0;
+                            if (chkCreditoEdit.Checked)
+                            {
+                                c.ventasCredIva = v.validaNum(txtBaseCredEdit.Text); 
+                                c.valorIva = v.validaNum(txtValorIvaEdit.Text); // FIXED MAPPING
+                                c.@base = 0;
+                                c.valorAlIva = 0;
+                                c.credito = true;
+                            }
+                            else
+                            {
+                                c.@base = v.validaNum(txtBaseEdit.Text);
+                                c.valorAlIva = v.validaNum(txtValorAlIvaEdit.Text); // FIXED MAPPING
+                                c.ventasCredIva = 0;
+                                c.valorIva = 0;
+                                c.credito = false;
+                            }
                         }
 
                         db.SaveChanges();
@@ -1704,6 +1843,47 @@ namespace AspxMvc.GestionTributaria
             sql.EjecutarConsulta("update gtingresos set concepto = '" + txtConceptoAct.Text + "' where sec = " + idFac + "", null);
             cargaInformacion();
         }
+                protected void ddlTarifaGridEdit_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            System.Web.UI.WebControls.DropDownList ddlTarifa = sender as System.Web.UI.WebControls.DropDownList;
+            if (ddlTarifa != null)
+            {
+                Telerik.Web.UI.GridEditableItem item = ddlTarifa.NamingContainer as Telerik.Web.UI.GridEditableItem;
+                if (item != null)
+                {
+                    System.Web.UI.WebControls.TextBox txtBaseGridEdit = item.FindControl("txtBaseGridEdit") as System.Web.UI.WebControls.TextBox;
+                    System.Web.UI.WebControls.TextBox txtValorAlIvaGridEdit = item.FindControl("txtValorAlIvaGridEdit") as System.Web.UI.WebControls.TextBox;
+                    System.Web.UI.WebControls.TextBox txtValorIvaCredGridEdit = item.FindControl("txtValorIvaCredGridEdit") as System.Web.UI.WebControls.TextBox;
+                    System.Web.UI.WebControls.CheckBox chkGridVentaCreditoEdit = item.FindControl("chkGridVentaCreditoEdit") as System.Web.UI.WebControls.CheckBox;
+
+                    System.Web.UI.WebControls.TextBox txtBaseGridEditCred = item.FindControl("txtBaseGridEditCred") as System.Web.UI.WebControls.TextBox;
+                    
+                    if (ddlTarifa != null)
+                    {
+                        decimal tarifa = v.validaNum(ddlTarifa.SelectedValue);
+                        if (chkGridVentaCreditoEdit != null && chkGridVentaCreditoEdit.Checked)
+                        {
+                            if (txtBaseGridEditCred != null)
+                            {
+                                decimal baseValue = v.validaNum(txtBaseGridEditCred.Text);
+                                decimal ivaValue = decimal.Round(baseValue * tarifa / 100, 2);
+                                if (txtValorIvaCredGridEdit != null) txtValorIvaCredGridEdit.Text = ivaValue.ToString();
+                            }
+                        }
+                        else
+                        {
+                            if (txtBaseGridEdit != null)
+                            {
+                                decimal baseValue = v.validaNum(txtBaseGridEdit.Text);
+                                decimal ivaValue = decimal.Round(baseValue * tarifa / 100, 2);
+                                if (txtValorAlIvaGridEdit != null) txtValorAlIvaGridEdit.Text = ivaValue.ToString();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         protected void ddlTipoFacturacionGrid_SelectedIndexChanged(object sender, EventArgs e)
         {
             DropDownList ddlTipoFacturacionGrid = (DropDownList)sender;
@@ -2406,10 +2586,10 @@ namespace AspxMvc.GestionTributaria
             cargaInformacion();
         }
 
-        protected void chkSinRegistro_CheckedChanged(object sender, EventArgs e)
-        {
-            cargaInformacion();
-        }
+        //protected void chkSinRegistro_CheckedChanged(object sender, EventArgs e)
+        //{
+        //    cargaInformacion();
+        //}
 
         protected void chkRevisados_CheckedChanged(object sender, EventArgs e)
         {
@@ -3301,6 +3481,47 @@ namespace AspxMvc.GestionTributaria
             catch
             {
 
+            }
+        }
+
+        protected void txtBaseGridEdit_TextChanged(object sender, EventArgs e)
+        {
+             System.Web.UI.WebControls.TextBox txtBaseGridEdit = sender as System.Web.UI.WebControls.TextBox;
+            if (txtBaseGridEdit != null)
+            {
+                Telerik.Web.UI.GridEditableItem item = txtBaseGridEdit.NamingContainer as Telerik.Web.UI.GridEditableItem;
+                if (item != null)
+                {
+                    System.Web.UI.WebControls.DropDownList ddlTarifa = item.FindControl("ddlTarifaGridEdit") as System.Web.UI.WebControls.DropDownList;
+                    System.Web.UI.WebControls.TextBox txtValorAlIvaGridEdit = item.FindControl("txtValorAlIvaGridEdit") as System.Web.UI.WebControls.TextBox;
+                    System.Web.UI.WebControls.TextBox txtValorIvaCredGridEdit = item.FindControl("txtValorIvaCredGridEdit") as System.Web.UI.WebControls.TextBox;
+                    System.Web.UI.WebControls.CheckBox chkGridVentaCreditoEdit = item.FindControl("chkGridVentaCreditoEdit") as System.Web.UI.WebControls.CheckBox;
+
+                    System.Web.UI.WebControls.TextBox txtBaseGridEditCred = item.FindControl("txtBaseGridEditCred") as System.Web.UI.WebControls.TextBox;
+                    
+                    if (ddlTarifa != null)
+                    {
+                        decimal tarifa = v.validaNum(ddlTarifa.SelectedValue);
+                        if (chkGridVentaCreditoEdit != null && chkGridVentaCreditoEdit.Checked)
+                        {
+                            if (txtBaseGridEditCred != null)
+                            {
+                                decimal baseValue = v.validaNum(txtBaseGridEditCred.Text);
+                                decimal ivaValue = decimal.Round(baseValue * tarifa / 100, 2);
+                                if (txtValorIvaCredGridEdit != null) txtValorIvaCredGridEdit.Text = ivaValue.ToString();
+                            }
+                        }
+                        else
+                        {
+                            if (txtBaseGridEdit != null)
+                            {
+                                decimal baseValue = v.validaNum(txtBaseGridEdit.Text);
+                                decimal ivaValue = decimal.Round(baseValue * tarifa / 100, 2);
+                                if (txtValorAlIvaGridEdit != null) txtValorAlIvaGridEdit.Text = ivaValue.ToString();
+                            }
+                        }
+                    }
+                }
             }
         }
     }

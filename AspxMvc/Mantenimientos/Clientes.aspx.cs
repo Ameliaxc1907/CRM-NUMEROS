@@ -62,6 +62,8 @@ namespace AspxMvc
                     cargaActividades();
                     cargaPeriodicidad();
                     cargaCanal();
+                    cargaGrupo();
+                    SeleccionarInstitucion("Servicio de Rentas Internas (SRI)");
                     cargaVendedor();
                     cargaPuntoVenta();
                     cargaCausaInac();
@@ -80,6 +82,16 @@ namespace AspxMvc
                     cargaEjecutivo();
                     cargaTipoServicio();
                     cargaServicios();
+
+                    if (string.IsNullOrEmpty(Request.QueryString["nhcl"]))
+                    {
+                        txtFechaIngreso.SelectedDate = DateTime.Today;
+                        if (cbxTCliente.Items.FindByValue("1") != null)
+                        {
+                            cbxTCliente.SelectedValue = "1";
+                            cbxTCliente_SelectedIndexChanged(null, null);
+                        }
+                    }
                 }
                 catch
                 {
@@ -351,7 +363,7 @@ namespace AspxMvc
             row["nombreusuario"] = txtUsuario.Text.Trim();
             row["password"] = txtContrasena.Text.Trim();
             cargarUsuarios();
-            txtNomInst.Text = "";
+            SeleccionarInstitucion("");
             txtUsuario.Text = "";
             txtContrasena.Text = "";
             lblIdClaves.Text = "";
@@ -626,29 +638,46 @@ namespace AspxMvc
             string valor = ((tipoIdentificacion.SelectedValue ?? "") + " " + (tipoIdentificacion.SelectedItem == null ? "" : tipoIdentificacion.SelectedItem.Text)).ToUpper();
             return valor.Contains("RUC") || valor.Contains("04");
         }
+        bool EsPasaporte(ListControl tipoIdentificacion)
+        {
+            string valor = ((tipoIdentificacion.SelectedValue ?? "") + " " + (tipoIdentificacion.SelectedItem == null ? "" : tipoIdentificacion.SelectedItem.Text)).ToUpper();
+            return valor.Contains("PASAPORTE") || valor.Contains("06");
+        }
 
         bool IdentificacionValida(ListControl tipoIdentificacion, string numero, out string mensaje)
         {
             numero = (numero ?? "").Trim();
             if (!ComboSeleccionado(tipoIdentificacion))
             {
-                mensaje = "Seleccione Tipo Identificación";
+                mensaje = "Seleccione Tipo Identificacin";
                 return false;
             }
-            if (!SoloNumeros(numero))
+            
+            if (EsPasaporte(tipoIdentificacion))
             {
-                mensaje = "El número de identificación debe contener solo números";
-                return false;
+                if (!numero.All(char.IsLetterOrDigit))
+                {
+                    mensaje = "El pasaporte debe contener solo nmeros y letras";
+                    return false;
+                }
             }
-            if (EsCedula(tipoIdentificacion) && numero.Length != 10)
+            else
             {
-                mensaje = "La cédula debe tener 10 números";
-                return false;
-            }
-            if (EsRuc(tipoIdentificacion) && (numero.Length != 13 || !numero.EndsWith("001")))
-            {
-                mensaje = "El RUC debe tener 13 números y terminar en 001";
-                return false;
+                if (!SoloNumeros(numero))
+                {
+                    mensaje = "El nmero de identificacin debe contener solo nmeros";
+                    return false;
+                }
+                if (EsCedula(tipoIdentificacion) && numero.Length != 10)
+                {
+                    mensaje = "La cdula debe tener 10 nmeros";
+                    return false;
+                }
+                if (EsRuc(tipoIdentificacion) && (numero.Length != 13 || !numero.EndsWith("001")))
+                {
+                    mensaje = "El RUC debe tener 13 nmeros y terminar en 001";
+                    return false;
+                }
             }
             mensaje = "";
             return true;
@@ -750,7 +779,7 @@ namespace AspxMvc
                 c.estado = string.IsNullOrWhiteSpace(cbxEstado.SelectedValue) ? "A" : cbxEstado.SelectedValue;
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.canal = ComboSeleccionado(ddlCanal) ? ddlCanal.SelectedValue : null;
-                c.grupo = txtGrupo.Text.Trim();
+                c.grupo = txtGrupo.SelectedValue;
                 c.origen = ComboSeleccionado(cbxOrigen) ? (int?)v.validaNumInt(cbxOrigen.SelectedValue) : null;
                 c.idEjecutivoCuenta = ComboSeleccionado(ddlEjecutivoCuenta) ? (int?)v.validaNumInt(ddlEjecutivoCuenta.SelectedValue) : null;
                 if (ComboSeleccionado(cbxVendedor))
@@ -862,7 +891,7 @@ namespace AspxMvc
         {
             cbxOrigen.DataTextField = "descripcion";
             cbxOrigen.DataValueField = "idPuntoVenta";
-            cbxOrigen.DataSource = db.GTPUNTOVENTAPARAM.Where(a => a.estado == true).ToList();
+            cbxOrigen.DataSource = db.GTPUNTOVENTAPARAM.Where(a => a.estado == true && a.descripcion.ToUpper().Contains("MATRIZ")).ToList();
             cbxOrigen.DataBind();
             cbxOrigen.Items.Insert(0, "Seleccione Punto de Venta");
         }
@@ -948,6 +977,33 @@ namespace AspxMvc
             ddlCanal.DataSource = db.GTCANAL.Where(a => a.estado == true).ToList();
             ddlCanal.DataBind();
             ddlCanal.Items.Insert(0, "Seleccione Canal");
+            ddlCanal.Items.Add(new ListItem("VENTA DIRECTA", "VENTA DIRECTA"));
+        }
+
+        void cargaGrupo()
+        {
+            var grupos = db.CLIENTES.Where(c => c.grupo != null && c.grupo.Trim() != "").Select(c => c.grupo.Trim()).Distinct().OrderBy(g => g).ToList();
+            txtGrupo.Items.Clear();
+            txtGrupo.Items.Add(new ListItem("Seleccione grupo", ""));
+            foreach (string grupo in grupos)
+                txtGrupo.Items.Add(new ListItem(grupo, grupo));
+        }
+
+        void SeleccionarGrupo(string grupo)
+        {
+            string valor = (grupo ?? "").Trim();
+            if (txtGrupo.Items.FindByValue(valor) == null && valor != "")
+                txtGrupo.Items.Add(new ListItem(valor, valor));
+            txtGrupo.SelectedValue = valor;
+        }
+
+        void SeleccionarInstitucion(string institucion)
+        {
+            string valor = (institucion ?? "").Trim();
+            txtNomInst.Text = valor;
+            if (ddlInstitucion.Items.FindByValue(valor) == null && valor != "")
+                ddlInstitucion.Items.Add(new ListItem(valor, valor));
+            ddlInstitucion.SelectedValue = valor;
         }
         void cargaActividades()
         {
@@ -1043,7 +1099,7 @@ namespace AspxMvc
                 Mensaje("Seleccione Canal");
                 return false;
             }
-            if (txtGrupo.Text.Trim() == "")
+            if (txtGrupo.SelectedValue == "")
             {
                 Mensaje("Ingrese Grupo");
                 return false;
@@ -1453,7 +1509,7 @@ namespace AspxMvc
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.fechaNomina = txtFechaNomina.SelectedDate;
                 c.fechaReporte = txtFechaIngEgr.SelectedDate;
-                c.grupo = txtGrupo.Text.Trim();
+                c.grupo = txtGrupo.SelectedValue;
                 c.nomina = v.validaNumInt(ddlNomina.SelectedValue);
                 c.observaciones = txtObservacion.Text.Trim();
 
@@ -1780,7 +1836,7 @@ namespace AspxMvc
                 txtFechaIngreso.SelectedDate = c.fechaIngreso;
                 txtFechaNomina.SelectedDate = c.fechaNomina;
                 txtFechaIngEgr.SelectedDate = c.fechaReporte;
-                txtGrupo.Text = c.grupo;
+                SeleccionarGrupo(c.grupo);
                 try
                 {
                     ddlNomina.SelectedValue = c.nomina.ToString();
@@ -1998,7 +2054,7 @@ namespace AspxMvc
 
                 txtContrasena.Text = item["password"].Text;
                 txtUsuario.Text = item["nombreusuario"].Text;
-                txtNomInst.Text = item["institucion"].Text;
+                SeleccionarInstitucion(item["institucion"].Text);
             }
             if (e.CommandName == "Eliminar")
             {
@@ -2068,42 +2124,40 @@ namespace AspxMvc
                         Clases.DatosPersonaSri d = new DatosPersonaSri();
                         Clases.CConsultaSri r = new Clases.CConsultaSri();
                         d = r.GetRucSri(txtNIdentNat.Text);
-                        string[] nombre;
-                        try
-                        {
-                            nombre = d.razonSocial.Split(' ');
-                            lblNombre.Text = d.razonSocial + " - nombre extraido del SRI, por favor revíselo y digítelo de ser necesario en los campos requeridos";
-                            if (nombre.Length == 4)
-                            {
-                                txtApellidoP.Text = nombre[0];
-                                txtApellidoM.Text = nombre[1];
-                                txtNombre1.Text = nombre[2];
-                                txtNombre2.Text = nombre[3];
-
-                            }
-                            if (nombre.Length == 3)
-                            {
-                                txtApellidoP.Text = nombre[0];
-                                txtApellidoM.Text = nombre[1];
-                                txtNombre1.Text = nombre[2];
-
-
-                            }
-                            if (nombre.Length == 2)
-                            {
-                                txtApellidoP.Text = nombre[0];
-                                txtNombre1.Text = nombre[1];
-                            }
-                        }
-                        catch
-                        {
-
-                           
-                        }
                         
-                       
+                        if (d != null && !string.IsNullOrEmpty(d.razonSocial))
+                        {
+                            string[] nombre;
+                            try
+                            {
+                                nombre = d.razonSocial.Split(' ');
+                                lblNombre.Text = d.razonSocial + " - nombre extraido del SRI, por favor revíselo y digítelo de ser necesario en los campos requeridos";
+                                if (nombre.Length == 4)
+                                {
+                                    txtApellidoP.Text = nombre[0];
+                                    txtApellidoM.Text = nombre[1];
+                                    txtNombre1.Text = nombre[2];
+                                    txtNombre2.Text = nombre[3];
 
-
+                                }
+                                if (nombre.Length == 3)
+                                {
+                                    txtApellidoP.Text = nombre[0];
+                                    txtApellidoM.Text = nombre[1];
+                                    txtNombre1.Text = nombre[2];
+                                }
+                                if (nombre.Length == 2)
+                                {
+                                    txtApellidoP.Text = nombre[0];
+                                    txtNombre1.Text = nombre[1];
+                                }
+                                if (nombre.Length == 1)
+                                {
+                                    txtApellidoP.Text = nombre[0];
+                                }
+                            }
+                            catch { }
+                        }
                     }
                     cargaFechaDeclaracionSRI();
                     cargaFechaDeclaracionMunicipio();
@@ -2133,7 +2187,11 @@ namespace AspxMvc
                         Clases.DatosPersonaSri d = new DatosPersonaSri();
                         Clases.CConsultaSri r = new Clases.CConsultaSri();
                         d = r.GetRucSri(txtNumIdSoc.Text);
-                        txtRazonSocialSoc.Text = d.razonSocial;
+                        
+                        if (d != null && !string.IsNullOrEmpty(d.razonSocial))
+                        {
+                            txtRazonSocialSoc.Text = d.razonSocial;
+                        }
                     }
                     cargaFechaDeclaracionSRI();
                     cargaFechaDeclaracionMunicipio();
@@ -2653,10 +2711,11 @@ namespace AspxMvc
                 int idClienteCreado = v.validaNumInt(lblIdCliente.Text);
                 if (idClienteCreado > 0)
                 {
-                    string modo = (Request.QueryString["next"] ?? "VENTA").ToUpperInvariant();
-                    string modoVenta = modo.Contains("COT") ? "COTIZACION" : "VENTA";
-                    Response.Redirect("../GestionTributaria/GTVENTAS.aspx?idCli=" + idClienteCreado + "&modo=" + modoVenta, false);
-                    Context.ApplicationInstance.CompleteRequest();
+                    string redirectUrl = "../Mantenimientos/Clientes.aspx";
+                    string redirectServicios = "../Mantenimientos/ServiciosCliente.aspx?idCli=" + idClienteCreado;
+                    
+                    ScriptManager.RegisterStartupScript(this, this.GetType(), "ShowSuccessModal", 
+                        $"mostrarModalExito('{redirectUrl}', '{redirectServicios}');", true);
                     return;
                 }
 

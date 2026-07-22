@@ -281,6 +281,18 @@
             border-color: rgba(0,0,0,0.05) !important;
         }
 
+        .tramites-head { display:flex; align-items:center; gap:12px; color:#123875; font-size:22px; font-weight:800; margin-bottom:20px; }
+        .tramites-head:before { content:'▣'; font-size:24px; }
+        .tramites-filter-grid { display:grid; grid-template-columns:minmax(260px, 2fr) minmax(160px, 1fr) auto; gap:14px; align-items:end; }
+        .tramites-card { background:#fff; border:1px solid #dbe5f1; border-radius:12px; padding:18px; box-shadow:0 3px 12px rgba(15,47,86,.05); }
+        .tramites-section-title { color:#123875; font-weight:800; font-size:13px; text-transform:uppercase; margin-bottom:12px; }
+        .tramites-actions { display:flex; gap:8px; flex-wrap:wrap; }
+        .tramites-actions .btn-action { min-width:140px; text-align:center; }
+        .tramites-observaciones { display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(300px, .9fr); gap:18px; margin-top:20px; }
+        .observaciones-grid { width:100%; border-collapse:collapse; font-size:12px; }.observaciones-grid th { background:#edf4fb; color:#34527a; padding:9px; text-align:left; }.observaciones-grid td { padding:9px; border-bottom:1px solid #e9eff6; vertical-align:top; }.observaciones-grid tr:hover td { background:#f7faff; }
+        .obs-form .field-group { margin-bottom:12px; }.obs-form textarea { min-height:95px; resize:vertical; }
+        @media (max-width: 1000px) { .tramites-observaciones { grid-template-columns:1fr; }.tramites-filter-grid { grid-template-columns:1fr; } }
+
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -290,6 +302,12 @@
         <div class="modern-app-body">
 
             <div class="glass-card1">
+                <div class="tramites-head">Control de tramites</div>
+                <div class="tramites-filter-grid">
+                    <div><span class="field-label">Buscar cliente</span><span style="font-size:12px;color:#64748b;">Use el selector de cliente inferior para filtrar el listado.</span></div>
+                    <div><span class="field-label">Estado del tramite</span><asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="modern-input" AutoPostBack="true" OnSelectedIndexChanged="ddlFiltroEstado_SelectedIndexChanged"><asp:ListItem Value="">Activos y finalizados</asp:ListItem><asp:ListItem Value="ACTIVO">Solo activos</asp:ListItem><asp:ListItem Value="FINALIZADO">Solo finalizados</asp:ListItem></asp:DropDownList></div>
+                    <div class="tramites-actions"><asp:LinkButton ID="btnLimpiarFiltros" runat="server" CssClass="btn-action" OnClick="btnLimpiarFiltros_Click">Limpiar filtros</asp:LinkButton><asp:LinkButton ID="btnExportar" runat="server" CssClass="btn-action" OnClick="btnExportar_Click">Exportar CSV</asp:LinkButton></div>
+                </div>
                 
                 <div style="width:100%;margin: 0 auto;">
                     <table style="width:100%;text-align:center">
@@ -308,17 +326,20 @@
                 </div>
             </div>
 
-            <telerik:RadGrid ID="RadGrid1" runat="server" AutoGenerateColumns="False"
-                OnItemDataBound="RadGrid1_ItemDataBound" OnItemCommand="RadGrid1_ItemCommand" Skin="Windows7">
+            <telerik:RadGrid ID="RadGrid1" runat="server" AutoGenerateColumns="False" AllowPaging="true" PageSize="10"
+                OnItemDataBound="RadGrid1_ItemDataBound" OnItemCommand="RadGrid1_ItemCommand" OnPageIndexChanged="RadGrid1_PageIndexChanged" Skin="Windows7">
                 <MasterTableView DataKeyNames="COD" HierarchyDefaultExpanded="false" >
                     <Columns>
                         <telerik:GridBoundColumn DataField="PROCESO" HeaderText="PROCESO" />
                         <telerik:GridBoundColumn DataField="CLIENTE" HeaderText="RAZÓN SOCIAL" />
                         <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="TIPO DE TRÁMITE" />
-                        <telerik:GridBoundColumn DataField="fechaVenta" HeaderText="FECHA VENTA" />
+                        <telerik:GridBoundColumn DataField="ESTADOFLUJO" HeaderText="ESTADO" />
+                        <telerik:GridBoundColumn DataField="tramiteNum" HeaderText="N. TRAMITE" />
+                        <telerik:GridBoundColumn DataField="Institucion" HeaderText="INSTITUCION" />
+                        <telerik:GridBoundColumn DataField="valorSolicitado" HeaderText="VALOR SOLICITADO" />
                         <telerik:GridButtonColumn ButtonType="LinkButton" HeaderText="Claves" Text="Ver Claves" CommandName="Claves" />
-                        <telerik:GridBoundColumn DataField="fechaVenta" HeaderText="FECHA VENTA" />
-                        <telerik:GridBoundColumn DataField="idServicio" HeaderText="Id servicio" />
+                        <telerik:GridBoundColumn DataField="fechaIngreso" HeaderText="FECHA INGRESO" />
+                        <telerik:GridTemplateColumn HeaderText="GESTION"><ItemTemplate><asp:LinkButton ID="btnSeleccionar" runat="server" CommandName="SeleccionarTramite" CommandArgument='<%# Eval("COD") %>' CssClass="detail-action">Seleccionar</asp:LinkButton></ItemTemplate></telerik:GridTemplateColumn>
                         
                     </Columns>
 
@@ -354,7 +375,7 @@
                                         <span class="step-num">2</span>
                                         <span class="step-title">Tasa de éxito</span>
                                     </div>
-                                    <div class="field-group"><span class="field-label">Tasa de éxito</span><asp:TextBox ID="txtTasaExito" runat="server" CssClass="modern-input" onblur="formatPercentage(this)"></asp:TextBox></div>
+                                    <div class="field-group"><span class="field-label">Tasa de éxito</span><asp:TextBox ID="txtTasaExito" runat="server" CssClass="modern-input"></asp:TextBox></div>
                                     <div class="field-group"><span class="field-label">Valor Solicitado</span><asp:TextBox ID="txtValorSolicitado" type="number" step="0.01" runat="server" CssClass="modern-input"></asp:TextBox></div>
                                     <div class="field-group"><span class="field-label">Institución</span><asp:TextBox ID="txtInstitucion" runat="server" CssClass="modern-input"></asp:TextBox></div>
                                     <div class="field-group"><span class="field-label">Fecha de Ingreso</span><telerik:RadDatePicker ID="txtFecIngreso" runat="server" Width="100%"></telerik:RadDatePicker>
@@ -429,6 +450,28 @@
                 </MasterTableView>
             </telerik:RadGrid>
 
+            <asp:Panel ID="pnlGestionTramite" runat="server" CssClass="tramites-observaciones" Visible="false">
+                <div class="tramites-card">
+                    <div class="tramites-section-title">Observaciones / detalle del analisis <asp:Label ID="lblProcesoSeleccionado" runat="server" /></div>
+                    <asp:GridView ID="grdObservaciones" runat="server" AutoGenerateColumns="false" CssClass="observaciones-grid" GridLines="None" EmptyDataText="No hay observaciones registradas para este tramite." OnRowCommand="grdObservaciones_RowCommand">
+                        <Columns>
+                            <asp:BoundField DataField="Proceso" HeaderText="Proceso" />
+                            <asp:BoundField DataField="Observacion" HeaderText="Observacion" />
+                            <asp:BoundField DataField="Vendedor" HeaderText="Vendedor" />
+                            <asp:BoundField DataField="Fecha" HeaderText="Fecha / hora" />
+                            <asp:TemplateField HeaderText="Accion"><ItemTemplate><asp:LinkButton ID="btnEditarObs" runat="server" CommandName="EditarObservacion" CommandArgument='<%# Eval("Id") %>'>Editar</asp:LinkButton></ItemTemplate></asp:TemplateField>
+                        </Columns>
+                    </asp:GridView>
+                </div>
+                <div class="tramites-card obs-form">
+                    <div class="tramites-section-title">Agregar nueva observacion</div>
+                    <asp:HiddenField ID="hfServicioSeleccionado" runat="server" /><asp:HiddenField ID="hfObservacionSeleccionada" runat="server" />
+                    <div class="field-group"><span class="field-label">Responsable</span><asp:DropDownList ID="ddlVendedorObservacion" runat="server" CssClass="modern-input" /></div>
+                    <div class="field-group"><span class="field-label">Observacion</span><asp:TextBox ID="txtObservacion" runat="server" CssClass="modern-input" TextMode="MultiLine" placeholder="Escriba una observacion o detalle del analisis..." /></div>
+                    <div class="tramites-actions"><asp:LinkButton ID="btnGuardarObservacion" runat="server" CssClass="btn-action" OnClick="btnGuardarObservacion_Click">Guardar observacion</asp:LinkButton><asp:LinkButton ID="btnEliminarObservacion" runat="server" CssClass="btn-action" OnClick="btnEliminarObservacion_Click" OnClientClick="return confirm('Eliminar la observacion seleccionada?');">Eliminar seleccionada</asp:LinkButton><asp:LinkButton ID="btnLimpiarObservacion" runat="server" CssClass="btn-action" OnClick="btnLimpiarObservacion_Click">Cancelar</asp:LinkButton></div>
+                </div>
+            </asp:Panel>
+
             <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]" />
             <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'" />
         </div>
@@ -468,13 +511,6 @@
     </telerik:RadAjaxPanel>
 
         <script>
-            function formatPercentage(input) {
-                let value = parseFloat(input.value);
-                if (!isNaN(value)) {
-                    input.value = value.toFixed(2) + '%';
-                }
-            }
-
             function toggleColumnColor(checkbox, colIndex) {
                 let nestedView = checkbox.closest('.modern-nested-view');
                 if (nestedView) {

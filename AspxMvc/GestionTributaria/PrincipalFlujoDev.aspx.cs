@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
+using System.Text;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -17,14 +19,15 @@ namespace AspxMvc.GestionTributaria
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
             if (Page.IsPostBack == false)
             {
-                CargaGrid(0);
+                CargarResponsablesObservacion();
+                CargaGrid(ObtenerClienteSeleccionado());
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
         {
 
 
-            string filtro = "%" + e.FilterString.Trim();
+            string filtro = "%" + e.FilterString.Trim().Replace("'", "''");
             filtro = filtro.Replace(" ", "%");
             filtro = filtro + "%";
             SqlDataSource1.SelectCommand = "SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES] where nombreRazonSocial like '" + filtro + "' and estado = 'A'";
@@ -36,22 +39,26 @@ namespace AspxMvc.GestionTributaria
             int idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
             CargaGrid(idCli);
         }
-        void CargaGrid(int idCli)
+        DataTable CargaGrid(int idCli)
         {
             string cond = "";
             if (idCli > 0)
             {
                 cond = " and idCliente = " + idCli + "";
             }
+            if (ddlFiltroEstado.SelectedValue == "ACTIVO")
+                cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) <> 1";
+            if (ddlFiltroEstado.SelectedValue == "FINALIZADO")
+                cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) = 1";
             DataTable dt = new DataTable();
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             try
             {
                 dt = sql.EjecutarConsulta("SELECT  proceso as PROCESO,VENDEDOR.nombre AS VENDEDOR,CONVERT(varchar,fechaVenta,103) as fechaVenta,CONVERT(varchar,fechaEntrega,103) as fechaEntrega,datediff(DAY, fechaVenta, fechaEntrega) AS DIASTRANSCURRIDOS,GTCLIENTESSERVICIOS.SEC AS COD, CLIENTES.codCliente as IDCLIENTE, CLIENTES.nombreRazonSocial as CLIENTE, GTSERVICIOS.descripcion AS SERVICIO, DETALLE,ESPECIFICACIONES,OBSERVACION,GTCLIENTESSERVICIOS.IdCliente as Id,estadoProceso,observacionAnalisis,fechaObsAnalisis,asignacionUsuario,asignacionNovedades,GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes,GTCLIENTESSERVICIOS.anioHasta,GTCLIENTESSERVICIOS.mesHasta, isnull((select descripcion from gtpuntoventaparam where idPuntoVenta = origen), 'NINGUNO') AS ORIGEN,"
-                 + " ISNULL((SELECT TOP(1) MENSAJEEMISOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJE,ISNULL((SELECT TOP(1) MENSAJERECEPTOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJERECEPTOR,ISNULL((SELECT Usuario.usu_nombre FROM GTEJECUTIVOCUENTA INNER JOIN Usuario ON GTEJECUTIVOCUENTA.idUsuario = Usuario.usu_secuencial where GTEJECUTIVOCUENTA.idEjecutivoCuenta = CLIENTES.idEjecutivoCuenta),'') AS ejecutivoCuenta,total, GTSERVICIOS.idServicio, tramite.tasaExito, tramite.valorSolicitado, tramite.Institucion, tramite.fechaIngreso, tramite.tramiteNum, tramite.Providencia, tramite.fechaLimite, tramite.fechaIngresoPruebaSri, tramite.contestacionNum, tramite.fechaContestacion, tramite.valorAprobaado, tramite.valorAprobadoInt, tramite.idFormaPago, tramite.fechaAcreditacion, tramite.ventaRegistrada, tramite.ejecutivoCuenta AS tramiteEjecutivoCuenta, tramite.fechaRespuesta, tramite.fechaIngresoTramite, tramite.observaciones AS tramiteObservaciones, tramite.checkTramite, tramite.checkProvidencia, tramite.checkContestacion, tramite.checkAcreditacion, GTSERVICIOS.tipoIvaRenta FROM GTCLIENTESSERVICIOS INNER JOIN"
+                 + " ISNULL((SELECT TOP(1) MENSAJEEMISOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJE,ISNULL((SELECT TOP(1) MENSAJERECEPTOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJERECEPTOR,ISNULL((SELECT Usuario.usu_nombre FROM GTEJECUTIVOCUENTA INNER JOIN Usuario ON GTEJECUTIVOCUENTA.idUsuario = Usuario.usu_secuencial where GTEJECUTIVOCUENTA.idEjecutivoCuenta = CLIENTES.idEjecutivoCuenta),'') AS ejecutivoCuenta, CASE WHEN ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) = 1 THEN 'FINALIZADO' ELSE 'ACTIVO' END AS ESTADOFLUJO,total, GTSERVICIOS.idServicio, tramite.tasaExito, tramite.valorSolicitado, tramite.Institucion, CONVERT(varchar(10),tramite.fechaIngreso,103) AS fechaIngreso, tramite.tramiteNum, tramite.Providencia, tramite.fechaLimite, tramite.fechaIngresoPruebaSri, tramite.contestacionNum, tramite.fechaContestacion, tramite.valorAprobaado, tramite.valorAprobadoInt, tramite.idFormaPago, tramite.fechaAcreditacion, tramite.ventaRegistrada, tramite.ejecutivoCuenta AS tramiteEjecutivoCuenta, tramite.fechaRespuesta, tramite.fechaIngresoTramite, tramite.observaciones AS tramiteObservaciones, tramite.checkTramite, tramite.checkProvidencia, tramite.checkContestacion, tramite.checkAcreditacion, GTSERVICIOS.tipoIvaRenta FROM GTCLIENTESSERVICIOS INNER JOIN"
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio INNER JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente LEFT OUTER JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OUTER APPLY (SELECT TOP(1) * FROM GTANALISISTRAMITES WHERE GTANALISISTRAMITES.idVenta = GTCLIENTESSERVICIOS.SEC ORDER BY GTANALISISTRAMITES.sec DESC) tramite where estadoAprobado = 'APROBADO' and estadoProceso = '1' and GTSERVICIOS.devolucion = 'true' " + cond + "", null).Tables[0];// WHERE idCliente = " + lblIdCliente.Text + " and idServicioTipo = 3 and ", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OUTER APPLY (SELECT TOP(1) * FROM GTANALISISTRAMITES WHERE GTANALISISTRAMITES.idVenta = GTCLIENTESSERVICIOS.SEC ORDER BY GTANALISISTRAMITES.sec DESC) tramite where estadoAprobado = 'APROBADO' " + cond + " order by GTCLIENTESSERVICIOS.fechaVenta desc", null).Tables[0];
                 RadGrid1.DataSource = dt;
                 RadGrid1.DataBind();
             }
@@ -59,6 +66,8 @@ namespace AspxMvc.GestionTributaria
             {
 
             }
+
+            return dt;
 
             //for (int i = 0; i < RadGrid1.Items.Count; i++)
             //{
@@ -173,6 +182,7 @@ namespace AspxMvc.GestionTributaria
 
                 // 3. Selección de Dropdowns
                 CargarDropdowns(ddlAsignacion); // Función para llenar los items
+                CargarFormasPago((DropDownList)nestedItem.FindControl("DropDownList1"));
                 cargarDatosTramite(nestedItem, row);
 
                 // 4. Lógica de Entity Framework para Documentos
@@ -205,6 +215,7 @@ namespace AspxMvc.GestionTributaria
 
             DropDownList ddlAsignacion = (DropDownList)nestedItem.FindControl("ddlAsignacion");
             seleccionarDropDown(ddlAsignacion, row["tramiteEjecutivoCuenta"]);
+            seleccionarDropDown((DropDownList)nestedItem.FindControl("DropDownList1"), row["idFormaPago"]);
         }
         void asignarTexto(GridNestedViewItem nestedItem, string controlId, object valor)
         {
@@ -244,9 +255,26 @@ namespace AspxMvc.GestionTributaria
             ddlAsignacion.DataSource = sql.EjecutarConsulta("SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'", null);
             ddlAsignacion.DataBind();
         }
+        void CargarFormasPago(DropDownList ddlFormaPago)
+        {
+            if (ddlFormaPago == null)
+                return;
+            Clases.sqlMetodos sql = new Clases.sqlMetodos();
+            ddlFormaPago.DataTextField = "descripcion";
+            ddlFormaPago.DataValueField = "idTipoPago";
+            ddlFormaPago.DataSource = sql.EjecutarConsulta("SELECT idTipoPago, descripcion FROM TIPOPAGO ORDER BY descripcion", null);
+            ddlFormaPago.DataBind();
+            ddlFormaPago.Items.Insert(0, new ListItem("Seleccione forma de pago", ""));
+        }
 
         protected void RadGrid1_ItemCommand(object source, GridCommandEventArgs e)
         {
+            if (e.CommandName == "SeleccionarTramite")
+            {
+                SeleccionarTramite(v.validaNumInt(Convert.ToString(e.CommandArgument)));
+                return;
+            }
+
             // Verificamos que el comando sea el que definimos en el botón
             if (e.CommandName == "UpdateRow")
             {
@@ -266,7 +294,7 @@ namespace AspxMvc.GestionTributaria
                     int cod = v.validaNumInt(codId);
                     Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
                     Datos.GTSERVICIOS servicio = db.GTSERVICIOS.Single(a => a.idServicio == venta.idServicio);
-                    Datos.GTANALISISTRAMITES tramite = db.GTANALISISTRAMITES.FirstOrDefault(a => a.idVenta == cod);
+                    Datos.GTANALISISTRAMITES tramite = db.GTANALISISTRAMITES.Where(a => a.idVenta == cod).OrderByDescending(a => a.sec).FirstOrDefault();
                     Boolean graba = false;
                     
 
@@ -296,7 +324,7 @@ namespace AspxMvc.GestionTributaria
                     db.SaveChanges();
                 }
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('TRÁMITE Y VENTA ACTUALIZADOS');", true);
-                CargaGrid(0);
+                CargaGrid(ObtenerClienteSeleccionado());
 
             }
             if (e.CommandName == "Claves")
@@ -341,6 +369,9 @@ namespace AspxMvc.GestionTributaria
             tramite.fechaContestacion = fecha(nestedItem, "RadDatePicker3");
             tramite.valorAprobaado = valorTexto(nestedItem, "txtValorAprobado");
             tramite.valorAprobadoInt = valorTexto(nestedItem, "txtValorAprobadoInt");
+            DropDownList ddlFormaPago = (DropDownList)nestedItem.FindControl("DropDownList1");
+            int idFormaPago = ddlFormaPago == null ? 0 : v.validaNumInt(ddlFormaPago.SelectedValue);
+            tramite.idFormaPago = idFormaPago > 0 ? (int?)idFormaPago : null;
             tramite.fechaAcreditacion = fecha(nestedItem, "txtFecAcreditacion");
             tramite.ventaRegistrada = valorTexto(nestedItem, "TextBox3");
             tramite.ejecutivoCuenta = v.validaNumInt(ddlAsignacion.SelectedValue);
@@ -398,6 +429,207 @@ namespace AspxMvc.GestionTributaria
             return fechaResolucion != null;
         }
 
+
+        private int ObtenerClienteSeleccionado()
+        {
+            if (txtNombreC.Entries.Count == 0)
+                return 0;
+            return v.validaNumInt(txtNombreC.Entries[0].Value);
+        }
+
+        private void CargarResponsablesObservacion()
+        {
+            Clases.sqlMetodos sql = new Clases.sqlMetodos();
+            DataTable usuarios = sql.EjecutarConsulta("SELECT usu_secuencial, usu_nombre FROM Usuario WHERE usu_estado = 'A' ORDER BY usu_nombre", null).Tables[0];
+            ddlVendedorObservacion.DataSource = usuarios;
+            ddlVendedorObservacion.DataTextField = "usu_nombre";
+            ddlVendedorObservacion.DataValueField = "usu_secuencial";
+            ddlVendedorObservacion.DataBind();
+            ddlVendedorObservacion.Items.Insert(0, new ListItem("Sin responsable", ""));
+            string usuarioActual = Convert.ToString(Session["userId"]);
+            if (ddlVendedorObservacion.Items.FindByValue(usuarioActual) != null)
+                ddlVendedorObservacion.SelectedValue = usuarioActual;
+
+            ScriptManager manager = ScriptManager.GetCurrent(Page);
+            if (manager != null)
+                manager.RegisterPostBackControl(btnExportar);
+        }
+
+        protected void ddlFiltroEstado_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            RadGrid1.CurrentPageIndex = 0;
+            CargaGrid(ObtenerClienteSeleccionado());
+        }
+
+        protected void btnLimpiarFiltros_Click(object sender, EventArgs e)
+        {
+            txtNombreC.Entries.Clear();
+            ddlFiltroEstado.SelectedIndex = 0;
+            RadGrid1.CurrentPageIndex = 0;
+            CargaGrid(0);
+            LimpiarGestionSeleccionada();
+        }
+
+        protected void RadGrid1_PageIndexChanged(object sender, GridPageChangedEventArgs e)
+        {
+            RadGrid1.CurrentPageIndex = e.NewPageIndex;
+            CargaGrid(ObtenerClienteSeleccionado());
+        }
+
+        protected void btnExportar_Click(object sender, EventArgs e)
+        {
+            DataTable datos = CargaGrid(ObtenerClienteSeleccionado());
+            StringBuilder csv = new StringBuilder();
+            csv.AppendLine("Proceso;Cliente;Servicio;Estado;Numero tramite;Institucion;Valor solicitado;Fecha ingreso");
+            foreach (DataRow fila in datos.Rows)
+            {
+                csv.AppendLine(string.Join(";", new[]
+                {
+                    Csv(fila["PROCESO"]), Csv(fila["CLIENTE"]), Csv(fila["SERVICIO"]), Csv(fila["ESTADOFLUJO"]),
+                    Csv(fila["tramiteNum"]), Csv(fila["Institucion"]), Csv(fila["valorSolicitado"]), Csv(fila["fechaIngreso"])
+                }));
+            }
+            Response.Clear();
+            Response.Buffer = true;
+            Response.ContentType = "text/csv";
+            Response.ContentEncoding = Encoding.UTF8;
+            Response.Charset = "utf-8";
+            Response.AddHeader("Content-Disposition", "attachment;filename=control-tramites.csv");
+            Response.Write(csv.ToString());
+            HttpContext.Current.ApplicationInstance.CompleteRequest();
+        }
+
+        private string Csv(object valor)
+        {
+            string texto = Convert.ToString(valor ?? string.Empty).Replace("\"", "\"\"");
+            return "\"" + texto + "\"";
+        }
+
+        private void SeleccionarTramite(int idServicio)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.SingleOrDefault(a => a.sec == idServicio);
+                if (venta == null)
+                    return;
+                hfServicioSeleccionado.Value = idServicio.ToString();
+                lblProcesoSeleccionado.Text = "- Proceso " + Convert.ToString(venta.proceso);
+                pnlGestionTramite.Visible = true;
+                LimpiarObservacion();
+                CargarObservaciones(idServicio);
+            }
+        }
+
+        private void CargarObservaciones(int idServicio)
+        {
+            Clases.sqlMetodos sql = new Clases.sqlMetodos();
+            SqlParameter[] parametros = { new SqlParameter("@idServicio", idServicio) };
+            DataTable datos = sql.EjecutarConsulta(@"SELECT flujo.sec AS Id, ISNULL(venta.proceso,'') AS Proceso,
+                ISNULL(flujo.mensajeEmisor,'') AS Observacion, ISNULL(usuario.usu_nombre,'Sin asignar') AS Vendedor,
+                CONVERT(varchar(16), flujo.fechaEmisor, 103) + ' ' + CONVERT(varchar(5), flujo.fechaEmisor, 108) AS Fecha
+                FROM GTFLUJOESTADO flujo
+                INNER JOIN GTCLIENTESSERVICIOS venta ON venta.sec = flujo.idServicioFlujo
+                LEFT JOIN Usuario usuario ON usuario.usu_secuencial = flujo.idEmisor
+                WHERE flujo.idServicioFlujo = @idServicio AND ISNULL(flujo.origen,'') = 'TRAMITE' AND ISNULL(flujo.estado,'') <> 'ELIMINADO'
+                ORDER BY flujo.fechaEmisor DESC, flujo.sec DESC", parametros).Tables[0];
+            grdObservaciones.DataSource = datos;
+            grdObservaciones.DataBind();
+        }
+
+        private void LimpiarGestionSeleccionada()
+        {
+            hfServicioSeleccionado.Value = string.Empty;
+            pnlGestionTramite.Visible = false;
+            LimpiarObservacion();
+        }
+
+        private void LimpiarObservacion()
+        {
+            hfObservacionSeleccionada.Value = string.Empty;
+            txtObservacion.Text = string.Empty;
+            string usuarioActual = Convert.ToString(Session["userId"]);
+            if (ddlVendedorObservacion.Items.FindByValue(usuarioActual) != null)
+                ddlVendedorObservacion.SelectedValue = usuarioActual;
+        }
+
+        protected void grdObservaciones_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "EditarObservacion")
+                return;
+            int idObservacion = v.validaNumInt(Convert.ToString(e.CommandArgument));
+            int idServicio = v.validaNumInt(hfServicioSeleccionado.Value);
+            if (idObservacion <= 0 || idServicio <= 0)
+                return;
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTFLUJOESTADO observacion = db.GTFLUJOESTADO.SingleOrDefault(a => a.sec == idObservacion && a.idServicioFlujo == idServicio && a.origen == "TRAMITE" && a.estado != "ELIMINADO");
+                if (observacion == null)
+                    return;
+                hfObservacionSeleccionada.Value = observacion.sec.ToString();
+                txtObservacion.Text = observacion.mensajeEmisor;
+                int responsable = observacion.idReceptor.GetValueOrDefault(observacion.idEmisor.GetValueOrDefault());
+                if (ddlVendedorObservacion.Items.FindByValue(responsable.ToString()) != null)
+                    ddlVendedorObservacion.SelectedValue = responsable.ToString();
+            }
+        }
+
+        protected void btnGuardarObservacion_Click(object sender, EventArgs e)
+        {
+            int idServicio = v.validaNumInt(hfServicioSeleccionado.Value);
+            if (idServicio <= 0 || string.IsNullOrWhiteSpace(txtObservacion.Text))
+                return;
+            int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"]));
+            int responsable = v.validaNumInt(ddlVendedorObservacion.SelectedValue);
+            int idObservacion = v.validaNumInt(hfObservacionSeleccionada.Value);
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.SingleOrDefault(a => a.sec == idServicio);
+                if (venta == null)
+                    return;
+                Datos.GTFLUJOESTADO observacion = idObservacion > 0 ? db.GTFLUJOESTADO.SingleOrDefault(a => a.sec == idObservacion && a.idServicioFlujo == idServicio && a.origen == "TRAMITE") : null;
+                if (observacion == null)
+                {
+                    observacion = new Datos.GTFLUJOESTADO();
+                    observacion.idServicioFlujo = idServicio;
+                    observacion.idEmisor = idUsuario;
+                    observacion.fechaEmisor = DateTime.Now;
+                    observacion.origen = "TRAMITE";
+                    observacion.estado = "ACTIVO";
+                    observacion.atendido = false;
+                    db.GTFLUJOESTADO.Add(observacion);
+                }
+                observacion.mensajeEmisor = txtObservacion.Text.Trim();
+                observacion.idReceptor = responsable > 0 ? (int?)responsable : null;
+                observacion.idEstadoProceso = venta.estadoProceso;
+                db.SaveChanges();
+            }
+            LimpiarObservacion();
+            CargarObservaciones(idServicio);
+        }
+
+        protected void btnEliminarObservacion_Click(object sender, EventArgs e)
+        {
+            int idServicio = v.validaNumInt(hfServicioSeleccionado.Value);
+            int idObservacion = v.validaNumInt(hfObservacionSeleccionada.Value);
+            if (idServicio <= 0 || idObservacion <= 0)
+                return;
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTFLUJOESTADO observacion = db.GTFLUJOESTADO.SingleOrDefault(a => a.sec == idObservacion && a.idServicioFlujo == idServicio && a.origen == "TRAMITE");
+                if (observacion != null)
+                {
+                    observacion.estado = "ELIMINADO";
+                    db.SaveChanges();
+                }
+            }
+            LimpiarObservacion();
+            CargarObservaciones(idServicio);
+        }
+
+        protected void btnLimpiarObservacion_Click(object sender, EventArgs e)
+        {
+            LimpiarObservacion();
+        }
 
         void grabaFlujoEstado(int cod, int idEstadoProc, string obs, DropDownList ddlAsignacion, string idServicio)
         {

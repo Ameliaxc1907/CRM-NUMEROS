@@ -34,6 +34,14 @@ namespace AspxMvc.GestionTributaria
                 cargaPeriodicidad();
                 cargaServicio(idServicio);
                 cargaCliente(idCli);
+                if (Session["mesTextoGrid"] != null && !string.IsNullOrEmpty(Session["mesTextoGrid"].ToString()))
+                {
+                    txtMesDeclaracion.Text = Session["mesTextoGrid"].ToString();
+                }
+                if (Session["anioTextoGrid"] != null && !string.IsNullOrEmpty(Session["anioTextoGrid"].ToString()))
+                {
+                    txtAnioDeclaracion.Text = Session["anioTextoGrid"].ToString();
+                }
                 cargaInicio(idServicio);
                 cargaRegimen();
                 cargaActividades();
