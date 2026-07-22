@@ -5284,32 +5284,6 @@
             }
         }
 
-        function posicionarModuleMenu(trigger, menu) {
-            if (!trigger || !menu || window.innerWidth <= 900) {
-                menu.style.left = '';
-                menu.style.top = '';
-                menu.style.width = '';
-                menu.style.maxHeight = '';
-                return;
-            }
-
-            var rect = trigger.getBoundingClientRect();
-            var viewportPadding = 16;
-            var desiredWidth = Math.min(340, window.innerWidth - (viewportPadding * 2));
-            var left = rect.right + 12;
-            if (left + desiredWidth > window.innerWidth - viewportPadding) {
-                left = Math.max(viewportPadding, window.innerWidth - desiredWidth - viewportPadding);
-            }
-
-            var top = Math.max(viewportPadding, rect.top);
-            var maxHeight = Math.max(220, window.innerHeight - top - viewportPadding);
-
-            menu.style.left = left + 'px';
-            menu.style.top = top + 'px';
-            menu.style.width = desiredWidth + 'px';
-            menu.style.maxHeight = maxHeight + 'px';
-        }
-
         document.addEventListener('click', function (event) {
             if (!event.target.closest('.module-dropdown')) {
                 closeModuleMenus();
