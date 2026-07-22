@@ -306,8 +306,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
             string numeroPrincipal = !string.IsNullOrWhiteSpace(celular) ? celular : telefono;
             string numeroMarcacion = LimpiarTelefono(numeroPrincipal);
             string numeroWhatsapp = NormalizarTelefonoWhatsapp(numeroMarcacion);
+            hfTelefonoCliente.Value = string.IsNullOrWhiteSpace(numeroPrincipal) ? string.Empty : numeroPrincipal.Trim();
 
-            ConfigurarEnlace(hlTelefono, "tel:" + numeroMarcacion, !string.IsNullOrWhiteSpace(numeroMarcacion), "El cliente no tiene teléfono registrado.", false);
+            ConfigurarEnlace(hlTelefono, string.Empty, false, "Las llamadas se marcan manualmente desde un celular personal.", false);
             ConfigurarEnlace(hlWhatsapp, "https://wa.me/" + numeroWhatsapp, !string.IsNullOrWhiteSpace(numeroWhatsapp), "El cliente no tiene teléfono registrado.", true);
             ConfigurarEnlace(hlCorreo, "mailto:" + correo, !string.IsNullOrWhiteSpace(correo), "El cliente no tiene correo registrado.", true);
             ConfigurarEnlace(hlEstadoCuenta, "~/GestionTributaria/Cobranza/EstadoCuenta.aspx?idCli=" + idCliente, true, string.Empty, false);
@@ -488,10 +489,23 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void ConfigurarCanalAccion(string tipo)
         {
             hlEjecutarCanal.Visible = false;
+            pnlNumeroLlamada.Visible = false;
+            pnlNumeroLlamada.CssClass = "call-number-card";
+            lblNumeroLlamada.Text = string.Empty;
+
+            if (tipo == "LLAMADA")
+            {
+                string numero = hfTelefonoCliente.Value.Trim();
+                bool tieneNumero = !string.IsNullOrWhiteSpace(numero);
+                lblNumeroLlamada.Text = tieneNumero ? numero : "Sin número registrado";
+                pnlNumeroLlamada.CssClass = tieneNumero ? "call-number-card" : "call-number-card no-phone";
+                pnlNumeroLlamada.Visible = true;
+                return;
+            }
+
             HyperLink origen = null;
             string texto = string.Empty;
-            if (tipo == "LLAMADA") { origen = hlTelefono; texto = "Iniciar llamada"; }
-            else if (tipo == "WHATSAPP") { origen = hlWhatsapp; texto = "Abrir WhatsApp"; }
+            if (tipo == "WHATSAPP") { origen = hlWhatsapp; texto = "Abrir WhatsApp"; }
             else if (tipo == "CORREO") { origen = hlCorreo; texto = "Redactar correo"; }
             else if (tipo == "ESTADO_CUENTA") { origen = hlEstadoCuenta; texto = "Abrir estado de cuenta"; }
 
@@ -579,6 +593,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             hfDocumentoSeleccionado.Value = string.Empty;
             hfClienteSeleccionado.Value = string.Empty;
             hfAccionSeleccionada.Value = string.Empty;
+            hfTelefonoCliente.Value = string.Empty;
             lblCliente.Text = "Seleccione un cliente";
             lblClienteAccion.Text = string.Empty;
             lblIdentificacion.Text = "-";
@@ -596,6 +611,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
             rpHistorial.DataBind();
             lblHistorialVacio.Visible = true;
             ddlDocumentoAccion.Items.Clear();
+            pnlNumeroLlamada.Visible = false;
+            lblNumeroLlamada.Text = string.Empty;
             pnlActionModal.Visible = false;
             ConfigurarAccionesCliente(false);
         }
