@@ -13,6 +13,7 @@
     <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
     <link href="~/Content/commercial-workflow.css?v=20260716-ref5" rel="stylesheet" runat="server" />
+    <link href="~/Content/sidebar-navigation.css?v=20260722-v2" rel="stylesheet" runat="server" />
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
     <style>
         /* --- ESTILOS DE BOTONES EN LA CABECERA --- */
@@ -433,7 +434,7 @@
         }
     </script>
 </head>
-<body class="app-body module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %>">
+<body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %>">
     <form runat="server">
         <telerik:RadScriptManager ID="RadScriptManager1" runat="server" EnableScriptGlobalization="true" EnableScriptLocalization="true">
             <Scripts>
@@ -448,7 +449,11 @@
             <div class="app-workspace">
                 <aside class="app-sidebar" aria-label="Men&uacute; principal">
                     <div class="app-sidebar-panel">
-                        <div class="app-sidebar-title">Módulos y acciones</div>
+                        <div class="app-sidebar-heading">
+                            <span class="app-sidebar-eyebrow">Módulos y acciones</span>
+                            <strong class="app-sidebar-module"><%= GetModuleDisplayName() %></strong>
+                            <span class="app-sidebar-hint">Navega por categorías y abre solo lo que necesitas</span>
+                        </div>
                         <div class="menu-container-wrapper">
                             <div class="menu-inner">
                                 <telerik:RadMenu ID="RadMenu1" runat="server" EnableEmbeddedSkins="false" CssClass="custom-rad-menu custom-side-menu" Flow="Vertical" ClickToOpen="true"></telerik:RadMenu>
@@ -466,100 +471,7 @@
       
      
     </form>
-    <script type="text/javascript">
-
-        (function () {
-            function directChildByClass(element, className) {
-                if (!element) return null;
-                for (var i = 0; i < element.children.length; i++) {
-                    if (element.children[i].classList && element.children[i].classList.contains(className))
-                        return element.children[i];
-                }
-                return null;
-            }
-
-            function directMenuLink(section) {
-                if (!section) return null;
-                for (var i = 0; i < section.children.length; i++) {
-                    var child = section.children[i];
-                    if (!child.classList) continue;
-                    if (child.classList.contains("rmLink") || child.classList.contains("rmRootLink"))
-                        return child;
-                }
-                return null;
-            }
-
-            function currentSection(section) {
-                if (section.querySelector(".rmSelected")) return true;
-                var currentPath = (window.location.pathname || "").toLowerCase();
-                var links = section.querySelectorAll("a[href]");
-                for (var i = 0; i < links.length; i++) {
-                    var path = document.createElement("a");
-                    path.href = links[i].href;
-                    if (path.pathname && path.pathname.toLowerCase() === currentPath)
-                        return true;
-                }
-                return false;
-            }
-
-            function setupSidebarNavigation() {
-                var menu = document.querySelector(".custom-side-menu");
-                if (!menu || menu.getAttribute("data-dropdown-ready") === "1") return;
-                menu.setAttribute("data-dropdown-ready", "1");
-
-                var root = menu.querySelector(".rmRootGroup");
-                if (!root) return;
-                var sections = [];
-                for (var i = 0; i < root.children.length; i++) {
-                    var item = root.children[i];
-                    if (item.classList && item.classList.contains("side-menu-section"))
-                        sections.push(item);
-                }
-
-                var storageKey = "crm-sidebar-open:" + (document.body.className || "default").replace(/\s+/g, "-");
-                var saved = "";
-                try { saved = window.sessionStorage.getItem(storageKey) || ""; } catch (ignore) { }
-                var hasOpen = false;
-
-                for (var j = 0; j < sections.length; j++) {
-                    (function (section, index) {
-                        var link = directMenuLink(section);
-                        var panel = directChildByClass(section, "rmSlide") || directChildByClass(section, "rmGroup");
-                        if (!link || !panel) return;
-
-                        var sectionName = ((link.textContent || "seccion-" + index).trim()).toLowerCase();
-                        var isOpen = currentSection(section) || saved.split("|").indexOf(sectionName) >= 0;
-                        if (!hasOpen && !saved && index === 0) isOpen = true;
-                        section.classList.toggle("is-open", isOpen);
-                        link.setAttribute("aria-expanded", isOpen ? "true" : "false");
-                        link.setAttribute("role", "button");
-                        if (isOpen) hasOpen = true;
-
-                        link.addEventListener("click", function (event) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            var open = !section.classList.contains("is-open");
-                            section.classList.toggle("is-open", open);
-                            link.setAttribute("aria-expanded", open ? "true" : "false");
-
-                            var openNames = [];
-                            for (var k = 0; k < sections.length; k++) {
-                                if (!sections[k].classList.contains("is-open")) continue;
-                                var openLink = directMenuLink(sections[k]);
-                                if (openLink) openNames.push((openLink.textContent || "").trim().toLowerCase());
-                            }
-                            try { window.sessionStorage.setItem(storageKey, openNames.join("|")); } catch (ignore) { }
-                        });
-                    })(sections[j], j);
-                }
-            }
-
-            if (document.readyState === "loading")
-                document.addEventListener("DOMContentLoaded", setupSidebarNavigation);
-            else
-                setupSidebarNavigation();
-        })();
-    </script>
+    <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260722-v2") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
 </body>
