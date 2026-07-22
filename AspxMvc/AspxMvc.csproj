@@ -5,8 +5,7 @@
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
-    <ProductVersion>
-    </ProductVersion>
+    <ProductVersion></ProductVersion>
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>{FB380382-906E-4A7E-BB01-03E391143683}</ProjectGuid>
     <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>
@@ -22,8 +21,7 @@
     <IISExpressWindowsAuthentication />
     <IISExpressUseClassicPipelineMode />
     <UseGlobalApplicationHostFile />
-    <NuGetPackageImportStamp>
-    </NuGetPackageImportStamp>
+    <NuGetPackageImportStamp></NuGetPackageImportStamp>
     <TypeScriptCompileBlocked>true</TypeScriptCompileBlocked>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -541,6 +539,7 @@
     <Content Include="imagenes\retroceder.png" />
     <Content Include="imagenes\subir.png" />
     <Content Include="Index.aspx" />
+    <Content Include="Mantenimientos\ServiciosCliente.aspx" />
     <Content Include="Mantenimientos\Clientes.aspx" />
     <Content Include="Content\modern-style.css" />
     <Content Include="Content\theme-polish.css" />
@@ -1833,6 +1832,13 @@
     <Compile Include="Mantenimientos\Clientes.aspx.designer.cs">
       <DependentUpon>Clientes.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Mantenimientos\ServiciosCliente.aspx.cs">
+      <DependentUpon>ServiciosCliente.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Mantenimientos\ServiciosCliente.aspx.designer.cs">
+      <DependentUpon>ServiciosCliente.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Models\MensajeViewModel.cs" />
     <Compile Include="PaginasUsuarios\adminUsers.aspx.cs">
       <DependentUpon>adminUsers.aspx</DependentUpon>
@@ -2682,8 +2688,7 @@
           <IISUrl>https://localhost:44324/</IISUrl>
           <NTLMAuthentication>False</NTLMAuthentication>
           <UseCustomServer>False</UseCustomServer>
-          <CustomServerUrl>
-          </CustomServerUrl>
+          <CustomServerUrl></CustomServerUrl>
           <SaveServerSettingsInUserFile>False</SaveServerSettingsInUserFile>
         </WebProjectProperties>
       </FlavorProperties>

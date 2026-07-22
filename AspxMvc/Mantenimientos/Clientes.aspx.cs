@@ -977,6 +977,7 @@ namespace AspxMvc
             ddlCanal.DataSource = db.GTCANAL.Where(a => a.estado == true).ToList();
             ddlCanal.DataBind();
             ddlCanal.Items.Insert(0, "Seleccione Canal");
+            ddlCanal.Items.Add(new ListItem("VENTA DIRECTA", "VENTA DIRECTA"));
         }
 
         void cargaGrupo()
@@ -2710,10 +2711,11 @@ namespace AspxMvc
                 int idClienteCreado = v.validaNumInt(lblIdCliente.Text);
                 if (idClienteCreado > 0)
                 {
-                    string modo = (Request.QueryString["next"] ?? "VENTA").ToUpperInvariant();
-                    string modoVenta = modo.Contains("COT") ? "COTIZACION" : "VENTA";
-                    Response.Redirect("../GestionTributaria/GTVENTAS.aspx?idCli=" + idClienteCreado + "&modo=" + modoVenta, false);
-                    Context.ApplicationInstance.CompleteRequest();
+                    string redirectUrl = "../Mantenimientos/Clientes.aspx";
+                    string redirectServicios = "../Mantenimientos/ServiciosCliente.aspx?idCli=" + idClienteCreado;
+                    
+                    ScriptManager.RegisterStartupScript(this, this.GetType(), "ShowSuccessModal", 
+                        $"mostrarModalExito('{redirectUrl}', '{redirectServicios}');", true);
                     return;
                 }
 
