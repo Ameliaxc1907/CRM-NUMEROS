@@ -14,7 +14,11 @@
         .cartera-message { background:#ecfdf3; color:#17633c; border:1px solid #a7e1bd; }
 
         .kpi-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:15px; }
-        .kpi-card { min-height:108px; padding:16px; border:1px solid var(--cartera-border); border-top:5px solid currentColor; border-radius:12px; background:#fff; box-shadow:0 6px 16px rgba(15,43,84,.08); position:relative; overflow:hidden; }
+        .kpi-card { min-height:108px; padding:16px; border:1px solid var(--cartera-border); border-top:5px solid currentColor; border-radius:12px; background:#fff; box-shadow:0 6px 16px rgba(15,43,84,.08); position:relative; overflow:hidden; cursor:pointer; transition:transform .18s ease,box-shadow .18s ease; }
+        .kpi-card:hover { transform:translateY(-3px); box-shadow:0 12px 24px rgba(15,43,84,.15); }
+        .kpi-card.kpi-active { outline:3px solid currentColor; outline-offset:2px; box-shadow:0 13px 28px rgba(15,43,84,.18); }
+        .kpi-filter-hit { position:absolute; inset:0; z-index:5; display:block; overflow:hidden; border-radius:10px; color:transparent !important; font-size:0 !important; text-decoration:none !important; }
+        .kpi-filter-hit:focus { outline:3px solid #102b58; outline-offset:-5px; }
         .kpi-card:before { content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:currentColor; opacity:.8; }
         .kpi-card:after { content:""; position:absolute; width:82px; height:82px; border-radius:50%; right:-25px; bottom:-34px; background:currentColor; opacity:.15; }
         .kpi-title { font-size:12px; line-height:1.3; font-weight:800; color:#5e708a; min-height:31px; }
@@ -147,13 +151,14 @@
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cartera-note" Visible="false"></asp:Label>
         <asp:Label ID="lblMessage" runat="server" CssClass="cartera-message" Visible="false"></asp:Label>
 
-        <section class="kpi-grid" aria-label="Indicadores de cartera">
-            <div class="kpi-card kpi-total"><div class="kpi-title">Total por cobrar</div><div class="kpi-value"><asp:Label ID="lblKpiTotal" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpiTotalClientes" runat="server" Text="0 clientes" /></div></div>
-            <div class="kpi-card kpi-green"><div class="kpi-title">Vencido 0 - 30 días</div><div class="kpi-value"><asp:Label ID="lblKpi30" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpi30Clientes" runat="server" Text="0 clientes" /></div></div>
-            <div class="kpi-card kpi-orange"><div class="kpi-title">Vencido 31 - 60 días</div><div class="kpi-value"><asp:Label ID="lblKpi60" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpi60Clientes" runat="server" Text="0 clientes" /></div></div>
-            <div class="kpi-card kpi-red"><div class="kpi-title">Vencido 61 - 90 días</div><div class="kpi-value"><asp:Label ID="lblKpi90" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpi90Clientes" runat="server" Text="0 clientes" /></div></div>
-            <div class="kpi-card kpi-purple"><div class="kpi-title">Más de 90 días</div><div class="kpi-value"><asp:Label ID="lblKpiOlder" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpiOlderClientes" runat="server" Text="0 clientes" /></div></div>
-            <div class="kpi-card kpi-blue"><div class="kpi-title">Cobrado pendiente de facturar</div><div class="kpi-value"><asp:Label ID="lblKpiCollected" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpiCollectedClientes" runat="server" Text="0 clientes" /></div></div>
+        <asp:HiddenField ID="hfFiltroKpi" runat="server" />
+        <section class="kpi-grid" aria-label="Indicadores y filtros rápidos de cartera">
+            <div class='kpi-card kpi-total <%= CssKpiActivo("TOTAL") %>'><asp:LinkButton ID="btnKpiTotal" runat="server" Text="Filtrar por total por cobrar" CssClass="kpi-filter-hit" CommandArgument="TOTAL" OnCommand="KpiFiltro_Command" aria-label="Mostrar toda la cartera por cobrar" /><div class="kpi-title">Total por cobrar</div><div class="kpi-value"><asp:Label ID="lblKpiTotal" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpiTotalClientes" runat="server" Text="0 clientes" /></div></div>
+            <div class='kpi-card kpi-green <%= CssKpiActivo("1-30") %>'><asp:LinkButton ID="btnKpi30" runat="server" Text="Filtrar vencidos de cero a treinta días" CssClass="kpi-filter-hit" CommandArgument="1-30" OnCommand="KpiFiltro_Command" aria-label="Filtrar vencidos de cero a treinta días" /><div class="kpi-title">Vencido 0 - 30 días</div><div class="kpi-value"><asp:Label ID="lblKpi30" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpi30Clientes" runat="server" Text="0 clientes" /></div></div>
+            <div class='kpi-card kpi-orange <%= CssKpiActivo("31-60") %>'><asp:LinkButton ID="btnKpi60" runat="server" Text="Filtrar vencidos de treinta y uno a sesenta días" CssClass="kpi-filter-hit" CommandArgument="31-60" OnCommand="KpiFiltro_Command" aria-label="Filtrar vencidos de treinta y uno a sesenta días" /><div class="kpi-title">Vencido 31 - 60 días</div><div class="kpi-value"><asp:Label ID="lblKpi60" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpi60Clientes" runat="server" Text="0 clientes" /></div></div>
+            <div class='kpi-card kpi-red <%= CssKpiActivo("61-90") %>'><asp:LinkButton ID="btnKpi90" runat="server" Text="Filtrar vencidos de sesenta y uno a noventa días" CssClass="kpi-filter-hit" CommandArgument="61-90" OnCommand="KpiFiltro_Command" aria-label="Filtrar vencidos de sesenta y uno a noventa días" /><div class="kpi-title">Vencido 61 - 90 días</div><div class="kpi-value"><asp:Label ID="lblKpi90" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpi90Clientes" runat="server" Text="0 clientes" /></div></div>
+            <div class='kpi-card kpi-purple <%= CssKpiActivo("90+") %>'><asp:LinkButton ID="btnKpiOlder" runat="server" Text="Filtrar vencidos de más de noventa días" CssClass="kpi-filter-hit" CommandArgument="90+" OnCommand="KpiFiltro_Command" aria-label="Filtrar vencidos de más de noventa días" /><div class="kpi-title">Más de 90 días</div><div class="kpi-value"><asp:Label ID="lblKpiOlder" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpiOlderClientes" runat="server" Text="0 clientes" /></div></div>
+            <div class='kpi-card kpi-blue <%= CssKpiActivo("COBRADO") %>'><asp:LinkButton ID="btnKpiCollected" runat="server" Text="Filtrar cobros pendientes de facturar" CssClass="kpi-filter-hit" CommandArgument="COBRADO" OnCommand="KpiFiltro_Command" aria-label="Filtrar cobros pendientes de facturar" /><div class="kpi-title">Cobrado pendiente de facturar</div><div class="kpi-value"><asp:Label ID="lblKpiCollected" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpiCollectedClientes" runat="server" Text="0 clientes" /></div></div>
         </section>
 
         <section class="cartera-card filter-card" aria-label="Filtros de cartera">
@@ -267,5 +272,35 @@
                 </div>
             </div>
         </asp:Panel>
+        <style type="text/css">
+            /* Se declara al final para prevalecer sobre Bootstrap, Telerik y los temas globales del master. */
+            html body .cartera-page .detail-card .detail-tabs > button.detail-tab,
+            html body .cartera-page .detail-card .detail-tabs > button.detail-tab:focus,
+            html body .cartera-page .detail-card .detail-tabs > button.detail-tab:active,
+            html body .cartera-page .detail-card .detail-tabs > button.detail-tab:visited {
+                border: 1px solid rgba(255,255,255,.2) !important;
+                background-color: #0b42bf !important;
+                background-image: linear-gradient(180deg,#0f4fd8 0%,#0b42bf 58%,#07308f 100%) !important;
+                color: #ffffff !important;
+                box-shadow: 0 5px 12px rgba(7,48,143,.25) !important;
+                text-decoration: none !important;
+                filter: none !important;
+            }
+            html body .cartera-page .detail-card .detail-tabs > button.detail-tab:hover {
+                border-color: #8ab0ff !important;
+                background-color: #0d57f2 !important;
+                background-image: linear-gradient(180deg,#2d73ff 0%,#0d57f2 100%) !important;
+                color: #ffffff !important;
+                box-shadow: 0 7px 16px rgba(13,87,242,.32) !important;
+                filter: none !important;
+            }
+            html body .cartera-page .detail-card .detail-tabs > button.detail-tab.active,
+            html body .cartera-page .detail-card .detail-tabs > button.detail-tab.active:hover {
+                border-color: #a9c4ff !important;
+                background-color: #0d57f2 !important;
+                background-image: linear-gradient(180deg,#2d73ff 0%,#0d57f2 100%) !important;
+                color: #ffffff !important;
+            }
+        </style>
     </div>
 </asp:Content>
