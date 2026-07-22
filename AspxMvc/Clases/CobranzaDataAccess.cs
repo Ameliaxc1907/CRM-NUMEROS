@@ -345,6 +345,83 @@ namespace AspxMvc.Clases
                 null);
         }
 
+        public DataTable ObtenerResumenGestionCartera()
+        {
+            if (!EsquemaCobranzaDisponible())
+                return new DataTable();
+
+            SincronizarDocumentos();
+
+            string cobradoPendienteFacturar = ExisteObjeto("dbo.CobranzaPago", "U")
+                ? @"ISNULL((
+                        SELECT SUM(ISNULL(p.MontoPagado, 0))
+                        FROM dbo.CobranzaPago p
+                        INNER JOIN dbo.CobranzaDocumento pd ON pd.IdDocumentoCartera = p.IdDocumentoCartera
+                        WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                          AND pd.Activo = 1
+                          AND pd.SaldoPendiente > 0
+                          AND pd.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    ), 0)"
+                : "CAST(0 AS DECIMAL(18,2))";
+
+            string clientesCobradoPendienteFacturar = ExisteObjeto("dbo.CobranzaPago", "U")
+                ? @"ISNULL((
+                        SELECT COUNT(DISTINCT p.IdCliente)
+                        FROM dbo.CobranzaPago p
+                        INNER JOIN dbo.CobranzaDocumento pd ON pd.IdDocumentoCartera = p.IdDocumentoCartera
+                        WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                          AND pd.Activo = 1
+                          AND pd.SaldoPendiente > 0
+                          AND pd.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    ), 0)"
+                : "0";
+
+            string sql = @"
+                SELECT
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 THEN d.SaldoPendiente ELSE 0 END), 0) AS TotalPorCobrar,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 THEN d.IdCliente END) AS ClientesTotal,
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 1 AND 30 THEN d.SaldoPendiente ELSE 0 END), 0) AS Vencido30,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 1 AND 30 THEN d.IdCliente END) AS Clientes30,
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 31 AND 60 THEN d.SaldoPendiente ELSE 0 END), 0) AS Vencido60,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 31 AND 60 THEN d.IdCliente END) AS Clientes60,
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 61 AND 90 THEN d.SaldoPendiente ELSE 0 END), 0) AS Vencido90,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) BETWEEN 61 AND 90 THEN d.IdCliente END) AS Clientes90,
+                    ISNULL(SUM(CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) > 90 THEN d.SaldoPendiente ELSE 0 END), 0) AS VencidoMas90,
+                    COUNT(DISTINCT CASE WHEN d.SaldoPendiente > 0 AND DATEDIFF(DAY, d.FechaVencimiento, CAST(GETDATE() AS DATE)) > 90 THEN d.IdCliente END) AS ClientesMas90,
+                    " + cobradoPendienteFacturar + @" AS CobradoPendienteFacturar,
+                    " + clientesCobradoPendienteFacturar + @" AS ClientesCobradoPendienteFacturar
+                FROM dbo.CobranzaDocumento d
+                WHERE d.Activo = 1";
+
+            return EjecutarTabla(sql, null);
+        }
+
+        public DataTable ObtenerCarteraCobradoPendienteFacturar()
+        {
+            if (!VistaCobranzaDisponible() || !ExisteObjeto("dbo.CobranzaPago", "U"))
+                return new DataTable();
+
+            SincronizarDocumentos();
+            DataTable cartera = EjecutarTabla(
+                @"SELECT cartera.*
+                  FROM dbo.vw_CobranzaCartera cartera
+                  WHERE EXISTS
+                  (
+                      SELECT 1
+                      FROM dbo.CobranzaPago pago
+                      WHERE pago.IdDocumentoCartera = cartera.IdDocumentoCartera
+                        AND ISNULL(pago.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                  )
+                  ORDER BY cartera.PuntajePrioridad DESC,
+                           cartera.DiasMora DESC,
+                           cartera.SaldoPendiente DESC,
+                           cartera.Cliente",
+                null);
+
+            EnriquecerCarteraConMorosidad(cartera);
+            return cartera;
+        }
+
         public DataTable ObtenerCarteraPrioritaria(int cantidad)
         {
             if (!VistaCobranzaDisponible())
@@ -949,6 +1026,256 @@ namespace AspxMvc.Clases
                     new SqlParameter("@Entidad", entidad ?? string.Empty),
                     new SqlParameter("@IdEntidad", idEntidad)));
         }
+
+        public DataTable ObtenerKpiCobradoPendienteFacturar(CobranzaFiltro filtro)
+        {
+            if (!VistaCobranzaDisponible() || !ExisteObjeto("dbo.CobranzaPago", "U"))
+            {
+                return EjecutarTabla(
+                    "SELECT CAST(0 AS DECIMAL(18,2)) AS MontoCobrado, CAST(0 AS INT) AS TotalClientes",
+                    null);
+            }
+
+            SincronizarDocumentos();
+            StringBuilder sql = new StringBuilder(@"
+                SELECT
+                    CAST(ISNULL(SUM(x.MontoCobrado), 0) AS DECIMAL(18,2)) AS MontoCobrado,
+                    COUNT(DISTINCT x.IdCliente) AS TotalClientes
+                FROM
+                (
+                    SELECT c.IdCliente, c.IdDocumentoCartera, SUM(ISNULL(p.MontoPagado, 0)) AS MontoCobrado
+                    FROM dbo.vw_CobranzaCartera c
+                    INNER JOIN dbo.CobranzaPago p ON p.IdDocumentoCartera = c.IdDocumentoCartera
+                    WHERE c.SaldoPendiente > 0
+                      AND c.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                      AND ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')");
+            List<SqlParameter> parameters = new List<SqlParameter>();
+            AgregarFiltrosKpi(sql, parameters, filtro, "c");
+            sql.Append(@"
+                    GROUP BY c.IdCliente, c.IdDocumentoCartera
+                ) x");
+            return EjecutarTabla(sql.ToString(), parameters);
+        }
+
+        public DataTable ObtenerKpiEvolucionCartera(CobranzaFiltro filtro)
+        {
+            if (!VistaCobranzaDisponible())
+                return new DataTable();
+
+            SincronizarDocumentos();
+            bool pagosDisponibles = ExisteObjeto("dbo.CobranzaPago", "U");
+            StringBuilder sql = new StringBuilder(@"
+                ;WITH Numeros(N) AS
+                (
+                    SELECT 11 UNION ALL SELECT 10 UNION ALL SELECT 9 UNION ALL SELECT 8
+                    UNION ALL SELECT 7 UNION ALL SELECT 6 UNION ALL SELECT 5 UNION ALL SELECT 4
+                    UNION ALL SELECT 3 UNION ALL SELECT 2 UNION ALL SELECT 1 UNION ALL SELECT 0
+                ),
+                Meses AS
+                (
+                    SELECT DATEADD(MONTH, -N, DATEADD(MONTH, DATEDIFF(MONTH, 0, @HastaGrafico), 0)) AS InicioMes
+                    FROM Numeros
+                ),
+                CarteraFiltrada AS
+                (
+                    SELECT c.*
+                    FROM dbo.vw_CobranzaCartera c
+                    WHERE 1 = 1");
+            List<SqlParameter> parameters = new List<SqlParameter>();
+            DateTime hastaGrafico = filtro != null && filtro.FechaHasta.HasValue ? filtro.FechaHasta.Value : DateTime.Today;
+            parameters.Add(new SqlParameter("@HastaGrafico", hastaGrafico));
+            AgregarFiltrosKpi(sql, parameters, filtro, "c");
+            sql.Append(@"
+                )
+                SELECT
+                    m.InicioMes,
+                    CAST(ISNULL((
+                        SELECT SUM(ISNULL(cf.SaldoPendiente, 0))
+                        FROM CarteraFiltrada cf
+                        WHERE cf.FechaEmision >= m.InicioMes
+                          AND cf.FechaEmision < DATEADD(MONTH, 1, m.InicioMes)
+                    ), 0) AS DECIMAL(18,2)) AS SaldoCartera,");
+
+            if (pagosDisponibles)
+            {
+                sql.Append(@"
+                    CAST(ISNULL((
+                        SELECT SUM(ISNULL(p.MontoPagado, 0))
+                        FROM dbo.CobranzaPago p
+                        INNER JOIN CarteraFiltrada cf ON cf.IdDocumentoCartera = p.IdDocumentoCartera
+                        WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                          AND p.FechaPago >= m.InicioMes
+                          AND p.FechaPago < DATEADD(MONTH, 1, m.InicioMes)
+                    ), 0) AS DECIMAL(18,2)) AS MontoCobrado");
+            }
+            else
+            {
+                sql.Append(" CAST(0 AS DECIMAL(18,2)) AS MontoCobrado");
+            }
+
+            sql.Append(@"
+                FROM Meses m
+                ORDER BY m.InicioMes");
+            return EjecutarTabla(sql.ToString(), parameters);
+        }
+
+        public DataTable ObtenerKpiGestionesMes(CobranzaFiltro filtro)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return new DataTable();
+
+            DateTime hoy = DateTime.Today;
+            DateTime gestionDesde = filtro != null && filtro.FechaDesde.HasValue
+                ? filtro.FechaDesde.Value.Date
+                : new DateTime(hoy.Year, hoy.Month, 1);
+            DateTime gestionHasta = filtro != null && filtro.FechaHasta.HasValue
+                ? filtro.FechaHasta.Value.Date
+                : hoy;
+
+            StringBuilder sql = new StringBuilder(@"
+                SELECT
+                    g.TipoGestion,
+                    COUNT(*) AS TotalGestiones,
+                    CAST(COUNT(*) * 100.0 / NULLIF(SUM(COUNT(*)) OVER (), 0) AS DECIMAL(8,2)) AS Porcentaje
+                FROM dbo.CobranzaGestion g
+                LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = g.IdDocumentoCartera
+                WHERE g.FechaGestion >= @GestionDesde
+                  AND g.FechaGestion < DATEADD(DAY, 1, @GestionHasta)");
+            List<SqlParameter> parameters = CrearParametros(
+                new SqlParameter("@GestionDesde", gestionDesde),
+                new SqlParameter("@GestionHasta", gestionHasta));
+            AgregarFiltrosKpiSinFecha(sql, parameters, filtro, "c");
+            sql.Append(@"
+                GROUP BY g.TipoGestion
+                ORDER BY COUNT(*) DESC, g.TipoGestion");
+            return EjecutarTabla(sql.ToString(), parameters);
+        }
+
+        public DataTable ObtenerKpiResumenAcuerdos(CobranzaFiltro filtro)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return new DataTable();
+
+            StringBuilder sql = new StringBuilder(@"
+                ;WITH AcuerdosBase AS
+                (
+                    SELECT
+                        a.IdAcuerdo,
+                        a.Activo,
+                        UPPER(ISNULL(a.Estado, '')) AS Estado,
+                        CASE WHEN ISNULL(cuotas.CuotasVencidas, 0) > 0 THEN 1 ELSE 0 END AS TieneCuotaVencida
+                    FROM dbo.CobranzaAcuerdoPago a
+                    LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = a.IdDocumentoCartera
+                    OUTER APPLY
+                    (
+                        SELECT COUNT(*) AS CuotasVencidas
+                        FROM dbo.CobranzaAcuerdoPagoCuota q
+                        WHERE q.IdAcuerdo = a.IdAcuerdo
+                          AND UPPER(ISNULL(q.Estado, 'PENDIENTE')) NOT IN ('PAGADA', 'PAGADO', 'CUMPLIDA')
+                          AND CAST(q.FechaVencimiento AS DATE) < CAST(GETDATE() AS DATE)
+                    ) cuotas
+                    WHERE ISNULL(a.Activo, 1) = 1");
+            List<SqlParameter> parameters = new List<SqlParameter>();
+            AgregarFiltrosKpi(sql, parameters, filtro, "c");
+            sql.Append(@"
+                )
+                SELECT
+                    ISNULL(SUM(CASE
+                        WHEN Estado IN ('CUMPLIDO', 'PAGADO', 'CERRADO') THEN 1
+                        ELSE 0 END), 0) AS AlDia,
+                    ISNULL(SUM(CASE
+                        WHEN Activo = 1
+                         AND Estado NOT IN ('CUMPLIDO', 'PAGADO', 'CERRADO', 'INCUMPLIDO', 'ANULADO')
+                         AND TieneCuotaVencida = 0 THEN 1
+                        ELSE 0 END), 0) AS EnCurso,
+                    ISNULL(SUM(CASE
+                        WHEN Estado = 'INCUMPLIDO' OR TieneCuotaVencida = 1 THEN 1
+                        ELSE 0 END), 0) AS Incumplidas
+                FROM AcuerdosBase");
+            return EjecutarTabla(sql.ToString(), parameters);
+        }
+
+        public DataTable ObtenerKpiResumenPromesas(CobranzaFiltro filtro)
+        {
+            if (!EsquemaCobranzaDisponible())
+                return new DataTable();
+
+            StringBuilder sql = new StringBuilder(@"
+                SELECT
+                    SUM(CASE
+                        WHEN UPPER(ISNULL(p.Estado, '')) IN ('CUMPLIDA', 'PAGADA', 'CUMPLIDO') THEN 1
+                        ELSE 0 END) AS AlDia,
+                    SUM(CASE
+                        WHEN ISNULL(p.Activo, 1) = 1
+                         AND UPPER(ISNULL(p.Estado, '')) NOT IN ('CUMPLIDA', 'PAGADA', 'CUMPLIDO', 'INCUMPLIDA', 'ANULADA')
+                         AND CAST(p.FechaPromesa AS DATE) >= CAST(GETDATE() AS DATE) THEN 1
+                        ELSE 0 END) AS EnCurso,
+                    SUM(CASE
+                        WHEN UPPER(ISNULL(p.Estado, '')) = 'INCUMPLIDA'
+                          OR (UPPER(ISNULL(p.Estado, '')) NOT IN ('CUMPLIDA', 'PAGADA', 'CUMPLIDO', 'ANULADA')
+                              AND CAST(p.FechaPromesa AS DATE) < CAST(GETDATE() AS DATE)) THEN 1
+                        ELSE 0 END) AS Incumplidas
+                FROM dbo.CobranzaPromesaPago p
+                LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = p.IdDocumentoCartera
+                WHERE ISNULL(p.Activo, 1) = 1");
+            List<SqlParameter> parameters = new List<SqlParameter>();
+            AgregarFiltrosKpi(sql, parameters, filtro, "c");
+            return EjecutarTabla(sql.ToString(), parameters);
+        }
+
+        private static void AgregarFiltrosKpi(
+            StringBuilder sql,
+            List<SqlParameter> parameters,
+            CobranzaFiltro filtro,
+            string alias)
+        {
+            AgregarFiltrosKpiSinFecha(sql, parameters, filtro, alias);
+            if (filtro == null)
+                return;
+
+            if (filtro.FechaDesde.HasValue)
+            {
+                sql.Append(" AND " + alias + ".FechaVencimiento >= @KpiFechaDesde");
+                parameters.Add(new SqlParameter("@KpiFechaDesde", filtro.FechaDesde.Value.Date));
+            }
+            if (filtro.FechaHasta.HasValue)
+            {
+                sql.Append(" AND " + alias + ".FechaVencimiento < DATEADD(DAY, 1, @KpiFechaHasta)");
+                parameters.Add(new SqlParameter("@KpiFechaHasta", filtro.FechaHasta.Value.Date));
+            }
+        }
+
+        private static void AgregarFiltrosKpiSinFecha(
+            StringBuilder sql,
+            List<SqlParameter> parameters,
+            CobranzaFiltro filtro,
+            string alias)
+        {
+            if (filtro == null)
+                return;
+
+            if (!string.IsNullOrWhiteSpace(filtro.Cliente))
+            {
+                sql.Append(" AND " + alias + ".Cliente LIKE @KpiCliente");
+                parameters.Add(new SqlParameter("@KpiCliente", "%" + filtro.Cliente.Trim() + "%"));
+            }
+            if (!string.IsNullOrWhiteSpace(filtro.Identificacion))
+            {
+                sql.Append(" AND " + alias + ".Identificacion LIKE @KpiIdentificacion");
+                parameters.Add(new SqlParameter("@KpiIdentificacion", "%" + filtro.Identificacion.Trim() + "%"));
+            }
+            if (filtro.ResponsableCobranzaId > 0)
+            {
+                sql.Append(" AND " + alias + ".ResponsableCobranzaId = @KpiResponsable");
+                parameters.Add(new SqlParameter("@KpiResponsable", filtro.ResponsableCobranzaId));
+            }
+            if (!string.IsNullOrWhiteSpace(filtro.TipoCliente))
+            {
+                sql.Append(" AND " + alias + ".TipoCliente = @KpiTipoCliente");
+                parameters.Add(new SqlParameter("@KpiTipoCliente", filtro.TipoCliente.Trim()));
+            }
+        }
+
 
         public DataTable ObtenerKpisResumen()
         {

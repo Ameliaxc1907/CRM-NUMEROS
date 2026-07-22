@@ -3224,6 +3224,290 @@
             .chart-wrap.compact-chart { height: 210px; }
         }
 
+
+
+        /* === Sidebar administrativo v2: acordeón integrado, sin cajas blancas === */
+        body.rrhh-fullwidth-page .app-main-panel {
+            padding-top: 0 !important;
+        }
+
+        .admin-shell {
+            grid-template-columns: 286px minmax(0, 1fr);
+            align-items: start;
+        }
+
+        .admin-modules.admin-sidebar-v2 {
+            position: sticky !important;
+            top: 0 !important;
+            display: flex !important;
+            gap: 0 !important;
+            width: 100% !important;
+            max-height: 100vh !important;
+            padding: 18px 14px 20px !important;
+            border: 1px solid rgba(113, 161, 222, .24) !important;
+            border-radius: 20px !important;
+            background:
+                radial-gradient(circle at 86% 0%, rgba(26, 111, 232, .20), transparent 34%),
+                linear-gradient(180deg, #071f46 0%, #041735 100%) !important;
+            box-shadow: 0 22px 46px rgba(4, 23, 53, .25) !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(173, 205, 245, .32) transparent;
+        }
+
+        .admin-modules.admin-sidebar-v2::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .admin-modules.admin-sidebar-v2::-webkit-scrollbar-thumb {
+            border-radius: 99px;
+            background: rgba(173, 205, 245, .32);
+        }
+
+        .admin-sidebar-v2 .admin-sidebar-heading {
+            display: grid;
+            gap: 3px;
+            margin: 0 3px 14px;
+            padding: 2px 3px 15px;
+            border-bottom: 1px solid rgba(190, 216, 249, .15);
+        }
+
+        .admin-sidebar-v2 .admin-sidebar-eyebrow {
+            color: #a9c1df;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1.3;
+            letter-spacing: .11em;
+            text-transform: uppercase;
+        }
+
+        .admin-sidebar-v2 .admin-sidebar-module {
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 780;
+            line-height: 1.25;
+            letter-spacing: -.015em;
+        }
+
+        .admin-sidebar-v2 .admin-sidebar-hint {
+            color: rgba(199, 219, 245, .67);
+            font-size: 11px;
+            line-height: 1.35;
+        }
+
+        .admin-sidebar-v2 .admin-menu-section {
+            min-height: 0 !important;
+            margin: 0 0 5px !important;
+            padding: 8px 10px !important;
+            border: 0 !important;
+            border-left: 3px solid #3a91f1 !important;
+            border-radius: 8px !important;
+            background: rgba(24, 91, 185, .18) !important;
+            color: #f7fbff !important;
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            letter-spacing: .02em !important;
+            text-transform: none !important;
+        }
+
+        .admin-sidebar-v2 .admin-menu-section::after {
+            display: none !important;
+        }
+
+        .admin-sidebar-v2 .admin-menu-items {
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 2px !important;
+            margin: 0 !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-trigger,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-direct {
+            position: relative !important;
+            display: flex !important;
+            align-items: center !important;
+            width: 100% !important;
+            min-height: 40px !important;
+            margin: 0 !important;
+            padding: 8px 34px 8px 11px !important;
+            border: 1px solid transparent !important;
+            border-left: 3px solid transparent !important;
+            border-radius: 9px !important;
+            background: transparent !important;
+            background-image: none !important;
+            color: rgba(235, 244, 255, .89) !important;
+            font-size: 12px !important;
+            font-weight: 680 !important;
+            line-height: 1.3 !important;
+            text-align: left !important;
+            text-transform: none !important;
+            text-shadow: none !important;
+            box-shadow: none !important;
+            transform: none !important;
+            appearance: none !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-trigger::before,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-direct::before {
+            content: "" !important;
+            width: 8px !important;
+            height: 8px !important;
+            flex: 0 0 8px !important;
+            margin-right: 10px !important;
+            border: 1.5px solid rgba(176, 207, 246, .88) !important;
+            border-radius: 50% !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-trigger::after {
+            content: "" !important;
+            position: absolute !important;
+            top: 50% !important;
+            right: 15px !important;
+            width: 7px !important;
+            height: 7px !important;
+            margin-top: -5px !important;
+            border: 0 solid rgba(218, 233, 253, .9) !important;
+            border-right-width: 1.5px !important;
+            border-bottom-width: 1.5px !important;
+            background: transparent !important;
+            transform: rotate(45deg) !important;
+            transition: transform .18s ease, margin .18s ease !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-trigger.active::after {
+            margin-top: -1px !important;
+            transform: rotate(225deg) !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-trigger:hover,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-direct:hover,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-trigger:focus-visible,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-direct:focus-visible {
+            border-color: rgba(119, 174, 238, .42) !important;
+            border-left-color: #58a6f4 !important;
+            background: rgba(43, 112, 199, .18) !important;
+            background-image: none !important;
+            color: #eef6ff !important;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-trigger.active,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-trigger.current,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .admin-menu-items button.module-direct.current {
+            border-color: rgba(99, 157, 232, .34) !important;
+            border-left-color: #79c8ff !important;
+            background: rgba(16, 103, 218, .38) !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+        }
+
+        .admin-sidebar-v2 .module-dropdown {
+            position: static !important;
+            display: block !important;
+        }
+
+        .admin-sidebar-v2 .module-menu,
+        .admin-sidebar-v2 .module-menu.open {
+            position: static !important;
+            inset: auto !important;
+            width: auto !important;
+            max-width: none !important;
+            max-height: 300px !important;
+            margin: 2px 0 8px 18px !important;
+            padding: 3px 0 3px 11px !important;
+            border: 0 !important;
+            border-left: 1px solid rgba(184, 211, 247, .22) !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            overflow-x: hidden !important;
+            overflow-y: auto !important;
+            transform: none !important;
+        }
+
+        .admin-sidebar-v2 .module-menu {
+            display: none !important;
+        }
+
+        .admin-sidebar-v2 .module-menu.open {
+            display: block !important;
+        }
+
+        .admin-sidebar-v2 .module-menu-group + .module-menu-group {
+            margin-top: 8px !important;
+            padding-top: 8px !important;
+            border-top: 1px solid rgba(184, 211, 247, .15) !important;
+        }
+
+        .admin-sidebar-v2 .module-menu-title {
+            display: block !important;
+            margin: 4px 8px 5px !important;
+            color: rgba(184, 208, 239, .72) !important;
+            font-size: 9px !important;
+            font-weight: 800 !important;
+            letter-spacing: .08em !important;
+            text-transform: uppercase !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .module-menu .module-menu-link {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+            min-height: 34px !important;
+            margin: 1px 0 !important;
+            padding: 7px 8px !important;
+            border: 1px solid transparent !important;
+            border-left: 2px solid transparent !important;
+            border-radius: 7px !important;
+            background: transparent !important;
+            background-image: none !important;
+            color: rgba(223, 236, 252, .88) !important;
+            font-size: 10.5px !important;
+            font-weight: 650 !important;
+            line-height: 1.25 !important;
+            text-align: left !important;
+            text-transform: none !important;
+            text-shadow: none !important;
+            box-shadow: none !important;
+            appearance: none !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .module-menu .module-menu-link:hover,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .module-menu .module-menu-link:focus-visible {
+            border-color: rgba(119, 174, 238, .35) !important;
+            border-left-color: #58a6f4 !important;
+            background: rgba(43, 112, 199, .16) !important;
+            background-image: none !important;
+            color: #ffffff !important;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .module-menu .module-menu-link.disabled {
+            color: rgba(169, 193, 223, .52) !important;
+            background: transparent !important;
+        }
+
+        .admin-sidebar-v2 .nav-alert-badge {
+            margin-left: auto !important;
+        }
+
+        @media (max-width: 1400px) {
+            .admin-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-modules.admin-sidebar-v2 {
+                position: static !important;
+                max-height: none !important;
+            }
+        }
+
     </style>
 </asp:Content>
 
@@ -3234,8 +3518,12 @@
             <p>Centraliza asistencia, personal, vacaciones, vestimenta, multas, reportes y ficha personal en un solo espacio. El dashboard queda preparado para revisión operativa y auditoría sin cambiar de módulo a cada rato.</p>
         </section>
 
-        <div class="admin-modules">
-            <div class="admin-sidebar-title">M&oacute;dulos y acciones</div>
+        <div class="admin-modules admin-sidebar-v2">
+            <div class="admin-sidebar-heading">
+                <span class="admin-sidebar-eyebrow">M&oacute;dulos y acciones</span>
+                <strong class="admin-sidebar-module">Administrativo</strong>
+                <span class="admin-sidebar-hint">Abre una categor&iacute;a para consultar sus herramientas</span>
+            </div>
             <div class="admin-menu-section">Recursos Humanos</div>
             <div class="admin-menu-items">
                 <button type="button" class="module-direct" onclick="switchTab('tab-personal'); return false;">Dashboard</button>
@@ -4968,13 +5256,15 @@
         }
 
         function closeModuleMenus() {
-            var menus = document.querySelectorAll('.module-menu');
-            var triggers = document.querySelectorAll('.module-trigger');
+            var menus = document.querySelectorAll('.admin-sidebar-v2 .module-menu');
+            var triggers = document.querySelectorAll('.admin-sidebar-v2 .module-trigger');
             for (var i = 0; i < menus.length; i++) {
                 menus[i].classList.remove('open');
+                menus[i].setAttribute('aria-hidden', 'true');
             }
             for (var j = 0; j < triggers.length; j++) {
                 triggers[j].classList.remove('active');
+                triggers[j].setAttribute('aria-expanded', 'false');
             }
         }
 
@@ -4983,36 +5273,15 @@
             var shouldOpen = menu && !menu.classList.contains('open');
             closeModuleMenus();
             if (shouldOpen && menu) {
-                posicionarModuleMenu(trigger, menu);
-                menu.classList.add('open');
-                trigger.classList.add('active');
-            }
-        }
-
-        function posicionarModuleMenu(trigger, menu) {
-            if (!trigger || !menu || window.innerWidth <= 900) {
                 menu.style.left = '';
                 menu.style.top = '';
                 menu.style.width = '';
                 menu.style.maxHeight = '';
-                return;
+                menu.classList.add('open');
+                menu.setAttribute('aria-hidden', 'false');
+                trigger.classList.add('active');
+                trigger.setAttribute('aria-expanded', 'true');
             }
-
-            var rect = trigger.getBoundingClientRect();
-            var viewportPadding = 16;
-            var desiredWidth = Math.min(340, window.innerWidth - (viewportPadding * 2));
-            var left = rect.right + 12;
-            if (left + desiredWidth > window.innerWidth - viewportPadding) {
-                left = Math.max(viewportPadding, window.innerWidth - desiredWidth - viewportPadding);
-            }
-
-            var top = Math.max(viewportPadding, rect.top);
-            var maxHeight = Math.max(220, window.innerHeight - top - viewportPadding);
-
-            menu.style.left = left + 'px';
-            menu.style.top = top + 'px';
-            menu.style.width = desiredWidth + 'px';
-            menu.style.maxHeight = maxHeight + 'px';
         }
 
         document.addEventListener('click', function (event) {
@@ -5021,7 +5290,6 @@
             }
         });
         window.addEventListener('resize', closeModuleMenus);
-        window.addEventListener('scroll', closeModuleMenus, true);
 
         function switchTab(tabId) {
             var sections = document.querySelectorAll('.admin-section');
@@ -5040,6 +5308,29 @@
             }
 
             closeModuleMenus();
+            marcarModuloAdministrativoActual(tabId);
+        }
+
+        function marcarModuloAdministrativoActual(tabId) {
+            var buttons = document.querySelectorAll('.admin-sidebar-v2 .module-trigger, .admin-sidebar-v2 .module-direct');
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].classList.remove('current');
+            }
+
+            var menuId = '';
+            if (tabId === 'tab-horarios' || tabId === 'tab-parametros' || tabId === 'tab-gerencial') menuId = 'menuHorarios';
+            else if (tabId === 'tab-vacaciones') menuId = 'menuVacaciones';
+            else if (tabId === 'tab-multas') menuId = 'menuMultas';
+            else if (tabId === 'tab-ficha') menuId = 'menuFicha';
+
+            for (var j = 0; j < buttons.length; j++) {
+                var handler = buttons[j].getAttribute('onclick') || '';
+                if ((menuId && handler.indexOf(menuId) >= 0) ||
+                    (!menuId && tabId && handler.indexOf("'" + tabId + "'") >= 0)) {
+                    buttons[j].classList.add('current');
+                    break;
+                }
+            }
         }
 
         function switchHorarioTab(tabId) {

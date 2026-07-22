@@ -543,6 +543,7 @@
     <Content Include="Mantenimientos\Clientes.aspx" />
     <Content Include="Content\modern-style.css" />
     <Content Include="Content\theme-polish.css" />
+    <Content Include="Content\sidebar-navigation.css" />
     <None Include="package-lock.json" />
     <None Include="package.json" />
     <Content Include="PaginasUsuarios\adminUsers.aspx" />
@@ -560,6 +561,7 @@
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\app-loader.js" />
+    <Content Include="Scripts\sidebar-navigation.js" />
     <Content Include="Scripts\jquery-3.4.1.js" />
     <Content Include="Scripts\jquery-3.4.1.min.js" />
     <Content Include="Scripts\jquery-3.4.1.slim.js" />

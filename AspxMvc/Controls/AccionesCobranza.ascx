@@ -1,131 +1,99 @@
 <%@ Control Language="C#" AutoEventWireup="true" CodeBehind="AccionesCobranza.ascx.cs" Inherits="AspxMvc.Controls.AccionesCobranza" %>
 
 <style>
-    .cob-actions-box {
-        border: 1px solid #d6e2ea;
-        border-radius: 10px;
-        background: #ffffff;
-        padding: 16px;
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
-    }
-
-    .cob-actions-box h3 {
-        margin: 0 0 12px;
-        color: #163447;
-        font-size: 16px;
-        font-weight: 800;
-    }
-
-    .cob-actions-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-    }
-
-    .cob-actions-full {
-        grid-column: 1 / -1;
-    }
-
-    .cob-actions-label {
-        display: block;
-        margin-bottom: 4px;
-        color: #4e6473;
-        font-size: 12px;
-        font-weight: 700;
-        text-transform: uppercase;
-    }
-
-    .cob-actions-input {
-        width: 100%;
-        min-height: 34px;
-        border: 1px solid #cfdce5;
-        border-radius: 6px;
-        padding: 7px 9px;
-        box-sizing: border-box;
-    }
-
-    .cob-actions-textarea {
-        min-height: 80px;
-        resize: vertical;
-    }
-
-    @media (max-width: 900px) {
-        .cob-actions-grid {
-            grid-template-columns: 1fr;
-        }
-    }
+    .gestion-form { padding:19px; border:1px solid #d6e2f0; border-radius:11px; background:#fbfcfe; }
+    .gestion-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .gestion-full { grid-column:1 / -1; } .gestion-hidden { display:none; }
+    .gestion-conditional { display:none; }
+    .gestion-label { display:block; margin-bottom:6px; color:#516782; font-size:12px; line-height:1.3; font-weight:900; text-transform:uppercase; }
+    .gestion-input { width:100%; min-height:44px; border:1px solid #c4d3e5; border-radius:8px; padding:10px 12px; background:#fff; box-sizing:border-box; color:#20344e; font-size:14px; }
+    .gestion-input:focus { outline:0; border-color:#6ca4ed; box-shadow:0 0 0 3px rgba(7,92,207,.09); }
+    .gestion-textarea { min-height:118px; line-height:1.5; resize:vertical; }
+    .gestion-help { margin:0 0 15px; color:#657993; font-size:13px; line-height:1.5; }
+    @media(max-width:620px){.gestion-grid{grid-template-columns:1fr}.gestion-full{grid-column:span 1}}
 </style>
 
-<div class="cob-actions-box">
-    <h3>Panel de acciones de cobranza</h3>
-    <div class="cob-actions-grid">
-        <div>
-            <label class="cob-actions-label" for="<%= ddlTipoGestion.ClientID %>">Accion</label>
-            <asp:DropDownList ID="ddlTipoGestion" runat="server" CssClass="cob-actions-input">
-                <asp:ListItem Value="LLAMADA">Llamar</asp:ListItem>
-                <asp:ListItem Value="WHATSAPP">Mensaje WhatsApp</asp:ListItem>
-                <asp:ListItem Value="CORREO">Enviar correo</asp:ListItem>
-                <asp:ListItem Value="SUSPENSION">Suspender / cancelar servicio</asp:ListItem>
-                <asp:ListItem Value="ACUERDO">Acuerdo de pago</asp:ListItem>
-                <asp:ListItem Value="RECORDATORIO">Generar recordatorio</asp:ListItem>
-                <asp:ListItem Value="ESTADO_CUENTA">Enviar estado de cuenta</asp:ListItem>
-                <asp:ListItem Value="REGISTRAR_PAGO">Registrar pago</asp:ListItem>
+<div class="gestion-form">
+    <p class="gestion-help">Registra el resultado real del contacto y define la siguiente acción. Los campos especiales aparecen según la gestión elegida.</p>
+    <div class="gestion-grid">
+        <div class="gestion-hidden">
+            <label class="gestion-label" for="<%= ddlTipoGestion.ClientID %>">Acción</label>
+            <asp:DropDownList ID="ddlTipoGestion" runat="server" CssClass="gestion-input">
+                <asp:ListItem Value="LLAMADA">Llamar</asp:ListItem><asp:ListItem Value="WHATSAPP">Mensaje WhatsApp</asp:ListItem><asp:ListItem Value="CORREO">Enviar correo</asp:ListItem><asp:ListItem Value="SUSPENSION">Suspender servicio</asp:ListItem><asp:ListItem Value="ACUERDO">Acuerdo de pago</asp:ListItem><asp:ListItem Value="RECORDATORIO">Generar recordatorio</asp:ListItem><asp:ListItem Value="ESTADO_CUENTA">Enviar estado de cuenta</asp:ListItem><asp:ListItem Value="REGISTRAR_PAGO">Facturar cobro / registrar pago</asp:ListItem>
             </asp:DropDownList>
         </div>
         <div>
-            <label class="cob-actions-label" for="<%= ddlResultado.ClientID %>">Resultado</label>
-            <asp:DropDownList ID="ddlResultado" runat="server" CssClass="cob-actions-input">
-                <asp:ListItem Value="NO_CONTESTA">NO_CONTESTA</asp:ListItem>
-                <asp:ListItem Value="NUMERO_INVALIDO">NUMERO_INVALIDO</asp:ListItem>
-                <asp:ListItem Value="CONTACTADO">CONTACTADO</asp:ListItem>
-                <asp:ListItem Value="PROMESA_REGISTRADA">PROMESA_REGISTRADA</asp:ListItem>
-                <asp:ListItem Value="RECONTACTAR">RECONTACTAR</asp:ListItem>
-                <asp:ListItem Value="DISPUTA">DISPUTA</asp:ListItem>
-                <asp:ListItem Value="ESCALADO">ESCALADO</asp:ListItem>
-                <asp:ListItem Value="PAGO_CONFIRMADO">PAGO_CONFIRMADO</asp:ListItem>
-                <asp:ListItem Value="SUSPENDIDO_SERVICIO">SUSPENDIDO_SERVICIO</asp:ListItem>
-                <asp:ListItem Value="CANCELADO_SERVICIO">CANCELADO_SERVICIO</asp:ListItem>
+            <label class="gestion-label" for="<%= ddlResultado.ClientID %>">Resultado / ¿respondió?</label>
+            <asp:DropDownList ID="ddlResultado" runat="server" CssClass="gestion-input" onchange="actualizarCamposGestionCobranza()">
+                <asp:ListItem Value="CONTACTADO">Respondió / contactado</asp:ListItem>
+                <asp:ListItem Value="NO_CONTESTA">No respondió</asp:ListItem>
+                <asp:ListItem Value="NUMERO_INVALIDO">Número inválido</asp:ListItem>
+                <asp:ListItem Value="PROMESA_REGISTRADA">Promesa de pago</asp:ListItem>
+                <asp:ListItem Value="RECONTACTAR">Recontactar</asp:ListItem>
+                <asp:ListItem Value="DISPUTA">Cliente presenta disputa</asp:ListItem>
+                <asp:ListItem Value="ESCALADO">Caso escalado</asp:ListItem>
+                <asp:ListItem Value="PAGO_CONFIRMADO">Pago confirmado</asp:ListItem>
+                <asp:ListItem Value="SUSPENDIDO_SERVICIO">Servicio suspendido</asp:ListItem>
+                <asp:ListItem Value="CANCELADO_SERVICIO">Servicio cancelado</asp:ListItem>
             </asp:DropDownList>
         </div>
         <div>
-            <label class="cob-actions-label" for="<%= txtProximaFecha.ClientID %>">Proxima gestion</label>
-            <asp:TextBox ID="txtProximaFecha" runat="server" TextMode="DateTimeLocal" CssClass="cob-actions-input"></asp:TextBox>
+            <label class="gestion-label" for="<%= txtProximaFecha.ClientID %>">Fecha de la siguiente acción</label>
+            <asp:TextBox ID="txtProximaFecha" runat="server" TextMode="DateTimeLocal" CssClass="gestion-input" />
+        </div>
+        <div class="gestion-full">
+            <label class="gestion-label" for="<%= txtObservacion.ClientID %>">Detalle de lo realizado</label>
+            <asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" CssClass="gestion-input gestion-textarea" placeholder="Qué se conversó, respuesta del cliente, compromiso y cualquier dato relevante." />
         </div>
         <div>
-            <label class="cob-actions-label" for="<%= txtEvidenciaUrl.ClientID %>">Evidencia / enlace</label>
-            <asp:TextBox ID="txtEvidenciaUrl" runat="server" CssClass="cob-actions-input"></asp:TextBox>
+            <label class="gestion-label" for="<%= txtEvidenciaUrl.ClientID %>">Evidencia o enlace (opcional)</label>
+            <asp:TextBox ID="txtEvidenciaUrl" runat="server" CssClass="gestion-input" placeholder="URL de soporte o evidencia" />
         </div>
-        <div class="cob-actions-full">
-            <label class="cob-actions-label" for="<%= txtObservacion.ClientID %>">Observacion</label>
-            <asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" CssClass="cob-actions-input cob-actions-textarea"></asp:TextBox>
+        <div class="gestion-conditional js-promesa">
+            <label class="gestion-label" for="<%= txtFechaPromesa.ClientID %>">Fecha de promesa</label>
+            <asp:TextBox ID="txtFechaPromesa" runat="server" TextMode="Date" CssClass="gestion-input" />
         </div>
-        <div>
-            <label class="cob-actions-label" for="<%= txtFechaPromesa.ClientID %>">Fecha promesa</label>
-            <asp:TextBox ID="txtFechaPromesa" runat="server" TextMode="Date" CssClass="cob-actions-input"></asp:TextBox>
+        <div class="gestion-conditional js-promesa">
+            <label class="gestion-label" for="<%= txtMontoPrometido.ClientID %>">Monto prometido</label>
+            <asp:TextBox ID="txtMontoPrometido" runat="server" CssClass="gestion-input" />
         </div>
-        <div>
-            <label class="cob-actions-label" for="<%= txtMontoPrometido.ClientID %>">Monto prometido</label>
-            <asp:TextBox ID="txtMontoPrometido" runat="server" CssClass="cob-actions-input"></asp:TextBox>
+        <div class="gestion-conditional js-acuerdo">
+            <label class="gestion-label" for="<%= txtMontoAcuerdo.ClientID %>">Monto total del acuerdo</label>
+            <asp:TextBox ID="txtMontoAcuerdo" runat="server" CssClass="gestion-input" />
         </div>
-        <div>
-            <label class="cob-actions-label" for="<%= txtMontoAcuerdo.ClientID %>">Monto acuerdo</label>
-            <asp:TextBox ID="txtMontoAcuerdo" runat="server" CssClass="cob-actions-input"></asp:TextBox>
+        <div class="gestion-conditional js-acuerdo">
+            <label class="gestion-label" for="<%= txtMontoInicial.ClientID %>">Pago inicial</label>
+            <asp:TextBox ID="txtMontoInicial" runat="server" CssClass="gestion-input" />
         </div>
-        <div>
-            <label class="cob-actions-label" for="<%= txtMontoInicial.ClientID %>">Inicial acuerdo</label>
-            <asp:TextBox ID="txtMontoInicial" runat="server" CssClass="cob-actions-input"></asp:TextBox>
+        <div class="gestion-conditional js-acuerdo">
+            <label class="gestion-label" for="<%= txtNumeroCuotas.ClientID %>">Número de cuotas</label>
+            <asp:TextBox ID="txtNumeroCuotas" runat="server" CssClass="gestion-input" Text="1" />
         </div>
-        <div>
-            <label class="cob-actions-label" for="<%= txtNumeroCuotas.ClientID %>">Numero cuotas</label>
-            <asp:TextBox ID="txtNumeroCuotas" runat="server" CssClass="cob-actions-input" Text="1"></asp:TextBox>
+        <div class="gestion-conditional js-recordatorio">
+            <label class="gestion-label" for="<%= txtFechaRecordatorio.ClientID %>">Fecha del recordatorio</label>
+            <asp:TextBox ID="txtFechaRecordatorio" runat="server" TextMode="DateTimeLocal" CssClass="gestion-input" />
         </div>
-        <div>
-            <label class="cob-actions-label" for="<%= txtFechaRecordatorio.ClientID %>">Fecha recordatorio</label>
-            <asp:TextBox ID="txtFechaRecordatorio" runat="server" TextMode="DateTimeLocal" CssClass="cob-actions-input"></asp:TextBox>
-        </div>
-        <div class="cob-actions-full">
-            <label class="cob-actions-label" for="<%= txtAsuntoRecordatorio.ClientID %>">Asunto recordatorio</label>
-            <asp:TextBox ID="txtAsuntoRecordatorio" runat="server" CssClass="cob-actions-input"></asp:TextBox>
+        <div class="gestion-conditional js-recordatorio gestion-full">
+            <label class="gestion-label" for="<%= txtAsuntoRecordatorio.ClientID %>">Asunto del recordatorio</label>
+            <asp:TextBox ID="txtAsuntoRecordatorio" runat="server" CssClass="gestion-input" />
         </div>
     </div>
 </div>
+
+<script type="text/javascript">
+    function actualizarCamposGestionCobranza() {
+        var tipo = document.getElementById('<%= ddlTipoGestion.ClientID %>');
+        var resultado = document.getElementById('<%= ddlResultado.ClientID %>');
+        if (!tipo || !resultado) return;
+        var condicionales = document.querySelectorAll('.gestion-conditional');
+        for (var i=0;i<condicionales.length;i++) condicionales[i].style.display='none';
+        if (resultado.value === 'PROMESA_REGISTRADA') mostrarGestion('.js-promesa');
+        if (tipo.value === 'ACUERDO') mostrarGestion('.js-acuerdo');
+        if (tipo.value === 'RECORDATORIO') mostrarGestion('.js-recordatorio');
+    }
+    function mostrarGestion(selector) {
+        var campos = document.querySelectorAll(selector);
+        for (var i=0;i<campos.length;i++) campos[i].style.display='block';
+    }
+    setTimeout(actualizarCamposGestionCobranza, 0);
+</script>
