@@ -10,10 +10,11 @@
     </asp:ContentPlaceHolder>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/Content/corporate-ui.css?v=20260617-sidebar-blue" rel="stylesheet" runat="server" />
-    <link href="~/Content/theme-polish.css?v=20260617-sidebar-fix3" rel="stylesheet" runat="server" />
+    <link href="~/Content/theme-polish.css?v=20260722-sidebar-dropdown1" rel="stylesheet" runat="server" />
     <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
     <link href="~/Content/commercial-workflow.css?v=20260715b" rel="stylesheet" runat="server" />
+    <link href="~/Content/sidebar-navigation.css?v=20260722-v2" rel="stylesheet" runat="server" />
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
     <style>
         /* --- ESTILOS DE BOTONES EN LA CABECERA --- */
@@ -554,7 +555,7 @@
         }
     </style>
 </head>
-<body class="app-body module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
+<body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
     <form runat="server">
         <telerik:RadScriptManager ID="RadScriptManager1" runat="server" EnableScriptGlobalization="true" EnableScriptLocalization="true">
             <Scripts>
@@ -610,7 +611,11 @@
             <div class="app-workspace">
                 <aside class="app-sidebar" aria-label="Men&uacute; principal">
                     <div class="app-sidebar-panel">
-                        <div class="app-sidebar-title">M&oacute;dulos y acciones</div>
+                        <div class="app-sidebar-heading">
+                            <span class="app-sidebar-eyebrow">M&oacute;dulos y acciones</span>
+                            <strong class="app-sidebar-module"><%= GetModuleDisplayName() %></strong>
+                            <span class="app-sidebar-hint">Navega por categor&iacute;as y abre solo lo que necesitas</span>
+                        </div>
                         <div class="menu-container-wrapper">
                             <div class="menu-inner">
                                 <telerik:RadMenu ID="RadMenu1" runat="server" EnableEmbeddedSkins="false" CssClass="custom-rad-menu custom-side-menu" Flow="Vertical" ClickToOpen="true"></telerik:RadMenu>
@@ -1059,6 +1064,7 @@
                 }
             })();
         </script>
+        <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260722-v2") %>" defer></script>
         <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
