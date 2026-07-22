@@ -10,16 +10,23 @@ namespace AspxMvc.GestionTributaria.Cobranza
     {
         protected global::System.Web.UI.WebControls.Label lblSchemaWarning;
         protected global::System.Web.UI.WebControls.Label lblMessage;
+        protected global::System.Web.UI.WebControls.HiddenField hfFiltroKpi;
+        protected global::System.Web.UI.WebControls.LinkButton btnKpiTotal;
         protected global::System.Web.UI.WebControls.Label lblKpiTotal;
         protected global::System.Web.UI.WebControls.Label lblKpiTotalClientes;
+        protected global::System.Web.UI.WebControls.LinkButton btnKpi30;
         protected global::System.Web.UI.WebControls.Label lblKpi30;
         protected global::System.Web.UI.WebControls.Label lblKpi30Clientes;
+        protected global::System.Web.UI.WebControls.LinkButton btnKpi60;
         protected global::System.Web.UI.WebControls.Label lblKpi60;
         protected global::System.Web.UI.WebControls.Label lblKpi60Clientes;
+        protected global::System.Web.UI.WebControls.LinkButton btnKpi90;
         protected global::System.Web.UI.WebControls.Label lblKpi90;
         protected global::System.Web.UI.WebControls.Label lblKpi90Clientes;
+        protected global::System.Web.UI.WebControls.LinkButton btnKpiOlder;
         protected global::System.Web.UI.WebControls.Label lblKpiOlder;
         protected global::System.Web.UI.WebControls.Label lblKpiOlderClientes;
+        protected global::System.Web.UI.WebControls.LinkButton btnKpiCollected;
         protected global::System.Web.UI.WebControls.Label lblKpiCollected;
         protected global::System.Web.UI.WebControls.Label lblKpiCollectedClientes;
         protected global::System.Web.UI.WebControls.TextBox txtCliente;
