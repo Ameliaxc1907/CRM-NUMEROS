@@ -576,3 +576,15 @@ body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-sect
     color: #ffffff !important;
     box-shadow: 0 7px 16px rgba(0, 45, 111, .22) !important;
 }
+
+
+/* El estado JS manda incluso cuando Telerik renderiza el grupo sin contenedor rmSlide. */
+body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-branch:not(.is-expanded) > .sidebar-nav-panel {
+    display: none !important;
+    visibility: hidden !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-branch.is-expanded > .sidebar-nav-panel {
+    display: block !important;
+    visibility: visible !important;
+}
