@@ -1157,36 +1157,41 @@ namespace AspxMvc.Clases
                 return new DataTable();
 
             StringBuilder sql = new StringBuilder(@"
-                SELECT
-                    SUM(CASE
-                        WHEN UPPER(ISNULL(a.Estado, '')) IN ('CUMPLIDO', 'PAGADO', 'CERRADO') THEN 1
-                        ELSE 0 END) AS AlDia,
-                    SUM(CASE
-                        WHEN a.Activo = 1
-                         AND UPPER(ISNULL(a.Estado, '')) NOT IN ('CUMPLIDO', 'PAGADO', 'CERRADO', 'INCUMPLIDO', 'ANULADO')
-                         AND NOT EXISTS
-                         (
-                             SELECT 1 FROM dbo.CobranzaAcuerdoPagoCuota q
-                             WHERE q.IdAcuerdo = a.IdAcuerdo
-                               AND UPPER(ISNULL(q.Estado, 'PENDIENTE')) NOT IN ('PAGADA', 'PAGADO', 'CUMPLIDA')
-                               AND CAST(q.FechaVencimiento AS DATE) < CAST(GETDATE() AS DATE)
-                         ) THEN 1
-                        ELSE 0 END) AS EnCurso,
-                    SUM(CASE
-                        WHEN UPPER(ISNULL(a.Estado, '')) = 'INCUMPLIDO'
-                          OR EXISTS
-                          (
-                              SELECT 1 FROM dbo.CobranzaAcuerdoPagoCuota q
-                              WHERE q.IdAcuerdo = a.IdAcuerdo
-                                AND UPPER(ISNULL(q.Estado, 'PENDIENTE')) NOT IN ('PAGADA', 'PAGADO', 'CUMPLIDA')
-                                AND CAST(q.FechaVencimiento AS DATE) < CAST(GETDATE() AS DATE)
-                          ) THEN 1
-                        ELSE 0 END) AS Incumplidas
-                FROM dbo.CobranzaAcuerdoPago a
-                LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = a.IdDocumentoCartera
-                WHERE ISNULL(a.Activo, 1) = 1");
+                ;WITH AcuerdosBase AS
+                (
+                    SELECT
+                        a.IdAcuerdo,
+                        a.Activo,
+                        UPPER(ISNULL(a.Estado, '')) AS Estado,
+                        CASE WHEN ISNULL(cuotas.CuotasVencidas, 0) > 0 THEN 1 ELSE 0 END AS TieneCuotaVencida
+                    FROM dbo.CobranzaAcuerdoPago a
+                    LEFT JOIN dbo.vw_CobranzaCartera c ON c.IdDocumentoCartera = a.IdDocumentoCartera
+                    OUTER APPLY
+                    (
+                        SELECT COUNT(*) AS CuotasVencidas
+                        FROM dbo.CobranzaAcuerdoPagoCuota q
+                        WHERE q.IdAcuerdo = a.IdAcuerdo
+                          AND UPPER(ISNULL(q.Estado, 'PENDIENTE')) NOT IN ('PAGADA', 'PAGADO', 'CUMPLIDA')
+                          AND CAST(q.FechaVencimiento AS DATE) < CAST(GETDATE() AS DATE)
+                    ) cuotas
+                    WHERE ISNULL(a.Activo, 1) = 1");
             List<SqlParameter> parameters = new List<SqlParameter>();
             AgregarFiltrosKpi(sql, parameters, filtro, "c");
+            sql.Append(@"
+                )
+                SELECT
+                    ISNULL(SUM(CASE
+                        WHEN Estado IN ('CUMPLIDO', 'PAGADO', 'CERRADO') THEN 1
+                        ELSE 0 END), 0) AS AlDia,
+                    ISNULL(SUM(CASE
+                        WHEN Activo = 1
+                         AND Estado NOT IN ('CUMPLIDO', 'PAGADO', 'CERRADO', 'INCUMPLIDO', 'ANULADO')
+                         AND TieneCuotaVencida = 0 THEN 1
+                        ELSE 0 END), 0) AS EnCurso,
+                    ISNULL(SUM(CASE
+                        WHEN Estado = 'INCUMPLIDO' OR TieneCuotaVencida = 1 THEN 1
+                        ELSE 0 END), 0) AS Incumplidas
+                FROM AcuerdosBase");
             return EjecutarTabla(sql.ToString(), parameters);
         }
 
