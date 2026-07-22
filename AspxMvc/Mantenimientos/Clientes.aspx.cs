@@ -780,7 +780,7 @@ namespace AspxMvc
                 c.estado = string.IsNullOrWhiteSpace(cbxEstado.SelectedValue) ? "A" : cbxEstado.SelectedValue;
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.canal = ComboSeleccionado(ddlCanal) ? ddlCanal.SelectedValue : null;
-                c.grupo = txtGrupo.SelectedValue;
+                c.grupo = string.IsNullOrWhiteSpace(txtNuevoGrupo.Text) ? txtGrupo.SelectedValue : txtNuevoGrupo.Text.Trim();
                 c.origen = ComboSeleccionado(cbxOrigen) ? (int?)v.validaNumInt(cbxOrigen.SelectedValue) : null;
                 c.idEjecutivoCuenta = ComboSeleccionado(ddlEjecutivoCuenta) ? (int?)v.validaNumInt(ddlEjecutivoCuenta.SelectedValue) : null;
                 if (ComboSeleccionado(cbxVendedor))
@@ -1100,7 +1100,7 @@ namespace AspxMvc
                 Mensaje("Seleccione Canal");
                 return false;
             }
-            if (txtGrupo.SelectedValue == "")
+            if (txtGrupo.SelectedValue == "" && string.IsNullOrWhiteSpace(txtNuevoGrupo.Text))
             {
                 Mensaje("Ingrese Grupo");
                 return false;
@@ -1510,7 +1510,7 @@ namespace AspxMvc
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.fechaNomina = txtFechaNomina.SelectedDate;
                 c.fechaReporte = txtFechaIngEgr.SelectedDate;
-                c.grupo = txtGrupo.SelectedValue;
+                c.grupo = string.IsNullOrWhiteSpace(txtNuevoGrupo.Text) ? txtGrupo.SelectedValue : txtNuevoGrupo.Text.Trim();
                 c.nomina = v.validaNumInt(ddlNomina.SelectedValue);
                 c.observaciones = txtObservacion.Text.Trim();
 

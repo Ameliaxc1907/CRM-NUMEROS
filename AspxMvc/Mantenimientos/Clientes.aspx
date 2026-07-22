@@ -811,7 +811,11 @@
 
                                     <div class="form-group">
                                         <label class="label-modern">Grupo:</label>
-                                        <asp:DropDownList ID="txtGrupo" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+                                        <div style="display:flex; gap:10px; align-items:center;">
+                                            <asp:DropDownList ID="txtGrupo" runat="server" CssClass="input-modern-full" Style="flex: 1;"></asp:DropDownList>
+                                            <asp:TextBox ID="txtNuevoGrupo" runat="server" CssClass="input-modern-full" Style="flex: 1; display:none;" placeholder="Escriba el nuevo grupo"></asp:TextBox>
+                                            <asp:ImageButton ID="btnToggleGrupo" runat="server" ImageUrl="~/imagenes/agregar.png" Width="20px" Height="20px" OnClientClick="var d = document.getElementById(this.id.replace('btnToggleGrupo', 'txtGrupo')); var t = document.getElementById(this.id.replace('btnToggleGrupo', 'txtNuevoGrupo')); if (d.style.display != 'none') { d.style.display = 'none'; t.style.display = 'block'; t.focus(); } else { d.style.display = 'block'; t.style.display = 'none'; t.value = ''; }; return false;" CssClass="icon-action-button" AlternateText="Agregar nuevo grupo" ToolTip="Agregar nuevo grupo" />
+                                        </div>
                                     </div>
 
                                     <div class="form-group">
