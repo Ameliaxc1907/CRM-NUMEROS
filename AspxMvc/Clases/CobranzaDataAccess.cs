@@ -359,6 +359,7 @@ namespace AspxMvc.Clases
                         INNER JOIN dbo.CobranzaDocumento pd ON pd.IdDocumentoCartera = p.IdDocumentoCartera
                         WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
                           AND pd.Activo = 1
+                          AND pd.SaldoPendiente > 0
                           AND pd.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                     ), 0)"
                 : "CAST(0 AS DECIMAL(18,2))";
@@ -370,6 +371,7 @@ namespace AspxMvc.Clases
                         INNER JOIN dbo.CobranzaDocumento pd ON pd.IdDocumentoCartera = p.IdDocumentoCartera
                         WHERE ISNULL(p.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
                           AND pd.Activo = 1
+                          AND pd.SaldoPendiente > 0
                           AND pd.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                     ), 0)"
                 : "0";
@@ -392,6 +394,32 @@ namespace AspxMvc.Clases
                 WHERE d.Activo = 1";
 
             return EjecutarTabla(sql, null);
+        }
+
+        public DataTable ObtenerCarteraCobradoPendienteFacturar()
+        {
+            if (!VistaCobranzaDisponible() || !ExisteObjeto("dbo.CobranzaPago", "U"))
+                return new DataTable();
+
+            SincronizarDocumentos();
+            DataTable cartera = EjecutarTabla(
+                @"SELECT cartera.*
+                  FROM dbo.vw_CobranzaCartera cartera
+                  WHERE EXISTS
+                  (
+                      SELECT 1
+                      FROM dbo.CobranzaPago pago
+                      WHERE pago.IdDocumentoCartera = cartera.IdDocumentoCartera
+                        AND ISNULL(pago.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                  )
+                  ORDER BY cartera.PuntajePrioridad DESC,
+                           cartera.DiasMora DESC,
+                           cartera.SaldoPendiente DESC,
+                           cartera.Cliente",
+                null);
+
+            EnriquecerCarteraConMorosidad(cartera);
+            return cartera;
         }
 
         public DataTable ObtenerCarteraPrioritaria(int cantidad)
