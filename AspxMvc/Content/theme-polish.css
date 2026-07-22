@@ -3252,3 +3252,11 @@ body.app-body .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGrou
     body.app-body .app-sidebar-panel { height: auto !important; max-height: none !important; border-radius: 15px !important; }
 }
 
+/* Controles comerciales añadidos en master durante el desarrollo de la rama. */
+.app-content .commercial-workflow--report .tw-report-submit,
+.app-content .commercial-page .commercial-add-referido {
+    background: linear-gradient(135deg, var(--corp-primary) 0%, var(--corp-accent) 100%) !important;
+    border-color: rgba(14, 102, 135, 0.34) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 16px rgba(14, 102, 135, 0.2) !important;
+}
