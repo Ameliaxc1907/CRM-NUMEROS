@@ -222,4 +222,53 @@
             </article>
         </section>
     </div>
+    <style>
+        .app-content .kpi-page .kpi-btn,
+        .app-content .kpi-page input.kpi-btn,
+        .RadForm_Silk.rfdButton .app-content .kpi-page input.kpi-btn {
+            min-height: 40px !important;
+            padding: 9px 15px !important;
+            border: 1px solid #bed0e5 !important;
+            border-radius: 10px !important;
+            background: #ffffff !important;
+            color: #173b6e !important;
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            box-shadow: 0 6px 16px rgba(22, 62, 110, .07) !important;
+        }
+        .app-content .kpi-page .kpi-btn:hover,
+        .app-content .kpi-page input.kpi-btn:hover {
+            border-color: #7ea9de !important;
+            background: #f5f9ff !important;
+            color: #173b6e !important;
+        }
+        .app-content .kpi-page .kpi-btn-primary,
+        .app-content .kpi-page input.kpi-btn-primary,
+        .RadForm_Silk.rfdButton .app-content .kpi-page input.kpi-btn-primary {
+            border-color: #0d57f2 !important;
+            background: linear-gradient(180deg, #2471ff, #0d57f2) !important;
+            color: #ffffff !important;
+            box-shadow: 0 8px 18px rgba(13, 87, 242, .22) !important;
+        }
+        .app-content .kpi-page .kpi-btn-primary:hover,
+        .app-content .kpi-page input.kpi-btn-primary:hover {
+            border-color: #0846cb !important;
+            background: linear-gradient(180deg, #1d63e7, #0846cb) !important;
+            color: #ffffff !important;
+        }
+        .app-content .kpi-page .kpi-input {
+            width: 100% !important;
+            min-height: 40px !important;
+            padding: 9px 11px !important;
+            border: 1px solid #bfd0e2 !important;
+            border-radius: 9px !important;
+            background: #fbfdff !important;
+            color: #173154 !important;
+            box-shadow: none !important;
+        }
+        .app-content .kpi-page .kpi-input:focus {
+            border-color: #2d73ff !important;
+            box-shadow: 0 0 0 3px rgba(45, 115, 255, .12) !important;
+        }
+    </style>
 </asp:Content>
