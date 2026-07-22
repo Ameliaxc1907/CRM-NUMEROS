@@ -434,7 +434,7 @@
         }
     </script>
 </head>
-<body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %>">
+<body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
     <form runat="server">
         <telerik:RadScriptManager ID="RadScriptManager1" runat="server" EnableScriptGlobalization="true" EnableScriptLocalization="true">
             <Scripts>
