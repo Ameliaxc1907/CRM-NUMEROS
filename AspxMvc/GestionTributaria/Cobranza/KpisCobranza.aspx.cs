@@ -399,7 +399,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             const decimal bottom = 42m;
             decimal plotWidth = width - left - right;
             decimal plotHeight = height - top - bottom;
-            decimal max = puntos.Max(x => Math.Max(x.Saldo, x.Cobrado));
+            decimal max = puntos.Max(punto => Math.Max(punto.Saldo, punto.Cobrado));
             if (max <= 0)
                 max = 1m;
 
