@@ -42,6 +42,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.HiddenField hfDocumentoSeleccionado;
         protected global::System.Web.UI.WebControls.HiddenField hfClienteSeleccionado;
         protected global::System.Web.UI.WebControls.HiddenField hfAccionSeleccionada;
+        protected global::System.Web.UI.WebControls.HiddenField hfTelefonoCliente;
         protected global::System.Web.UI.WebControls.Label lblCliente;
         protected global::System.Web.UI.WebControls.Label lblIdentificacion;
         protected global::System.Web.UI.WebControls.Label lblSaldo;
@@ -71,6 +72,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.Label lblAccionSeleccionada;
         protected global::System.Web.UI.WebControls.LinkButton btnCambiarAccion;
         protected global::System.Web.UI.WebControls.DropDownList ddlDocumentoAccion;
+        protected global::System.Web.UI.WebControls.Panel pnlNumeroLlamada;
+        protected global::System.Web.UI.WebControls.Label lblNumeroLlamada;
         protected global::System.Web.UI.WebControls.HyperLink hlEjecutarCanal;
         protected global::AspxMvc.Controls.AccionesCobranza accionesCobranza;
         protected global::System.Web.UI.WebControls.Button btnCancelarAccion;
