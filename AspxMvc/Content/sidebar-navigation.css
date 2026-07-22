@@ -468,3 +468,111 @@ body.sidebar-v2.app-sidebar-collapsed .custom-side-menu .sidebar-nav-level-0 > .
         display: block !important;
     }
 }
+
+
+/*
+ * Puente de especificidad para reglas Telerik históricas.
+ * Mantiene las filas sin cajas permanentes y deja el borde solo para hover/selección.
+ */
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-leaf {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section > .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section > .rmRootLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-leaf > .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-leaf > .rmRootLink {
+    min-height: 46px !important;
+    padding: 10px 36px 10px 11px !important;
+    border: 1px solid transparent !important;
+    border-left: 3px solid transparent !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #f7fbff !important;
+    box-shadow: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section > .rmLink:hover,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section > .rmRootLink:hover,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-leaf > .rmLink:hover,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-leaf > .rmRootLink:hover {
+    border-color: rgba(117, 174, 243, .48) !important;
+    border-left-color: #4da4ff !important;
+    background: rgba(33, 105, 199, .18) !important;
+    box-shadow: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section.is-expanded > .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section.is-expanded > .rmRootLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section.is-active-branch > .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section.is-active-branch > .rmRootLink {
+    border-color: rgba(99, 157, 232, .28) !important;
+    border-left-color: #3a91f1 !important;
+    background: rgba(24, 91, 185, .2) !important;
+    box-shadow: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-leaf.is-current > .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-leaf.is-current > .rmRootLink {
+    border-color: rgba(105, 181, 255, .58) !important;
+    border-left-color: #79c8ff !important;
+    background: linear-gradient(90deg, rgba(16, 103, 218, .96), rgba(20, 91, 188, .72)) !important;
+    box-shadow: 0 7px 16px rgba(0, 45, 111, .26) !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup {
+    display: block !important;
+    width: auto !important;
+    margin: 3px 0 8px 17px !important;
+    padding: 2px 0 2px 11px !important;
+    border: 0 !important;
+    border-left: 1px solid var(--sidebar-line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup > .rmItem {
+    margin: 2px 0 !important;
+    border: 0 !important;
+    border-bottom: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup .rmRootLink {
+    min-height: 39px !important;
+    padding: 8px 34px 8px 10px !important;
+    border: 1px solid transparent !important;
+    border-left: 3px solid transparent !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: rgba(235, 244, 255, .89) !important;
+    box-shadow: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup .rmLink:hover,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup .rmRootLink:hover {
+    border-color: rgba(117, 174, 243, .46) !important;
+    border-left-color: #4da4ff !important;
+    background: rgba(33, 105, 199, .18) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup > .rmItem.is-current > .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup > .rmItem.is-current > .rmRootLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup > .rmItem.rmSelected > .rmLink,
+body.app-body.sidebar-v2 .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGroup > .rmItem.rmSelected > .rmRootLink {
+    border-color: rgba(105, 181, 255, .58) !important;
+    border-left-color: #79c8ff !important;
+    background: linear-gradient(90deg, rgba(16, 103, 218, .96), rgba(20, 91, 188, .72)) !important;
+    color: #ffffff !important;
+    box-shadow: 0 7px 16px rgba(0, 45, 111, .22) !important;
+}
