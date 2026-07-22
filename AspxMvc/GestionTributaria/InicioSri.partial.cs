@@ -55,7 +55,7 @@ namespace AspxMvc.GestionTributaria
             string tab = (Request.QueryString["tab"] ?? string.Empty).Trim().ToLowerInvariant();
             if (string.IsNullOrWhiteSpace(tab))
             {
-                AbrirPestanaSri(1);
+                AbrirPestanaSri(0);
                 return;
             }
 

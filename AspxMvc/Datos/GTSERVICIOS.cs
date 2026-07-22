@@ -34,5 +34,9 @@ namespace AspxMvc.Datos
         public Nullable<int> mesEntrega { get; set; }
         public Nullable<int> diasMatriz { get; set; }
         public Nullable<int> diasSucursal { get; set; }
+        public string diasRenovAnalisis { get; set; }
+        public Nullable<int> diasNuevoAnalisis { get; set; }
+        public Nullable<int> diasSucursalAnalisis { get; set; }
+        public string diasRenovEntrega { get; set; }
     }
 }

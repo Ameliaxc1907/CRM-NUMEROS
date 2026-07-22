@@ -69,5 +69,6 @@ namespace AspxMvc.Datos
         public Nullable<System.DateTime> fechaAnalisis { get; set; }
         public Nullable<decimal> valorReclamo { get; set; }
         public Nullable<bool> vendido { get; set; }
+        public int cantidad { get; set; }
     }
 }

@@ -573,7 +573,53 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS s = new Datos.GTCLIENTESSERVICIOS();
-                s = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idServicio);
+                                s = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idServicio);
+
+                try
+                {
+                    Clases.sqlMetodos sqlServ = new Clases.sqlMetodos();
+                    string mesTexto = "";
+                    if (!string.IsNullOrEmpty(s.mes) && s.mes != "0")
+                    {
+                        int numM = v.validaNumInt(s.mes);
+                        if (numM > 0 && numM <= 12)
+                            mesTexto = sqlServ.DevuelveMes(numM);
+                        else
+                            mesTexto = s.mes;
+                    }
+                    if (!string.IsNullOrEmpty(s.mesHasta) && s.mesHasta != "0")
+                    {
+                        int numM2 = v.validaNumInt(s.mesHasta);
+                        string m2Text = (numM2 > 0 && numM2 <= 12) ? sqlServ.DevuelveMes(numM2) : s.mesHasta;
+                        if (!string.IsNullOrEmpty(mesTexto))
+                            mesTexto += " - " + m2Text;
+                        else
+                            mesTexto = m2Text;
+                    }
+
+                    string anioTexto = "";
+                    if (!string.IsNullOrEmpty(s.anio) && s.anio != "0")
+                    {
+                        anioTexto = s.anio;
+                    }
+                    if (!string.IsNullOrEmpty(s.anioHasta) && s.anioHasta != "0" && s.anioHasta != s.anio)
+                    {
+                        if (!string.IsNullOrEmpty(anioTexto))
+                            anioTexto += " - " + s.anioHasta;
+                        else
+                            anioTexto = s.anioHasta;
+                    }
+
+                    if (!string.IsNullOrEmpty(mesTexto))
+                    {
+                        txtMesDeclaracion.Text = mesTexto;
+                    }
+                    if (!string.IsNullOrEmpty(anioTexto))
+                    {
+                        txtAnioDeclaracion.Text = anioTexto;
+                    }
+                }
+                catch { }
                 int idPeriodicidad = ObtenerPeriodicidadServicio(db, s);
                 if (idPeriodicidad > 0 && ddlPeriodicidad.Items.FindByValue(idPeriodicidad.ToString()) != null)
                     ddlPeriodicidad.SelectedValue = idPeriodicidad.ToString();
@@ -596,6 +642,7 @@ namespace AspxMvc.GestionTributaria
                 Datos.GTSERVICIOS se = new Datos.GTSERVICIOS();
                 se = db.GTSERVICIOS.Single(a => a.idServicio == s.idServicio);
                 lblServicio.Text = se.descripcion;
+                lblServicio_Header.Text = se.descripcion;
                 if (se.anioDesde == true)
                 {
                     lblAnioInicio.Visible = true;
@@ -727,9 +774,25 @@ namespace AspxMvc.GestionTributaria
                 Datos.CLIENTES c = new Datos.CLIENTES();
                 c = db.CLIENTES.Single(a => a.codCliente == idCli);
                 lblNombre.Text = c.nombreRazonSocial;
+                lblRuc.Text = c.numeroIdentificacion;
+                lblActividadesRuc.Text = c.actividadEconomica;
+                lblActEmpresarial.Text = c.actividadContribuyente;
 
+                if (string.IsNullOrEmpty(txtClase.Text)) txtClase.Text = c.clasificacionPyme;
+                if (string.IsNullOrEmpty(txtTipoDeclaracion.Text)) txtTipoDeclaracion.Text = c.observaciones;
+                if (string.IsNullOrEmpty(txtMesDeclaracion.Text)) txtMesDeclaracion.Text = c.mesIngreso;
+                if (string.IsNullOrEmpty(txtAnioDeclaracion.Text)) txtAnioDeclaracion.Text = c.anioIngreso;
+
+                if (c.periodicidad != null)
+                {
+                    var per = db.GTIVAPERIODICIDAD.FirstOrDefault(p => p.idPeriodicidad == c.periodicidad);
+                    lblPeriodicidadText.Text = per != null ? per.descripcion : "";
+                }
+                else
+                {
+                    lblPeriodicidadText.Text = "";
+                }
             }
-
         }
         protected void cbx_opcion_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -800,11 +863,11 @@ namespace AspxMvc.GestionTributaria
         protected void ImageButton1_Click(object sender, ImageClickEventArgs e)
         {
 
-            if (ddlActividad1.SelectedIndex == 0)
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Seleccione actividad 1');", true);
-                return;
-            }
+            //if (ddlActividad1.SelectedIndex == 0)
+            //{
+            //    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Seleccione actividad 1');", true);
+            //    return;
+            //}
             //if (ddlActividad2.SelectedIndex == 0)
             //{
             //    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Seleccione actividad 2');", true);
@@ -859,6 +922,19 @@ namespace AspxMvc.GestionTributaria
                 {
                     graba = true;
                 }
+                                int idCliToSave = v.validaNumInt(lblIdCli.Text);
+                if (idCliToSave > 0)
+                {
+                    var cli = db.CLIENTES.FirstOrDefault(x => x.codCliente == idCliToSave);
+                    if (cli != null)
+                    {
+                        cli.clasificacionPyme = txtClase.Text;
+                        cli.observaciones = txtTipoDeclaracion.Text;
+                        cli.mesIngreso = txtMesDeclaracion.Text;
+                        cli.anioIngreso = txtAnioDeclaracion.Text;
+                    }
+                }
+
                 c.anio = v.validaNumInt(txtAnioInicio.Text);
                 c.aplicaDiscapacidad = ddlDiscapacidad.SelectedValue;
                 c.aplicaTerceraEdad = lblTerceraEdad.Text;
@@ -942,7 +1018,15 @@ namespace AspxMvc.GestionTributaria
                 GuardarPeriodicidadServicio(db, idServicio, v.validaNumInt(ddlPeriodicidad.SelectedValue));
                 if (graba == true)
                     db.GTINICIAL.Add(c);
-                db.SaveChanges();
+                try
+                {
+                    db.SaveChanges();
+                }
+                catch(Exception ex)
+                {
+
+                }
+                
                 lblIdMovimiento.Text = c.sec.ToString();
                 Session["idMovimiento"] = lblIdMovimiento.Text;
                 grabaCred();
@@ -1027,6 +1111,12 @@ namespace AspxMvc.GestionTributaria
         }
         protected void RadTabStrip1_TabClick1(object sender, RadTabStripEventArgs e)
         {
+            try {
+                System.IO.File.AppendAllText(@"C:\Users\franc\.gemini\antigravity\brain\8f836ff2-a1c1-4537-968e-6e3495e9f935\scratch\debug.log", "TabClick1 fired at " + System.DateTime.Now.ToString() + ". Clicked Index: " + e.Tab.Index + ", SelectedIndex before: " + RadTabStrip1.SelectedIndex + ", lblIdMovimiento: " + lblIdMovimiento.Text + "\n");
+            } catch {}
+            try {
+                lblServicio_Header.Text = lblServicio.Text;
+            } catch {}
             ltrCompras.Text = "";
             ltrDdeclaracion.Text = "";
             //ltrReportes.Text = "";

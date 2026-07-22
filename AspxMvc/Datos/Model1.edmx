@@ -1199,6 +1199,7 @@
           <Property Name="fechaAnalisis" Type="date" />
           <Property Name="valorReclamo" Type="decimal" Precision="18" Scale="2" />
           <Property Name="vendido" Type="bit" />
+          <Property Name="cantidad" Type="int" Nullable="false" />
         </EntityType>
         <EntityType Name="GTCOMPRAS">
           <Key>
@@ -1631,6 +1632,8 @@
           <Property Name="idUserElimina" Type="int" />
           <Property Name="numDocumento" Type="int" />
           <Property Name="tipo" Type="varchar" MaxLength="50" />
+          <Property Name="baseIva" Type="decimal" Precision="18" Scale="2" />
+          <Property Name="credito" Type="bit" />
         </EntityType>
         <EntityType Name="GTINGRESOSOTROS">
           <Key>
@@ -1753,6 +1756,7 @@
           <Property Name="numEmp" Type="int" />
           <Property Name="numCajas" Type="int" />
           <Property Name="CertificadoBMP" Type="varchar" MaxLength="50" />
+          <Property Name="numMesesCredito" Type="int" />
         </EntityType>
         <EntityType Name="GTINICIALANIOSANTERIORES">
           <Key>
@@ -2036,6 +2040,10 @@
           <Property Name="mesEntrega" Type="int" />
           <Property Name="diasMatriz" Type="int" />
           <Property Name="diasSucursal" Type="int" />
+          <Property Name="diasRenovAnalisis" Type="varchar" MaxLength="50" />
+          <Property Name="diasNuevoAnalisis" Type="int" />
+          <Property Name="diasSucursalAnalisis" Type="int" />
+          <Property Name="diasRenovEntrega" Type="varchar" MaxLength="50" />
         </EntityType>
         <EntityType Name="GTSERVICIOSAREAS">
           <Key>
@@ -2979,7 +2987,7 @@
             <PropertyRef Name="tar_secuencial" />
           </Key>
           <Property Name="tar_secuencial" Type="int" StoreGeneratedPattern="Identity" Nullable="false" />
-          <Property Name="tar_asunto" Type="nvarchar" MaxLength="200" />
+          <Property Name="tar_asunto" Type="nvarchar" MaxLength="500" />
           <Property Name="tar_descripcion" Type="nvarchar(max)" />
           <Property Name="tar_inicio" Type="datetime" />
           <Property Name="tar_fin" Type="datetime" />
@@ -4929,6 +4937,8 @@
           <Property Name="idUserElimina" Type="Int32" />
           <Property Name="numDocumento" Type="Int32" />
           <Property Name="tipo" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="baseIva" Type="Decimal" Precision="18" Scale="2" />
+          <Property Name="credito" Type="Boolean" />
         </EntityType>
         <EntityType Name="GTINGRESOSOTROS">
           <Key>
@@ -5051,6 +5061,7 @@
           <Property Name="numEmp" Type="Int32" />
           <Property Name="numCajas" Type="Int32" />
           <Property Name="CertificadoBMP" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="numMesesCredito" Type="Int32" />
         </EntityType>
         <EntityType Name="GTINICIALANIOSANTERIORES">
           <Key>
@@ -5307,6 +5318,10 @@
           <Property Name="mesEntrega" Type="Int32" />
           <Property Name="diasMatriz" Type="Int32" />
           <Property Name="diasSucursal" Type="Int32" />
+          <Property Name="diasRenovAnalisis" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="diasNuevoAnalisis" Type="Int32" />
+          <Property Name="diasSucursalAnalisis" Type="Int32" />
+          <Property Name="diasRenovEntrega" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
         </EntityType>
         <EntityType Name="GTSERVICIOSAREAS">
           <Key>
@@ -6746,13 +6761,14 @@
           <Property Name="fechaAnalisis" Type="DateTime" Precision="0" />
           <Property Name="valorReclamo" Type="Decimal" Precision="18" Scale="2" />
           <Property Name="vendido" Type="Boolean" />
+          <Property Name="cantidad" Type="Int32" Nullable="false" />
         </EntityType>
         <EntityType Name="Tarea">
           <Key>
             <PropertyRef Name="tar_secuencial" />
           </Key>
           <Property Name="tar_secuencial" Type="Int32" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
-          <Property Name="tar_asunto" Type="String" MaxLength="200" FixedLength="false" Unicode="true" />
+          <Property Name="tar_asunto" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
           <Property Name="tar_descripcion" Type="String" MaxLength="Max" FixedLength="false" Unicode="true" />
           <Property Name="tar_inicio" Type="DateTime" Precision="3" />
           <Property Name="tar_fin" Type="DateTime" Precision="3" />
@@ -8376,6 +8392,8 @@
           <EntitySetMapping Name="GTINGRESOS">
             <EntityTypeMapping TypeName="numerosacesoresModel.GTINGRESOS">
               <MappingFragment StoreEntitySet="GTINGRESOS">
+                <ScalarProperty Name="credito" ColumnName="credito" />
+                <ScalarProperty Name="baseIva" ColumnName="baseIva" />
                 <ScalarProperty Name="sec" ColumnName="sec" />
                 <ScalarProperty Name="idMovimiento" ColumnName="idMovimiento" />
                 <ScalarProperty Name="idServicio" ColumnName="idServicio" />
@@ -8526,6 +8544,7 @@
                 <ScalarProperty Name="numEmp" ColumnName="numEmp" />
                 <ScalarProperty Name="numCajas" ColumnName="numCajas" />
                 <ScalarProperty Name="CertificadoBMP" ColumnName="CertificadoBMP" />
+                <ScalarProperty Name="numMesesCredito" ColumnName="numMesesCredito" />
               </MappingFragment>
             </EntityTypeMapping>
           </EntitySetMapping>
@@ -8781,6 +8800,10 @@
           <EntitySetMapping Name="GTSERVICIOS">
             <EntityTypeMapping TypeName="numerosacesoresModel.GTSERVICIOS">
               <MappingFragment StoreEntitySet="GTSERVICIOS">
+                <ScalarProperty Name="diasRenovEntrega" ColumnName="diasRenovEntrega" />
+                <ScalarProperty Name="diasSucursalAnalisis" ColumnName="diasSucursalAnalisis" />
+                <ScalarProperty Name="diasNuevoAnalisis" ColumnName="diasNuevoAnalisis" />
+                <ScalarProperty Name="diasRenovAnalisis" ColumnName="diasRenovAnalisis" />
                 <ScalarProperty Name="idServicio" ColumnName="idServicio" />
                 <ScalarProperty Name="descripcion" ColumnName="descripcion" />
                 <ScalarProperty Name="tipoPago" ColumnName="tipoPago" />
@@ -9986,6 +10009,7 @@
           <EntitySetMapping Name="GTCLIENTESSERVICIOS">
             <EntityTypeMapping TypeName="numerosacesoresModel.GTCLIENTESSERVICIOS">
               <MappingFragment StoreEntitySet="GTCLIENTESSERVICIOS">
+                <ScalarProperty Name="cantidad" ColumnName="cantidad" />
                 <ScalarProperty Name="vendido" ColumnName="vendido" />
                 <ScalarProperty Name="valorReclamo" ColumnName="valorReclamo" />
                 <ScalarProperty Name="fechaAnalisis" ColumnName="fechaAnalisis" />

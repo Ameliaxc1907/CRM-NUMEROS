@@ -79,5 +79,6 @@ namespace AspxMvc.Datos
         public Nullable<int> numEmp { get; set; }
         public Nullable<int> numCajas { get; set; }
         public string CertificadoBMP { get; set; }
+        public Nullable<int> numMesesCredito { get; set; }
     }
 }

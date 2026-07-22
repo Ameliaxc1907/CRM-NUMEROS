@@ -1,0 +1,96 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>CORPORACION FAVORITA C.A.</razonSocial><nombreComercial>CORPORACION FAVORITA C.A.</nombreComercial><ruc>1790016919001</ruc><claveAcceso>0106202601179001691900121031070006054380121009619</claveAcceso><codDoc>01</codDoc><estab>103</estab><ptoEmi>107</ptoEmi><secuencial>000605438</secuencial><dirMatriz>AV. GENERAL ENRIQUEZ VIA COTOGCHOA</dirMatriz></infoTributaria><infoFactura><fechaEmision>01/06/2026</fechaEmision><dirEstablecimiento>AV. 12 DE OCTUBRE S/N Y MADRID</dirEstablecimiento><contribuyenteEspecial>5368</contribuyenteEspecial><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>CERON PENAFIEL FRANKLIN GEOVANNY</razonSocialComprador><identificacionComprador>1710892413</identificacionComprador><totalSinImpuestos>11.44</totalSinImpuestos><totalDescuento>0.30</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><descuentoAdicional>0.00</descuentoAdicional><baseImponible>5.87</baseImponible><valor>0.88</valor><valorDevolucionIva>0.00</valorDevolucionIva></totalImpuesto><totalImpuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><descuentoAdicional>0.00</descuentoAdicional><baseImponible>5.57</baseImponible><valor>0.00</valor></totalImpuesto></totalConImpuestos><propina>0</propina><importeTotal>12.32</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>19</formaPago><total>12.32</total><plazo>0</plazo><unidadTiempo>dias</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>786210722001</codigoPrincipal><codigoAuxiliar>786210722001</codigoAuxiliar><descripcion>EL MAQUENITO PAPA</descripcion><cantidad>1.0000</cantidad><precioUnitario>2.3739</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>2.37</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>2.37</baseImponible><valor>0.36</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>786104258477</codigoPrincipal><codigoAuxiliar>786104258477</codigoAuxiliar><descripcion>LO.CHOCO ALMENDRAS</descripcion><cantidad>1.0000</cantidad><precioUnitario>1.1565</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>1.16</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>1.16</baseImponible><valor>0.17</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>786101859062</codigoPrincipal><codigoAuxiliar>786101859062</codigoAuxiliar><descripcion>CHEESE TRIS QUESO</descripcion><cantidad>1.0000</cantidad><precioUnitario>1.3304</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>1.33</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>1.33</baseImponible><valor>0.20</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>786102461062</codigoPrincipal><codigoAuxiliar>786102461062</codigoAuxiliar><descripcion>POWERADE MANZANA CLEAR</descripcion><cantidad>1.0000</cantidad><precioUnitario>0.5130</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>0.51</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>0.51</baseImponible><valor>0.08</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>786212198007</codigoPrincipal><codigoAuxiliar>786212198007</codigoAuxiliar><descripcion>ORANGINE MORA PET BA</descripcion><cantidad>2.0000</cantidad><precioUnitario>0.4000</precioUnitario><descuento>0.30</descuento><precioTotalSinImpuesto>0.50</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><tarifa>15</tarifa><baseImponible>0.50</baseImponible><valor>0.07</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>786101580778</codigoPrincipal><codigoAuxiliar>786101580778</codigoAuxiliar><descripcion>PURA CREMA LECHE ENTERA UHT.</descripcion><cantidad>1.0000</cantidad><precioUnitario>3.1200</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>3.12</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0.00</tarifa><baseImponible>3.12</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>786103154033</codigoPrincipal><codigoAuxiliar>786103154033</codigoAuxiliar><descripcion>MIRAFLORES YOG FRESA DOYPACK.</descripcion><cantidad>1.0000</cantidad><precioUnitario>2.4500</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>2.45</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0.00</tarifa><baseImponible>2.45</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="DEDUCIBLE ALIMENTACION">9.77</campoAdicional><campoAdicional nombre="AHORRO AFILIADO">0.63</campoAdicional><campoAdicional nombre="AHORRO TOTAL">0.35</campoAdicional><campoAdicional nombre="GRAN CONTRIBUYENTE">NAC-GCFOIOC21-00868-E</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature909950">
+<ds:SignedInfo Id="Signature-SignedInfo626793">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID242102" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature909950-SignedProperties288332">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>gPKZHGyy8IsBA+0jlLx2wpAhXlA=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1694617">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>t+0+m/II5LWmmWXuiagJvTPgBuI=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-22632" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>cFpEhHdCMCIx9o+8otP4WoVT1T4=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue585370">
+Wx8k+62pEunsTBgpEP+UTzA1iVycyND5HYJZqfMV7r4fxiDXQIzeToUuZGXbW5koHraCZX9au6T4
+G8K/sjscXnGpXIANLR09zerHZzAOOQgdnzBBdhGlcWHNe10RO9aQ/4CrbfCxz7B/J1xa/+UAbJ7b
+8lyRzj0S/F8TifES3lILTDpnkI/FgAtFbteqAaQ6QjBmKo5MvuF5AqJ7AWA4sPF4OF/8k384FWCd
+vLemwtKtwP7QfesWPRQZrXdLNAJAiscbcDHJawouXtnOix8TZytkEcXOVchyEFyeY7wQ2iMrsWSo
+tBb31qN/TKUmv/aw9oXTYSrBr9PkhiPfkJE2Zg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1694617">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIKzDCCCLSgAwIBAgIIAQkImFApRIEwDQYJKoZIhvcNAQELBQAwgZkxCzAJBgNVBAYTAkVDMR0w
+GwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIERFIElORk9STUFDSU9OMTkwNwYDVQQDDDBBVVRPUklEQUQgREUgQ0VSVElGSUNBQ0lP
+TiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEwHhcNMjUwODA1MjIwMTQ3WhcNMjcwODA1MjIwMTQ3WjCB
+mTEiMCAGA1UEAwwZSk9SR0UgTFVJUyBCUkFWTyBBUkVMTEFOTzEVMBMGA1UEBRMMMDUwODI1MTcx
+MTM1MTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xHTAb
+BgNVBAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzCCASIwDQYJKoZIhvcNAQEB
+BQADggEPADCCAQoCggEBAJhF/qDd6qyZkQ9592IE9oJpXBMsyMdhwUyPXbasTncF/PqJ6UZvMjO1
+r4DsIZgzjr8x6Rzgd/kvFaMOl3doiOwpUBQL0RXHhvqCfBj6v2hILVgW7qjbiCfvabRpFnbJjEp+
+g4Ulwsb7DHCslXvjzSpFfLgPRg1SGqLkPYMVOkmXi5sPS5flFuVuir1p/x40mjXXvF+wPHkh0xZE
+KaRrqe/IJ39wXMWbnexl9vdu2y9gKerN0zVklN/Mea9GnZiha8obuYMqPF8+TAQllw6y1buLmE8M
+0y7S4EgHmScgaSchU/FLpp2EGE/r7jlKBPY5lTDPYnC+ryq/KlvMegRxrS8CAwEAAaOCBhQwggYQ
+MAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUjLrKEVd4JYAdawpLVb+NrmLdvY8wWQYIKwYBBQUH
+AQEETTBLMEkGCCsGAQUFBzABhj1odHRwOi8vb2NzcGd3LnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpi
+Y2EvcHVibGljd2ViL3N0YXR1cy9vY3NwMB4GA1UdEQQXMBWBE2picmF2b0BmYXZvcml0YS5jb20w
+ggESBgNVHSAEggEJMIIBBTBgBgorBgEEAYKmcgIKMFIwUAYIKwYBBQUHAgIwRB5CAEMAZQByAHQA
+aQBmAGkAYwBhAGQAbwAgAGQAZQAgAE0AaQBlAG0AYgByAG8AIABkAGUAIABFAG0AcAByAGUAcwBh
+MIGgBgorBgEEAYKmcgIEMIGRMIGOBggrBgEFBQcCARaBgWh0dHBzOi8vd3d3LnNlY3VyaXR5ZGF0
+YS5uZXQuZWMvd3AtY29udGVudC9kb3dubG9hZHMvTm9ybWF0aXZhcy9QX2RlX0NlcnRpZmljYWRv
+cy9Qb2xpdGljYXMgZGUgQ2VydGlmaWNhZG8gTWllbWJybyBkZSBFbXByZXNhLnBkZjAdBgNVHSUE
+FjAUBggrBgEFBQcDAgYIKwYBBQUHAwQwggIPBgNVHR8EggIGMIICAjCB3qA6oDiGNmh0dHA6Ly9j
+cmwxLnNlY3VyaXR5ZGF0YS5uZXQuZWMvc3ViY2EyY3JsMS9jcmxmaWxlLmNybKKBn6SBnDCBmTE5
+MDcGA1UEAwwwQVVUT1JJREFEIERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRB
+MTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04xHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMQswCQYDVQQGEwJFQzA8oDqgOIY2aHR0cDovL2NybDIu
+c2VjdXJpdHlkYXRhLm5ldC5lYy9zdWJjYTJjcmwyL2NybGZpbGUuY3JsMIHgoIHdoIHahoHXaHR0
+cHM6Ly9wb3J0YWwtb3BlcmFkb3IyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2Vi
+L3dlYmRpc3QvY2VydGRpc3Q/Y21kPWNybCZpc3N1ZXI9Q049QVVUT1JJREFEIERFIENFUlRJRklD
+QUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBE
+RSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUMwHQYDVR0OBBYEFCbyw8Ls
+fDvlS3GvMhxR1qpOhE/BMCsGA1UdEAQkMCKADzIwMjUwODA1MjIwMTQ3WoEPMjAyNzA4MDUyMjAx
+NDdaMAsGA1UdDwQEAwIF4DAnBgorBgEEAYKmcgMFBBkMF0dFUkVOVEUgREUgQ09OVEFCSUxJREFE
+MBoGCisGAQQBgqZyAwEEDAwKMTcwODAzMzI1MTAaBgorBgEEAYKmcgMJBAwMClJVTUlOSUFIVUkw
+EQYKKwYBBAGCpnIDIgQDDAEuMCcGCisGAQQBgqZyAwcEGQwXQVYgR0VORVJBTCBFTlJJUVVFWiBT
+IE4wGgYKKwYBBAGCpnIDAgQMDApKT1JHRSBMVUlTMB8GCisGAQQBgqZyAyAEEQwPMDAyMDAxMDAw
+Nzk0MjM2MBMGCisGAQQBgqZyAyEEBQwDUEZYMBcGCisGAQQBgqZyAwwECQwHRUNVQURPUjAVBgor
+BgEEAYKmcgMDBAcMBUJSQVZPMBEGCisGAQQBgqZyAx4EAwwBLjAoBgorBgEEAYKmcgMKBBoMGENP
+UlBPUkFDSU9OIEZBVk9SSVRBIEMgQTAdBgorBgEEAYKmcgMLBA8MDTE3OTAwMTY5MTkwMDEwEgYK
+KwYBBAGCpnIDHQQEDAJObzAYBgorBgEEAYKmcgMEBAoMCEFSRUxMQU5PMBoGCisGAQQBgqZyAwgE
+DAwKMDk5OTk5OTk5OTANBgkqhkiG9w0BAQsFAAOCAgEATh7rgbaW4C4XgwDhWMTxIu6LxScBoeA1
+Tk7Js1VmqjCmgxXIzb/JEV05Uof7EPa3VY4h6u6nlZ4TIdqWV3qYLtTYSd8UzZAN3gqVzPNEAipL
+fTTueU3uL8WLOvjudA9pYvBB9rxjqUAKgKF0jgg30zJ7vmcErZYASAYulWr116tJrA2G/5qmE7jw
+GU0v1YNcwU8Jaq492f1Y4fNF+xKgZIq5zV0foLk7tivWI2RRA432pARiND7OUV1JFml2If+gVQuz
+zE+3xIW+HyX0t2ceYeTcoAAF5gr1zGLJn8IiiQ5wikLxqnGBGesosoNSkrRXzGia46o9kLVW8GQm
+ajU3qkUhO172C9My1ami5sIlOo0iD2icMOIdKgJjO7SYXAJsVM7igeQNSYtr6SK+v4vRyWr2E9t3
+bMdtJhLtUCbRKnXunXQucN4rUbHDv3aLDOj7SM2GllJm4tGZsVQZ+tfw8PdLiZE4H7vW/aSNuKE8
+ToQ1ApOEOCvj0Jm1EGTZt+fUfSe1x8Z/1HEF0JVEbjxHAUtPvi2KGAmJGSd3wnVwgwmUAWXg/DrS
+/w+f/z6ZYhwYajwefqoLLL+eaaadFguwBRbrUyoomMar8rW5nP2p93VE3EywHHFGYjk2oFFz7gxW
+EpQ8Ju4OhJ3ql3D1dLoHdjaTwdRJE6faZiEBYJIWiVE=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+mEX+oN3qrJmRD3n3YgT2gmlcEyzIx2HBTI9dtqxOdwX8+onpRm8yM7WvgOwhmDOOvzHpHOB3+S8V
+ow6Xd2iI7ClQFAvRFceG+oJ8GPq/aEgtWBbuqNuIJ+9ptGkWdsmMSn6DhSXCxvsMcKyVe+PNKkV8
+uA9GDVIaouQ9gxU6SZeLmw9Ll+UW5W6KvWn/HjSaNde8X7A8eSHTFkQppGup78gnf3BcxZud7GX2
+927bL2Ap6s3TNWSU38x5r0admKFryhu5gyo8Xz5MBCWXDrLVu4uYTwzTLtLgSAeZJyBpJyFT8Uum
+nYQYT+vuOUoE9jmVMM9icL6vKr8qW8x6BHGtLw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature909950-Object676230"><etsi:QualifyingProperties Target="#Signature909950"><etsi:SignedProperties Id="Signature909950-SignedProperties288332"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-06-01T16:30:04-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>bHRl62ulTJaT8psDw7Wh6m2hFQM=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,OU=ENTIDAD DE CERTIFICACION DE INFORMACION,O=SECURITY DATA S.A. 2,C=EC</ds:X509IssuerName><ds:X509SerialNumber>74600319101256833</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-22632"><etsi:Description>comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>
