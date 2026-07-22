@@ -32,6 +32,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 CargarEstadosMorosidad();
                 MostrarEstadoEsquema();
                 LimpiarDetalleSeleccionado();
+                hfFiltroKpi.Value = "TOTAL";
                 CargarIndicadores();
                 CargarCartera();
 
@@ -119,7 +120,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private void CargarCartera()
         {
-            DataTable documentos = _dataAccess.ObtenerCartera(CrearFiltro());
+            DataTable documentos = string.Equals(hfFiltroKpi.Value, "COBRADO", StringComparison.OrdinalIgnoreCase)
+                ? _dataAccess.ObtenerCarteraCobradoPendienteFacturar()
+                : _dataAccess.ObtenerCartera(CrearFiltro());
             DataTable clientes = CrearBandejaClientes(documentos);
             gvCartera.DataSource = clientes;
             gvCartera.DataBind();
@@ -212,12 +215,38 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected void btnFiltrar_Click(object sender, EventArgs e)
         {
             lblMessage.Visible = false;
+            hfFiltroKpi.Value = string.Empty;
             gvCartera.PageIndex = 0;
             LimpiarDetalleSeleccionado();
             CargarCartera();
         }
 
         protected void btnLimpiarFiltros_Click(object sender, EventArgs e)
+        {
+            RestablecerFiltros();
+            hfFiltroKpi.Value = "TOTAL";
+            lblMessage.Visible = false;
+            gvCartera.PageIndex = 0;
+            LimpiarDetalleSeleccionado();
+            CargarCartera();
+        }
+
+        protected void KpiFiltro_Command(object sender, CommandEventArgs e)
+        {
+            string filtro = Convert.ToString(e.CommandArgument).Trim().ToUpperInvariant();
+            RestablecerFiltros();
+            hfFiltroKpi.Value = filtro;
+
+            if (filtro == "1-30" || filtro == "31-60" || filtro == "61-90" || filtro == "90+")
+                ddlAntiguedad.SelectedValue = filtro;
+
+            gvCartera.PageIndex = 0;
+            LimpiarDetalleSeleccionado();
+            CargarCartera();
+            MostrarMensaje("Filtro rápido aplicado: " + NombreFiltroKpi(filtro) + ".");
+        }
+
+        private void RestablecerFiltros()
         {
             txtCliente.Text = string.Empty;
             txtIdentificacion.Text = string.Empty;
@@ -231,10 +260,24 @@ namespace AspxMvc.GestionTributaria.Cobranza
             chkConPromesa.Checked = false;
             chkConAcuerdo.Checked = false;
             chkSinGestion.Checked = false;
-            lblMessage.Visible = false;
-            gvCartera.PageIndex = 0;
-            LimpiarDetalleSeleccionado();
-            CargarCartera();
+        }
+
+        public string CssKpiActivo(string filtro)
+        {
+            return string.Equals(hfFiltroKpi.Value, filtro, StringComparison.OrdinalIgnoreCase) ? "kpi-active" : string.Empty;
+        }
+
+        private static string NombreFiltroKpi(string filtro)
+        {
+            switch (filtro)
+            {
+                case "1-30": return "vencido de 0 a 30 días";
+                case "31-60": return "vencido de 31 a 60 días";
+                case "61-90": return "vencido de 61 a 90 días";
+                case "90+": return "más de 90 días";
+                case "COBRADO": return "cobrado pendiente de facturar";
+                default: return "total por cobrar";
+            }
         }
 
         protected void gvCartera_PageIndexChanging(object sender, GridViewPageEventArgs e)
