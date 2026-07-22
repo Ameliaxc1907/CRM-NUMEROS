@@ -1212,21 +1212,31 @@
 
                                 <div class="main-card-service commercial-section-card crm-section-body commercial-section-card--contacts" data-commercial-section="contactos">
                                     <div class="section-header-modern commercial-section-header crm-section-header">
-                                        <h3>CONTACTOS</h3>
+                                        <h3>PERSONAS DE CONTACTO</h3>
                                     </div>
 
                                     <div class="service-grid-layout crm-form-grid">
                                         <div>
-                                            <div class="form-group">
-                                                <label class="label-modern">Persona de Contacto</label>
-                                                <asp:TextBox ID="txtPersonaContactoSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                            <div style="display:flex; gap:15px; margin-bottom:15px;">
+                                                <div class="form-group" style="flex:1; margin-bottom:0;">
+                                                    <label class="label-modern">Nombres</label>
+                                                    <asp:TextBox ID="txtNombresContactoSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                                </div>
+                                                <div class="form-group" style="flex:1; margin-bottom:0;">
+                                                    <label class="label-modern">Apellidos</label>
+                                                    <asp:TextBox ID="txtApellidosContactoSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                                </div>
                                             </div>
                                             <div class="form-group">
                                                 <label class="label-modern">Cargo</label>
-                                                <asp:TextBox ID="txtCargoSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                                <asp:DropDownList ID="ddlCargoSoc" runat="server" CssClass="input-modern-full">
+                                                    <asp:ListItem Text="Representante Legal" Value="Representante Legal" Selected="True"></asp:ListItem>
+                                                    <asp:ListItem Text="Contador" Value="Contador"></asp:ListItem>
+                                                    <asp:ListItem Text="Otra persona" Value="Otra persona"></asp:ListItem>
+                                                </asp:DropDownList>
                                             </div>
                                             <div class="form-group">
-                                                <label class="label-modern">Direccion</label>
+                                                <label class="label-modern">Dirección</label>
                                                 <asp:TextBox ID="txtDireccionSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
                                             </div>
                                         </div>
