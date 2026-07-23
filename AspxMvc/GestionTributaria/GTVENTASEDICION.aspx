@@ -1,6 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" %>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">\n    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723" />\n    <script type="text/javascript">
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">\n    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-2" />\n    <script type="text/javascript">
     function permitirNumeroDecimal(e, input) {
         var key = e.key || String.fromCharCode(e.which || e.keyCode);
         if (key === "Backspace" || key === "Tab" || key === "Delete" || key === "ArrowLeft" || key === "ArrowRight") return true;
