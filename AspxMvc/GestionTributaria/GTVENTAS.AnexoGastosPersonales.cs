@@ -62,8 +62,8 @@ namespace AspxMvc
             ddlCotParam2.Items.Clear();
             ddlCotParam2.Visible = false;
 
-            lblPeriodo.Text = "Configuración fiscal";
-            lblAnioInicio.Text = "Año fiscal:";
+            lblPeriodo.Text = "Año";
+            lblAnioInicio.Text = "Seleccione el año:";
             lblPeriodo.Visible = true;
             lblAnioInicio.Visible = true;
             txtAnioInicio.Visible = true;
