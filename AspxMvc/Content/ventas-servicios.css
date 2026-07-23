@@ -576,3 +576,334 @@
         grid-template-columns: 1fr !important;
     }
 }
+
+
+/* Estructura aislada de servicio a ancho completo (v3) */
+.app-content .main-card-service.sales-service-card {
+    width: 100% !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-layout {
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+    padding: 12px 14px 14px !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config {
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    gap: 10px 12px !important;
+    align-items: start !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card--regular .sales-service-config > .form-item {
+    grid-column: span 3 !important;
+}
+
+.app-content .main-card-service.sales-service-card--edit .sales-service-config > .form-item {
+    grid-column: span 4 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .form-item {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .form-item .flex-row,
+.app-content .main-card-service.sales-service-card .sales-service-config > .form-item select,
+.app-content .main-card-service.sales-service-card .sales-service-config > .form-item input[type="text"] {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-parameter-panel,
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-period-panel {
+    grid-column: span 6 !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 104px !important;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+    border: 1px solid #d6e3f2 !important;
+    border-radius: 10px !important;
+    background: #f8fbff !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-parameter-panel {
+    border-top: 3px solid var(--sales-blue) !important;
+    border-left-width: 1px !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-period-panel {
+    border-top: 3px solid #6f8fbd !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config .service-parameter-panel .crm-form-grid,
+.app-content .main-card-service.sales-service-card .sales-service-config .service-parameter-grid,
+.app-content .main-card-service.sales-service-card .sales-service-config .service-period-panel .flex-row-wrap {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+    gap: 8px 10px !important;
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel.price-summary-card {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 10px !important;
+    border: 1px solid #d7e4f3 !important;
+    border-left: 1px solid #d7e4f3 !important;
+    border-radius: 10px !important;
+    background: #f8fbff !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel > .price-row:not(:has(input, select, label, span)) {
+    display: none !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel > .price-row {
+    display: flex !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 62px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    gap: 5px !important;
+    margin: 0 !important;
+    padding: 8px 9px !important;
+    border: 1px solid #dce7f4 !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel > .price-row.total-row,
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel > .price-row.saldo {
+    border-color: #b7d2fa !important;
+    background: #edf4ff !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel > .price-row label {
+    display: flex !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    margin: 0 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel input[type="text"],
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel select,
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel .input-price,
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel .input-mini {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 34px !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details {
+    display: grid !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    grid-template-columns: minmax(300px, 4fr) minmax(520px, 8fr) !important;
+    grid-template-rows: auto auto auto !important;
+    gap: 7px 14px !important;
+    align-items: stretch !important;
+    margin: 0 !important;
+    padding: 12px !important;
+    border: 1px solid #d7e4f3 !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details > .form-item {
+    grid-column: 1 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details > .form-item:nth-of-type(1) {
+    grid-row: 1 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details > .form-item:nth-of-type(2) {
+    grid-row: 2 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details > .form-item:nth-of-type(3) {
+    grid-row: 3 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details textarea {
+    width: 100% !important;
+    min-height: 52px !important;
+    height: 52px !important;
+    max-width: none !important;
+    resize: vertical !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .RadPicker,
+.app-content .main-card-service.sales-service-card .sales-service-details .RadDatePicker {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details > .requirements-panel {
+    grid-column: 2 !important;
+    grid-row: 1 / span 3 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #f0d8b7 !important;
+    border-left: 1px solid #f0d8b7 !important;
+    border-top: 3px solid #e3a74f !important;
+    border-radius: 9px !important;
+    background: #fffaf2 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .requirements-panel .req-title {
+    margin: 0 !important;
+    padding: 9px 11px !important;
+    border-bottom: 1px solid #f0dfc7 !important;
+    background: #fff8eb !important;
+    color: var(--sales-blue-dark) !important;
+    text-align: left !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .requirements-panel .req-content {
+    padding: 7px !important;
+    background: transparent !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgHeader,
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgRow td,
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgAltRow td {
+    padding: 7px 9px !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgMasterTable th:nth-child(1),
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgMasterTable th:nth-child(2),
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgMasterTable td:nth-child(1),
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgMasterTable td:nth-child(2) {
+    width: 48px !important;
+    min-width: 48px !important;
+    max-width: 48px !important;
+    text-align: center !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos input[type="radio"],
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos input[type="checkbox"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    display: inline-block !important;
+    width: 17px !important;
+    min-width: 17px !important;
+    max-width: 17px !important;
+    height: 17px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 2px solid #8da8c6 !important;
+    border-radius: 50% !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    vertical-align: middle !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos input[type="radio"]:checked,
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos input[type="checkbox"]:checked {
+    border-color: var(--sales-blue) !important;
+    background: var(--sales-blue) !important;
+    box-shadow: inset 0 0 0 3px #ffffff !important;
+}
+
+@media (max-width: 1180px) {
+    .app-content .main-card-service.sales-service-card--regular .sales-service-config > .form-item,
+    .app-content .main-card-service.sales-service-card--edit .sales-service-config > .form-item {
+        grid-column: span 6 !important;
+    }
+
+    .app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel.price-summary-card {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 900px) {
+    .app-content .main-card-service.sales-service-card .sales-service-config > .service-parameter-panel,
+    .app-content .main-card-service.sales-service-card .sales-service-config > .service-period-panel {
+        grid-column: 1 / -1 !important;
+    }
+
+    .app-content .main-card-service.sales-service-card .sales-service-details {
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: auto !important;
+    }
+
+    .app-content .main-card-service.sales-service-card .sales-service-details > .form-item,
+    .app-content .main-card-service.sales-service-card .sales-service-details > .requirements-panel {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+}
+
+@media (max-width: 620px) {
+    .app-content .main-card-service.sales-service-card .sales-service-config > .form-item {
+        grid-column: 1 / -1 !important;
+    }
+
+    .app-content .main-card-service.sales-service-card .sales-service-config > .service-values-panel.price-summary-card {
+        grid-template-columns: 1fr !important;
+    }
+}
