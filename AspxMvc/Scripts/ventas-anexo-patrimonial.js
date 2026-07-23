@@ -221,7 +221,13 @@
         var gridHead = panel.querySelector(".patrimonial-grid thead");
         var gridBody = panel.querySelector(".patrimonial-grid tbody");
         var empty = panel.querySelector(".patrimonial-empty");
-        var activeCategory = window.sessionStorage.getItem("anexo-patrimonial-categoria") || "A";
+        var activeCategory = "A";
+        try {
+            activeCategory = window.sessionStorage.getItem("anexo-patrimonial-categoria") || "A";
+        } catch (storageError) {
+            activeCategory = "A";
+        }
+        if (!schemas[activeCategory]) activeCategory = "A";
         var editingId = null;
         var records = parseRecords(hidden);
 
@@ -360,7 +366,11 @@
             var card = event.target.closest("[data-patrimonial-category]");
             if (card) {
                 activeCategory = card.getAttribute("data-patrimonial-category");
-                window.sessionStorage.setItem("anexo-patrimonial-categoria", activeCategory);
+                try {
+                    window.sessionStorage.setItem("anexo-patrimonial-categoria", activeCategory);
+                } catch (storageError) {
+                    // El formulario sigue funcionando aunque el navegador bloquee sessionStorage.
+                }
                 render();
                 openModal(activeCategory, null);
                 return;
@@ -403,14 +413,38 @@
 
     function initAll() {
         var panels = document.querySelectorAll(".patrimonial-panel");
-        Array.prototype.forEach.call(panels, initPanel);
+        Array.prototype.forEach.call(panels, function (panel) {
+            try {
+                initPanel(panel);
+            } catch (error) {
+                panel.removeAttribute("data-patrimonial-ready");
+                if (window.console && window.console.error)
+                    window.console.error("No fue posible inicializar el Anexo Patrimonial.", error);
+            }
+        });
     }
 
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAll);
-    else initAll();
+    var microsoftAjaxHooked = false;
 
-    if (window.Sys && window.Sys.Application)
+    function hookMicrosoftAjax() {
+        if (microsoftAjaxHooked || !window.Sys || !window.Sys.Application)
+            return;
+
+        microsoftAjaxHooked = true;
         window.Sys.Application.add_load(initAll);
+    }
 
-    window.AnexoPatrimonial = { init: initAll };
+    function bootstrap() {
+        hookMicrosoftAjax();
+        initAll();
+    }
+
+    if (document.readyState === "loading")
+        document.addEventListener("DOMContentLoaded", bootstrap);
+    else
+        bootstrap();
+
+    window.addEventListener("load", bootstrap);
+
+    window.AnexoPatrimonial = { init: initAll, bootstrap: bootstrap };
 })(window, document);
