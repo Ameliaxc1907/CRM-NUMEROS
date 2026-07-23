@@ -600,6 +600,15 @@ namespace AspxMvc.rrhh
         protected global::System.Web.UI.WebControls.GridView gridAuditoria;
 
         /// <summary>
+        /// Control lblFechaIngresoVacaciones.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblFechaIngresoVacaciones;
+
+        /// <summary>
         /// Control ddlVacacionesUsuario.
         /// </summary>
         /// <remarks>
@@ -699,6 +708,15 @@ namespace AspxMvc.rrhh
         protected global::System.Web.UI.WebControls.DropDownList ddlTipoEvento;
 
         /// <summary>
+        /// Control ddlEventosUsuario.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlEventosUsuario;
+
+        /// <summary>
         /// Control txtFechaEvento.
         /// </summary>
         /// <remarks>
@@ -706,6 +724,15 @@ namespace AspxMvc.rrhh
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtFechaEvento;
+
+        /// <summary>
+        /// Control txtHorasAusenciaEvento.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtHorasAusenciaEvento;
 
         /// <summary>
         /// Control txtMotivoEvento.

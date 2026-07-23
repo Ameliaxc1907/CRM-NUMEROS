@@ -942,7 +942,7 @@ namespace AspxMvc
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.ImageButton ImageButton2;
+        protected global::System.Web.UI.WebControls.LinkButton ImageButton2;
 
         /// <summary>
         /// Control RadGrid3.

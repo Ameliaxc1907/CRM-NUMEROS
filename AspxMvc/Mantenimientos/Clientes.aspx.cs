@@ -333,9 +333,9 @@ namespace AspxMvc
                     AgregarTelefonoMemoria("sociedad", "movil", txtMovilSoc.Text, v.validaNumInt(row["sec"].ToString()));
             }
 
-            cargarContactos();
             if (limpiarCampos)
             {
+                cargarContactos();
                 lblIdContacto.Text = "";
                 txtNombresContactoSoc.Text = "";
                 txtApellidosContactoSoc.Text = "";
@@ -2690,7 +2690,7 @@ namespace AspxMvc
 
 
 
-        protected void btnAgregar0_Click(object sender, ImageClickEventArgs e)
+        protected void btnAgregar0_Click(object sender, EventArgs e)
         {
             if (txtNombresContactoSoc.Text == "")
             {

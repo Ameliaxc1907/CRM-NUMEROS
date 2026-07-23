@@ -905,12 +905,14 @@ namespace AspxMvc.Clases
         public static DataTable ObtenerUsuariosActivos()
         {
             string query = @"
-                SELECT usu_secuencial, 
-                       ISNULL(NULLIF(LTRIM(RTRIM(ISNULL(Apellidos, '') + ' ' + ISNULL(Nombres, ''))), ''), usu_nombre) AS NombreCompleto,
-                       usu_userName
-                FROM Usuario
-                WHERE usu_estado = 'A' OR usu_estado IS NULL -- Ajustar según su lógica de estados
-                ORDER BY Apellidos, Nombres";
+                SELECT u.usu_secuencial, 
+                       ISNULL(NULLIF(LTRIM(RTRIM(ISNULL(u.Apellidos, '') + ' ' + ISNULL(u.Nombres, ''))), ''), u.usu_nombre) AS NombreCompleto,
+                       u.usu_userName,
+                       ISNULL(t.descripcion, 'OTROS COLABORADORES') AS Area
+                FROM Usuario u
+                LEFT JOIN USUARIOTIPO t ON u.tipoUsuario = t.idTipoUsuario
+                WHERE u.usu_estado = 'A' OR u.usu_estado IS NULL
+                ORDER BY u.Apellidos, u.Nombres";
             DataTable dt = new DataTable();
             using (SqlConnection conn = new SqlConnection(GetConnectionString()))
             {
