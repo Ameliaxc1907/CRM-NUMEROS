@@ -424,7 +424,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-3" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-4" />
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
