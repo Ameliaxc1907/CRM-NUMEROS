@@ -11,6 +11,7 @@ namespace AspxMvc
         protected override void OnPreRender(EventArgs e)
         {
             AplicarPresentacionAnexoGastosPersonales();
+            PrepararAnexoPatrimonialEnPreRender();
             base.OnPreRender(e);
         }
 
