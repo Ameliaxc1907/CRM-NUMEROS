@@ -1625,3 +1625,88 @@ body.patrimonial-modal-open {
         justify-content: flex-end;
     }
 }
+
+
+/* Anexo Patrimonial A-J (v7) - paleta azul y aislamiento de estilos heredados */
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card:visited {
+    border: 1px solid #b9d1ef !important;
+    background: linear-gradient(180deg, #f2f7ff 0%, #e3efff 100%) !important;
+    color: #17477f !important;
+    box-shadow: 0 3px 9px rgba(37, 99, 170, .10) !important;
+    filter: none !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card:focus-visible {
+    border-color: #79a8e4 !important;
+    background: linear-gradient(180deg, #e9f3ff 0%, #d5e8ff 100%) !important;
+    color: #123f74 !important;
+    box-shadow: 0 7px 17px rgba(37, 99, 170, .17) !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card.is-active,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card.is-active:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card.is-active:focus-visible {
+    border-color: #397bce !important;
+    background: linear-gradient(180deg, #5b96df 0%, #397bce 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 19px rgba(35, 91, 164, .24) !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card .patrimonial-card-letter {
+    background: #ffffff !important;
+    color: #2869b8 !important;
+    box-shadow: 0 1px 3px rgba(31, 79, 137, .10) !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card .patrimonial-card-count,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card .patrimonial-card-amount {
+    color: #5d7ea5 !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card.is-active .patrimonial-card-letter {
+    background: rgba(255, 255, 255, .94) !important;
+    color: #2869b8 !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card.is-active .patrimonial-card-count,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-card.is-active .patrimonial-card-amount {
+    color: rgba(255, 255, 255, .92) !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-add-button,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-primary-button {
+    border: 1px solid #397bce !important;
+    background: linear-gradient(180deg, #5b96df 0%, #397bce 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 15px rgba(35, 91, 164, .20) !important;
+    filter: none !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-add-button:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-add-button:focus-visible,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-primary-button:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-primary-button:focus-visible {
+    border-color: #2869b8 !important;
+    background: linear-gradient(180deg, #4f8bd6 0%, #2869b8 100%) !important;
+    color: #ffffff !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-secondary-button,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-modal-close,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-icon-button {
+    border-color: #aac5e6 !important;
+    background: #f4f8ff !important;
+    color: #245d9e !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-secondary-button:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-modal-close:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-icon-button:hover {
+    border-color: #79a8e4 !important;
+    background: #e3efff !important;
+    color: #17477f !important;
+}
