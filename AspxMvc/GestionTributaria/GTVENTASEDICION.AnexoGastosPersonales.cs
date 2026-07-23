@@ -12,6 +12,7 @@ namespace AspxMvc.GestionTributaria
         protected override void OnPreRender(EventArgs e)
         {
             PrepararEdicionAnexoGastosPersonales();
+            PrepararAnexoPatrimonialEnPreRender();
             base.OnPreRender(e);
         }
 
