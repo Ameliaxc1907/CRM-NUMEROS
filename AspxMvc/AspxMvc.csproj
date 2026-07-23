@@ -1592,12 +1592,18 @@
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.AnexoGastosPersonales.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\GTVENTAS.aspx.designer.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTASEDICION.aspx.cs">
       <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTASEDICION.AnexoGastosPersonales.cs">
+      <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTASEDICION.aspx.designer.cs">
       <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
