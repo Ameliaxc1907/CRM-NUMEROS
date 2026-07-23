@@ -608,7 +608,7 @@
                                 <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
                                 <div class="service-parameter-grid">
                                     <div class="form-item">
-                                        <label class="label-modern" for="<%= ddlAnexoGastosPlan.ClientID %>">Tipo de servicio / plan</label>
+                                        <label class="label-modern">Tipo de servicio / plan</label>
                                         <asp:DropDownList ID="ddlAnexoGastosPlan" runat="server" AutoPostBack="True"
                                             OnSelectedIndexChanged="anexoGastosPlan_Changed" CssClass="input-modern-full"></asp:DropDownList>
                                         <span class="service-parameter-help">B&aacute;sica: 0 cargas · Intermedia: 1 a 3 · Completa: 4 a 5 · Especial: enfermedad.</span>
