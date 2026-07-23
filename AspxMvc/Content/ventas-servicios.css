@@ -1,0 +1,312 @@
+/*
+ * Venta regular y edición: configuración de servicios.
+ * Se limita a .sales-service-card para no alterar otros módulos WebForms.
+ */
+
+.sales-service-card {
+    --sales-blue: #1557c0;
+    --sales-blue-dark: #0b2f6b;
+    --sales-blue-soft: #edf4ff;
+    --sales-line: #d5e2f1;
+    --sales-ink: #102a43;
+    --sales-muted: #667a92;
+    overflow: hidden;
+}
+
+.sales-service-card .crm-section-header {
+    border-bottom: 1px solid var(--sales-line) !important;
+}
+
+.sales-service-card .service-grid-layout {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    align-items: start;
+}
+
+.sales-service-card .service-config-col,
+.sales-service-card .service-details-col {
+    display: contents !important;
+}
+
+.sales-service-card--regular .service-config-col > .form-item {
+    grid-column: span 3;
+}
+
+.sales-service-card--edit .service-config-col > .form-item {
+    grid-column: span 4;
+}
+
+.sales-service-card .service-parameter-panel {
+    grid-column: span 6;
+    margin: 0 !important;
+    padding: 16px !important;
+    border: 1px solid #bfd2ec !important;
+    border-left: 4px solid var(--sales-blue) !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, #f8fbff 0%, #eef5ff 100%) !important;
+    box-shadow: 0 8px 20px rgba(21, 87, 192, .08);
+}
+
+.sales-service-card .service-parameter-panel .label-modern-bold,
+.sales-service-card .service-parameter-heading {
+    display: block;
+    margin: 0 0 12px;
+    color: var(--sales-blue-dark);
+    font-size: .86rem;
+    font-weight: 800;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+
+.sales-service-card .service-parameter-panel .crm-form-grid,
+.sales-service-card .service-parameter-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)) !important;
+    gap: 12px !important;
+    margin: 0 !important;
+}
+
+.sales-service-card .service-parameter-help {
+    display: block;
+    margin-top: 8px;
+    color: var(--sales-muted);
+    font-size: .76rem;
+    line-height: 1.45;
+}
+
+.sales-service-card .service-period-panel {
+    grid-column: span 6;
+    min-height: 100%;
+    margin: 0 !important;
+    padding: 16px !important;
+    border: 1px solid var(--sales-line) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+}
+
+.sales-service-card .service-period-panel .flex-row-wrap {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)) !important;
+    gap: 10px !important;
+    align-items: end !important;
+}
+
+.sales-service-card .service-period-panel .spacer {
+    display: none !important;
+}
+
+.sales-service-card .service-values-panel {
+    grid-column: 1 / -1;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)) !important;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    border: 1px solid var(--sales-line) !important;
+    border-radius: 12px !important;
+    background: #f8fbff !important;
+}
+
+.sales-service-card .service-values-panel .price-row {
+    min-width: 0;
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch !important;
+    justify-content: space-between;
+    gap: 7px;
+    min-height: 76px;
+    margin: 0 !important;
+    padding: 10px 11px !important;
+    border: 1px solid #dce7f4;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.sales-service-card .service-values-panel .price-row:empty {
+    display: none !important;
+}
+
+.sales-service-card .service-values-panel .price-row label,
+.sales-service-card .service-values-panel .price-row > span:first-child {
+    color: #526780;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+
+.sales-service-card .service-values-panel input,
+.sales-service-card .service-values-panel select {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+
+.sales-service-card .service-values-panel .total-row,
+.sales-service-card .service-values-panel .saldo {
+    border-color: #aac8f1 !important;
+    background: var(--sales-blue-soft) !important;
+}
+
+.sales-service-card .service-values-panel .total-amount,
+.sales-service-card .service-values-panel .text-bold-blue {
+    color: var(--sales-blue-dark) !important;
+    font-size: 1.12rem !important;
+    font-weight: 900 !important;
+}
+
+.sales-service-card .service-details-col > .form-item {
+    grid-column: span 4;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 14px;
+    border: 1px solid var(--sales-line);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.sales-service-card .service-details-col textarea {
+    min-height: 82px !important;
+    resize: vertical;
+}
+
+.sales-service-card .requirements-panel {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0 !important;
+    border: 1px solid #bfd2ec !important;
+    border-left: 4px solid var(--sales-blue) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    overflow: hidden;
+}
+
+.sales-service-card .requirements-panel .req-title {
+    padding: 13px 16px !important;
+    color: var(--sales-blue-dark) !important;
+    font-size: .86rem !important;
+    font-weight: 900 !important;
+    letter-spacing: .045em;
+    background: #f4f8fe !important;
+}
+
+.sales-service-card .requirements-panel .req-content {
+    max-height: none !important;
+    padding: 12px !important;
+    overflow: visible !important;
+}
+
+.sales-service-card .grid-requisitos,
+.sales-service-card .grid-requisitos .rgMasterTable {
+    width: 100% !important;
+    border: 0 !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    background: #fff !important;
+}
+
+.sales-service-card .grid-requisitos .rgHeader {
+    padding: 10px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #cbdced !important;
+    background: #edf4fb !important;
+    color: #38516c !important;
+    font-size: .72rem !important;
+    font-weight: 900 !important;
+    text-transform: uppercase;
+}
+
+.sales-service-card .grid-requisitos .rgRow td,
+.sales-service-card .grid-requisitos .rgAltRow td {
+    padding: 11px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #e1eaf4 !important;
+    background: #fff !important;
+    color: var(--sales-ink) !important;
+    line-height: 1.45;
+    white-space: normal !important;
+}
+
+.sales-service-card .grid-requisitos .rgAltRow td {
+    background: #f9fbfe !important;
+}
+
+.sales-service-card .grid-requisitos .rgRow:hover td,
+.sales-service-card .grid-requisitos .rgAltRow:hover td {
+    background: #eef5ff !important;
+    color: var(--sales-ink) !important;
+}
+
+.sales-service-card .grid-requisitos input[type="radio"],
+.sales-service-card .grid-requisitos input[type="checkbox"] {
+    width: 18px !important;
+    height: 18px !important;
+    margin: 0 !important;
+    accent-color: var(--sales-blue) !important;
+    cursor: pointer;
+}
+
+.sales-service-card .grid-requisitos input[type="radio"]:focus-visible,
+.sales-service-card .grid-requisitos input[type="checkbox"]:focus-visible {
+    outline: 3px solid rgba(21, 87, 192, .22) !important;
+    outline-offset: 2px;
+}
+
+.sales-service-card .input-modern-full,
+.sales-service-card .input-modern,
+.sales-service-card .input-modern-small,
+.sales-service-card .input-modern-mid,
+.sales-service-card .input-price,
+.sales-service-card .input-mini {
+    box-sizing: border-box !important;
+    min-height: 40px;
+    border-color: #b9cce1 !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    color: var(--sales-ink) !important;
+}
+
+.sales-service-card select:focus,
+.sales-service-card input:focus,
+.sales-service-card textarea:focus {
+    border-color: var(--sales-blue) !important;
+    box-shadow: 0 0 0 3px rgba(21, 87, 192, .13) !important;
+    outline: 0 !important;
+}
+
+@media (max-width: 1100px) {
+    .sales-service-card--regular .service-config-col > .form-item,
+    .sales-service-card--edit .service-config-col > .form-item {
+        grid-column: span 6;
+    }
+
+    .sales-service-card .service-details-col > .form-item {
+        grid-column: span 6;
+    }
+}
+
+@media (max-width: 760px) {
+    .sales-service-card .service-grid-layout {
+        grid-template-columns: 1fr !important;
+    }
+
+    .sales-service-card .service-config-col > .form-item,
+    .sales-service-card .service-parameter-panel,
+    .sales-service-card .service-period-panel,
+    .sales-service-card .service-values-panel,
+    .sales-service-card .service-details-col > .form-item,
+    .sales-service-card .requirements-panel {
+        grid-column: 1 !important;
+    }
+
+    .sales-service-card .service-values-panel,
+    .sales-service-card .service-parameter-panel .crm-form-grid,
+    .sales-service-card .service-parameter-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .sales-service-card .grid-requisitos {
+        overflow-x: auto;
+    }
+}
