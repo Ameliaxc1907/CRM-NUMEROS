@@ -1017,3 +1017,75 @@
     outline: 3px solid rgba(21, 87, 192, .22) !important;
     outline-offset: 2px !important;
 }
+
+
+/* Radio único de requisitos y foco estable (v5) */
+/* Se oculta exclusivamente la copia visual de RadFormDecorator. */
+.RadForm_Silk .app-content .main-card-service.sales-service-card .grid-requisitos .rfdRadioUnchecked,
+.RadForm_Silk .app-content .main-card-service.sales-service-card .grid-requisitos .rfdRadioChecked,
+.app-content .main-card-service.sales-service-card .grid-requisitos label.rfdRadioUnchecked,
+.app-content .main-card-service.sales-service-card .grid-requisitos label.rfdRadioChecked,
+.app-content .main-card-service.sales-service-card .grid-requisitos span.rfdRadioUnchecked,
+.app-content .main-card-service.sales-service-card .grid-requisitos span.rfdRadioChecked {
+    display: none !important;
+}
+
+/* El input real vuelve a ocupar su celda; así no puede llevar el foco al inicio de la página. */
+.app-content .main-card-service.sales-service-card .grid-requisitos input[type="radio"],
+.app-content .main-card-service.sales-service-card .grid-requisitos input.rfdRealInput[type="radio"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    position: static !important;
+    inset: auto !important;
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 20px !important;
+    min-width: 20px !important;
+    max-width: 20px !important;
+    height: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+    clip-path: none !important;
+    white-space: normal !important;
+    pointer-events: auto !important;
+    border: 2px solid #9eb2ca !important;
+    border-radius: 50% !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    box-shadow: 0 1px 2px rgba(20, 48, 78, .08) !important;
+    cursor: pointer !important;
+    vertical-align: middle !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease !important;
+}
+
+.app-content .main-card-service.sales-service-card .grid-requisitos input[type="radio"]:hover,
+.app-content .main-card-service.sales-service-card .grid-requisitos input.rfdRealInput[type="radio"]:hover {
+    border-color: var(--sales-blue) !important;
+}
+
+.app-content .main-card-service.sales-service-card .grid-requisitos input[type="radio"]:checked,
+.app-content .main-card-service.sales-service-card .grid-requisitos input.rfdRealInput[type="radio"]:checked {
+    border-color: var(--sales-blue) !important;
+    background: var(--sales-blue) !important;
+    background-image: none !important;
+    box-shadow: inset 0 0 0 4px #ffffff, 0 0 0 3px rgba(21, 87, 192, .13) !important;
+}
+
+.app-content .main-card-service.sales-service-card .grid-requisitos input[type="radio"]:focus,
+.app-content .main-card-service.sales-service-card .grid-requisitos input.rfdRealInput[type="radio"]:focus {
+    outline: 3px solid rgba(21, 87, 192, .22) !important;
+    outline-offset: 2px !important;
+}
+
+.app-content .main-card-service.sales-service-card .grid-requisitos input[type="radio"]::before,
+.app-content .main-card-service.sales-service-card .grid-requisitos input[type="radio"]::after {
+    content: none !important;
+    display: none !important;
+}
