@@ -21,6 +21,7 @@
         .admin-shell {
             display: grid;
             grid-template-columns: 284px minmax(0, 1fr);
+            grid-template-rows: max-content 1fr;
             align-items: start;
             gap: 18px;
             padding-bottom: 18px;
@@ -543,6 +544,13 @@
             grid-auto-flow: row dense;
         }
 
+        @media (max-width: 1550px) {
+            .sheet-box .span-4,
+            .sheet-box .span-6 {
+                grid-column: span 12 !important;
+            }
+        }
+
         .sheet-box .field {
             min-width: 0;
         }
@@ -594,6 +602,22 @@
             gap: 10px;
             flex-wrap: wrap;
             margin-bottom: 10px;
+        }
+
+        #sec-vestimenta button.btn-action,
+        #sec-vestimenta button.btn-primary-soft,
+        #sec-vestimenta .vestimenta-users-tools button {
+            background: #1D4ED8 !important;
+            border-color: #1D4ED8 !important;
+            color: #ffffff !important;
+            background-image: none !important;
+        }
+
+        #sec-vestimenta button.btn-action:hover,
+        #sec-vestimenta button.btn-primary-soft:hover,
+        #sec-vestimenta .vestimenta-users-tools button:hover {
+            background: #1E40AF !important;
+            border-color: #1E40AF !important;
         }
 
         .vestimenta-users-panel {
@@ -1494,7 +1518,9 @@
         }
 
         .horarios-filter-field .form-control {
-            min-width: 180px;
+            min-width: 180px !important;
+            width: auto !important;
+            flex-shrink: 0;
             min-height: 30px;
             padding-top: 3px;
             padding-bottom: 3px;
@@ -2347,9 +2373,7 @@
             margin-bottom: 14px;
         }
 
-        #sec-parametros .admin-card {
-            max-width: 760px;
-        }
+
 
         @media (max-width: 1600px) {
             #sec-horarios .horarios-calendar-layout,
@@ -3478,7 +3502,8 @@
         }
 
         body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .module-menu .module-menu-link:hover,
-        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .module-menu .module-menu-link:focus-visible {
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .module-menu .module-menu-link:focus-visible,
+        body.rrhh-fullwidth-page .app-content .admin-modules.admin-sidebar-v2 .module-menu .module-menu-link.current {
             border-color: rgba(119, 174, 238, .35) !important;
             border-left-color: #58a6f4 !important;
             background: rgba(43, 112, 199, .16) !important;
@@ -3513,9 +3538,17 @@
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="admin-shell">
-        <section class="admin-hero">
-            <h1>Panel Administrativo y Horarios</h1>
-            <p>Centraliza asistencia, personal, vacaciones, vestimenta, multas, reportes y ficha personal en un solo espacio. El dashboard queda preparado para revisión operativa y auditoría sin cambiar de módulo a cada rato.</p>
+        <section class="admin-hero" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;">
+            <div>
+                <h1>Panel Administrativo y Horarios</h1>
+                <p>Centraliza asistencia, personal, vacaciones, vestimenta, multas, reportes y ficha personal en un solo espacio. El dashboard queda preparado para revisión operativa y auditoría sin cambiar de módulo a cada rato.</p>
+            </div>
+            <div class="dashboard-filter" style="margin-bottom: 0;">
+                <div>
+                    <label for="<%= ddlDashboardUsuario.ClientID %>">Filtrar por colaborador</label>
+                    <asp:DropDownList ID="ddlDashboardUsuario" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlDashboardUsuario_SelectedIndexChanged"></asp:DropDownList>
+                </div>
+            </div>
         </section>
 
         <div class="admin-modules admin-sidebar-v2">
@@ -3571,12 +3604,6 @@
         <asp:Button ID="btnShortcutSelect" runat="server" Text="shortcut" OnClick="btnShortcutSelect_Click" Style="display:none;" UseSubmitBehavior="false" />
 
         <section id="sec-personal" class="admin-section section-polished section-dashboard dashboard-compact">
-            <div class="dashboard-filter">
-                <div>
-                    <label for="<%= ddlDashboardUsuario.ClientID %>">Filtrar por colaborador</label>
-                    <asp:DropDownList ID="ddlDashboardUsuario" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlDashboardUsuario_SelectedIndexChanged"></asp:DropDownList>
-                </div>
-            </div>
             <div class="dashboard-kpi-row">
                 <div class="compact-kpi danger dashboard-nav-card" data-dashboard-tab="tab-horarios" data-dashboard-subtab="horarios-diario" role="button" tabindex="0">
                     <span class="kpi-icon">&#128221;</span>
@@ -3792,28 +3819,7 @@
         </section>
 
         <section id="sec-horarios" class="admin-section horarios-section">
-            <div class="horarios-page-head">
-                <div class="horarios-title-wrap">
-                    <span class="horarios-title-icon">&#9201;</span>
-                    <div>
-                        <h2>Horarios</h2>
-                        <p>Configura jornadas, revisa solicitudes, genera reportes y audita cambios desde pestañas claras. La funcionalidad se mantiene; el diseño solo ordena mejor el trabajo diario.</p>
-                    </div>
-                </div>
-                <div class="horarios-head-actions">
-                    <div class="horarios-subtabs">
-                        <button type="button" data-horarios="horarios-diario" class='<%= ((TotalSolicitudesEmpleadoPendientes + TotalAusenciasAutomaticasPendientes) > 0) ? "has-pending" : "" %>' onclick="switchHorarioTab('horarios-diario'); return false;">
-                            Control diario
-                            <% if ((TotalSolicitudesEmpleadoPendientes + TotalAusenciasAutomaticasPendientes) > 0) { %>
-                                <span class="subtab-alert-badge"><%= TotalSolicitudesEmpleadoPendientes + TotalAusenciasAutomaticasPendientes %></span>
-                            <% } %>
-                        </button>
-                        <button type="button" data-horarios="horarios-config" onclick="switchHorarioTab('horarios-config'); return false;">Configuración</button>
-                        <button type="button" data-horarios="horarios-reportes" onclick="switchHorarioTab('horarios-reportes'); return false;">Reportes</button>
-                        <button type="button" data-horarios="horarios-auditoria" onclick="switchHorarioTab('horarios-auditoria'); return false;">Auditoría</button>
-                    </div>
-                </div>
-            </div>
+
 
             <div id="horarios-diario" class="horarios-pane">
                 <div class="horarios-work-grid">
@@ -4424,6 +4430,10 @@
                                 <label>Colaborador</label>
                                 <asp:DropDownList ID="ddlVacacionesUsuario" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlVacacionesUsuario_SelectedIndexChanged"></asp:DropDownList>
                             </div>
+                            <div class="field">
+                                <label>Fecha de Ingreso</label>
+                                <asp:Label ID="lblFechaIngresoVacaciones" runat="server" CssClass="form-control" style="background-color: #f8fafc; border: 1px solid #cbd5e1; padding: 0 12px; display: inline-flex; align-items: center; min-width: 140px; color: #1e293b; font-weight: 500; height: 36px; white-space: nowrap;"></asp:Label>
+                            </div>
                         </div>
                     </div>
                     <asp:Literal ID="litVacacionesFormulario" runat="server"></asp:Literal>
@@ -4550,13 +4560,22 @@
                                     <asp:ListItem Value="Reunión">Reunión</asp:ListItem>
                                     <asp:ListItem Value="Capacitación">Capacitación</asp:ListItem>
                                     <asp:ListItem Value="Integración">Integración</asp:ListItem>
+                                    <asp:ListItem Value="Cita médica">Cita médica</asp:ListItem>
                                     <asp:ListItem Value="Comunicado">Comunicado</asp:ListItem>
                                     <asp:ListItem Value="Otro">Otro</asp:ListItem>
                                 </asp:DropDownList>
                             </div>
                             <div class="field">
+                                <label>Colaboradores</label>
+                                <asp:DropDownList ID="ddlEventosUsuario" runat="server" CssClass="form-control"></asp:DropDownList>
+                            </div>
+                            <div class="field">
                                 <label>Fecha</label>
                                 <asp:TextBox ID="txtFechaEvento" runat="server" TextMode="Date" CssClass="form-control"></asp:TextBox>
+                            </div>
+                            <div class="field">
+                                <label>Ausencia (horas)</label>
+                                <asp:TextBox ID="txtHorasAusenciaEvento" runat="server" TextMode="Number" step="0.5" min="0" max="24" CssClass="form-control"></asp:TextBox>
                             </div>
                         </div>
                     </div>
@@ -5289,7 +5308,6 @@
                 closeModuleMenus();
             }
         });
-        window.addEventListener('resize', closeModuleMenus);
 
         function switchTab(tabId) {
             var sections = document.querySelectorAll('.admin-section');
@@ -5307,7 +5325,24 @@
                 hidden.value = tabId;
             }
 
-            closeModuleMenus();
+            var heroTitle = document.querySelector('.admin-hero h1');
+            if (heroTitle) {
+                switch(tabId) {
+                    case 'tab-personal': heroTitle.innerText = "Panel de Personal"; break;
+                    case 'tab-horarios': heroTitle.innerText = "Panel de Horarios"; break;
+                    case 'tab-vacaciones': heroTitle.innerText = "Panel de Vacaciones"; break;
+                    case 'tab-vestimenta': heroTitle.innerText = "Panel de Vestimenta"; break;
+                    case 'tab-eventos': heroTitle.innerText = "Panel de Eventos"; break;
+                    case 'tab-multas': heroTitle.innerText = "Panel de Multas"; break;
+                    case 'tab-rol-pagos': heroTitle.innerText = "Rol de Pagos"; break;
+                    case 'tab-reportes': heroTitle.innerText = "Panel de Reportes"; break;
+                    case 'tab-auditoria': heroTitle.innerText = "Panel de Auditoría"; break;
+                    case 'tab-gerencial': heroTitle.innerText = "Dashboard Gerencial"; break;
+                    case 'tab-parametros': heroTitle.innerText = "Parámetros Globales"; break;
+                    default: heroTitle.innerText = "Panel Administrativo y Horarios"; break;
+                }
+            }
+
             marcarModuloAdministrativoActual(tabId);
         }
 
@@ -5328,6 +5363,17 @@
                 if ((menuId && handler.indexOf(menuId) >= 0) ||
                     (!menuId && tabId && handler.indexOf("'" + tabId + "'") >= 0)) {
                     buttons[j].classList.add('current');
+                    
+                    if (menuId) {
+                        var menu = document.getElementById(menuId);
+                        if (menu && !menu.classList.contains('open')) {
+                            menu.classList.add('open');
+                            menu.setAttribute('aria-hidden', 'false');
+                            buttons[j].classList.add('active');
+                            buttons[j].setAttribute('aria-expanded', 'true');
+                        }
+                    }
+                    
                     break;
                 }
             }

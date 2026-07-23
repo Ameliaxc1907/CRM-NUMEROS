@@ -642,42 +642,40 @@
             }
         }
         function updateTabs(targetId, stepIndex) {
-            var sectionByTarget = {
-                'sec-informacion-general': 'informacion-general',
-                'sec-credenciales': 'credenciales',
-                'sec-servicios': 'servicios'
-            };
-            var section = sectionByTarget[targetId];
-            var tab = section ? document.querySelector('.crm-reference-tab[data-reference-tab="' + section + '"]') : null;
-            if (tab) {
-                tab.click();
-                return false;
-            }
+              var sections = ['sec-informacion-general', 'sec-credenciales', 'sec-servicios'];
+              var sectionByTarget = {
+                  'sec-informacion-general': 'informacion-general',
+                  'sec-credenciales': 'credenciales',
+                  'sec-servicios': 'servicios'
+              };
+              var section = sectionByTarget[targetId];
+              var tab = section ? document.querySelector('.crm-reference-tab[data-reference-tab="' + section + '"]') : null;
+              if (tab) {
+                  tab.click();
+                  return false;
+              }
 
-            var steps = document.querySelectorAll('.commercial-step');
-            for(var i=0; i<steps.length; i++) {
-                if(i <= stepIndex) steps[i].className = 'crm-stage-item commercial-step is-active';
-                else steps[i].className = 'crm-stage-item commercial-step';
-            }
-            
-            if (typeof jQuery !== 'undefined') {
-                var offset = jQuery('#' + targetId).offset();
-                if (offset) {
-                    jQuery('html, body').animate({ scrollTop: offset.top - 20 }, 400);
-                }
-                setTimeout(function() {
-                    jQuery('#' + targetId).find('input[type="text"], select').first().focus();
-                }, 450);
-            } else {
-                var target = document.getElementById(targetId);
-                if (target) {
-                    target.scrollIntoView();
-                    var inputs = target.querySelectorAll('input[type="text"], select');
-                    if(inputs.length > 0) inputs[0].focus();
-                }
-            }
-            return false;
-        }
+              for(var j = 0; j < sections.length; j++) {
+                  var el = document.getElementById(sections[j]);
+                  if (el) {
+                      el.style.display = (sections[j] === targetId) ? 'block' : 'none';
+                  }
+              }
+
+              var steps = document.querySelectorAll('.commercial-step');
+              for(var i=0; i<steps.length; i++) {
+                  if(i <= stepIndex) steps[i].className = 'crm-stage-item commercial-step is-active';
+                  else steps[i].className = 'crm-stage-item commercial-step';
+              }
+              
+              var target = document.getElementById(targetId);
+              if (target) {
+                  target.scrollIntoView();
+                  var inputs = target.querySelectorAll('input[type="text"], select');
+                  if(inputs.length > 0) inputs[0].focus();
+              }
+              return false;
+          }
     </script>
 
     <%--    <telerik:RadMultiPage runat="server" ID="RadMultiPage2" CssClass="innerMultiPage" SelectedIndex="1">
@@ -778,7 +776,7 @@
                         </div>
                     </div>
                     <asp:Panel ID="Panel1" runat="server" Visible="false" CssClass="commercial-client-form">
-                        <div class="main-container-modern tw-admin-shell commercial-section commercial-section--general crm-section" data-commercial-section="informacion-general">
+                        <div id="sec-informacion-general" class="main-container-modern tw-admin-shell commercial-section commercial-section--general crm-section" data-commercial-section="informacion-general">
                             <div class="main-card-service commercial-section-card crm-section-body">
                                 <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3>INFORMACION GENERAL</h3>
@@ -1121,7 +1119,7 @@
                                         </div>
 
                                     <div style="display: flex; justify-content: flex-end; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
-                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-credenciales', 2)">Siguiente &rarr;</a>
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-credenciales', 2)">Siguiente &rarr;</a>
                                     </div>
                                 </div>
                             </div>
@@ -1221,6 +1219,14 @@
 
                                     <div class="service-grid-layout crm-form-grid">
                                         <div>
+                                            <div class="form-group">
+                                                <label class="label-modern">Cargo</label>
+                                                <asp:DropDownList ID="ddlCargoSoc" runat="server" CssClass="input-modern-full">
+                                                    <asp:ListItem Text="Representante Legal" Value="Representante Legal" Selected="True"></asp:ListItem>
+                                                    <asp:ListItem Text="Contador" Value="Contador"></asp:ListItem>
+                                                    <asp:ListItem Text="Otra persona" Value="Otra persona"></asp:ListItem>
+                                                </asp:DropDownList>
+                                            </div>
                                             <div style="display:flex; gap:15px; margin-bottom:15px;">
                                                 <div class="form-group" style="flex:1; margin-bottom:0;">
                                                     <label class="label-modern">Nombres</label>
@@ -1230,14 +1236,6 @@
                                                     <label class="label-modern">Apellidos</label>
                                                     <asp:TextBox ID="txtApellidosContactoSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
                                                 </div>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="label-modern">Cargo</label>
-                                                <asp:DropDownList ID="ddlCargoSoc" runat="server" CssClass="input-modern-full">
-                                                    <asp:ListItem Text="Representante Legal" Value="Representante Legal" Selected="True"></asp:ListItem>
-                                                    <asp:ListItem Text="Contador" Value="Contador"></asp:ListItem>
-                                                    <asp:ListItem Text="Otra persona" Value="Otra persona"></asp:ListItem>
-                                                </asp:DropDownList>
                                             </div>
                                             <div class="form-group">
                                                 <label class="label-modern">Dirección</label>
@@ -1252,10 +1250,10 @@
                                                     <asp:TextBox ID="txtEmailSoc" runat="server" CssClass="input-modern-mid" Style="flex: 1"></asp:TextBox>
                                                     <asp:ImageButton ID="btnCorreo0" runat="server" ImageUrl="~/imagenes/agregar.png" Width="20px" Height="20px" OnClick="btnCorreo0_Click" CssClass="icon-action-button" AlternateText="Agregar correo del contacto" ToolTip="Agregar correo del contacto" />
                                                 </div>
-                                                <telerik:RadGrid ID="rdgCorreo0" runat="server" OnItemCommand="rdgCorreo0_ItemCommand" ShowHeader="false" CssClass="modern-radgrid">
+                                                <telerik:RadGrid ID="rdgCorreo0" runat="server" OnItemCommand="rdgCorreo0_ItemCommand" ShowHeader="false">
                                                     <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
                                                         <Columns>
-                                                            <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
+                                                              <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
                                                             <telerik:GridBoundColumn DataField="descripcion" UniqueName="descripcion"></telerik:GridBoundColumn>
                                                             <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" UniqueName="DeleteColumn"></telerik:GridButtonColumn>
                                                         </Columns>
@@ -1269,10 +1267,10 @@
                                                     <asp:TextBox ID="txtTelefonoSoc" runat="server" CssClass="input-modern-mid" Style="flex: 1"></asp:TextBox>
                                                     <asp:ImageButton ID="btnTelfFijo0" runat="server" ImageUrl="~/imagenes/agregar.png" Width="20px" Height="20px" OnClick="btnTelfFijo0_Click" CssClass="icon-action-button" AlternateText="Agregar tel&eacute;fono fijo del contacto" ToolTip="Agregar tel&eacute;fono fijo del contacto" />
                                                 </div>
-                                                <telerik:RadGrid ID="rdgTelfFijo0" runat="server" OnItemCommand="rdgTelfFijo0_ItemCommand" ShowHeader="false" CssClass="modern-radgrid">
+                                                <telerik:RadGrid ID="rdgTelfFijo0" runat="server" OnItemCommand="rdgTelfFijo0_ItemCommand" ShowHeader="false">
                                                     <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
                                                         <Columns>
-                                                            <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
+                                                              <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
                                                             <telerik:GridBoundColumn DataField="descripcion" UniqueName="descripcion"></telerik:GridBoundColumn>
                                                             <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" UniqueName="DeleteColumn"></telerik:GridButtonColumn>
                                                         </Columns>
@@ -1286,24 +1284,24 @@
                                                     <asp:TextBox ID="txtMovilSoc" runat="server" CssClass="input-modern-mid" Style="flex: 1"></asp:TextBox>
                                                     <asp:ImageButton ID="btnTelfMovil0" runat="server" ImageUrl="~/imagenes/agregar.png" Width="20px" Height="20px" OnClick="btnTelfMovil0_Click" CssClass="icon-action-button" AlternateText="Agregar tel&eacute;fono m&oacute;vil del contacto" ToolTip="Agregar tel&eacute;fono m&oacute;vil del contacto" />
                                                 </div>
-                                                <telerik:RadGrid ID="rdgTelfMovil0" runat="server" OnItemCommand="rdgTelfMovil0_ItemCommand" ShowHeader="false" CssClass="modern-radgrid">
+                                                <telerik:RadGrid ID="rdgTelfMovil0" runat="server" OnItemCommand="rdgTelfMovil0_ItemCommand" ShowHeader="false">
                                                     <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
-                                                        <Columns>
-                                                            <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
+                                                          <Columns>
+                                                              <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
                                                             <telerik:GridBoundColumn DataField="descripcion" UniqueName="descripcion"></telerik:GridBoundColumn>
                                                             <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" UniqueName="DeleteColumn"></telerik:GridButtonColumn>
                                                         </Columns>
                                                     </MasterTableView>
                                                 </telerik:RadGrid>
-                                            </div>
-                                        </div>
-                                    </div>
+                                              </div>
+                                          </div>
+                                      </div>
 
-                                    <div style="text-align: center; padding: 20px; border-top: 1px solid #f1f5f9;">
-                                        <asp:Label ID="lblIdContacto" runat="server" Visible="False"></asp:Label>
-                                        <asp:ImageButton ID="ImageButton2" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="btnAgregar0_Click" Width="35px" CssClass="icon-action-button" AlternateText="Agregar contacto" ToolTip="Agregar contacto" />
-                                    </div>
-                                </div>
+                                      <div style="text-align: center; padding: 20px; border-top: 1px solid #f1f5f9; width: 100%;">
+                                          <asp:Label ID="lblIdContacto" runat="server" Visible="False"></asp:Label>
+                                          <asp:LinkButton ID="ImageButton2" runat="server" OnClick="btnAgregar0_Click" CssClass="btn-modern" Style="background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important; padding: 8px 16px; border-radius: 4px; text-decoration: none;"><i class="fa fa-plus"></i> Agregar Persona</asp:LinkButton>
+                                      </div>
+                                  </div>
 
                                 <div class="summary-container-modern">
                                     <div class="section-divider-center">
@@ -1326,13 +1324,13 @@
                                             </MasterTableView>
                                         </telerik:RadGrid>
                                     <div style="display: flex; justify-content: flex-end; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
-                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-credenciales', 2)">Siguiente &rarr;</a>
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-credenciales', 2)">Siguiente &rarr;</a>
                                     </div>
                                 </div>
                             </div>
                         </asp:Panel>
                         <asp:Panel ID="Panel2" runat="server" CssClass="commercial-client-related commercial-client-related--credentials">
-                            <div id="sec-credenciales" class="main-container-modern tw-admin-shell commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales">
+                            <div id="sec-credenciales" class="main-container-modern tw-admin-shell commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales" style="display:none;">
                                 <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
                                     <div class="section-header-modern commercial-section-header crm-section-header">
                                         <h3 class="label label-info" style="font-size: 14px">CLAVES Y CONTRASENAS</h3>
@@ -1358,7 +1356,7 @@
                                                 <asp:TextBox ID="txtUsuario" runat="server" CssClass="input-modern-full" Height="20px" Width="90%"></asp:TextBox>
                                             </div>
 
-                                            <div style="text-align: center; padding-bottom: 10px;">
+                                            <div class="form-group" style="text-align: center; display: flex; align-items: flex-end; justify-content: center;">
                                                 <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="ImageButton3_Click" Width="30px" CssClass="icon-action-button" AlternateText="Agregar credencial" ToolTip="Agregar credencial" />
                                             </div>
 
@@ -1411,8 +1409,8 @@
                                         </div>
                                     </div>
                                     <div style="display: flex; justify-content: space-between; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
-                                        <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none;" onclick="updateTabs('sec-informacion-general', 1)">&larr; Regresar</a>
-                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none;" onclick="updateTabs('sec-servicios', 3)">Siguiente &rarr;</a>
+                                        <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-informacion-general', 1)">&larr; Regresar</a>
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-servicios', 3)">Siguiente &rarr;</a>
                                     </div>
                                 </div>
                             </div>
@@ -1495,7 +1493,7 @@
                                 </div>
 
                                 <div class="record-actions-sticky commercial-action-bar crm-action-bar" role="group" aria-label="Acciones finales del cliente" style="text-align: center; padding: 20px;">
-                                    <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; margin: 0 10px;" onclick="updateTabs('sec-credenciales', 2)">&larr; Regresar</a>
+                                    <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; margin: 0 10px; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-credenciales', 2)">&larr; Regresar</a>
                                     
                                     <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" Width="35px" Style="margin: 0 10px;" CssClass="icon-save-button" AlternateText="Guardar cliente" ToolTip="Guardar cliente" />
 
@@ -1650,3 +1648,4 @@
         }
     </script>
 </asp:Content>
+
