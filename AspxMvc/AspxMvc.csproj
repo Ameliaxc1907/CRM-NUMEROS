@@ -543,6 +543,7 @@
     <Content Include="Mantenimientos\Clientes.aspx" />
     <Content Include="Content\modern-style.css" />
     <Content Include="Content\theme-polish.css" />
+    <Content Include="Content\ventas-servicios.css" />
     <Content Include="Content\sidebar-navigation.css" />
     <None Include="package-lock.json" />
     <None Include="package.json" />
