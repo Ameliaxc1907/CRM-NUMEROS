@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Web.UI;
 using System.Web.UI.WebControls;
 
 namespace AspxMvc
@@ -13,6 +14,75 @@ namespace AspxMvc
         protected HiddenField hfPatrimonialLoadedFor;
         protected Button btnPatrimonialRecalcular;
         protected Label lblPatrimonialEstado;
+
+        private bool _patrimonialGuardarSolicitado;
+        private bool _patrimonialActualizarSolicitado;
+        private bool _patrimonialActivoAntesDeGuardar;
+        private bool _patrimonialPersistenciaEvaluada;
+        private string _patrimonialPayloadAntesDeGuardar;
+        private int _patrimonialIdVentaAntesDeGuardar;
+        private int _patrimonialIdClienteAntesDeGuardar;
+        private int _patrimonialIdServicioAntesDeGuardar;
+        private int _patrimonialMaxSecAntesDeGuardar;
+
+        protected override void OnLoad(EventArgs e)
+        {
+            CapturarContextoAnexoPatrimonial();
+            base.OnLoad(e);
+        }
+
+        private void CapturarContextoAnexoPatrimonial()
+        {
+            _patrimonialActualizarSolicitado = FueInvocadoAnexoPatrimonial(Button3);
+            _patrimonialGuardarSolicitado =
+                _patrimonialActualizarSolicitado ||
+                FueInvocadoAnexoPatrimonial(Button2) ||
+                FueInvocadoAnexoPatrimonial(Button4);
+
+            if (!_patrimonialGuardarSolicitado)
+                return;
+
+            _patrimonialActivoAntesDeGuardar = EsAnexoPatrimonialActivo();
+            if (!_patrimonialActivoAntesDeGuardar)
+                return;
+
+            _patrimonialPayloadAntesDeGuardar = hfPatrimonialData.Value;
+            _patrimonialIdVentaAntesDeGuardar = v.validaNumInt(lblIdVenta.Text);
+            _patrimonialIdServicioAntesDeGuardar = v.validaNumInt(ddlServicios.SelectedValue);
+            _patrimonialIdClienteAntesDeGuardar = ObtenerIdClienteAnexoPatrimonial();
+
+            if (_patrimonialIdClienteAntesDeGuardar <= 0 || _patrimonialIdServicioAntesDeGuardar <= 0)
+                return;
+
+            using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                _patrimonialMaxSecAntesDeGuardar = contexto.GTCLIENTESSERVICIOS
+                    .Where(item =>
+                        item.idCliente == _patrimonialIdClienteAntesDeGuardar &&
+                        item.idServicio == _patrimonialIdServicioAntesDeGuardar)
+                    .Select(item => (int?)item.sec)
+                    .Max() ?? 0;
+            }
+        }
+
+        private bool FueInvocadoAnexoPatrimonial(Control control)
+        {
+            if (control == null || Request == null)
+                return false;
+
+            string uniqueId = control.UniqueID;
+            return string.Equals(Request["__EVENTTARGET"], uniqueId, StringComparison.Ordinal) ||
+                   Request.Form[uniqueId] != null ||
+                   Request.Form[uniqueId + ".x"] != null;
+        }
+
+        private int ObtenerIdClienteAnexoPatrimonial()
+        {
+            if (txtNombreC.Entries.Count > 0)
+                return v.validaNumInt(txtNombreC.Entries[0].Value);
+
+            return v.validaNumInt(lblIdCliente.Text);
+        }
 
         private bool EsAnexoPatrimonialActivo()
         {
@@ -33,6 +103,8 @@ namespace AspxMvc
 
         private void PrepararAnexoPatrimonialEnPreRender()
         {
+            PersistirAnexoPatrimonialDespuesDeGuardar();
+
             bool activo = EsAnexoPatrimonialActivo();
             pnlAnexoPatrimonial.Visible = activo;
             if (!activo)
@@ -66,6 +138,66 @@ namespace AspxMvc
             }
         }
 
+        private void PersistirAnexoPatrimonialDespuesDeGuardar()
+        {
+            if (_patrimonialPersistenciaEvaluada)
+                return;
+
+            _patrimonialPersistenciaEvaluada = true;
+            if (!_patrimonialGuardarSolicitado ||
+                !_patrimonialActivoAntesDeGuardar ||
+                string.IsNullOrWhiteSpace(_patrimonialPayloadAntesDeGuardar) ||
+                _patrimonialIdServicioAntesDeGuardar <= 0)
+            {
+                return;
+            }
+
+            int idClienteServicio = 0;
+            using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                if (_patrimonialActualizarSolicitado && _patrimonialIdVentaAntesDeGuardar > 0)
+                {
+                    bool existe = contexto.GTCLIENTESSERVICIOS.Any(item =>
+                        item.sec == _patrimonialIdVentaAntesDeGuardar &&
+                        item.idServicio == _patrimonialIdServicioAntesDeGuardar);
+
+                    if (existe)
+                        idClienteServicio = _patrimonialIdVentaAntesDeGuardar;
+                }
+                else if (_patrimonialIdClienteAntesDeGuardar > 0)
+                {
+                    idClienteServicio = contexto.GTCLIENTESSERVICIOS
+                        .Where(item =>
+                            item.idCliente == _patrimonialIdClienteAntesDeGuardar &&
+                            item.idServicio == _patrimonialIdServicioAntesDeGuardar &&
+                            item.sec > _patrimonialMaxSecAntesDeGuardar)
+                        .OrderByDescending(item => item.sec)
+                        .Select(item => item.sec)
+                        .FirstOrDefault();
+                }
+            }
+
+            if (idClienteServicio <= 0)
+                return;
+
+            int idUsuario = Session["userId"] == null
+                ? 0
+                : Convert.ToInt32(Session["userId"], CultureInfo.InvariantCulture);
+
+            string error;
+            if (!GestionTributaria.AnexoPatrimonialStore.Guardar(
+                idClienteServicio,
+                idUsuario,
+                _patrimonialPayloadAntesDeGuardar,
+                out error))
+            {
+                MostrarEstadoPatrimonial(error);
+                return;
+            }
+
+            hfPatrimonialLoadedFor.Value = idClienteServicio.ToString(CultureInfo.InvariantCulture);
+        }
+
         protected void btnPatrimonialRecalcular_Click(object sender, EventArgs e)
         {
             if (!EsAnexoPatrimonialActivo())
@@ -92,24 +224,6 @@ namespace AspxMvc
 
             if (recalcular)
                 CalcularCotizacionVariableSeleccionada();
-        }
-
-        private void GuardarDetallesAnexoPatrimonial(int idClienteServicio)
-        {
-            if (!EsAnexoPatrimonialActivo())
-                return;
-
-            int idUsuario = Session["userId"] == null ? 0 : Convert.ToInt32(Session["userId"], CultureInfo.InvariantCulture);
-            string error;
-            if (!GestionTributaria.AnexoPatrimonialStore.Guardar(
-                idClienteServicio, idUsuario, hfPatrimonialData.Value, out error))
-            {
-                MostrarEstadoPatrimonial(error);
-            }
-            else
-            {
-                hfPatrimonialLoadedFor.Value = idClienteServicio.ToString(CultureInfo.InvariantCulture);
-            }
         }
 
         private void MostrarEstadoPatrimonial(string mensaje)
