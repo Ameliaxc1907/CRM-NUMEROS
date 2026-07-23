@@ -1,6 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" %>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server"><script type="text/javascript">
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">\n    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723" />\n    <script type="text/javascript">
     function permitirNumeroDecimal(e, input) {
         var key = e.key || String.fromCharCode(e.which || e.keyCode);
         if (key === "Backspace" || key === "Tab" || key === "Delete" || key === "ArrowLeft" || key === "ArrowRight") return true;
@@ -594,7 +594,7 @@
                     </div>
                 </section>
 
-                <div class="main-card-service sales-service-card crm-section" aria-labelledby="crmVentaServicioTitulo">
+                <div class="main-card-service sales-service-card sales-service-card--regular crm-section" aria-labelledby="crmVentaServicioTitulo">
                     <div class="section-header-modern crm-section-header">
                         <div>
                             <h3 id="crmVentaServicioTitulo">Servicio, configuraci&oacute;n y valores</h3>
@@ -634,7 +634,7 @@
                                 <asp:TextBox ID="txtCantidad" runat="server" AutoPostBack="True" Text="1" CssClass="input-modern-full" OnTextChanged="txtCantidad_TextChanged" oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
                             </div>
 
-                            <asp:Panel ID="pnlCotizacionParametros" runat="server" Visible="False" CssClass="period-box crm-section">
+                            <asp:Panel ID="pnlCotizacionParametros" runat="server" Visible="False" CssClass="service-parameter-panel crm-section">
                                         <asp:Label ID="lblCotizacionParametrosTitulo" runat="server" Text="Par&aacute;metros de cotizaci&oacute;n" CssClass="label-modern-bold"></asp:Label>
                                 <div class="row-grid crm-form-grid">
                                     <div class="form-item">
@@ -684,7 +684,7 @@
                                 </div>
                             </asp:Panel>
 
-                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box">
+                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel">
                                 <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
                                 <div class="flex-row-wrap">
                                     <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False"></asp:Label>
@@ -703,7 +703,7 @@
                                 </div>
                             </asp:Panel>
 
-                            <div class="price-summary-card crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
+                            <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
                                 <div class="price-row">
                                     <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
                                     <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
@@ -761,7 +761,7 @@
                                 <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
                             </div>
 
-                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel crm-section">
+                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section">
                                 <div class="req-title crm-section-header">REQUISITOS</div>
                                 <div class="req-content crm-section-body crm-scroll-region">
                                     <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
