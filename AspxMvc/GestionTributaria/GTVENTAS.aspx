@@ -448,8 +448,8 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-6" />
-    <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260723-1" type="text/javascript"></script>
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-7" />
+    <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260723-2" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
