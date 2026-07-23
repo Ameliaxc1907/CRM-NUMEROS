@@ -1,6 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" %>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">\n    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-2" />\n    <script type="text/javascript">
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+<script type="text/javascript">
     function permitirNumeroDecimal(e, input) {
         var key = e.key || String.fromCharCode(e.which || e.keyCode);
         if (key === "Backspace" || key === "Tab" || key === "Delete" || key === "ArrowLeft" || key === "ArrowRight") return true;
@@ -447,6 +448,7 @@
             display: none;
         }
     </style>
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-3" />
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
@@ -602,8 +604,8 @@
                         </div>
                     </div>
 
-                    <div class="service-grid-layout crm-section-body crm-layout">
-                        <div class="service-config-col crm-main-column">
+                    <div class="sales-service-layout crm-section-body">
+                        <div class="sales-service-config">
 
                             <div class="form-item">
                                 <label class="label-modern">Seleccione l&iacute;nea de servicio</label>
@@ -745,7 +747,7 @@
 
                         </div>
 
-                        <div class="service-details-col crm-main-column">
+                        <div class="sales-service-details">
                             <div class="form-item">
                                 <label class="label-modern">Detalle del Servicio:</label>
                                 <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
