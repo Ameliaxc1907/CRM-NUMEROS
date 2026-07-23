@@ -907,3 +907,113 @@
         grid-template-columns: 1fr !important;
     }
 }
+
+
+/* Selector visual de requisitos (v4) */
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgMasterTable {
+    border: 1px solid #d8e4f1 !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgHeader {
+    height: 34px !important;
+    background: #f1f5fa !important;
+    color: #536a84 !important;
+    font-size: .68rem !important;
+    letter-spacing: .045em !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgRow td,
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgAltRow td {
+    height: 38px !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    transition: background-color .15s ease, box-shadow .15s ease !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgRow:hover td,
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgAltRow:hover td {
+    background: #f2f7ff !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgMasterTable td:nth-child(1),
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgMasterTable td:nth-child(2) {
+    padding: 5px !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .grid-requisitos .rgMasterTable td:nth-child(3) {
+    color: #17324d !important;
+    font-size: .76rem !important;
+    line-height: 1.35 !important;
+}
+
+.RadForm_Silk .app-content .main-card-service.sales-service-card .grid-requisitos .rfdRadioUnchecked,
+.RadForm_Silk .app-content .main-card-service.sales-service-card .grid-requisitos .rfdRadioChecked,
+.app-content .main-card-service.sales-service-card .grid-requisitos label.rfdRadioUnchecked,
+.app-content .main-card-service.sales-service-card .grid-requisitos label.rfdRadioChecked {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-flex !important;
+    width: 22px !important;
+    min-width: 22px !important;
+    max-width: 22px !important;
+    height: 22px !important;
+    min-height: 22px !important;
+    max-height: 22px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 2px solid #9fb2c8 !important;
+    border-radius: 6px !important;
+    background-color: #ffffff !important;
+    background-image: none !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-size: 12px 12px !important;
+    box-shadow: 0 1px 2px rgba(20, 48, 78, .08) !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease, transform .15s ease !important;
+}
+
+.RadForm_Silk .app-content .main-card-service.sales-service-card .grid-requisitos .rfdRadioChecked,
+.app-content .main-card-service.sales-service-card .grid-requisitos label.rfdRadioChecked {
+    border-color: var(--sales-blue) !important;
+    background-color: var(--sales-blue) !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.2 8.2 6.5 11.3 12.8 4.8'/%3E%3C/svg%3E") !important;
+    box-shadow: 0 0 0 3px rgba(21, 87, 192, .13), 0 3px 8px rgba(21, 87, 192, .2) !important;
+}
+
+.RadForm_Silk .app-content .main-card-service.sales-service-card .grid-requisitos .rfdRadioUnchecked:hover,
+.RadForm_Silk .app-content .main-card-service.sales-service-card .grid-requisitos .rfdRadioChecked:hover,
+.app-content .main-card-service.sales-service-card .grid-requisitos label.rfdRadioUnchecked:hover,
+.app-content .main-card-service.sales-service-card .grid-requisitos label.rfdRadioChecked:hover {
+    border-color: var(--sales-blue) !important;
+    transform: translateY(-1px) !important;
+}
+
+.app-content .main-card-service.sales-service-card .grid-requisitos input.rfdRealInput {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+.app-content .main-card-service.sales-service-card .grid-requisitos input.rfdRealInput:focus + .rfdRadioUnchecked,
+.app-content .main-card-service.sales-service-card .grid-requisitos input.rfdRealInput:focus + .rfdRadioChecked {
+    outline: 3px solid rgba(21, 87, 192, .22) !important;
+    outline-offset: 2px !important;
+}
