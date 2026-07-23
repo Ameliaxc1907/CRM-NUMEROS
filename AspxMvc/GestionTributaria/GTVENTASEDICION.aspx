@@ -965,7 +965,8 @@
             <asp:AsyncPostBackTrigger ControlID="cbx_opcion" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlServicioLinea" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
-            <asp:AsyncPostBackTrigger ControlID="ddlServicios" EventName="SelectedIndexChanged" />\n            <asp:AsyncPostBackTrigger ControlID="ddlAnexoGastosPlan" EventName="SelectedIndexChanged" />
+            <asp:AsyncPostBackTrigger ControlID="ddlServicios" EventName="SelectedIndexChanged" />
+            <asp:AsyncPostBackTrigger ControlID="ddlAnexoGastosPlan" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtValorReclamo" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtTasa" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtValorSolicitar" EventName="TextChanged" />
