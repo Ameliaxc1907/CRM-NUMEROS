@@ -448,7 +448,8 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-5" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-6" />
+    <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260723-1" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
@@ -790,6 +791,127 @@
 
 
                         </div>
+
+                        <asp:Panel ID="pnlAnexoPatrimonial" runat="server" Visible="False" CssClass="patrimonial-panel crm-section">
+                            <asp:HiddenField ID="hfPatrimonialData" runat="server" Value="[]" />
+                            <asp:HiddenField ID="hfPatrimonialLoadedFor" runat="server" />
+                            <asp:Button ID="btnPatrimonialRecalcular" runat="server" Text="Recalcular anexo"
+                                OnClick="btnPatrimonialRecalcular_Click" CssClass="patrimonial-server-trigger" UseSubmitBehavior="False" />
+
+                            <div class="patrimonial-header">
+                                <div>
+                                    <span class="patrimonial-eyebrow">Información patrimonial</span>
+                                    <h4>Secuencia del Anexo Patrimonial</h4>
+                                    <p>Seleccione una categoría para registrar, revisar o actualizar su información.</p>
+                                </div>
+                                <span class="patrimonial-progress-label">A–J · 10 categorías</span>
+                            </div>
+
+                            <div class="patrimonial-cards" role="tablist" aria-label="Categorías del Anexo Patrimonial">
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="A" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">A</span>
+                                    <span class="patrimonial-card-title">Dinero e Inversiones</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="B" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">B</span>
+                                    <span class="patrimonial-card-title">Capital</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="C" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">C</span>
+                                    <span class="patrimonial-card-title">Ctas. por Cobrar</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="D" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">D</span>
+                                    <span class="patrimonial-card-title">Bienes Muebles</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="E" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">E</span>
+                                    <span class="patrimonial-card-title">Vehículos</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="F" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">F</span>
+                                    <span class="patrimonial-card-title">Derechos</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="G" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">G</span>
+                                    <span class="patrimonial-card-title">Inmuebles</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="H" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">H</span>
+                                    <span class="patrimonial-card-title">Otros Activos</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="I" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">I</span>
+                                    <span class="patrimonial-card-title">Deudas</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="J" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">J</span>
+                                    <span class="patrimonial-card-title">Patrimonio Anterior</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                            </div>
+
+                            <asp:Label ID="lblPatrimonialEstado" runat="server" Visible="False" CssClass="patrimonial-status"></asp:Label>
+
+                            <section class="patrimonial-grid-section" aria-live="polite">
+                                <div class="patrimonial-grid-toolbar">
+                                    <div>
+                                        <span class="patrimonial-grid-kicker">Detalle registrado</span>
+                                        <h5 class="patrimonial-grid-title">A. Dinero e inversiones en instituciones financieras</h5>
+                                    </div>
+                                    <button type="button" class="patrimonial-add-button" data-patrimonial-add>
+                                        <span aria-hidden="true">＋</span> Agregar registro
+                                    </button>
+                                </div>
+                                <div class="patrimonial-grid-wrap">
+                                    <table class="patrimonial-grid">
+                                        <thead></thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                                <div class="patrimonial-empty">
+                                    <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
+                                    <strong>Aún no hay registros en esta categoría</strong>
+                                    <span>Seleccione “Agregar registro” para ingresar la información.</span>
+                                </div>
+                            </section>
+
+                            <div class="patrimonial-modal" hidden>
+                                <div class="patrimonial-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="patrimonialModalTitle">
+                                    <div class="patrimonial-modal-header">
+                                        <div>
+                                            <span class="patrimonial-modal-subtitle"></span>
+                                            <h4 id="patrimonialModalTitle" class="patrimonial-modal-title">Nuevo registro</h4>
+                                        </div>
+                                        <button type="button" class="patrimonial-modal-close" data-patrimonial-close aria-label="Cerrar">×</button>
+                                    </div>
+                                    <div class="patrimonial-modal-form"></div>
+                                    <div class="patrimonial-modal-footer">
+                                        <button type="button" class="patrimonial-secondary-button" data-patrimonial-close>Cancelar</button>
+                                        <button type="button" class="patrimonial-primary-button" data-patrimonial-save>Guardar registro</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </asp:Panel>
                     </div>
                 </div>
                 <div class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmVentaServiciosTitulo">
