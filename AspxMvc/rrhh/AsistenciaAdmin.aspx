@@ -3855,6 +3855,7 @@
                                                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                                                     <asp:Button ID="btnAprobarDirecto" runat="server" CommandName="AprobarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-approve" Text="Aprobar" OnClientClick="mostrarLoadingOverlay('Aprobando...');" />
                                                     <asp:Button ID="btnRechazarDirecto" runat="server" CommandName="RechazarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-reject" Text="Rechazar" OnClientClick="mostrarLoadingOverlay('Rechazando...');" />
+                                                    <asp:Button ID="btnCompletarEvento" runat="server" CommandName="CompletarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-approve" Text="Completar" OnClientClick="mostrarLoadingOverlay('Completando...');" />
                                                 </div>
                                             </ItemTemplate>
                                         </asp:TemplateField>
@@ -3892,6 +3893,7 @@
                                                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                                                     <asp:Button ID="btnAprobarDirecto" runat="server" CommandName="AprobarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-approve" Text="Aprobar" OnClientClick="mostrarLoadingOverlay('Aprobando...');" />
                                                     <asp:Button ID="btnRechazarDirecto" runat="server" CommandName="RechazarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-reject" Text="Rechazar" OnClientClick="mostrarLoadingOverlay('Rechazando...');" />
+                                                    <asp:Button ID="btnCompletarEvento" runat="server" CommandName="CompletarRapido" CommandArgument='<%# ((GridViewRow)Container).RowIndex %>' CssClass="btn-action btn-approve" Text="Completar" OnClientClick="mostrarLoadingOverlay('Completando...');" />
                                                 </div>
                                             </ItemTemplate>
                                         </asp:TemplateField>

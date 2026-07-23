@@ -755,7 +755,7 @@ namespace AspxMvc.rrhh
         }
         protected void gridSolicitudes_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName == "AprobarRapido" || e.CommandName == "RechazarRapido")
+            if (e.CommandName == "AprobarRapido" || e.CommandName == "RechazarRapido" || e.CommandName == "CompletarRapido")
             {
                 try
                 {
@@ -784,6 +784,14 @@ namespace AspxMvc.rrhh
                         bool ok = Asistencia_DataAccess.ProcesarSolicitud(novedadId, "RECHAZADO", aprobadorId, 0, "Rechazado rápidamente desde panel de solicitudes");
                         if (ok) MostrarMensajeAlert("La solicitud ha sido RECHAZADA.");
                     }
+                    else if (e.CommandName == "CompletarRapido")
+                    {
+                        if (novedadId < 0)
+                        {
+                            bool ok = Administrativo_DataAccess.MarcarEventoAusenciaComoCompletado(Math.Abs(novedadId), aprobadorId);
+                            if (ok) MostrarMensajeAlert("El evento ha sido marcado como COMPLETADO.");
+                        }
+                    }
                     CargarSolicitudesPendientes();
                     CargarHistorialAuditoria();
                     CargarReporteActual();
@@ -803,13 +811,19 @@ namespace AspxMvc.rrhh
                 return;
             Button btnRechazar = e.Row.FindControl("btnRechazarDirecto") as Button;
             Button btnAprobar = e.Row.FindControl("btnAprobarDirecto") as Button;
+            Button btnCompletar = e.Row.FindControl("btnCompletarEvento") as Button;
             
             string subTipo = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "SubTipo"));
             if (subTipo == "POR_EVENTO")
             {
                 if (btnAprobar != null) btnAprobar.Visible = false;
                 if (btnRechazar != null) btnRechazar.Visible = false;
+                if (btnCompletar != null) btnCompletar.Visible = true;
                 return;
+            }
+            else
+            {
+                if (btnCompletar != null) btnCompletar.Visible = false;
             }
 
             if (btnRechazar == null)
