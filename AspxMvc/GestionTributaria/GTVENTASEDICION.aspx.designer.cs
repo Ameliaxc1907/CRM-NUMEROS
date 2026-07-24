@@ -285,6 +285,16 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblMensaje;
 
         /// <summary>
+        /// Control pnlRelacionDependencia.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlRelacionDependencia;
+
+        /// <summary>
+        /// Control txtRelacionDependenciaEmpleados.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtRelacionDependenciaEmpleados;
+
+        /// <summary>
         /// Control pnlPeriodosContenedor.
         /// </summary>
         /// <remarks>
@@ -327,7 +337,7 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtAnioInicio;
+        protected global::System.Web.UI.WebControls.DropDownList txtAnioInicio;
 
         /// <summary>
         /// Control lblMesInicio.
@@ -372,7 +382,7 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtAnioFinal;
+        protected global::System.Web.UI.WebControls.DropDownList txtAnioFinal;
 
         /// <summary>
         /// Control lblMesHasta.
@@ -580,6 +590,11 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.CheckBoxList chkRequisitos;
+
+        /// <summary>
+        /// Control pnlRelacionDependenciaAyuda.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlRelacionDependenciaAyuda;
 
         /// <summary>
         /// Control RadGrid1.
