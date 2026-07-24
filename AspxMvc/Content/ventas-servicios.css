@@ -1710,3 +1710,38 @@ html body .commercial-workflow .patrimonial-panel button.patrimonial-icon-button
     background: #e3efff !important;
     color: #17477f !important;
 }
+
+
+/* Anexo Patrimonial A-J (v8) - validación del guardado */
+.patrimonial-modal-validation {
+    margin: 12px 16px 0 !important;
+    padding: 9px 11px !important;
+    border: 1px solid #efb2b7 !important;
+    border-left: 4px solid #dc3545 !important;
+    border-radius: 8px !important;
+    background: #fff4f5 !important;
+    color: #8f2530 !important;
+    font-size: .74rem !important;
+    font-weight: 750 !important;
+    line-height: 1.35 !important;
+}
+
+.patrimonial-modal-validation[hidden] {
+    display: none !important;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form input.is-invalid,
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form select.is-invalid,
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form textarea.is-invalid {
+    border-color: #dc5965 !important;
+    background-color: #fff8f8 !important;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, .11) !important;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form input:focus,
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form select:focus,
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form textarea:focus {
+    border-color: #4f8bd6 !important;
+    box-shadow: 0 0 0 3px rgba(79, 139, 214, .14) !important;
+    outline: none !important;
+}
