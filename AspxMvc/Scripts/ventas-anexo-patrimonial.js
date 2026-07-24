@@ -455,7 +455,7 @@
             if (!control || !control.matches("input, select, textarea")) return;
             control.classList.remove("is-invalid");
             control.setAttribute("aria-invalid", "false");
-            if (validateModal()) setValidationMessage("");
+            if (!form.querySelector(".is-invalid")) setValidationMessage("");
         });
 
         form.addEventListener("change", function (event) {
