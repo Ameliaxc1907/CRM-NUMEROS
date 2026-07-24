@@ -1,6 +1,7 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" MaintainScrollPositionOnPostBack="true" %>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server"><script type="text/javascript">
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+<script type="text/javascript">
     function permitirNumeroDecimal(e, input) {
         var key = e.key || String.fromCharCode(e.which || e.keyCode);
         if (key === "Backspace" || key === "Tab" || key === "Delete" || key === "ArrowLeft" || key === "ArrowRight") return true;
@@ -423,6 +424,8 @@
             display: none;
         }
     </style>
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-7" />
+    <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260723-2" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
@@ -568,7 +571,7 @@
                     </div>
                 </section>
 
-                <div class="main-card-service sales-service-card crm-section" aria-labelledby="crmEdicionServicioTitulo">
+                <div class="main-card-service sales-service-card sales-service-card--edit crm-section" aria-labelledby="crmEdicionServicioTitulo">
                     <div class="section-header-modern crm-section-header">
                         <div>
                             <h3 id="crmEdicionServicioTitulo">Servicio, configuraci&oacute;n y valores</h3>
@@ -576,8 +579,8 @@
                         </div>
                     </div>
 
-                    <div class="service-grid-layout crm-section-body crm-layout">
-                        <div class="service-config-col crm-main-column">
+                    <div class="sales-service-layout crm-section-body">
+                        <div class="sales-service-config">
 
                             <div class="form-item">
                                 <label class="label-modern">Seleccione linea de servicio</label>
@@ -597,7 +600,26 @@
                                 <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
                             </div>
 
-                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box">
+                            <div class="form-item">
+                                <label class="label-modern">Condiciones de pago</label>
+                                <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
+                                <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
+                                <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
+                            </div>
+
+                            <asp:Panel ID="pnlAnexoGastos" runat="server" Visible="False" CssClass="service-parameter-panel crm-section">
+                                <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
+                                <div class="service-parameter-grid">
+                                    <div class="form-item">
+                                        <label class="label-modern">Tipo de servicio / plan</label>
+                                        <asp:DropDownList ID="ddlAnexoGastosPlan" runat="server" AutoPostBack="True"
+                                            OnSelectedIndexChanged="anexoGastosPlan_Changed" CssClass="input-modern-full"></asp:DropDownList>
+                                        <span class="service-parameter-help">B&aacute;sica: 0 cargas · Intermedia: 1 a 3 · Completa: 4 a 5 · Especial: enfermedad.</span>
+                                    </div>
+                                </div>
+                            </asp:Panel>
+
+                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel">
                                 <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
                                 <div class="flex-row-wrap">
                                     <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False"></asp:Label>
@@ -616,7 +638,7 @@
                                 </div>
                             </asp:Panel>
 
-                            <div class="price-summary-card crm-summary-panel" aria-label="Resumen econ&oacute;mico de la venta">
+                            <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico de la venta">
                                 <div class="price-row">
                                     <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
                                     <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
@@ -655,15 +677,9 @@
                                 </div>
                             </div>
 
-                            <div class="form-item mt-3">
-                                <label class="label-modern">Condiciones de Pago:</label>
-                                <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
-                           <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
-                                <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
-                                </div>
                         </div>
 
-                        <div class="service-details-col crm-main-column">
+                        <div class="sales-service-details">
                             <div class="form-item">
                                 <label class="label-modern">Detalle del Servicio:</label>
                                 <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
@@ -679,7 +695,7 @@
                                 <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%"></telerik:RadDatePicker>
                             </div>
 
-                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel crm-section">
+                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section">
                                 <div class="req-title crm-section-header">REQUISITOS</div>
                                 <div class="req-content crm-section-body crm-scroll-region">
                                     <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
@@ -706,6 +722,127 @@
 
 
                         </div>
+
+                        <asp:Panel ID="pnlAnexoPatrimonial" runat="server" Visible="False" CssClass="patrimonial-panel crm-section">
+                            <asp:HiddenField ID="hfPatrimonialData" runat="server" Value="[]" />
+                            <asp:HiddenField ID="hfPatrimonialLoadedFor" runat="server" />
+                            <asp:Button ID="btnPatrimonialRecalcular" runat="server" Text="Recalcular anexo"
+                                OnClick="btnPatrimonialRecalcular_Click" CssClass="patrimonial-server-trigger" UseSubmitBehavior="False" />
+
+                            <div class="patrimonial-header">
+                                <div>
+                                    <span class="patrimonial-eyebrow">Información patrimonial</span>
+                                    <h4>Secuencia del Anexo Patrimonial</h4>
+                                    <p>Seleccione una categoría para registrar, revisar o actualizar su información.</p>
+                                </div>
+                                <span class="patrimonial-progress-label">A–J · 10 categorías</span>
+                            </div>
+
+                            <div class="patrimonial-cards" role="tablist" aria-label="Categorías del Anexo Patrimonial">
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="A" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">A</span>
+                                    <span class="patrimonial-card-title">Dinero e Inversiones</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="B" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">B</span>
+                                    <span class="patrimonial-card-title">Capital</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="C" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">C</span>
+                                    <span class="patrimonial-card-title">Ctas. por Cobrar</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="D" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">D</span>
+                                    <span class="patrimonial-card-title">Bienes Muebles</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="E" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">E</span>
+                                    <span class="patrimonial-card-title">Vehículos</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="F" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">F</span>
+                                    <span class="patrimonial-card-title">Derechos</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="G" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">G</span>
+                                    <span class="patrimonial-card-title">Inmuebles</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="H" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">H</span>
+                                    <span class="patrimonial-card-title">Otros Activos</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="I" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">I</span>
+                                    <span class="patrimonial-card-title">Deudas</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                                <button type="button" class="patrimonial-card" data-patrimonial-category="J" aria-pressed="false">
+                                    <span class="patrimonial-card-letter">J</span>
+                                    <span class="patrimonial-card-title">Patrimonio Anterior</span>
+                                    <span class="patrimonial-card-count">0 registros</span>
+                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                </button>
+                            </div>
+
+                            <asp:Label ID="lblPatrimonialEstado" runat="server" Visible="False" CssClass="patrimonial-status"></asp:Label>
+
+                            <section class="patrimonial-grid-section" aria-live="polite">
+                                <div class="patrimonial-grid-toolbar">
+                                    <div>
+                                        <span class="patrimonial-grid-kicker">Detalle registrado</span>
+                                        <h5 class="patrimonial-grid-title">A. Dinero e inversiones en instituciones financieras</h5>
+                                    </div>
+                                    <button type="button" class="patrimonial-add-button" data-patrimonial-add>
+                                        <span aria-hidden="true">＋</span> Agregar registro
+                                    </button>
+                                </div>
+                                <div class="patrimonial-grid-wrap">
+                                    <table class="patrimonial-grid">
+                                        <thead></thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                                <div class="patrimonial-empty">
+                                    <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
+                                    <strong>Aún no hay registros en esta categoría</strong>
+                                    <span>Seleccione “Agregar registro” para ingresar la información.</span>
+                                </div>
+                            </section>
+
+                            <div class="patrimonial-modal" hidden>
+                                <div class="patrimonial-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="patrimonialModalTitle">
+                                    <div class="patrimonial-modal-header">
+                                        <div>
+                                            <span class="patrimonial-modal-subtitle"></span>
+                                            <h4 id="patrimonialModalTitle" class="patrimonial-modal-title">Nuevo registro</h4>
+                                        </div>
+                                        <button type="button" class="patrimonial-modal-close" data-patrimonial-close aria-label="Cerrar">×</button>
+                                    </div>
+                                    <div class="patrimonial-modal-form"></div>
+                                    <div class="patrimonial-modal-footer">
+                                        <button type="button" class="patrimonial-secondary-button" data-patrimonial-close>Cancelar</button>
+                                        <button type="button" class="patrimonial-primary-button" data-patrimonial-save>Guardar registro</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </asp:Panel>
                     </div>
                 </div>
                 <div class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmEdicionServiciosTitulo">
@@ -951,6 +1088,7 @@
             <asp:AsyncPostBackTrigger ControlID="ddlServicioLinea" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlServicios" EventName="SelectedIndexChanged" />
+            <asp:AsyncPostBackTrigger ControlID="ddlAnexoGastosPlan" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtValorReclamo" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtTasa" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtValorSolicitar" EventName="TextChanged" />
