@@ -448,7 +448,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260724-8" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260724-9" />
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -687,12 +687,27 @@
                                 </div>
                             </asp:Panel>
 
+
+                            <asp:Panel ID="pnlRelacionDependencia" runat="server" Visible="False" CssClass="service-parameter-panel relation-dependency-config crm-section">
+                                <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
+                                <div class="service-parameter-grid">
+                                    <div class="form-item">
+                                        <label class="label-modern">Cantidad de empleados <span class="required-mark">*</span></label>
+                                        <asp:TextBox ID="txtRelacionDependenciaEmpleados" runat="server" AutoPostBack="True" Text="1"
+                                            OnTextChanged="relacionDependenciaEmpleados_Changed"
+                                            CssClass="input-modern-full relation-employee-input"
+                                            oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
+                                        <span class="service-parameter-help">La tarifa se calcula autom&aacute;ticamente: $10 por empleado, con un m&iacute;nimo de $20.</span>
+                                    </div>
+                                </div>
+                            </asp:Panel>
+
                             <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel">
                                 <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
                                 <div class="flex-row-wrap">
                                     <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False"></asp:Label>
                                     <asp:Label ID="lblAnioInicio" runat="server" Text="A&ntilde;o:" Visible="False"></asp:Label>
-                                    <asp:TextBox ID="txtAnioInicio" runat="server" CssClass="input-modern-small" Visible="False"></asp:TextBox>
+                                    <asp:DropDownList ID="txtAnioInicio" runat="server" CssClass="input-modern-small service-year-select" Visible="False"></asp:DropDownList>
                                     <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False"></asp:Label>
                                     <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
 
@@ -700,7 +715,7 @@
 
                                     <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False"></asp:Label>
                                     <asp:Label ID="lblAnioHasta" runat="server" Text="A&ntilde;o:" Visible="False"></asp:Label>
-                                    <asp:TextBox ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small"></asp:TextBox>
+                                    <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small service-year-select"></asp:DropDownList>
                                     <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
                                     <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
                                 </div>
@@ -788,6 +803,15 @@
                                     <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                 </div>
                             </asp:Panel>
+
+                            <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
+                                <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
+                                <div>
+                                    <strong>Informaci&oacute;n importante</strong>
+                                    <p>Para elaborar correctamente el Anexo de Relaci&oacute;n de Dependencia, verifique la informaci&oacute;n de ingresos, IESS, d&eacute;cimos, utilidades y discapacidad de cada empleado.</p>
+                                </div>
+                            </asp:Panel>
+
 
 
                         </div>
