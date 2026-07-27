@@ -37,6 +37,8 @@ namespace AspxMvc.GestionTributaria
                     PrepararEdicionAnexoRelacionDependencia(true);
                 else if (EsDeclaracionIvaSeleccionada())
                     PrepararEdicionDeclaracionIva(true);
+                else if (EsDeclaracionRentaSeleccionada())
+                    PrepararEdicionDeclaracionRenta(true);
             }
 
             base.OnPreLoad(e);
@@ -51,6 +53,8 @@ namespace AspxMvc.GestionTributaria
             PrepararEdicionAnexoGastosPersonales();
             PrepararEdicionAnexoRelacionDependencia(false);
             PrepararEdicionDeclaracionIva(false);
+            PrepararEdicionDeclaracionRenta(false);
+            AplicarFechaMaximaDeclaracionSeleccionada();
             PrepararAnexoPatrimonialEnPreRender();
             base.OnPreRender(e);
         }
@@ -384,6 +388,282 @@ namespace AspxMvc.GestionTributaria
                 && (periodicidadNormalizada.Contains("ANUAL") || periodicidadNormalizada.Contains("OCASIONAL")))
             {
                 item["periodicidad"].Text = "Ocasional";
+            }
+        }
+
+        private bool EsDeclaracionRentaSeleccionada()
+        {
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            if (idServicio == 0)
+                return false;
+
+            using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTSERVICIOS servicio = contexto.GTSERVICIOS.SingleOrDefault(item => item.idServicio == idServicio);
+                if (servicio == null)
+                    return false;
+
+                string nombre = NormalizarTextoServicioEdicion(servicio.descripcion);
+                return nombre.Contains("DECLARACION") && nombre.Contains("RENTA");
+            }
+        }
+
+        private void PrepararEdicionDeclaracionRenta(bool reiniciar)
+        {
+            bool esDeclaracionRenta = EsDeclaracionRentaSeleccionada();
+            pnlDeclaracionRenta.Visible = esDeclaracionRenta;
+            if (!esDeclaracionRenta)
+            {
+                ViewState["DeclaracionRentaVentaCargada"] = null;
+                return;
+            }
+
+            pnlAnexoGastos.Visible = false;
+            pnlDeclaracionIva.Visible = false;
+            pnlRelacionDependencia.Visible = false;
+            pnlPeriodosContenedor.CssClass = "period-box service-period-panel declaration-income-tax-period-panel";
+
+            string claveActual = v.validaNumInt(lblIdVenta.Text) + ":" + v.validaNumInt(ddlServicios.SelectedValue);
+            bool inicializar = reiniciar
+                || Convert.ToString(ViewState["DeclaracionRentaVentaCargada"]) != claveActual;
+            if (inicializar)
+            {
+                txtDeclaracionRentaFuentes.Text = "1";
+                SeleccionarOpcionRenta(rblDeclaracionRentaExoneraciones, "NO");
+                SeleccionarOpcionRenta(rblDeclaracionRentaGastosPersonales, "NO");
+                SeleccionarOpcionRenta(rblDeclaracionRentaActaFiniquito, "NO");
+                SeleccionarOpcionRenta(rblDeclaracionRentaRdep, "NO");
+                txtDeclaracionRentaDepreciaciones.Text = "0";
+                txtDeclaracionRentaAvaluos.Text = "0";
+                txtDeclaracionRentaHoras.Text = "0";
+                ViewState["DeclaracionRentaVentaCargada"] = claveActual;
+            }
+
+            NormalizarValoresDeclaracionRenta();
+
+            lblPeriodo.Text = "Período fiscal";
+            lblAnioInicio.Text = "Año fiscal";
+            lblPeriodo.Visible = true;
+            lblAnioInicio.Visible = true;
+            txtAnioInicio.Visible = true;
+
+            lblMesInicio.Visible = false;
+            ddlMesInicio.Visible = false;
+            lblHasta.Visible = false;
+            lblMesHasta.Visible = false;
+            lblAnioHasta.Visible = false;
+            ddlMesFinal.Visible = false;
+            txtAnioFinal.Visible = false;
+
+            if (reiniciar)
+                AplicarTarifaDeclaracionRentaEdicion();
+        }
+
+        private void SeleccionarOpcionRenta(RadioButtonList control, string valor)
+        {
+            if (control.Items.FindByValue(valor) != null)
+                control.SelectedValue = valor;
+        }
+
+        private void NormalizarValoresDeclaracionRenta()
+        {
+            txtDeclaracionRentaFuentes.Text = Math.Max(1, v.validaNumInt(txtDeclaracionRentaFuentes.Text)).ToString();
+            txtDeclaracionRentaDepreciaciones.Text = Math.Max(0, v.validaNumInt(txtDeclaracionRentaDepreciaciones.Text)).ToString();
+            txtDeclaracionRentaAvaluos.Text = Math.Max(0, v.validaNumInt(txtDeclaracionRentaAvaluos.Text)).ToString();
+
+            decimal horas = Math.Max(0m, v.validaNum(txtDeclaracionRentaHoras.Text));
+            txtDeclaracionRentaHoras.Text = horas.ToString("0.##", CultureInfo.InvariantCulture);
+
+            if (string.IsNullOrWhiteSpace(rblDeclaracionRentaExoneraciones.SelectedValue))
+                SeleccionarOpcionRenta(rblDeclaracionRentaExoneraciones, "NO");
+            if (string.IsNullOrWhiteSpace(rblDeclaracionRentaGastosPersonales.SelectedValue))
+                SeleccionarOpcionRenta(rblDeclaracionRentaGastosPersonales, "NO");
+            if (string.IsNullOrWhiteSpace(rblDeclaracionRentaActaFiniquito.SelectedValue))
+                SeleccionarOpcionRenta(rblDeclaracionRentaActaFiniquito, "NO");
+            if (string.IsNullOrWhiteSpace(rblDeclaracionRentaRdep.SelectedValue))
+                SeleccionarOpcionRenta(rblDeclaracionRentaRdep, "NO");
+        }
+
+        private decimal TarifaFuentesDeclaracionRenta(int fuentes)
+        {
+            return 20m + (Math.Max(1, fuentes) - 1) * 5m;
+        }
+
+        private decimal CargoOpcionRenta(RadioButtonList control, decimal cargo)
+        {
+            return string.Equals(control.SelectedValue, "SI", StringComparison.OrdinalIgnoreCase)
+                ? cargo
+                : 0m;
+        }
+
+        private void AplicarTarifaDeclaracionRentaEdicion()
+        {
+            NormalizarValoresDeclaracionRenta();
+
+            int fuentes = v.validaNumInt(txtDeclaracionRentaFuentes.Text);
+            int depreciaciones = v.validaNumInt(txtDeclaracionRentaDepreciaciones.Text);
+            int avaluos = v.validaNumInt(txtDeclaracionRentaAvaluos.Text);
+            decimal horas = v.validaNum(txtDeclaracionRentaHoras.Text);
+
+            decimal precio = TarifaFuentesDeclaracionRenta(fuentes)
+                + CargoOpcionRenta(rblDeclaracionRentaExoneraciones, 3m)
+                + CargoOpcionRenta(rblDeclaracionRentaGastosPersonales, 5m)
+                + CargoOpcionRenta(rblDeclaracionRentaActaFiniquito, 5m)
+                + CargoOpcionRenta(rblDeclaracionRentaRdep, 5m)
+                + depreciaciones * 5m
+                + avaluos * 3m
+                + horas * 10m;
+
+            txtValorSolicitar.Text = precio.ToString("0.##", CultureInfo.InvariantCulture);
+            calculoTotal();
+        }
+
+        protected void declaracionRenta_Changed(object sender, EventArgs e)
+        {
+            if (!EsDeclaracionRentaSeleccionada())
+                return;
+
+            AplicarTarifaDeclaracionRentaEdicion();
+            AplicarFechaMaximaDeclaracionSeleccionada();
+        }
+
+        protected void declaracionPeriodo_Changed(object sender, EventArgs e)
+        {
+            if (!EsDeclaracionIvaSeleccionada() && !EsDeclaracionRentaSeleccionada())
+                return;
+
+            AplicarFechaMaximaDeclaracionSeleccionada();
+        }
+
+        private void AplicarFechaMaximaDeclaracionSeleccionada()
+        {
+            bool esIva = EsDeclaracionIvaSeleccionada();
+            bool esRenta = EsDeclaracionRentaSeleccionada();
+            bool esDeclaracion = esIva || esRenta;
+
+            txtFechaEntrega.Enabled = !esDeclaracion;
+            txtFechaEntrega.ToolTip = esDeclaracion
+                ? "Fecha máxima calculada según el noveno dígito de la identificación del cliente."
+                : string.Empty;
+
+            if (!esDeclaracion)
+                return;
+
+            int idCliente = v.validaNumInt(lblIdCliente.Text);
+            if (idCliente <= 0 && txtNombreC.Entries.Count > 0)
+                idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
+            if (idCliente <= 0)
+            {
+                txtFechaEntrega.Enabled = true;
+                return;
+            }
+
+            try
+            {
+                using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    Datos.CLIENTES cliente = contexto.CLIENTES.SingleOrDefault(item => item.codCliente == idCliente);
+                    if (cliente == null)
+                    {
+                        txtFechaEntrega.Enabled = true;
+                        return;
+                    }
+
+                    string identificacion = new string((cliente.numeroIdentificacion ?? string.Empty)
+                        .Where(char.IsDigit)
+                        .ToArray());
+                    if (identificacion.Length < 9)
+                    {
+                        txtFechaEntrega.Enabled = true;
+                        return;
+                    }
+
+                    int dia = DiaDeclaracionPorNovenoDigito(identificacion[8]);
+                    int anio;
+                    int mes;
+
+                    if (esIva)
+                    {
+                        anio = v.validaNumInt(txtAnioInicio.SelectedValue);
+                        mes = ObtenerMesDeclaracionSeleccionado();
+                        if (txtFechaVenta.SelectedDate != null)
+                        {
+                            if (anio <= 0)
+                                anio = txtFechaVenta.SelectedDate.Value.Year;
+                            if (mes <= 0)
+                                mes = txtFechaVenta.SelectedDate.Value.Month;
+                        }
+                    }
+                    else
+                    {
+                        int anioFiscal = v.validaNumInt(txtAnioInicio.SelectedValue);
+                        if (anioFiscal <= 0 && txtFechaVenta.SelectedDate != null)
+                            anioFiscal = txtFechaVenta.SelectedDate.Value.Year;
+
+                        anio = anioFiscal > 0 ? anioFiscal + 1 : DateTime.Today.Year + 1;
+                        mes = 3;
+
+                        int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+                        Datos.GTSERVICIOS servicio = contexto.GTSERVICIOS.SingleOrDefault(item => item.idServicio == idServicio);
+                        if (servicio != null && servicio.mesEntrega.HasValue && servicio.mesEntrega.Value >= 1 && servicio.mesEntrega.Value <= 12)
+                            mes = servicio.mesEntrega.Value;
+                    }
+
+                    if (anio > 0 && mes >= 1 && mes <= 12)
+                        txtFechaEntrega.SelectedDate = new DateTime(anio, mes, dia);
+                }
+            }
+            catch
+            {
+                txtFechaEntrega.Enabled = true;
+            }
+        }
+
+        private int DiaDeclaracionPorNovenoDigito(char digito)
+        {
+            switch (digito)
+            {
+                case '1': return 10;
+                case '2': return 12;
+                case '3': return 14;
+                case '4': return 16;
+                case '5': return 18;
+                case '6': return 20;
+                case '7': return 22;
+                case '8': return 24;
+                case '9': return 26;
+                case '0': return 28;
+                default: return 28;
+            }
+        }
+
+        private int ObtenerMesDeclaracionSeleccionado()
+        {
+            int mes = v.validaNumInt(ddlMesInicio.SelectedValue);
+            if (mes >= 1 && mes <= 12)
+                return mes;
+
+            string nombreMes = NormalizarTextoServicioEdicion(
+                ddlMesInicio.SelectedItem == null ? string.Empty : ddlMesInicio.SelectedItem.Text);
+            switch (nombreMes)
+            {
+                case "ENERO": return 1;
+                case "FEBRERO": return 2;
+                case "MARZO": return 3;
+                case "ABRIL": return 4;
+                case "MAYO": return 5;
+                case "JUNIO": return 6;
+                case "JULIO": return 7;
+                case "AGOSTO": return 8;
+                case "SEPTIEMBRE":
+                case "SETIEMBRE": return 9;
+                case "OCTUBRE": return 10;
+                case "NOVIEMBRE": return 11;
+                case "DICIEMBRE": return 12;
+                default:
+                    return ddlMesInicio.SelectedIndex >= 1 && ddlMesInicio.SelectedIndex <= 12
+                        ? ddlMesInicio.SelectedIndex
+                        : 0;
             }
         }
 
