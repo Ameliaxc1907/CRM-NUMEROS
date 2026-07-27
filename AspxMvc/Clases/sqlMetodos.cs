@@ -10,6 +10,8 @@ namespace AspxMvc.Clases
 {
     public class sqlMetodos
     {
+        private const string NombreCadenaPrincipal = "DB_9AE444_facturacionAvConnectionString";
+        private const string NombreCadenaAlterna = "TFacturacionConnectionString1";
         valida v = new valida();
         private string CadenaConexion;
         private string _MensajeError;
@@ -24,10 +26,13 @@ namespace AspxMvc.Clases
         }
         public void conectarse()
         {
-            //local
-            // CadenaConexion = @"Data Source=68.178.204.190;Initial Catalog=db_aab800_numerosacesores;User ID=numericasoft;Password=numericaecuador";
-            //nube
-            CadenaConexion = "Data Source=FRANK\\SQLEXPRESS01;Initial Catalog=db_aab800_numerosacesores;User ID=facturacion;Password=facturacion";
+            ConnectionStringSettings configuracion = ConfigurationManager.ConnectionStrings[NombreCadenaPrincipal]
+                ?? ConfigurationManager.ConnectionStrings[NombreCadenaAlterna];
+
+            if (configuracion == null || string.IsNullOrWhiteSpace(configuracion.ConnectionString))
+                throw new ConfigurationErrorsException("No se ha configurado una cadena de conexión para la aplicación.");
+
+            CadenaConexion = configuracion.ConnectionString;
         }
         public DataSet EjecutarConsulta(string Consulta, SqlParameter[] Parametros)
         {
