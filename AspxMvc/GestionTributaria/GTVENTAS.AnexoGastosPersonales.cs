@@ -21,10 +21,10 @@ namespace AspxMvc
             CargarAniosServicio();
         }
 
-        protected override void OnLoad(EventArgs e)
+        protected override void OnPreLoad(EventArgs e)
         {
             AsegurarRequisitosAnexoRelacionDependencia();
-            base.OnLoad(e);
+            base.OnPreLoad(e);
         }
 
         protected override void OnPreRender(EventArgs e)
