@@ -329,13 +329,13 @@ namespace AspxMvc
             if (inicializar)
             {
                 txtDeclaracionRentaFuentes.Text = "1";
-                SeleccionarOpcionRenta(rblDeclaracionRentaExoneraciones, "NO");
-                SeleccionarOpcionRenta(rblDeclaracionRentaGastosPersonales, "NO");
-                SeleccionarOpcionRenta(rblDeclaracionRentaActaFiniquito, "NO");
-                SeleccionarOpcionRenta(rblDeclaracionRentaRdep, "NO");
+                SeleccionarOpcionRenta(ddlDeclaracionRentaExoneraciones, "NO");
+                SeleccionarOpcionRenta(ddlDeclaracionRentaGastosPersonales, "NO");
+                SeleccionarOpcionRenta(ddlDeclaracionRentaActaFiniquito, "NO");
+                SeleccionarOpcionRenta(ddlDeclaracionRentaRdep, "NO");
                 txtDeclaracionRentaDepreciaciones.Text = "0";
                 txtDeclaracionRentaAvaluos.Text = "0";
-                txtDeclaracionRentaHoras.Text = "0";
+                txtDeclaracionRentaHoras.Text = string.Empty;
                 ViewState["DeclaracionRentaServicioCargado"] = idServicio.ToString();
             }
 
@@ -359,7 +359,7 @@ namespace AspxMvc
                 AplicarTarifaDeclaracionRenta();
         }
 
-        private void SeleccionarOpcionRenta(RadioButtonList control, string valor)
+        private void SeleccionarOpcionRenta(DropDownList control, string valor)
         {
             if (control.Items.FindByValue(valor) != null)
                 control.SelectedValue = valor;
@@ -371,17 +371,20 @@ namespace AspxMvc
             txtDeclaracionRentaDepreciaciones.Text = Math.Max(0, v.validaNumInt(txtDeclaracionRentaDepreciaciones.Text)).ToString();
             txtDeclaracionRentaAvaluos.Text = Math.Max(0, v.validaNumInt(txtDeclaracionRentaAvaluos.Text)).ToString();
 
-            decimal horas = Math.Max(0m, v.validaNum(txtDeclaracionRentaHoras.Text));
-            txtDeclaracionRentaHoras.Text = FormatoCotizacion(horas);
+            if (!string.IsNullOrWhiteSpace(txtDeclaracionRentaHoras.Text))
+            {
+                decimal horas = Math.Max(0m, v.validaNum(txtDeclaracionRentaHoras.Text));
+                txtDeclaracionRentaHoras.Text = FormatoCotizacion(horas);
+            }
 
-            if (string.IsNullOrWhiteSpace(rblDeclaracionRentaExoneraciones.SelectedValue))
-                SeleccionarOpcionRenta(rblDeclaracionRentaExoneraciones, "NO");
-            if (string.IsNullOrWhiteSpace(rblDeclaracionRentaGastosPersonales.SelectedValue))
-                SeleccionarOpcionRenta(rblDeclaracionRentaGastosPersonales, "NO");
-            if (string.IsNullOrWhiteSpace(rblDeclaracionRentaActaFiniquito.SelectedValue))
-                SeleccionarOpcionRenta(rblDeclaracionRentaActaFiniquito, "NO");
-            if (string.IsNullOrWhiteSpace(rblDeclaracionRentaRdep.SelectedValue))
-                SeleccionarOpcionRenta(rblDeclaracionRentaRdep, "NO");
+            if (string.IsNullOrWhiteSpace(ddlDeclaracionRentaExoneraciones.SelectedValue))
+                SeleccionarOpcionRenta(ddlDeclaracionRentaExoneraciones, "NO");
+            if (string.IsNullOrWhiteSpace(ddlDeclaracionRentaGastosPersonales.SelectedValue))
+                SeleccionarOpcionRenta(ddlDeclaracionRentaGastosPersonales, "NO");
+            if (string.IsNullOrWhiteSpace(ddlDeclaracionRentaActaFiniquito.SelectedValue))
+                SeleccionarOpcionRenta(ddlDeclaracionRentaActaFiniquito, "NO");
+            if (string.IsNullOrWhiteSpace(ddlDeclaracionRentaRdep.SelectedValue))
+                SeleccionarOpcionRenta(ddlDeclaracionRentaRdep, "NO");
         }
 
         private decimal TarifaFuentesDeclaracionRenta(int fuentes)
@@ -389,7 +392,7 @@ namespace AspxMvc
             return 20m + (Math.Max(1, fuentes) - 1) * 5m;
         }
 
-        private decimal CargoOpcionRenta(RadioButtonList control, decimal cargo)
+        private decimal CargoOpcionRenta(DropDownList control, decimal cargo)
         {
             return string.Equals(control.SelectedValue, "SI", StringComparison.OrdinalIgnoreCase)
                 ? cargo
@@ -406,10 +409,10 @@ namespace AspxMvc
             decimal horas = v.validaNum(txtDeclaracionRentaHoras.Text);
 
             decimal precio = TarifaFuentesDeclaracionRenta(fuentes)
-                + CargoOpcionRenta(rblDeclaracionRentaExoneraciones, 3m)
-                + CargoOpcionRenta(rblDeclaracionRentaGastosPersonales, 5m)
-                + CargoOpcionRenta(rblDeclaracionRentaActaFiniquito, 5m)
-                + CargoOpcionRenta(rblDeclaracionRentaRdep, 5m)
+                + CargoOpcionRenta(ddlDeclaracionRentaExoneraciones, 3m)
+                + CargoOpcionRenta(ddlDeclaracionRentaGastosPersonales, 5m)
+                + CargoOpcionRenta(ddlDeclaracionRentaActaFiniquito, 5m)
+                + CargoOpcionRenta(ddlDeclaracionRentaRdep, 5m)
                 + depreciaciones * 5m
                 + avaluos * 3m
                 + horas * 10m;
