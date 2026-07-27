@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<factura id="comprobante" version="1.1.0"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>ECUGENIUS SA</razonSocial><nombreComercial>ECUGENIUS SA </nombreComercial><ruc>0992853417001</ruc><claveAcceso>0606202601099285341700120010010001192520011925216</claveAcceso><codDoc>01</codDoc><estab>001</estab><ptoEmi>001</ptoEmi><secuencial>000119252</secuencial><dirMatriz>Tungurahua 504 y 9 de Octubre</dirMatriz></infoTributaria><infoFactura><fechaEmision>06/06/2026</fechaEmision><dirEstablecimiento>Tungurahua 504 y 9 de Octubre</dirEstablecimiento><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>FRANKLIN CERON PE&amp;#209;AFIEL</razonSocialComprador><identificacionComprador>1710892413</identificacionComprador><direccionComprador>QUITO</direccionComprador><totalSinImpuestos>25.00</totalSinImpuestos><totalDescuento>0.00</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><baseImponible>25.00</baseImponible><valor>0.00</valor></totalImpuesto></totalConImpuestos><propina>0.00</propina><importeTotal>25.00</importeTotal><moneda>Dolares</moneda></infoFactura><detalles><detalle><codigoPrincipal>CM00052256</codigoPrincipal><codigoAuxiliar>0</codigoAuxiliar><descripcion>P de Matricula: A.R. TRANSF BANCO DE PICHNCHA 05JUNIO2026  20636614 Curso C0012 - CURSO VACACIONAL CON REGIMEN MILITAR  Horario: -&gt; LUNES A VIERNES--09:00--14:00 Fecha Inicio 29/6/2026</descripcion><cantidad>1.00</cantidad><precioUnitario>25.00</precioUnitario><descuento>0.00</descuento><precioTotalSinImpuesto>25.00</precioTotalSinImpuesto><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0</tarifa><baseImponible>25.00</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="email">ecugeniusfact@ecugeniusa.com</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature280421">
+<ds:SignedInfo Id="Signature-SignedInfo305875">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></ds:CanonicalizationMethod>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></ds:SignatureMethod>
+<ds:Reference Id="SignedPropertiesID233626" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature280421-SignedProperties702676">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>SJFTFdEzD8/D6u/fJKxjFn+Y+8Q=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1800936">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>TbVwsWnADmxPVFaIbYi12WpxMXE=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-345137" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"></ds:Transform>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod>
+<ds:DigestValue>6B+FKrXgNLfgtgA8eQ0dNjx+9/Y=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue11616">
+i07BJqq7tkoBMZ8NUuCaaS6gPgMaOerGnlLqV/rvRxCHkLEHUqmx+TT0Q7/dxuCeAuh2iVAT8FRd
+SJscSsQOUgVvsPW3EwzsH5CkGOToI4ShBYasQI1ZGqu5BpxaSxeoOSPFK7szvFqnXFT4XTo0mOoP
+oLrpIy4lNoJPiCkEtRK/lMSau7vOn/oQSW89qsIbnC79vmBApJpH8WZBpMln96+g7BjSGdRsHN5o
+jVPvWgDAgjKbvDHII77BMFW2UHEyG1JNxAwbuG684GacTJUfVzI5oMcgZeKCtUsKZaKO2Zy+qD3v
+d4ggjgMjUHqsQE82X3Jkq8y8izgKuH+LZqKCsg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1800936">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIIazCCB1OgAwIBAgIFAMINzcMwDQYJKoZIhvcNAQELBQAwRzELMAkGA1UEBhMCRUMxGzAZBgNV
+BAoMEkxhenphdGUgQ2lhLiBMdGRhLjEbMBkGA1UEAwwSTGF6emF0ZSBFbWlzb3IgQ0EyMB4XDTI2
+MDUwODIzMjQwOVoXDTI4MDUwNzIzMjQwOVowgaUxCzAJBgNVBAYTAkVDMRswGQYDVQQKDBJMYXp6
+YXRlIENpYS4gTHRkYS4xHjAcBgNVBAsMFUVudGUgZGUgQ2VydGlmaWNhY2lvbjElMCMGA1UEAwwc
+RURJU09OIERBUklPIEVTVFJBREEgUEFDSEVDTzEyMDAGCSqGSIb3DQEJARYjZHB0b2NvbnRhYmls
+aWRhZGVjdWdlbml1c0BnbWFpbC5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCw
+w14C8NNVjnAst8zI3CvCWnHqoS5rzKmdTN8962ANWgc4ORdCJ5HQ7HLMf4z69ZPvcT4QQfZaxfoI
+lzYXrPqviXAuZFqRV0at0N86g2/0th+oq/a5a2QPXeibcCnfetLavGeLz7r3pQhfSusYxqFiIu+y
+E19jBAyZQVvhaAR0G9BwCefArS9Cc03EJEAdhP2ZadO1bQ2FTOHc1QWsMPPT+AEEopeKZS979N9G
+x6RhXO3ARNwdLY40PvkXcV4Gkhok2KDXPB+OyzGeZsoPHsvoLrnOArzgPtOiPmQc8mjkyAIXBsiX
+V5aMDH17l0ffaZgQ1HxTUeJCoSBtug2I6Fh3AgMBAAGjggT9MIIE+TAaBgorBgEEAYPPdgMBBAwM
+CjA5MTc3NDk4OTcwHAYKKwYBBAGDz3YDAgQODAxFRElTT04gREFSSU8wFwYKKwYBBAGDz3YDAwQJ
+DAdFU1RSQURBMBcGCisGAQQBg892AwQECQwHUEFDSEVDTzAfBgorBgEEAYPPdgMFBBEMD0dlcmVu
+dGUgR2VuZXJhbDAmBgorBgEEAYPPdgMHBBgMFlRVTkdVUkFIVUEgOSBERSBPQ1VCUkUwGgYKKwYB
+BAGDz3YDCAQMDAowOTc4ODk5MDcwMBkGCisGAQQBg892AwkECwwJR3VheWFxdWlsMBcGCisGAQQB
+g892AwwECQwHRUNVQURPUjAdBgorBgEEAYPPdgMLBA8MDTA5OTI4NTM0MTcwMDEwHgYKKwYBBAGD
+z3YDCgQQDA5FQ1VHRU5JVVMgUy5BLjAMBgNVHRMBAf8EAjAAMB0GA1UdDgQWBBR+fSikzX0DSfZo
+L5Kzyj02dpOV8TAfBgNVHSMEGDAWgBTtdkiwCvHJhoYMTEZk0gb4zNW9PjAOBgNVHQ8BAf8EBAMC
+BeAwOgYDVR0fBDMwMTAvoC2gK4YpaHR0cDovZW5leHQyLnh5ei9MYXp6YXRlQ0EyL2VtaXNvckNB
+Mi5jcmwwggGEBgNVHSAEggF7MIIBdzB8BgorBgEEAYPPdgICMG4wbAYIKwYBBQUHAgIwYBpeRWwg
+cHJlc2VudGUgY2VydGlmaWNhZG8gZXMgZW1pdGlkbyBlbiBiYXNlIGEgbGFzIHBvbMOtdGljYXMg
+ZGUgc2VndXJpZGFkIGRlIExhenphdGUgQ2lhLiBMdGRhLjCB9gYJKwYBBAGDz3YCMIHoMGwGCCsG
+AQUFBwICMGAaXkVsIHByZXNlbnRlIGNlcnRpZmljYWRvIGVzIGVtaXRpZG8gZW4gYmFzZSBhIGxh
+cyBwb2zDrXRpY2FzIGRlIHNlZ3VyaWRhZCBkZSBMYXp6YXRlIENpYS4gTHRkYS4weAYIKwYBBQUH
+AgIwbBpqRWwgcHJlc2VudGUgY2VydGlmaWNhZG8gc3Vib3JkaW5hZG8gZXMgZW1pdGlkbyBlbiBi
+YXNlIGEgbGFzIHBvbMOtdGljYXMgZGUgc2VndXJpZGFkIGRlIExhenphdGUgQ2lhLiBMdGRhLjCC
+AVEGA1UdEQSCAUgwggFEoBoGCisGAQQBg892AwGgDAwKMDkxNzc0OTg5N6AcBgorBgEEAYPPdgMC
+oA4MDEVESVNPTiBEQVJJT6AXBgorBgEEAYPPdgMDoAkMB0VTVFJBREGgFwYKKwYBBAGDz3YDBKAJ
+DAdQQUNIRUNPoB8GCisGAQQBg892AwWgEQwPR2VyZW50ZSBHZW5lcmFsoCYGCisGAQQBg892Aweg
+GAwWVFVOR1VSQUhVQSA5IERFIE9DVUJSRaAaBgorBgEEAYPPdgMIoAwMCjA5Nzg4OTkwNzCgGQYK
+KwYBBAGDz3YDCaALDAlHdWF5YXF1aWygFwYKKwYBBAGDz3YDDKAJDAdFQ1VBRE9SoB0GCisGAQQB
+g892AwugDwwNMDk5Mjg1MzQxNzAwMaAeBgorBgEEAYPPdgMKoBAMDkVDVUdFTklVUyBTLkEuMDwG
+CCsGAQUFBwEBBDAwLjAsBggrBgEFBQcwAYYgaHR0cDovL2VuZXh0Mi54eXo6ODc3Ny9hZHNzL29j
+c3AwDQYJKoZIhvcNAQELBQADggEBAHXJ1YFEwYKpFj5GCdKuczvTSqN0sKm+S0DyokSq9kW8Shl/
+CIOHneBoWo/45GwO0XoYK8Iu9U7zOnzeEVjC/dbUxdGptOJEq6zJfhnan05YpY0yzT/bdjmFypjq
+18qKVeNCRi9a5j5/gztV8PgUeOXdFhfvWELwFkkjKuxB3N7EakSUu5aAS9h/ZJ+qFuartuEfkJ90
+iArIBhy9kE+as3slJwsciwdlkWKzCUIhTgQmKOoURokVeJC+ExnE1oVXYfcTsNjoklrJ1FeVk6F1
+6mUU39woS58RAaROQewwASEqAlOLu5fDXbS6D8nSimvtjtnjywhv5mrVVPSFj3SepjY=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+sMNeAvDTVY5wLLfMyNwrwlpx6qEua8ypnUzfPetgDVoHODkXQieR0OxyzH+M+vWT73E+EEH2WsX6
+CJc2F6z6r4lwLmRakVdGrdDfOoNv9LYfqKv2uWtkD13om3Ap33rS2rxni8+696UIX0rrGMahYiLv
+shNfYwQMmUFb4WgEdBvQcAnnwK0vQnNNxCRAHYT9mWnTtW0NhUzh3NUFrDDz0/gBBKKXimUve/Tf
+RsekYVztwETcHS2OND75F3FeBpIaJNig1zwfjssxnmbKDx7L6C65zgK84D7Toj5kHPJo5MgCFwbI
+l1eWjAx9e5dH32mYENR8U1HiQqEgbboNiOhYdw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature280421-Object126694"><etsi:QualifyingProperties Target="#Signature280421"><etsi:SignedProperties Id="Signature280421-SignedProperties702676"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-06-06T08:13:45-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"></ds:DigestMethod><ds:DigestValue>xqiSB/aAaI8qFDQrTmSyEvxjk7s=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=Lazzate Emisor CA2,O=Lazzate Cia. Ltda.,C=EC</ds:X509IssuerName><ds:X509SerialNumber>3255684547</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-345137"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

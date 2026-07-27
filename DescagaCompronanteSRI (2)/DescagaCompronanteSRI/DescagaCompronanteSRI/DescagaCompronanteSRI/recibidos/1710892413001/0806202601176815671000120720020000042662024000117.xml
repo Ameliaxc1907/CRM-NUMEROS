@@ -1,0 +1,157 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?><factura id="comprobante" version="1.1.0">
+  <infoTributaria>
+    <ambiente>2</ambiente>
+    <tipoEmision>1</tipoEmision>
+    <razonSocial>EMPRESA PUBLICA METROPOLITANA DE TRANSPORTE DE PASAJEROS DE QUITO</razonSocial>
+    <nombreComercial>Simón Bolívar</nombreComercial>
+    <ruc>1768156710001</ruc>
+    <claveAcceso>0806202601176815671000120720020000042662024000117</claveAcceso>
+    <codDoc>01</codDoc>
+    <estab>072</estab>
+    <ptoEmi>002</ptoEmi>
+    <secuencial>000004266</secuencial>
+    <dirMatriz>AV. 5 DE JUNIO Y AV. RODRIGO DE CHAVEZ</dirMatriz>
+  </infoTributaria>
+  <infoFactura>
+    <fechaEmision>08/06/2026</fechaEmision>
+    <dirEstablecimiento>AV. GRAN COLOMBIA / SN / M. ESPINOZA</dirEstablecimiento>
+    <obligadoContabilidad>SI</obligadoContabilidad>
+    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+    <razonSocialComprador>CERON PEÑAFIEL FRANKLIN GEOVANNY</razonSocialComprador>
+    <identificacionComprador>1710892413</identificacionComprador>
+    <totalSinImpuestos>0.35</totalSinImpuestos>
+    <totalDescuento>0.00</totalDescuento>
+    <totalConImpuestos>
+      <totalImpuesto>
+        <codigo>2</codigo>
+        <codigoPorcentaje>0</codigoPorcentaje>
+        <baseImponible>0.35</baseImponible>
+        <valor>0.00</valor>
+      </totalImpuesto>
+    </totalConImpuestos>
+    <propina>0.00</propina>
+    <importeTotal>0.35</importeTotal>
+    <moneda>DOLAR</moneda>
+    <pagos>
+      <pago>
+        <formaPago>20</formaPago>
+        <total>0.35</total>
+        <plazo>0</plazo>
+        <unidadTiempo>Días</unidadTiempo>
+      </pago>
+    </pagos>
+  </infoFactura>
+  <detalles>
+    <detalle>
+      <codigoPrincipal>TAP</codigoPrincipal>
+      <descripcion>TAP Genérico</descripcion>
+      <cantidad>1.00</cantidad>
+      <precioUnitario>0.35</precioUnitario>
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>0.35</precioTotalSinImpuesto>
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>0</codigoPorcentaje>
+          <tarifa>0.00</tarifa>
+          <baseImponible>0.35</baseImponible>
+          <valor>0.00</valor>
+        </impuesto>
+      </impuestos>
+    </detalle>
+  </detalles>
+  <infoAdicional>
+    <campoAdicional nombre="Email">francer55@hotmail.com</campoAdicional>
+  </infoAdicional>
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature557616">
+<ds:SignedInfo Id="Signature-SignedInfo672052">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID118212" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature557616-SignedProperties610033">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>Khv34oYLT3BcwAW64XN8a79uADA=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate1681530">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>KjC8D6/7b3rS4F4jVYpTheNHr5w=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-20479" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>aZu9PsbvM25UMWHdg+Rv95OCSJ8=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue431452">
+tChqhFAWMgjQ1AbTuVR9M4NOQyJFTwPZGzl/y1IczOlh0w7hw9tKJ4Hgspn1M5rLkd4sjyj5sss8
+E/ziQEOP/QF8YgVkTfdQu4peMPUiB4vyZL/WP/U8rv6LAoEFcULX+Fe76JnvyqoKa7KjZp4WnAHr
+IAIoqLANHR3k4Ad3qmxh3UPS75JHpr81x2Qzt2nm1uHehZV3DF+Z4SxL2/SxrQA/Bvz/rnBQN7dO
+U1t2APNbhvJBBgW7wuf7VUs5reh23n3AX77qMFJ7CrbimQ0x1gTSLCzqZnhdWST9ZciS37jCDcRe
+z4QvVKdn4ruS1ynDCdaesnMMsy+6BsbHiauzYA==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate1681530">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIKFjCCB/6gAwIBAgIEZeemUzANBgkqhkiG9w0BAQsFADCBoTELMAkGA1UEBhMCRUMxIjAgBgNV
+BAoTGUJBTkNPIENFTlRSQUwgREVMIEVDVUFET1IxNzA1BgNVBAsTLkVOVElEQUQgREUgQ0VSVElG
+SUNBQ0lPTiBERSBJTkZPUk1BQ0lPTi1FQ0lCQ0UxDjAMBgNVBAcTBVFVSVRPMSUwIwYDVQQDExxB
+QyBCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMB4XDTI2MDExNDE2NTczOVoXDTI4MDExNDE3Mjcz
+OFowgbkxCzAJBgNVBAYTAkVDMSIwIAYDVQQKExlCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMTcw
+NQYDVQQLEy5FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04tRUNJQkNFMQ4w
+DAYDVQQHEwVRVUlUTzE9MBEGA1UEBRMKMDIwMDA1ODg4MzAoBgNVBAMTIUZFUk5BTkRPIERBTklF
+TCBDQUlaQVBBTlRBIEpBQ09NRTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAO9nLZsF
+d5UqHEWbl5riN0fvoE7+O4jDVXphKt1zAg0oUIgKr91b8wSN5uJCpD9cjo/ekcueOF+YUEDLQfUU
+J5O0D0kZBtx8MrPQnU2XZotzDN6oGLOZf1d2cZPgfJx9ODx+GVLEfh88/8OwXprf17VtW+vHiunk
+iH4C3zOsiZRFfoYtXf4pl9GwX3EoQ+fssPbtNXgmfDVWYf0hZr0MWcwmaPVYiNIPvxTcyyGAhlSt
+zn+d7PTXyltvwfUO0cUxDbz+DgJOEJuikiV+UpPO3qS3Rqb1TeX7gbQ7lm83lDxlOO9CDrzMyYxd
+SUlpdFD7ws1Hpd7f6ExJqCIN2T4snTcCAwEAAaOCBTowggU2MAsGA1UdDwQEAwIGwDBnBgNVHSAE
+YDBeMFwGCysGAQQBgqg7AgIBME0wSwYIKwYBBQUHAgEWP2h0dHA6Ly93d3cuZWNpLmJjZS5lYy9w
+b2xpdGljYS1jZXJ0aWZpY2Fkby9wZXJzb25hLWp1cmlkaWNhLnBkZjCBkQYIKwYBBQUHAQEEgYQw
+gYEwPgYIKwYBBQUHMAGGMmh0dHA6Ly9vY3NwLmVjaS5iY2UuZWMvZWpiY2EvcHVibGljd2ViL3N0
+YXR1cy9vY3NwMD8GCCsGAQUFBzABhjNodHRwOi8vb2NzcDEuZWNpLmJjZS5lYy9lamJjYS9wdWJs
+aWN3ZWIvc3RhdHVzL29jc3AwUQYKKwYBBAGCqDsDCgRDE0FFTVBSRVNBIFBVQkxJQ0EgTUVUUk9Q
+T0xJVEFOQSBERSBUUkFOU1BPUlRFIERFIFBBU0FKRVJPUyBERSBRVUlUTzAdBgorBgEEAYKoOwML
+BA8TDTE3NjgxNTY3MTAwMDEwGgYKKwYBBAGCqDsDAQQMEwoxNzExMDkzNjIzMB8GCisGAQQBgqg7
+AwIEERMPRkVSTkFORE8gREFOSUVMMBoGCisGAQQBgqg7AwMEDBMKQ0FJWkFQQU5UQTAWBgorBgEE
+AYKoOwMEBAgTBkpBQ09NRTAYBgorBgEEAYKoOwMFBAoTCFRlc29yZXJvMB8GCisGAQQBgqg7AwcE
+ERMPQ0FMTEUgRUwgQ0FORUxPMBkGCisGAQQBgqg7AwgECxMJMDAyMjYzMDM0MBUGCisGAQQBgqg7
+AwkEBxMFUVVJVE8wFwYKKwYBBAGCqDsDDAQJEwdFQ1VBRE9SMCAGCisGAQQBgqg7AzMEEhMQU09G
+VFdBUkUtQVJDSElWTzAmBgNVHREEHzAdgRtmY2FpemFwYW50YUB0cm9sZWJ1cy5nb2IuZWMwggHh
+BgNVHR8EggHYMIIB1DCCAdCgggHMoIIByIaB1mxkYXA6Ly9iY2VxbGRhcHN1YnAxLmJjZS5lYy9j
+bj1DUkwyMzE4LGNuPUFDJTIwQkFOQ08lMjBDRU5UUkFMJTIwREVMJTIwRUNVQURPUixsPVFVSVRP
+LG91PUVOVElEQUQlMjBERSUyMENFUlRJRklDQUNJT04lMjBERSUyMElORk9STUFDSU9OLUVDSUJD
+RSxvPUJBTkNPJTIwQ0VOVFJBTCUyMERFTCUyMEVDVUFET1IsYz1FQz9jZXJ0aWZpY2F0ZVJldm9j
+YXRpb25MaXN0P2Jhc2WGNGh0dHA6Ly93d3cuZWNpLmJjZS5lYy9DUkwvZWNpX2JjZV9lY19jcmxm
+aWxlY29tYi5jcmykgbYwgbMxCzAJBgNVBAYTAkVDMSIwIAYDVQQKExlCQU5DTyBDRU5UUkFMIERF
+TCBFQ1VBRE9SMTcwNQYDVQQLEy5FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJ
+T04tRUNJQkNFMQ4wDAYDVQQHEwVRVUlUTzElMCMGA1UEAxMcQUMgQkFOQ08gQ0VOVFJBTCBERUwg
+RUNVQURPUjEQMA4GA1UEAxMHQ1JMMjMxODArBgNVHRAEJDAigA8yMDI2MDExNDE2NTczOVqBDzIw
+MjgwMTE0MTcyNzM4WjAfBgNVHSMEGDAWgBRIot8jHx34LFF6jAPNSTKlCcGUqzAdBgNVHQ4EFgQU
+8410XHzHRcnP10dgN3HzEN3qPaAwCQYDVR0TBAIwADAaBgkqhkiG9n0HQQAEDTALGwVWMTAuMAMC
+BDAwDQYJKoZIhvcNAQELBQADggIBAIEC/OZCkPvmTRiKDnFunC10t8wWx/5Lz3Q5twMFcq7iUyXS
+gW9xGMCA69fErN18HkbNMcd1xWZ0QJfHAmXiTGOlynHw4gOhku90JOAPPlXlXTyZ3Kl4/j23hGMi
+twyy8ani4IsRnLvpfNdRgCFny/lFypF4c6BXeVkvxAzCg4oJQJazhLwr5Ohdu1E6Q3AEKmvRAVia
+mT3x4upkBVOtewm/+uzQFWWX6bsG81LcTSevHZQSTqHRzJrsB4ppYcodv2STJh5I9T9sYO7IPqBd
+VhALZundlM2zDIKKLndG5LCQNRPx8dF11C2yL7ysU70x2nYXu9fzWfF14rAH1AVcDDrmeIxfpuJT
+Yt/QsRwsRBXef0LKZQecKqEMOTPI5XmPtzu1O/sgrKeV0M87snxbwtX32KqAJwa9/7P51cs6vxMm
+goyUb2p0R2Fdja5HhV24SIVNefsIAAmMjDQ1WV4WbEz9A8RgA3S7rcNLa93rzxIGN2/51Z+MyItZ
+HmEOLc/3yGtJ7qICt+KRsqjJna1aQoRBvcD/gBSGC/tD9j6IARBYmLGVnJnPh/6MRoMzgluvggef
+k+CMH5hG1gY3iQTSxE9BkQIuaNIqPby1c4HdyqxszEoTpI9VC0/We5wupbkNaLZ+wu1yz4v4Hrvg
+OTpKOGcMP1HyCjkjCOB9hCAfofMR
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+72ctmwV3lSocRZuXmuI3R++gTv47iMNVemEq3XMCDShQiAqv3VvzBI3m4kKkP1yOj96Ry544X5hQ
+QMtB9RQnk7QPSRkG3Hwys9CdTZdmi3MM3qgYs5l/V3Zxk+B8nH04PH4ZUsR+Hzz/w7Bemt/XtW1b
+68eK6eSIfgLfM6yJlEV+hi1d/imX0bBfcShD5+yw9u01eCZ8NVZh/SFmvQxZzCZo9ViI0g+/FNzL
+IYCGVK3Of53s9NfKW2/B9Q7RxTENvP4OAk4Qm6KSJX5Sk87epLdGpvVN5fuBtDuWbzeUPGU470IO
+vMzJjF1JSWl0UPvCzUel3t/oTEmoIg3ZPiydNw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature557616-Object47676"><etsi:QualifyingProperties Target="#Signature557616"><etsi:SignedProperties Id="Signature557616-SignedProperties610033"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-06-08T12:50:18-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>qX9+yNep/Detk7GxKAcsJ0QssvA=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AC BANCO CENTRAL DEL ECUADOR,L=QUITO,OU=ENTIDAD DE CERTIFICACION DE INFORMACION-ECIBCE,O=BANCO CENTRAL DEL ECUADOR,C=EC</ds:X509IssuerName><ds:X509SerialNumber>1709680211</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties><etsi:SignedDataObjectProperties><etsi:DataObjectFormat ObjectReference="#Reference-ID-20479"><etsi:Description>contenido comprobante</etsi:Description><etsi:MimeType>text/xml</etsi:MimeType></etsi:DataObjectFormat></etsi:SignedDataObjectProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

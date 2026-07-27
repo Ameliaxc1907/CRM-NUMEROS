@@ -1,0 +1,124 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="yes"?><factura version="1.1.0" id="comprobante"><infoTributaria><ambiente>2</ambiente><tipoEmision>1</tipoEmision><razonSocial>CORPORACION FARMACEUTICA FARMCORP S.A</razonSocial><nombreComercial>FARMCORP</nombreComercial><ruc>0993386387001</ruc><claveAcceso>0506202601099338638700121780220000269850993386312</claveAcceso><codDoc>01</codDoc><estab>178</estab><ptoEmi>022</ptoEmi><secuencial>000026985</secuencial><dirMatriz>LA PUNTILLA (SATELITE) / S/N</dirMatriz><agenteRetencion>10</agenteRetencion></infoTributaria><infoFactura><fechaEmision>05/06/2026</fechaEmision><dirEstablecimiento>AV GENERAL ENRIQUEZ 4-25Y PASAJE TOLITA DIAG A AAMPETRA 2</dirEstablecimiento><obligadoContabilidad>SI</obligadoContabilidad><tipoIdentificacionComprador>05</tipoIdentificacionComprador><razonSocialComprador>FRANKLIN CERON</razonSocialComprador><identificacionComprador>1710892413</identificacionComprador><totalSinImpuestos>41.20</totalSinImpuestos><totalDescuento>12.86</totalDescuento><totalConImpuestos><totalImpuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><baseImponible>41.20</baseImponible><valor>0.00</valor><valorDevolucionIva>0.00</valorDevolucionIva></totalImpuesto><totalImpuesto><codigo>2</codigo><codigoPorcentaje>4</codigoPorcentaje><baseImponible>0.00</baseImponible><valor>0.00</valor><valorDevolucionIva>0.00</valorDevolucionIva></totalImpuesto></totalConImpuestos><propina>0.00</propina><importeTotal>41.20</importeTotal><moneda>DOLAR</moneda><pagos><pago><formaPago>19</formaPago><total>41.20</total><plazo>0</plazo><unidadTiempo>DIAS</unidadTiempo></pago></pagos></infoFactura><detalles><detalle><codigoPrincipal>92720</codigoPrincipal><descripcion>CONRELAX PLUS TABx4/50MGx10</descripcion><cantidad>1.0000</cantidad><precioUnitario>21</precioUnitario><descuento>4.20</descuento><precioTotalSinImpuesto>16.80</precioTotalSinImpuesto><detallesAdicionales><detAdicional nombre="detAdicional1" valor="1u|0f|N|GFPH|"/></detallesAdicionales><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0.00</tarifa><baseImponible>16.80</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>97663</codigoPrincipal><descripcion>MELOXIGRAN CAP-BLAx15MGx10</descripcion><cantidad>1.0000</cantidad><precioUnitario>11.9</precioUnitario><descuento>2.38</descuento><precioTotalSinImpuesto>9.52</precioTotalSinImpuesto><detallesAdicionales><detAdicional nombre="detAdicional1" valor="1u|0f|N|DFCO3|"/></detallesAdicionales><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0.00</tarifa><baseImponible>9.52</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>4539</codigoPrincipal><descripcion>MEBO HERBAL UNGx0.25%x30GR</descripcion><cantidad>1.0000</cantidad><precioUnitario>21.14</precioUnitario><descuento>6.26</descuento><precioTotalSinImpuesto>14.88</precioTotalSinImpuesto><detallesAdicionales><detAdicional nombre="detAdicional1" valor="1u|0f|N|DFET1|"/></detallesAdicionales><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0.00</tarifa><baseImponible>14.88</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle><detalle><codigoPrincipal>18060</codigoPrincipal><descripcion>FUNDA CA GDEx100 EXONERADO</descripcion><cantidad>0.0100</cantidad><precioUnitario>2.11</precioUnitario><descuento>0.02</descuento><precioTotalSinImpuesto>0.00</precioTotalSinImpuesto><detallesAdicionales><detAdicional nombre="detAdicional1" valor="0u|1f|N|SDESA|"/></detallesAdicionales><impuestos><impuesto><codigo>2</codigo><codigoPorcentaje>0</codigoPorcentaje><tarifa>0.00</tarifa><baseImponible>0.00</baseImponible><valor>0.00</valor></impuesto></impuestos></detalle></detalles><infoAdicional><campoAdicional nombre="factura">33604310|05/06/2026 16:42:30|jcolomac|FC178-A||FC178||1710892413|41.20|0.00|41.20|0|0</campoAdicional><campoAdicional nombre="TipoVenta">I</campoAdicional></infoAdicional><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="Signature-648249093">
+	<ds:SignedInfo>
+		<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+		<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+		<ds:Reference URI="#comprobante">
+			<ds:Transforms>
+				<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+			</ds:Transforms>
+			<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+			<ds:DigestValue>1TocBlEC01OXr4rRmpkW0zIPJbg=</ds:DigestValue>
+		</ds:Reference>
+		<ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#SignedProperties-430008127">
+			<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+			<ds:DigestValue>i+Kfoquqs/ZXfUhoXZcVaUo3Pu4=</ds:DigestValue>
+		</ds:Reference>
+	</ds:SignedInfo>
+	<ds:SignatureValue>
+on0Mm/ENn7fc8CzKY3h5KnkA7SGe10L2rT2AsRe7deano1ANXUX+kGSy3eq5C6va
+NR1mn0UUGR3UTfKTZ0b8NJZHSxbh0N6QZqQJpbGyaF5GzT9FfszEZRW3/0VEMpzF
+ESXzWE1RRkuFBxKEZbvuZ6maJnrSCukEYJUa0PhIrfvtyfbLEgyuMTXvNt6jjoNR
+CE0ag9svaoPtbIVF/foeBTk63qLoemV/wuN4tJ+xeaDENu5AaXYvRIzM9iR0Qc/a
+rdssfbzs74Oc5UEpVT99F5UBzLzySOxdFVZufi4bWfpDY3DmvW4jyYp3UCsU+Mpd
+lLOyyELd6FaYO+hqUi7JKw==
+	</ds:SignatureValue>
+	<ds:KeyInfo>
+		<ds:KeyValue>
+			<ds:RSAKeyValue>
+				<ds:Modulus>
+vxLT3jM2CJTkFUEOrWDJLE5yKAUGrl19Rm7kbKf1NO7Pw3way1VlGFAppoEdtmLx
+keDVb2YsX+PLFJSvSnzGECLVS/e7X4lvsDUj/uWE5xPAak2vni/QD3xy7dDYvpCn
+QZMwt3DQu8Oq7YQ3L6RbUzrUJGFxv7Jp/PKrkrI7SysW1Jy1AARHQ6H42Tr8BFxw
+X9gMsRPvXxMIkeR8yiiftu05vpMDFFRvvU2OTSMxFo47O9i0svS+1mSsG0Zi7yIp
+Shi1zM5iAVlibRf2mbIqjqcfX9EIk2HgrnYtHTZourxrMHuq2nXQ6HVbVNrH5KFE
+LEFNhHhnZSZiuhPLtm8qCQ==
+				</ds:Modulus>
+				<ds:Exponent>AQAB</ds:Exponent>
+			</ds:RSAKeyValue>
+		</ds:KeyValue>
+		<ds:X509Data>
+			<ds:X509IssuerSerial>
+				<ds:X509IssuerName>CN=AC BANCO CENTRAL DEL ECUADOR, L=QUITO, OU=ENTIDAD DE CERTIFICACION DE INFORMACION-ECIBCE, O=BANCO CENTRAL DEL ECUADOR, C=EC</ds:X509IssuerName>
+				<ds:X509SerialNumber>1709660458</ds:X509SerialNumber>
+			</ds:X509IssuerSerial>
+			<ds:X509SubjectName>CN=GERMANIA CRISTINA SALAZAR  RONQUILLO, 2.5.4.5=0200020738, L=QUITO, OU=ENTIDAD DE CERTIFICACION DE INFORMACION-ECIBCE, O=BANCO CENTRAL DEL ECUADOR, C=EC</ds:X509SubjectName>
+			<ds:X509Certificate>
+MIIKDDCCB/SgAwIBAgIEZedZKjANBgkqhkiG9w0BAQsFADCBoTELMAkGA1UEBhMC
+RUMxIjAgBgNVBAoTGUJBTkNPIENFTlRSQUwgREVMIEVDVUFET1IxNzA1BgNVBAsT
+LkVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTi1FQ0lCQ0Ux
+DjAMBgNVBAcTBVFVSVRPMSUwIwYDVQQDExxBQyBCQU5DTyBDRU5UUkFMIERFTCBF
+Q1VBRE9SMB4XDTI1MTEwNzIwMjg1MFoXDTI3MTEwNzIwNTg0OVowgbwxCzAJBgNV
+BAYTAkVDMSIwIAYDVQQKExlCQU5DTyBDRU5UUkFMIERFTCBFQ1VBRE9SMTcwNQYD
+VQQLEy5FTlRJREFEIERFIENFUlRJRklDQUNJT04gREUgSU5GT1JNQUNJT04tRUNJ
+QkNFMQ4wDAYDVQQHEwVRVUlUTzFAMBEGA1UEBRMKMDIwMDAyMDczODArBgNVBAMT
+JEdFUk1BTklBIENSSVNUSU5BIFNBTEFaQVIgIFJPTlFVSUxMTzCCASIwDQYJKoZI
+hvcNAQEBBQADggEPADCCAQoCggEBAL8S094zNgiU5BVBDq1gySxOcigFBq5dfUZu
+5Gyn9TTuz8N8GstVZRhQKaaBHbZi8ZHg1W9mLF/jyxSUr0p8xhAi1Uv3u1+Jb7A1
+I/7lhOcTwGpNr54v0A98cu3Q2L6Qp0GTMLdw0LvDqu2ENy+kW1M61CRhcb+yafzy
+q5KyO0srFtSctQAER0Oh+Nk6/ARccF/YDLET718TCJHkfMoon7btOb6TAxRUb71N
+jk0jMRaOOzvYtLL0vtZkrBtGYu8iKUoYtczOYgFZYm0X9pmyKo6nH1/RCJNh4K52
+LR02aLq8azB7qtp10Oh1W1Tax+ShRCxBTYR4Z2UmYroTy7ZvKgkCAwEAAaOCBS0w
+ggUpMAsGA1UdDwQEAwIGwDBnBgNVHSAEYDBeMFwGCysGAQQBgqg7AgIBME0wSwYI
+KwYBBQUHAgEWP2h0dHA6Ly93d3cuZWNpLmJjZS5lYy9wb2xpdGljYS1jZXJ0aWZp
+Y2Fkby9wZXJzb25hLWp1cmlkaWNhLnBkZjCBkQYIKwYBBQUHAQEEgYQwgYEwPgYI
+KwYBBQUHMAGGMmh0dHA6Ly9vY3NwLmVjaS5iY2UuZWMvZWpiY2EvcHVibGljd2Vi
+L3N0YXR1cy9vY3NwMD8GCCsGAQUFBzABhjNodHRwOi8vb2NzcDEuZWNpLmJjZS5l
+Yy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3AwNgYKKwYBBAGCqDsDCgQoEyZD
+T1JQT1JBQ0lPTiBGQVJNQUNFVVRJQ0EgRkFSTUNPUlAgUy5BLjAdBgorBgEEAYKo
+OwMLBA8TDTA5OTMzODYzODcwMDEwGgYKKwYBBAGCqDsDAQQMEwowOTIyMDk5Mzc5
+MCEGCisGAQQBgqg7AwIEExMRR0VSTUFOSUEgQ1JJU1RJTkEwGAYKKwYBBAGCqDsD
+AwQKEwhTQUxBWkFSIDAZBgorBgEEAYKoOwMEBAsTCVJPTlFVSUxMTzAZBgorBgEE
+AYKoOwMFBAsTCUNPTlRBRE9SQTApBgorBgEEAYKoOwMHBBsTGVVSQiBBTkRBTFVD
+SUEgTVogQSAxIFNMIDMwGQYKKwYBBAGCqDsDCAQLEwkwNDM3Mjk5MjAwFQYKKwYB
+BAGCqDsDCQQHEwVEVVJBTjAXBgorBgEEAYKoOwMMBAkTB0VDVUFET1IwIAYKKwYB
+BAGCqDsDMwQSExBTT0ZUV0FSRS1BUkNISVZPMCYGA1UdEQQfMB2BG2NyaXN0aW5h
+LnNhbGF6YXJAbmVnZmFyLmNvbTCCAeEGA1UdHwSCAdgwggHUMIIB0KCCAcygggHI
+hoHWbGRhcDovL2JjZXFsZGFwc3VicDEuYmNlLmVjL2NuPUNSTDIyOTUsY249QUMl
+MjBCQU5DTyUyMENFTlRSQUwlMjBERUwlMjBFQ1VBRE9SLGw9UVVJVE8sb3U9RU5U
+SURBRCUyMERFJTIwQ0VSVElGSUNBQ0lPTiUyMERFJTIwSU5GT1JNQUNJT04tRUNJ
+QkNFLG89QkFOQ08lMjBDRU5UUkFMJTIwREVMJTIwRUNVQURPUixjPUVDP2NlcnRp
+ZmljYXRlUmV2b2NhdGlvbkxpc3Q/YmFzZYY0aHR0cDovL3d3dy5lY2kuYmNlLmVj
+L0NSTC9lY2lfYmNlX2VjX2NybGZpbGVjb21iLmNybKSBtjCBszELMAkGA1UEBhMC
+RUMxIjAgBgNVBAoTGUJBTkNPIENFTlRSQUwgREVMIEVDVUFET1IxNzA1BgNVBAsT
+LkVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTi1FQ0lCQ0Ux
+DjAMBgNVBAcTBVFVSVRPMSUwIwYDVQQDExxBQyBCQU5DTyBDRU5UUkFMIERFTCBF
+Q1VBRE9SMRAwDgYDVQQDEwdDUkwyMjk1MCsGA1UdEAQkMCKADzIwMjUxMTA3MjAy
+ODUwWoEPMjAyNzExMDcyMDU4NDlaMB8GA1UdIwQYMBaAFEii3yMfHfgsUXqMA81J
+MqUJwZSrMB0GA1UdDgQWBBSBixqdU8cM1ulGXS7YI7wRLetPdzAJBgNVHRMEAjAA
+MBoGCSqGSIb2fQdBAAQNMAsbBVYxMC4wAwIEMDANBgkqhkiG9w0BAQsFAAOCAgEA
+QLE18jz5FMVGdViSy8U+DaNLC8GifX5W1B1z7uAhOJCBNADpqPiIIjoRjP6obhyh
+RmhPtKauN6ggfOUhfpf7O0xFIrvatQ7Lpu6NxZle47as3T44x3Q5n+2ZQHQXPBY7
+kUSZuqB3mGUWPybcteJscAoEJZxqy+8GzyoX1ztLoRSAgVGNXgrl+3HFJB+yM+gb
+rj05jKKHETunq3Hr72GxNdU3ZmIxC+jYAt54ZpdPZGoPYAuWku9fRj32QdlrXZ2K
+QC60uTBVZLivO1WukPIqeoa6bB8yEncIIOaguNBKoXj+881xUhhd1ELG3GbICOPs
+Xd4XwORgGSS5RS0EH7/fjhfM/2mMBE2H8gbpi6eIFYe1e/c+mDsWd6jgm56yUda4
+N2aZDiJsWh94+7n6j7phkqgCTV0aoc2iEXUdwRAaJZlVpIEQsObd7ipW8wtMZx9Y
+iPEV5F1JCv2jKuQGLIv+zU/3zpYoB3dSm1C4RHSE+Wh1QDNuajfaYUF2ij6qX50U
+LcG4CE3YBAnHYHbxYcssAwk1ruKW+18Em/6MULLfaipW4bx9VHq+8x+9C2GLLWKt
+8ohlAf7kX0RpYEfSTcPzKFUDce5kpGBvPQ5ySIGAB0Lx21FdDrs07p4ZyY20+kGB
+7sVr54jDdcCpYNavbxTh0R2SFR+KWzx0mVPxGiNJXwQ=
+			</ds:X509Certificate>
+		</ds:X509Data>
+	</ds:KeyInfo>
+	<ds:Object>
+		<etsi:QualifyingProperties xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Target="#Signature-648249093">
+			<etsi:SignedProperties Id="SignedProperties-430008127">
+				<etsi:SignedSignatureProperties>
+					<etsi:SigningTime>2026-06-05T16:42:56.977Z</etsi:SigningTime>
+					<etsi:SigningCertificate>
+						<etsi:Cert>
+							<etsi:CertDigest>
+								<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+								<ds:DigestValue>y4o3By95JMsgwryVFYP8Ezz5LuM=</ds:DigestValue>
+							</etsi:CertDigest>
+							<etsi:IssuerSerial>
+								<ds:X509IssuerName>CN=AC BANCO CENTRAL DEL ECUADOR, L=QUITO, OU=ENTIDAD DE CERTIFICACION DE INFORMACION-ECIBCE, O=BANCO CENTRAL DEL ECUADOR, C=EC</ds:X509IssuerName>
+								<ds:X509SerialNumber>1709660458</ds:X509SerialNumber>
+							</etsi:IssuerSerial>
+						</etsi:Cert>
+					</etsi:SigningCertificate>
+				</etsi:SignedSignatureProperties>
+			</etsi:SignedProperties>
+		</etsi:QualifyingProperties>
+	</ds:Object>
+</ds:Signature></factura>

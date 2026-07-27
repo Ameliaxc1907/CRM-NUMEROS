@@ -2,6 +2,62 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
+        /* Custom Tab wizard styling */
+        .step-wizard-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 25px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+        }
+
+        .wizard-step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-decoration: none !important;
+        }
+
+        .wizard-step:hover {
+            opacity: 1 !important;
+        }
+
+        .btn-help-link {
+            background: transparent;
+            border: 1px solid #cbd5e0;
+            border-radius: 20px;
+            padding: 6px 18px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #4a5568;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-help-link:hover {
+            background: #f7fafc;
+            border-color: #a0aec0;
+            color: #2d3748;
+        }
+    </style>
+    <script type="text/javascript">
+        function selectTab(index) {
+            var tabStrip = $find("<%= RadTabStrip1.ClientID %>");
+            if (tabStrip) {
+                var tab = tabStrip.get_tabs().getTab(index);
+                if (tab) {
+                    tab.click();
+                }
+            }
+        }
+    </script>
+    <style>
         .header-minimalist {
             background-color: #ffffff;
             padding: 20px 10px;
@@ -1008,8 +1064,72 @@
     <div style="height: 12px"></div>
     <div class="medical-container">
 
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 20px;">
+            <div style="font-size: 0.85rem; color: #64748b;">
+                Declaraciones &nbsp;&gt;&nbsp; <asp:Label ID="lblServicio" runat="server"></asp:Label> &nbsp;&gt;&nbsp; <span style="color: #0f172a; font-weight: 500;">Nueva declaración</span>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn-help-link">Centro de ayuda</button>
+                <button type="button" class="btn-help-link">Historial de declaraciones</button>
+            </div>
+        </div>
+
+        <header class="header-minimalist" style="margin-bottom: 20px; border: none; box-shadow: none; background: transparent; padding: 0; text-align: left; align-items: flex-start; margin-left: 0;">
+            <div style="text-align: left;">
+                <h1 style="font-size: 1.85rem; font-weight: 700; color: #0f172a; margin: 0 0 4px 0;"><asp:Label ID="lblServicio_Header" runat="server"></asp:Label></h1>
+                <p style="color: #64748b; font-size: 0.95rem; margin: 0;">Complete la información inicial para comenzar su declaración.</p>
+            </div>
+        </header>
+
+        <!-- Custom HTML Wizard Steps selection bar linked to client-side API -->
+        <div class="step-wizard-container">
+            <div class="wizard-step" onclick="selectTab(0);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 0 ? "" : "opacity: 0.6;" %>">
+                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 0 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 0 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">1</span>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 0 ? "#3182ce" : "#4a5568" %>;">Información inicial</span>
+                    <span style="font-size: 0.75rem; color: #718096;">Datos básicos e iniciales</span>
+                </div>
+            </div>
+            <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
+            
+            <div class="wizard-step" onclick="selectTab(1);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 1 ? "" : "opacity: 0.6;" %>">
+                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 1 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 1 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">2</span>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 1 ? "#3182ce" : "#4a5568" %>;">Información de ventas</span>
+                    <span style="font-size: 0.75rem; color: #718096;">Ventas y comprobantes</span>
+                </div>
+            </div>
+            <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
+            
+            <div class="wizard-step" onclick="selectTab(2);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 2 ? "" : "opacity: 0.6;" %>">
+                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 2 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 2 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">3</span>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 2 ? "#3182ce" : "#4a5568" %>;">Información de compras</span>
+                    <span style="font-size: 0.75rem; color: #718096;">Compras y retenciones</span>
+                </div>
+            </div>
+            <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
+            
+            <div class="wizard-step" onclick="selectTab(3);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 3 ? "" : "opacity: 0.6;" %>">
+                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 3 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 3 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">4</span>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 3 ? "#3182ce" : "#4a5568" %>;">Resumen y envío</span>
+                    <span style="font-size: 0.75rem; color: #718096;">Validación y envío</span>
+                </div>
+            </div>
+            <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
+            
+            <div class="wizard-step" onclick="selectTab(4);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 4 ? "" : "opacity: 0.6;" %>">
+                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 4 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 4 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">5</span>
+                <div style="display: flex; flex-direction: column;">
+                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 4 ? "#3182ce" : "#4a5568" %>;">Reportes</span>
+                    <span style="font-size: 0.75rem; color: #718096;">Resúmenes y reportes</span>
+                </div>
+            </div>
+        </div>
+
         <div class="section-tabs-wrap">
-            <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1"
+            <div style="position: absolute; left: -9999px; top: -9999px;"><telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1"
                 MultiPageID="paginas" Skin="Bootstrap" SelectedIndex="0"
                 CausesValidation="False" OnTabClick="RadTabStrip1_TabClick1"
                 Orientation="HorizontalTop" Width="100%" CssClass="section-top-tabs">
@@ -1020,7 +1140,7 @@
                     <telerik:RadTab Text="DECLARACIÓN" Width="150px" Height="40px"></telerik:RadTab>
                     <telerik:RadTab Text="REPORTES" Width="150px" Height="40px"></telerik:RadTab>
                 </Tabs>
-            </telerik:RadTabStrip>
+            </telerik:RadTabStrip></div>
         </div>
         <div class="iframe-scroll-container">
             <telerik:RadMultiPage runat="server" ID="paginas" CssClass="innerMultiPage" SelectedIndex="0">
@@ -1029,51 +1149,120 @@
                     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
                         <ContentTemplate>
                             <div class="main-container-modern">
-                                <header class="header-minimalist">
-                                    <div class="header-content">
-                                        <span class="header-subtitle">Gestión de Trámite</span>
-                                        <h1 class="main-title">
-                                            <asp:Label ID="lblServicio" runat="server"></asp:Label>
-                                        </h1>
-                                        <div class="status-badge">Información de Registro</div>
-                                    </div>
-                                </header>
+                                
 
-                                <div class="main-card-service">
+                                                                <div class="main-card-service">
                                     <div class="section-header-modern">
-                                        <h3>DATOS DEL CLIENTE</h3>
-                                    </div>
-
-                                    <div class="service-grid-layout" style="grid-template-columns: 1fr;">
-                                        <div class="form-group">
-                                            <label class="label-modern">Cliente Seleccionado</label>
-                                            <div style="display: flex; gap: 10px; align-items: center;">
-                                                <h2 style="margin: 0; color: #0f172a;">
-                                                    <asp:Label ID="lblNombre" runat="server"></asp:Label>
-                                                </h2>
-                                                <asp:Label ID="lblIdCli" runat="server" Visible="False"></asp:Label>
-                                                <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
-                                                <asp:Label ID="lblIdMovimiento" runat="server" Visible="false"></asp:Label>
-                                            </div>
-
-                                            <div style="margin-top: 10px;">
-                                                <asp:DropDownList ID="cbx_opcion" runat="server" AutoPostBack="True" OnSelectedIndexChanged="cbx_opcion_SelectedIndexChanged" CssClass="input-modern-full" Visible="False">
-                                                    <asp:ListItem Value="N">NOMBRE</asp:ListItem>
-                                                    <asp:ListItem Value="C">CEDULA/RUC</asp:ListItem>
-                                                </asp:DropDownList>
-
-                                                <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Visible="False" Width="100%">
-                                                </telerik:RadAutoCompleteBox>
-                                                <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
-                                            </div>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <span class="card-icon-modern" style="font-size: 1.25rem;">👤</span>
+                                            <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">Datos del Cliente</h3>
                                         </div>
                                     </div>
 
+                                    <div class="client-info-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 25px 35px;">
+                                        <!-- Column 1 -->
+                                        <div style="display: flex; flex-direction: column; gap: 14px;">
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Cliente</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem; text-transform: uppercase;"><asp:Label ID="lblNombre" runat="server"></asp:Label></span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">RUC</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:Label ID="lblRuc" runat="server"></asp:Label></span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Clase</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtClase" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;"></asp:TextBox></span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Tipo declaración</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtTipoDeclaracion" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;"></asp:TextBox></span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Column 2 -->
+                                        <div style="display: flex; flex-direction: column; gap: 14px;">
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Periodicidad</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:Label ID="lblPeriodicidadText" runat="server"></asp:Label></span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Mes de declaración</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtMesDeclaracion" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;"></asp:TextBox></span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Año</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtAnioDeclaracion" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;"></asp:TextBox></span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Actividades RUC</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:Label ID="lblActividadesRuc" runat="server"></asp:Label></span>
+                                            </div>
+                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
+                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Act. Empresarial</span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:Label ID="lblActEmpresarial" runat="server"></asp:Label></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div> <!-- Closes Card 1 (DATOS DEL CLIENTE) -->
+
+                                                                    <div class="main-card-service">
                                     <div class="section-header-modern">
-                                        <h3>INFORMACIÓN PERSONAL</h3>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <span class="card-icon-modern" style="font-size: 1.25rem;">📊</span>
+                                            <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">Información Inicial</h3>
+                                        </div>
                                     </div>
 
-                                    <div class="service-grid-layout">
+                                    <div class="service-grid-layout" style="padding-bottom: 40px;">
+                                        <!-- Left Column: Crédito tributario inicial (Título) -->
+                                        <div class="price-summary-card" style="border-left-color: #3182ce;">
+                                            <label class="label-modern" style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 12px;">Crédito tributario inicial</label>
+                                            <div class="price-row" style="margin-bottom: 10px;">
+                                                <span style="font-weight: 550; color: #4a5568;">Compras:</span>
+                                                <span>$<asp:TextBox ID="txtCompras" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                            <div class="price-row" style="margin-bottom: 10px;">
+                                                <span style="font-weight: 550; color: #4a5568;">Retenciones:</span>
+                                                <span>$<asp:TextBox ID="txtRebaja" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                            <div class="price-row">
+                                                <span style="font-weight: 550; color: #4a5568;">Ventas a crédito a pagar este mes:</span>
+                                                <span>$<asp:TextBox ID="txtIva" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Right Column: Pago previo -->
+                                        <div class="price-summary-card" style="border-left-color: #38a169;">
+                                            <label class="label-modern" style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 12px;">Pago previo</label>
+                                            <div class="price-row" style="margin-bottom: 10px;">
+                                                <span style="font-weight: 550; color: #4a5568;">Interés:</span>
+                                                <span>$<asp:TextBox ID="txtInteres" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                            <div class="price-row" style="margin-bottom: 10px;">
+                                                <span style="font-weight: 550; color: #4a5568;">Impuesto:</span>
+                                                <span>$<asp:TextBox ID="txtImpuesto" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                            <div class="price-row" style="margin-bottom: 10px;">
+                                                <span style="font-weight: 550; color: #4a5568;">Multa:</span>
+                                                <span>$<asp:TextBox ID="txtMulta" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                            <div class="price-row">
+                                                <span style="font-weight: 550; color: #4a5568;">Tiene ventas a crédito este mes?:</span>
+                                                <span><asp:DropDownList ID="ddlMesesCredito" runat="server" CssClass="input-modern-mid">
+                                                    <asp:ListItem Value="0">0</asp:ListItem>
+                                                    <asp:ListItem Value="1">1</asp:ListItem>
+                                                    <asp:ListItem Value="2">2</asp:ListItem>
+                                                    <asp:ListItem Value="3">3</asp:ListItem>
+                                                </asp:DropDownList></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div> <!-- Closes Card 2 (INFORMACIÓN INICIAL) -->
+
+                                <!-- Contenedor oculto para preservar los controles originales del formulario y evitar romper la compilación o el code-behind -->
+                                <div style="display: none;">
+                                    
                                         <div>
                                             <div class="form-group">
                                                 <label class="label-modern">Tipo</label>
@@ -1127,11 +1316,37 @@
                                                     <asp:ListItem>PRIMERO</asp:ListItem>
                                                     <asp:ListItem>SEGUNDO</asp:ListItem>
                                                 </asp:DropDownList>
+                                            
+                                    </div> <!-- Closes form-group of ddlMes -->
+                                    </div> <!-- Closes Column 2 wrapper of INFORMACION PERSONAL -->
+                                    <div class="service-grid-layout" style="grid-template-columns: 1fr; padding-bottom: 0;">
+                                        
+                                        <div class="form-group">
+                                            <label class="label-modern">Cliente Seleccionado</label>
+                                            <div style="display: flex; gap: 10px; align-items: center;">
+                                                <h2 style="margin: 0; color: #0f172a;">
+                                                    <asp:Label ID="lblNombre_Hidden" runat="server"></asp:Label>
+                                                </h2>
+                                                <asp:Label ID="lblIdCli" runat="server" Visible="False"></asp:Label>
+                                                <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
+                                                <asp:Label ID="lblIdMovimiento" runat="server" Visible="false"></asp:Label>
                                             </div>
-                                        </div>
-                                    </div>
 
+                                            <div style="margin-top: 10px;">
+                                                <asp:DropDownList ID="cbx_opcion" runat="server" AutoPostBack="True" OnSelectedIndexChanged="cbx_opcion_SelectedIndexChanged" CssClass="input-modern-full" Visible="False">
+                                                    <asp:ListItem Value="N">NOMBRE</asp:ListItem>
+                                                    <asp:ListItem Value="C">CEDULA/RUC</asp:ListItem>
+                                                </asp:DropDownList>
+
+                                                <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Visible="False" Width="100%">
+                                                </telerik:RadAutoCompleteBox>
+                                                <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
+                                            
+                                        </div> <!-- Closes margin-top wrapper of DATOS DEL CLIENTE -->
+                                        </div> <!-- Closes form-group of DATOS DEL CLIENTE -->
+                                    </div> <!-- Closes service-grid-layout -->
                                     <div class="price-summary-card" style="margin: 0 25px 25px 25px;">
+                                        
                                         <label class="label-modern">
                                             <asp:Label ID="Label1" runat="server" Text="Rango de Periodo"></asp:Label></label>
                                         <div class="flex-row-wrap">
@@ -1150,145 +1365,65 @@
 
                                             <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
                                             <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" Enabled="False" CssClass="input-modern-mid"></asp:DropDownList>
-                                        </div>
-                                    </div>
-
-                                    <div class="service-grid-layout" style="background: #fcfcfc; border-top: 1px solid #f1f5f9;">
-                                        <div>
-                                            <div class="form-group">
-                                                <asp:CheckBox ID="CheckBox1" runat="server" AutoPostBack="True" OnCheckedChanged="CheckBox1_CheckedChanged" Text=" &nbsp;Realizar ventas a crédito" Font-Bold="true" />
-                                            </div>
-                                            <asp:Panel ID="pnlVentas" runat="server" CssClass="requirements-panel">
-                                                <div class="flex-row-wrap">
-                                                    <asp:Label ID="lblMesAPagar" runat="server" Text="Mes a pagar:" CssClass="label-modern"></asp:Label>
-                                                    <asp:DropDownList ID="ddlMesAPagar" runat="server" CssClass="input-modern-mid">
-                                                        <asp:ListItem>0</asp:ListItem>
-                                                        <asp:ListItem>1</asp:ListItem>
-                                                        <asp:ListItem>2</asp:ListItem>
-                                                        <asp:ListItem>3</asp:ListItem>
-                                                    </asp:DropDownList>
-                                                    <asp:Label ID="lblCOPCI" runat="server" Text="Tamaño COPCI:" CssClass="label-modern"></asp:Label>
-                                                    <asp:DropDownList ID="ddlCopci" runat="server" CssClass="input-modern-mid">
-                                                        <asp:ListItem>NO APLICA</asp:ListItem>
-                                                        <asp:ListItem>MICRO</asp:ListItem>
-                                                        <asp:ListItem>PEQUEÑA</asp:ListItem>
-                                                        <asp:ListItem>MEDIANA</asp:ListItem>
-                                                    </asp:DropDownList>
-                                                </div>
-                                            </asp:Panel>
-                                        </div>
-
-                                        <div>
-                                            <div class="form-group">
-                                                <asp:CheckBox ID="CheckBox2" runat="server" AutoPostBack="True" OnCheckedChanged="CheckBox2_CheckedChanged" Text=" &nbsp;Fuente agente de retención" Font-Bold="true" />
-                                            </div>
-                                            <asp:Panel ID="pnlPorcentaje" runat="server" CssClass="requirements-panel" Style="background: #f1f5f9;">
-                                                <div class="grid-box">
-                                                    <table style="width: 100%; font-size: 0.8rem;">
-                                                        <tr style="border-bottom: 1px solid #ddd;">
-                                                            <th style="text-align: left">Porcentaje</th>
-                                                            <th style="text-align: right">Valor</th>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>10%</td>
-                                                            <td align="right">
-                                                                <asp:TextBox ID="txt10" runat="server" CssClass="input-price"></asp:TextBox></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>20%</td>
-                                                            <td align="right">
-                                                                <asp:TextBox ID="txt20" runat="server" CssClass="input-price"></asp:TextBox></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>30%</td>
-                                                            <td align="right">
-                                                                <asp:TextBox ID="txt30" runat="server" CssClass="input-price"></asp:TextBox></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>50%</td>
-                                                            <td align="right">
-                                                                <asp:TextBox ID="txt50" runat="server" CssClass="input-price"></asp:TextBox></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>70%</td>
-                                                            <td align="right">
-                                                                <asp:TextBox ID="txt70" runat="server" CssClass="input-price"></asp:TextBox></td>
-                                                        </tr>
-                                                        <tr>
-                                                            <td>100%</td>
-                                                            <td align="right">
-                                                                <asp:TextBox ID="txt100" runat="server" CssClass="input-price"></asp:TextBox></td>
-                                                        </tr>
-                                                    </table>
-                                                </div>
-                                            </asp:Panel>
-                                        </div>
-                                    </div>
-
-                                    <div class="service-grid-layout" style="padding-top: 0;">
-                                        <div class="price-summary-card">
-                                            <div class="price-row">
-                                                <asp:Label ID="lblEdad" runat="server" Visible="False" CssClass="text-help"></asp:Label>
-                                                <asp:Label ID="lblTerceraEdad" runat="server" Visible="False" CssClass="status-badge"></asp:Label>
-                                            </div>
-                                            <div class="form-group" style="margin-top: 10px">
-                                                <label class="label-modern">Discapacidad</label>
-                                                <asp:DropDownList ID="ddlDiscapacidad" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlDiscapacidad_SelectedIndexChanged" Visible="False" CssClass="input-modern-full">
-                                                    <asp:ListItem>NO</asp:ListItem>
-                                                    <asp:ListItem>SI</asp:ListItem>
-                                                </asp:DropDownList>
-                                            </div>
-                                            <div class="form-group">
-                                                <asp:Label ID="lblPorcDis" runat="server" Text="Porcentaje discapacidad:" Visible="False" CssClass="label-modern"></asp:Label>
-                                                <asp:TextBox ID="txtPorcDiscapacidad" runat="server" Visible="False" CssClass="input-modern-full"></asp:TextBox>
-                                            </div>
-                                        </div>
-
-                                        <div class="price-summary-card" style="border-left-color: #38a169;">
-                                            <span class="header-subtitle">Resumen Tributario</span>
-                                            <div class="price-row" style="margin-top: 10px">
-                                                <span class="label-modern">Rebaja Crédito:</span>
-                                                <span>$<asp:TextBox ID="txtRebaja" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="section-divider-center"><span>Sustitutivas / Pendientes</span></div>
-
-                                    <div class="service-grid-layout" style="padding-bottom: 40px;">
-                                        <div class="price-summary-card" style="border-left-color: #e53e3e;">
-                                            <label class="label-modern">Ventas a Crédito (Pendiente)</label>
-                                            <div class="price-row">
-                                                <span>Valor IVA:</span>
-                                                <span>$<asp:TextBox ID="txtIva" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                            <asp:TextBox ID="txtFactor" runat="server" Visible="False"></asp:TextBox>
-                                        </div>
-
-                                        <div class="price-summary-card" style="border-left-color: #3182ce;">
-                                            <label class="label-modern">Pagos Previos</label>
-                                            <div class="price-row">
-                                                <span>Interés:</span>
-                                                <span>$<asp:TextBox ID="txtInteres" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                            <div class="price-row">
-                                                <span>Impuestos:</span>
-                                                <span>$<asp:TextBox ID="txtImpuesto" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                            <div class="price-row">
-                                                <span>Multas:</span>
-                                                <span>$<asp:TextBox ID="txtMulta" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div style="padding: 0 25px 25px 25px;">
-                                        <asp:CheckBoxList ID="chkActividades" runat="server" RepeatColumns="3" CssClass="flex-row-wrap" Visible="False" Width="100%">
-                                        </asp:CheckBoxList>
-                                    </div>
+                                        
+                                        </div> <!-- Closes flex-row-wrap of Rango de Periodo -->
+                                    </div> <!-- Closes price-summary-card of Rango de Periodo -->
+                                    <!-- txtRetencionesSemestral is moved here as a hidden field -->
+                                    <asp:TextBox ID="txtRetencionesSemestral" runat="server" CssClass="input-price"></asp:TextBox>
+                                    
+                                    <asp:CheckBox ID="CheckBox1" runat="server" AutoPostBack="True" OnCheckedChanged="CheckBox1_CheckedChanged" Text=" &nbsp;Realizar ventas a crédito" Font-Bold="true" />
+                                    <asp:Panel ID="pnlVentas" runat="server" CssClass="requirements-panel">
+                                        <asp:Label ID="lblMesAPagar" runat="server" Text="Mes a pagar:" CssClass="label-modern"></asp:Label>
+                                        <asp:DropDownList ID="ddlMesAPagar" runat="server" CssClass="input-modern-mid">
+                                            <asp:ListItem>0</asp:ListItem>
+                                            <asp:ListItem>1</asp:ListItem>
+                                            <asp:ListItem>2</asp:ListItem>
+                                            <asp:ListItem>3</asp:ListItem>
+                                        </asp:DropDownList>
+                                        <asp:Label ID="lblCOPCI" runat="server" Text="Tamaño COPCI:" CssClass="label-modern"></asp:Label>
+                                        <asp:DropDownList ID="ddlCopci" runat="server" CssClass="input-modern-mid">
+                                            <asp:ListItem>NO APLICA</asp:ListItem>
+                                            <asp:ListItem>MICRO</asp:ListItem>
+                                            <asp:ListItem>PEQUEÑA</asp:ListItem>
+                                            <asp:ListItem>MEDIANA</asp:ListItem>
+                                        </asp:DropDownList>
+                                    </asp:Panel>
+                                    <asp:CheckBox ID="CheckBox2" runat="server" AutoPostBack="True" OnCheckedChanged="CheckBox2_CheckedChanged" Text=" &nbsp;Fuente agente de retención" Font-Bold="true" />
+                                    <asp:Panel ID="pnlPorcentaje" runat="server" CssClass="requirements-panel">
+                                        <asp:TextBox ID="txt10" runat="server" CssClass="input-price"></asp:TextBox>
+                                        <asp:TextBox ID="txt20" runat="server" CssClass="input-price"></asp:TextBox>
+                                        <asp:TextBox ID="txt30" runat="server" CssClass="input-price"></asp:TextBox>
+                                        <asp:TextBox ID="txt50" runat="server" CssClass="input-price"></asp:TextBox>
+                                        <asp:TextBox ID="txt70" runat="server" CssClass="input-price"></asp:TextBox>
+                                        <asp:TextBox ID="txt100" runat="server" CssClass="input-price"></asp:TextBox>
+                                    </asp:Panel>
+                                    <asp:Label ID="lblEdad" runat="server" Visible="False" CssClass="text-help"></asp:Label>
+                                    <asp:Label ID="lblTerceraEdad" runat="server" Visible="False" CssClass="status-badge"></asp:Label>
+                                    <asp:DropDownList ID="ddlDiscapacidad" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlDiscapacidad_SelectedIndexChanged" Visible="False" CssClass="input-modern-full">
+                                        <asp:ListItem>NO</asp:ListItem>
+                                        <asp:ListItem>SI</asp:ListItem>
+                                    </asp:DropDownList>
+                                    <asp:Label ID="lblPorcDis" runat="server" Text="Porcentaje discapacidad:" Visible="False" CssClass="label-modern"></asp:Label>
+                                    <asp:TextBox ID="txtPorcDiscapacidad" runat="server" Visible="False" CssClass="input-modern-full"></asp:TextBox>
+                                    <asp:TextBox ID="txtFactor" runat="server" Visible="False"></asp:TextBox>
+                                    <asp:CheckBoxList ID="chkActividades" runat="server" RepeatColumns="3" CssClass="flex-row-wrap" Visible="False" Width="100%"></asp:CheckBoxList>
                                 </div>
+                                <!-- Note: We close the original localized UpdatePanel1 here, exactly wrapping the contents of INICIO page view -->
+                                </ContentTemplate>
+                                <Triggers>
+                                    <asp:AsyncPostBackTrigger ControlID="cbx_opcion" EventName="SelectedIndexChanged" />
+                                    <asp:AsyncPostBackTrigger ControlID="ddlActividad1" EventName="SelectedIndexChanged" />
+                                    <asp:AsyncPostBackTrigger ControlID="ddlActividad2" EventName="SelectedIndexChanged" />
+                                    <asp:AsyncPostBackTrigger ControlID="ddlSemestre" EventName="SelectedIndexChanged" />
+                                    <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
+                                    <asp:AsyncPostBackTrigger ControlID="CheckBox1" EventName="CheckedChanged" />
+                                    <asp:AsyncPostBackTrigger ControlID="CheckBox2" EventName="CheckedChanged" />
+                                    <asp:AsyncPostBackTrigger ControlID="ddlDiscapacidad" EventName="SelectedIndexChanged" />
+                                    <asp:AsyncPostBackTrigger ControlID="ddlMes" EventName="SelectedIndexChanged" />
+                                </Triggers>
+                                </asp:UpdatePanel>
 
-                                <div class="main-card-service">
+                                <div class="main-card-service" style="display:none">
                                     <div class="section-header-modern" style="background-color: #4b6d80;">
                                         <h3>CRÉDITO TRIBUTARIO IVA INICIAL</h3>
                                     </div>
@@ -1300,7 +1435,7 @@
                                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
                                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                                 <span class="label-modern" style="margin-bottom: 0;">COMPRAS IVA</span>
-                                                <asp:TextBox ID="txtCompras" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
+                                                <asp:TextBox ID="txtCompras_Hidden" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
                                             </div>
                                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                                 <span class="label-modern" style="margin-bottom: 0;">RETENCIONES IVA</span>
@@ -1319,7 +1454,7 @@
                                             </div>
                                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                                 <span class="label-modern" style="margin-bottom: 0;">RETENCIONES IVA</span>
-                                                <asp:TextBox ID="txtRetencionesSemestral" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
+                                                <asp:TextBox ID="txtRetencionesSemestral_Hidden" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
                                             </div>
                                         </div>
 
@@ -1369,7 +1504,7 @@
                                     </div>
                                 </div>
 
-                                <div class="main-card-service">
+                                <div class="main-card-service" style="display:none">
                                     <div class="section-header-modern">
                                         <h3>DASHBOARD DE MOVIMIENTOS</h3>
                                     </div>
@@ -1686,19 +1821,7 @@
                                 </div>
                             </div>
 
-                        </ContentTemplate>
-                        <Triggers>
-                            <asp:AsyncPostBackTrigger ControlID="cbx_opcion" EventName="SelectedIndexChanged" />
-                            <asp:AsyncPostBackTrigger ControlID="ddlActividad1" EventName="SelectedIndexChanged" />
-                            <asp:AsyncPostBackTrigger ControlID="ddlActividad2" EventName="SelectedIndexChanged" />
-                            <asp:AsyncPostBackTrigger ControlID="ddlSemestre" EventName="SelectedIndexChanged" />
-                            <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
-                            <asp:AsyncPostBackTrigger ControlID="CheckBox1" EventName="CheckedChanged" />
-                            <asp:AsyncPostBackTrigger ControlID="CheckBox2" EventName="CheckedChanged" />
-                            <asp:AsyncPostBackTrigger ControlID="ddlDiscapacidad" EventName="SelectedIndexChanged" />
-                            <asp:AsyncPostBackTrigger ControlID="ddlMes" EventName="SelectedIndexChanged" />
-                        </Triggers>
-                    </asp:UpdatePanel>
+                        
                     <asp:UpdateProgress ID="UpdateProgress1" runat="server">
                         <ProgressTemplate>
                             <div style="position: fixed; text-align: center; height: 100%; width: 100%; top: 0; right: 0; left: 0; z-index: 9999; background-color: rgba(0,0,0,0.5);">

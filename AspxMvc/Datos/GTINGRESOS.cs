@@ -38,5 +38,7 @@ namespace AspxMvc.Datos
         public Nullable<int> idUserElimina { get; set; }
         public Nullable<int> numDocumento { get; set; }
         public string tipo { get; set; }
+        public Nullable<decimal> baseIva { get; set; }
+        public Nullable<bool> credito { get; set; }
     }
 }

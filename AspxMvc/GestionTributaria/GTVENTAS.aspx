@@ -448,8 +448,8 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260723-7" />
-    <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260723-2" type="text/javascript"></script>
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260727-13" />
+    <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
@@ -632,7 +632,7 @@
                                 <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
                                 <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
                             </div>
-                            <div class="form-item mt-3">
+                            <div class="form-item mt-3 service-quantity-field">
                                 <label class="label-modern">Cantidad:</label>
                                 <asp:TextBox ID="txtCantidad" runat="server" AutoPostBack="True" Text="1" CssClass="input-modern-full" OnTextChanged="txtCantidad_TextChanged" oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
                             </div>
@@ -732,20 +732,186 @@
                                 </div>
                             </asp:Panel>
 
+
+                            <asp:Panel ID="pnlDeclaracionIva" runat="server" Visible="False" CssClass="service-parameter-panel declaration-iva-config crm-section">
+                                <div class="declaration-iva-heading">
+                                    <div>
+                                        <span class="service-parameter-heading">Informaci&oacute;n del servicio</span>
+                                        <span class="service-parameter-help">Seleccione la frecuencia y el volumen estimado de la declaraci&oacute;n.</span>
+                                    </div>
+                                    <span class="declaration-iva-badge">Declaraci&oacute;n de IVA</span>
+                                </div>
+                                <div class="declaration-iva-body">
+                                    <div class="declaration-iva-periodicity">
+                                        <label class="label-modern">Periodicidad del servicio <span class="required-mark">*</span></label>
+                                        <asp:RadioButtonList ID="rblDeclaracionIvaPeriodicidad" runat="server"
+                                            AutoPostBack="True" OnSelectedIndexChanged="declaracionIva_Changed"
+                                            RepeatDirection="Horizontal" RepeatLayout="Table"
+                                            CssClass="iva-periodicity-options">
+                                            <asp:ListItem Text="Mensual" Value="MENSUAL"></asp:ListItem>
+                                            <asp:ListItem Text="Semestral" Value="SEMESTRAL"></asp:ListItem>
+                                            <asp:ListItem Text="Ocasional" Value="OCASIONAL"></asp:ListItem>
+                                        </asp:RadioButtonList>
+                                    </div>
+                                    <div class="declaration-iva-movements form-item">
+                                        <label class="label-modern">Movimientos estimados <span class="required-mark">*</span></label>
+                                        <asp:TextBox ID="txtDeclaracionIvaMovimientos" runat="server"
+                                            AutoPostBack="True" Text="30"
+                                            OnTextChanged="declaracionIva_Changed"
+                                            CssClass="input-modern-full declaration-iva-movements-input"
+                                            oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
+                                        <span class="service-parameter-help">Cantidad estimada de comprobantes o movimientos de compra y venta.</span>
+                                    </div>
+                                </div>
+                            </asp:Panel>
+
+
+
+                            <asp:Panel ID="pnlDeclaracionRenta" runat="server" Visible="False" CssClass="service-parameter-panel declaration-income-tax-config crm-section">
+                                <div class="declaration-income-tax-heading">
+                                    <div>
+                                        <span class="service-parameter-heading">Informaci&oacute;n del servicio</span>
+                                        <span class="service-parameter-help">Complete los datos en orden; el precio se calcular&aacute; al finalizar el campo de horas.</span>
+                                    </div>
+                                    <span class="declaration-income-tax-badge">Declaraci&oacute;n de Renta</span>
+                                </div>
+
+                                <div class="declaration-income-tax-grid">
+                                    <div class="income-tax-field">
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7M5 9l5-4 4 7 4-5"/></svg></span>
+                                        <div class="income-tax-field-copy">
+                                            <span class="income-tax-field-title">Fuentes de ingresos <span class="required-mark">*</span></span>
+                                            <span class="income-tax-field-help">Cantidad de fuentes de ingreso que posee el cliente.</span>
+                                        </div>
+                                        <asp:TextBox ID="txtDeclaracionRentaFuentes" runat="server" Text="1" TextMode="Number"
+                                            min="1" step="1" inputmode="numeric" aria-label="Cantidad de fuentes de ingresos"
+                                            CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
+                                    </div>
+
+                                    <div class="income-tax-field">
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-2.8 7.8-7 10-4.2-2.2-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-5"/></svg></span>
+                                        <div class="income-tax-field-copy">
+                                            <span class="income-tax-field-title">Tiene exoneraciones <span class="required-mark">*</span></span>
+                                            <span class="income-tax-field-help">Tercera edad, discapacidad u otra exoneraci&oacute;n aplicable.</span>
+                                        </div>
+                                        <asp:DropDownList ID="ddlDeclaracionRentaExoneraciones" runat="server"
+                                            CssClass="input-modern-full income-tax-select" aria-label="Tiene exoneraciones">
+                                            <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
+                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                        </asp:DropDownList>
+                                    </div>
+
+                                    <div class="income-tax-field">
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5V3z"/><path d="M10 8h4m-4 4h4m-4 4h3"/></svg></span>
+                                        <div class="income-tax-field-copy">
+                                            <span class="income-tax-field-title">Uso de gastos personales <span class="required-mark">*</span></span>
+                                            <span class="income-tax-field-help">Indica si el cliente utiliza gastos personales en su declaraci&oacute;n.</span>
+                                        </div>
+                                        <asp:DropDownList ID="ddlDeclaracionRentaGastosPersonales" runat="server"
+                                            CssClass="input-modern-full income-tax-select" aria-label="Uso de gastos personales">
+                                            <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
+                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                        </asp:DropDownList>
+                                    </div>
+
+                                    <div class="income-tax-field">
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l2 2v15H6V6l2-2z"/><path d="M9 4v3h6V4m-6 9l2 2 4-4"/></svg></span>
+                                        <div class="income-tax-field-copy">
+                                            <span class="income-tax-field-title">Revisi&oacute;n documental: actas de finiquito <span class="required-mark">*</span></span>
+                                            <span class="income-tax-field-help">Revisa si existen actas de finiquito que deban registrarse como ingreso.</span>
+                                        </div>
+                                        <asp:DropDownList ID="ddlDeclaracionRentaActaFiniquito" runat="server"
+                                            CssClass="input-modern-full income-tax-select" aria-label="Revisión documental de actas de finiquito">
+                                            <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
+                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                        </asp:DropDownList>
+                                    </div>
+
+                                    <div class="income-tax-field">
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v8"/><path d="M15 3v4h4M6 3v18h7"/><circle cx="16.5" cy="17.5" r="3.5"/><path d="M19 20l2 2"/></svg></span>
+                                        <div class="income-tax-field-copy">
+                                            <span class="income-tax-field-title">Revisi&oacute;n documental: gastos por Anexo RDEP <span class="required-mark">*</span></span>
+                                            <span class="income-tax-field-help">Indica si deben revisarse gastos relacionados con el Anexo RDEP.</span>
+                                        </div>
+                                        <asp:DropDownList ID="ddlDeclaracionRentaRdep" runat="server"
+                                            CssClass="input-modern-full income-tax-select" aria-label="Revisión documental de gastos por Anexo RDEP">
+                                            <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
+                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                        </asp:DropDownList>
+                                    </div>
+
+                                    <div class="income-tax-field">
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V8m5 8v-5m5 5v-2"/><path d="M5 5l5 4 4-3 5 4"/></svg></span>
+                                        <div class="income-tax-field-copy">
+                                            <span class="income-tax-field-title">Depreciaci&oacute;n por unidad <span class="required-mark">*</span></span>
+                                            <span class="income-tax-field-help">Cantidad de unidades que requieren c&aacute;lculo de depreciaci&oacute;n.</span>
+                                        </div>
+                                        <asp:TextBox ID="txtDeclaracionRentaDepreciaciones" runat="server" Text="0" TextMode="Number"
+                                            min="0" step="1" inputmode="numeric" aria-label="Depreciaciones por unidad"
+                                            CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
+                                    </div>
+
+                                    <div class="income-tax-field">
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M16 7h3V4h-3"/></svg></span>
+                                        <div class="income-tax-field-copy">
+                                            <span class="income-tax-field-title">Aval&uacute;os de bienes por unidad <span class="required-mark">*</span></span>
+                                            <span class="income-tax-field-help">Cantidad de bienes que requieren aval&uacute;o.</span>
+                                        </div>
+                                        <asp:TextBox ID="txtDeclaracionRentaAvaluos" runat="server" Text="0" TextMode="Number"
+                                            min="0" step="1" inputmode="numeric" aria-label="Avalúos de bienes por unidad"
+                                            CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
+                                    </div>
+
+                                    <div class="income-tax-field">
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg></span>
+                                        <div class="income-tax-field-copy">
+                                            <span class="income-tax-field-title">Horas de an&aacute;lisis previa carga al sistema <span class="required-mark">*</span></span>
+                                            <span class="income-tax-field-help">Horas estimadas de revisi&oacute;n antes de cargar la informaci&oacute;n.</span>
+                                        </div>
+                                        <div class="income-tax-hours-control">
+                                            <asp:TextBox ID="txtDeclaracionRentaHoras" runat="server" TextMode="Number"
+                                                AutoPostBack="True" OnTextChanged="declaracionRenta_Changed"
+                                                min="0" step="0.5" inputmode="decimal" placeholder="Ingrese las horas"
+                                                aria-label="Horas de análisis previa carga al sistema"
+                                                CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
+                                            <span>horas</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="declaration-income-tax-note">
+                                    Complete los campos en orden. El precio se calcular&aacute; una sola vez al finalizar las horas de an&aacute;lisis; la fecha m&aacute;xima se obtiene del noveno d&iacute;gito de la identificaci&oacute;n.
+                                </div>
+                            </asp:Panel>
+
+                            <asp:Panel ID="pnlRelacionDependencia" runat="server" Visible="False" CssClass="service-parameter-panel relation-dependency-config crm-section">
+                                <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
+                                <div class="service-parameter-grid">
+                                    <div class="form-item">
+                                        <label class="label-modern">Cantidad de empleados <span class="required-mark">*</span></label>
+                                        <asp:TextBox ID="txtRelacionDependenciaEmpleados" runat="server" AutoPostBack="True" Text="1"
+                                            OnTextChanged="relacionDependenciaEmpleados_Changed"
+                                            CssClass="input-modern-full relation-employee-input"
+                                            oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
+                                        <span class="service-parameter-help">La tarifa se calcula autom&aacute;ticamente: $10 por empleado, con un m&iacute;nimo de $20.</span>
+                                    </div>
+                                </div>
+                            </asp:Panel>
+
                             <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel">
                                 <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
                                 <div class="flex-row-wrap">
                                     <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False"></asp:Label>
                                     <asp:Label ID="lblAnioInicio" runat="server" Text="A&ntilde;o:" Visible="False"></asp:Label>
-                                    <asp:TextBox ID="txtAnioInicio" runat="server" CssClass="input-modern-small" Visible="False"></asp:TextBox>
+                                    <asp:DropDownList ID="txtAnioInicio" runat="server" CssClass="input-modern-small service-year-select" Visible="False" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
                                     <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
+                                    <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-mid" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
 
                                     <span class="spacer"></span>
 
                                     <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False"></asp:Label>
                                     <asp:Label ID="lblAnioHasta" runat="server" Text="A&ntilde;o:" Visible="False"></asp:Label>
-                                    <asp:TextBox ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small"></asp:TextBox>
+                                    <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small service-year-select"></asp:DropDownList>
                                     <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
                                     <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
                                 </div>
@@ -844,6 +1010,15 @@
                                     <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                 </div>
                             </asp:Panel>
+
+                            <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
+                                <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
+                                <div>
+                                    <strong>Informaci&oacute;n importante</strong>
+                                    <p>Para elaborar correctamente el Anexo de Relaci&oacute;n de Dependencia, verifique la informaci&oacute;n de ingresos, IESS, d&eacute;cimos, utilidades y discapacidad de cada empleado.</p>
+                                </div>
+                            </asp:Panel>
+
 
 
                         </div>
@@ -977,7 +1152,7 @@
 
                     <div class="grids-layout crm-section-body">
                         <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios pendientes o en proceso">
-                            <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" CssClass="modern-radgrid">
+                            <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" OnItemDataBound="RadGrid_ItemDataBoundDeclaracionIva" CssClass="modern-radgrid">
                                 <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                     <Columns>
@@ -1038,7 +1213,7 @@
                         </div>
 
                         <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios aprobados">
-                            <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" Visible="False" CssClass="modern-radgrid">
+                            <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" OnItemDataBound="RadGrid_ItemDataBoundDeclaracionIva" Visible="False" CssClass="modern-radgrid">
                                 <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                     <Columns>

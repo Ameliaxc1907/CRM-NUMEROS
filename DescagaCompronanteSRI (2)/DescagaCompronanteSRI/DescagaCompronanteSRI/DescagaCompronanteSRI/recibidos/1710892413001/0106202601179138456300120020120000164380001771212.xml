@@ -1,0 +1,325 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><factura id="comprobante" version="2.1.0">
+	<infoTributaria>
+		<ambiente>2</ambiente>
+	    <tipoEmision>1</tipoEmision>
+	    <razonSocial>CONSORCIO FILMICO M.A.</razonSocial>
+	    <nombreComercial>CONSORCIO FILMICO M.A.</nombreComercial>
+	    <ruc>1791384563001</ruc>
+	    <claveAcceso>0106202601179138456300120020120000164380001771212</claveAcceso>
+	    <codDoc>01</codDoc>
+	    <estab>002</estab>
+	    <ptoEmi>012</ptoEmi>
+	    <secuencial>000016438</secuencial>
+	    <dirMatriz>PICHINCHA / QUITO / CUMBAYA / DE LOS ESTABLOS 50 Y DEL CHARRO</dirMatriz>
+		
+		
+			<agenteRetencion>1</agenteRetencion>
+		
+		
+  	</infoTributaria>
+	<infoFactura>
+	    <fechaEmision>01/06/2026</fechaEmision>
+		
+			<dirEstablecimiento>PICHINCHA / QUITO / CUMBAYA / DE LOS ESTABLOS 50 Y DEL CHARRO</dirEstablecimiento>
+		
+	    <contribuyenteEspecial>214</contribuyenteEspecial>
+	    
+			<obligadoContabilidad>SI</obligadoContabilidad>
+		
+		
+	    
+	    <tipoIdentificacionComprador>05</tipoIdentificacionComprador>
+		
+		<razonSocialComprador>FRANKLIN CERON</razonSocialComprador>
+	    <identificacionComprador>1710892413</identificacionComprador>
+		<direccionComprador>UIO</direccionComprador>
+	    
+	    <totalSinImpuestos>12.79000</totalSinImpuestos>
+		
+	  	
+	    <totalDescuento>0.00</totalDescuento>
+	    
+	    <totalConImpuestos>
+		
+			
+			<totalImpuesto>
+				<codigo>2</codigo>
+				<codigoPorcentaje>4</codigoPorcentaje>
+				<descuentoAdicional>0</descuentoAdicional>
+				<baseImponible>12.79</baseImponible>
+				<valor>1.92000</valor>
+			</totalImpuesto>
+			
+			
+			<totalImpuesto>
+				<codigo>2</codigo>
+				<codigoPorcentaje>5</codigoPorcentaje>
+				<descuentoAdicional>0</descuentoAdicional>
+				<baseImponible>0</baseImponible>
+				<valor>0.00</valor>
+			</totalImpuesto>
+			
+		
+		
+	      
+		  
+		  
+	    </totalConImpuestos>
+	    <propina>0</propina>
+	    <importeTotal>14.71000</importeTotal>
+	    <moneda>DOLAR</moneda>
+		
+	    
+	    <pagos>
+	    	
+	    	<pago>
+	    		<formaPago>20</formaPago>
+	    		<total>14.71</total>
+	    		<plazo>0</plazo>
+	    		<unidadTiempo>días</unidadTiempo>
+	    	</pago>
+	    	
+	    </pagos>
+	    
+  	</infoFactura>
+  	<detalles>
+  	
+    <detalle>
+      
+      	<codigoPrincipal>69</codigoPrincipal>
+		<codigoAuxiliar>69</codigoAuxiliar>
+      	<descripcion>CARAMEL CAPUCCINO</descripcion>
+      
+      <cantidad>1.000000</cantidad>
+      <precioUnitario>2.610000</precioUnitario>
+	  
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>2.61</precioTotalSinImpuesto>
+	  
+	  
+            
+      
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>2.61000</baseImponible>
+          <valor>0.39</valor>
+        </impuesto>
+        
+		
+		
+      </impuestos>
+	  
+	</detalle>
+    
+    <detalle>
+      
+      	<codigoPrincipal>27</codigoPrincipal>
+		<codigoAuxiliar>27</codigoAuxiliar>
+      	<descripcion>CREPE REMY DE NUTELA</descripcion>
+      
+      <cantidad>1.000000</cantidad>
+      <precioUnitario>4.460000</precioUnitario>
+	  
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>4.46</precioTotalSinImpuesto>
+	  
+	  
+            
+      
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>4.46000</baseImponible>
+          <valor>0.67</valor>
+        </impuesto>
+        
+		
+		
+      </impuestos>
+	  
+	</detalle>
+    
+    <detalle>
+      
+      	<codigoPrincipal>ICE CREAM001</codigoPrincipal>
+		<codigoAuxiliar>ICE CREAM001</codigoAuxiliar>
+      	<descripcion>ICE CREAM COFFE</descripcion>
+      
+      <cantidad>1.000000</cantidad>
+      <precioUnitario>3.040000</precioUnitario>
+	  
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>3.04</precioTotalSinImpuesto>
+	  
+	  
+            
+      
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>3.04000</baseImponible>
+          <valor>0.46</valor>
+        </impuesto>
+        
+		
+		
+      </impuestos>
+	  
+	</detalle>
+    
+    <detalle>
+      
+      	<codigoPrincipal>74</codigoPrincipal>
+		<codigoAuxiliar>74</codigoAuxiliar>
+      	<descripcion>MOCACCINO</descripcion>
+      
+      <cantidad>1.000000</cantidad>
+      <precioUnitario>2.680000</precioUnitario>
+	  
+      <descuento>0.00</descuento>
+      <precioTotalSinImpuesto>2.68</precioTotalSinImpuesto>
+	  
+	  
+            
+      
+      <impuestos>
+        <impuesto>
+          <codigo>2</codigo>
+          <codigoPorcentaje>4</codigoPorcentaje>
+          <tarifa>15</tarifa>
+          <baseImponible>2.68000</baseImponible>
+          <valor>0.40</valor>
+        </impuesto>
+        
+		
+		
+      </impuestos>
+	  
+	</detalle>
+    
+	
+	
+	
+    </detalles>
+    
+	
+    
+    <infoAdicional>
+		
+    	
+    		
+    			<campoAdicional nombre="Descripción">VENTA PUNTO DE VENTA</campoAdicional>
+    		
+    	
+		
+    </infoAdicional>
+	
+	
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:etsi="http://uri.etsi.org/01903/v1.3.2#" Id="Signature881087">
+<ds:SignedInfo Id="Signature-SignedInfo297168">
+<ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+<ds:Reference Id="SignedPropertiesID750220" Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature881087-SignedProperties546041">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>bCy4fZhY7eHFDi92oFMAD+CZhF0=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference URI="#Certificate208588">
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>O9gZs13shPTXn3mCNutysYNIZWI=</ds:DigestValue>
+</ds:Reference>
+<ds:Reference Id="Reference-ID-123255" URI="#comprobante">
+<ds:Transforms>
+<ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+<ds:DigestValue>lP9Q6Uk5CjfMsLD1BjF51uex/lM=</ds:DigestValue>
+</ds:Reference>
+</ds:SignedInfo>
+<ds:SignatureValue Id="SignatureValue851686">
+i0h+qRCc+n7bb4/Whz1QOhiH5g0A8FdzkYbhim/rKzPPYeGszD8J3F2cvPP5XsICbsf3wkNYowmv
+0P5YJLJoSc69RPgTKvJySRqDdwgiqq55HrO+2dSfyLgioa/oTg+7yrYK6DxPKkAO6SxrtHI5/HoU
+xZeU95T+yXKLBvNux1UZSiJr07cVQcB/ixdcc6KIuP1k2YiTsxCuZvVmLm9aoJaKLji7L+dtfka9
+uDU8At2/RkP4hip9VAp41Jj1PGPDC9moSbhSjjFA6jZfW67wAmStmi5MQR4R9psSusq6UEDglXCe
+fkedhRaiwikwWx1Ug1ZSiHPi6V5XINC2EICbKg==
+</ds:SignatureValue>
+<ds:KeyInfo Id="Certificate208588">
+<ds:X509Data>
+<ds:X509Certificate>
+MIIMJTCCCg2gAwIBAgIELxKgYzANBgkqhkiG9w0BAQsFADCBmTELMAkGA1UEBhMCRUMxHTAbBgNV
+BAoMFFNFQ1VSSVRZIERBVEEgUy5BLiAyMTAwLgYDVQQLDCdFTlRJREFEIERFIENFUlRJRklDQUNJ
+T04gREUgSU5GT1JNQUNJT04xOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNV
+QkNBLTIgU0VDVVJJVFkgREFUQTAeFw0yNDEyMDkxODAxMjBaFw0yNjEyMDkxODAxMjBaMIGoMSYw
+JAYDVQQDDB1XRU5EWSBBTEVYQU5EUkEgQUdVQVMgREVMR0FETzEgMB4GA1UEBRMXMTcwNjU0MDky
+Ny0wOTEyMjQxMzExMTUxMDAuBgNVBAsMJ0VOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZP
+Uk1BQ0lPTjEdMBsGA1UECgwUU0VDVVJJVFkgREFUQSBTLkEuIDIxCzAJBgNVBAYTAkVDMIIBIjAN
+BgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwwSkI64kd7VSJS3OkuZX8zFwWeDhENPM6YZ+Qmt/
+vJGjbeGlAUFbiacYq8u6hCxgIHDma4EbhWG2x/AquYcM/a9DmXiwtRnlWRzLRXeHG86LykQrv6su
+1RZTmfMrpNbSeeQ1p5naLzDnGz7Fzuq9lNWvPeQyZMuDnMPRTPNpRbIMtmKT/KXdlRROW6EeH0l8
+X0/JGr0ADbDXUJbVBGd3+GVssbUJFTfXdE///ha991KzG6DeoYCFCrNuS86bd6zBGFgUbWXzHc1Z
+wpPI2QOvLt/2wUfl5AzPJepXy6wDnJz3sP2T1EdwoiTIkiFatQzCbxxyw7U2PzvpNBPOjNjTUwID
+AQABo4IHYjCCB14wDAYDVR0TAQH/BAIwADAfBgNVHSMEGDAWgBSMusoRV3glgB1rCktVv42uYt29
+jzBZBggrBgEFBQcBAQRNMEswSQYIKwYBBQUHMAGGPWh0dHA6Ly9vY3NwZ3cuc2VjdXJpdHlkYXRh
+Lm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3Awgc8GA1UdLgSBxzCBxDCBwaCBvqCB
+u4aBuGxkYXA6Ly9sZGFwc2RjYTIuc2VjdXJpdHlkYXRhLm5ldC5lYy9DTj1BVVRPUklEQUQgREUg
+Q0VSVElGSUNBQ0lPTiBTVUJDQS0yIFNFQ1VSSVRZIERBVEEsT1U9RU5USURBRCBERSBDRVJUSUZJ
+Q0FDSU9OIERFIElORk9STUFDSU9OLE89U0VDVVJJVFkgREFUQSBTLkEuIDIsQz1FQz9kZWx0YVJl
+dm9jYXRpb25MaXN0P2Jhc2UwHwYDVR0RBBgwFoEUd2VuZHlhZ3Vhc0B5YWhvby5jb20wggEVBgNV
+HSAEggEMMIIBCDBiBgorBgEEAYKmcgIJMFQwUgYIKwYBBQUHAgIwRh5EAEMAZQByAHQAaQBmAGkA
+YwBhAGQAbwAgAGQAZQAgAFIAZQBwAHIAZQBzAGUAbgB0AGEAbgB0AGUAIABMAGUAZwBhAGwwgaEG
+CisGAQQBgqZyAgMwgZIwgY8GCCsGAQUFBwIBFoGCaHR0cHM6Ly93d3cuc2VjdXJpdHlkYXRhLm5l
+dC5lYy93cC1jb250ZW50L2Rvd25sb2Fkcy9Ob3JtYXRpdmFzL1BfZGVfQ2VydGlmaWNhZG9zL1Bv
+bGl0aWNhcyBkZSBDZXJ0aWZpY2FkbyBSZXByZXNlbnRhbnRlIExlZ2FsLnBkZjAdBgNVHSUEFjAU
+BggrBgEFBQcDAgYIKwYBBQUHAwQwggKiBgNVHR8EggKZMIIClTCB5aBBoD+GPWh0dHA6Ly9vY3Nw
+Z3cuc2VjdXJpdHlkYXRhLm5ldC5lYy9lamJjYS9wdWJsaWN3ZWIvc3RhdHVzL29jc3CigZ+kgZww
+gZkxOTA3BgNVBAMMMEFVVE9SSURBRCBERSBDRVJUSUZJQ0FDSU9OIFNVQkNBLTIgU0VDVVJJVFkg
+REFUQTEwMC4GA1UECwwnRU5USURBRCBERSBDRVJUSUZJQ0FDSU9OIERFIElORk9STUFDSU9OMR0w
+GwYDVQQKDBRTRUNVUklUWSBEQVRBIFMuQS4gMjELMAkGA1UEBhMCRUMwgceggcSggcGGgb5sZGFw
+Oi8vbGRhcHNkY2EyLnNlY3VyaXR5ZGF0YS5uZXQuZWMvQ049QVVUT1JJREFEIERFIENFUlRJRklD
+QUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRBLE9VPUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBE
+RSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERBVEEgUy5BLiAyLEM9RUM/Y2VydGlmaWNhdGVSZXZv
+Y2F0aW9uTGlzdD9iYXNlMIHgoIHdoIHahoHXaHR0cHM6Ly9wb3J0YWwtb3BlcmFkb3IyLnNlY3Vy
+aXR5ZGF0YS5uZXQuZWMvZWpiY2EvcHVibGljd2ViL3dlYmRpc3QvY2VydGRpc3Q/Y21kPWNybCZp
+c3N1ZXI9Q049QVVUT1JJREFEIERFIENFUlRJRklDQUNJT04gU1VCQ0EtMiBTRUNVUklUWSBEQVRB
+LE9VPUVOVElEQUQgREUgQ0VSVElGSUNBQ0lPTiBERSBJTkZPUk1BQ0lPTixPPVNFQ1VSSVRZIERB
+VEEgUy5BLiAyLEM9RUMwHQYDVR0OBBYEFDbbFGxvJwmnMjlrrwO8uXDpK8l+MCsGA1UdEAQkMCKA
+DzIwMjQxMjA5MTgwMTIwWoEPMjAyNjEyMDkxODAxMjBaMAsGA1UdDwQEAwIF4DAaBgorBgEEAYKm
+cgMFBAwMClBSRVNJREVOVEUwGgYKKwYBBAGCpnIDAQQMDAoxNzA2NTQwOTI3MBcGCisGAQQBgqZy
+AwkECQwHQ1VNQkFZQTARBgorBgEEAYKmcgMiBAMMAS4wLwYKKwYBBAGCpnIDBwQhDB9ERSBMT1Mg
+RVNUQUJMT1MgNTAgWSBERUwgQ0hBUlJPMB8GCisGAQQBgqZyAwIEEQwPV0VORFkgQUxFWEFORFJB
+MB8GCisGAQQBgqZyAyAEEQwPMDAyMDAxMDAwOTE1MDg5MBMGCisGAQQBgqZyAyEEBQwDUEZYMBcG
+CisGAQQBgqZyAwwECQwHRUNVQURPUjAVBgorBgEEAYKmcgMDBAcMBUFHVUFTMCUGCisGAQQBgqZy
+AwoEFwwVQ09OU09SQ0lPIEZJTE1JQ08gTSBBMB0GCisGAQQBgqZyAwsEDwwNMTc5MTM4NDU2MzAw
+MTARBgorBgEEAYKmcgMdBAMMAS4wFwYKKwYBBAGCpnIDBAQJDAdERUxHQURPMBoGCisGAQQBgqZy
+AwgEDAwKMDk5OTc4NTQ1ODANBgkqhkiG9w0BAQsFAAOCAgEAByOsLNcrf/2NkRaRobuvVVd3z8Mr
+MBZIeheX42HZdq6bMYn2OWXAnQKYTyGyKIwL3uRIxnwi0qe9SI0Ih9epUA4m6Gf8plf/TqyaWIiM
+3yDkv8Z1GTOesD1s9TgIwJtR5japI3pchJjGjwDC+8mm3a/mMBVhB35WlNx39yp9We9GQpRXrLU1
+h6bR9BVS0l+dm3qKgI+Hd94GVopeoMHIwvXRyAwyRjFkGe0EAyDjFjom8dM3FdPNHZS0+/4JxBmH
+SO+CCldo47yXZhlO7c4jaJhU2i0FpYU5wkxBIceecYLI5gDkWfHLlUy8NpOQ6En4gQJ5puDFt2po
+FJWcXqoT+g68HsstI6QMJAJ4p0VLIanVsqLyTmw119Ex1sj2alVUmU5q9MC5V3JRpjGETQyRiDxU
+YnU2IMZ6tuc0X4vaI1UeL9abzRMkW2UcLmBHCJmRMsHOYPncEkZ9vRBPYmSlX9yhjre9yrmtoSQY
+5O1a2gZpTNpHLMq6NlTJUnXhzI1TqnN8SFsjYuxbGHW539CR2Lgh4qB5EVQaunTdRV+v7ah5mIwC
+LYXb4cg17T77VaXpAZ/qhSbOGbrSc/80xX836K6PvckFzy9dOwyhrHI5JJCzLGhijn+4TWTs9B9/
+gYVc3WqdU1MjSIfNrXYy9NURVSc4OpwPO9nl9Kgzz+nyzb0=
+</ds:X509Certificate>
+</ds:X509Data>
+<ds:KeyValue>
+<ds:RSAKeyValue>
+<ds:Modulus>
+wwSkI64kd7VSJS3OkuZX8zFwWeDhENPM6YZ+Qmt/vJGjbeGlAUFbiacYq8u6hCxgIHDma4EbhWG2
+x/AquYcM/a9DmXiwtRnlWRzLRXeHG86LykQrv6su1RZTmfMrpNbSeeQ1p5naLzDnGz7Fzuq9lNWv
+PeQyZMuDnMPRTPNpRbIMtmKT/KXdlRROW6EeH0l8X0/JGr0ADbDXUJbVBGd3+GVssbUJFTfXdE//
+/ha991KzG6DeoYCFCrNuS86bd6zBGFgUbWXzHc1ZwpPI2QOvLt/2wUfl5AzPJepXy6wDnJz3sP2T
+1EdwoiTIkiFatQzCbxxyw7U2PzvpNBPOjNjTUw==
+</ds:Modulus>
+<ds:Exponent>AQAB</ds:Exponent>
+</ds:RSAKeyValue>
+</ds:KeyValue>
+</ds:KeyInfo>
+<ds:Object Id="Signature881087-Object398435"><etsi:QualifyingProperties Target="#Signature881087"><etsi:SignedProperties Id="Signature881087-SignedProperties546041"><etsi:SignedSignatureProperties><etsi:SigningTime>2026-06-01T18:55:27-05:00</etsi:SigningTime><etsi:SigningCertificate><etsi:Cert><etsi:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/><ds:DigestValue>I4xpkXWSJDuRiO6NFfA5vkjtYlw=</ds:DigestValue></etsi:CertDigest><etsi:IssuerSerial><ds:X509IssuerName>CN=AUTORIDAD DE CERTIFICACION SUBCA-2 SECURITY DATA,C=EC,O=SECURITY DATA S.A. 2,OU=ENTIDAD DE CERTIFICACION DE INFORMACION</ds:X509IssuerName><ds:X509SerialNumber>789749859</ds:X509SerialNumber></etsi:IssuerSerial></etsi:Cert></etsi:SigningCertificate></etsi:SignedSignatureProperties></etsi:SignedProperties></etsi:QualifyingProperties></ds:Object></ds:Signature></factura>

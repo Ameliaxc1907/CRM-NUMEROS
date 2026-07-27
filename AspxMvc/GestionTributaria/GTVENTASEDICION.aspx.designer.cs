@@ -285,6 +285,77 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblMensaje;
 
         /// <summary>
+        /// Control pnlRelacionDependencia.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlRelacionDependencia;
+
+        /// <summary>
+        /// Control txtRelacionDependenciaEmpleados.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtRelacionDependenciaEmpleados;
+
+        /// <summary>
+        /// Control pnlDeclaracionIva.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlDeclaracionIva;
+
+        /// <summary>
+        /// Control rblDeclaracionIvaPeriodicidad.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionIvaPeriodicidad;
+
+        /// <summary>
+        /// Control txtDeclaracionIvaMovimientos.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionIvaMovimientos;
+
+
+        /// <summary>
+        /// Control pnlDeclaracionRenta.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlDeclaracionRenta;
+
+        /// <summary>
+        /// Control txtDeclaracionRentaFuentes.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaFuentes;
+
+        /// <summary>
+        /// Control ddlDeclaracionRentaExoneraciones.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.DropDownList ddlDeclaracionRentaExoneraciones;
+
+        /// <summary>
+        /// Control ddlDeclaracionRentaGastosPersonales.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.DropDownList ddlDeclaracionRentaGastosPersonales;
+
+        /// <summary>
+        /// Control ddlDeclaracionRentaActaFiniquito.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.DropDownList ddlDeclaracionRentaActaFiniquito;
+
+        /// <summary>
+        /// Control ddlDeclaracionRentaRdep.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.DropDownList ddlDeclaracionRentaRdep;
+
+        /// <summary>
+        /// Control txtDeclaracionRentaDepreciaciones.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaDepreciaciones;
+
+        /// <summary>
+        /// Control txtDeclaracionRentaAvaluos.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaAvaluos;
+
+        /// <summary>
+        /// Control txtDeclaracionRentaHoras.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaHoras;
+
+        /// <summary>
         /// Control pnlPeriodosContenedor.
         /// </summary>
         /// <remarks>
@@ -327,7 +398,7 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtAnioInicio;
+        protected global::System.Web.UI.WebControls.DropDownList txtAnioInicio;
 
         /// <summary>
         /// Control lblMesInicio.
@@ -372,7 +443,7 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtAnioFinal;
+        protected global::System.Web.UI.WebControls.DropDownList txtAnioFinal;
 
         /// <summary>
         /// Control lblMesHasta.
@@ -580,6 +651,11 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.CheckBoxList chkRequisitos;
+
+        /// <summary>
+        /// Control pnlRelacionDependenciaAyuda.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlRelacionDependenciaAyuda;
 
         /// <summary>
         /// Control RadGrid1.
