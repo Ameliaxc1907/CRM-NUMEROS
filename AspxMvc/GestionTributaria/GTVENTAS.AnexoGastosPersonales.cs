@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
+using System.Web.UI;
 using System.Web.UI.WebControls;
+using Telerik.Web.UI;
 
 namespace AspxMvc
 {
@@ -242,7 +244,8 @@ namespace AspxMvc
             txtCantidad.Text = movimientos.ToString();
             txtCotParam2.Text = movimientos.ToString();
 
-            if (ddlCotParam1.Items.FindByValue("MENSUAL") == null)
+            if (ddlCotParam1.Items.FindByValue("MENSUAL") == null
+                || ddlCotParam1.Items.FindByValue("OCASIONAL") == null)
             {
                 ddlCotParam1.Items.Clear();
                 ddlCotParam1.Items.Add(new ListItem("Mensual", "MENSUAL"));
@@ -278,6 +281,24 @@ namespace AspxMvc
 
             SincronizarDeclaracionIva();
             CalcularCotizacionVariableSeleccionada();
+        }
+
+        protected void RadGrid_ItemDataBoundDeclaracionIva(object sender, GridItemEventArgs e)
+        {
+            GridDataItem item = e.Item as GridDataItem;
+            if (item == null || item.DataItem == null)
+                return;
+
+            string servicio = Convert.ToString(DataBinder.Eval(item.DataItem, "SERVICIO"));
+            string periodicidad = Convert.ToString(DataBinder.Eval(item.DataItem, "periodicidad"));
+            string nombreNormalizado = NormalizarTextoCotizacion(servicio);
+            string periodicidadNormalizada = NormalizarTextoCotizacion(periodicidad);
+
+            if (ServicioEs(nombreNormalizado, "DECLARACION", "IVA")
+                && (periodicidadNormalizada.Contains("ANUAL") || periodicidadNormalizada.Contains("OCASIONAL")))
+            {
+                item["periodicidad"].Text = "Ocasional";
+            }
         }
 
         private void CargarAniosServicio()
