@@ -16,8 +16,33 @@ namespace AspxMvc.GestionTributaria
             "Información de discapacidad"
         };
 
+        protected override void OnInit(EventArgs e)
+        {
+            base.OnInit(e);
+            CargarAniosServicio();
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            AsegurarRequisitosAnexoRelacionDependencia();
+
+            string destinoPostback = Request.Form["__EVENTTARGET"] ?? string.Empty;
+            if (IsPostBack
+                && string.Equals(destinoPostback, ddlServicios.UniqueID, StringComparison.Ordinal)
+                && EsAnexoRelacionDependenciaSeleccionado())
+            {
+                PrepararEdicionAnexoRelacionDependencia(true);
+            }
+
+            base.OnLoad(e);
+        }
+
         protected override void OnPreRender(EventArgs e)
         {
+            bool requisitosAgregados = AsegurarRequisitosAnexoRelacionDependencia();
+            if (requisitosAgregados && txtNombreC.Entries.Count > 0)
+                cargaCamposRequisitos();
+
             PrepararEdicionAnexoGastosPersonales();
             PrepararEdicionAnexoRelacionDependencia(false);
             PrepararAnexoPatrimonialEnPreRender();
@@ -168,20 +193,24 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private void AsegurarRequisitosAnexoRelacionDependencia()
+        private bool AsegurarRequisitosAnexoRelacionDependencia()
         {
             if (!EsAnexoRelacionDependenciaSeleccionado())
-                return;
+                return false;
 
             int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
             using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTSERVICIOS servicio = contexto.GTSERVICIOS.SingleOrDefault(item => item.idServicio == idServicio);
                 if (servicio == null)
-                    return;
+                    return false;
 
+                bool cambios = false;
                 if (servicio.anioDesde != true)
+                {
                     servicio.anioDesde = true;
+                    cambios = true;
+                }
 
                 foreach (string descripcion in RequisitosAnexoRelacionDependencia)
                 {
@@ -196,6 +225,7 @@ namespace AspxMvc.GestionTributaria
                         };
                         contexto.GTSERVICIOREQUISITOS.Add(requisito);
                         contexto.SaveChanges();
+                        cambios = true;
                     }
 
                     string idRequisito = requisito.sec.ToString();
@@ -211,10 +241,12 @@ namespace AspxMvc.GestionTributaria
                             area = idRequisito,
                             tipo = "requisito"
                         });
+                        cambios = true;
                     }
                 }
 
                 contexto.SaveChanges();
+                return cambios;
             }
         }
 
