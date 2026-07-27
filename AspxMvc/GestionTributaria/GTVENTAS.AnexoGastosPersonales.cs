@@ -15,6 +15,10 @@ namespace AspxMvc
             "Información de discapacidad"
         };
 
+        protected Panel pnlDeclaracionIva;
+        protected RadioButtonList rblDeclaracionIvaPeriodicidad;
+        protected TextBox txtDeclaracionIvaMovimientos;
+
         protected override void OnInit(EventArgs e)
         {
             base.OnInit(e);
@@ -35,6 +39,7 @@ namespace AspxMvc
 
             AplicarPresentacionAnexoGastosPersonales();
             PrepararAnexoRelacionDependencia();
+            PrepararDeclaracionIva();
             PrepararAnexoPatrimonialEnPreRender();
             base.OnPreRender(e);
         }
@@ -144,6 +149,134 @@ namespace AspxMvc
             int empleados = Math.Max(1, v.validaNumInt(txtRelacionDependenciaEmpleados.Text));
             txtRelacionDependenciaEmpleados.Text = empleados.ToString();
             txtCotParam1.Text = empleados.ToString();
+            CalcularCotizacionVariableSeleccionada();
+        }
+
+        private bool EsDeclaracionIvaSeleccionada()
+        {
+            Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            if (servicio == null)
+                return false;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            return ServicioEs(nombre, "DECLARACION", "IVA");
+        }
+
+        private void PrepararDeclaracionIva()
+        {
+            bool esDeclaracionIva = EsDeclaracionIvaSeleccionada();
+            pnlDeclaracionIva.Visible = esDeclaracionIva;
+            pnlPeriodosContenedor.CssClass = esDeclaracionIva
+                ? "period-box service-period-panel declaration-iva-period-panel"
+                : "period-box service-period-panel";
+
+            if (!esDeclaracionIva)
+                return;
+
+            pnlCotizacionParametros.Visible = false;
+            pnlRelacionDependencia.Visible = false;
+
+            string periodicidad = ObtenerPeriodicidadDeclaracionIva();
+            if (rblDeclaracionIvaPeriodicidad.Items.FindByValue(periodicidad) != null)
+                rblDeclaracionIvaPeriodicidad.SelectedValue = periodicidad;
+
+            int movimientos = v.validaNumInt(txtDeclaracionIvaMovimientos.Text);
+            int cantidadCompartida = v.validaNumInt(txtCantidad.Text);
+            if (v.validaNumInt(lblIdVenta.Text) > 0 && cantidadCompartida > 0)
+                movimientos = cantidadCompartida;
+            if (movimientos < 0)
+                movimientos = 0;
+            if (movimientos == 0 && string.IsNullOrWhiteSpace(txtDeclaracionIvaMovimientos.Text))
+                movimientos = 30;
+
+            txtDeclaracionIvaMovimientos.Text = movimientos.ToString();
+            SincronizarDeclaracionIva();
+
+            lblPeriodo.Text = "Período de declaración";
+            lblMesInicio.Text = "Mes";
+            lblAnioInicio.Text = "Año";
+            lblPeriodo.Visible = true;
+            lblMesInicio.Visible = true;
+            lblAnioInicio.Visible = true;
+            ddlMesInicio.Visible = true;
+            txtAnioInicio.Visible = true;
+
+            lblHasta.Visible = false;
+            lblMesHasta.Visible = false;
+            lblAnioHasta.Visible = false;
+            ddlMesFinal.Visible = false;
+            txtAnioFinal.Visible = false;
+        }
+
+        private string ObtenerPeriodicidadDeclaracionIva()
+        {
+            if (!string.IsNullOrWhiteSpace(rblDeclaracionIvaPeriodicidad.SelectedValue))
+                return rblDeclaracionIvaPeriodicidad.SelectedValue;
+
+            string periodicidadCotizacion = (ddlCotParam1.SelectedValue ?? string.Empty).ToUpperInvariant();
+            if (periodicidadCotizacion == "MENSUAL" || periodicidadCotizacion == "SEMESTRAL" || periodicidadCotizacion == "OCASIONAL")
+                return periodicidadCotizacion;
+            if (periodicidadCotizacion == "ANUAL")
+                return "OCASIONAL";
+
+            if (ddlPeriodicidad.SelectedItem != null)
+            {
+                string periodicidadGuardada = NormalizarTextoCotizacion(ddlPeriodicidad.SelectedItem.Text);
+                if (periodicidadGuardada.Contains("SEMESTRAL"))
+                    return "SEMESTRAL";
+                if (periodicidadGuardada.Contains("OCASIONAL") || periodicidadGuardada.Contains("ANUAL"))
+                    return "OCASIONAL";
+            }
+
+            return "MENSUAL";
+        }
+
+        private void SincronizarDeclaracionIva()
+        {
+            string periodicidad = string.IsNullOrWhiteSpace(rblDeclaracionIvaPeriodicidad.SelectedValue)
+                ? "MENSUAL"
+                : rblDeclaracionIvaPeriodicidad.SelectedValue;
+            int movimientos = Math.Max(0, v.validaNumInt(txtDeclaracionIvaMovimientos.Text));
+
+            txtDeclaracionIvaMovimientos.Text = movimientos.ToString();
+            txtCantidad.Text = movimientos.ToString();
+            txtCotParam2.Text = movimientos.ToString();
+
+            if (ddlCotParam1.Items.FindByValue("MENSUAL") == null)
+            {
+                ddlCotParam1.Items.Clear();
+                ddlCotParam1.Items.Add(new ListItem("Mensual", "MENSUAL"));
+                ddlCotParam1.Items.Add(new ListItem("Semestral", "SEMESTRAL"));
+                ddlCotParam1.Items.Add(new ListItem("Ocasional", "OCASIONAL"));
+            }
+            if (ddlCotParam1.Items.FindByValue(periodicidad) != null)
+                ddlCotParam1.SelectedValue = periodicidad;
+
+            SeleccionarPeriodicidadPersistida(periodicidad);
+        }
+
+        private void SeleccionarPeriodicidadPersistida(string periodicidad)
+        {
+            string objetivo = periodicidad == "OCASIONAL" ? "OCASIONAL" : periodicidad;
+            ListItem coincidencia = ddlPeriodicidad.Items.Cast<ListItem>()
+                .FirstOrDefault(item => NormalizarTextoCotizacion(item.Text).Contains(objetivo));
+
+            if (coincidencia == null && periodicidad == "OCASIONAL")
+            {
+                coincidencia = ddlPeriodicidad.Items.Cast<ListItem>()
+                    .FirstOrDefault(item => NormalizarTextoCotizacion(item.Text).Contains("ANUAL"));
+            }
+
+            if (coincidencia != null)
+                ddlPeriodicidad.SelectedValue = coincidencia.Value;
+        }
+
+        protected void declaracionIva_Changed(object sender, EventArgs e)
+        {
+            if (!EsDeclaracionIvaSeleccionada())
+                return;
+
+            SincronizarDeclaracionIva();
             CalcularCotizacionVariableSeleccionada();
         }
 
