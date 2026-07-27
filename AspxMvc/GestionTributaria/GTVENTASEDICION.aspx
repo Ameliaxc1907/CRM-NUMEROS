@@ -908,7 +908,7 @@
 
                     <div class="grids-layout crm-section-body">
                         <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios pendientes o en proceso">
-                            <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" CssClass="modern-radgrid">
+                            <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" OnItemDataBound="RadGrid_ItemDataBoundDeclaracionIva" CssClass="modern-radgrid">
                                 <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                     <Columns>
@@ -969,7 +969,7 @@
                         </div>
 
                         <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios aprobados">
-                            <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" Visible="False" CssClass="modern-radgrid">
+                            <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" OnItemDataBound="RadGrid_ItemDataBoundDeclaracionIva" Visible="False" CssClass="modern-radgrid">
                                 <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                     <Columns>
