@@ -19,10 +19,6 @@ namespace AspxMvc.GestionTributaria
             "Información de discapacidad"
         };
 
-        protected Panel pnlDeclaracionIva;
-        protected RadioButtonList rblDeclaracionIvaPeriodicidad;
-        protected TextBox txtDeclaracionIvaMovimientos;
-
         protected override void OnInit(EventArgs e)
         {
             base.OnInit(e);
