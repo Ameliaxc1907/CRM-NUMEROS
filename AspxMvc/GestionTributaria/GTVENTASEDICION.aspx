@@ -424,7 +424,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260724-9" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260727-10" />
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -619,6 +619,38 @@
                                 </div>
                             </asp:Panel>
 
+
+                            <asp:Panel ID="pnlDeclaracionIva" runat="server" Visible="False" CssClass="service-parameter-panel declaration-iva-config crm-section">
+                                <div class="declaration-iva-heading">
+                                    <div>
+                                        <span class="service-parameter-heading">Informaci&oacute;n del servicio</span>
+                                        <span class="service-parameter-help">Actualice la frecuencia y el volumen estimado de la declaraci&oacute;n.</span>
+                                    </div>
+                                    <span class="declaration-iva-badge">Declaraci&oacute;n de IVA</span>
+                                </div>
+                                <div class="declaration-iva-body">
+                                    <div class="declaration-iva-periodicity">
+                                        <label class="label-modern">Periodicidad del servicio <span class="required-mark">*</span></label>
+                                        <asp:RadioButtonList ID="rblDeclaracionIvaPeriodicidad" runat="server"
+                                            AutoPostBack="True" OnSelectedIndexChanged="declaracionIva_Changed"
+                                            RepeatDirection="Horizontal" RepeatLayout="Table"
+                                            CssClass="iva-periodicity-options">
+                                            <asp:ListItem Text="Mensual" Value="MENSUAL"></asp:ListItem>
+                                            <asp:ListItem Text="Semestral" Value="SEMESTRAL"></asp:ListItem>
+                                            <asp:ListItem Text="Ocasional" Value="OCASIONAL"></asp:ListItem>
+                                        </asp:RadioButtonList>
+                                    </div>
+                                    <div class="declaration-iva-movements form-item">
+                                        <label class="label-modern">Movimientos estimados <span class="required-mark">*</span></label>
+                                        <asp:TextBox ID="txtDeclaracionIvaMovimientos" runat="server"
+                                            AutoPostBack="True" Text="30"
+                                            OnTextChanged="declaracionIva_Changed"
+                                            CssClass="input-modern-full declaration-iva-movements-input"
+                                            inputmode="numeric" pattern="[0-9]*"></asp:TextBox>
+                                        <span class="service-parameter-help">Cantidad estimada de comprobantes o movimientos de compra y venta.</span>
+                                    </div>
+                                </div>
+                            </asp:Panel>
 
                             <asp:Panel ID="pnlRelacionDependencia" runat="server" Visible="False" CssClass="service-parameter-panel relation-dependency-config crm-section">
                                 <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
