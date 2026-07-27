@@ -609,24 +609,24 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaFuentes;
 
         /// <summary>
-        /// Control rblDeclaracionRentaExoneraciones.
+        /// Control ddlDeclaracionRentaExoneraciones.
         /// </summary>
-        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionRentaExoneraciones;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDeclaracionRentaExoneraciones;
 
         /// <summary>
-        /// Control rblDeclaracionRentaGastosPersonales.
+        /// Control ddlDeclaracionRentaGastosPersonales.
         /// </summary>
-        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionRentaGastosPersonales;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDeclaracionRentaGastosPersonales;
 
         /// <summary>
-        /// Control rblDeclaracionRentaActaFiniquito.
+        /// Control ddlDeclaracionRentaActaFiniquito.
         /// </summary>
-        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionRentaActaFiniquito;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDeclaracionRentaActaFiniquito;
 
         /// <summary>
-        /// Control rblDeclaracionRentaRdep.
+        /// Control ddlDeclaracionRentaRdep.
         /// </summary>
-        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionRentaRdep;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDeclaracionRentaRdep;
 
         /// <summary>
         /// Control txtDeclaracionRentaDepreciaciones.
