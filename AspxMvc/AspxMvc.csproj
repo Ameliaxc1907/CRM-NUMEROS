@@ -545,6 +545,8 @@
     <Content Include="Mantenimientos\Clientes.aspx" />
     <Content Include="Content\modern-style.css" />
     <Content Include="Content\theme-polish.css" />
+    <Content Include="Content\ventas-servicios.css" />
+    <Content Include="Content\sidebar-navigation.css" />
     <None Include="package-lock.json" />
     <None Include="package.json" />
     <Content Include="PaginasUsuarios\adminUsers.aspx" />
@@ -559,9 +561,11 @@
     <Content Include="PrincipalConfiguracion.aspx" />
     <Content Include="rrhh\AsistenciaAdmin.aspx" />
     <Content Include="Scripts\commercial-reference-ui.js" />
+    <Content Include="Scripts\ventas-anexo-patrimonial.js" />
     <Content Include="Scripts\bootstrap.js" />
     <Content Include="Scripts\bootstrap.min.js" />
     <Content Include="Scripts\app-loader.js" />
+    <Content Include="Scripts\sidebar-navigation.js" />
     <Content Include="Scripts\jquery-3.4.1.js" />
     <Content Include="Scripts\jquery-3.4.1.min.js" />
     <Content Include="Scripts\jquery-3.4.1.slim.js" />
@@ -1591,12 +1595,25 @@
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.AnexoGastosPersonales.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.AnexoPatrimonial.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\AnexoPatrimonialStore.cs" />
     <Compile Include="GestionTributaria\GTVENTAS.aspx.designer.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTASEDICION.aspx.cs">
       <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTASEDICION.AnexoGastosPersonales.cs">
+      <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTASEDICION.AnexoPatrimonial.cs">
+      <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTASEDICION.aspx.designer.cs">
       <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
@@ -2429,6 +2446,7 @@
     <None Include="db\20260708_004_seed_prioridad_cobranza.sql" />
     <None Include="db\20260709_001_cobranza_pagos.sql" />
     <None Include="db\20260709_002_cobranza_recordatorios_auto.sql" />
+    <None Include="db\20260723_001_anexo_patrimonial.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

@@ -1399,6 +1399,53 @@ namespace AspxMvc.Clases
             }
         }
 
+        public static bool MarcarEventoAusenciaComoCompletado(int idEvento, int completadoPorId)
+        {
+            const string querySelect = "SELECT TipoEvento, Fecha, Motivo FROM Administrativo_Eventos WHERE IdEvento = @IdEvento";
+            const string queryUpdate = "UPDATE Administrativo_Eventos SET Motivo = REPLACE(Motivo, '[Ausencia:', '[RecuperacionCompletada:') WHERE IdEvento = @IdEvento";
+
+            using (SqlConnection conn = new SqlConnection(GetConnectionString()))
+            {
+                conn.Open();
+                using (SqlTransaction trans = conn.BeginTransaction())
+                {
+                    string tipoEvento = string.Empty;
+                    DateTime? fecha = null;
+                    string motivoViejo = string.Empty;
+
+                    using (SqlCommand cmd = new SqlCommand(querySelect, conn, trans))
+                    {
+                        cmd.Parameters.AddWithValue("@IdEvento", idEvento);
+                        using (SqlDataReader reader = cmd.ExecuteReader())
+                        {
+                            if (reader.Read())
+                            {
+                                tipoEvento = Convert.ToString(reader["TipoEvento"]);
+                                fecha = reader["Fecha"] != DBNull.Value ? (DateTime?)Convert.ToDateTime(reader["Fecha"]) : null;
+                                motivoViejo = Convert.ToString(reader["Motivo"]);
+                            }
+                        }
+                    }
+
+                    using (SqlCommand cmd = new SqlCommand(queryUpdate, conn, trans))
+                    {
+                        cmd.Parameters.AddWithValue("@IdEvento", idEvento);
+                        int rows = cmd.ExecuteNonQuery();
+                        
+                        if (rows > 0)
+                        {
+                            string detalle = $"COMPLETAR_EVENTO_AUSENCIA - Evento ID: {idEvento}. Tipo: {tipoEvento}. Fecha: {fecha:dd/MM/yyyy}. Motivo anterior: {motivoViejo}";
+                            RegistrarAuditoria(0, "COMPLETAR_EVENTO", detalle, completadoPorId, conn, trans);
+                            trans.Commit();
+                            return true;
+                        }
+                    }
+                    trans.Rollback();
+                    return false;
+                }
+            }
+        }
+
         public static bool EliminarEventoAdministrativo(int idEvento, int registradoPorId)
         {
             const string querySelect = "SELECT TipoEvento, Fecha FROM Administrativo_Eventos WHERE IdEvento = @IdEvento";

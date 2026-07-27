@@ -157,6 +157,8 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList txtGrupo;
+        protected global::System.Web.UI.WebControls.TextBox txtNuevoGrupo;
+        protected global::System.Web.UI.WebControls.ImageButton btnToggleGrupo;
 
         /// <summary>
         /// Control cbxVendedor.
@@ -822,7 +824,8 @@ namespace AspxMvc
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtPersonaContactoSoc;
+        protected global::System.Web.UI.WebControls.TextBox txtNombresContactoSoc;
+        protected global::System.Web.UI.WebControls.TextBox txtApellidosContactoSoc;
 
         /// <summary>
         /// Control txtCargoSoc.
@@ -831,7 +834,7 @@ namespace AspxMvc
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtCargoSoc;
+        protected global::System.Web.UI.WebControls.DropDownList ddlCargoSoc;
 
         /// <summary>
         /// Control txtDireccionSoc.
@@ -939,7 +942,7 @@ namespace AspxMvc
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.ImageButton ImageButton2;
+        protected global::System.Web.UI.WebControls.LinkButton ImageButton2;
 
         /// <summary>
         /// Control RadGrid3.

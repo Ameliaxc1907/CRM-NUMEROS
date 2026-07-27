@@ -105,9 +105,9 @@ namespace AspxMvc
             ConfiguraAutoAgregado(txtCorreoNat, btnCorreo, txtCorreoNat);
             ConfiguraAutoAgregado(txtTelfCNat, btnTelfFijo, txtTelfCNat);
             ConfiguraAutoAgregado(txtMovilNat, btnTelfMovil, txtMovilNat);
-            ConfiguraAutoAgregado(txtEmailSoc, btnCorreo0, txtPersonaContactoSoc, txtEmailSoc);
-            ConfiguraAutoAgregado(txtTelefonoSoc, btnTelfFijo0, txtPersonaContactoSoc, txtTelefonoSoc);
-            ConfiguraAutoAgregado(txtMovilSoc, btnTelfMovil0, txtPersonaContactoSoc, txtMovilSoc);
+            ConfiguraAutoAgregado(txtEmailSoc, btnCorreo0, txtNombresContactoSoc, txtEmailSoc);
+            ConfiguraAutoAgregado(txtTelefonoSoc, btnTelfFijo0, txtNombresContactoSoc, txtTelefonoSoc);
+            ConfiguraAutoAgregado(txtMovilSoc, btnTelfMovil0, txtNombresContactoSoc, txtMovilSoc);
             ConfiguraAutoAgregadoSoloEnter(txtNomInst, ImageButton3, txtNomInst, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtUsuario, ImageButton3, txtNomInst, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtContrasena, ImageButton3, txtNomInst, txtUsuario, txtContrasena);
@@ -318,8 +318,8 @@ namespace AspxMvc
                 dt.Rows.Add(row);
             }
 
-            row["nombre"] = txtPersonaContactoSoc.Text.Trim();
-            row["cargo"] = txtCargoSoc.Text.Trim();
+            row["nombre"] = (txtNombresContactoSoc.Text.Trim() + " " + txtApellidosContactoSoc.Text.Trim()).Trim();
+            row["cargo"] = ddlCargoSoc.SelectedValue.Trim();
             row["direccion"] = txtDireccionSoc.Text.Trim();
             lblIdContacto.Text = row["sec"].ToString();
 
@@ -333,12 +333,13 @@ namespace AspxMvc
                     AgregarTelefonoMemoria("sociedad", "movil", txtMovilSoc.Text, v.validaNumInt(row["sec"].ToString()));
             }
 
-            cargarContactos();
             if (limpiarCampos)
             {
+                cargarContactos();
                 lblIdContacto.Text = "";
-                txtPersonaContactoSoc.Text = "";
-                txtCargoSoc.Text = "";
+                txtNombresContactoSoc.Text = "";
+                txtApellidosContactoSoc.Text = "";
+                ddlCargoSoc.SelectedValue = "";
                 txtDireccionSoc.Text = "";
                 txtEmailSoc.Text = "";
                 txtTelefonoSoc.Text = "";
@@ -479,7 +480,7 @@ namespace AspxMvc
                 AgregarTelefonoMemoria("natural", "movil", txtMovilNat.Text, 0);
                 txtMovilNat.Text = "";
             }
-            if (txtPersonaContactoSoc.Text.Trim() != "")
+            if ((txtNombresContactoSoc.Text.Trim() + " " + txtApellidosContactoSoc.Text.Trim()).Trim() != "")
                 AgregarContactoMemoria(true, true);
 
             AgregarServicioMemoria(false);
@@ -779,7 +780,7 @@ namespace AspxMvc
                 c.estado = string.IsNullOrWhiteSpace(cbxEstado.SelectedValue) ? "A" : cbxEstado.SelectedValue;
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.canal = ComboSeleccionado(ddlCanal) ? ddlCanal.SelectedValue : null;
-                c.grupo = txtGrupo.SelectedValue;
+                c.grupo = string.IsNullOrWhiteSpace(txtNuevoGrupo.Text) ? txtGrupo.SelectedValue : txtNuevoGrupo.Text.Trim();
                 c.origen = ComboSeleccionado(cbxOrigen) ? (int?)v.validaNumInt(cbxOrigen.SelectedValue) : null;
                 c.idEjecutivoCuenta = ComboSeleccionado(ddlEjecutivoCuenta) ? (int?)v.validaNumInt(ddlEjecutivoCuenta.SelectedValue) : null;
                 if (ComboSeleccionado(cbxVendedor))
@@ -1099,7 +1100,7 @@ namespace AspxMvc
                 Mensaje("Seleccione Canal");
                 return false;
             }
-            if (txtGrupo.SelectedValue == "")
+            if (txtGrupo.SelectedValue == "" && string.IsNullOrWhiteSpace(txtNuevoGrupo.Text))
             {
                 Mensaje("Ingrese Grupo");
                 return false;
@@ -1226,7 +1227,7 @@ namespace AspxMvc
                 Mensaje("Ingrese teléfono móvil del contacto");
                 return false;
             }
-            if (txtMovilSoc.Text.Trim() != "" && txtPersonaContactoSoc.Text.Trim() == "")
+            if (txtMovilSoc.Text.Trim() != "" && (txtNombresContactoSoc.Text.Trim() + " " + txtApellidosContactoSoc.Text.Trim()).Trim() == "")
             {
                 Mensaje("Ingrese nombre del contacto");
                 return false;
@@ -1509,7 +1510,7 @@ namespace AspxMvc
                 c.fechaIngreso = txtFechaIngreso.SelectedDate;
                 c.fechaNomina = txtFechaNomina.SelectedDate;
                 c.fechaReporte = txtFechaIngEgr.SelectedDate;
-                c.grupo = txtGrupo.SelectedValue;
+                c.grupo = string.IsNullOrWhiteSpace(txtNuevoGrupo.Text) ? txtGrupo.SelectedValue : txtNuevoGrupo.Text.Trim();
                 c.nomina = v.validaNumInt(ddlNomina.SelectedValue);
                 c.observaciones = txtObservacion.Text.Trim();
 
@@ -1558,12 +1559,12 @@ namespace AspxMvc
                 if (cbxTCliente.SelectedValue == "2")
                 {
                     c.actividadContribuyente = txtActividadSoc.Text.Trim();
-                    //c.contactoEmpresa = txtPersonaContactoSoc.Text.Trim();
+                    //c.contactoEmpresa = (txtNombresContactoSoc.Text.Trim() + " " + txtApellidosContactoSoc.Text.Trim()).Trim();
                     //c.direccionOfi = txtDireccionSoc.Text;
                     //c.emailOfi = txtEmailSoc.Text.Trim();
                     c.nombreRazonSocial = txtNombre.Text;
                     c.numeroIdentificacion = txtNumIdSoc.Text;
-                    //c.profesion = txtCargoSoc.Text;
+                    //c.profesion = ddlCargoSoc.SelectedValue;
                     //c.telefonoOfi = txtTelefonoSoc.Text;
                     c.tipoIdentificacion = ddlTipoIdSoc.SelectedValue;
                     c.fechaDeclaracionMun = lblFechaMunSoc.Text;
@@ -1938,12 +1939,12 @@ namespace AspxMvc
                 }
                 if (c.tipo_cliente == "2")
                 {
-                    //txtPersonaContactoSoc.Text = c.contactoEmpresa;
+                    //txtNombresContactoSoc.Text = c.contactoEmpresa;
                     //txtDireccionSoc.Text = c.direccionOfi;
                     //txtEmailSoc.Text = c.emailOfi;
                     txtRazonSocialSoc.Text = c.nombreRazonSocial;
                     txtNumIdSoc.Text = c.numeroIdentificacion;
-                    //txtCargoSoc.Text = c.profesion;
+                    //ddlCargoSoc.SelectedValue = c.profesion;
                     //txtTelefonoSoc.Text = c.telefonoOfi;
                     try
                     {
@@ -2285,8 +2286,18 @@ namespace AspxMvc
             if (e.CommandName == "Editar")
             {
 
-                txtCargoSoc.Text = Server.HtmlDecode(item["cargo"].Text);
-                txtPersonaContactoSoc.Text = Server.HtmlDecode(item["nombre"].Text);
+                ddlCargoSoc.SelectedValue = Server.HtmlDecode(item["cargo"].Text);
+                string fullName = Server.HtmlDecode(item["nombre"].Text);
+                if (fullName.Contains(" "))
+                {
+                    txtNombresContactoSoc.Text = fullName.Substring(0, fullName.LastIndexOf(" "));
+                    txtApellidosContactoSoc.Text = fullName.Substring(fullName.LastIndexOf(" ") + 1);
+                }
+                else
+                {
+                    txtNombresContactoSoc.Text = fullName;
+                    txtApellidosContactoSoc.Text = "";
+                }
                 //txtEmailSoc.Text = Server.HtmlDecode(item["email"].Text);
                 //txtTelefonoSoc.Text = Server.HtmlDecode(item["telefono"].Text);
                 //txtMovilSoc.Text = Server.HtmlDecode(item["movil"].Text);
@@ -2528,7 +2539,7 @@ namespace AspxMvc
 
         protected void btnCorreo0_Click(object sender, ImageClickEventArgs e)
         {
-            if (txtPersonaContactoSoc.Text == "")
+            if (txtNombresContactoSoc.Text == "")
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Ingrese nombre del contacto')", true);
                 return;
@@ -2557,7 +2568,7 @@ namespace AspxMvc
         }
         protected void btnTelfFijo0_Click(object sender, ImageClickEventArgs e)
         {
-            if (txtPersonaContactoSoc.Text == "")
+            if (txtNombresContactoSoc.Text == "")
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Ingrese nombre del contacto')", true);
                 return;
@@ -2581,7 +2592,7 @@ namespace AspxMvc
         }
         protected void btnTelfMovil0_Click(object sender, ImageClickEventArgs e)
         {
-            if (txtPersonaContactoSoc.Text == "")
+            if (txtNombresContactoSoc.Text == "")
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Ingrese nombre del contacto')", true);
                 return;
@@ -2679,9 +2690,9 @@ namespace AspxMvc
 
 
 
-        protected void btnAgregar0_Click(object sender, ImageClickEventArgs e)
+        protected void btnAgregar0_Click(object sender, EventArgs e)
         {
-            if (txtPersonaContactoSoc.Text == "")
+            if (txtNombresContactoSoc.Text == "")
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Ingrese nombre del contacto')", true);
                 return;

@@ -2,52 +2,273 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
-        .cob-simple-page { padding: 18px; }
-        .cob-simple-page h1 { margin: 0 0 16px; color: #163447; font-size: 24px; font-weight: 900; }
-        .cob-note { padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; background: #fff8db; color: #6b5a09; border: 1px solid #ecd46b; }
-        .cob-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-        .cob-kpi-card { border: 1px solid #d6e2ea; border-radius: 10px; background: #fff; padding: 14px; }
-        .cob-kpi-card strong { display: block; color: #607180; font-size: 11px; text-transform: uppercase; margin-bottom: 8px; }
-        .cob-kpi-card span { display: block; color: #163447; font-size: 24px; font-weight: 900; }
-        .cob-card { border: 1px solid #d6e2ea; border-radius: 10px; background: #fff; padding: 16px; margin-bottom: 16px; }
-        .cob-card h3 { margin: 0 0 10px; color: #163447; font-size: 15px; font-weight: 800; }
-        .cob-grid { width: 100%; border-collapse: collapse; }
-        .cob-grid th, .cob-grid td { padding: 8px 7px; border-bottom: 1px solid #e8eff4; font-size: 12px; vertical-align: top; }
-        .cob-grid th { background: #f5f9fc; color: #365062; text-align: left; font-size: 11px; text-transform: uppercase; }
-        @media (max-width: 900px) { .cob-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 600px) { .cob-kpi-grid { grid-template-columns: 1fr; } }
+        .kpi-page {
+            --kpi-navy: #082c69;
+            --kpi-blue: #0d57f2;
+            --kpi-blue-soft: #eaf2ff;
+            --kpi-green: #22a66f;
+            --kpi-orange: #ff941f;
+            --kpi-red: #ef4d55;
+            --kpi-purple: #7a4de8;
+            --kpi-border: #d9e5f2;
+            --kpi-muted: #6d7f9c;
+            padding: 22px 4px 42px;
+            color: #173154;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+        }
+        .kpi-page *, .kpi-page *::before, .kpi-page *::after { box-sizing: border-box; }
+        .kpi-head { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; margin-bottom: 18px; }
+        .kpi-breadcrumb { margin: 0 0 6px; color: #60779a; font-size: 12px; font-weight: 750; }
+        .kpi-head h1 { margin: 0; color: #092f69; font-size: clamp(26px, 2.3vw, 36px); line-height: 1.1; font-weight: 900; letter-spacing: -.035em; }
+        .kpi-head p { margin: 7px 0 0; color: var(--kpi-muted); font-size: 13px; }
+        .kpi-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+        .kpi-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 9px 15px; border: 1px solid #bed0e5; border-radius: 10px; background: #fff; color: #173b6e; font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(22, 62, 110, .07); }
+        .kpi-btn:hover { border-color: #7ea9de; background: #f5f9ff; }
+        .kpi-btn-primary { border-color: #0d57f2; background: linear-gradient(180deg, #2471ff, #0d57f2); color: #fff; box-shadow: 0 8px 18px rgba(13, 87, 242, .22); }
+        .kpi-warning { display: block; margin: 0 0 14px; padding: 11px 13px; border: 1px solid #f1d181; border-radius: 10px; background: #fff9e8; color: #755b13; font-size: 12px; }
+
+        .kpi-filter-card, .kpi-panel, .kpi-stat { border: 1px solid var(--kpi-border); background: #fff; box-shadow: 0 10px 28px rgba(25, 62, 103, .06); }
+        .kpi-filter-card { margin-bottom: 14px; padding: 14px; border-radius: 14px; }
+        .kpi-filter-grid { display: grid; grid-template-columns: minmax(220px, 1.5fr) repeat(4, minmax(150px, 1fr)) auto; gap: 12px; align-items: end; }
+        .kpi-field label { display: block; margin: 0 0 6px; color: #536986; font-size: 10px; font-weight: 900; letter-spacing: .035em; text-transform: uppercase; }
+        .kpi-input { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid #bfd0e2; border-radius: 9px; background: #fbfdff; color: #173154; font-size: 12px; outline: none; }
+        .kpi-input:focus { border-color: #2d73ff; box-shadow: 0 0 0 3px rgba(45, 115, 255, .12); }
+        .kpi-filter-actions { display: flex; gap: 8px; }
+
+        .kpi-stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; margin-bottom: 14px; }
+        .kpi-stat { position: relative; min-height: 122px; padding: 16px 15px 14px; border-radius: 14px; overflow: hidden; border-top: 4px solid var(--card-color); }
+        .kpi-stat::after { content: ""; position: absolute; right: -24px; bottom: -28px; width: 82px; height: 82px; border-radius: 50%; background: var(--card-soft); }
+        .kpi-stat-label { position: relative; z-index: 1; display: block; min-height: 31px; color: #526785; font-size: 10.5px; font-weight: 850; line-height: 1.35; }
+        .kpi-stat-value { position: relative; z-index: 1; display: block; margin-top: 7px; color: #082f70; font-size: clamp(18px, 1.35vw, 25px); font-weight: 900; letter-spacing: -.025em; }
+        .kpi-stat-count { position: relative; z-index: 1; display: block; margin-top: 4px; color: #667b98; font-size: 10.5px; font-weight: 700; }
+        .stat-total { --card-color: #2d73ff; --card-soft: #e8f0ff; }
+        .stat-green { --card-color: #28ad72; --card-soft: #e9f8f0; }
+        .stat-orange { --card-color: #ff941f; --card-soft: #fff2df; }
+        .stat-red { --card-color: #ef4d55; --card-soft: #ffeaec; }
+        .stat-purple { --card-color: #7a4de8; --card-soft: #f0eaff; }
+        .stat-invoice { --card-color: #446ce7; --card-soft: #e9edff; }
+
+        .kpi-dashboard { display: grid; grid-template-columns: minmax(280px, .82fr) minmax(460px, 1.5fr) minmax(250px, .72fr); gap: 14px; margin-bottom: 14px; align-items: stretch; }
+        .kpi-panel { border-radius: 15px; overflow: hidden; }
+        .kpi-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 17px 12px; border-bottom: 1px solid #edf2f8; }
+        .kpi-panel-head h2 { margin: 0; color: #17365f; font-size: 14px; font-weight: 900; }
+        .kpi-panel-head p { margin: 4px 0 0; color: #7b8aa3; font-size: 10.5px; line-height: 1.45; }
+        .kpi-link { color: #0d57f2; font-size: 10.5px; font-weight: 850; text-decoration: none; white-space: nowrap; }
+        .kpi-panel-body { padding: 16px 17px; }
+
+        .aging-layout { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 17px; align-items: center; }
+        .aging-donut { position: relative; width: 148px; height: 148px; border-radius: 50%; transform: rotate(-90deg); box-shadow: inset 0 0 0 1px rgba(31, 70, 120, .06); }
+        .aging-donut::after { content: ""; position: absolute; inset: 26px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #e8eef6; }
+        .aging-donut-center { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(90deg); color: #6b7e99; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+        .aging-donut-center strong { display: block; margin-top: 3px; color: #0a326e; font-size: 17px; font-weight: 900; text-transform: none; }
+        .aging-list { display: grid; gap: 9px; }
+        .aging-item { display: grid; grid-template-columns: 9px 1fr auto; gap: 8px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #edf2f7; }
+        .aging-item:last-child { padding-bottom: 0; border-bottom: 0; }
+        .aging-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dot); }
+        .aging-name { color: #526785; font-size: 10px; font-weight: 750; }
+        .aging-data { text-align: right; }
+        .aging-data strong { display: block; color: #17365f; font-size: 10.5px; }
+        .aging-data small { color: #7b8ba2; font-size: 9px; }
+
+        .evolution-wrap { min-height: 226px; }
+        .evolution-svg { width: 100%; height: auto; min-height: 210px; display: block; }
+        .chart-legend { display: flex; gap: 16px; margin-top: 4px; color: #667a95; font-size: 10px; font-weight: 750; }
+        .chart-legend span::before { content: ""; display: inline-block; width: 16px; height: 3px; margin-right: 6px; border-radius: 9px; background: var(--legend); vertical-align: middle; }
+
+        .state-bars { display: flex; justify-content: space-around; gap: 14px; height: 242px; padding-top: 10px; }
+        .state-column { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: flex-end; }
+        .state-value { margin-bottom: 7px; color: #19385e; font-size: 11px; font-weight: 900; text-align: center; }
+        .state-track { display: flex; align-items: flex-end; width: 42px; height: 150px; border-radius: 11px 11px 6px 6px; background: #edf2f8; overflow: hidden; }
+        .state-fill { width: 100%; min-height: 4px; border-radius: 10px 10px 4px 4px; background: var(--bar); }
+        .state-name { margin-top: 9px; color: #657993; font-size: 9.5px; font-weight: 850; line-height: 1.25; text-align: center; }
+
+        .kpi-lower { display: grid; grid-template-columns: .85fr 1.45fr 1fr; gap: 14px; align-items: start; }
+        .management-primary { padding: 14px; border-radius: 12px; background: linear-gradient(135deg, #eef4ff, #f7faff); border: 1px solid #dbe7fb; }
+        .management-primary small { color: #617795; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+        .management-primary strong { display: block; margin: 7px 0 4px; color: #0c3d84; font-size: 22px; font-weight: 900; }
+        .management-title { display: block; margin: 7px 0 4px; color: #0c3d84; font-size: 22px; font-weight: 900; }
+        .management-primary span { color: #607591; font-size: 11px; }
+        .management-list { display: grid; gap: 10px; margin-top: 14px; }
+        .management-row-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: #526885; font-size: 10px; font-weight: 800; }
+        .management-track { height: 6px; border-radius: 99px; background: #edf2f8; overflow: hidden; }
+        .management-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0d57f2, #4f8cff); }
+
+        .top-table { width: 100%; border-collapse: collapse; }
+        .top-table th { padding: 0 9px 9px; color: #71829a; font-size: 9px; font-weight: 900; text-align: left; text-transform: uppercase; }
+        .top-table td { padding: 10px 9px; border-top: 1px solid #edf2f7; color: #405674; font-size: 10.5px; vertical-align: middle; }
+        .top-client { display: block; color: #16365f; font-weight: 850; }
+        .top-id { display: block; margin-top: 2px; color: #8090a6; font-size: 9px; }
+        .top-amount { color: #0a397c; font-weight: 900; white-space: nowrap; }
+        .top-days { display: inline-flex; padding: 4px 7px; border-radius: 99px; background: #ffeaec; color: #cf303b; font-size: 9px; font-weight: 900; white-space: nowrap; }
+
+        .commitments { display: grid; gap: 12px; }
+        .commitment-box { padding: 13px; border: 1px solid #e0e9f3; border-radius: 12px; background: #fbfdff; }
+        .commitment-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 11px; }
+        .commitment-head strong { color: #19385f; font-size: 12px; }
+        .commitment-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .commitment-count { min-width: 0; padding: 9px 7px; border-radius: 9px; background: #fff; border: 1px solid #e5edf6; text-align: center; }
+        .commitment-count strong { display: block; color: var(--count-color); font-size: 18px; font-weight: 900; }
+        .commitment-count span { display: block; margin-top: 2px; color: #71819a; font-size: 8px; font-weight: 850; line-height: 1.25; text-transform: uppercase; }
+        .empty-state { padding: 24px 10px; color: #8190a5; font-size: 11px; text-align: center; }
+
+        @media (max-width: 1280px) {
+            .kpi-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .kpi-filter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .kpi-dashboard { grid-template-columns: minmax(280px, .9fr) minmax(420px, 1.4fr); }
+            .kpi-dashboard .state-panel { grid-column: 1 / -1; }
+            .state-bars { height: 220px; }
+            .kpi-lower { grid-template-columns: 1fr 1.4fr; }
+            .kpi-lower .commitments-panel { grid-column: 1 / -1; }
+            .commitments { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 850px) {
+            .kpi-page { padding: 14px 0 30px; }
+            .kpi-head { flex-direction: column; }
+            .kpi-filter-grid, .kpi-stat-grid, .kpi-dashboard, .kpi-lower { grid-template-columns: 1fr; }
+            .kpi-dashboard .state-panel, .kpi-lower .commitments-panel { grid-column: auto; }
+            .aging-layout { grid-template-columns: 1fr; justify-items: center; }
+            .aging-list { width: 100%; }
+            .commitments { grid-template-columns: 1fr; }
+        }
+        @media print {
+            @page { size: landscape; margin: 9mm; }
+            body { background: #fff !important; }
+            .app-topbar, .app-sidebar, .kpi-filter-card, .kpi-actions { display: none !important; }
+            .app-workspace { display: block !important; width: 100% !important; max-width: none !important; }
+            .app-main-panel, .app-content { width: 100% !important; max-width: none !important; padding: 0 !important; }
+            .kpi-page { padding: 0; zoom: .78; }
+            .kpi-stat, .kpi-panel { box-shadow: none; break-inside: avoid; }
+            .kpi-dashboard, .kpi-lower { break-inside: avoid; }
+        }
     </style>
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-    <div class="cob-simple-page">
-        <h1>KPIs de cobranza</h1>
-        <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
+    <div class="kpi-page">
+        <header class="kpi-head">
+            <div>
+                <div class="kpi-breadcrumb">Cobranzas&nbsp;&nbsp;/&nbsp;&nbsp;KPIs de cobranza</div>
+                <h1>Indicadores de cobranza</h1>
+                <p>Supervisa la cartera, su evolución y la actividad operativa con información actual del sistema.</p>
+            </div>
+            <div class="kpi-actions">
+                <button type="button" class="kpi-btn" onclick="window.print(); return false;">Exportar pantalla a PDF</button>
+                <a class="kpi-btn kpi-btn-primary" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/GestionCartera.aspx") %>">Ir a gestión de cartera</a>
+            </div>
+        </header>
 
-        <div class="cob-kpi-grid">
-            <asp:Repeater ID="rptResumen" runat="server">
-                <ItemTemplate>
-                    <div class="cob-kpi-card">
-                        <strong><%# Eval("Indicador") %></strong>
-                        <span><%# Eval("Valor", "{0:N2}") %></span>
-                    </div>
-                </ItemTemplate>
-            </asp:Repeater>
-        </div>
+        <asp:Label ID="lblSchemaWarning" runat="server" CssClass="kpi-warning" Visible="false"></asp:Label>
 
-        <div class="cob-card">
-            <h3>Cartera por antiguedad</h3>
-            <asp:GridView ID="gvAntiguedad" runat="server" AutoGenerateColumns="True" CssClass="cob-grid"></asp:GridView>
-        </div>
+        <section class="kpi-filter-card" aria-label="Filtros universales del dashboard">
+            <div class="kpi-filter-grid">
+                <div class="kpi-field"><label for="<%= txtCliente.ClientID %>">Cliente o identificación</label><asp:TextBox ID="txtCliente" runat="server" CssClass="kpi-input" placeholder="Nombre, RUC o cédula" /></div>
+                <div class="kpi-field"><label for="<%= ddlResponsable.ClientID %>">Responsable</label><asp:DropDownList ID="ddlResponsable" runat="server" CssClass="kpi-input" /></div>
+                <div class="kpi-field"><label for="<%= ddlTipoCliente.ClientID %>">Tipo de cliente</label><asp:DropDownList ID="ddlTipoCliente" runat="server" CssClass="kpi-input"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="1">Persona natural</asp:ListItem><asp:ListItem Value="2">Persona jurídica</asp:ListItem></asp:DropDownList></div>
+                <div class="kpi-field"><label for="<%= txtFechaDesde.ClientID %>">Vencimiento desde</label><asp:TextBox ID="txtFechaDesde" runat="server" TextMode="Date" CssClass="kpi-input" /></div>
+                <div class="kpi-field"><label for="<%= txtFechaHasta.ClientID %>">Vencimiento hasta</label><asp:TextBox ID="txtFechaHasta" runat="server" TextMode="Date" CssClass="kpi-input" /></div>
+                <div class="kpi-filter-actions"><asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="kpi-btn" OnClick="btnLimpiar_Click" /><asp:Button ID="btnAplicar" runat="server" Text="Aplicar filtros" CssClass="kpi-btn kpi-btn-primary" OnClick="btnAplicar_Click" /></div>
+            </div>
+        </section>
 
-        <div class="cob-card">
-            <h3>Top clientes criticos</h3>
-            <asp:GridView ID="gvTopClientes" runat="server" AutoGenerateColumns="True" CssClass="cob-grid"></asp:GridView>
-        </div>
+        <section class="kpi-stat-grid" aria-label="Resumen monetario">
+            <article class="kpi-stat stat-total"><span class="kpi-stat-label">Total por cobrar</span><asp:Label ID="lblTotalPorCobrar" runat="server" CssClass="kpi-stat-value" /><asp:Label ID="lblClientesTotal" runat="server" CssClass="kpi-stat-count" /></article>
+            <article class="kpi-stat stat-green"><span class="kpi-stat-label">Vencido 0 - 30 días</span><asp:Label ID="lblVencido30" runat="server" CssClass="kpi-stat-value" /><asp:Label ID="lblClientes30" runat="server" CssClass="kpi-stat-count" /></article>
+            <article class="kpi-stat stat-orange"><span class="kpi-stat-label">Vencido 31 - 60 días</span><asp:Label ID="lblVencido60" runat="server" CssClass="kpi-stat-value" /><asp:Label ID="lblClientes60" runat="server" CssClass="kpi-stat-count" /></article>
+            <article class="kpi-stat stat-red"><span class="kpi-stat-label">Vencido 61 - 90 días</span><asp:Label ID="lblVencido90" runat="server" CssClass="kpi-stat-value" /><asp:Label ID="lblClientes90" runat="server" CssClass="kpi-stat-count" /></article>
+            <article class="kpi-stat stat-purple"><span class="kpi-stat-label">Más de 90 días</span><asp:Label ID="lblVencidoMas90" runat="server" CssClass="kpi-stat-value" /><asp:Label ID="lblClientesMas90" runat="server" CssClass="kpi-stat-count" /></article>
+            <article class="kpi-stat stat-invoice"><span class="kpi-stat-label">Cobrado pendiente de facturar</span><asp:Label ID="lblCobradoPendiente" runat="server" CssClass="kpi-stat-value" /><asp:Label ID="lblClientesCobrado" runat="server" CssClass="kpi-stat-count" /></article>
+        </section>
 
-        <div class="cob-card">
-            <h3>Gestiones por cobrador</h3>
-            <asp:GridView ID="gvGestiones" runat="server" AutoGenerateColumns="True" CssClass="cob-grid"></asp:GridView>
-        </div>
+        <section class="kpi-dashboard">
+            <article class="kpi-panel">
+                <div class="kpi-panel-head"><div><h2>Distribución por antigüedad</h2><p>Participación de la cartera vencida.</p></div></div>
+                <div class="kpi-panel-body aging-layout">
+                    <div class="aging-donut" style="background:<%= DonutBackground %>"><div class="aging-donut-center">Cartera vencida<strong><%= TotalVencidoTexto %></strong></div></div>
+                    <div class="aging-list"><asp:Repeater ID="rptAntiguedad" runat="server"><ItemTemplate><div class="aging-item"><span class="aging-dot" style='--dot:<%# Eval("Color") %>'></span><span class="aging-name"><%# Eval("Nombre") %></span><span class="aging-data"><strong><%# Eval("MontoTexto") %></strong><small><%# Eval("PorcentajeTexto") %></small></span></div></ItemTemplate></asp:Repeater></div>
+                </div>
+            </article>
+
+            <article class="kpi-panel">
+                <div class="kpi-panel-head"><div><h2>Evolución de cartera</h2><p>Saldo por mes de emisión y recuperación registrada en los últimos doce meses.</p></div></div>
+                <div class="kpi-panel-body evolution-wrap"><asp:Literal ID="litEvolucion" runat="server" /><div class="chart-legend"><span style="--legend:#0d57f2">Saldo de cartera</span><span style="--legend:#25a66f">Cobrado en el mes</span></div></div>
+            </article>
+
+            <article class="kpi-panel state-panel">
+                <div class="kpi-panel-head"><div><h2>Estado de cartera</h2><p>Distribución monetaria de los estados actuales.</p></div></div>
+                <div class="kpi-panel-body state-bars"><asp:Repeater ID="rptEstadoCartera" runat="server"><ItemTemplate><div class="state-column"><div class="state-value"><%# Eval("PorcentajeTexto") %></div><div class="state-track"><div class="state-fill" style='--bar:<%# Eval("Color") %>;height:<%# Eval("Altura") %>%'></div></div><div class="state-name"><%# Eval("Nombre") %><br /><%# Eval("MontoTexto") %></div></div></ItemTemplate></asp:Repeater></div>
+            </article>
+        </section>
+
+        <section class="kpi-lower">
+            <article class="kpi-panel">
+                <div class="kpi-panel-head"><div><h2>Gestión del mes</h2><p>Acciones registradas por el equipo de cobranza.</p></div></div>
+                <div class="kpi-panel-body">
+                    <div class="management-primary"><small>Acción más realizada</small><asp:Label ID="lblGestionPrincipal" runat="server" CssClass="management-title" /><asp:Label ID="lblGestionPrincipalDetalle" runat="server" /></div>
+                    <div class="management-list"><asp:Repeater ID="rptGestionesMes" runat="server"><ItemTemplate><div><div class="management-row-head"><span><%# Eval("Nombre") %></span><span><%# Eval("PorcentajeTexto") %></span></div><div class="management-track"><div class="management-fill" style='width:<%# Eval("Porcentaje") %>%'></div></div></div></ItemTemplate></asp:Repeater></div>
+                </div>
+            </article>
+
+            <article class="kpi-panel">
+                <div class="kpi-panel-head"><div><h2>Top clientes con montos vencidos</h2><p>Clientes de mayor impacto económico para priorizar contacto.</p></div><a class="kpi-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/GestionCartera.aspx") %>">Ver todos</a></div>
+                <div class="kpi-panel-body" style="padding-top:10px"><asp:Repeater ID="rptTopClientes" runat="server"><HeaderTemplate><table class="top-table"><thead><tr><th>Cliente</th><th>Saldo vencido</th><th>Días mora</th></tr></thead><tbody></HeaderTemplate><ItemTemplate><tr><td><span class="top-client"><%# Eval("Cliente") %></span><span class="top-id"><%# Eval("Identificacion") %></span></td><td><span class="top-amount"><%# Eval("MontoTexto") %></span></td><td><span class="top-days"><%# Eval("DiasTexto") %></span></td></tr></ItemTemplate><FooterTemplate></tbody></table></FooterTemplate></asp:Repeater><asp:Panel ID="pnlTopVacio" runat="server" CssClass="empty-state" Visible="false">No hay clientes vencidos para los filtros seleccionados.</asp:Panel></div>
+            </article>
+
+            <article class="kpi-panel commitments-panel">
+                <div class="kpi-panel-head"><div><h2>Compromisos de pago</h2><p>Seguimiento de acuerdos y promesas registrados.</p></div></div>
+                <div class="kpi-panel-body commitments">
+                    <div class="commitment-box"><div class="commitment-head"><strong>Acuerdos de pago</strong><a class="kpi-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/AcuerdosPago.aspx") %>">Ver todos</a></div><div class="commitment-counts"><div class="commitment-count" style="--count-color:#25a66f"><asp:Label ID="lblAcuerdosAlDia" runat="server" /><span>Al día</span></div><div class="commitment-count" style="--count-color:#0d57f2"><asp:Label ID="lblAcuerdosCurso" runat="server" /><span>En curso</span></div><div class="commitment-count" style="--count-color:#ef4d55"><asp:Label ID="lblAcuerdosIncumplidos" runat="server" /><span>Incumplidos</span></div></div></div>
+                    <div class="commitment-box"><div class="commitment-head"><strong>Promesas de pago</strong><a class="kpi-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/PromesasPago.aspx") %>">Ver todas</a></div><div class="commitment-counts"><div class="commitment-count" style="--count-color:#25a66f"><asp:Label ID="lblPromesasAlDia" runat="server" /><span>Al día</span></div><div class="commitment-count" style="--count-color:#0d57f2"><asp:Label ID="lblPromesasCurso" runat="server" /><span>En curso</span></div><div class="commitment-count" style="--count-color:#ef4d55"><asp:Label ID="lblPromesasIncumplidas" runat="server" /><span>Incumplidas</span></div></div></div>
+                </div>
+            </article>
+        </section>
     </div>
+    <style>
+        .app-content .kpi-page .kpi-btn,
+        .app-content .kpi-page input.kpi-btn,
+        .RadForm_Silk.rfdButton .app-content .kpi-page input.kpi-btn {
+            min-height: 40px !important;
+            padding: 9px 15px !important;
+            border: 1px solid #bed0e5 !important;
+            border-radius: 10px !important;
+            background: #ffffff !important;
+            color: #173b6e !important;
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            box-shadow: 0 6px 16px rgba(22, 62, 110, .07) !important;
+        }
+        .app-content .kpi-page .kpi-btn:hover,
+        .app-content .kpi-page input.kpi-btn:hover {
+            border-color: #7ea9de !important;
+            background: #f5f9ff !important;
+            color: #173b6e !important;
+        }
+        .app-content .kpi-page .kpi-btn-primary,
+        .app-content .kpi-page input.kpi-btn-primary,
+        .RadForm_Silk.rfdButton .app-content .kpi-page input.kpi-btn-primary {
+            border-color: #0d57f2 !important;
+            background: linear-gradient(180deg, #2471ff, #0d57f2) !important;
+            color: #ffffff !important;
+            box-shadow: 0 8px 18px rgba(13, 87, 242, .22) !important;
+        }
+        .app-content .kpi-page .kpi-btn-primary:hover,
+        .app-content .kpi-page input.kpi-btn-primary:hover {
+            border-color: #0846cb !important;
+            background: linear-gradient(180deg, #1d63e7, #0846cb) !important;
+            color: #ffffff !important;
+        }
+        .app-content .kpi-page .kpi-input {
+            width: 100% !important;
+            min-height: 40px !important;
+            padding: 9px 11px !important;
+            border: 1px solid #bfd0e2 !important;
+            border-radius: 9px !important;
+            background: #fbfdff !important;
+            color: #173154 !important;
+            box-shadow: none !important;
+        }
+        .app-content .kpi-page .kpi-input:focus {
+            border-color: #2d73ff !important;
+            box-shadow: 0 0 0 3px rgba(45, 115, 255, .12) !important;
+        }
+    </style>
 </asp:Content>

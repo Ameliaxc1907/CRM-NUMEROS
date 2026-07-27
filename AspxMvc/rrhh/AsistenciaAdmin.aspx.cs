@@ -336,6 +336,55 @@ namespace AspxMvc.rrhh
             try
             {
                 DataTable dt = Asistencia_DataAccess.ObtenerSolicitudesPendientes();
+                
+                // Incorporar eventos con horas de ausencia en la tabla de solicitudes
+                DataTable eventos = Administrativo_DataAccess.ObtenerEventosAdministrativos();
+                foreach (DataRow ev in eventos.Rows)
+                {
+                    string obs = Convert.ToString(ev["Motivo"]);
+                    if (obs.Contains("[Ausencia:"))
+                    {
+                        string colaborador = "Todos";
+                        int minutos = 0;
+                        
+                        var mColaborador = System.Text.RegularExpressions.Regex.Match(obs, @"\[Aplica a:\s*(.*?)\]");
+                        if (mColaborador.Success)
+                        {
+                            colaborador = mColaborador.Groups[1].Value;
+                            if (colaborador.Equals("Todos los colaboradores", StringComparison.OrdinalIgnoreCase))
+                                colaborador = "Todos";
+                        }
+
+                        var mHoras = System.Text.RegularExpressions.Regex.Match(obs, @"\[Ausencia:\s*([\d\.]+)\s*horas\]");
+                        if (mHoras.Success)
+                        {
+                            double horas = 0;
+                            if (double.TryParse(mHoras.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out horas))
+                            {
+                                minutos = (int)(horas * 60);
+                            }
+                        }
+                        
+                        string obsLimpia = System.Text.RegularExpressions.Regex.Replace(obs, @"\[Aplica a:.*?\]", "").Trim();
+                        obsLimpia = System.Text.RegularExpressions.Regex.Replace(obsLimpia, @"\[Ausencia:.*?\]", "").Trim();
+
+                        DataRow row = dt.NewRow();
+                        row["IdNovedad"] = -(Convert.ToInt32(ev["IdEvento"])); 
+                        row["UsuarioId"] = 0; 
+                        row["TipoNovedad"] = "EVENTO";
+                        row["SubTipo"] = "POR_EVENTO";
+                        row["FechaInicio"] = ev["Fecha"];
+                        row["FechaFin"] = ev["Fecha"];
+                        row["Observacion"] = obsLimpia;
+                        row["MinutosSolicitados"] = minutos;
+                        row["FechaRegistro"] = ev["Fecha"];
+                        row["NombreUsuario"] = colaborador.ToUpper();
+                        
+                        dt.Rows.Add(row);
+                    }
+                }
+
+                // Filtrar solicitudes regulares y eventos
                 DataTable dtSolicitudesEmpleado = FiltrarSolicitudesPendientes(dt, false);
                 DataTable dtAusenciasAutomaticas = FiltrarSolicitudesPendientes(dt, true);
                 CargarFiltroTipoSolicitudes(dtSolicitudesEmpleado);
@@ -706,7 +755,7 @@ namespace AspxMvc.rrhh
         }
         protected void gridSolicitudes_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName == "AprobarRapido" || e.CommandName == "RechazarRapido")
+            if (e.CommandName == "AprobarRapido" || e.CommandName == "RechazarRapido" || e.CommandName == "CompletarRapido")
             {
                 try
                 {
@@ -735,6 +784,14 @@ namespace AspxMvc.rrhh
                         bool ok = Asistencia_DataAccess.ProcesarSolicitud(novedadId, "RECHAZADO", aprobadorId, 0, "Rechazado rápidamente desde panel de solicitudes");
                         if (ok) MostrarMensajeAlert("La solicitud ha sido RECHAZADA.");
                     }
+                    else if (e.CommandName == "CompletarRapido")
+                    {
+                        if (novedadId < 0)
+                        {
+                            bool ok = Administrativo_DataAccess.MarcarEventoAusenciaComoCompletado(Math.Abs(novedadId), aprobadorId);
+                            if (ok) MostrarMensajeAlert("El evento ha sido marcado como COMPLETADO.");
+                        }
+                    }
                     CargarSolicitudesPendientes();
                     CargarHistorialAuditoria();
                     CargarReporteActual();
@@ -753,6 +810,22 @@ namespace AspxMvc.rrhh
             if (e.Row.RowType != DataControlRowType.DataRow)
                 return;
             Button btnRechazar = e.Row.FindControl("btnRechazarDirecto") as Button;
+            Button btnAprobar = e.Row.FindControl("btnAprobarDirecto") as Button;
+            Button btnCompletar = e.Row.FindControl("btnCompletarEvento") as Button;
+            
+            string subTipo = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "SubTipo"));
+            if (subTipo == "POR_EVENTO")
+            {
+                if (btnAprobar != null) btnAprobar.Visible = false;
+                if (btnRechazar != null) btnRechazar.Visible = false;
+                if (btnCompletar != null) btnCompletar.Visible = true;
+                return;
+            }
+            else
+            {
+                if (btnCompletar != null) btnCompletar.Visible = false;
+            }
+
             if (btnRechazar == null)
                 return;
             int novedadId = DataBinder.Eval(e.Row.DataItem, "IdNovedad") != DBNull.Value
@@ -1216,6 +1289,7 @@ namespace AspxMvc.rrhh
                 BindDropDownPreservando(ddlFichaUsuario, fuente, "NombreCompleto", "usu_secuencial", false);
                 BindDropDownPreservando(ddlRolPagoUsuario, fuente, "NombreCompleto", "usu_secuencial", false);
                 BindDropDownPreservando(ddlAuditoriaUsuario, fuente, "NombreCompleto", "usu_secuencial", true);
+                BindDropDownPreservando(ddlEventosUsuario, fuente, "NombreCompleto", "usu_secuencial", true);
                 BindDropDownPreservando(ddlDashboardUsuario, fuente, "NombreCompleto", "usu_secuencial", true, false);
             }
             catch (Exception ex)
@@ -1280,41 +1354,48 @@ namespace AspxMvc.rrhh
             dt.Columns.Add("usu_userName", typeof(string));
             dt.Columns.Add("Area", typeof(string));
             dt.Columns.Add("Alias", typeof(string));
+
             HashSet<int> usuariosAgregados = new HashSet<int>();
             foreach (DirectorioPersona persona in ObtenerDirectorioBase())
             {
                 DataRow usuario = BuscarUsuarioPorReferencia(activos, persona);
                 if (usuario == null)
                     continue;
+
                 int usuarioId = Convert.ToInt32(usuario["usu_secuencial"]);
                 if (usuariosAgregados.Contains(usuarioId))
                     continue;
+
                 DataRow row = dt.NewRow();
                 row["usu_secuencial"] = usuarioId;
                 row["NombreCompleto"] = string.IsNullOrWhiteSpace(persona.NombreMostrar)
                     ? Convert.ToString(usuario["NombreCompleto"])
                     : persona.NombreMostrar;
                 row["usu_userName"] = Convert.ToString(usuario["usu_userName"]);
-                row["Area"] = persona.Area;
+                row["Area"] = Convert.ToString(usuario["Area"]);
                 row["Alias"] = persona.Alias;
                 dt.Rows.Add(row);
                 usuariosAgregados.Add(usuarioId);
             }
+
             foreach (DataRow usuario in activos.Rows)
             {
                 int usuarioId = Convert.ToInt32(usuario["usu_secuencial"]);
                 if (usuariosAgregados.Contains(usuarioId))
                     continue;
+
                 DataRow row = dt.NewRow();
                 row["usu_secuencial"] = usuarioId;
                 row["NombreCompleto"] = Convert.ToString(usuario["NombreCompleto"]);
                 row["usu_userName"] = Convert.ToString(usuario["usu_userName"]);
-                row["Area"] = "Otros colaboradores";
+                row["Area"] = Convert.ToString(usuario["Area"]);
                 row["Alias"] = Convert.ToString(usuario["NombreCompleto"]);
                 dt.Rows.Add(row);
             }
+
             return dt;
         }
+
         private List<DirectorioPersona> ObtenerDirectorioBase()
         {
             return new List<DirectorioPersona>
@@ -1327,7 +1408,7 @@ namespace AspxMvc.rrhh
                 new DirectorioPersona { Area = "Legal", Alias = "Barbara", UsernameObjetivo = "EJECUTIVA1", NombreObjetivo = "B DAVID" },
                 new DirectorioPersona { Area = "Legal", Alias = "Jean Carlos", UsernameObjetivo = "JCARLOS", NombreObjetivo = "JEAN CARLOS" },
                 new DirectorioPersona { Area = "Legal", Alias = "Diana", UsernameObjetivo = "COORDINACIONL", NombreObjetivo = "D TIMBILA" },
-                new DirectorioPersona { Area = "Comercial", Alias = "Erick", UsernameObjetivo = "COORDINADORC", NombreObjetivo = "E CEDEÃ‘O" },
+                new DirectorioPersona { Area = "Comercial", Alias = "Erick", UsernameObjetivo = "COORDINADORC", NombreObjetivo = "E CEDEÑO" },
                 new DirectorioPersona { Area = "Comercial", Alias = "Silvi", UsernameObjetivo = "VENDEDOR1", NombreObjetivo = "S MORALES" },
                 new DirectorioPersona { Area = "Comercial", Alias = "Margarita", UsernameObjetivo = "VENDEDOR2", NombreObjetivo = "M VACA" },
                 new DirectorioPersona { Area = "Comercial", Alias = "Santiago", UsernameObjetivo = "SMOYA", NombreObjetivo = "SANTIAGO" },
@@ -1335,6 +1416,7 @@ namespace AspxMvc.rrhh
                 new DirectorioPersona { Area = "Cobranzas", Alias = "Angel", UsernameObjetivo = "COBRANZA", NombreObjetivo = "ROSARIO A" }
             };
         }
+
         private DataRow BuscarUsuarioPorReferencia(DataTable activos, DirectorioPersona persona)
         {
             foreach (DataRow row in activos.Rows)
@@ -1344,35 +1426,39 @@ namespace AspxMvc.rrhh
             }
             return null;
         }
+
         private bool CoincideReferenciaUsuario(DataRow row, DirectorioPersona persona)
         {
             string username = NormalizarTexto(Convert.ToString(row["usu_userName"]));
             string nombre = NormalizarTexto(Convert.ToString(row["NombreCompleto"]));
             string usernameObjetivo = NormalizarTexto(persona.UsernameObjetivo);
             string nombreObjetivo = NormalizarTexto(persona.NombreObjetivo);
-            if (!string.IsNullOrEmpty(usernameObjetivo) &&
-                string.Equals(username, usernameObjetivo, StringComparison.OrdinalIgnoreCase))
+
+            if (!string.IsNullOrEmpty(usernameObjetivo) && username.Contains(usernameObjetivo))
                 return true;
-            if (!string.IsNullOrEmpty(nombreObjetivo) &&
-                string.Equals(nombre, nombreObjetivo, StringComparison.OrdinalIgnoreCase))
+
+            if (!string.IsNullOrEmpty(nombreObjetivo) && nombre.Contains(nombreObjetivo))
                 return true;
+
             return false;
         }
+
         private string NormalizarTexto(string texto)
         {
             if (string.IsNullOrWhiteSpace(texto))
                 return string.Empty;
-            string normalizado = texto.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
+            string normalizado = texto.Trim().ToUpperInvariant();
+            normalizado = normalizado.Normalize(NormalizationForm.FormD);
             StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < normalizado.Length; i++)
+            foreach (char c in normalizado)
             {
-                char c = normalizado[i];
                 UnicodeCategory categoria = CharUnicodeInfo.GetUnicodeCategory(c);
                 if (categoria != UnicodeCategory.NonSpacingMark)
                     sb.Append(c);
             }
             return sb.ToString().Normalize(NormalizationForm.FormC);
         }
+
         private void ConstruirMenusModulos()
         {
             List<DirectorioPersona> directorio = ObtenerDirectorioResuelto();
@@ -1381,10 +1467,12 @@ namespace AspxMvc.rrhh
             litMenuFicha.Text = RenderizarMenuPersonas("tab-ficha", directorio, false);
             litMenuHorarios.Text = RenderizarMenuHorarios();
         }
+
         private List<DirectorioPersona> ObtenerDirectorioResuelto()
         {
             List<DirectorioPersona> resultado = new List<DirectorioPersona>();
             DataTable fuente = usuariosAdministrativos;
+
             if (fuente != null && fuente.Rows.Count > 0)
             {
                 foreach (DataRow row in fuente.Rows)
@@ -1397,8 +1485,9 @@ namespace AspxMvc.rrhh
                         NombreCompleto = Convert.ToString(row["NombreCompleto"])
                     });
                 }
-                return resultado;
+                return resultado.OrderBy(p => p.Area).ThenBy(p => p.Alias).ToList();
             }
+
             foreach (DirectorioPersona baseItem in ObtenerDirectorioBase())
             {
                 resultado.Add(new DirectorioPersona
@@ -1409,7 +1498,7 @@ namespace AspxMvc.rrhh
                     NombreCompleto = string.IsNullOrWhiteSpace(baseItem.NombreMostrar) ? baseItem.Alias : baseItem.NombreMostrar
                 });
             }
-            return resultado;
+            return resultado.OrderBy(p => p.Area).ThenBy(p => p.Alias).ToList();
         }
         private void CargarFiltroTipoSolicitudes(DataTable solicitudes)
         {
@@ -1419,6 +1508,7 @@ namespace AspxMvc.rrhh
             ddlTipoSolicitud.Items.Clear();
             ddlTipoSolicitud.Items.Add(new ListItem("Atraso entrada", "ATRASO_ENTRADA"));
             ddlTipoSolicitud.Items.Add(new ListItem("Todos los tipos", ""));
+            ddlTipoSolicitud.Items.Add(new ListItem("Por evento", "POR_EVENTO"));
             if (solicitudes != null)
             {
                 foreach (string tipo in solicitudes.AsEnumerable()
@@ -2735,14 +2825,14 @@ namespace AspxMvc.rrhh
                 .Append("</span></div>");
             sb.Append("</div>");
             sb.Append("<div class='sheet-box'><h4>Solicitud</h4><div class='admin-grid' style='gap:12px;'>");
-            sb.Append(CrearCampoHtml("vacFechaInicio", "Fecha inicio", "date", ObtenerValorFormulario("vacFechaInicio"), "span-4"));
-            sb.Append(CrearCampoHtml("vacFechaRetorno", "Fecha retorno", "date", ObtenerValorFormulario("vacFechaRetorno"), "span-4"));
-            sb.Append(CrearCampoHtml("vacDiasSolicitados", "Vacación solicitada (días)", "number", ObtenerValorFormulario("vacDiasSolicitados"), "span-4"));
-            sb.Append(CrearCampoHtml("vacHorasSolicitadas", "Por horas", "number", ObtenerValorFormulario("vacHorasSolicitadas"), "span-4"));
-            sb.Append("<div class='field span-8'><label>Observación</label><textarea name='vacObservacion' class='admin-textarea'>")
+            sb.Append(CrearCampoHtml("vacFechaInicio", "Fecha inicio", "date", ObtenerValorFormulario("vacFechaInicio"), "span-6"));
+            sb.Append(CrearCampoHtml("vacFechaRetorno", "Fecha retorno", "date", ObtenerValorFormulario("vacFechaRetorno"), "span-6"));
+            sb.Append(CrearCampoHtml("vacDiasSolicitados", "Vacación solicitada (días)", "number", ObtenerValorFormulario("vacDiasSolicitados"), "span-6"));
+            sb.Append(CrearCampoHtml("vacHorasSolicitadas", "Por horas", "number", ObtenerValorFormulario("vacHorasSolicitadas"), "span-6"));
+            sb.Append("<div class='field span-12'><label>Observación</label><textarea name='vacObservacion' class='admin-textarea'>")
                 .Append(HttpUtility.HtmlEncode(ObtenerValorFormulario("vacObservacion")))
                 .Append("</textarea></div>");
-            sb.Append("<div class='field span-4'><label>Autorización</label>")
+            sb.Append("<div class='field span-12'><label>Autorización</label>")
                 .Append(CrearCheckHtml("vacAutorizadoSinSaldo", "Autorizar aunque supere saldo", ObtenerCheckFormulario("vacAutorizadoSinSaldo")))
                 .Append("</div>");
             sb.Append("</div></div>");
@@ -2892,6 +2982,21 @@ namespace AspxMvc.rrhh
                 litVacacionesFormulario.Text = ConstruirFormularioVacaciones(usuarioId, dt);
                 hfFechasVacaciones.Value = string.Empty;
                 txtFechaVacaciones.Text = string.Empty;
+
+                lblFechaIngresoVacaciones.Text = string.Empty;
+                if (usuarioId > 0)
+                {
+                    DataTable ficha = Administrativo_DataAccess.ObtenerFichaPersonal(usuarioId);
+                    if (ficha != null && ficha.Rows.Count > 0)
+                    {
+                        object fechaObj = ficha.Rows[0]["FechaIngreso"];
+                        if (fechaObj != DBNull.Value && fechaObj != null)
+                        {
+                            DateTime fechaIngreso = Convert.ToDateTime(fechaObj);
+                            lblFechaIngresoVacaciones.Text = fechaIngreso.ToString("dd/MM/yyyy");
+                        }
+                    }
+                }
             }
             catch
             {
@@ -3741,10 +3846,25 @@ namespace AspxMvc.rrhh
                     MostrarMensajeAlert("Ingrese el motivo del evento.");
                     return;
                 }
+
+                string colaborador = ddlEventosUsuario.SelectedIndex > 0 ? ddlEventosUsuario.SelectedItem.Text : "Todos los colaboradores";
+                string horasAusencia = txtHorasAusenciaEvento.Text.Trim();
+                
+                string textoAplica = "[Aplica a: " + colaborador + "]";
+                if (!string.IsNullOrEmpty(horasAusencia))
+                {
+                    textoAplica += " [Ausencia: " + horasAusencia + " horas]";
+                }
+
+                motivo = textoAplica + " " + motivo;
+
                 int registradoPorId = Convert.ToInt32(Session["UsuarioID"] ?? Session["userId"] ?? 0);
                 Administrativo_DataAccess.GuardarEventoAdministrativo(tipoEvento, fechaEvento, motivo, registradoPorId);
                 txtFechaEvento.Text = string.Empty;
                 txtMotivoEvento.Text = string.Empty;
+                txtHorasAusenciaEvento.Text = string.Empty;
+                ddlTipoEvento.SelectedIndex = 0;
+                ddlEventosUsuario.SelectedIndex = 0;
                 CargarEventosAdministrativos();
                 CargarResumenAdministrativoGeneral();
                 CargarReportesGenerales();
