@@ -80,7 +80,12 @@ namespace AspxMvc.GestionTributaria
                 if (servicio == null)
                     return false;
 
-                string nombre = (servicio.descripcion ?? string.Empty).ToUpperInvariant();
+                string nombre = (servicio.descripcion ?? string.Empty).ToUpperInvariant()
+                    .Replace("Á", "A")
+                    .Replace("É", "E")
+                    .Replace("Í", "I")
+                    .Replace("Ó", "O")
+                    .Replace("Ú", "U");
                 return nombre.Contains("ANEXO")
                     && nombre.Contains("RELACION")
                     && nombre.Contains("DEPENDENCIA");
