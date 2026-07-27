@@ -508,6 +508,7 @@ namespace AspxMvc
             lblMensaje.Text = "";
             txtCantidad.Text = "1";
             txtDetalle.Text = "";
+            txtDetalle.ReadOnly = false;
             txtEspecificaciones.Text = "";
             txtFechaEntrega.SelectedDate = null;
 
@@ -564,6 +565,8 @@ namespace AspxMvc
         void OcultarParametrosCotizacion()
         {
             pnlCotizacionParametros.Visible = false;
+            pnlAsesoriaUI.Visible = false;
+            pnlInfoImportante.Visible = false;
             Label[] labels = { lblCotParam1, lblCotParam2, lblCotParam3, lblCotParam4, lblCotParam5, lblCotParam6, lblCotParam7, lblCotParam8, lblCotParam9, lblCotParam10 };
             DropDownList[] combos = { ddlCotParam1, ddlCotParam2, ddlCotParam3, ddlCotParam4 };
             TextBox[] textos = { txtCotParam1, txtCotParam2, txtCotParam3, txtCotParam4, txtCotParam5, txtCotParam6, txtCotParam7, txtCotParam8, txtCotParam9, txtCotParam10 };
@@ -685,12 +688,25 @@ namespace AspxMvc
 
             if (ServicioEs(nombre, "ASESORIA"))
             {
+                pnlAsesoriaUI.Visible = true;
+                pnlInfoImportante.Visible = true;
+                txtDetalle.Text = "Asesor\u00eda especializada en temas tributarios de acuerdo con la necesidad del cliente.";
+                txtDetalle.ReadOnly = true;
+
                 pnlCotizacionParametros.Visible = true;
+                pnlCotizacionParametros.Attributes["style"] = "display:none;";
+                
                 PrepararComboCotizacion(ddlCotParam1, lblCotParam1, "Tipo de asesor\u00eda",
-                    OpcionCotizacion("Simple", 30m),
-                    OpcionCotizacion("Intermedia", 50m),
-                    OpcionCotizacion("Avanzada", 100m));
+                    OpcionCotizacion("Simple", 50m),
+                    OpcionCotizacion("Intermedia", 100m),
+                    OpcionCotizacion("Avanzada", 200m));
+                lblCotParam1.Visible = false;
+                ddlCotParam1.Attributes["style"] = "display:none;";
+
                 PrepararTextoCotizacion(txtCotParam2, lblCotParam2, "Horas / tiempo", limpiarValores ? "1" : txtCotParam2.Text);
+                lblCotParam2.Visible = false;
+                txtCotParam2.Attributes["style"] = "display:none;";
+
                 CalcularCotizacionVariableSeleccionada();
                 return;
             }
@@ -739,8 +755,8 @@ namespace AspxMvc
 
             if (ServicioEs(nombre, "DECLARACION", "HERENCIAS"))
             {
-                pnlCotizacionParametros.Visible = true;
-                PrepararTextoCotizacion(txtCotParam1, lblCotParam1, "Movimientos / base", limpiarValores ? "120" : txtCotParam1.Text);
+                pnlCotizacionParametros.Visible = false;
+                lblMensaje.Text = "Consultar con los asesores la magnitud del servicio, complejidad, elementos y dem\u00e1s para poder definir el precio final";
                 CalcularCotizacionVariableSeleccionada();
                 return;
             }
@@ -783,10 +799,9 @@ namespace AspxMvc
 
             if (ServicioEs(nombre, "ACTUALIZACION", "RUC"))
             {
-                pnlCotizacionParametros.Visible = true;
-                PrepararComboCotizacion(ddlCotParam1, lblCotParam1, "Tipo de actualizaci\u00f3n",
-                    OpcionCotizacion("Electr\u00f3nico", 20m),
-                    OpcionCotizacion("F\u00edsico", 30m));
+                pnlCotizacionParametros.Visible = false;
+                txtDetalle.Text = "Realizamos el tr\u00e1mite de actualizaci\u00f3n de informaci\u00f3n en el Registro \u00danico de Contribuyentes (RUC) ante el SRI, seg\u00fan los cambios proporcionados por el cliente.";
+                txtDetalle.ReadOnly = true;
                 CalcularCotizacionVariableSeleccionada();
                 return;
             }
@@ -909,7 +924,10 @@ namespace AspxMvc
             else if (ServicioEs(nombre, "ANEXO", "RELACION", "DEPENDENCIA") || ServicioEs(nombre, "LEGALIZACION", "DECIMOS"))
                 precio = Math.Max(20m, v.validaNum(txtCotParam1.Text) * 10m);
             else if (ServicioEs(nombre, "DECLARACION", "HERENCIAS"))
-                precio = Math.Max(60m, v.validaNum(txtCotParam1.Text) * 0.5m);
+            {
+                decimal precioActual = v.validaNum(txtValorSolicitar.Text);
+                precio = precioActual < 60m ? 60m : precioActual;
+            }
             else if (ServicioEs(nombre, "DECLARACION", "IVA"))
             {
                 decimal movimientos = v.validaNum(txtCotParam2.Text);
@@ -938,7 +956,7 @@ namespace AspxMvc
                 precio = ValorCombo(ddlCotParam1) + ValorCombo(ddlCotParam2) + ValorCombo(ddlCotParam3) + ValorCombo(ddlCotParam4)
                     + (v.validaNum(txtCotParam5.Text) * 5m) + (v.validaNum(txtCotParam6.Text) * 3m) + (v.validaNum(txtCotParam7.Text) * 10m);
             else if (ServicioEs(nombre, "ACTUALIZACION", "RUC"))
-                precio = ValorCombo(ddlCotParam1);
+                precio = 30m;
             else if (ServicioEs(nombre, "NEGOCIACION", "NOTAS", "CREDITO"))
                 precio = TarifaNotaCredito(v.validaNum(txtCotParam1.Text));
 
@@ -1549,6 +1567,16 @@ namespace AspxMvc
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Primero seleccione un cliente');", true);
                 return;
             }
+            string servName = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
+            if (servName == "DECLARACION DE HERENCIAS")
+            {
+                decimal valorIngresado = v.validaNum(txtValorSolicitar.Text);
+                if (valorIngresado < 60m)
+                {
+                    txtValorSolicitar.Text = "60";
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('El precio m\u00ednimo para Declaraci\u00f3n de Herencias es 60.');", true);
+                }
+            }
             calcularValorTarifa();
             calculoTotal();
         }
@@ -1952,6 +1980,18 @@ namespace AspxMvc
                 else
                     c.estado = "COORDINADORC";
                 c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                string servName1 = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
+                if (servName1 == "DECLARACION RENTA" || servName1 == "ANEXO GASTOS PERSONALES")
+                {
+                    foreach (ListItem item in ddlPeriodicidad.Items)
+                    {
+                        if (item.Text.ToUpper() == "ANUAL")
+                        {
+                            c.periodicidad = v.validaNumInt(item.Value);
+                            break;
+                        }
+                    }
+                }
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
@@ -2126,6 +2166,38 @@ namespace AspxMvc
                     ddlMesFinal.Visible = true;
                     lblPeriodo.Visible = true;
                 }
+                
+                string srvNombre = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
+                if (srvNombre == "FACTURACION ELECTRONICA" || srvNombre.StartsWith("FACTURACION ELECTRONICA - EMISI"))
+                {
+                    pnlPeriodosContenedor.Visible = false;
+                    lblPeriodo.Visible = false;
+                    lblAnioInicio.Visible = false;
+                    txtAnioInicio.Visible = false;
+                    lblMesInicio.Visible = false;
+                    ddlMesInicio.Visible = false;
+                    lblAnioHasta.Visible = false;
+                    txtAnioFinal.Visible = false;
+                    lblMesHasta.Visible = false;
+                    ddlMesFinal.Visible = false;
+                }
+                else
+                {
+                    pnlPeriodosContenedor.Visible = lblPeriodo.Visible;
+                }
+                
+                if (srvNombre == "DECLARACION RENTA" || srvNombre == "ANEXO GASTOS PERSONALES")
+                {
+                    foreach (ListItem item in ddlPeriodicidad.Items)
+                    {
+                        if (item.Text.ToUpper() == "ANUAL")
+                        {
+                            ddlPeriodicidad.SelectedValue = item.Value;
+                            break;
+                        }
+                    }
+                }
+                
                 asegurarProceso();
                 var r = db.GTSERVICIOSAREAS.Where(a => a.idServicio == idServicio && a.tipo == "requisito");
                 int tamano = r.Count();
@@ -2370,6 +2442,18 @@ namespace AspxMvc
                 c.idUser = idUser;
                 c.estado = "PROCESADO";
                 c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                string servName2 = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
+                if (servName2 == "DECLARACION RENTA" || servName2 == "ANEXO GASTOS PERSONALES")
+                {
+                    foreach (ListItem item in ddlPeriodicidad.Items)
+                    {
+                        if (item.Text.ToUpper() == "ANUAL")
+                        {
+                            c.periodicidad = v.validaNumInt(item.Value);
+                            break;
+                        }
+                    }
+                }
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 if (grabar == true)
                 {
@@ -2716,6 +2800,18 @@ namespace AspxMvc
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.idServicioTipo = v.validaNumInt(ddlServicioLinea.SelectedValue);
                 c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                string servName3 = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
+                if (servName3 == "DECLARACION RENTA" || servName3 == "ANEXO GASTOS PERSONALES")
+                {
+                    foreach (ListItem item in ddlPeriodicidad.Items)
+                    {
+                        if (item.Text.ToUpper() == "ANUAL")
+                        {
+                            c.periodicidad = v.validaNumInt(item.Value);
+                            break;
+                        }
+                    }
+                }
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);

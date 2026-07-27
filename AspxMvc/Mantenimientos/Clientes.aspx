@@ -1348,6 +1348,8 @@
                                                     <asp:ListItem Value="IESS">IESS</asp:ListItem>
                                                     <asp:ListItem Value="Municipio del DMQ">Municipio del DMQ</asp:ListItem>
                                                     <asp:ListItem Value="Superintendencia de Compañias">Superintendencia de Compañias</asp:ListItem>
+                                                    <asp:ListItem Value="Iconta">Iconta</asp:ListItem>
+                                                    <asp:ListItem Value="Contifico">Contifico</asp:ListItem>
                                                 </asp:DropDownList>
                                             </div>
 
