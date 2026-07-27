@@ -448,7 +448,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260727-12" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260727-13" />
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -726,114 +726,108 @@
                                 <div class="declaration-income-tax-heading">
                                     <div>
                                         <span class="service-parameter-heading">Informaci&oacute;n del servicio</span>
-                                        <span class="service-parameter-help">Registre las caracter&iacute;sticas de la declaraci&oacute;n para calcular autom&aacute;ticamente el precio sugerido.</span>
+                                        <span class="service-parameter-help">Complete los datos en orden; el precio se calcular&aacute; al finalizar el campo de horas.</span>
                                     </div>
                                     <span class="declaration-income-tax-badge">Declaraci&oacute;n de Renta</span>
                                 </div>
 
                                 <div class="declaration-income-tax-grid">
                                     <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true">FI</span>
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7M5 9l5-4 4 7 4-5"/></svg></span>
                                         <div class="income-tax-field-copy">
                                             <span class="income-tax-field-title">Fuentes de ingresos <span class="required-mark">*</span></span>
                                             <span class="income-tax-field-help">Cantidad de fuentes de ingreso que posee el cliente.</span>
                                         </div>
                                         <asp:TextBox ID="txtDeclaracionRentaFuentes" runat="server" Text="1" TextMode="Number"
-                                            AutoPostBack="True" OnTextChanged="declaracionRenta_Changed"
-                                            min="1" step="1" inputmode="numeric"
+                                            min="1" step="1" inputmode="numeric" aria-label="Cantidad de fuentes de ingresos"
                                             CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
                                     </div>
 
                                     <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true">EX</span>
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-2.8 7.8-7 10-4.2-2.2-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-5"/></svg></span>
                                         <div class="income-tax-field-copy">
                                             <span class="income-tax-field-title">Tiene exoneraciones <span class="required-mark">*</span></span>
                                             <span class="income-tax-field-help">Tercera edad, discapacidad u otra exoneraci&oacute;n aplicable.</span>
                                         </div>
-                                        <asp:RadioButtonList ID="rblDeclaracionRentaExoneraciones" runat="server"
-                                            AutoPostBack="True" OnSelectedIndexChanged="declaracionRenta_Changed"
-                                            RepeatDirection="Horizontal" RepeatLayout="Table" CssClass="income-tax-toggle">
+                                        <asp:DropDownList ID="ddlDeclaracionRentaExoneraciones" runat="server"
+                                            CssClass="input-modern-full income-tax-select" aria-label="Tiene exoneraciones">
                                             <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
                                             <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
-                                        </asp:RadioButtonList>
+                                        </asp:DropDownList>
                                     </div>
 
                                     <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true">GP</span>
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5V3z"/><path d="M10 8h4m-4 4h4m-4 4h3"/></svg></span>
                                         <div class="income-tax-field-copy">
                                             <span class="income-tax-field-title">Uso de gastos personales <span class="required-mark">*</span></span>
                                             <span class="income-tax-field-help">Indica si el cliente utiliza gastos personales en su declaraci&oacute;n.</span>
                                         </div>
-                                        <asp:RadioButtonList ID="rblDeclaracionRentaGastosPersonales" runat="server"
-                                            AutoPostBack="True" OnSelectedIndexChanged="declaracionRenta_Changed"
-                                            RepeatDirection="Horizontal" RepeatLayout="Table" CssClass="income-tax-toggle">
+                                        <asp:DropDownList ID="ddlDeclaracionRentaGastosPersonales" runat="server"
+                                            CssClass="input-modern-full income-tax-select" aria-label="Uso de gastos personales">
                                             <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
                                             <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
-                                        </asp:RadioButtonList>
+                                        </asp:DropDownList>
                                     </div>
 
                                     <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true">AF</span>
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l2 2v15H6V6l2-2z"/><path d="M9 4v3h6V4m-6 9l2 2 4-4"/></svg></span>
                                         <div class="income-tax-field-copy">
                                             <span class="income-tax-field-title">Revisi&oacute;n documental: actas de finiquito <span class="required-mark">*</span></span>
                                             <span class="income-tax-field-help">Revisa si existen actas de finiquito que deban registrarse como ingreso.</span>
                                         </div>
-                                        <asp:RadioButtonList ID="rblDeclaracionRentaActaFiniquito" runat="server"
-                                            AutoPostBack="True" OnSelectedIndexChanged="declaracionRenta_Changed"
-                                            RepeatDirection="Horizontal" RepeatLayout="Table" CssClass="income-tax-toggle">
+                                        <asp:DropDownList ID="ddlDeclaracionRentaActaFiniquito" runat="server"
+                                            CssClass="input-modern-full income-tax-select" aria-label="Revisión documental de actas de finiquito">
                                             <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
                                             <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
-                                        </asp:RadioButtonList>
+                                        </asp:DropDownList>
                                     </div>
 
                                     <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true">RD</span>
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v8"/><path d="M15 3v4h4M6 3v18h7"/><circle cx="16.5" cy="17.5" r="3.5"/><path d="M19 20l2 2"/></svg></span>
                                         <div class="income-tax-field-copy">
                                             <span class="income-tax-field-title">Revisi&oacute;n documental: gastos por Anexo RDEP <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Al seleccionar S&iacute; se agrega un cargo de $5,00.</span>
+                                            <span class="income-tax-field-help">Indica si deben revisarse gastos relacionados con el Anexo RDEP.</span>
                                         </div>
-                                        <asp:RadioButtonList ID="rblDeclaracionRentaRdep" runat="server"
-                                            AutoPostBack="True" OnSelectedIndexChanged="declaracionRenta_Changed"
-                                            RepeatDirection="Horizontal" RepeatLayout="Table" CssClass="income-tax-toggle">
+                                        <asp:DropDownList ID="ddlDeclaracionRentaRdep" runat="server"
+                                            CssClass="input-modern-full income-tax-select" aria-label="Revisión documental de gastos por Anexo RDEP">
                                             <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
-                                            <asp:ListItem Text="S&iacute; · +$5" Value="SI"></asp:ListItem>
-                                        </asp:RadioButtonList>
+                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                        </asp:DropDownList>
                                     </div>
 
                                     <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true">DP</span>
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V8m5 8v-5m5 5v-2"/><path d="M5 5l5 4 4-3 5 4"/></svg></span>
                                         <div class="income-tax-field-copy">
                                             <span class="income-tax-field-title">Depreciaci&oacute;n por unidad <span class="required-mark">*</span></span>
                                             <span class="income-tax-field-help">Cantidad de unidades que requieren c&aacute;lculo de depreciaci&oacute;n.</span>
                                         </div>
                                         <asp:TextBox ID="txtDeclaracionRentaDepreciaciones" runat="server" Text="0" TextMode="Number"
-                                            AutoPostBack="True" OnTextChanged="declaracionRenta_Changed"
-                                            min="0" step="1" inputmode="numeric"
+                                            min="0" step="1" inputmode="numeric" aria-label="Depreciaciones por unidad"
                                             CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
                                     </div>
 
                                     <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true">AV</span>
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M16 7h3V4h-3"/></svg></span>
                                         <div class="income-tax-field-copy">
                                             <span class="income-tax-field-title">Aval&uacute;os de bienes por unidad <span class="required-mark">*</span></span>
                                             <span class="income-tax-field-help">Cantidad de bienes que requieren aval&uacute;o.</span>
                                         </div>
                                         <asp:TextBox ID="txtDeclaracionRentaAvaluos" runat="server" Text="0" TextMode="Number"
-                                            AutoPostBack="True" OnTextChanged="declaracionRenta_Changed"
-                                            min="0" step="1" inputmode="numeric"
+                                            min="0" step="1" inputmode="numeric" aria-label="Avalúos de bienes por unidad"
                                             CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
                                     </div>
 
                                     <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true">HA</span>
+                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg></span>
                                         <div class="income-tax-field-copy">
                                             <span class="income-tax-field-title">Horas de an&aacute;lisis previa carga al sistema <span class="required-mark">*</span></span>
                                             <span class="income-tax-field-help">Horas estimadas de revisi&oacute;n antes de cargar la informaci&oacute;n.</span>
                                         </div>
                                         <div class="income-tax-hours-control">
-                                            <asp:TextBox ID="txtDeclaracionRentaHoras" runat="server" Text="0" TextMode="Number"
+                                            <asp:TextBox ID="txtDeclaracionRentaHoras" runat="server" TextMode="Number"
                                                 AutoPostBack="True" OnTextChanged="declaracionRenta_Changed"
-                                                min="0" step="0.5" inputmode="decimal"
+                                                min="0" step="0.5" inputmode="decimal" placeholder="Ingrese las horas"
+                                                aria-label="Horas de análisis previa carga al sistema"
                                                 CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
                                             <span>horas</span>
                                         </div>
@@ -841,7 +835,7 @@
                                 </div>
 
                                 <div class="declaration-income-tax-note">
-                                    El precio se actualiza con cada caracter&iacute;stica registrada. La fecha m&aacute;xima se calcula con el noveno d&iacute;gito de la identificaci&oacute;n del cliente.
+                                    Complete los campos en orden. El precio se calcular&aacute; una sola vez al finalizar las horas de an&aacute;lisis; la fecha m&aacute;xima se obtiene del noveno d&iacute;gito de la identificaci&oacute;n.
                                 </div>
                             </asp:Panel>
 
