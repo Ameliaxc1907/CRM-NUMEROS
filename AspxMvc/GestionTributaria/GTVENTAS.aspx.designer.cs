@@ -583,6 +583,21 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtRelacionDependenciaEmpleados;
 
         /// <summary>
+        /// Control pnlDeclaracionIva.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlDeclaracionIva;
+
+        /// <summary>
+        /// Control rblDeclaracionIvaPeriodicidad.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionIvaPeriodicidad;
+
+        /// <summary>
+        /// Control txtDeclaracionIvaMovimientos.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionIvaMovimientos;
+
+        /// <summary>
         /// Control pnlPeriodosContenedor.
         /// </summary>
         /// <remarks>
