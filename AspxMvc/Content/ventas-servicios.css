@@ -2115,3 +2115,157 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form textar
         margin-top: 0;
     }
 }
+
+
+/* Declaración de IVA: tarjetas estilo Anexo Patrimonial (v11) */
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options {
+    border-spacing: 7px 0 !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td {
+    position: relative !important;
+    height: 96px !important;
+    min-width: 112px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid #b9d1ef !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, #f2f7ff 0%, #e3efff 100%) !important;
+    color: #17477f !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    box-shadow: 0 3px 9px rgba(37, 99, 170, .10) !important;
+    filter: none !important;
+    transform: none !important;
+    transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .16s ease !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:hover {
+    border-color: #79a8e4 !important;
+    background: linear-gradient(180deg, #e9f3ff 0%, #d5e8ff 100%) !important;
+    color: #123f74 !important;
+    box-shadow: 0 7px 17px rgba(37, 99, 170, .17) !important;
+    transform: translateY(-1px) !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked),
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked):hover {
+    border-color: #397bce !important;
+    background: linear-gradient(180deg, #5b96df 0%, #397bce 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 19px rgba(35, 91, 164, .24) !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td::before {
+    position: absolute !important;
+    z-index: 3 !important;
+    top: 9px !important;
+    left: 50% !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 7px !important;
+    background: #ffffff !important;
+    color: #2869b8 !important;
+    font-size: 11px !important;
+    font-weight: 950 !important;
+    line-height: 1 !important;
+    box-shadow: 0 1px 3px rgba(31, 79, 137, .10) !important;
+    transform: translateX(-50%) !important;
+    pointer-events: none !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:nth-child(1)::before {
+    content: "M";
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:nth-child(2)::before {
+    content: "S";
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:nth-child(3)::before {
+    content: "O";
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td::after {
+    z-index: 3 !important;
+    right: 6px !important;
+    bottom: 8px !important;
+    left: 6px !important;
+    color: #5d7ea5 !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    pointer-events: none !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked)::after {
+    color: rgba(255, 255, 255, .92) !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"],
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:checked,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:hover,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:focus {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    opacity: 0 !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"] + label,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:checked + label,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"] + label:hover,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:checked + label:hover {
+    position: absolute !important;
+    z-index: 2 !important;
+    inset: 0 !important;
+    display: flex !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 39px 7px 27px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: #17477f !important;
+    font-size: 11px !important;
+    font-weight: 850 !important;
+    line-height: 1.12 !important;
+    text-align: center !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    cursor: pointer !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked) label,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked) label:hover {
+    color: #ffffff !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:focus-within {
+    outline: 3px solid rgba(36, 107, 211, .22) !important;
+    outline-offset: 2px !important;
+}
+
+@media (max-width: 760px) {
+    html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td {
+        min-height: 90px !important;
+        height: 90px !important;
+    }
+}
