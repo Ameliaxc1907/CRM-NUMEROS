@@ -22,7 +22,7 @@ namespace AspxMvc.GestionTributaria
             CargarAniosServicio();
         }
 
-        protected override void OnLoad(EventArgs e)
+        protected override void OnPreLoad(EventArgs e)
         {
             AsegurarRequisitosAnexoRelacionDependencia();
 
@@ -34,7 +34,7 @@ namespace AspxMvc.GestionTributaria
                 PrepararEdicionAnexoRelacionDependencia(true);
             }
 
-            base.OnLoad(e);
+            base.OnPreLoad(e);
         }
 
         protected override void OnPreRender(EventArgs e)
