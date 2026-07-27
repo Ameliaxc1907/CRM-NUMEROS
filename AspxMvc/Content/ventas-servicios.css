@@ -1710,3 +1710,797 @@ html body .commercial-workflow .patrimonial-panel button.patrimonial-icon-button
     background: #e3efff !important;
     color: #17477f !important;
 }
+
+
+/* Anexo Patrimonial A-J (v8) - validación del guardado */
+.patrimonial-modal-validation {
+    margin: 12px 16px 0 !important;
+    padding: 9px 11px !important;
+    border: 1px solid #efb2b7 !important;
+    border-left: 4px solid #dc3545 !important;
+    border-radius: 8px !important;
+    background: #fff4f5 !important;
+    color: #8f2530 !important;
+    font-size: .74rem !important;
+    font-weight: 750 !important;
+    line-height: 1.35 !important;
+}
+
+.patrimonial-modal-validation[hidden] {
+    display: none !important;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form input.is-invalid,
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form select.is-invalid,
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form textarea.is-invalid {
+    border-color: #dc5965 !important;
+    background-color: #fff8f8 !important;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, .11) !important;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form input:focus,
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form select:focus,
+html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form textarea:focus {
+    border-color: #4f8bd6 !important;
+    box-shadow: 0 0 0 3px rgba(79, 139, 214, .14) !important;
+    outline: none !important;
+}
+
+
+/* Anexo Relación de Dependencia (v9) */
+.app-content .main-card-service.sales-service-card .sales-service-config > .relation-dependency-config {
+    grid-column: span 6 !important;
+    min-height: 104px !important;
+    border-top-color: #4f8bd6 !important;
+    background: linear-gradient(180deg, #f8fbff 0%, #f2f7ff 100%) !important;
+}
+
+.app-content .main-card-service.sales-service-card .relation-dependency-config .service-parameter-heading {
+    display: block !important;
+    margin: 0 0 9px !important;
+    color: #17477f !important;
+    font-size: .78rem !important;
+    font-weight: 900 !important;
+    letter-spacing: .02em !important;
+    text-transform: uppercase !important;
+}
+
+.app-content .main-card-service.sales-service-card .relation-dependency-config .service-parameter-grid {
+    grid-template-columns: minmax(180px, 1fr) !important;
+}
+
+.app-content .main-card-service.sales-service-card .relation-dependency-config .relation-employee-input {
+    min-height: 39px !important;
+    border-color: #aac5e6 !important;
+    background: #ffffff !important;
+    color: #123f74 !important;
+    font-size: .86rem !important;
+    font-weight: 800 !important;
+}
+
+.app-content .main-card-service.sales-service-card .relation-dependency-config .service-parameter-help {
+    display: block !important;
+    margin-top: 6px !important;
+    color: #5c728d !important;
+    font-size: .68rem !important;
+    line-height: 1.35 !important;
+}
+
+.app-content .main-card-service.sales-service-card .service-year-select {
+    width: min(100%, 190px) !important;
+    min-width: 160px !important;
+    min-height: 39px !important;
+    border-color: #aac5e6 !important;
+    background-color: #ffffff !important;
+    color: #17324d !important;
+    font-weight: 750 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details > .relation-dependency-info {
+    grid-column: 1 / -1 !important;
+    grid-row: 4 !important;
+    display: flex !important;
+    min-width: 0 !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    padding: 10px 12px !important;
+    border: 1px solid #cbdff6 !important;
+    border-left: 4px solid #4f8bd6 !important;
+    border-radius: 9px !important;
+    background: #f2f7ff !important;
+    color: #385776 !important;
+    box-sizing: border-box !important;
+}
+
+.app-content .main-card-service.sales-service-card .relation-dependency-info-icon {
+    display: inline-flex !important;
+    width: 22px !important;
+    min-width: 22px !important;
+    height: 22px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    background: #d9eaff !important;
+    color: #1557c0 !important;
+    font-size: .76rem !important;
+    font-weight: 900 !important;
+}
+
+.app-content .main-card-service.sales-service-card .relation-dependency-info strong {
+    display: block !important;
+    margin-bottom: 2px !important;
+    color: #17477f !important;
+    font-size: .75rem !important;
+}
+
+.app-content .main-card-service.sales-service-card .relation-dependency-info p {
+    margin: 0 !important;
+    font-size: .7rem !important;
+    line-height: 1.4 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details > .requirements-panel {
+    border-color: #cbdff6 !important;
+    border-top-color: #4f8bd6 !important;
+    background: #f8fbff !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-details .requirements-panel .req-title {
+    border-bottom-color: #dbe8f7 !important;
+    background: #f2f7ff !important;
+}
+
+@media (max-width: 900px) {
+    .app-content .main-card-service.sales-service-card .sales-service-config > .relation-dependency-config {
+        grid-column: 1 / -1 !important;
+    }
+
+    .app-content .main-card-service.sales-service-card .sales-service-details > .relation-dependency-info {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+}
+
+
+/* Declaración de IVA: periodicidad, período y movimientos (v10) */
+.app-content .main-card-service.sales-service-card .sales-service-config > .declaration-iva-config {
+    grid-column: span 8 !important;
+    min-height: 0 !important;
+    padding: 14px !important;
+    border: 1px solid #c9dcf5 !important;
+    border-top: 3px solid var(--sales-blue) !important;
+    border-radius: 12px !important;
+    background: linear-gradient(145deg, #f8fbff 0%, #edf4ff 100%) !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .declaration-iva-period-panel {
+    grid-column: span 4 !important;
+    min-height: 0 !important;
+    padding: 14px !important;
+    border: 1px solid #c9dcf5 !important;
+    border-top: 3px solid #4c7fd1 !important;
+    border-radius: 12px !important;
+    background: #f8fbff !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config:has(> .declaration-iva-config) > .service-quantity-field {
+    display: none !important;
+}
+
+.declaration-iva-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.declaration-iva-heading > div {
+    display: grid;
+    gap: 3px;
+}
+
+.declaration-iva-badge {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border: 1px solid #b9d2f4;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1557c0;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .025em;
+}
+
+.declaration-iva-body {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(180px, .8fr);
+    gap: 12px;
+    align-items: stretch;
+}
+
+.declaration-iva-periodicity,
+.declaration-iva-movements {
+    min-width: 0;
+}
+
+.iva-periodicity-options {
+    width: 100% !important;
+    margin: 6px 0 0 !important;
+    border-collapse: separate !important;
+    border-spacing: 7px 0 !important;
+    table-layout: fixed !important;
+}
+
+.iva-periodicity-options tbody,
+.iva-periodicity-options tr {
+    width: 100% !important;
+}
+
+.iva-periodicity-options td {
+    position: relative;
+    height: 86px;
+    padding: 13px 10px 28px !important;
+    border: 1px solid #cbdcf1;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #17375f;
+    text-align: center;
+    vertical-align: middle;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(16, 58, 112, .05);
+    transition: border-color .16s ease, background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.iva-periodicity-options td:hover {
+    border-color: #7eabe8;
+    background: #f4f8ff;
+    box-shadow: 0 7px 16px rgba(21, 87, 192, .10);
+    transform: translateY(-1px);
+}
+
+.iva-periodicity-options td:has(input:checked) {
+    border-color: #246bd3;
+    background: #eaf2ff;
+    box-shadow: 0 0 0 2px rgba(36, 107, 211, .14), 0 8px 18px rgba(21, 87, 192, .12);
+}
+
+.iva-periodicity-options td::after {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    color: #6c819d;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.iva-periodicity-options td:nth-child(1)::after {
+    content: "Servicio generado cada mes";
+}
+
+.iva-periodicity-options td:nth-child(2)::after {
+    content: "Servicio generado cada 6 meses";
+}
+
+.iva-periodicity-options td:nth-child(3)::after {
+    content: "Servicio para un período específico";
+}
+
+.iva-periodicity-options input[type="radio"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 17px;
+    height: 17px;
+    margin: 0 7px 0 0;
+    border: 2px solid #86a7cf;
+    border-radius: 50%;
+    background: #ffffff;
+    vertical-align: -3px;
+    cursor: pointer;
+}
+
+.iva-periodicity-options input[type="radio"]:checked {
+    border-color: #1557c0;
+    background: #1557c0;
+    box-shadow: inset 0 0 0 3px #ffffff;
+}
+
+.iva-periodicity-options label {
+    color: #17375f !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    cursor: pointer;
+}
+
+.declaration-iva-movements {
+    display: flex !important;
+    min-height: 86px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 23px;
+    padding: 10px 12px !important;
+    border: 1px solid #cbdcf1 !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+    box-sizing: border-box;
+}
+
+.declaration-iva-movements-input {
+    min-height: 38px !important;
+    border-color: #9fbde1 !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: #123b73 !important;
+}
+
+.declaration-iva-period-panel > .label-modern-bold {
+    display: block;
+    margin-bottom: 11px;
+    color: #123b73;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.declaration-iva-period-panel .flex-row-wrap {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 10px !important;
+    align-items: end !important;
+}
+
+.declaration-iva-period-panel .flex-row-wrap > .spacer {
+    display: none !important;
+}
+
+.declaration-iva-period-panel .flex-row-wrap > span:not(.spacer) {
+    display: block;
+    margin: 0 0 -3px;
+    color: #48617f;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.declaration-iva-period-panel select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 38px !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 1180px) {
+    .app-content .main-card-service.sales-service-card .sales-service-config > .declaration-iva-config,
+    .app-content .main-card-service.sales-service-card .sales-service-config > .declaration-iva-period-panel {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+@media (max-width: 760px) {
+    .declaration-iva-heading,
+    .declaration-iva-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .declaration-iva-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .declaration-iva-body {
+        display: grid;
+    }
+
+    .iva-periodicity-options,
+    .iva-periodicity-options tbody,
+    .iva-periodicity-options tr,
+    .iva-periodicity-options td {
+        display: block !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .iva-periodicity-options td {
+        height: auto;
+        min-height: 74px;
+        margin-bottom: 8px;
+    }
+
+    .declaration-iva-movements {
+        margin-top: 0;
+    }
+}
+
+
+/* Declaración de IVA: tarjetas estilo Anexo Patrimonial (v11) */
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options {
+    border-spacing: 7px 0 !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td {
+    position: relative !important;
+    height: 96px !important;
+    min-width: 112px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid #b9d1ef !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, #f2f7ff 0%, #e3efff 100%) !important;
+    color: #17477f !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    box-shadow: 0 3px 9px rgba(37, 99, 170, .10) !important;
+    filter: none !important;
+    transform: none !important;
+    transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .16s ease !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:hover {
+    border-color: #79a8e4 !important;
+    background: linear-gradient(180deg, #e9f3ff 0%, #d5e8ff 100%) !important;
+    color: #123f74 !important;
+    box-shadow: 0 7px 17px rgba(37, 99, 170, .17) !important;
+    transform: translateY(-1px) !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked),
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked):hover {
+    border-color: #397bce !important;
+    background: linear-gradient(180deg, #5b96df 0%, #397bce 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 19px rgba(35, 91, 164, .24) !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td::before {
+    position: absolute !important;
+    z-index: 3 !important;
+    top: 9px !important;
+    left: 50% !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 7px !important;
+    background: #ffffff !important;
+    color: #2869b8 !important;
+    font-size: 11px !important;
+    font-weight: 950 !important;
+    line-height: 1 !important;
+    box-shadow: 0 1px 3px rgba(31, 79, 137, .10) !important;
+    transform: translateX(-50%) !important;
+    pointer-events: none !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:nth-child(1)::before {
+    content: "M";
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:nth-child(2)::before {
+    content: "S";
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:nth-child(3)::before {
+    content: "O";
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td::after {
+    z-index: 3 !important;
+    right: 6px !important;
+    bottom: 8px !important;
+    left: 6px !important;
+    color: #5d7ea5 !important;
+    font-size: 9px !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    pointer-events: none !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked)::after {
+    color: rgba(255, 255, 255, .92) !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"],
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:checked,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:hover,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:focus {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    opacity: 0 !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"] + label,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:checked + label,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"] + label:hover,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options input[type="radio"]:checked + label:hover {
+    position: absolute !important;
+    z-index: 2 !important;
+    inset: 0 !important;
+    display: flex !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 39px 7px 27px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: #17477f !important;
+    font-size: 11px !important;
+    font-weight: 850 !important;
+    line-height: 1.12 !important;
+    text-align: center !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+    cursor: pointer !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked) label,
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:has(input[type="radio"]:checked) label:hover {
+    color: #ffffff !important;
+}
+
+html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td:focus-within {
+    outline: 3px solid rgba(36, 107, 211, .22) !important;
+    outline-offset: 2px !important;
+}
+
+@media (max-width: 760px) {
+    html body .commercial-workflow .declaration-iva-config .iva-periodicity-options td {
+        min-height: 90px !important;
+        height: 90px !important;
+    }
+}
+
+
+/* Declaración de Renta: formulario vertical y cálculo diferido (v13) */
+.app-content .main-card-service.sales-service-card .sales-service-config:has(> .declaration-income-tax-config) > .form-item {
+    grid-column: span 4 !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config:has(> .declaration-income-tax-config) > .service-quantity-field {
+    display: none !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .declaration-income-tax-config {
+    grid-column: span 9 !important;
+    min-height: 0 !important;
+    padding: 16px !important;
+    border: 1px solid #c7daf2 !important;
+    border-top: 3px solid #397bce !important;
+    border-radius: 12px !important;
+    background: linear-gradient(145deg, #fbfdff 0%, #edf4ff 100%) !important;
+    box-shadow: 0 6px 16px rgba(37, 99, 170, .08) !important;
+}
+
+.app-content .main-card-service.sales-service-card .sales-service-config > .declaration-income-tax-period-panel {
+    grid-column: span 3 !important;
+    min-height: 0 !important;
+    padding: 16px !important;
+    border: 1px solid #c7daf2 !important;
+    border-top: 3px solid #5b96df !important;
+    border-radius: 12px !important;
+    background: #f8fbff !important;
+}
+
+.declaration-income-tax-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.declaration-income-tax-heading > div {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+
+.declaration-income-tax-badge {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border: 1px solid #b9d2f4;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1557c0;
+    font-size: 11px;
+    font-weight: 850;
+    letter-spacing: .025em;
+}
+
+.declaration-income-tax-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+}
+
+.income-tax-field {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) minmax(190px, 240px);
+    min-width: 0;
+    min-height: 76px;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border: 1px solid #bfd5f1;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #f7faff 0%, #edf4ff 100%);
+    color: #17477f;
+    box-shadow: 0 2px 8px rgba(37, 99, 170, .07);
+    box-sizing: border-box;
+    transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.income-tax-field:hover,
+.income-tax-field:focus-within {
+    border-color: #79a8e4;
+    background: #f4f8ff;
+    box-shadow: 0 5px 14px rgba(37, 99, 170, .12);
+}
+
+.income-tax-field-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #c5d9f4;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #2468bd;
+    box-shadow: 0 2px 6px rgba(31, 79, 137, .10);
+}
+
+.income-tax-field-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.income-tax-field-copy {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.income-tax-field-title {
+    color: #123b73;
+    font-size: 12px;
+    font-weight: 850;
+    line-height: 1.25;
+}
+
+.income-tax-field-help {
+    color: #617c9e;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.income-tax-number-input,
+.income-tax-select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 40px !important;
+    border: 1px solid #91b4df !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    color: #123b73 !important;
+    font-size: 13px !important;
+    font-weight: 750 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+}
+
+.income-tax-number-input {
+    text-align: right !important;
+}
+
+.income-tax-select {
+    padding: 0 38px 0 12px !important;
+    cursor: pointer;
+}
+
+.income-tax-hours-control {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+}
+
+.income-tax-hours-control .income-tax-number-input {
+    flex: 1 1 auto;
+    width: 100% !important;
+}
+
+.income-tax-hours-control > span {
+    flex: 0 0 auto;
+    color: #557493;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.declaration-income-tax-note {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border: 1px solid #c8daf2;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #496b91;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.declaration-income-tax-period-panel > .label-modern-bold {
+    display: block;
+    margin-bottom: 10px;
+    color: #123b73;
+    font-size: 12px;
+    font-weight: 850;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.declaration-income-tax-period-panel .flex-row-wrap {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.declaration-income-tax-period-panel select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 40px !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 1350px) {
+    .app-content .main-card-service.sales-service-card .sales-service-config > .declaration-income-tax-config,
+    .app-content .main-card-service.sales-service-card .sales-service-config > .declaration-income-tax-period-panel {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+@media (max-width: 760px) {
+    .declaration-income-tax-heading {
+        flex-direction: column;
+    }
+
+    .income-tax-field {
+        grid-template-columns: 38px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .income-tax-number-input,
+    .income-tax-select,
+    .income-tax-hours-control {
+        grid-column: 1 / -1;
+        width: 100% !important;
+        max-width: none !important;
+    }
+}

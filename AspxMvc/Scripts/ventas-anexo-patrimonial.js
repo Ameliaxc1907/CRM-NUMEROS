@@ -221,6 +221,15 @@
         var gridHead = panel.querySelector(".patrimonial-grid thead");
         var gridBody = panel.querySelector(".patrimonial-grid tbody");
         var empty = panel.querySelector(".patrimonial-empty");
+        var validationMessage = panel.querySelector(".patrimonial-modal-validation");
+        if (!validationMessage) {
+            validationMessage = document.createElement("div");
+            validationMessage.className = "patrimonial-modal-validation";
+            validationMessage.setAttribute("role", "alert");
+            validationMessage.hidden = true;
+            form.parentNode.insertBefore(validationMessage, form);
+        }
+
         var activeCategory = "A";
         try {
             activeCategory = window.sessionStorage.getItem("anexo-patrimonial-categoria") || "A";
@@ -305,10 +314,44 @@
                 "</label>" + control + "</div>";
         }
 
+        function setValidationMessage(message) {
+            validationMessage.textContent = message || "";
+            validationMessage.hidden = !message;
+        }
+
+        function modalControls() {
+            return form.querySelectorAll("input, select, textarea");
+        }
+
+        function validateModal() {
+            var firstInvalid = null;
+            Array.prototype.forEach.call(modalControls(), function (control) {
+                var valid = typeof control.checkValidity !== "function" || control.checkValidity();
+                control.classList.toggle("is-invalid", !valid);
+                control.setAttribute("aria-invalid", valid ? "false" : "true");
+                if (!valid && !firstInvalid) firstInvalid = control;
+            });
+
+            if (!firstInvalid) {
+                setValidationMessage("");
+                return true;
+            }
+
+            setValidationMessage("Complete los campos obligatorios marcados con * antes de guardar.");
+            firstInvalid.focus();
+            if (typeof firstInvalid.reportValidity === "function")
+                firstInvalid.reportValidity();
+            return false;
+        }
+
         function openModal(category, record) {
             activeCategory = category;
             editingId = record ? record.id : null;
-            window.sessionStorage.setItem("anexo-patrimonial-categoria", category);
+            try {
+                window.sessionStorage.setItem("anexo-patrimonial-categoria", category);
+            } catch (storageError) {
+                // El registro no depende del almacenamiento temporal del navegador.
+            }
             var schema = schemas[category];
             var values = record && record.campos ? record.campos : {};
             modalTitle.textContent = (record ? "Editar registro: " : "Nuevo registro: ") + categoryTitles[category];
@@ -316,6 +359,7 @@
             form.innerHTML = schema.fields.map(function (definition) {
                 return inputHtml(definition, values[definition.key]);
             }).join("");
+            setValidationMessage("");
             modal.hidden = false;
             document.body.classList.add("patrimonial-modal-open");
             render();
@@ -326,14 +370,18 @@
         function closeModal() {
             modal.hidden = true;
             editingId = null;
+            setValidationMessage("");
             document.body.classList.remove("patrimonial-modal-open");
         }
 
         function saveModal() {
-            if (!form.reportValidity()) return;
+            if (!validateModal()) return;
+
             var values = {};
-            Array.prototype.forEach.call(form.elements, function (control) {
-                if (control.name) values[control.name] = control.value.trim();
+            Array.prototype.forEach.call(modalControls(), function (control) {
+                if (!control.name) return;
+                var value = control.value == null ? "" : String(control.value);
+                values[control.name] = value.trim();
             });
 
             if (activeCategory === "J") {
@@ -359,7 +407,8 @@
             render();
 
             var recalc = panel.querySelector("[id$='btnPatrimonialRecalcular']");
-            if (recalc) recalc.click();
+            if (recalc)
+                window.setTimeout(function () { recalc.click(); }, 0);
         }
 
         panel.addEventListener("click", function (event) {
@@ -399,6 +448,21 @@
             }
             if (event.target.closest("[data-patrimonial-close]")) closeModal();
             if (event.target.closest("[data-patrimonial-save]")) saveModal();
+        });
+
+        form.addEventListener("input", function (event) {
+            var control = event.target;
+            if (!control || !control.matches("input, select, textarea")) return;
+            control.classList.remove("is-invalid");
+            control.setAttribute("aria-invalid", "false");
+            if (!form.querySelector(".is-invalid")) setValidationMessage("");
+        });
+
+        form.addEventListener("change", function (event) {
+            var control = event.target;
+            if (!control || !control.matches("input, select, textarea")) return;
+            control.classList.remove("is-invalid");
+            control.setAttribute("aria-invalid", "false");
         });
 
         modal.addEventListener("click", function (event) {
