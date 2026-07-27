@@ -309,6 +309,52 @@ namespace AspxMvc.GestionTributaria
         /// </summary>
         protected global::System.Web.UI.WebControls.TextBox txtDeclaracionIvaMovimientos;
 
+
+        /// <summary>
+        /// Control pnlDeclaracionRenta.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlDeclaracionRenta;
+
+        /// <summary>
+        /// Control txtDeclaracionRentaFuentes.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaFuentes;
+
+        /// <summary>
+        /// Control rblDeclaracionRentaExoneraciones.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionRentaExoneraciones;
+
+        /// <summary>
+        /// Control rblDeclaracionRentaGastosPersonales.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionRentaGastosPersonales;
+
+        /// <summary>
+        /// Control rblDeclaracionRentaActaFiniquito.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionRentaActaFiniquito;
+
+        /// <summary>
+        /// Control rblDeclaracionRentaRdep.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.RadioButtonList rblDeclaracionRentaRdep;
+
+        /// <summary>
+        /// Control txtDeclaracionRentaDepreciaciones.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaDepreciaciones;
+
+        /// <summary>
+        /// Control txtDeclaracionRentaAvaluos.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaAvaluos;
+
+        /// <summary>
+        /// Control txtDeclaracionRentaHoras.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDeclaracionRentaHoras;
+
         /// <summary>
         /// Control pnlPeriodosContenedor.
         /// </summary>
