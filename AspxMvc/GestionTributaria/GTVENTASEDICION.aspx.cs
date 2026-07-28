@@ -769,6 +769,8 @@ namespace AspxMvc.GestionTributaria
             if (!permiteEditarVenta(idVenta))
                 return;
 
+            AplicarRestriccionesPagoServicio();
+            calculoTotal();
             asegurarProceso();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -1138,6 +1140,8 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
             }
+            AplicarRestriccionesPagoServicio();
+            calculoTotal();
             asegurarProceso();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
