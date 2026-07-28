@@ -1599,6 +1599,9 @@
     <Compile Include="GestionTributaria\GTVENTAS.AnexoPatrimonial.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.MultiServicio.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\AnexoPatrimonialStore.cs" />
     <Compile Include="GestionTributaria\GTVENTAS.aspx.designer.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
