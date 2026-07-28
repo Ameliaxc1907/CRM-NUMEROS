@@ -713,10 +713,10 @@ namespace AspxMvc.GestionTributaria
             }
             if (ddlCondiciones.SelectedValue == "2")
             {
-                if (v.validaNum(txtAnticipo.Text) < (v.validaNum(txtValorSolicitar.Text) + v.validaNum(lblValorIva.Text)) * 0.50m)
+                if (v.validaNum(txtAnticipo.Text) < v.validaNum(lblTotal.Text) * 0.50m)
                 {
                     lblPagoCoord.Text = "S";
-                    lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + (v.validaNum(txtValorSolicitar.Text) + v.validaNum(lblValorIva.Text)) * 0.50m;
+                    lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + v.validaNum(lblTotal.Text) * 0.50m;
                 }
                 else
                 {
@@ -1308,7 +1308,7 @@ namespace AspxMvc.GestionTributaria
         void calcula50Porc()
         {
             if (ddlCondiciones.SelectedValue == "2")
-                lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + (v.validaNum(txtValorSolicitar.Text) + v.validaNum(lblValorIva.Text)) * 0.50m;
+                lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + v.validaNum(lblTotal.Text) * 0.50m;
             else
                 lblEstado.Text = "";
         }
