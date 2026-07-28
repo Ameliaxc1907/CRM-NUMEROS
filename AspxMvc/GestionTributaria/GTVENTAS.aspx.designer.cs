@@ -312,6 +312,31 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblMensaje;
 
         /// <summary>
+        /// Control divDevolucionFechaInicio.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDevolucionFechaInicio;
+
+        /// <summary>
+        /// Control txtDevolucionFechaInicio.
+        /// </summary>
+        protected global::Telerik.Web.UI.RadDatePicker txtDevolucionFechaInicio;
+
+        /// <summary>
+        /// Control divDevolucionFechaFin.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDevolucionFechaFin;
+
+        /// <summary>
+        /// Control txtDevolucionFechaFin.
+        /// </summary>
+        protected global::Telerik.Web.UI.RadDatePicker txtDevolucionFechaFin;
+
+        /// <summary>
+        /// Control pnlDevolucionInfo.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlDevolucionInfo;
+
+        /// <summary>
         /// Control ddlCondiciones.
         /// </summary>
         /// <remarks>
@@ -337,6 +362,16 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblPagoCoord;
+
+        /// <summary>
+        /// Control divProyeccionAnioFiscal.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divProyeccionAnioFiscal;
+
+        /// <summary>
+        /// Control txtProyeccionAnioFiscal.
+        /// </summary>
+        protected global::Telerik.Web.UI.RadDatePicker txtProyeccionAnioFiscal;
 
         /// <summary>
         /// Control pnlAsesoriaUI.
@@ -870,6 +905,21 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblSaldo;
 
         /// <summary>
+        /// Control divDetalleHeaderDevolucion.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDetalleHeaderDevolucion;
+
+        /// <summary>
+        /// Control lblDetalleTitle.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl lblDetalleTitle;
+
+        /// <summary>
+        /// Control lblDetalleHelp.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl lblDetalleHelp;
+
+        /// <summary>
         /// Control txtDetalle.
         /// </summary>
         /// <remarks>
@@ -879,6 +929,11 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtDetalle;
 
         /// <summary>
+        /// Control divEspecificaciones.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divEspecificaciones;
+
+        /// <summary>
         /// Control txtEspecificaciones.
         /// </summary>
         /// <remarks>
@@ -886,6 +941,11 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtEspecificaciones;
+
+        /// <summary>
+        /// Control lblFechaEntregaTitle.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl lblFechaEntregaTitle;
 
         /// <summary>
         /// Control txtFechaEntrega.

@@ -626,6 +626,22 @@
                                 <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
                             </div>
 
+                            <div class="form-item" id="divDevolucionFechaInicio" runat="server" visible="false">
+                                <label class="label-modern" style="color:#004b87; font-weight:bold;">Fecha de Inicio <span style="color:red;">*</span></label>
+                                <telerik:RadDatePicker ID="txtDevolucionFechaInicio" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                            </div>
+                            
+                            <div class="form-item" id="divDevolucionFechaFin" runat="server" visible="false">
+                                <label class="label-modern" style="color:#004b87; font-weight:bold;">Fecha de Fin <span style="color:red;">*</span></label>
+                                <telerik:RadDatePicker ID="txtDevolucionFechaFin" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                            </div>
+
+                            <asp:Panel ID="pnlDevolucionInfo" runat="server" Visible="false" style="grid-column: 1 / -1; background:#f4f7fe; border:1px solid #bfd2ec; border-radius:6px; padding:12px 16px; margin-top:5px; margin-bottom:10px; display:flex; align-items:center;">
+                                <i class="fa fa-info-circle" style="color:#0056b3; font-size:18px; margin-right:10px;"></i>
+                                <span style="color:#004b87; font-size:13px; font-weight:500;">El periodo máximo permitido es de 60 meses (5 años) contados desde la fecha de fin.</span>
+                            </asp:Panel>
+
+
                             <div class="form-item mt-3">
                                 <label class="label-modern">Condiciones de Pago:</label>
                                 <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
@@ -635,6 +651,11 @@
                             <div class="form-item mt-3 service-quantity-field">
                                 <label class="label-modern">Cantidad:</label>
                                 <asp:TextBox ID="txtCantidad" runat="server" AutoPostBack="True" Text="1" CssClass="input-modern-full" OnTextChanged="txtCantidad_TextChanged" oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
+                            </div>
+
+                            <div class="form-item mt-3" id="divProyeccionAnioFiscal" runat="server" visible="false">
+                                <label class="label-modern" style="color:#2a52be; font-weight:bold; font-size:13px;">A&ntilde;o Fiscal</label>
+                                <telerik:RadDatePicker ID="txtProyeccionAnioFiscal" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="yyyy" DateInput-DisplayDateFormat="yyyy"></telerik:RadDatePicker>
                             </div>
 
                             <asp:Panel ID="pnlAsesoriaUI" runat="server" Visible="False" CssClass="crm-section service-parameter-panel" style="margin-top:15px; border:1px solid #e0e0e0; padding:15px; border-radius:8px; background:#fff;">
@@ -961,18 +982,22 @@
 
                         <div class="sales-service-details">
                             <div id="asesoria-inputs-container" style="width: 100%; grid-column: 1 / -1;">
+                                <div id="divDetalleHeaderDevolucion" runat="server" style="display:none; align-items:center; color:#2a52be; font-weight:bold; font-size:14px; text-transform:uppercase; margin-bottom:15px; border-bottom:1px solid #e0e0e0; padding-bottom:8px; margin-top:20px;">
+                                    <i class="fa fa-file-text-o" style="margin-right:8px; font-size:16px;"></i> DETALLE DEL SERVICIO
+                                </div>
                                 <div class="form-item">
-                                    <label class="label-modern">Detalle del Servicio:</label>
+                                    <label class="label-modern" id="lblDetalleTitle" runat="server">Detalle del Servicio:</label>
+                                    <span id="lblDetalleHelp" runat="server" style="display:none; font-size:12px; color:#555; margin-bottom:5px;"></span>
                                     <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                 </div>
 
-                                <div class="form-item">
+                                <div class="form-item" id="divEspecificaciones" runat="server">
                                     <label class="label-modern">Especificaciones del caso:</label>
                                     <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                 </div>
 
                                 <div class="form-item">
-                                    <label class="label-modern">Fecha de entrega:</label>
+                                    <label class="label-modern" id="lblFechaEntregaTitle" runat="server">Fecha de entrega:</label>
                                     <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
                                 </div>
                             </div>
@@ -1517,6 +1542,45 @@
                 }
             };
 
+            window.renderDevolucionLayout = function() {
+                var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
+                var pnlAnio = document.querySelector("[id$='divProyeccionAnioFiscal']");
+                var isDevolucion = (pnlInfo && pnlInfo.style.display !== 'none' && pnlInfo.style.visibility !== 'hidden');
+                var isProyeccion = (pnlAnio && pnlAnio.style.display !== 'none' && pnlAnio.style.visibility !== 'hidden');
+                
+                if (!isDevolucion && !isProyeccion) return;
+                
+                var layout = document.querySelector('.sales-service-layout');
+                var config = document.querySelector('.sales-service-config');
+                var details = document.querySelector('.sales-service-details');
+                var priceCard = document.querySelector('.price-summary-card');
+                var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+                
+                if (layout && config && details && priceCard) {
+                    var d1 = document.querySelector("[id$='divDevolucionFechaInicio']");
+                    var d2 = document.querySelector("[id$='divDevolucionFechaFin']");
+                    if (d1 && d2) {
+                        d1.style.setProperty('grid-column', 'span 2', 'important');
+                        d2.style.setProperty('grid-column', 'span 2', 'important');
+                    }
+                    
+                    layout.style.setProperty('display', 'flex', 'important');
+                    layout.style.setProperty('flex-direction', 'column', 'important');
+                    
+                    layout.appendChild(details);
+                    layout.appendChild(priceCard);
+                    
+                    if (reqPanel) {
+                        layout.appendChild(reqPanel);
+                        reqPanel.style.marginTop = "20px";
+                        reqPanel.style.width = "100%";
+                    }
+                    
+                    priceCard.style.marginTop = "20px";
+                    priceCard.style.width = "100%";
+                }
+            };
+
             window.renderAsesoriaLayout = function() {
                 var pnl = document.querySelector("[id$='pnlAsesoriaUI']");
                 if (!pnl || pnl.style.display === 'none' || pnl.style.visibility === 'hidden') return;
@@ -1630,9 +1694,11 @@
             if (window.Sys && Sys.Application) {
                 Sys.Application.add_load(initSalesChoiceUx);
                 Sys.Application.add_load(window.renderAsesoriaLayout);
+                Sys.Application.add_load(window.renderDevolucionLayout);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
                 document.addEventListener('DOMContentLoaded', window.renderAsesoriaLayout);
+                document.addEventListener('DOMContentLoaded', window.renderDevolucionLayout);
             }
         })();
     </script>

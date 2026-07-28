@@ -2109,6 +2109,17 @@ namespace AspxMvc
         }
         void cargaCamposRequisitos()
         {
+            if (lblDetalleTitle != null) lblDetalleTitle.InnerText = "Detalle del Servicio:";
+            if (lblDetalleHelp != null) lblDetalleHelp.Style["display"] = "none";
+            if (txtDetalle != null) txtDetalle.Attributes.Remove("placeholder");
+            if (divEspecificaciones != null) divEspecificaciones.Visible = true;
+            if (lblFechaEntregaTitle != null) lblFechaEntregaTitle.InnerText = "Fecha de entrega:";
+            
+            if (divDevolucionFechaInicio != null) divDevolucionFechaInicio.Visible = false;
+            if (divDevolucionFechaFin != null) divDevolucionFechaFin.Visible = false;
+            if (pnlDevolucionInfo != null) pnlDevolucionInfo.Visible = false;
+            if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "none";
+            if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = false;
 
             lblAnioHasta.Visible = false;
             lblMesInicio.Visible = false;
@@ -2195,6 +2206,55 @@ namespace AspxMvc
                             ddlPeriodicidad.SelectedValue = item.Value;
                             break;
                         }
+                    }
+                }
+                
+                if (srvNombre == "OTROS SERVICIOS")
+                {
+                    if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Observaciones / Detalle de la declaración <span class=\"required-mark\">*</span>";
+                    if (lblDetalleHelp != null) 
+                    {
+                        lblDetalleHelp.InnerText = "Describa el tipo de declaración, normativa aplicable o cualquier detalle relevante que permita identificar y ejecutar correctamente el servicio.";
+                        lblDetalleHelp.Style["display"] = "block";
+                    }
+                    if (txtDetalle != null) txtDetalle.Attributes["placeholder"] = "Ejemplo: Declaración de ICE, Impuesto a la Salida de Divisas, Impuesto a los Consumos Especiales, etc.";
+                    if (divEspecificaciones != null) divEspecificaciones.Visible = false;
+                    if (lblFechaEntregaTitle != null) lblFechaEntregaTitle.InnerText = "Periodo Fiscal (opcional):";
+                }
+                
+                if (srvNombre == "DEVOLUCION IVA DISCAPACITADOS" || srvNombre == "DEVOLUCION DE IVA DISCAPACITADOS" || srvNombre == "DEVOLUCIÓN DE IVA DISCAPACITADOS" ||
+                    srvNombre == "DEVOLUCION IVA TERCERA EDAD" || srvNombre == "DEVOLUCION DE IVA TERCERA EDAD" || srvNombre == "DEVOLUCIÓN DE IVA TERCERA EDAD")
+                {
+                    if (divDevolucionFechaInicio != null) divDevolucionFechaInicio.Visible = true;
+                    if (divDevolucionFechaFin != null) divDevolucionFechaFin.Visible = true;
+                    if (pnlDevolucionInfo != null) pnlDevolucionInfo.Visible = true;
+                    if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
+                    if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance <span style=\"color:red;\">*</span>";
+                    if (divEspecificaciones != null) divEspecificaciones.Visible = false;
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text)) 
+                    {
+                        if (srvNombre.Contains("TERCERA EDAD"))
+                        {
+                            txtDetalle.Text = "Elaboración y presentación del reclamo de devolución de IVA para personas de la tercera edad, de acuerdo con la normativa vigente.";
+                        }
+                        else
+                        {
+                            txtDetalle.Text = "Elaboración y presentación del reclamo de devolución de IVA para personas con discapacidad, de acuerdo con la normativa vigente.";
+                        }
+                    }
+                }
+                
+                if (srvNombre == "PROYECCION DE GASTOS" || srvNombre == "PROYECCIÓN DE GASTOS" || srvNombre == "PROYECCION GASTOS")
+                {
+                    if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = true;
+                    if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
+                    if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance <span style=\"color:red;\">*</span>";
+                    if (divEspecificaciones != null) divEspecificaciones.Visible = false;
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text))
+                    {
+                        txtDetalle.Text = "Elaboración y presentación de la proyección de gastos personales del contribuyente, optimizando el cálculo de deducciones y cargas familiares, conforme a la normativa tributaria ecuatoriana vigente para el año fiscal seleccionado.";
                     }
                 }
                 
