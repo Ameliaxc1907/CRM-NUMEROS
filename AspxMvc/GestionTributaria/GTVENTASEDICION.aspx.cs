@@ -433,6 +433,7 @@ namespace AspxMvc.GestionTributaria
                 lblNumProceso.Text = c.proceso;
                 lblTotal.Text = c.total.ToString();
                 txtValorSolicitar.Text = c.valor.ToString();
+                txtDescuento.Text = string.IsNullOrWhiteSpace(c.rebaja) ? "0" : c.rebaja;
                 lblValorIva.Text = c.iva.ToString();
                 txtAnticipo.Text = c.anticipo.ToString();
                 try
@@ -563,6 +564,7 @@ namespace AspxMvc.GestionTributaria
                 ddlServicioLinea.SelectedValue = c.lineaServicio;
                 cargaServicios();
                 ddlServicios.SelectedValue = c.idServicio.ToString();
+                AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
                 cargaRequisitos(idVenta);
                 lblPago.Text = c.sec.ToString();
@@ -656,9 +658,11 @@ namespace AspxMvc.GestionTributaria
         void calculaTarifa()
         {
 
+            decimal baseImponible = ObtenerBaseImponibleConDescuentoEdicion();
             decimal valorIva = v.validaNum(ddlIva.SelectedValue);
-            lblValorIva.Text = decimal.Round(valorIva / 100 * v.validaNum(txtValorSolicitar.Text) + v.validaNum(txtExtra.Text), 2).ToString();
-            lblTotal.Text = decimal.Round(v.validaNum(txtValorSolicitar.Text) + v.validaNum(txtExtra.Text) + v.validaNum(lblValorIva.Text), 2).ToString();
+            lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2).ToString();
+            lblTotal.Text = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2).ToString();
+            lblSaldo.Text = decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2).ToString();
         }
 
         protected void ddlIva_SelectedIndexChanged(object sender, EventArgs e)
@@ -698,11 +702,10 @@ namespace AspxMvc.GestionTributaria
         }
         void calculoTotal()
         {
-            decimal precio = 0;
-            precio = v.validaNum(txtValorSolicitar.Text) + v.validaNum(txtExtra.Text);
+            decimal precio = ObtenerBaseImponibleConDescuentoEdicion();
             decimal iva = v.validaNum(ddlIva.SelectedValue);
-            lblValorIva.Text = (decimal.Round(precio * iva / 100, 2)).ToString();
-            lblTotal.Text = (decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2)).ToString();
+            lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
+            lblTotal.Text = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2).ToString();
             lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
             if (ddlCondiciones.SelectedValue == "2")
             {
@@ -710,10 +713,10 @@ namespace AspxMvc.GestionTributaria
             }
             if (ddlCondiciones.SelectedValue == "2")
             {
-                if (v.validaNum(txtAnticipo.Text) < (v.validaNum(txtValorSolicitar.Text) + v.validaNum(lblValorIva.Text)) * 0.50m)
+                if (v.validaNum(txtAnticipo.Text) < v.validaNum(lblTotal.Text) * 0.50m)
                 {
                     lblPagoCoord.Text = "S";
-                    lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + (v.validaNum(txtValorSolicitar.Text) + v.validaNum(lblValorIva.Text)) * 0.50m;
+                    lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + v.validaNum(lblTotal.Text) * 0.50m;
                 }
                 else
                 {
@@ -766,6 +769,8 @@ namespace AspxMvc.GestionTributaria
             if (!permiteEditarVenta(idVenta))
                 return;
 
+            AplicarRestriccionesPagoServicio();
+            calculoTotal();
             asegurarProceso();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -797,6 +802,7 @@ namespace AspxMvc.GestionTributaria
                 c.estadoEliminado = "NO";
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
+                c.rebaja = ObtenerDescuentoPorcentajeEdicion().ToString(System.Globalization.CultureInfo.InvariantCulture);
 
                 c.anio = txtAnioInicio.Text;
                 if (ddlMesInicio.SelectedIndex > 0)
@@ -883,6 +889,7 @@ namespace AspxMvc.GestionTributaria
                     txtFechaVenta.Enabled = true;
                 }
             }
+            AplicarRestriccionesPagoServicio();
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
         {
@@ -1133,6 +1140,8 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
             }
+            AplicarRestriccionesPagoServicio();
+            calculoTotal();
             asegurarProceso();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -1174,6 +1183,7 @@ namespace AspxMvc.GestionTributaria
                 c.estadoEliminado = "NO";
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
+                c.rebaja = ObtenerDescuentoPorcentajeEdicion().ToString(System.Globalization.CultureInfo.InvariantCulture);
 
                 if (txtAnioInicio.Visible == true)
                     c.anio = txtAnioInicio.Text;
@@ -1213,6 +1223,7 @@ namespace AspxMvc.GestionTributaria
 
             lblTotal.Text = "";
             txtValorSolicitar.Text = "";
+            txtDescuento.Text = "0";
             lblValorIva.Text = "";
             txtAnticipo.Text = "";
             ddlCondiciones.SelectedIndex = 0;
@@ -1282,6 +1293,12 @@ namespace AspxMvc.GestionTributaria
 
         protected void ddlCondiciones_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (EsServicioPagoInmediatoSeleccionado())
+            {
+                AplicarRestriccionesPagoServicio();
+                calculoTotal();
+                return;
+            }
             //if (v.validaNumInt(lblIdServicio.Text) == 0)
             //{
             //    if (ddlCondiciones.SelectedValue == "2" || ddlCondiciones.SelectedValue == "3")
@@ -1295,7 +1312,7 @@ namespace AspxMvc.GestionTributaria
         void calcula50Porc()
         {
             if (ddlCondiciones.SelectedValue == "2")
-                lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + (v.validaNum(txtValorSolicitar.Text) + v.validaNum(lblValorIva.Text)) * 0.50m;
+                lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + v.validaNum(lblTotal.Text) * 0.50m;
             else
                 lblEstado.Text = "";
         }
@@ -1482,6 +1499,8 @@ namespace AspxMvc.GestionTributaria
 
             if (!ValidarVentaAntesDeGuardar())
                 return;
+            AplicarRestriccionesPagoServicio();
+            calculoTotal();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
@@ -1513,6 +1532,7 @@ namespace AspxMvc.GestionTributaria
                 c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
+                c.rebaja = ObtenerDescuentoPorcentajeEdicion().ToString(System.Globalization.CultureInfo.InvariantCulture);
 
                 c.anio = txtAnioInicio.Text;
                 if (ddlMesInicio.SelectedIndex > 0)
