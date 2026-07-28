@@ -64,6 +64,8 @@ namespace AspxMvc.GestionTributaria
                 txtAnticipo.Enabled = true;
                 pnlAnticipo.Visible = true;
             }
+
+            ConfigurarFacturacionElectronicaEdicion();
         }
 
         private decimal ObtenerDescuentoPorcentajeEdicion()
