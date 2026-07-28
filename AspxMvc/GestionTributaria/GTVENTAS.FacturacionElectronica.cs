@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Web.UI.WebControls;
+
+namespace AspxMvc
+{
+    public partial class GTVENTAS
+    {
+        private sealed class PlanFacturacionElectronica
+        {
+            public string Codigo { get; set; }
+            public int? CantidadDocumentos { get; set; }
+            public string Documentos { get; set; }
+            public decimal TotalConIva { get; set; }
+            public string Descripcion { get; set; }
+        }
+
+        private static readonly PlanFacturacionElectronica[] PlanesFacturacionElectronica =
+        {
+            new PlanFacturacionElectronica { Codigo = "25", CantidadDocumentos = 25, Documentos = "25 documentos", TotalConIva = 11.50m, Descripcion = "Una recarga simple para comenzar." },
+            new PlanFacturacionElectronica { Codigo = "120", CantidadDocumentos = 120, Documentos = "120 documentos", TotalConIva = 31.74m, Descripcion = "Equilibrio ideal para la operación diaria." },
+            new PlanFacturacionElectronica { Codigo = "600", CantidadDocumentos = 600, Documentos = "600 documentos", TotalConIva = 69.00m, Descripcion = "Mayor capacidad para una operación constante." },
+            new PlanFacturacionElectronica { Codigo = "ILIMITADO", CantidadDocumentos = null, Documentos = "Documentos ilimitados durante 1 año", TotalConIva = 90.00m, Descripcion = "Emisión ilimitada durante un año." }
+        };
+
+        private PlanFacturacionElectronica ObtenerPlanFacturacionElectronica(string codigo)
+        {
+            foreach (PlanFacturacionElectronica plan in PlanesFacturacionElectronica)
+            {
+                if (string.Equals(plan.Codigo, codigo, StringComparison.OrdinalIgnoreCase))
+                    return plan;
+            }
+            return PlanesFacturacionElectronica[0];
+        }
+
+        private bool EsFacturacionElectronicaSeleccionada()
+        {
+            Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            if (servicio == null)
+                return false;
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            return ServicioEs(nombre, "FACTURACION", "ELECTRONICA");
+        }
+
+        private string FormatoUsdEfact(decimal valor)
+        {
+            return "USD $" + valor.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        private decimal LeerDecimalEfact(string texto)
+        {
+            string valor = (texto ?? string.Empty).Replace("USD", string.Empty).Replace("$", string.Empty).Trim();
+            decimal resultado;
+            if (decimal.TryParse(valor, NumberStyles.Any, CultureInfo.CurrentCulture, out resultado))
+                return resultado;
+            if (decimal.TryParse(valor.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out resultado))
+                return resultado;
+            return 0m;
+        }
+
+        private decimal TarifaEfactPorDocumentos(int documentos)
+        {
+            if (documentos <= 25) return 0.46m;
+            if (documentos <= 48) return 17.66m / 48m;
+            if (documentos <= 120) return 31.74m / 120m;
+            if (documentos <= 240) return 44.16m / 240m;
+            if (documentos <= 600) return 69.00m / 600m;
+            return 0.06m;
+        }
+
+        private decimal CalcularTotalEfactPorDocumentos(int documentos)
+        {
+            documentos = Math.Max(10, documentos);
+            decimal total = decimal.Round(documentos * TarifaEfactPorDocumentos(documentos), 2, MidpointRounding.AwayFromZero);
+            if (documentos > 600 && total < 65m)
+                total = 65m;
+            return total;
+        }
+
+        private int CalcularDocumentosEfactPorMonto(decimal monto)
+        {
+            monto = Math.Max(4.60m, monto);
+            decimal tarifa;
+            int minimo;
+            int maximo;
+
+            if (monto < 9.57m)
+            {
+                tarifa = 0.46m; minimo = 10; maximo = 25;
+            }
+            else if (monto < 12.96m)
+            {
+                tarifa = 17.66m / 48m; minimo = 26; maximo = 48;
+            }
+            else if (monto < 22.26m)
+            {
+                tarifa = 31.74m / 120m; minimo = 49; maximo = 120;
+            }
+            else if (monto < 27.72m)
+            {
+                tarifa = 44.16m / 240m; minimo = 121; maximo = 240;
+            }
+            else if (monto < 65m)
+            {
+                tarifa = 69.00m / 600m; minimo = 241; maximo = 600;
+            }
+            else
+            {
+                tarifa = 0.06m; minimo = 601; maximo = int.MaxValue;
+            }
+
+            int documentos = (int)Math.Round(monto / tarifa, 0, MidpointRounding.AwayFromZero);
+            documentos = Math.Max(minimo, documentos);
+            if (maximo != int.MaxValue)
+                documentos = Math.Min(maximo, documentos);
+            return documentos;
+        }
+
+        private void OcultarFacturacionElectronica()
+        {
+            pnlFacturacionElectronica.Visible = false;
+            pnlPeriodosContenedor.Visible = true;
+            pnlCantidadServicio.Visible = true;
+            txtValorSolicitar.ReadOnly = false;
+        }
+
+        private void ConfigurarFacturacionElectronica(bool limpiarValores)
+        {
+            pnlFacturacionElectronica.Visible = true;
+            pnlFacturacionElectronica.CssClass = "service-parameter-panel efact-config efact-config--full crm-section";
+            pnlPeriodosContenedor.Visible = false;
+            pnlCantidadServicio.Visible = false;
+            txtValorSolicitar.ReadOnly = true;
+            lblMensaje.Text = string.Empty;
+
+            bool debeInicializar = limpiarValores || string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value);
+            if (debeInicializar)
+            {
+                hfFacturacionElectronicaPlan.Value = "25";
+                AplicarPlanFacturacionElectronica(false);
+            }
+        }
+
+        private void AplicarPlanFacturacionElectronica(bool actualizarDetalle)
+        {
+            PlanFacturacionElectronica plan = ObtenerPlanFacturacionElectronica(hfFacturacionElectronicaPlan.Value);
+            AplicarSeleccionFacturacionElectronica(plan.Codigo, plan.CantidadDocumentos, plan.Documentos,
+                plan.TotalConIva, plan.Descripcion, actualizarDetalle);
+        }
+
+        private void AplicarSeleccionFacturacionElectronica(string codigo, int? cantidadDocumentos,
+            string documentos, decimal totalConIva, string descripcion, bool actualizarDetalle)
+        {
+            hfFacturacionElectronicaPlan.Value = codigo;
+            decimal subtotal = decimal.Round(totalConIva / 1.15m, 2, MidpointRounding.AwayFromZero);
+            decimal iva = decimal.Round(totalConIva - subtotal, 2, MidpointRounding.AwayFromZero);
+
+            ListItem opcionIva = ddlIva.Items.FindByValue("15");
+            if (opcionIva != null)
+                ddlIva.SelectedValue = "15";
+
+            txtCantidad.Text = "1";
+            txtValorSolicitar.Text = FormatoCotizacion(subtotal);
+            txtValorSolicitar.ReadOnly = true;
+            txtEfactDocumentosPersonalizados.Text = cantidadDocumentos.HasValue
+                ? cantidadDocumentos.Value.ToString(CultureInfo.InvariantCulture)
+                : string.Empty;
+            txtEfactMontoPersonalizado.Text = totalConIva.ToString("0.00", CultureInfo.InvariantCulture);
+
+            lblEfactDocumentos.Text = documentos;
+            lblEfactSubtotal.Text = FormatoUsdEfact(subtotal);
+            lblEfactIva.Text = FormatoUsdEfact(iva);
+            lblEfactTotal.Text = FormatoUsdEfact(totalConIva);
+            lblEfactDescripcion.Text = descripcion;
+            lblEfactTarifa.Text = cantidadDocumentos.HasValue && cantidadDocumentos.Value > 0
+                ? FormatoUsdEfact(totalConIva / cantidadDocumentos.Value) + " por documento"
+                : "Plan anual ilimitado";
+
+            LinkButton[] botones = { btnEfact25, btnEfact120, btnEfact600, btnEfactIlimitado };
+            string[] codigos = { "25", "120", "600", "ILIMITADO" };
+            for (int i = 0; i < botones.Length; i++)
+            {
+                bool seleccionado = string.Equals(codigos[i], codigo, StringComparison.OrdinalIgnoreCase);
+                botones[i].CssClass = "efact-plan-card" + (seleccionado ? " is-selected" : "");
+                botones[i].Attributes["aria-pressed"] = seleccionado ? "true" : "false";
+            }
+
+            if (actualizarDetalle || string.IsNullOrWhiteSpace(txtDetalle.Text) ||
+                txtDetalle.Text.IndexOf("Recarga e-fact:", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                ActualizarDetalleFacturacionElectronica(documentos, totalConIva);
+            }
+
+            calculoTotal();
+        }
+
+        private void ActualizarDetalleFacturacionElectronica(string documentos, decimal totalConIva)
+        {
+            List<string> lineas = new List<string>();
+            string[] actuales = (txtDetalle.Text ?? string.Empty)
+                .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (string linea in actuales)
+            {
+                if (!linea.TrimStart().StartsWith("Recarga e-fact:", StringComparison.OrdinalIgnoreCase))
+                    lineas.Add(linea.Trim());
+            }
+
+            lineas.Add("Recarga e-fact: " + documentos + " por " + FormatoUsdEfact(totalConIva) +
+                " (precio final con IVA incluido). La recarga no caduca.");
+            txtDetalle.Text = string.Join(Environment.NewLine, lineas.ToArray());
+        }
+
+        protected void facturacionElectronicaPlan_Command(object sender, CommandEventArgs e)
+        {
+            if (!EsFacturacionElectronicaSeleccionada())
+                return;
+
+            hfFacturacionElectronicaPlan.Value = Convert.ToString(e.CommandArgument, CultureInfo.InvariantCulture);
+            AplicarPlanFacturacionElectronica(true);
+            AplicarRestriccionesPagoServicio();
+        }
+
+        protected void facturacionElectronicaDocumentos_Changed(object sender, EventArgs e)
+        {
+            if (!EsFacturacionElectronicaSeleccionada())
+                return;
+
+            int documentos;
+            if (!int.TryParse(txtEfactDocumentosPersonalizados.Text, out documentos) || documentos <= 0)
+            {
+                lblMensaje.Text = "Ingrese una cantidad válida de documentos.";
+                return;
+            }
+
+            documentos = Math.Max(10, documentos);
+            decimal total = CalcularTotalEfactPorDocumentos(documentos);
+            AplicarSeleccionFacturacionElectronica("PERSONALIZADO", documentos, documentos + " documentos",
+                total, "Recarga personalizada calculada por cantidad de documentos.", true);
+            lblMensaje.Text = documentos > 600
+                ? "Se aplicó la tarifa masiva con recarga mínima de USD $65.00."
+                : string.Empty;
+            AplicarRestriccionesPagoServicio();
+        }
+
+        protected void facturacionElectronicaMonto_Changed(object sender, EventArgs e)
+        {
+            if (!EsFacturacionElectronicaSeleccionada())
+                return;
+
+            decimal monto = LeerDecimalEfact(txtEfactMontoPersonalizado.Text);
+            if (monto <= 0m)
+            {
+                lblMensaje.Text = "Ingrese un valor válido para la recarga.";
+                return;
+            }
+
+            monto = Math.Max(4.60m, decimal.Round(monto, 2, MidpointRounding.AwayFromZero));
+            int documentos = CalcularDocumentosEfactPorMonto(monto);
+            AplicarSeleccionFacturacionElectronica("PERSONALIZADO", documentos, documentos + " documentos",
+                monto, "Recarga personalizada calculada desde el valor ingresado.", true);
+            lblMensaje.Text = monto >= 65m
+                ? "Se aplicó la tarifa masiva de USD $0.06 por documento."
+                : string.Empty;
+            AplicarRestriccionesPagoServicio();
+        }
+    }
+}
