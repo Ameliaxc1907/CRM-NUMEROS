@@ -2609,3 +2609,468 @@ html body .commercial-workflow .declaration-iva-config .iva-periodicity-options 
         grid-template-columns: 1fr !important;
     }
 }
+
+
+/* Facturación electrónica e-fact */
+.efact-config {
+    width: 100%;
+    border: 1px solid #cfe0f5;
+    border-top: 3px solid #2563eb;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    padding: 18px;
+    box-sizing: border-box;
+}
+
+.efact-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.efact-heading > div {
+    display: grid;
+    gap: 4px;
+}
+
+.efact-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 1px solid #bfd5fa;
+    border-radius: 999px;
+    background: #eef5ff;
+    color: #174ea6;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.efact-plan-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+    gap: 12px;
+}
+
+.efact-plan-card,
+.efact-plan-card:link,
+.efact-plan-card:visited {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 178px;
+    padding: 16px 14px;
+    box-sizing: border-box;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    overflow: hidden;
+    border: 1px solid #cdddf1;
+    border-top: 4px solid #6ca7e8;
+    border-radius: 14px;
+    background: #f5f9ff;
+    color: #12345b !important;
+    text-align: center;
+    text-decoration: none !important;
+    box-shadow: 0 8px 20px rgba(24, 72, 125, .07);
+    transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease;
+}
+
+.efact-plan-card:nth-child(2) {
+    border-top-color: #3484dc;
+    background: #f1f7ff;
+}
+
+.efact-plan-card:nth-child(3) {
+    border-top-color: #3478c6;
+    background: #edf5ff;
+}
+
+.efact-plan-card:nth-child(4) {
+    border-top-color: #1e5fae;
+    background: #eaf3ff;
+}
+
+.efact-plan-card:hover,
+.efact-plan-card:focus {
+    border-color: #72a9e9;
+    background: #eaf3ff;
+    color: #0f3f78 !important;
+    box-shadow: 0 12px 26px rgba(37, 99, 235, .16);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.efact-plan-card.is-selected,
+.efact-plan-card.is-selected:hover,
+.efact-plan-card.is-selected:focus {
+    border-color: #2563eb;
+    background: linear-gradient(180deg, #edf5ff 0%, #dceaff 100%);
+    color: #082e66 !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .13), 0 12px 24px rgba(37, 99, 235, .18);
+    transform: none;
+}
+
+.efact-plan-card.is-selected::after {
+    content: "✓";
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.efact-plan-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    margin-bottom: 4px;
+    place-items: center;
+    border-radius: 11px;
+    background: #e2edff;
+    color: #1760bb;
+}
+
+.efact-plan-icon svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.efact-plan-quantity {
+    font-size: 31px;
+    line-height: 1;
+    font-weight: 900;
+    letter-spacing: -.03em;
+}
+
+.efact-plan-quantity--word {
+    font-size: 22px;
+}
+
+.efact-plan-unit {
+    color: #607895;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.efact-plan-price {
+    margin-top: 7px;
+    color: #095ab8;
+    font-size: 20px;
+    line-height: 1.1;
+    font-weight: 900;
+}
+
+.efact-plan-copy {
+    margin-top: 5px;
+    color: #7890aa;
+    font-size: 11px;
+}
+
+.efact-selection-summary {
+    display: grid;
+    grid-template-columns: minmax(260px, 1.4fr) minmax(360px, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid #d4e2f4;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.efact-selection-main {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 12px;
+}
+
+.efact-summary-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    place-items: center;
+    border-radius: 12px;
+    background: #e8f1ff;
+    color: #1764c0;
+    font-size: 20px;
+}
+
+.efact-selection-main > div {
+    display: grid;
+    min-width: 0;
+    gap: 2px;
+}
+
+.efact-summary-label,
+.efact-amounts span {
+    color: #6b7f98;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.efact-summary-value {
+    color: #102f55;
+    font-size: 17px;
+    font-weight: 900;
+}
+
+.efact-summary-help {
+    color: #7890aa;
+    font-size: 12px;
+}
+
+.efact-amounts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(95px, 1fr));
+    overflow: hidden;
+    border: 1px solid #dae6f5;
+    border-radius: 10px;
+}
+
+.efact-amounts > div {
+    display: grid;
+    min-height: 54px;
+    padding: 9px 11px;
+    align-content: center;
+    gap: 3px;
+    border-right: 1px solid #dae6f5;
+}
+
+.efact-amounts > div:last-child {
+    border-right: 0;
+}
+
+.efact-amounts label,
+.efact-amounts span + span {
+    color: #153d6b;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.efact-amount-total {
+    background: #eaf3ff;
+}
+
+.efact-note {
+    display: flex;
+    margin-top: 12px;
+    padding: 11px 13px;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid #c8ddf7;
+    border-radius: 10px;
+    background: #f1f7ff;
+    color: #31577f;
+    font-size: 12px;
+}
+
+.efact-note > span {
+    display: grid;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    place-items: center;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #ffffff;
+    font-weight: 900;
+}
+
+@media (max-width: 1100px) {
+    .efact-plan-grid {
+        grid-template-columns: repeat(2, minmax(180px, 1fr));
+    }
+
+    .efact-selection-summary {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 620px) {
+    .efact-config {
+        padding: 14px;
+    }
+
+    .efact-heading {
+        flex-direction: column;
+    }
+
+    .efact-plan-grid,
+    .efact-amounts {
+        grid-template-columns: 1fr;
+    }
+
+    .efact-plan-card {
+        min-height: 145px;
+    }
+
+    .efact-amounts > div {
+        border-right: 0;
+        border-bottom: 1px solid #dae6f5;
+    }
+
+    .efact-amounts > div:last-child {
+        border-bottom: 0;
+    }
+}
+
+
+/* e-fact personalizado y distribución sin período fiscal */
+.app-content .main-card-service.sales-service-card .sales-service-config > .efact-config.efact-config--full {
+    grid-column: 1 / -1 !important;
+    min-height: 0 !important;
+}
+
+.efact-custom-panel {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border: 1px solid #cfe0f5;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f8fbff 0%, #edf5ff 100%);
+}
+
+.efact-custom-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.efact-custom-heading > div {
+    display: grid;
+    gap: 3px;
+}
+
+.efact-custom-heading strong {
+    color: #123b6d;
+    font-size: 14px;
+}
+
+.efact-custom-heading span {
+    color: #637d9d;
+    font-size: 12px;
+}
+
+.efact-custom-bulk {
+    display: inline-flex;
+    min-height: 30px;
+    padding: 0 11px;
+    align-items: center;
+    border: 1px solid #b9d2f3;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1558aa !important;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.efact-custom-fields {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) 38px minmax(260px, 1fr) minmax(190px, .7fr);
+    gap: 12px;
+    align-items: end;
+}
+
+.efact-custom-fields .form-item {
+    min-width: 0;
+}
+
+.efact-custom-input {
+    min-height: 44px !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: #0b376a !important;
+}
+
+.efact-custom-exchange {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 27px;
+    place-items: center;
+    border-radius: 50%;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 900;
+    box-shadow: 0 7px 15px rgba(37, 99, 235, .2);
+}
+
+.efact-custom-rate {
+    display: grid;
+    min-height: 68px;
+    padding: 11px 13px;
+    box-sizing: border-box;
+    align-content: center;
+    gap: 4px;
+    border: 1px solid #c7d9ef;
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.efact-custom-rate span {
+    color: #6c8098;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+
+.efact-custom-rate > span + span,
+.efact-custom-rate label {
+    color: #0d4f99;
+    font-size: 14px;
+    font-weight: 900;
+}
+
+@media (max-width: 980px) {
+    .efact-custom-fields {
+        grid-template-columns: 1fr 34px 1fr;
+    }
+
+    .efact-custom-rate {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 620px) {
+    .efact-custom-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .efact-custom-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .efact-custom-exchange {
+        margin: -2px auto;
+        transform: rotate(90deg);
+    }
+
+    .efact-custom-rate {
+        grid-column: auto;
+    }
+}

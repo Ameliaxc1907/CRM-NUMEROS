@@ -424,7 +424,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260728-14" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260728-16" />
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -619,6 +619,107 @@
                                 </div>
                             </asp:Panel>
 
+
+
+                            <asp:Panel ID="pnlFacturacionElectronica" runat="server" Visible="False" CssClass="service-parameter-panel efact-config crm-section">
+                                <asp:HiddenField ID="hfFacturacionElectronicaPlan" runat="server" />
+                                <div class="efact-heading">
+                                    <div>
+                                        <span class="service-parameter-heading">Plan / Recarga e-fact</span>
+                                        <span class="service-parameter-help">Seleccione la cantidad de documentos. Los precios mostrados ya incluyen IVA.</span>
+                                    </div>
+                                    <span class="efact-badge">Facturaci&oacute;n electr&oacute;nica</span>
+                                </div>
+
+                                <div class="efact-plan-grid" role="group" aria-label="Planes de recarga e-fact">
+                                    <asp:LinkButton ID="btnEfact25" runat="server" CssClass="efact-plan-card"
+                                        CommandArgument="25" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
+                                        <span class="efact-plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5V3z"/><path d="M10 8h4m-4 4h4m-4 4h3"/></svg></span>
+                                        <strong class="efact-plan-quantity">25</strong>
+                                        <span class="efact-plan-unit">documentos</span>
+                                        <span class="efact-plan-price">USD $11.50</span>
+                                        <span class="efact-plan-copy">Recarga inicial</span>
+                                    </asp:LinkButton>
+                                    <asp:LinkButton ID="btnEfact120" runat="server" CssClass="efact-plan-card"
+                                        CommandArgument="120" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
+                                        <span class="efact-plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+                                        <strong class="efact-plan-quantity">120</strong>
+                                        <span class="efact-plan-unit">documentos</span>
+                                        <span class="efact-plan-price">USD $31.74</span>
+                                        <span class="efact-plan-copy">Recomendado</span>
+                                    </asp:LinkButton>
+                                    <asp:LinkButton ID="btnEfact600" runat="server" CssClass="efact-plan-card"
+                                        CommandArgument="600" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
+                                        <span class="efact-plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg></span>
+                                        <strong class="efact-plan-quantity">600</strong>
+                                        <span class="efact-plan-unit">documentos</span>
+                                        <span class="efact-plan-price">USD $69.00</span>
+                                        <span class="efact-plan-copy">Operaci&oacute;n constante</span>
+                                    </asp:LinkButton>
+                                    <asp:LinkButton ID="btnEfactIlimitado" runat="server" CssClass="efact-plan-card"
+                                        CommandArgument="ILIMITADO" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
+                                        <span class="efact-plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 8.5c-2.2 0-4 1.6-4 3.5s1.8 3.5 4 3.5c4 0 5-7 9-7 2.2 0 4 1.6 4 3.5s-1.8 3.5-4 3.5c-4 0-5-7-9-7z"/></svg></span>
+                                        <strong class="efact-plan-quantity efact-plan-quantity--word">Ilimitados</strong>
+                                        <span class="efact-plan-unit">durante 1 a&ntilde;o</span>
+                                        <span class="efact-plan-price">USD $90.00</span>
+                                        <span class="efact-plan-copy">Mayor ahorro</span>
+                                    </asp:LinkButton>
+                                </div>
+
+                                <div class="efact-custom-panel">
+                                    <div class="efact-custom-heading">
+                                        <div>
+                                            <strong>Recarga personalizada</strong>
+                                            <span>Ingrese documentos o dinero; el otro valor se calcular&aacute; autom&aacute;ticamente al salir del campo.</span>
+                                        </div>
+                                        <span class="efact-custom-bulk">Desde USD $65: $0.06 por documento</span>
+                                    </div>
+                                    <div class="efact-custom-fields">
+                                        <div class="form-item">
+                                            <label class="label-modern" for="<%= txtEfactDocumentosPersonalizados.ClientID %>">Cantidad de documentos</label>
+                                            <asp:TextBox ID="txtEfactDocumentosPersonalizados" runat="server" AutoPostBack="True"
+                                                OnTextChanged="facturacionElectronicaDocumentos_Changed"
+                                                CssClass="input-modern-full efact-custom-input" inputmode="numeric"
+                                                oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)"></asp:TextBox>
+                                            <span class="service-parameter-help">M&iacute;nimo operativo: 10 documentos.</span>
+                                        </div>
+                                        <span class="efact-custom-exchange" aria-hidden="true">&#8644;</span>
+                                        <div class="form-item">
+                                            <label class="label-modern" for="<%= txtEfactMontoPersonalizado.ClientID %>">Valor de recarga (USD, IVA incluido)</label>
+                                            <asp:TextBox ID="txtEfactMontoPersonalizado" runat="server" AutoPostBack="True"
+                                                OnTextChanged="facturacionElectronicaMonto_Changed"
+                                                CssClass="input-modern-full efact-custom-input" inputmode="decimal"
+                                                oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)"></asp:TextBox>
+                                            <span class="service-parameter-help">M&iacute;nimo de recarga: USD $4.60.</span>
+                                        </div>
+                                        <div class="efact-custom-rate">
+                                            <span>Tarifa calculada</span>
+                                            <asp:Label ID="lblEfactTarifa" runat="server"></asp:Label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="efact-selection-summary" aria-live="polite">
+                                    <div class="efact-selection-main">
+                                        <span class="efact-summary-icon" aria-hidden="true">&#9638;</span>
+                                        <div>
+                                            <span class="efact-summary-label">Documentos de la recarga</span>
+                                            <asp:Label ID="lblEfactDocumentos" runat="server" CssClass="efact-summary-value"></asp:Label>
+                                            <asp:Label ID="lblEfactDescripcion" runat="server" CssClass="efact-summary-help"></asp:Label>
+                                        </div>
+                                    </div>
+                                    <div class="efact-amounts">
+                                        <div><span>Subtotal</span><asp:Label ID="lblEfactSubtotal" runat="server"></asp:Label></div>
+                                        <div><span>IVA 15%</span><asp:Label ID="lblEfactIva" runat="server"></asp:Label></div>
+                                        <div class="efact-amount-total"><span>Total a cobrar</span><asp:Label ID="lblEfactTotal" runat="server"></asp:Label></div>
+                                    </div>
+                                </div>
+
+                                <div class="efact-note" role="note">
+                                    <span aria-hidden="true">&#10003;</span>
+                                    <div><strong>La recarga no caduca.</strong> El cliente podr&aacute; adquirir nuevas recargas cuando las necesite.</div>
+                                </div>
+                            </asp:Panel>
 
                             <asp:Panel ID="pnlDeclaracionIva" runat="server" Visible="False" CssClass="service-parameter-panel declaration-iva-config crm-section">
                                 <div class="declaration-iva-heading">

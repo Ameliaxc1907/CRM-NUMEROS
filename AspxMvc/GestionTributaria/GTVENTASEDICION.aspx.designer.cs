@@ -294,6 +294,22 @@ namespace AspxMvc.GestionTributaria
         /// </summary>
         protected global::System.Web.UI.WebControls.TextBox txtRelacionDependenciaEmpleados;
 
+
+        protected global::System.Web.UI.WebControls.Panel pnlFacturacionElectronica;
+        protected global::System.Web.UI.WebControls.HiddenField hfFacturacionElectronicaPlan;
+        protected global::System.Web.UI.WebControls.TextBox txtEfactDocumentosPersonalizados;
+        protected global::System.Web.UI.WebControls.TextBox txtEfactMontoPersonalizado;
+        protected global::System.Web.UI.WebControls.Label lblEfactTarifa;
+        protected global::System.Web.UI.WebControls.LinkButton btnEfact25;
+        protected global::System.Web.UI.WebControls.LinkButton btnEfact120;
+        protected global::System.Web.UI.WebControls.LinkButton btnEfact600;
+        protected global::System.Web.UI.WebControls.LinkButton btnEfactIlimitado;
+        protected global::System.Web.UI.WebControls.Label lblEfactDocumentos;
+        protected global::System.Web.UI.WebControls.Label lblEfactDescripcion;
+        protected global::System.Web.UI.WebControls.Label lblEfactSubtotal;
+        protected global::System.Web.UI.WebControls.Label lblEfactIva;
+        protected global::System.Web.UI.WebControls.Label lblEfactTotal;
+
         /// <summary>
         /// Control pnlDeclaracionIva.
         /// </summary>
