@@ -1079,5 +1079,26 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.UpdateProgress UpdateProgress1;
+        /// <summary>Contenedor de las condiciones de pago.</summary>
+        protected global::System.Web.UI.WebControls.Panel pnlCondicionesPago;
+
+        /// <summary>Porcentaje de descuento aplicado al servicio.</summary>
+        protected global::System.Web.UI.WebControls.TextBox txtDescuento;
+
+        /// <summary>Contenedor del anticipo, oculto para servicios de pago inmediato.</summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAnticipo;
+
+        /// <summary>Servicios preparados antes del guardado definitivo.</summary>
+        protected global::System.Web.UI.WebControls.Panel pnlServiciosPendientes;
+
+        /// <summary>Cantidad de servicios preparados.</summary>
+        protected global::System.Web.UI.WebControls.Label lblCantidadServiciosPendientes;
+
+        /// <summary>Grilla de servicios preparados.</summary>
+        protected global::Telerik.Web.UI.RadGrid RadGridServiciosPendientes;
+
+        /// <summary>Agrega el servicio actual al lote temporal.</summary>
+        protected global::System.Web.UI.WebControls.Button btnAgregarOtroServicio;
+
     }
 }
