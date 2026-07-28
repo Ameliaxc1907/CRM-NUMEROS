@@ -918,6 +918,14 @@
                                 </div>
                             </asp:Panel>
 
+                            <asp:Panel ID="pnlFirmaElectronicaMensaje" runat="server" Visible="False" style="background:#eafaf1; border:1px solid #a3e4d7; border-radius:8px; padding:15px; margin-bottom:15px; display:flex; align-items:flex-start; margin-top:20px; grid-column: span 6 !important; width: 100% !important; max-width: none !important; box-sizing: border-box;">
+                                <i class="fa fa-check-circle" style="color:#229954; font-size:24px; margin-right:15px; margin-top:2px;"></i>
+                                <div>
+                                    <div style="color:#196f3d; font-weight:bold; font-size:14px; margin-bottom:10px;">Las firmas electr&oacute;nicas tienen validez legal en el Ecuador.</div>
+                                    <div style="color:#2a52be; font-size:13px; font-weight:500;">M&aacute;s informaci&oacute;n sobre e-r&uacute;brica disponible pr&oacute;ximamente.</div>
+                                </div>
+                            </asp:Panel>
+
                             <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel">
                                 <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
                                 <div class="flex-row-wrap">
@@ -1013,6 +1021,8 @@
                                     La informaci&oacute;n proporcionada ser&aacute; utilizada &uacute;nicamente para la prestaci&oacute;n del servicio de asesor&iacute;a tributaria y su presentaci&oacute;n ante el Servicio de Rentas Internas (SRI).
                                 </div>
                             </asp:Panel>
+
+
 
                             <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section">
                                 <div class="req-title crm-section-header">REQUISITOS</div>
@@ -1577,7 +1587,92 @@
                 }
             };
 
+            window.renderReclamoIvaLayout = function() {
+                var ddlServ = document.querySelector("[id$='ddlServicios']");
+                var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
+                if (srv !== 'RECLAMO DE IVA NATURALES') return;
+                
+                var layout = document.querySelector('.sales-service-layout');
+                var detailsContainer = document.querySelector("[id$='asesoria-inputs-container']");
+                var priceCard = document.querySelector('.price-summary-card');
+                
+                if (layout) {
+                    if (detailsContainer) {
+                        layout.appendChild(detailsContainer);
+                        detailsContainer.style.setProperty('grid-column', '1 / -1', 'important');
+                        detailsContainer.style.marginTop = "20px";
+                    }
+                    if (priceCard) {
+                        layout.appendChild(priceCard);
+                        priceCard.style.setProperty('grid-column', '1 / -1', 'important');
+                        priceCard.style.marginTop = "20px";
+                        priceCard.style.width = "100%";
+                    }
+                }
+                
+                var configCol = document.querySelector('.sales-service-config');
+                var detailsCol = document.querySelector('.sales-service-details');
+                if (configCol) {
+                    configCol.style.setProperty('grid-column', '1 / -1', 'important');
+                }
+                if (detailsCol) {
+                    detailsCol.style.display = 'none';
+                }
+                
+                var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+                var txtCantidadField = document.querySelector('.service-quantity-field');
+                var pnlCondPago = document.querySelector("[id$='pnlCondicionesPago']");
+                
+                if (reqPanel && txtCantidadField && pnlCondPago) {
+                    var wrapperRow = document.createElement('div');
+                    wrapperRow.style.display = 'flex';
+                    wrapperRow.style.width = '100%';
+                    wrapperRow.style.gap = '20px';
+                    wrapperRow.style.alignItems = 'flex-start';
+                    wrapperRow.style.setProperty('grid-column', '1 / -1', 'important');
+                    wrapperRow.style.marginTop = '15px';
+                    
+                    pnlCondPago.parentNode.insertBefore(wrapperRow, pnlCondPago);
+                    wrapperRow.appendChild(pnlCondPago);
+                    wrapperRow.appendChild(txtCantidadField);
+                    wrapperRow.appendChild(reqPanel);
+                    
+                    reqPanel.style.flex = '1';
+                    reqPanel.style.marginTop = '0';
+                    reqPanel.style.height = '100%';
+                    
+                    pnlCondPago.style.marginTop = '0';
+                    txtCantidadField.style.marginTop = '0';
+                }
+                
+                var divInicio = document.querySelector("[id$='divDevolucionFechaInicio']");
+                if (divInicio) {
+                    var lbl1 = divInicio.querySelector('label');
+                    if (lbl1) lbl1.innerHTML = 'Mes de Inicio del An&aacute;lisis <span style="color:red;">*</span>';
+                }
+                var divFin = document.querySelector("[id$='divDevolucionFechaFin']");
+                if (divFin) {
+                    var lbl2 = divFin.querySelector('label');
+                    if (lbl2) lbl2.innerHTML = 'Mes y A&ntilde;o de Finalizaci&oacute;n <span style="color:red;">*</span>';
+                }
+                
+                var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
+                if (pnlInfo) {
+                    var span = pnlInfo.querySelector('span');
+                    if (span) span.innerText = 'Nota: El periodo de analisis no puede ser mayor a 60 meses hacia atras.';
+                }
+
+                var txtFechaEntrega = document.querySelector("[id$='txtFechaEntrega']");
+                if (txtFechaEntrega && txtFechaEntrega.closest('.form-item')) {
+                    txtFechaEntrega.closest('.form-item').style.display = 'none';
+                }
+            };
+
             window.renderDevolucionLayout = function() {
+                var ddlServ = document.querySelector("[id$='ddlServicios']");
+                var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
+                if (srv === 'RECLAMO DE IVA NATURALES') return;
+
                 var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
                 var pnlAnio = document.querySelector("[id$='divProyeccionAnioFiscal']");
                 var isDevolucion = (pnlInfo && pnlInfo.style.display !== 'none' && pnlInfo.style.visibility !== 'hidden');
@@ -1613,6 +1708,23 @@
                     
                     priceCard.style.marginTop = "20px";
                     priceCard.style.width = "100%";
+                }
+            };
+
+            window.renderFirmaElectronicaLayout = function() {
+                var pnlMsg = document.querySelector("[id$='pnlFirmaElectronicaMensaje']");
+                var isFirma = (pnlMsg && pnlMsg.style.display !== 'none' && pnlMsg.style.visibility !== 'hidden');
+                
+                if (!isFirma) return;
+                
+                var layout = document.querySelector('.sales-service-layout');
+                var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+                
+                if (layout && reqPanel) {
+                    layout.appendChild(reqPanel);
+                    reqPanel.style.setProperty('grid-column', '1 / -1', 'important');
+                    reqPanel.style.width = "95%";
+                    reqPanel.style.margin = "30px auto 0 auto"; 
                 }
             };
 
@@ -1730,10 +1842,14 @@
                 Sys.Application.add_load(initSalesChoiceUx);
                 Sys.Application.add_load(window.renderAsesoriaLayout);
                 Sys.Application.add_load(window.renderDevolucionLayout);
+                Sys.Application.add_load(window.renderReclamoIvaLayout);
+                Sys.Application.add_load(window.renderFirmaElectronicaLayout);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
                 document.addEventListener('DOMContentLoaded', window.renderAsesoriaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderDevolucionLayout);
+                document.addEventListener('DOMContentLoaded', window.renderReclamoIvaLayout);
+                document.addEventListener('DOMContentLoaded', window.renderFirmaElectronicaLayout);
             }
         })();
     </script>

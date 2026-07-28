@@ -567,7 +567,8 @@ namespace AspxMvc
         {
             pnlCotizacionParametros.Visible = false;
             pnlAsesoriaUI.Visible = false;
-            pnlInfoImportante.Visible = false;
+            if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
+            if (pnlFirmaElectronicaMensaje != null) pnlFirmaElectronicaMensaje.Visible = false;
             Label[] labels = { lblCotParam1, lblCotParam2, lblCotParam3, lblCotParam4, lblCotParam5, lblCotParam6, lblCotParam7, lblCotParam8, lblCotParam9, lblCotParam10 };
             DropDownList[] combos = { ddlCotParam1, ddlCotParam2, ddlCotParam3, ddlCotParam4 };
             TextBox[] textos = { txtCotParam1, txtCotParam2, txtCotParam3, txtCotParam4, txtCotParam5, txtCotParam6, txtCotParam7, txtCotParam8, txtCotParam9, txtCotParam10 };
@@ -631,13 +632,13 @@ namespace AspxMvc
             if (ServicioEs(nombre, "FIRMA", "ELECTRONICA"))
             {
                 pnlCotizacionParametros.Visible = true;
-                PrepararComboCotizacion(ddlCotParam1, lblCotParam1, "Duraci\u00f3n",
-                    OpcionCotizacion("7 d\u00edas", 10.75m),
-                    OpcionCotizacion("30 d\u00edas", 12.29m),
-                    OpcionCotizacion("1 a\u00f1o", 21.91m),
-                    OpcionCotizacion("2 a\u00f1os", 34.60m),
-                    OpcionCotizacion("3 a\u00f1os", 46.14m),
-                    OpcionCotizacion("4 a\u00f1os", 57.68m));
+                if (pnlFirmaElectronicaMensaje != null) pnlFirmaElectronicaMensaje.Visible = true;
+                PrepararComboCotizacion(ddlCotParam1, lblCotParam1, "Duración",
+                    OpcionCotizacion("30 días", 12.29m),
+                    OpcionCotizacion("1 año", 21.91m),
+                    OpcionCotizacion("2 años", 34.60m),
+                    OpcionCotizacion("3 años", 46.14m),
+                    OpcionCotizacion("4 años", 57.68m));
                 CalcularCotizacionVariableSeleccionada();
                 return;
             }
@@ -2187,7 +2188,7 @@ namespace AspxMvc
                 }
                 
                 string srvNombre = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
-                if (srvNombre == "FACTURACION ELECTRONICA" || srvNombre.StartsWith("FACTURACION ELECTRONICA - EMISI"))
+                if (srvNombre == "FACTURACION ELECTRONICA" || srvNombre.StartsWith("FACTURACION ELECTRONICA - EMISI") || srvNombre == "FIRMA ELECTRONICA")
                 {
                     pnlPeriodosContenedor.Visible = false;
                     lblPeriodo.Visible = false;
@@ -2231,7 +2232,8 @@ namespace AspxMvc
                 }
                 
                 if (srvNombre == "DEVOLUCION IVA DISCAPACITADOS" || srvNombre == "DEVOLUCION DE IVA DISCAPACITADOS" || srvNombre == "DEVOLUCIÓN DE IVA DISCAPACITADOS" ||
-                    srvNombre == "DEVOLUCION IVA TERCERA EDAD" || srvNombre == "DEVOLUCION DE IVA TERCERA EDAD" || srvNombre == "DEVOLUCIÓN DE IVA TERCERA EDAD")
+                    srvNombre == "DEVOLUCION IVA TERCERA EDAD" || srvNombre == "DEVOLUCION DE IVA TERCERA EDAD" || srvNombre == "DEVOLUCIÓN DE IVA TERCERA EDAD" ||
+                    srvNombre == "RECLAMO DE IVA NATURALES")
                 {
                     if (divDevolucionFechaInicio != null) divDevolucionFechaInicio.Visible = true;
                     if (divDevolucionFechaFin != null) divDevolucionFechaFin.Visible = true;
@@ -2245,6 +2247,10 @@ namespace AspxMvc
                         if (srvNombre.Contains("TERCERA EDAD"))
                         {
                             txtDetalle.Text = "Elaboración y presentación del reclamo de devolución de IVA para personas de la tercera edad, de acuerdo con la normativa vigente.";
+                        }
+                        else if (srvNombre == "RECLAMO DE IVA NATURALES")
+                        {
+                            txtDetalle.Text = "Elaboración y presentación del reclamo de devolución de IVA para personas naturales, incluyendo el análisis de las declaraciones del periodo, la base de retenciones y la documentación de soporte requerida, conforme a la normativa tributaria vigente.";
                         }
                         else
                         {
@@ -2301,14 +2307,19 @@ namespace AspxMvc
                 }
                 try
                 {
+                    if (srvNombre == "RECLAMO DE IVA NATURALES")
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "Declaraciones de IVA" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "Base de retenciones de IVA" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia de cédula de identidad" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "Copia de papeleta de votación" });
+                    }
+
                     if (lr.Count > 0)
                     {
                         pnlRequisitos.Visible = true;
-                        //chkRequisitos.DataSource = lr;
-                        //chkRequisitos.DataTextField = "Descripcion";
-                        //chkRequisitos.DataValueField = "Id";                       
-                        //chkRequisitos.DataBind();
-
+                        
                         rdgRequisitos.DataSource = lr;
                         rdgRequisitos.DataBind();
                         MarcarRequisitosNoAplicaPorDefecto();
