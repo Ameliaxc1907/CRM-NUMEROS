@@ -626,7 +626,6 @@
                                 <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
                             </div>
 
-<<<<<<< HEAD
                             <div class="form-item" id="divDevolucionFechaInicio" runat="server" visible="false">
                                 <label class="label-modern" style="color:#004b87; font-weight:bold;">Fecha de Inicio <span style="color:red;">*</span></label>
                                 <telerik:RadDatePicker ID="txtDevolucionFechaInicio" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
@@ -642,11 +641,7 @@
                                 <span style="color:#004b87; font-size:13px; font-weight:500;">El periodo máximo permitido es de 60 meses (5 años) contados desde la fecha de fin.</span>
                             </asp:Panel>
 
-
-                            <div class="form-item mt-3">
-=======
                             <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item mt-3">
->>>>>>> origin/master
                                 <label class="label-modern">Condiciones de Pago:</label>
                                 <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
                                 <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>

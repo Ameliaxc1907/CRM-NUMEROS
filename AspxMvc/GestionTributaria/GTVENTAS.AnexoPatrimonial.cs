@@ -3,18 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Web.UI;
-using System.Web.UI.WebControls;
 
 namespace AspxMvc
 {
     public partial class GTVENTAS
     {
-        protected Panel pnlAnexoPatrimonial;
-        protected HiddenField hfPatrimonialData;
-        protected HiddenField hfPatrimonialLoadedFor;
-        protected Button btnPatrimonialRecalcular;
-        protected Label lblPatrimonialEstado;
-
         private bool _patrimonialGuardarSolicitado;
         private bool _patrimonialActualizarSolicitado;
         private bool _patrimonialActivoAntesDeGuardar;
