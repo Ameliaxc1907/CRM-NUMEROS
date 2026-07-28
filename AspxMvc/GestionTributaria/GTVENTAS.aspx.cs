@@ -569,6 +569,7 @@ namespace AspxMvc
             pnlAsesoriaUI.Visible = false;
             if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
             if (pnlFirmaElectronicaMensaje != null) pnlFirmaElectronicaMensaje.Visible = false;
+            OcultarFacturacionElectronica();
             Label[] labels = { lblCotParam1, lblCotParam2, lblCotParam3, lblCotParam4, lblCotParam5, lblCotParam6, lblCotParam7, lblCotParam8, lblCotParam9, lblCotParam10 };
             DropDownList[] combos = { ddlCotParam1, ddlCotParam2, ddlCotParam3, ddlCotParam4 };
             TextBox[] textos = { txtCotParam1, txtCotParam2, txtCotParam3, txtCotParam4, txtCotParam5, txtCotParam6, txtCotParam7, txtCotParam8, txtCotParam9, txtCotParam10 };
@@ -643,14 +644,17 @@ namespace AspxMvc
                 return;
             }
 
-            if (ServicioEs(nombre, "FACTURACION", "ELECTRONICA") || ServicioEs(nombre, "FACTURACION", "PREIMPRESA"))
+            if (ServicioEs(nombre, "FACTURACION", "ELECTRONICA"))
+            {
+                ConfigurarFacturacionElectronica(limpiarValores);
+                return;
+            }
+
+            if (ServicioEs(nombre, "FACTURACION", "PREIMPRESA"))
             {
                 pnlCotizacionParametros.Visible = true;
-                PrepararComboCotizacion(ddlCotParam1, lblCotParam1, "Tipo de plan",
-                    new ListItem("Facturaci\u00f3n ICONTA", "ICONTA_DOCS"),
-                    new ListItem("Sistema contable mensual", "SISTEMA_CONTABLE"),
-                    new ListItem("Facturas Contifico", "CONTIFICO"));
-                CargarPlanesFacturacion();
+                PrepararTextoCotizacion(txtCotParam1, lblCotParam1, "Precio manual",
+                    limpiarValores ? "0" : txtCotParam1.Text);
                 CalcularCotizacionVariableSeleccionada();
                 return;
             }
@@ -816,37 +820,6 @@ namespace AspxMvc
             }
         }
 
-        void CargarPlanesFacturacion()
-        {
-            string tipo = ddlCotParam1.SelectedValue;
-            ddlCotParam2.Items.Clear();
-            lblCotParam2.Text = "Plan";
-            lblCotParam2.Visible = true;
-            ddlCotParam2.Visible = true;
-            if (tipo == "SISTEMA_CONTABLE")
-            {
-                ddlCotParam2.Items.Add(OpcionCotizacion("Plan Control", 14.99m));
-                ddlCotParam2.Items.Add(OpcionCotizacion("Plan Service", 24.99m));
-                ddlCotParam2.Items.Add(OpcionCotizacion("Plan Commerce", 34.99m));
-                return;
-            }
-            if (tipo == "CONTIFICO")
-            {
-                ddlCotParam2.Items.Add(OpcionCotizacion("Plan 48", 26.65m));
-                ddlCotParam2.Items.Add(OpcionCotizacion("Plan 120 doc", 53.17m));
-                ddlCotParam2.Items.Add(OpcionCotizacion("Plan 240 doc", 67.47m));
-                ddlCotParam2.Items.Add(OpcionCotizacion("Plan 600 doc", 98.15m));
-                ddlCotParam2.Items.Add(OpcionCotizacion("Plan ilimitado", 151.97m));
-                return;
-            }
-            ddlCotParam2.Items.Add(OpcionCotizacion("25 docs", 11.05m));
-            ddlCotParam2.Items.Add(OpcionCotizacion("48 docs", 16.58m));
-            ddlCotParam2.Items.Add(OpcionCotizacion("120 docs", 33.14m));
-            ddlCotParam2.Items.Add(OpcionCotizacion("240 docs", 44.19m));
-            ddlCotParam2.Items.Add(OpcionCotizacion("600 docs", 77.34m));
-            ddlCotParam2.Items.Add(OpcionCotizacion("Docs ilimitados", 100m));
-        }
-
         decimal ValorCombo(DropDownList combo)
         {
             return v.validaNum(combo.SelectedValue);
@@ -901,12 +874,13 @@ namespace AspxMvc
 
             if (ServicioEs(nombre, "FIRMA", "ELECTRONICA"))
                 precio = ValorCombo(ddlCotParam1);
-            else if (ServicioEs(nombre, "FACTURACION", "ELECTRONICA") || ServicioEs(nombre, "FACTURACION", "PREIMPRESA"))
+            else if (ServicioEs(nombre, "FACTURACION", "ELECTRONICA"))
             {
-                if (ddlCotParam2.Items.Count == 0)
-                    CargarPlanesFacturacion();
-                precio = ValorCombo(ddlCotParam2);
+                AplicarPlanFacturacionElectronica(false);
+                return;
             }
+            else if (ServicioEs(nombre, "FACTURACION", "PREIMPRESA"))
+                precio = v.validaNum(txtCotParam1.Text);
             else if (ServicioEs(nombre, "CAPACITACION"))
                 precio = ValorCombo(ddlCotParam1);
             else if (ServicioEs(nombre, "CONTABILIDAD", "EXTERNA") || (ServicioEs(nombre, "CONTABILIDAD") && !ServicioEs(nombre, "RELACIONADOS")))
@@ -971,9 +945,6 @@ namespace AspxMvc
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
             if (servicio == null)
                 return;
-            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
-            if ((ServicioEs(nombre, "FACTURACION", "ELECTRONICA") || ServicioEs(nombre, "FACTURACION", "PREIMPRESA")) && sender == ddlCotParam1)
-                CargarPlanesFacturacion();
             CalcularCotizacionVariableSeleccionada();
         }
         void cargaOrdenes()
