@@ -424,7 +424,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260727-13" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260728-14" />
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -600,12 +600,12 @@
                                 <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
                             </div>
 
-                            <div class="form-item">
+                            <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item">
                                 <label class="label-modern">Condiciones de pago</label>
                                 <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
                                 <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
                                 <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
-                            </div>
+                            </asp:Panel>
 
                             <asp:Panel ID="pnlAnexoGastos" runat="server" Visible="False" CssClass="service-parameter-panel crm-section">
                                 <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
@@ -819,6 +819,10 @@
                                     <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                 </div>
                                 <div class="price-row">
+                                    <label>Descuento (%):</label>
+                                    <asp:TextBox ID="txtDescuento" runat="server" Text="0" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtDescuento_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row">
                                     <label>Cargo extra:</label>
                                     <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                 </div>
@@ -832,10 +836,10 @@
                                     <label>Total:</label>
                                     <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
                                 </div>
-                                 <div class="price-row">
+                                 <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
                                     <label>Anticipo:</label>
-                                    <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>                   
-                                </div>
+                                    <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </asp:Panel>
                                 
                                 <div class="price-row saldo">
                                     <label>Saldo a pagar:</label>
@@ -1267,6 +1271,7 @@
             <asp:AsyncPostBackTrigger ControlID="txtValorReclamo" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtTasa" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtValorSolicitar" EventName="TextChanged" />
+            <asp:AsyncPostBackTrigger ControlID="txtDescuento" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtExtra" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlIva" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtAnticipo" EventName="TextChanged" />
