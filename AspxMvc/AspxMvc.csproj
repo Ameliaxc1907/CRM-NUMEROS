@@ -1613,6 +1613,9 @@
     <Compile Include="GestionTributaria\GTVENTASEDICION.AnexoGastosPersonales.cs">
       <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\GTVENTASEDICION.VentasGenerales.cs">
+      <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\GTVENTASEDICION.AnexoPatrimonial.cs">
       <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
     </Compile>
