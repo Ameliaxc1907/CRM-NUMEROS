@@ -1,0 +1,509 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Web.UI.WebControls;
+using Telerik.Web.UI;
+
+namespace AspxMvc
+{
+    public partial class GTVENTAS
+    {
+        [Serializable]
+        private sealed class RequisitoVentaPendiente
+        {
+            public int Id { get; set; }
+            public bool SeleccionadoSi { get; set; }
+        }
+
+        [Serializable]
+        private sealed class VentaServicioPendiente
+        {
+            public string Token { get; set; }
+            public int IdCliente { get; set; }
+            public string Cliente { get; set; }
+            public int IdServicio { get; set; }
+            public string Servicio { get; set; }
+            public string LineaServicio { get; set; }
+            public string LineaNombre { get; set; }
+            public DateTime FechaVenta { get; set; }
+            public string NumCotizacion { get; set; }
+            public int Cantidad { get; set; }
+            public decimal Precio { get; set; }
+            public decimal DescuentoPorcentaje { get; set; }
+            public decimal CargoExtra { get; set; }
+            public decimal PorcentajeIva { get; set; }
+            public decimal Iva { get; set; }
+            public decimal Total { get; set; }
+            public decimal Anticipo { get; set; }
+            public decimal Saldo { get; set; }
+            public string CondicionPago { get; set; }
+            public string Detalle { get; set; }
+            public string Especificaciones { get; set; }
+            public DateTime? FechaEntrega { get; set; }
+            public int IdVendedor1 { get; set; }
+            public int IdVendedor2 { get; set; }
+            public int IdEjecutivoCuenta { get; set; }
+            public int Periodicidad { get; set; }
+            public string Anio { get; set; }
+            public string Mes { get; set; }
+            public string AnioHasta { get; set; }
+            public string MesHasta { get; set; }
+            public decimal TasaDevolucion { get; set; }
+            public decimal ValorReclamo { get; set; }
+            public string EstadoInterno { get; set; }
+            public string PayloadPatrimonial { get; set; }
+            public List<RequisitoVentaPendiente> Requisitos { get; set; }
+        }
+
+        private string ClaveServiciosPendientes
+        {
+            get
+            {
+                string lote = ViewState["VentaLoteId"] as string;
+                if (string.IsNullOrWhiteSpace(lote))
+                {
+                    lote = Guid.NewGuid().ToString("N");
+                    ViewState["VentaLoteId"] = lote;
+                }
+                return "VentaServiciosPendientes|" + lote;
+            }
+        }
+
+        private List<VentaServicioPendiente> ServiciosPendientes
+        {
+            get
+            {
+                List<VentaServicioPendiente> servicios = Session[ClaveServiciosPendientes] as List<VentaServicioPendiente>;
+                if (servicios == null)
+                {
+                    servicios = new List<VentaServicioPendiente>();
+                    Session[ClaveServiciosPendientes] = servicios;
+                }
+                return servicios;
+            }
+        }
+
+        private decimal ObtenerDescuentoPorcentaje()
+        {
+            decimal porcentaje = v.validaNum(txtDescuento.Text);
+            if (porcentaje < 0m)
+                porcentaje = 0m;
+            if (porcentaje > 100m)
+                porcentaje = 100m;
+            txtDescuento.Text = FormatoCotizacion(porcentaje);
+            return porcentaje;
+        }
+
+        private decimal ObtenerBaseImponibleConDescuento()
+        {
+            decimal subtotal = (v.validaNum(txtValorSolicitar.Text) * ObtenerCantidadVenta()) + v.validaNum(txtExtra.Text);
+            decimal descuento = subtotal * ObtenerDescuentoPorcentaje() / 100m;
+            return decimal.Round(Math.Max(0m, subtotal - descuento), 2);
+        }
+
+        protected void txtDescuento_TextChanged(object sender, EventArgs e)
+        {
+            if (txtNombreC.Entries.Count == 0)
+            {
+                mostrarMensaje("PRIMERO SELECCIONE UN CLIENTE");
+                return;
+            }
+            ObtenerDescuentoPorcentaje();
+            calculoTotal();
+        }
+
+        private bool EsServicioPagoInmediatoSeleccionado()
+        {
+            Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            return servicio != null && EsServicioPagoInmediato(servicio.descripcion);
+        }
+
+        private bool EsServicioPagoInmediato(string nombre)
+        {
+            string normalizado = NormalizarTextoCotizacion(nombre);
+            return normalizado.Contains("FACTURACION ELECTRONICA") ||
+                   normalizado.Contains("FIRMA ELECTRONICA");
+        }
+
+        private bool EsAnexoPatrimonial(string nombre)
+        {
+            string normalizado = NormalizarTextoCotizacion(nombre);
+            return normalizado.Contains("ANEXO") && normalizado.Contains("PATRIMONIAL");
+        }
+
+        private void AplicarRestriccionesPagoServicio()
+        {
+            bool pagoInmediato = EsServicioPagoInmediatoSeleccionado();
+            string seleccionAnterior = ddlCondiciones.SelectedValue;
+
+            if (!pagoInmediato && ddlCondiciones.Items.FindByValue("2") == null)
+            {
+                cargaCondiciones();
+                if (!string.IsNullOrWhiteSpace(seleccionAnterior) &&
+                    ddlCondiciones.Items.FindByValue(seleccionAnterior) != null)
+                {
+                    ddlCondiciones.SelectedValue = seleccionAnterior;
+                }
+            }
+
+            if (pagoInmediato)
+            {
+                ListItem credito = ddlCondiciones.Items.FindByValue("2");
+                if (credito != null)
+                    ddlCondiciones.Items.Remove(credito);
+                if (ddlCondiciones.Items.FindByValue("1") != null)
+                    ddlCondiciones.SelectedValue = "1";
+                txtAnticipo.Text = "0";
+                txtAnticipo.Enabled = false;
+                pnlAnticipo.Visible = false;
+                lblEstado.Text = "";
+                lblPagoCoord.Text = "N";
+            }
+            else
+            {
+                txtAnticipo.Enabled = true;
+                pnlAnticipo.Visible = true;
+            }
+        }
+
+        private List<RequisitoVentaPendiente> CapturarRequisitosPendientes(out bool completos)
+        {
+            completos = true;
+            List<RequisitoVentaPendiente> requisitos = new List<RequisitoVentaPendiente>();
+            if (!pnlRequisitos.Visible)
+                return requisitos;
+
+            for (int i = 0; i < rdgRequisitos.Items.Count; i++)
+            {
+                GridDataItem fila = rdgRequisitos.Items[i];
+                RadioButton si = fila.FindControl("rdgSI") as RadioButton;
+                RadioButton na = fila.FindControl("rdgNA") as RadioButton;
+                if (si == null || na == null || (!si.Checked && !na.Checked))
+                {
+                    completos = false;
+                    return requisitos;
+                }
+
+                requisitos.Add(new RequisitoVentaPendiente
+                {
+                    Id = v.validaNumInt(Convert.ToString(fila.GetDataKeyValue("Id"))),
+                    SeleccionadoSi = si.Checked
+                });
+            }
+            return requisitos;
+        }
+
+        private bool CapturarServicioActual(out VentaServicioPendiente pendiente, bool validarFormulario)
+        {
+            pendiente = null;
+            int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+            if (idServicio <= 0)
+            {
+                mostrarMensaje("SELECCIONE EL SERVICIO QUE DESEA AGREGAR");
+                return false;
+            }
+
+            if (validarFormulario && !validarVenta(0, false))
+                return false;
+
+            bool requisitosCompletos;
+            List<RequisitoVentaPendiente> requisitos = CapturarRequisitosPendientes(out requisitosCompletos);
+            if (!requisitosCompletos)
+            {
+                mostrarMensaje("POR FAVOR, COMPLETE LOS REQUISITOS DEL SERVICIO");
+                return false;
+            }
+
+            AplicarRestriccionesPagoServicio();
+            calculoTotal();
+
+            Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            if (servicio == null)
+            {
+                mostrarMensaje("NO FUE POSIBLE IDENTIFICAR EL SERVICIO SELECCIONADO");
+                return false;
+            }
+
+            string condicion = EsServicioPagoInmediato(servicio.descripcion) ? "1" : ddlCondiciones.SelectedValue;
+            decimal anticipo = condicion == "1" && EsServicioPagoInmediato(servicio.descripcion)
+                ? 0m
+                : v.validaNum(txtAnticipo.Text);
+            decimal total = v.validaNum(lblTotal.Text);
+
+            pendiente = new VentaServicioPendiente
+            {
+                Token = Guid.NewGuid().ToString("N"),
+                IdCliente = v.validaNumInt(txtNombreC.Entries[0].Value),
+                Cliente = txtNombreC.Entries[0].Text,
+                IdServicio = idServicio,
+                Servicio = servicio.descripcion,
+                LineaServicio = ddlServicioLinea.SelectedValue,
+                LineaNombre = ddlServicioLinea.SelectedItem == null ? ddlServicioLinea.SelectedValue : ddlServicioLinea.SelectedItem.Text,
+                FechaVenta = txtFechaVenta.SelectedDate.Value,
+                NumCotizacion = txtCotizacion.Text,
+                Cantidad = ObtenerCantidadVenta(),
+                Precio = v.validaNum(txtValorSolicitar.Text),
+                DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
+                CargoExtra = v.validaNum(txtExtra.Text),
+                PorcentajeIva = v.validaNum(ddlIva.SelectedValue),
+                Iva = v.validaNum(lblValorIva.Text),
+                Total = total,
+                Anticipo = anticipo,
+                Saldo = decimal.Round(total - anticipo, 2),
+                CondicionPago = condicion,
+                Detalle = txtDetalle.Text,
+                Especificaciones = txtEspecificaciones.Text,
+                FechaEntrega = txtFechaEntrega.SelectedDate,
+                IdVendedor1 = v.validaNumInt(lblIdVendedor.Text),
+                IdVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue),
+                IdEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue),
+                Periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue),
+                Anio = txtAnioInicio.Text,
+                Mes = ddlMesInicio.SelectedIndex > 0 ? ddlMesInicio.SelectedValue : "",
+                AnioHasta = txtAnioFinal.Text,
+                MesHasta = ddlMesFinal.SelectedIndex > 0 ? ddlMesFinal.SelectedValue : "",
+                TasaDevolucion = v.validaNum(txtTasa.Text),
+                ValorReclamo = v.validaNum(txtValorReclamo.Text),
+                EstadoInterno = condicion == "2" && anticipo < total * .50m ? "COORDINADORC" : "PROCESADO",
+                PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
+                Requisitos = requisitos
+            };
+            return true;
+        }
+
+        protected void btnAgregarOtroServicio_Click(object sender, EventArgs e)
+        {
+            VentaServicioPendiente pendiente;
+            if (!CapturarServicioActual(out pendiente, true))
+                return;
+
+            List<VentaServicioPendiente> servicios = ServiciosPendientes;
+            if (servicios.Any(item => item.IdCliente != pendiente.IdCliente))
+            {
+                mostrarMensaje("TODOS LOS SERVICIOS DEL LOTE DEBEN PERTENECER AL MISMO CLIENTE");
+                return;
+            }
+
+            servicios.Add(pendiente);
+            Session[ClaveServiciosPendientes] = servicios;
+            LimpiarCamposServicioActual(true);
+            hfPatrimonialData.Value = "[]";
+            hfPatrimonialLoadedFor.Value = "";
+            AplicarRestriccionesPagoServicio();
+            EnlazarServiciosPendientes();
+            mostrarMensaje("SERVICIO AGREGADO. PUEDE CONFIGURAR EL SIGUIENTE SERVICIO");
+        }
+
+        protected void RadGridServiciosPendientes_ItemCommand(object sender, GridCommandEventArgs e)
+        {
+            if (!string.Equals(e.CommandName, "EliminarPendiente", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            GridDataItem fila = e.Item as GridDataItem;
+            if (fila == null)
+                return;
+
+            string token = Convert.ToString(fila.GetDataKeyValue("TOKEN"));
+            List<VentaServicioPendiente> servicios = ServiciosPendientes;
+            servicios.RemoveAll(item => string.Equals(item.Token, token, StringComparison.OrdinalIgnoreCase));
+            Session[ClaveServiciosPendientes] = servicios;
+            EnlazarServiciosPendientes();
+        }
+
+        private void EnlazarServiciosPendientes()
+        {
+            List<VentaServicioPendiente> servicios = ServiciosPendientes;
+            pnlServiciosPendientes.Visible = servicios.Count > 0;
+            lblCantidadServiciosPendientes.Text = servicios.Count == 1 ? "1 servicio" : servicios.Count + " servicios";
+            RadGridServiciosPendientes.DataSource = servicios.Select(item => new
+            {
+                TOKEN = item.Token,
+                LINEA = item.LineaNombre,
+                SERVICIO = item.Servicio,
+                CANTIDAD = item.Cantidad,
+                PRECIO = item.Precio,
+                DESCUENTO = item.DescuentoPorcentaje,
+                IVA = item.Iva,
+                TOTAL = item.Total,
+                ENTREGA = item.FechaEntrega
+            }).ToList();
+            RadGridServiciosPendientes.DataBind();
+        }
+
+        private void LimpiarServiciosPendientes()
+        {
+            Session.Remove(ClaveServiciosPendientes);
+            if (pnlServiciosPendientes != null)
+                pnlServiciosPendientes.Visible = false;
+        }
+
+        private void GuardarLoteServicios(string estadoAprobado)
+        {
+            List<VentaServicioPendiente> servicios = new List<VentaServicioPendiente>(ServiciosPendientes);
+            if (v.validaNumInt(ddlServicios.SelectedValue) > 0)
+            {
+                VentaServicioPendiente actual;
+                if (!CapturarServicioActual(out actual, true))
+                    return;
+                servicios.Add(actual);
+            }
+
+            if (servicios.Count == 0)
+            {
+                mostrarMensaje("AGREGUE AL MENOS UN SERVICIO ANTES DE CONTINUAR");
+                return;
+            }
+
+            int idCliente = servicios[0].IdCliente;
+            if (idCliente <= 0 || servicios.Any(item => item.IdCliente != idCliente))
+            {
+                mostrarMensaje("EL LOTE CONTIENE SERVICIOS DE CLIENTES DIFERENTES");
+                return;
+            }
+
+            int idUsuario = (int)Session["userId"];
+            List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>> guardados =
+                new List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>>();
+
+            try
+            {
+                using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
+                using (var transaccion = contexto.Database.BeginTransaction())
+                {
+                    foreach (VentaServicioPendiente item in servicios)
+                    {
+                        int anioProceso = v.validaNumInt(item.Anio);
+                        if (anioProceso <= 0)
+                            anioProceso = item.FechaVenta.Year;
+
+                        Datos.GTCLIENTESSERVICIOS registro = new Datos.GTCLIENTESSERVICIOS
+                        {
+                            fechaRegistro = item.FechaVenta,
+                            FechaVenta = item.FechaVenta,
+                            NumCotizacion = item.NumCotizacion,
+                            proceso = obtenerProceso(anioProceso, null),
+                            total = item.Total,
+                            iva = item.Iva,
+                            anticipo = item.Anticipo,
+                            condicionesPago = item.CondicionPago,
+                            Especificaciones = item.Especificaciones,
+                            FechaEntrega = item.FechaEntrega,
+                            idCliente = item.IdCliente,
+                            idServicio = item.IdServicio,
+                            idVendedor1 = item.IdVendedor1,
+                            idVendedor2 = item.IdVendedor2,
+                            porcentajeIva = item.PorcentajeIva,
+                            aprobacion = "NO AUTORIZADO",
+                            estadoAprobado = estadoAprobado,
+                            estadoEliminado = "NO",
+                            valor = item.Precio,
+                            rebaja = item.DescuentoPorcentaje.ToString(CultureInfo.InvariantCulture),
+                            anio = item.Anio,
+                            mes = item.Mes,
+                            anioHasta = item.AnioHasta,
+                            mesHasta = item.MesHasta,
+                            Detalle = item.Detalle,
+                            cargoExtra = item.CargoExtra,
+                            lineaServicio = item.LineaServicio,
+                            idUser = idUsuario,
+                            estado = item.EstadoInterno,
+                            periodicidad = item.Periodicidad,
+                            idEjecutivoCuenta = item.IdEjecutivoCuenta,
+                            TasaDevolucion = item.TasaDevolucion,
+                            valorReclamo = item.ValorReclamo,
+                            estadoProceso = 2,
+                            vendido = false
+                        };
+                        contexto.GTCLIENTESSERVICIOS.Add(registro);
+                        guardados.Add(new KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>(item, registro));
+                    }
+
+                    contexto.SaveChanges();
+
+                    foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                    {
+                        foreach (RequisitoVentaPendiente requisito in guardado.Key.Requisitos)
+                        {
+                            contexto.GTSERVICIODEVREQ.Add(new Datos.GTSERVICIODEVREQ
+                            {
+                                idClientesServicios = guardado.Value.sec,
+                                idDevolucionRequisitos = requisito.Id,
+                                estado = requisito.SeleccionadoSi
+                            });
+                        }
+                    }
+
+                    contexto.SaveChanges();
+                    transaccion.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                mostrarMensaje("NO FUE POSIBLE GUARDAR TODOS LOS SERVICIOS. NO SE REGISTRÓ NINGUNO");
+                return;
+            }
+
+            List<string> advertencias = new List<string>();
+            foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+            {
+                VentaServicioPendiente item = guardado.Key;
+                int idRegistro = guardado.Value.sec;
+
+                try
+                {
+                    GuardarCantidadVenta(idRegistro, item.Cantidad);
+                }
+                catch
+                {
+                    advertencias.Add("cantidad de " + item.Servicio);
+                }
+
+                if (!string.IsNullOrWhiteSpace(item.PayloadPatrimonial) && item.PayloadPatrimonial != "[]")
+                {
+                    try
+                    {
+                        string errorPatrimonial;
+                        if (!GestionTributaria.AnexoPatrimonialStore.Guardar(idRegistro, idUsuario, item.PayloadPatrimonial, out errorPatrimonial))
+                            advertencias.Add("anexo patrimonial de " + item.Servicio);
+                    }
+                    catch
+                    {
+                        advertencias.Add("anexo patrimonial de " + item.Servicio);
+                    }
+                }
+
+                try
+                {
+                    string mensaje = (estadoAprobado == "Espera" ? "Venta en espera" : "Venta en flujo") +
+                        ", Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00");
+                    notificarAnalisisFlujoVenta(idRegistro, mensaje);
+
+                    if (estadoAprobado != "Espera")
+                    {
+                        if (item.CondicionPago == "1")
+                            mensajeCobranza(idRegistro, "Ingreso de venta pago efectivo, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
+                        else if (item.CondicionPago == "2")
+                            mensajeCoordinador(idRegistro, "Ingreso de venta pago crédito, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
+                    }
+                }
+                catch
+                {
+                    advertencias.Add("notificación de " + item.Servicio);
+                }
+            }
+
+            int cantidadGuardada = guardados.Count;
+            LimpiarServiciosPendientes();
+            limpiarDespuesDeGuardar();
+            EnlazarServiciosPendientes();
+
+            string mensajeFinal = cantidadGuardada == 1
+                ? "1 SERVICIO REGISTRADO"
+                : cantidadGuardada + " SERVICIOS REGISTRADOS";
+            if (advertencias.Count > 0)
+                mensajeFinal += ". REVISE: " + string.Join(", ", advertencias.Distinct());
+            mostrarMensaje(mensajeFinal);
+        }
+    }
+}

@@ -254,6 +254,10 @@ namespace AspxMvc
             PromoverHijosPorTexto(RadMenu1.Items, "CRM Comercial");
             PromoverHijosPorTexto(RadMenu1.Items, "Nueva Venta");
             EliminarItemPorTexto(RadMenu1.Items, "Nueva Venta");
+
+            RadMenuItem ventaRegular = BuscarItemPorTexto(RadMenu1.Items, "REGULAR");
+            if (ventaRegular != null)
+                ventaRegular.Text = "NUEVO";
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
             {
                 EliminarItemPorTexto(RadMenu1.Items, "Pendientes Coordinador");

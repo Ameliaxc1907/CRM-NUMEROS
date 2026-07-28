@@ -445,6 +445,7 @@ namespace AspxMvc
             txtValorReclamo.Text = "";
             txtTasa.Text = "";
             txtExtra.Text = "";
+            txtDescuento.Text = "0";
             txtAnticipo.Text = "";
             lblValorIva.Text = "";
             lblTotal.Text = "";
@@ -1334,6 +1335,7 @@ namespace AspxMvc
                 lblTotal.Text = c.total.ToString();
                 txtCantidad.Text = ObtenerCantidadVentaGuardada(idVenta).ToString();
                 txtValorSolicitar.Text = c.valor.ToString();
+                txtDescuento.Text = string.IsNullOrWhiteSpace(c.rebaja) ? "0" : c.rebaja;
                 lblValorIva.Text = c.iva.ToString();
                 txtAnticipo.Text = c.anticipo.ToString();
                 try
@@ -1444,6 +1446,7 @@ namespace AspxMvc
                 ddlServicioLinea.SelectedValue = c.lineaServicio;
                 cargaServicios();
                 ddlServicios.SelectedValue = c.idServicio.ToString();
+                AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
                 cargaRequisitos(idVenta);
                 lblPago.Text = c.sec.ToString();
@@ -1497,6 +1500,7 @@ namespace AspxMvc
                 return;
 
             string nombreCliente = entradaSeleccionada.Text;
+            LimpiarServiciosPendientes();
             limpiar();
             txtNombreC.Entries.Clear();
             txtNombreC.Entries.Add(new AutoCompleteBoxEntry(nombreCliente, idCli.ToString()));
@@ -1544,10 +1548,11 @@ namespace AspxMvc
         void calculaTarifa()
         {
 
-            decimal subtotal = (v.validaNum(txtValorSolicitar.Text) * ObtenerCantidadVenta()) + v.validaNum(txtExtra.Text);
+            decimal baseImponible = ObtenerBaseImponibleConDescuento();
             decimal valorIva = v.validaNum(ddlIva.SelectedValue);
-            lblValorIva.Text = decimal.Round(valorIva / 100 * subtotal, 2).ToString();
-            lblTotal.Text = decimal.Round(subtotal + v.validaNum(lblValorIva.Text), 2).ToString();
+            lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2).ToString();
+            lblTotal.Text = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2).ToString();
+            lblSaldo.Text = decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2).ToString();
         }
 
         protected void ddlIva_SelectedIndexChanged(object sender, EventArgs e)
@@ -1597,11 +1602,10 @@ namespace AspxMvc
         }
         void calculoTotal()
         {
-            decimal precio = 0;
-            precio = (v.validaNum(txtValorSolicitar.Text) * ObtenerCantidadVenta()) + v.validaNum(txtExtra.Text);
+            decimal precio = ObtenerBaseImponibleConDescuento();
             decimal iva = v.validaNum(ddlIva.SelectedValue);
-            lblValorIva.Text = (decimal.Round(precio * iva / 100, 2)).ToString();
-            lblTotal.Text = (decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2)).ToString();
+            lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
+            lblTotal.Text = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2).ToString();
             lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
             ActualizarResumenCliente();
             if (ddlCondiciones.SelectedValue == "1")
@@ -1925,13 +1929,15 @@ namespace AspxMvc
 
         protected void Button2_Click(object sender, EventArgs e)
         {
-            grabaVenta("Espera");
+            GuardarLoteServicios("Espera");
         }
         void grabaVenta(string estado)
         {
             int idVenta = v.validaNumInt(lblIdVenta.Text);
             if (!validarVenta(idVenta, false))
                 return;
+            AplicarRestriccionesPagoServicio();
+            calculoTotal();
             asegurarProceso();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -1963,6 +1969,7 @@ namespace AspxMvc
                 c.estadoEliminado = "NO";
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
+                c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);
 
                 c.anio = txtAnioInicio.Text;
                 if (ddlMesInicio.SelectedIndex > 0)
@@ -2085,6 +2092,7 @@ namespace AspxMvc
             cargaCamposRequisitos();
             cargaFechaEntrega();
             AplicarReglaCotizacionSeleccionada(true);
+            AplicarRestriccionesPagoServicio();
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
         {
@@ -2486,6 +2494,7 @@ namespace AspxMvc
                 c.estadoEliminado = "NO";
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
+                c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);
 
                 if (txtAnioInicio.Visible == true)
                     c.anio = txtAnioInicio.Text;
@@ -2541,6 +2550,7 @@ namespace AspxMvc
             lblTotal.Text = "";
             txtCantidad.Text = "1";
             txtValorSolicitar.Text = "";
+            txtDescuento.Text = "0";
             lblValorIva.Text = "";
             txtAnticipo.Text = "";
             if (ddlCondiciones.Items.FindByValue("1") != null)
@@ -2615,6 +2625,12 @@ namespace AspxMvc
 
         protected void ddlCondiciones_SelectedIndexChanged(object sender, EventArgs e)
         {
+            if (EsServicioPagoInmediatoSeleccionado())
+            {
+                AplicarRestriccionesPagoServicio();
+                calculoTotal();
+                return;
+            }
             //if (v.validaNumInt(lblIdServicio.Text) == 0)
             //{
             //    if (ddlCondiciones.SelectedValue == "2" || ddlCondiciones.SelectedValue == "3")
@@ -2849,6 +2865,7 @@ namespace AspxMvc
                 c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
+                c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);
 
                 c.anio = txtAnioInicio.Text;
                 if (ddlMesInicio.SelectedIndex > 0)
@@ -2885,13 +2902,14 @@ namespace AspxMvc
 
         protected void nuevo_Click1(object sender, EventArgs e)
         {
+            LimpiarServiciosPendientes();
             limpiar();
             txtNombreC.Entries.Clear();
         }
 
         protected void Button4_Click(object sender, EventArgs e)
         {
-            grabaVenta(EstadoPendienteAprobacion);
+            GuardarLoteServicios(EstadoPendienteAprobacion);
         }
 
         protected void txtAnticipo_TextChanged(object sender, EventArgs e)

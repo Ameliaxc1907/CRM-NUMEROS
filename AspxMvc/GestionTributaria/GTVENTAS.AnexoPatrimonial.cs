@@ -34,10 +34,9 @@ namespace AspxMvc
         private void CapturarContextoAnexoPatrimonial()
         {
             _patrimonialActualizarSolicitado = FueInvocadoAnexoPatrimonial(Button3);
-            _patrimonialGuardarSolicitado =
-                _patrimonialActualizarSolicitado ||
-                FueInvocadoAnexoPatrimonial(Button2) ||
-                FueInvocadoAnexoPatrimonial(Button4);
+            // El alta de servicios nuevos se persiste desde el lote multservicio.
+            // Este interceptor conserva únicamente el flujo de actualización.
+            _patrimonialGuardarSolicitado = _patrimonialActualizarSolicitado;
 
             if (!_patrimonialGuardarSolicitado)
                 return;

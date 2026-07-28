@@ -41,6 +41,8 @@ namespace AspxMvc
             PrepararDeclaracionRenta();
             AplicarFechaMaximaDeclaracionSeleccionada();
             PrepararAnexoPatrimonialEnPreRender();
+            AplicarRestriccionesPagoServicio();
+            EnlazarServiciosPendientes();
             base.OnPreRender(e);
         }
 
