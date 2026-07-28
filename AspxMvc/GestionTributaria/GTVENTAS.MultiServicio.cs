@@ -449,25 +449,47 @@ namespace AspxMvc
             {
                 VentaServicioPendiente item = guardado.Key;
                 int idRegistro = guardado.Value.sec;
-                GuardarCantidadVenta(idRegistro, item.Cantidad);
+
+                try
+                {
+                    GuardarCantidadVenta(idRegistro, item.Cantidad);
+                }
+                catch
+                {
+                    advertencias.Add("cantidad de " + item.Servicio);
+                }
 
                 if (!string.IsNullOrWhiteSpace(item.PayloadPatrimonial) && item.PayloadPatrimonial != "[]")
                 {
-                    string errorPatrimonial;
-                    if (!GestionTributaria.AnexoPatrimonialStore.Guardar(idRegistro, idUsuario, item.PayloadPatrimonial, out errorPatrimonial))
-                        advertencias.Add(item.Servicio);
+                    try
+                    {
+                        string errorPatrimonial;
+                        if (!GestionTributaria.AnexoPatrimonialStore.Guardar(idRegistro, idUsuario, item.PayloadPatrimonial, out errorPatrimonial))
+                            advertencias.Add("anexo patrimonial de " + item.Servicio);
+                    }
+                    catch
+                    {
+                        advertencias.Add("anexo patrimonial de " + item.Servicio);
+                    }
                 }
 
-                string mensaje = (estadoAprobado == "Espera" ? "Venta en espera" : "Venta en flujo") +
-                    ", Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00");
-                notificarAnalisisFlujoVenta(idRegistro, mensaje);
-
-                if (estadoAprobado != "Espera")
+                try
                 {
-                    if (item.CondicionPago == "1")
-                        mensajeCobranza(idRegistro, "Ingreso de venta pago efectivo, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
-                    else if (item.CondicionPago == "2")
-                        mensajeCoordinador(idRegistro, "Ingreso de venta pago crédito, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
+                    string mensaje = (estadoAprobado == "Espera" ? "Venta en espera" : "Venta en flujo") +
+                        ", Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00");
+                    notificarAnalisisFlujoVenta(idRegistro, mensaje);
+
+                    if (estadoAprobado != "Espera")
+                    {
+                        if (item.CondicionPago == "1")
+                            mensajeCobranza(idRegistro, "Ingreso de venta pago efectivo, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
+                        else if (item.CondicionPago == "2")
+                            mensajeCoordinador(idRegistro, "Ingreso de venta pago crédito, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
+                    }
+                }
+                catch
+                {
+                    advertencias.Add("notificación de " + item.Servicio);
                 }
             }
 
@@ -480,7 +502,7 @@ namespace AspxMvc
                 ? "1 SERVICIO REGISTRADO"
                 : cantidadGuardada + " SERVICIOS REGISTRADOS";
             if (advertencias.Count > 0)
-                mensajeFinal += ". REVISE LA INFORMACIÓN PATRIMONIAL DE: " + string.Join(", ", advertencias.Distinct());
+                mensajeFinal += ". REVISE: " + string.Join(", ", advertencias.Distinct());
             mostrarMensaje(mensajeFinal);
         }
     }
