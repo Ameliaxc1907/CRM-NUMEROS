@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>CIROTAX</title>
+  <script src="assets/js/tailwind.js"></script>
+  <link href="assets/css/fonts.css" rel="stylesheet" />
+  <link href="fonts/material_icons.css" rel="stylesheet" />
+  <script src="assets/js/sweetalert2.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: "#9055FD",
+            indigo: {
+              50: "#F3EEFF",
+              100: "#E8DDFF",
+              200: "#D2BBFF",
+              300: "#BC99FF",
+              400: "#A677FE",
+              500: "#9055FD",
+              600: "#7344CA",
+              700: "#563398",
+              800: "#392265",
+              900: "#1D1133",
+            },
+            success: "#00BA53",
+            danger: "#EF4444",
+            info: "#3B82F6",
+            snow: "#F8FAFC",
+            surface: "#FFFFFF",
+          },
+          fontFamily: {
+            sans: ["Plus Jakarta Sans", "Inter", "sans-serif"],
+          },
+          borderRadius: {
+            premium: "16px",
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      background-image: url("FONDO_CIROTAX.svg");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      margin: 0;
+      padding: 0;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      color: #1e293b;
+      min-height: 100vh;
+    }
+
+    .card-premium {
+      background-color: #ffffff;
+      border: 1px solid #f1f5f9;
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 4px 10px -2px rgba(0, 0, 0, 0.02);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 16px;
+    }
+
+    .card-premium:hover {
+      box-shadow:
+        0 20px 25px -5px rgba(0, 0, 0, 0.06),
+        0 10px 10px -5px rgba(0, 0, 0, 0.02);
+    }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: white;
+    }
+
+    .tool-card {
+      background-color: #ffffff;
+      border: 1px solid #f1f5f9;
+      padding: 1rem;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: all 0.2s;
+      cursor: pointer;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .tool-card:hover {
+      border-color: #9055fd;
+      background-color: #f5f3ff;
+      transform: translateY(-4px);
+      box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.08);
+    }
+
+    .tool-card:disabled,
+    #processBtn:disabled,
+    #smartSyncBtn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+      filter: grayscale(1);
+      border-color: #f1f5f9 !important;
+      background-color: #ffffff !important;
+    }
+
+    .tool-card:disabled p,
+    .tool-card:disabled span:not(.spinner),
+    #processBtn:disabled,
+    #processBtn:disabled span,
+    #smartSyncBtn:disabled,
+    #smartSyncBtn:disabled span {
+      color: #94a3b8 !important;
+    }
+
+    .premium-btn-primary {
+      background-color: #9055fd;
+      color: white;
+      font-weight: 600;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 0.025em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 6px -1px rgba(144, 85, 253, 0.2);
+    }
+
+    .premium-btn-primary:hover:not(:disabled) {
+      background-color: #7118e2;
+      box-shadow: 0 10px 15px -3px rgba(144, 85, 253, 0.3);
+    }
+
+    .premium-btn-primary:active {
+      transform: scale(0.95);
+    }
+
+    .premium-btn-danger-outline {
+      background-color: #ffffff;
+      border: 2px solid #fee2e2;
+      color: #ef4444;
+      font-weight: 600;
+      padding: 0.5rem 1.5rem;
+      border-radius: 12px;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .premium-btn-danger-outline:hover {
+      border-color: #ef4444;
+      background-color: #fef2f2;
+    }
+
+    .premium-btn-success-outline {
+      background-color: #ffffff;
+      border: 2px solid #bbf7d0;
+      color: #00ba53;
+      font-weight: 600;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .premium-btn-success-outline:hover {
+      border-color: #00ba53;
+      background-color: #f0fdf4;
+    }
+
+    .premium-btn-indigo-outline {
+      background-color: #ffffff;
+      border: 2px solid #e8ddff;
+      color: #9055fd;
+      font-weight: 600;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .premium-btn-indigo-outline:hover {
+      border-color: #9055fd;
+      background-color: #f5f3ff;
+    }
+
+    .shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shimmer::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg,
+          transparent,
+          rgba(255, 255, 255, 0.2),
+          transparent);
+      transform: translateX(-100%);
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
+    .premium-progress-bar {
+      height: 8px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .premium-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #9055fd, #8b5cf6);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Modal specific */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal-content {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 450px;
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+      animation: modalAppear 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes modalAppear {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    /* BCR: Clases para forzar botones en fila en SweetAlert2 */
+    .swal2-actions-row {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      justify-content: center !important;
+      gap: 12px !important;
+      width: 100% !important;
+      margin-top: 20px !important;
+    }
+
+    .swal2-actions-row button {
+      margin: 0 !important;
+      /* Eliminar márgenes que causan saltos de línea */
+      flex: 1;
+      max-width: 210px;
+      white-space: nowrap !important;
+      /* Evitar que el texto se rompa en 2 líneas */
+      font-size: 0.85rem !important;
+      /* Ajuste sutil de tamaño */
+    }
+
+    .swal2-actions-gap {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      gap: 10px !important;
+      width: 100% !important;
+      margin-top: 20px !important;
+    }
+
+    .swal2-actions-gap button {
+      margin: 0 !important;
+    }
+
+    #processBtn.btn-up-to-date {
+      color: #10b981 !important;
+      border-color: #10b981 !important;
+      background-color: #ecfdf5 !important;
+      opacity: 1 !important;
+      filter: none !important;
+      box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.1) !important;
+    }
+
+    #processBtn.btn-up-to-date:hover:not(:disabled) {
+      background-color: #10b981 !important;
+      color: white !important;
+      border-color: #059669 !important;
+    }
+
+    /* Custom Scrollbar */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 10px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Modal Sincronizador SRI -->
+  <div id="syncModal" class="modal-overlay hidden">
+    <div class="modal-content overflow-hidden">
+      <div class="p-8 text-center bg-slate-50/50 border-b border-slate-100">
+        <div
+          class="w-14 h-14 bg-white shadow-sm border border-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          <span class="material-symbols-outlined text-[#9055FD] text-3xl">settings</span>
+        </div>
+        <h2 class="text-xl font-extrabold text-[#1E293B]">
+          Configuración SRI
+        </h2>
+        <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] mt-1">
+          Selecciona el periodo fiscal a procesar
+        </p>
+      </div>
+      <div class="p-8 space-y-6">
+        <!-- Acceso SRI (Prioridad 1) -->
+        <div class="bg-indigo-50/40 p-6 rounded-2xl border border-indigo-100/50 space-y-4">
+          <div class="flex items-center gap-2 text-[10px] font-black text-[#9055FD] uppercase tracking-[0.15em]">
+            <span class="material-symbols-outlined text-sm">key</span>
+            Datos de Acceso SRI
+          </div>
+          <div class="space-y-3">
+            <input id="syncRuc"
+              class="w-full bg-white border-slate-200 rounded-xl py-3 px-4 text-sm font-black text-slate-600 font-mono shadow-sm outline-none"
+              placeholder="RUC" type="text" readonly />
+            <div class="relative">
+              <input id="syncPass"
+                class="w-full bg-white border-slate-200 rounded-xl py-3 px-4 text-sm font-black text-slate-600 shadow-sm pr-12 outline-none"
+                placeholder="Contraseña SRI" type="text" />
+              <button type="button" id="toggleSyncPass"
+                class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 hover:text-indigo-500 transition-colors"
+                title="Ocultar contraseña">
+                <span class="material-symbols-outlined text-xl">visibility_off</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Año Fiscal</label>
+            <select id="syncYear"
+              class="w-full bg-slate-50 border-slate-200 rounded-xl py-3 px-4 text-sm font-black text-slate-700 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none">
+              <!-- Inyectado dinámicamente vía app.js -->
+            </select>
+          </div>
+          <div class="space-y-2">
+            <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Mes</label>
+            <select id="syncMonth"
+              class="w-full bg-slate-50 border-slate-200 rounded-xl py-3 px-4 text-sm font-black text-slate-700 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none">
+              <option value="1">Enero</option>
+              <option value="2">Febrero</option>
+              <option value="3">Marzo</option>
+              <option value="4">Abril</option>
+              <option value="5">Mayo</option>
+              <option value="6">Junio</option>
+              <option value="7">Julio</option>
+              <option value="8">Agosto</option>
+              <option value="9">Septiembre</option>
+              <option value="10">Octubre</option>
+              <option value="11">Noviembre</option>
+              <option value="12">Diciembre</option>
+            </select>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest pl-1">Tipo de Comprobante</label>
+          <select id="syncType"
+            class="w-full bg-slate-50 border-slate-200 rounded-xl py-3 px-4 text-sm font-black text-slate-700 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none">
+            <option value="1">Factura</option>
+            <option value="6">Retención</option>
+            <option value="3">Nota de Crédito</option>
+            <option value="2">Liquidación de Compra</option>
+            <option value="4">Nota de Débito</option>
+            <option value="1,6">Facturas + Retenciones</option>
+            <option value="1,6,3">Facturas + Retenciones + NC</option>
+            <option value="ALL_IN_ONE">
+              🚀 Sincronización Completa
+            </option>
+          </select>
+        </div>
+
+        <!-- Botones de Acción SaaS Refinados -->
+        <div class="grid grid-cols-2 gap-4 pt-4">
+          <button id="btnSyncRecibidos"
+            class="group bg-indigo-50 border border-indigo-200 text-[#9055FD] hover:bg-[#9055FD] hover:text-white py-3.5 rounded-2xl font-black text-[11px] uppercase tracking-[0.1em] transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2.5 shadow-sm">
+            <span class="material-symbols-outlined text-lg">download</span>
+            RECIBIDOS
+          </button>
+          <button id="btnSyncEmitidos"
+            class="group bg-emerald-50 border border-emerald-200 text-[#10B981] hover:bg-[#10B981] hover:text-white py-3.5 rounded-2xl font-black text-[11px] uppercase tracking-[0.1em] transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2.5 shadow-sm">
+            <span class="material-symbols-outlined text-lg">upload</span>
+            EMITIDOS
+          </button>
+        </div>
+      </div>
+      <div class="p-8 pt-0 flex justify-center">
+        <button id="closeSyncModalBtn"
+          class="bg-white px-10 border border-red-200 hover:border-red-500 hover:bg-red-500 text-red-400 hover:text-white py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest transition-all shadow-sm">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="relative z-10 max-w-6xl mx-auto px-6 py-10">
+    <header class="relative text-center mb-12">
+
+
+      <h1 class="text-4xl font-extrabold tracking-tight mb-1 text-slate-800 uppercase">
+        ASISTENTE <span class="text-[#9055FD]">CONTABLE</span>
+      </h1>
+    </header>
+
+    <div class="grid lg:grid-cols-3 gap-8 mb-12">
+      <!-- PASO 1: DATOS -->
+      <div class="card-premium p-8 flex flex-col h-full border-t-4 border-t-[#10B981]">
+        <div class="flex items-center gap-3 mb-8">
+          <span class="step-indicator bg-[#10B981] shadow-[0_4px_10px_rgba(16,185,129,0.2)]">1</span>
+          <h2 class="text-xs font-bold text-slate-800 uppercase tracking-widest">
+            Datos del Contribuyente
+          </h2>
+        </div>
+        <div class="space-y-6 flex-grow">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-400 mb-2 uppercase tracking-widest pl-1">Número de
+              RUC</label>
+            <div class="relative flex gap-2">
+              <input id="ruc"
+                class="w-full bg-slate-50 border-slate-100 rounded-xl py-4 px-5 text-emerald-700 font-mono font-bold text-sm shadow-sm transition-all focus:bg-white focus:border-emerald-400 outline-none"
+                type="text" maxlength="13" placeholder="0000000000001" />
+              <button id="clearCredsBtn" disabled
+                class="bg-red-50 hover:bg-red-100 text-red-500 p-3.5 rounded-xl transition-all shrink-0 flex items-center justify-center disabled:opacity-30 disabled:grayscale disabled:pointer-events-none">
+                <span class="material-symbols-outlined text-lg">delete</span>
+              </button>
+            </div>
+            <div id="rucStatus" class="mt-4 flex items-center gap-2">
+              <div class="w-2 h-2 rounded-full bg-slate-200"></div>
+              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Esperando RUC
+                vinculante...</span>
+            </div>
+          </div>
+
+          <div id="licenseDisplay" class="mt-auto p-5 bg-emerald-50/30 rounded-2xl border border-emerald-100/30 hidden">
+            <div class="flex items-center gap-4">
+              <div id="licenseIcon"
+                class="w-12 h-12 bg-white rounded-xl border border-emerald-100 shadow-sm text-emerald-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-xl">verified_user</span>
+              </div>
+              <div>
+                <p id="licenseLabel" class="text-[9px] text-emerald-400 uppercase font-black tracking-widest mb-0.5">
+                  Suscripción Standard
+                </p>
+                <p id="licenseDays" class="text-xs font-bold text-slate-800 uppercase">
+                  Activa
+                </p>
+                <p id="licenseExpire" class="text-[9px] text-slate-400 font-bold uppercase tracking-tight mt-1"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Identificación del Contribuyente (SaaS Ultra-Premium) -->
+          <div id="taxpayerDisplay" class="mt-4 p-4 bg-indigo-50/30 rounded-2xl border border-indigo-100/30 hidden">
+            <div class="flex items-center gap-4">
+              <div
+                class="w-10 h-10 bg-white rounded-xl border border-indigo-100 shadow-sm text-indigo-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-lg">corporate_fare</span>
+              </div>
+              <div class="overflow-hidden">
+                <p class="text-[8px] text-indigo-400 uppercase font-black tracking-widest mb-0.5">
+                  Contribuyente
+                </p>
+                <p id="taxpayerName" class="text-[10px] font-extrabold text-slate-600 uppercase leading-snug">
+                  Cargando...
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 2: ORIGEN -->
+      <div class="card-premium p-8 flex flex-col h-full border-t-4 border-t-[#3B82F6]">
+        <div class="flex items-center gap-3 mb-8">
+          <span class="step-indicator bg-[#3B82F6] shadow-[0_4px_10px_rgba(59,130,246,0.2)]">2</span>
+          <h2 class="text-xs font-bold text-slate-800 uppercase tracking-widest">
+            Origen de Datos
+          </h2>
+        </div>
+        <div class="space-y-4">
+          <button id="selectFileBtn" disabled
+            class="w-full tool-card group hover:border-blue-400 hover:bg-blue-50/50 transition-all duration-300">
+            <div
+              class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-600 group-hover:scale-110 transition-all shadow-sm">
+              <span class="material-symbols-outlined">description</span>
+            </div>
+            <div class="text-left">
+              <p
+                class="font-bold text-xs text-slate-800 group-hover:text-blue-900 uppercase tracking-wide transition-colors">
+                Importar TXT
+              </p>
+              <p
+                class="text-[9px] text-slate-400 group-hover:text-blue-500 uppercase font-medium mt-0.5 transition-colors">
+                Desde carpeta de descargas
+              </p>
+            </div>
+          </button>
+
+          <button id="selectXmlFolderBtn" disabled
+            class="w-full tool-card group hover:border-blue-400 hover:bg-blue-50/50 transition-all duration-300">
+            <div
+              class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-600 group-hover:scale-110 transition-all shadow-sm">
+              <span class="material-symbols-outlined">folder_zip</span>
+            </div>
+            <div class="text-left">
+              <p
+                class="font-bold text-xs text-slate-800 group-hover:text-blue-900 uppercase tracking-wide transition-colors">
+                Importar XML
+              </p>
+              <p
+                class="text-[9px] text-slate-400 group-hover:text-blue-500 uppercase font-medium mt-0.5 transition-colors">
+                Búsqueda en directorios
+              </p>
+            </div>
+          </button>
+
+          <div class="pt-6 border-t border-slate-50 flex flex-col gap-4">
+            <button id="smartSyncBtn" disabled
+              class="tool-card group hover:border-blue-400 hover:bg-blue-50/50 transition-all duration-300">
+              <div
+                class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-600 group-hover:scale-110 transition-all shadow-sm">
+                <span
+                  class="material-symbols-outlined group-hover:rotate-180 transition-transform duration-700">sync</span>
+              </div>
+              <div class="text-left">
+                <p
+                  class="font-bold text-xs text-slate-800 group-hover:text-blue-900 uppercase tracking-wide transition-colors">
+                  Sincronizador SRI
+                </p>
+                <p
+                  class="text-[9px] text-slate-400 group-hover:text-blue-500 uppercase font-medium mt-0.5 transition-colors">
+                  Descarga automática de comprobantes
+                </p>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 3: PROCESAR -->
+      <div id="processingCard" class="card-premium p-8 flex flex-col h-full border-t-4 border-t-[#9055FD]">
+        <div class="flex items-center gap-3 mb-8">
+          <span id="step3Indicator"
+            class="step-indicator bg-[#9055FD] shadow-[0_4px_10px_rgba(144,85,253,0.2)]">3</span>
+          <h2 class="text-xs font-bold text-slate-800 uppercase tracking-widest">
+            Procesamiento
+          </h2>
+        </div>
+
+        <div id="initialProcessView" class="flex flex-col h-full justify-center">
+          <button id="processBtn" disabled
+            class="w-full bg-white border-2 border-primary text-primary hover:bg-primary hover:text-white py-6 rounded-xl font-bold uppercase tracking-[0.2em] shadow-lg shadow-primary/10 transition-all duration-300 flex items-center justify-center gap-4 active:scale-95 disabled:opacity-30 disabled:grayscale disabled:pointer-events-none group">
+            <span class="material-symbols-outlined font-black text-xl group-hover:animate-bounce">rocket_launch</span>
+            Procesar
+          </button>
+          <div id="pdfToggleContainer"
+            class="mt-4 flex items-center justify-center gap-3 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50 transition-all duration-300">
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="pdfToggle" class="sr-only peer">
+              <div
+                class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary">
+              </div>
+              <span class="ms-3 text-[10px] font-black text-slate-500 uppercase tracking-widest">Generar PDFs
+                (RIDE)</span>
+            </label>
+          </div>
+
+        </div>
+
+        <!-- TIMER Dinámico (Sarah 104) -->
+        <div id="timerContainer" class="hidden text-center mt-6">
+          <div
+            class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-50/50 rounded-full border border-indigo-100/50 shadow-sm">
+            <span class="material-symbols-outlined text-indigo-500 text-base animate-pulse">timer</span>
+            <span id="processingTimer"
+              class="font-mono font-black text-indigo-600 text-[11px] tracking-widest">00:00.0</span>
+          </div>
+        </div>
+
+        <div id="result" class="hidden flex-grow space-y-6 flex flex-col justify-center">
+          <div class="text-center mb-2">
+            <div
+              class="w-16 h-16 rounded-full border-4 border-success flex items-center justify-center mx-auto mb-4 text-success">
+              <span class="material-symbols-outlined text-3xl font-bold">check</span>
+            </div>
+            <p class="text-[10px] font-bold text-success uppercase tracking-widest">
+              100% Completado
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div class="bg-success/5 border border-success/10 rounded-xl p-4 text-center">
+              <p class="text-[8px] text-success uppercase font-bold tracking-widest mb-1">
+                Documentos
+              </p>
+              <p id="statsDocs" class="text-2xl font-bold text-success tracking-tighter">
+                0
+              </p>
+            </div>
+            <div class="bg-slate-50/40 border border-slate-100 rounded-xl p-4 text-center">
+              <p class="text-[8px] text-slate-400 uppercase font-bold tracking-widest mb-1">
+                Tiempo
+              </p>
+              <p id="statsTime" class="text-2xl font-bold text-slate-800 tracking-tighter">
+                0.0s
+              </p>
+            </div>
+          </div>
+
+          <div class="p-4 bg-slate-50 border border-slate-100 rounded-xl">
+            <p class="text-[8px] text-slate-400 uppercase font-bold tracking-widest mb-1">
+              Carpeta de Destino
+            </p>
+            <p id="statsPath" class="text-[10px] font-mono text-indigo-500 truncate font-bold">
+              ...
+            </p>
+          </div>
+        </div>
+
+        <div id="progress" class="hidden mt-8">
+          <div class="premium-progress-bar shimmer">
+            <div id="progressBar" class="premium-progress-fill w-0"></div>
+          </div>
+          <p id="progressText"
+            class="text-center text-[10px] font-bold text-indigo-500 mt-4 uppercase tracking-widest animate-pulse"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- VISTA PREVIA DE CARGA (NEW) -->
+    <div id="fileInfo" class="card-premium p-8 mb-12 hidden">
+      <div class="flex items-center gap-4 mb-6">
+        <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600">
+          <span class="material-symbols-outlined text-2xl">visibility</span>
+        </div>
+        <div>
+          <h3 class="text-xs font-bold text-slate-800 uppercase tracking-widest">
+            Análisis Preliminar
+          </h3>
+          <div class="flex items-center gap-2 mt-1">
+            <div class="w-2 h-2 rounded-full bg-success animate-pulse"></div>
+            <span id="fileName" class="text-[9px] font-black text-slate-400 truncate uppercase tracking-widest">Archivo
+              Cargado</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="clavesCount" class="bg-indigo-50/10 border border-indigo-100/30 rounded-2xl p-6">
+        <!-- Contenido dinámico via JS -->
+      </div>
+    </div>
+
+    <!-- TABLA DE RESULTADOS -->
+    <div id="resultsTable" class="card-premium rounded-2xl overflow-hidden mb-12 hidden">
+      <div class="bg-slate-50/60 px-8 py-5 border-b border-slate-100 flex justify-between items-center">
+        <h3 class="text-[10px] font-bold tracking-widest text-slate-700 uppercase flex items-center gap-3">
+          <span class="material-symbols-outlined text-indigo-500 text-lg">analytics</span>
+          Detalle de Sincronización
+        </h3>
+        <span id="resultsBatchLabel"
+          class="px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full text-[9px] font-bold uppercase tracking-wider">Lote
+          Procesado</span>
+      </div>
+      <div class="px-8 py-4 overflow-x-auto">
+        <table class="w-full text-left">
+          <thead>
+            <tr class="text-[9px] text-slate-400 uppercase tracking-widest border-b border-slate-50">
+              <th class="py-4 font-bold">Tipo de Documento</th>
+              <th class="py-4 font-bold text-right">Nuevos</th>
+              <th class="py-4 font-bold text-right">Existentes</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="text-xs font-semibold text-slate-600">
+            <!-- Content via JS -->
+          </tbody>
+        </table>
+      </div>
+      <div class="px-8 pb-8 pt-4">
+        <button id="openFolderBtn"
+          class="w-full bg-primary hover:bg-indigo-700 text-white py-5 rounded-xl font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-3 shadow-lg shadow-indigo-100 active:scale-[0.98] group">
+          <span class="material-symbols-outlined group-hover:scale-110 transition-transform">folder_open</span>
+          Ver Reportes en Carpeta
+        </button>
+      </div>
+    </div>
+
+    <section id="toolboxSection" class="mt-4 mb-20 animate-fade-in-up" style="display: none;">
+      <div class="flex items-center gap-4 mb-8">
+        <div
+          class="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+          <span class="material-symbols-outlined">handyman</span>
+        </div>
+        <h3 class="text-sm font-black text-slate-800 uppercase tracking-[0.2em]">
+          Caja de Herramientas
+        </h3>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Tool Cards -->
+        <button id="lookupRucBtn"
+          class="tool-card group hover:border-indigo-600 hover:bg-indigo-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 group-hover:scale-110 transition-all shadow-sm">
+            <span class="material-symbols-outlined">person_search</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-indigo-700 uppercase tracking-wide transition-colors">
+              Consulta RUC
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-indigo-500 uppercase font-medium mt-0.5 transition-colors">
+              Buscador detallado
+            </p>
+          </div>
+        </button>
+
+        <button id="viewDocsBtn" disabled
+          class="tool-card group hover:border-pink-400 hover:bg-pink-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-pink-600 group-hover:scale-110 transition-all shadow-sm">
+            <span class="material-symbols-outlined">grid_view</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-pink-900 uppercase tracking-wide transition-colors">
+              VISOR DE COMPROBANTES
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-pink-500 uppercase font-medium mt-0.5 transition-colors">
+              DETALLE Y ACCIONES XML/PDF
+            </p>
+          </div>
+        </button>
+
+        <button id="btn104" disabled
+          class="tool-card group hover:border-emerald-400 hover:bg-emerald-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-emerald-600 group-hover:scale-110 transition-all">
+            <span class="material-symbols-outlined">receipt_long</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-emerald-900 uppercase tracking-wide transition-colors">
+              RESUMEN 104
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-emerald-500 uppercase font-medium mt-0.5 transition-colors">
+              BORRADOR DE DECLARACIÓN
+            </p>
+          </div>
+        </button>
+
+        <button id="btnAts" disabled
+          class="tool-card group hover:border-amber-400 hover:bg-amber-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-amber-500 group-hover:scale-110 transition-all shadow-sm relative">
+            <span class="material-symbols-outlined">data_object</span>
+            <div id="atsLockIcon"
+              class="hidden absolute -top-1 -right-1 w-5 h-5 bg-rose-500 text-white rounded-full flex items-center justify-center border-2 border-white shadow-sm scale-90">
+              <span class="material-symbols-outlined text-[12px] font-black">lock</span>
+            </div>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-amber-700 uppercase tracking-wide transition-colors">
+              GENERAR ATS XML
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-amber-500 uppercase font-medium mt-0.5 transition-colors">
+              ANEXO TRANSACCIONAL SRI 💎
+            </p>
+          </div>
+        </button>
+
+        <!-- Botón Gastos Personales (NUEVO) -->
+        <button id="btnGp"
+          class="tool-card group hover:border-orange-400 hover:bg-orange-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-orange-500 group-hover:scale-110 transition-all shadow-sm relative">
+            <span class="material-symbols-outlined">shopping_basket</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-orange-900 uppercase tracking-wide transition-colors">
+              GASTOS PERSONALES
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-orange-500 uppercase font-medium mt-0.5 transition-colors">
+              Clasificación en Canastas Legales (VIV/SAL/EDU/...)
+            </p>
+          </div>
+        </button>
+
+        <button id="btnSemestral" disabled
+          class="tool-card group hover:border-violet-400 hover:bg-violet-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-violet-600 group-hover:scale-110 transition-all shadow-sm">
+            <span class="material-symbols-outlined">analytics</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-violet-900 uppercase tracking-wide transition-colors">
+              RESUMEN SEMESTRAL
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-violet-500 uppercase font-medium mt-0.5 transition-colors">
+              CONSOLIDADO COMPRAS (RIMPE)
+            </p>
+          </div>
+        </button>
+
+        <button id="checkAnnulledBtn" disabled
+          class="tool-card group hover:border-red-400 hover:bg-red-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-red-500 group-hover:scale-110 transition-all">
+            <span class="material-symbols-outlined">block</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-red-900 uppercase tracking-wide transition-colors">
+              BUSCAR ANULADOS
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-red-500 uppercase font-medium mt-0.5 transition-colors">
+              FILTRO DE ESTADOS SRI (Mes en curso)
+            </p>
+          </div>
+        </button>
+
+        <button id="renameXmlsBtn" disabled
+          class="tool-card group hover:border-indigo-400 hover:bg-indigo-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 group-hover:scale-110 transition-all">
+            <span class="material-symbols-outlined">edit_note</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-indigo-900 uppercase tracking-wide transition-colors">
+              RENOMBRAR XML
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-indigo-500 uppercase font-medium mt-0.5 transition-colors">
+              ORGANIZACIÓN INTELIGENTE
+            </p>
+          </div>
+        </button>
+
+        <button id="renamePdfsBtn" disabled
+          class="tool-card group hover:border-amber-400 hover:bg-amber-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-amber-500 group-hover:scale-110 transition-all shadow-sm">
+            <span class="material-symbols-outlined">description</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-amber-700 uppercase tracking-wide transition-colors">
+              RENOMBRAR PDF
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-amber-500 uppercase font-medium mt-0.5 transition-colors">
+              ORGANIZACIÓN INTELIGENTE
+            </p>
+          </div>
+        </button>
+
+        <button id="generateMissingRidesBtn" disabled
+          class="tool-card group hover:border-indigo-600 hover:bg-indigo-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-indigo-600 group-hover:scale-110 transition-all shadow-sm">
+            <span class="material-symbols-outlined">picture_as_pdf</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-indigo-700 uppercase tracking-wide transition-colors">
+              GENERAR RIDES (PDF)
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-indigo-500 uppercase font-medium mt-0.5 transition-colors">
+              COMPLETAR PDFS FALTANTES
+            </p>
+          </div>
+        </button>
+
+        <button id="removeDuplicatesBtn" disabled
+          class="tool-card group hover:border-rose-400 hover:bg-rose-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-rose-500 group-hover:scale-110 transition-all">
+            <span class="material-symbols-outlined">content_copy</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-rose-900 uppercase tracking-wide transition-colors">
+              QUITAR DUPLICADOS
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-rose-500 uppercase font-medium mt-0.5 transition-colors">
+              LIMPIEZA AUTOMÁTICA
+            </p>
+          </div>
+        </button>
+
+        <button id="compareTxtBtn" disabled
+          class="tool-card group hover:border-sky-400 hover:bg-sky-50/50 transition-all duration-300">
+          <div
+            class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-slate-400 group-hover:text-sky-600 group-hover:scale-110 transition-all">
+            <span class="material-symbols-outlined">difference</span>
+          </div>
+          <div class="text-left">
+            <p
+              class="font-bold text-xs text-slate-800 group-hover:text-sky-900 uppercase tracking-wide transition-colors">
+              COMPARAR TXT VS CARPETA
+            </p>
+            <p
+              class="text-[9px] text-slate-400 group-hover:text-sky-500 uppercase font-medium mt-0.5 transition-colors">
+              Detecta comprobantes faltantes (Mes en curso)
+            </p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <footer class="mt-20 pt-10 border-t border-slate-100 text-center">
+    </footer>
+  </div>
+  <script>
+    // WEB ADAPTER: Mocking Electron's IPC API
+    window.electronAPI = {
+      _callbacks: {},
+      getAppVersion: async () => '3.1.9 (Web Edition)',
+      getLicenseInfo: async () => ({ isValid: true, tier: 1, expiresAt: new Date(2100, 1, 1).toISOString() }),
+      getHwid: async () => 'WEB-BROWSER-ID',
+      onUpdateAvailable: (cb) => {},
+      onLicenseUpdated: (cb) => {},
+      onLicenseRevoked: (cb) => {},
+      onDownloadProgress: (cb) => {},
+      onSyncStatus: function(cb) {
+        if (!this._callbacks['sync-progress']) this._callbacks['sync-progress'] = [];
+        this._callbacks['sync-progress'].push(cb);
+      },
+      openExternal: (url) => window.open(url, '_blank'),
+      stopSmartSync: async () => { console.log('Deteniendo sync...') },
+      scrapeSyncTable: async () => { return []; },
+      
+      startSmartSync: async function(data) {
+        return new Promise(async (resolve, reject) => {
+          try {
+            const progressCallbacks = this._callbacks['sync-progress'] || [];
+            const notify = (msg, pct) => progressCallbacks.forEach(cb => cb({ text: msg, percent: pct }));
+            
+            notify('Conectando al servidor web...', 10);
+            
+            const res = await fetch('/api/descargar-sri', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data)
+            });
+            
+            notify('Procesando datos y comprobantes...', 90);
+
+            if (!res.ok) {
+              const errData = await res.json().catch(()=>({error: 'Error desconocido'}));
+              throw new Error(errData.error || `HTTP ${res.status}`);
+            }
+            
+            const stats = await res.json();
+            
+            // if (stats.excelUrl) {
+            //     const a = document.createElement('a');
+            //     a.href = stats.excelUrl;
+            //     document.body.appendChild(a);
+            //     a.click();
+            //     document.body.removeChild(a);
+            // }
+
+            notify('¡Completado!', 100);
+            resolve(stats);
+          } catch (error) {
+            console.error(error);
+            resolve({ success: false, error: error.message });
+          }
+        });
+      },
+
+      // Fallback genérico para invoke() si lo usa internamente
+      invoke: async (channel, data) => {
+         console.warn(`[Web Adapter] Función no implementada: ${channel}`);
+         return null;
+      }
+    };
+  </script>
+  <script src="app.js" defer></script>
+</body>
+
+</html>

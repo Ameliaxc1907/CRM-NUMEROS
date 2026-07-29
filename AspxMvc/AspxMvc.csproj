@@ -1605,6 +1605,7 @@
     </Compile>
     <Compile Include="GestionTributaria\GTVENTAS.FacturacionElectronica.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTAS.MultiServicio.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
@@ -1628,6 +1629,7 @@
     </Compile>
     <Compile Include="GestionTributaria\GTVENTASEDICION.FacturacionElectronica.cs">
       <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTASEDICION.AnexoPatrimonial.cs">
       <DependentUpon>GTVENTASEDICION.aspx</DependentUpon>

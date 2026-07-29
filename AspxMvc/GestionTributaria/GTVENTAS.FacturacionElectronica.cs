@@ -121,7 +121,7 @@ namespace AspxMvc
         {
             pnlFacturacionElectronica.Visible = false;
             pnlPeriodosContenedor.Visible = true;
-            pnlCantidadServicio.Visible = true;
+            pnlCantidadServicio.Visible = false;
             txtValorSolicitar.ReadOnly = false;
         }
 

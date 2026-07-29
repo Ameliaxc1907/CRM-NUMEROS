@@ -249,8 +249,7 @@ namespace AspxMvc
 
         int ObtenerCantidadVenta()
         {
-            int cantidad = v.validaNumInt(txtCantidad.Text);
-            return cantidad > 0 ? cantidad : 1;
+            return 1;
         }
 
         bool TablaVentasTieneCantidad()
@@ -2302,7 +2301,7 @@ namespace AspxMvc
                     if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
                     if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance";
                     if (divEspecificaciones != null) divEspecificaciones.Visible = true;
-                    if (pnlCantidadServicio != null) pnlCantidadServicio.Visible = true;
+                    if (pnlCantidadServicio != null) pnlCantidadServicio.Visible = false;
                     if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = false;
                     if (pnlDeclaracionIva != null) pnlDeclaracionIva.Visible = false;
                     
@@ -2467,12 +2466,6 @@ namespace AspxMvc
                 return;
             }
             calculaTarifa();
-        }
-
-        protected void txtCantidad_TextChanged(object sender, EventArgs e)
-        {
-            txtCantidad.Text = ObtenerCantidadVenta().ToString();
-            calculoTotal();
         }
 
         protected void txtDetalle_TextChanged(object sender, EventArgs e)

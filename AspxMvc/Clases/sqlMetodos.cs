@@ -89,9 +89,13 @@ namespace AspxMvc.Clases
                         dsResultado = new DataSet();
                         dsResultado.Tables.Add(new DataTable());
                     }
-
+                    finally
+                    {
+                        cnServidor.Close();
+                    }
                 }
             }
+            
             cmdDato = null;
             return dsResultado;
 

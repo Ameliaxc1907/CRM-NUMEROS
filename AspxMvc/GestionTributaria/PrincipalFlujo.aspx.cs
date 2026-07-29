@@ -108,7 +108,7 @@ namespace AspxMvc.GestionTributaria
             //       + joinVendedorNormalizado()
             //       + " where " + FiltroEstadoAprobadoFlujo() + " AND estadoProceso <> 1 " + cond + " order by fechaVenta desc";
 
-            return "SELECT "
+            return "SET ARITHABORT ON; SELECT "
    + " proceso as PROCESO,"
     + " " + selectVendedorNormalizado() + ","
     + " CONVERT(varchar, fechaVenta, 103) as fechaVenta,"
@@ -147,7 +147,7 @@ namespace AspxMvc.GestionTributaria
 + " INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente"
 + " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
 + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
-+ " WHERE estadoAprobado IN('APROBADO', 'PENDIENTE', 'Pendiente Aprobación', 'Pendiente AprobaciÃ³n', 'Pendiente AprobaciÃƒÂ³n', 'Pendiente AprobaciÃƒÆ’Ã‚Â³n')"
++ " WHERE estadoAprobado IN('APROBADO', 'PENDIENTE', 'Pendiente Aprobación')"
   + " AND estadoProceso<> 1"
   + " " + cond + " ORDER BY fechaVenta desc";
 

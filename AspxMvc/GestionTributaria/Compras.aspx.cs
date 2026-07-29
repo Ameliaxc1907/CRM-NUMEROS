@@ -74,7 +74,6 @@ namespace AspxMvc.GestionTributaria
                 cargaCasillasNC();
                 cargaInformacionNC();
             }
-
         }
         void focos()
         {
@@ -866,9 +865,9 @@ namespace AspxMvc.GestionTributaria
                                              select item.Value).FirstOrDefault();
 
 
-                txtRuc.Text = (from item in FacturaXML.Descendants("identificacionComprador")
+                txtRuc.Text = (from item in FacturaXML.Descendants("ruc")
                                select item.Value).FirstOrDefault();
-                txtRazonSocial.Text = (from item in FacturaXML.Descendants("razonSocialComprador")
+                txtRazonSocial.Text = (from item in FacturaXML.Descendants("razonSocial")
                                        select item.Value).FirstOrDefault();
                 string fechaEmision = (from item in FacturaXML.Descendants("fechaEmision")
                                        select item.Value).FirstOrDefault();
@@ -908,7 +907,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     try
                     {
-                        string numIdent = (from item in FacturaXML.Descendants("ruc")
+                         numIdent = (from item in FacturaXML.Descendants("identificacionComprador")
                                            select item.Value).FirstOrDefault();
                         int idCli = v.validaNumInt(lblIdCli.Text);
                         string cedula = db.CLIENTES.Single(a => a.codCliente == idCli).numeroIdentificacion;
@@ -1857,7 +1856,7 @@ namespace AspxMvc.GestionTributaria
                     try
                     {
                         XmlNode numIden = xdoc.SelectSingleNode("//identificacionComprador");
-                        string numIdent = numIden.InnerText;
+                         numIdent = numIden.InnerText;
                         int idCli = v.validaNumInt(lblIdCli.Text);
                         string cedula = db.CLIENTES.Single(a => a.codCliente == idCli).numeroIdentificacion;
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
@@ -2199,6 +2198,7 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
+                Server.ScriptTimeout = 3600; // 1 hora
                 // dia = 0 para obtener todos los comprobantes del mes en una sola petición
                 string url = string.Format("http://68.178.204.190:8081/api/consultacomprobantes2/consultar?usuario={0}&password={1}&dia=0&anio={2}&mes={3}&comprobante={4}&xmlpdf=true",
                     Uri.EscapeDataString(usuario),
@@ -2206,7 +2206,8 @@ namespace AspxMvc.GestionTributaria
                     anio, mes, comprobante);
 
                 var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
-                request.Timeout = 300000; // 5 minutos
+                request.Timeout = 3600000; // 1 hora
+                request.ReadWriteTimeout = 3600000; // 1 hora
                 request.Method = "GET";
 
                 using (var response = (System.Net.HttpWebResponse)request.GetResponse())

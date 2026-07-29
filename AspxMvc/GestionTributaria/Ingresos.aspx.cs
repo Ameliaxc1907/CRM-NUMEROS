@@ -826,17 +826,17 @@ namespace AspxMvc.GestionTributaria
             }
             if (txtNumFac.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº factura');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nï¿½ factura');", true);
                 return;
             }
             if (txtFechaEmi0.SelectedDate == null)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisiï¿½n');", true);
                 return;
             }
             if (txtRuc.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificación');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nï¿½ de identificaciï¿½n');", true);
                 return;
             }
             lblErrores.Text = "";
@@ -1001,6 +1001,149 @@ namespace AspxMvc.GestionTributaria
         {
             Response.Redirect("Compras.aspx");
         }
+        protected void btnConsultarSRI_Click(object sender, EventArgs e)
+        {
+            lblErrores.Text = "";
+
+            try
+            {
+                int idCli = v.validaNumInt(lblIdCli.Text);
+                int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
+
+                if (idCli <= 0 || idMovimiento <= 0)
+                {
+                    lblErrores.Text = "Error: ID de cliente o movimiento no vÃ¡lido.";
+                    return;
+                }
+
+                string usuario = "";
+                string password = "";
+                int anio = 0;
+                int mes = 0;
+
+                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    // Buscar credenciales SRI
+                    var cp = db.CLIENTEPASSWORD.FirstOrDefault(a => a.idCliente == idCli && a.Institucion.Contains("SRI"));
+                    if (cp == null)
+                    {
+                        lblErrores.Text = "No se encontraron credenciales SRI para el cliente.";
+                        return;
+                    }
+                    usuario = cp.NombreUsuario;
+                    password = cp.Password;
+
+                    // Buscar aÃ±o y mes
+                    var ini = db.GTINICIAL.FirstOrDefault(a => a.sec == idMovimiento);
+                    if (ini == null)
+                    {
+                        lblErrores.Text = "No se encontrÃ³ el registro inicial de movimiento.";
+                        return;
+                    }
+                    anio = ini.anio ?? 0;
+                    mes = ini.desdeMesNum ?? 0;
+                }
+
+                if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(password))
+                {
+                    lblErrores.Text = "Error: El usuario o clave de SRI estÃ¡n vacÃ­os.";
+                    return;
+                }
+
+                if (anio <= 0 || mes <= 0 || mes > 12)
+                {
+                    lblErrores.Text = "Error: Mes o AÃ±o del movimiento no vÃ¡lidos.";
+                    return;
+                }
+
+                // Invocamos la API del Scraper para Facturas Emitidas
+                ProcesarComprobantesEmitidosDesdeApi(usuario, password, anio, mes);
+
+                cargaInformacion();
+                limpiar();
+            }
+            catch (Exception ex)
+            {
+                lblErrores.Text = "Error al consultar SRI: " + ex.Message;
+            }
+        }
+
+        private void ProcesarComprobantesEmitidosDesdeApi(string usuario, string password, int anio, int mes)
+        {
+            try
+            {
+                Server.ScriptTimeout = 3600; // 1 hora
+                string apiUrl = "http://localhost:3000/api/descargar-sri";
+                var httpWebRequest = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(apiUrl);
+                httpWebRequest.ContentType = "application/json";
+                httpWebRequest.Method = "POST";
+                httpWebRequest.Timeout = 3600000; // 1 hora
+                httpWebRequest.ReadWriteTimeout = 3600000; // 1 hora
+
+                var payload = new
+                {
+                    ruc = usuario,
+                    pass = password,
+                    year = anio,
+                    month = mes,
+                    mode = "EMITIDOS",
+                    type = "1" // Facturas
+                };
+
+                string jsonPayload = Newtonsoft.Json.JsonConvert.SerializeObject(payload);
+
+                using (var streamWriter = new System.IO.StreamWriter(httpWebRequest.GetRequestStream()))
+                {
+                    streamWriter.Write(jsonPayload);
+                }
+
+                string jsonResponse = "";
+                using (var httpResponse = (System.Net.HttpWebResponse)httpWebRequest.GetResponse())
+                using (var streamReader = new System.IO.StreamReader(httpResponse.GetResponseStream()))
+                {
+                    jsonResponse = streamReader.ReadToEnd();
+                }
+
+                // Copiar XMLs descargados desde SRI_Descargas a la carpeta de usuario
+                string monthStr = string.Format("{0}_{1}", anio, mes);
+                string xmlDir = System.IO.Path.Combine(@"C:\sistemas\SRI_Descargas", usuario, anio.ToString(), monthStr, "FACTURAS_EMITIDAS", "XML");
+
+                //string targetFolder = Server.MapPath("archivosXml/" + Session["userName"].ToString());
+                //if (!System.IO.Directory.Exists(targetFolder))
+                //{
+                //    System.IO.Directory.CreateDirectory(targetFolder);
+                //}
+
+                //if (System.IO.Directory.Exists(xmlDir))
+                //{
+                //    string[] xmlFiles = System.IO.Directory.GetFiles(xmlDir, "*.xml", System.IO.SearchOption.AllDirectories);
+                //    foreach (string file in xmlFiles)
+                //    {
+                //        string destFile = System.IO.Path.Combine(targetFolder, System.IO.Path.GetFileName(file));
+                //        System.IO.File.Copy(file, destFile, true);
+                //    }
+                //}
+
+                // Cargar e insertar en base de datos
+                string targetFolder = xmlDir;
+                DirectoryInfo di = new DirectoryInfo(targetFolder);
+                foreach (var fi in di.GetFiles("*.xml"))
+                {
+                    cargaArchivos(fi.FullName);
+                }
+
+                // Limpiar carpeta temporal
+                foreach (FileInfo file in di.EnumerateFiles())
+                {
+                    file.Delete();
+                }
+            }
+            catch (Exception ex)
+            {
+                lblErrores.Text += "Error consultando comprobantes emitidos SRI: " + ex.Message + "<br>";
+            }
+        }
+
         protected void btnEjecutar_Click(object sender, EventArgs e)
         {
             DirectoryInfo di = new DirectoryInfo(Server.MapPath(@"archivosXml\" + Session["userName"].ToString()));
@@ -1124,7 +1267,7 @@ namespace AspxMvc.GestionTributaria
 
                         {
 
-                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
+                            lblErrores.Text += "Factura Nï¿½ " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " no pertenece al ruc asignado en el sistema, por lo tanto no se registrï¿½.<br>";
                             return null;
                         }
                         string serie = txtSerie.Text;
@@ -1132,7 +1275,7 @@ namespace AspxMvc.GestionTributaria
                         var ing = db.GTINGRESOS.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " ya se encuantra registrada.<br>";
+                            lblErrores.Text += "Factura Nï¿½ " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " ya se encuantra registrada.<br>";
                             return null;
                         }
                     }
@@ -1307,7 +1450,7 @@ namespace AspxMvc.GestionTributaria
 
                         {
 
-                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
+                            lblErrores.Text += "Factura Nï¿½ " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " no pertenece al ruc asignado en el sistema, por lo tanto no se registrï¿½.<br>";
                             return null;
                         }
                         string serie = txtSerie.Text;
@@ -1315,7 +1458,7 @@ namespace AspxMvc.GestionTributaria
                         var ing = db.GTINGRESOS.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " ya se encuantra registrada.<br>";
+                            lblErrores.Text += "Factura Nï¿½ " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " ya se encuantra registrada.<br>";
                             return null;
                         }
                     }
@@ -1964,7 +2107,7 @@ namespace AspxMvc.GestionTributaria
             {
                 if (validaSerieNC() == 1)
                 {
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Nota de Crédito ya fue registrada');", true);
+                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Nota de Crï¿½dito ya fue registrada');", true);
                     return;
                 }
             }
@@ -1975,17 +2118,17 @@ namespace AspxMvc.GestionTributaria
             }
             if (txtNumFacNC.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº NC');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nï¿½ NC');", true);
                 return;
             }
             if (txtFechaNC.SelectedDate == null)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión NC');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisiï¿½n NC');", true);
                 return;
             }
             if (txtNumIdenNC.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificación NC');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nï¿½ de identificaciï¿½n NC');", true);
                 return;
             }
             lblErrores.Text = "";
@@ -2030,7 +2173,7 @@ namespace AspxMvc.GestionTributaria
                     }
                     else
                     {
-                        lblVerificaFac.Text = "<br>Factura no está registrada";
+                        lblVerificaFac.Text = "<br>Factura no estï¿½ registrada";
                         ddlCasillaNC.SelectedIndex = 0;
                     }
                 }
@@ -2069,7 +2212,7 @@ namespace AspxMvc.GestionTributaria
                     }
                     else
                     {
-                        lblVerificaFacRet.Text = "Factura no está registrada";
+                        lblVerificaFacRet.Text = "Factura no estï¿½ registrada";
                     }
                 }
             }
@@ -2367,28 +2510,28 @@ namespace AspxMvc.GestionTributaria
             {
                 if (validaSerieRet() == 1)
                 {
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retención ya fue registrada');", true);
+                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retenciï¿½n ya fue registrada');", true);
                     return;
                 }
             }
             if (txtSerieRet.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie retención');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie retenciï¿½n');", true);
                 return;
             }
             if (txtNumCompr.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº retención');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nï¿½ retenciï¿½n');", true);
                 return;
             }
             if (txtFechaEmi.SelectedDate == null)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión retención');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisiï¿½n retenciï¿½n');", true);
                 return;
             }
             if (txtRucAgenteRet.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificación retención');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nï¿½ de identificaciï¿½n retenciï¿½n');", true);
                 return;
             }
             lblErrores.Text = "";
@@ -2869,7 +3012,7 @@ namespace AspxMvc.GestionTributaria
                     string Sxml = xmlRootNode.Item(0).InnerText;
                     if (Sxml.Contains("notaCredito") == false)
                     {
-                        lblErroresNC.Text += "Xml no corresponde a una Nota de Crédito.<br>";
+                        lblErroresNC.Text += "Xml no corresponde a una Nota de Crï¿½dito.<br>";
                         return null;
 
                     }
@@ -2928,7 +3071,7 @@ namespace AspxMvc.GestionTributaria
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
+                            lblErroresNC.Text += "Nota Crï¿½dito Nï¿½ " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registrï¿½.<br>";
                             return null;
                         }
                         string serie = txtSerieNC.Text;
@@ -2936,7 +3079,7 @@ namespace AspxMvc.GestionTributaria
                         var ing = db.GTNOTASCREDITO.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
+                            lblErroresNC.Text += "Nota Crï¿½dito Nï¿½ " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
                             return null;
                         }
                     }
@@ -3093,7 +3236,7 @@ namespace AspxMvc.GestionTributaria
                     string Sxml = xmlRootNode.Item(0).InnerText;
                     if (Sxml.Contains("comprobanteRetencion") == false)
                     {
-                        lblErroresRet.Text += "Xml no corresponde a retención.<br>";
+                        lblErroresRet.Text += "Xml no corresponde a retenciï¿½n.<br>";
                         return;
 
                     }
@@ -3161,7 +3304,7 @@ namespace AspxMvc.GestionTributaria
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
+                            lblErroresRet.Text += "Retencion Nï¿½ " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registrï¿½.<br>";
                             return;
                         }
                         string serie = txtSerieRet.Text;
@@ -3169,7 +3312,7 @@ namespace AspxMvc.GestionTributaria
                         var ing = db.GTINGRESORETE.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
+                            lblErroresRet.Text += "Retencion Nï¿½ " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
                             return;
                         }
                     }

@@ -431,7 +431,7 @@
 </head>
 <body>
     <form id="form1" runat="server">
-        <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
+        <telerik:RadScriptManager ID="RadScriptManager1" runat="server" AsyncPostBackTimeout="3600">
             <Scripts>
                 <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
                 <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQuery.js" />
@@ -473,7 +473,7 @@
                                 onmouseout="this.style.transform='scale(1)'" />
                         </div>
 
-                        <div class="status-badge">InformaciÛn General</div>
+                        <div class="status-badge">InformaciÔøΩn General</div>
                     </div>
                 </div>
 
@@ -510,10 +510,14 @@
                                         <asp:LinkButton ID="lnkSubirExcel" runat="server" OnClick="lnkSubirExcel_Click" Style="color:#16a34a; font-weight:600; font-size:0.875rem; text-decoration:none;">Importar archivos xml</asp:LinkButton>
                                         <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/subir.png" OnClick="ImageButton3_Click" Width="0px" Height="0px" Style="display:none;" />
                                     </div>
+                                    <div style="display:inline-flex; align-items:center; background:#eff6ff; border:1px solid #2563eb; border-radius:6px; padding:4px 12px; cursor:pointer;">
+                                        <span style="color:#2563eb; font-weight:700; margin-right:5px;">üåê</span>
+                                        <asp:LinkButton ID="btnConsultarSRI" runat="server" OnClick="btnConsultarSRI_Click" Style="color:#2563eb; font-weight:600; font-size:0.875rem; text-decoration:none;">Consultar SRI</asp:LinkButton>
+                                    </div>
                                     <asp:Button ID="btnMostrarFormulario" runat="server" Text="+ Nuevo ingreso" OnClick="btnMostrarFormulario_Click"
                                         Style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
                                     <telerik:RadButton ID="RadButton1" runat="server" ButtonType="SkinnedButton" Skin="Silk"
-                                        ConfirmSettings-ConfirmText="øEst· seguro de registrar facturas faltantes?"
+                                        ConfirmSettings-ConfirmText="ÔøΩEstÔøΩ seguro de registrar facturas faltantes?"
                                         OnClick="RadButton1_Click" Text="Verificar Facturas Faltantes">
                                     </telerik:RadButton>
                                 </div>
@@ -524,10 +528,10 @@
                                 <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
                                     <div style="font-weight: 700; font-size: 0.95rem; color: #1e293b; margin-bottom: 15px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">Datos de la Factura de Venta</div>
                                     
-                                    <%-- Row 1: Fecha de emisiÛn, No. Factura, RUC, RazÛn Social, Concepto --%>
+                                    <%-- Row 1: Fecha de emisiÔøΩn, No. Factura, RUC, RazÔøΩn Social, Concepto --%>
                                     <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
                                         <div class="form-group" style="margin-bottom:0; width:140px;">
-                                            <label class="label-modern" style="font-size:.8rem; font-weight:600;">Fecha de emisiÛn</label>
+                                            <label class="label-modern" style="font-size:.8rem; font-weight:600;">Fecha de emisiÔøΩn</label>
                                             <telerik:RadDatePicker ID="txtFechaEmi0" runat="server" RenderMode="Lightweight" Width="100%" AutoPostBack="True" OnSelectedDateChanged="txtFechaEmi0_SelectedDateChanged"><DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput></telerik:RadDatePicker>
                                             <asp:Label ID="lblValidaFecha" runat="server" CssClass="text-help" ForeColor="Red"></asp:Label>
                                         </div>
@@ -535,7 +539,7 @@
                                             <label class="label-modern" style="font-size:.8rem; font-weight:600;">No. Factura</label>
                                             <div style="display:flex; gap:4px;">
                                                 <asp:TextBox ID="txtSerie" runat="server" CssClass="input-modern" placeholder="Serie" MaxLength="6" Width="50px"></asp:TextBox>
-                                                <asp:TextBox ID="txtNumFac" runat="server" CssClass="input-modern" placeholder="N˙mero" MaxLength="9" Width="80px"></asp:TextBox>
+                                                <asp:TextBox ID="txtNumFac" runat="server" CssClass="input-modern" placeholder="NÔøΩmero" MaxLength="9" Width="80px"></asp:TextBox>
                                                 <asp:Label ID="lblNumFacInt" runat="server" Visible="False"></asp:Label>
                                             </div>
                                         </div>
@@ -544,7 +548,7 @@
                                             <asp:TextBox ID="txtRuc" runat="server" AutoPostBack="True" CssClass="input-modern-full" OnTextChanged="txtRuc_TextChanged" placeholder="Ej: 123456789001" Width="90%"></asp:TextBox>
                                         </div>
                                         <div class="form-group" style="margin-bottom:0; flex:1; min-width:180px;">
-                                            <label class="label-modern" style="font-size:.8rem; font-weight:600;">RazÛn Social</label>
+                                            <label class="label-modern" style="font-size:.8rem; font-weight:600;">RazÔøΩn Social</label>
                                             <asp:TextBox ID="txtRazonSocial" runat="server" CssClass="input-modern-full" placeholder="Buscar cliente" Width="90%"></asp:TextBox>
                                         </div>
                                         <div class="form-group" style="margin-bottom:0; flex:1; min-width:180px;">
@@ -554,7 +558,7 @@
                                         </div>
                                     </div>
 
-                                    <%-- Row 2: Base, Tarifa, IVA, Casilla, Actividad aplicada, Venta a crÈdito --%>
+                                    <%-- Row 2: Base, Tarifa, IVA, Casilla, Actividad aplicada, Venta a crÔøΩdito --%>
                                     <div style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; margin-bottom: 15px;">
                                         <div class="form-group" style="margin-bottom:0; width:110px;">
                                             <label class="label-modern" style="font-size:.8rem; font-weight:600;">Base ($)</label>
@@ -581,7 +585,7 @@
                                         </div>
                                         <div class="form-group" style="margin-bottom:0; display:flex; align-items:center; gap:6px; height:38px;">
                                             <asp:CheckBox ID="chkVentasCredito" runat="server" AutoPostBack="True" OnCheckedChanged="chkVentasCredito_CheckedChanged" Style="transform:scale(1.2); cursor:pointer;" />
-                                            <label class="label-modern" style="font-size:.85rem; font-weight:600; margin-bottom:0;">Venta a crÈdito</label>
+                                            <label class="label-modern" style="font-size:.85rem; font-weight:600; margin-bottom:0;">Venta a crÔøΩdito</label>
                                             <asp:TextBox ID="txtVentasCredito" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtVentasCredito_TextChanged" Style="display:none;"></asp:TextBox>
                                             <asp:CheckBox ID="chkAnulado" runat="server" Style="display:none;" />
                                         </div>
@@ -664,8 +668,8 @@
                                                 <telerik:GridBoundColumn DataField="tipoFacturacion" Display="false" UniqueName="tipoFacturacion"></telerik:GridBoundColumn>
                                                 <telerik:GridBoundColumn DataField="casilla" Display="false" UniqueName="casilla"></telerik:GridBoundColumn>
 
-                                                <%-- Column 1: Fecha de emisiÛn --%>
-                                                <telerik:GridTemplateColumn DataField="fechaEmision" HeaderText="Fecha de emisiÛn" SortExpression="fechaEmision" UniqueName="fechaEmision">
+                                                <%-- Column 1: Fecha de emisiÔøΩn --%>
+                                                <telerik:GridTemplateColumn DataField="fechaEmision" HeaderText="Fecha de emisiÔøΩn" SortExpression="fechaEmision" UniqueName="fechaEmision">
                                                     <ItemTemplate>
                                                         <asp:Label ID="lblFechaEmisionGrid" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.fechaEmision") %>'></asp:Label>
                                                     </ItemTemplate>
@@ -699,8 +703,8 @@
                                                     </EditItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <%-- Column 4: RazÛn Social --%>
-                                                <telerik:GridTemplateColumn DataField="razonSocial" HeaderText="RazÛn Social" SortExpression="razonSocial">
+                                                <%-- Column 4: RazÔøΩn Social --%>
+                                                <telerik:GridTemplateColumn DataField="razonSocial" HeaderText="RazÔøΩn Social" SortExpression="razonSocial">
                                                     <ItemTemplate>
                                                         <asp:Label ID="txtRazonSocialGrid" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.razonSocial") %>' Width="130px"></asp:Label>
                                                     </ItemTemplate>
@@ -783,8 +787,8 @@
                                                     </EditItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <%-- Column 11: Venta a crÈdito --%>
-                                                <telerik:GridTemplateColumn DataField="chkventasCredIva" HeaderText="Venta a crÈdito" SortExpression="chkventasCredIva">
+                                                <%-- Column 11: Venta a crÔøΩdito --%>
+                                                <telerik:GridTemplateColumn DataField="chkventasCredIva" HeaderText="Venta a crÔøΩdito" SortExpression="chkventasCredIva">
                                                     <ItemTemplate>
                                                         <asp:CheckBox ID="chkGridVentaCredito" runat="server" AutoPostBack="True" OnCheckedChanged="chkGridVentaCredito_CheckedChanged" Checked='<%# Convert.ToDecimal(Eval("ventasCredIva") == DBNull.Value || Eval("ventasCredIva") == null ? 0 : Eval("ventasCredIva")) > 0 %>' Style="transform:scale(1.1); cursor:pointer;" />
                                                         
@@ -799,7 +803,7 @@
                                                     EditImageUrl="~/imagenes/editar.png" UpdateImageUrl="~/imagenes/GRABAR.png" CancelImageUrl="~/imagenes/retorno.png"
                                                     HeaderText="Acciones" EditText="Editar" UpdateText="Guardar" CancelText="Cancelar">
                                                 </telerik:GridEditCommandColumn>
-                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="øEst· seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar" HeaderText="">
+                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="ÔøΩEstÔøΩ seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar" HeaderText="">
                                                 </telerik:GridButtonColumn>
                                             </Columns>
                                         </MasterTableView>
