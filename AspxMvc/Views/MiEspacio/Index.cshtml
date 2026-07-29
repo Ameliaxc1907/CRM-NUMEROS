@@ -1,0 +1,1004 @@
+@using System.Linq
+@using AspxMvc.Models
+@model MiEspacioViewModel
+@{
+    Layout = null;
+    var cultura = new System.Globalization.CultureInfo("es-EC");
+    var documentosDisponibles = Model.Documentos.Count(item => item.Disponible);
+    var periodoVacaciones = Model.PeriodoVacacionesInicio.HasValue && Model.PeriodoVacacionesFin.HasValue
+        ? Model.PeriodoVacacionesInicio.Value.ToString("dd/MM/yyyy") + " - " + Model.PeriodoVacacionesFin.Value.ToString("dd/MM/yyyy")
+        : "Pendiente de fecha de ingreso";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mi Espacio | Números One</title>
+    <style>
+        :root {
+            --blue-900: #0d3265;
+            --blue-800: #114b91;
+            --blue-700: #1557c0;
+            --blue-100: #eaf3ff;
+            --blue-050: #f5f9ff;
+            --ink: #102a43;
+            --muted: #64788d;
+            --line: #dbe7f2;
+            --surface: #ffffff;
+            --page: #f4f7fb;
+            --green: #15805f;
+            --green-soft: #eaf8f2;
+            --amber: #b46b12;
+            --amber-soft: #fff7e7;
+            --red: #c43848;
+            --red-soft: #fff0f2;
+            --violet: #7654b5;
+            --violet-soft: #f3efff;
+            --shadow: 0 14px 38px rgba(28, 64, 104, .08);
+        }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background: var(--page);
+            color: var(--ink);
+            font-family: "Segoe UI", Inter, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        button, input, select, textarea { font: inherit; }
+        a { color: inherit; }
+
+        .topbar {
+            position: sticky;
+            z-index: 100;
+            top: 0;
+            display: flex;
+            min-height: 74px;
+            padding: 11px clamp(18px, 3vw, 48px);
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid rgba(193, 208, 222, .9);
+            background: rgba(255, 255, 255, .96);
+            box-shadow: 0 7px 24px rgba(19, 50, 84, .05);
+            backdrop-filter: blur(14px);
+        }
+        .brand {
+            display: inline-flex;
+            min-width: 0;
+            align-items: center;
+            gap: 12px;
+            color: inherit;
+            text-decoration: none;
+        }
+        .brand img {
+            width: 80px;
+            height: 44px;
+            object-fit: contain;
+            border-radius: 9px;
+        }
+        .brand-copy { display: grid; gap: 2px; }
+        .brand-copy strong { color: #07668d; font-size: 18px; letter-spacing: -.025em; }
+        .brand-copy span { color: var(--muted); font-size: 11px; }
+        .topbar-actions { display: flex; align-items: center; gap: 10px; }
+        .back-link, .logout-link {
+            display: inline-flex;
+            min-height: 40px;
+            padding: 0 15px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #f8fbff;
+            color: #315d8b;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: .18s ease;
+        }
+        .back-link:hover { border-color: #9dbce0; background: #edf5ff; color: var(--blue-700); }
+        .logout-link { border-color: #f1a7ae; background: transparent; color: var(--red); }
+        .logout-link:hover { border-color: #df5966; background: var(--red-soft); }
+        .topbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+        .page { padding: 24px 18px 56px; }
+        .wrap { width: min(1180px, 100%); margin: 0 auto; }
+
+        .profile-hero {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(420px, 1fr);
+            gap: 24px;
+            overflow: hidden;
+            padding: clamp(24px, 4vw, 38px);
+            border: 1px solid #cfe0f0;
+            border-radius: 24px;
+            background:
+                radial-gradient(circle at 90% 10%, rgba(40, 120, 210, .12), transparent 30%),
+                linear-gradient(135deg, #fff 0%, #f7fbff 100%);
+            box-shadow: var(--shadow);
+        }
+        .profile-hero::after {
+            position: absolute;
+            top: -80px;
+            right: -70px;
+            width: 220px;
+            height: 220px;
+            border: 42px solid rgba(21, 87, 192, .05);
+            border-radius: 50%;
+            content: "";
+            pointer-events: none;
+        }
+        .identity {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            gap: 20px;
+        }
+        .avatar {
+            display: grid;
+            width: 92px;
+            height: 92px;
+            flex: 0 0 92px;
+            place-items: center;
+            border: 6px solid #fff;
+            border-radius: 24px;
+            background: linear-gradient(145deg, var(--blue-800), #1889bd);
+            color: #fff;
+            box-shadow: 0 12px 24px rgba(17, 75, 145, .2);
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -.04em;
+        }
+        .eyebrow {
+            display: block;
+            margin-bottom: 7px;
+            color: var(--blue-700);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+        .identity h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); letter-spacing: -.035em; line-height: 1.08; }
+        .role-line { margin: 9px 0 0; color: var(--muted); font-size: 14px; }
+        .role-line strong { color: var(--ink); }
+        .identity-meta { display: flex; margin-top: 15px; flex-wrap: wrap; gap: 8px; }
+        .meta-chip {
+            display: inline-flex;
+            padding: 7px 10px;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: #fff;
+            color: #48627d;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .meta-chip::before { width: 7px; height: 7px; border-radius: 50%; background: #34a983; content: ""; }
+
+        .hero-stats {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .hero-stat {
+            display: grid;
+            min-height: 94px;
+            padding: 15px;
+            align-content: center;
+            gap: 4px;
+            border: 1px solid rgba(209, 224, 238, .9);
+            border-radius: 17px;
+            background: rgba(255, 255, 255, .88);
+        }
+        .hero-stat small { color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+        .hero-stat strong { color: var(--blue-900); font-size: 23px; line-height: 1; }
+        .hero-stat span { color: var(--muted); font-size: 10px; }
+        .hero-stat[data-tone="green"] strong { color: var(--green); }
+        .hero-stat[data-tone="amber"] strong { color: var(--amber); }
+        .hero-stat[data-tone="violet"] strong { color: var(--violet); }
+
+        .section-nav {
+            position: sticky;
+            z-index: 80;
+            top: 86px;
+            display: flex;
+            margin: 18px 0 0;
+            padding: 7px;
+            overflow-x: auto;
+            gap: 5px;
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            background: rgba(255, 255, 255, .95);
+            box-shadow: 0 7px 24px rgba(19, 50, 84, .05);
+            scrollbar-width: thin;
+        }
+        .section-nav a {
+            padding: 9px 13px;
+            border-radius: 10px;
+            color: #567087;
+            font-size: 11px;
+            font-weight: 750;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .section-nav a:hover, .section-nav a:focus { background: var(--blue-100); color: var(--blue-700); outline: none; }
+
+        .section {
+            scroll-margin-top: 148px;
+            margin-top: 22px;
+            padding: 24px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--surface);
+            box-shadow: 0 10px 28px rgba(28, 64, 104, .055);
+        }
+        .section-heading {
+            display: flex;
+            margin-bottom: 19px;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .section-title { display: flex; min-width: 0; align-items: center; gap: 12px; }
+        .section-icon {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            place-items: center;
+            border-radius: 13px;
+            background: var(--blue-100);
+            color: var(--blue-700);
+        }
+        .section-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .section-heading h2 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
+        .section-heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+        .primary-button, .secondary-button {
+            display: inline-flex;
+            min-height: 39px;
+            padding: 0 15px;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: 1px solid var(--blue-700);
+            border-radius: 11px;
+            background: var(--blue-700);
+            color: #fff;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 750;
+            text-decoration: none;
+            transition: .18s ease;
+        }
+        .primary-button:hover { background: var(--blue-800); border-color: var(--blue-800); transform: translateY(-1px); }
+        .secondary-button { border-color: var(--line); background: #fff; color: #45627e; }
+        .secondary-button:hover { border-color: #a9c4df; background: var(--blue-050); }
+
+        .data-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .data-item {
+            min-width: 0;
+            padding: 15px 16px;
+            border: 1px solid #e3ebf3;
+            border-radius: 14px;
+            background: #fbfdff;
+        }
+        .data-item small { display: block; margin-bottom: 5px; color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+        .data-item strong { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+
+        .content-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .content-card {
+            display: grid;
+            min-height: 132px;
+            padding: 16px;
+            align-content: space-between;
+            gap: 14px;
+            border: 1px solid #e0e9f2;
+            border-radius: 15px;
+            background: #fff;
+            transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+        }
+        .content-card[data-available="true"]:hover { border-color: #a8c7e8; box-shadow: 0 11px 24px rgba(35, 81, 129, .09); transform: translateY(-2px); }
+        .content-card[data-available="false"] { background: #fafcfe; }
+        .content-card-top { display: flex; align-items: flex-start; gap: 11px; }
+        .mini-icon {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            place-items: center;
+            border-radius: 11px;
+            background: var(--blue-100);
+            color: var(--blue-700);
+            font-size: 13px;
+            font-weight: 800;
+        }
+        .content-card h3 { margin: 0; font-size: 13px; line-height: 1.3; }
+        .content-card p { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+        .content-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .availability { color: var(--muted); font-size: 9px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
+        .availability[data-ready="true"] { color: var(--green); }
+        .open-link { color: var(--blue-700); font-size: 10px; font-weight: 800; text-decoration: none; }
+
+        .vacation-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; }
+        .vacation-summary {
+            display: grid;
+            padding: 20px;
+            align-content: start;
+            gap: 13px;
+            border: 1px solid #cae7dd;
+            border-radius: 17px;
+            background: linear-gradient(145deg, #f7fffb, var(--green-soft));
+        }
+        .vacation-balance { display: grid; gap: 4px; }
+        .vacation-balance small { color: #4d7667; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .06em; }
+        .vacation-balance strong { color: var(--green); font-size: 36px; letter-spacing: -.04em; }
+        .vacation-balance span { color: #5c786e; font-size: 10px; }
+        .vacation-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .vacation-fact { padding: 11px; border-radius: 11px; background: rgba(255,255,255,.82); }
+        .vacation-fact small { display: block; color: var(--muted); font-size: 9px; }
+        .vacation-fact strong { display: block; margin-top: 3px; font-size: 15px; }
+
+        .table-wrap { overflow-x: auto; border: 1px solid #e1eaf3; border-radius: 15px; }
+        .data-table { width: 100%; border-collapse: collapse; min-width: 670px; }
+        .data-table th {
+            padding: 12px 14px;
+            border-bottom: 1px solid #dfe8f1;
+            background: #f7fafe;
+            color: #657a90;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-align: left;
+            text-transform: uppercase;
+        }
+        .data-table td { padding: 13px 14px; border-bottom: 1px solid #edf2f7; color: #405872; font-size: 11px; vertical-align: middle; }
+        .data-table tr:last-child td { border-bottom: 0; }
+        .data-table td strong { color: var(--ink); }
+        .status {
+            display: inline-flex;
+            padding: 5px 8px;
+            border-radius: 999px;
+            background: var(--blue-100);
+            color: var(--blue-700);
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        .status[data-state*="pendiente"] { background: var(--amber-soft); color: var(--amber); }
+        .status[data-state*="aproba"] { background: var(--green-soft); color: var(--green); }
+        .status[data-state*="rechaz"], .status[data-state*="anulad"] { background: var(--red-soft); color: var(--red); }
+
+        .feed { display: grid; gap: 10px; }
+        .feed-item {
+            display: grid;
+            grid-template-columns: 46px minmax(0, 1fr) auto;
+            padding: 14px;
+            align-items: center;
+            gap: 13px;
+            border: 1px solid #e1eaf2;
+            border-radius: 14px;
+            background: #fff;
+        }
+        .feed-date {
+            display: grid;
+            width: 46px;
+            height: 46px;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--violet-soft);
+            color: var(--violet);
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1.15;
+            text-align: center;
+        }
+        .feed-copy { min-width: 0; }
+        .feed-copy h3 { margin: 0; font-size: 12px; }
+        .feed-copy p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+
+        .learning-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .learning-panel { padding: 17px; border: 1px solid #e1eaf2; border-radius: 16px; background: #fbfdff; }
+        .learning-panel h3 { display: flex; margin: 0 0 12px; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+        .count-badge { display: inline-grid; min-width: 24px; min-height: 24px; padding: 0 6px; place-items: center; border-radius: 999px; background: var(--blue-100); color: var(--blue-700); font-size: 9px; }
+        .compact-list { display: grid; gap: 8px; }
+        .compact-item { display: flex; padding: 10px 11px; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid #e5edf4; border-radius: 11px; background: #fff; }
+        .compact-item strong { display: block; font-size: 11px; }
+        .compact-item span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+
+        .empty {
+            padding: 22px 14px;
+            border: 1px dashed #cfddea;
+            border-radius: 13px;
+            color: var(--muted);
+            font-size: 10px;
+            text-align: center;
+        }
+        .notice {
+            display: flex;
+            margin-bottom: 16px;
+            padding: 13px 15px;
+            align-items: center;
+            gap: 9px;
+            border: 1px solid #bfe5d7;
+            border-radius: 13px;
+            background: var(--green-soft);
+            color: #226d56;
+            font-size: 11px;
+            font-weight: 650;
+        }
+        .notice[data-type="error"] { border-color: #f3c3c9; background: var(--red-soft); color: #a62f3d; }
+
+        .modal {
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            display: none;
+            padding: 18px;
+            align-items: center;
+            justify-content: center;
+            background: rgba(14, 35, 59, .56);
+            backdrop-filter: blur(5px);
+        }
+        .modal.is-open { display: flex; }
+        .modal-card {
+            width: min(560px, 100%);
+            max-height: 92vh;
+            overflow-y: auto;
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 30px 80px rgba(10, 35, 63, .28);
+        }
+        .modal-header { display: flex; padding: 20px 22px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
+        .modal-header h2 { margin: 0; font-size: 17px; }
+        .modal-close { display: grid; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 10px; background: #f0f5fa; color: #526c85; cursor: pointer; font-size: 19px; }
+        .modal-body { display: grid; padding: 22px; gap: 14px; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+        .field { display: grid; gap: 6px; }
+        .field.full { grid-column: 1 / -1; }
+        .field label { color: #476079; font-size: 10px; font-weight: 750; }
+        .field input, .field select, .field textarea {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid #ceddea;
+            border-radius: 11px;
+            outline: none;
+            background: #fbfdff;
+            color: var(--ink);
+            font-size: 12px;
+        }
+        .field textarea { min-height: 90px; resize: vertical; }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color: #77a9df; box-shadow: 0 0 0 3px rgba(21, 87, 192, .08); }
+        .form-help { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+        .modal-footer { display: flex; padding: 17px 22px; justify-content: flex-end; gap: 9px; border-top: 1px solid var(--line); background: #fbfdff; }
+
+        @@media (max-width: 900px) {
+            .profile-hero { grid-template-columns: 1fr; }
+            .data-grid, .content-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .vacation-layout { grid-template-columns: 1fr; }
+        }
+        @@media (max-width: 680px) {
+            .topbar { min-height: 66px; padding: 9px 12px; }
+            .brand-copy, .back-link span, .logout-link span { display: none; }
+            .brand img { width: 62px; height: 38px; }
+            .back-link, .logout-link { width: 38px; min-height: 38px; padding: 0; }
+            .page { padding: 14px 10px 38px; }
+            .profile-hero, .section { padding: 18px; border-radius: 18px; }
+            .identity { align-items: flex-start; }
+            .avatar { width: 68px; height: 68px; flex-basis: 68px; border-radius: 18px; font-size: 21px; }
+            .identity h1 { font-size: 24px; }
+            .hero-stats { grid-template-columns: 1fr 1fr; }
+            .section-nav { top: 74px; border-radius: 12px; }
+            .section-heading { align-items: stretch; flex-direction: column; }
+            .section-heading > button { width: 100%; }
+            .data-grid, .content-grid, .learning-grid { grid-template-columns: 1fr; }
+            .feed-item { grid-template-columns: 42px minmax(0, 1fr); }
+            .feed-item > :last-child { grid-column: 2; justify-self: start; }
+            .form-grid { grid-template-columns: 1fr; }
+        }
+        @@media (max-width: 430px) {
+            .hero-stats { grid-template-columns: 1fr; }
+            .identity { gap: 13px; }
+            .identity-meta { display: none; }
+            .vacation-facts { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a href="@Url.Action("Index", "Home")" class="brand" aria-label="Volver al inicio">
+            <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="Números One" />
+            <span class="brand-copy">
+                <strong>Números One</strong>
+                <span>Mi espacio personal</span>
+            </span>
+        </a>
+        <nav class="topbar-actions" aria-label="Acciones">
+            <a href="@Url.Action("Index", "Home")" class="back-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                <span>Volver al inicio</span>
+            </a>
+            <a href="javascript:document.getElementById('logoutForm').submit()" class="logout-link">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" /></svg>
+                <span>Cerrar sesión</span>
+            </a>
+            @using (Html.BeginForm("CerrarSesion", "Cuenta", FormMethod.Post, new { id = "logoutForm", style = "display:none" }))
+            {
+                @Html.AntiForgeryToken()
+            }
+        </nav>
+    </header>
+
+    <main class="page">
+        <div class="wrap">
+            @if (ViewBag.MensajeExito != null)
+            {
+                <div class="notice">@ViewBag.MensajeExito</div>
+            }
+            @if (ViewBag.MensajeError != null)
+            {
+                <div class="notice" data-type="error">@ViewBag.MensajeError</div>
+            }
+
+            <section class="profile-hero" aria-labelledby="tituloMiEspacio">
+                <div class="identity">
+                    <div class="avatar" aria-hidden="true">@Model.Iniciales</div>
+                    <div>
+                        <span class="eyebrow">Mi espacio</span>
+                        <h1 id="tituloMiEspacio">@Model.NombreCompleto</h1>
+                        <p class="role-line"><strong>@Model.Cargo</strong> · @Model.Area</p>
+                        <div class="identity-meta">
+                            <span class="meta-chip">@Model.Perfil</span>
+                            <span class="meta-chip">@Model.EstadoPersonal</span>
+                            <span class="meta-chip">@Model.Antiguedad</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-stats" aria-label="Resumen personal">
+                    <article class="hero-stat" data-tone="green">
+                        <small>Vacaciones disponibles</small>
+                        <strong>@Model.SaldoVacaciones.ToString("0.##")</strong>
+                        <span>días en el periodo actual</span>
+                    </article>
+                    <article class="hero-stat" data-tone="amber">
+                        <small>Vacaciones pendientes</small>
+                        <strong>@Model.DiasVacacionesPendientes.ToString("0.##")</strong>
+                        <span>días por aprobar</span>
+                    </article>
+                    <article class="hero-stat">
+                        <small>Documentos disponibles</small>
+                        <strong>@documentosDisponibles</strong>
+                        <span>manuales y formatos</span>
+                    </article>
+                    <article class="hero-stat" data-tone="violet">
+                        <small>Solicitudes pendientes</small>
+                        <strong>@Model.SolicitudesPendientes</strong>
+                        <span>en revisión</span>
+                    </article>
+                </div>
+            </section>
+
+            <nav class="section-nav" aria-label="Secciones de Mi Espacio">
+                <a href="#perfil">Mi perfil</a>
+                <a href="#documentos">Documentos</a>
+                <a href="#vacaciones">Vacaciones</a>
+                <a href="#comunicados">Comunicados</a>
+                <a href="#capacitacion">Capacitación</a>
+                <a href="#solicitudes">Solicitudes</a>
+            </nav>
+
+            <section id="perfil" class="section">
+                <div class="section-heading">
+                    <div class="section-title">
+                        <span class="section-icon">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                        </span>
+                        <div>
+                            <h2>Mi perfil</h2>
+                            <p>Información laboral y de contacto registrada por Recursos Humanos.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="data-grid">
+                    <div class="data-item"><small>Cargo</small><strong>@Model.Cargo</strong></div>
+                    <div class="data-item"><small>Área</small><strong>@Model.Area</strong></div>
+                    <div class="data-item"><small>Jefe inmediato</small><strong>@Model.JefeInmediato</strong></div>
+                    <div class="data-item"><small>Fecha de ingreso</small><strong>@(Model.FechaIngreso.HasValue ? Model.FechaIngreso.Value.ToString("dd/MM/yyyy") : "Sin registrar")</strong></div>
+                    <div class="data-item"><small>Tipo de contrato</small><strong>@Model.TipoContrato</strong></div>
+                    <div class="data-item"><small>Perfil del sistema</small><strong>@Model.Perfil</strong></div>
+                    <div class="data-item"><small>Correo corporativo</small><strong>@Model.CorreoCorporativo</strong></div>
+                    <div class="data-item"><small>Correo personal</small><strong>@Model.CorreoPersonal</strong></div>
+                    <div class="data-item"><small>Teléfono / celular</small><strong>@Model.Telefono · @Model.Celular</strong></div>
+                </div>
+            </section>
+
+            <section id="documentos" class="section">
+                <div class="section-heading">
+                    <div class="section-title">
+                        <span class="section-icon">
+                            <svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></svg>
+                        </span>
+                        <div>
+                            <h2>Documentos y manuales</h2>
+                            <p>Recursos publicados para toda la empresa, tu área, tu perfil o tu usuario.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="content-grid">
+                    @foreach (MiEspacioContenidoViewModel item in Model.Documentos)
+                    {
+                        var urlDocumento = item.Url;
+                        if (!string.IsNullOrWhiteSpace(urlDocumento) && urlDocumento.StartsWith("~/"))
+                        {
+                            urlDocumento = Url.Content(urlDocumento);
+                        }
+                        <article class="content-card" data-available="@item.Disponible.ToString().ToLowerInvariant()">
+                            <div class="content-card-top">
+                                <span class="mini-icon">DOC</span>
+                                <div>
+                                    <h3>@item.Titulo</h3>
+                                    <p>@item.Descripcion</p>
+                                </div>
+                            </div>
+                            <div class="content-card-footer">
+                                <span class="availability" data-ready="@item.Disponible.ToString().ToLowerInvariant()">@(item.Disponible ? "Disponible" : "Sin publicar")</span>
+                                @if (item.Disponible)
+                                {
+                                    <a class="open-link" href="@urlDocumento" target="_blank" rel="noopener">Abrir</a>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+
+            <section id="vacaciones" class="section">
+                <div class="section-heading">
+                    <div class="section-title">
+                        <span class="section-icon">
+                            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>
+                        </span>
+                        <div>
+                            <h2>Vacaciones</h2>
+                            <p>Saldo, solicitudes e historial del periodo vigente.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="primary-button" onclick="abrirModal('modalVacaciones')">Solicitar vacaciones</button>
+                </div>
+                <div class="vacation-layout">
+                    <aside class="vacation-summary">
+                        <div class="vacation-balance">
+                            <small>Saldo actual</small>
+                            <strong>@Model.SaldoVacaciones.ToString("0.##") días</strong>
+                            <span>@periodoVacaciones</span>
+                        </div>
+                        <div class="vacation-facts">
+                            <div class="vacation-fact"><small>Generados</small><strong>@Model.DiasVacacionesGenerados.ToString("0.##")</strong></div>
+                            <div class="vacation-fact"><small>Tomados</small><strong>@Model.DiasVacacionesTomados.ToString("0.##")</strong></div>
+                            <div class="vacation-fact"><small>Pendientes</small><strong>@Model.DiasVacacionesPendientes.ToString("0.##")</strong></div>
+                            <div class="vacation-fact"><small>Historial</small><strong>@Model.Vacaciones.Count</strong></div>
+                        </div>
+                    </aside>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th>Inicio</th><th>Retorno</th><th>Tiempo</th><th>Estado</th><th>Detalle</th></tr></thead>
+                            <tbody>
+                                @if (Model.Vacaciones.Count == 0)
+                                {
+                                    <tr><td colspan="5">Aún no existen registros de vacaciones.</td></tr>
+                                }
+                                else
+                                {
+                                    foreach (MiEspacioVacacionViewModel vacacion in Model.Vacaciones.Take(10))
+                                    {
+                                        var tiempo = vacacion.Dias > 0 ? vacacion.Dias.ToString("0.##") + " días" : vacacion.Horas.ToString("0.##") + " horas";
+                                        <tr>
+                                            <td><strong>@vacacion.FechaInicio.ToString("dd/MM/yyyy")</strong></td>
+                                            <td>@(vacacion.FechaRetorno.HasValue ? vacacion.FechaRetorno.Value.ToString("dd/MM/yyyy") : "—")</td>
+                                            <td>@tiempo</td>
+                                            <td><span class="status" data-state="@vacacion.Estado.ToLowerInvariant()">@vacacion.Estado</span></td>
+                                            <td>@(string.IsNullOrWhiteSpace(vacacion.Observacion) ? "Sin observación" : vacacion.Observacion)</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="comunicados" class="section">
+                <div class="section-heading">
+                    <div class="section-title">
+                        <span class="section-icon">
+                            <svg viewBox="0 0 24 24"><path d="M4 13V8l14-4v13L4 13Z" /><path d="M7 14v5a2 2 0 0 0 2 2h2v-6" /></svg>
+                        </span>
+                        <div>
+                            <h2>Comunicados</h2>
+                            <p>Gerencia, cambios internos y nuevas políticas.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="feed">
+                    @if (Model.Comunicados.Count == 0)
+                    {
+                        <div class="empty">No hay comunicados publicados para tu perfil.</div>
+                    }
+                    else
+                    {
+                        foreach (MiEspacioContenidoViewModel comunicado in Model.Comunicados.Take(10))
+                        {
+                            var urlComunicado = comunicado.Url;
+                            if (!string.IsNullOrWhiteSpace(urlComunicado) && urlComunicado.StartsWith("~/"))
+                            {
+                                urlComunicado = Url.Content(urlComunicado);
+                            }
+                            <article class="feed-item">
+                                <span class="feed-date">@(comunicado.Fecha.HasValue ? comunicado.Fecha.Value.ToString("dd\nMMM", cultura) : "INFO")</span>
+                                <div class="feed-copy">
+                                    <h3>@comunicado.Titulo</h3>
+                                    <p>@comunicado.Descripcion</p>
+                                </div>
+                                @if (comunicado.Disponible)
+                                {
+                                    <a class="open-link" href="@urlComunicado" target="_blank" rel="noopener">Ver detalle</a>
+                                }
+                            </article>
+                        }
+                    }
+                </div>
+            </section>
+
+            <section id="capacitacion" class="section">
+                <div class="section-heading">
+                    <div class="section-title">
+                        <span class="section-icon">
+                            <svg viewBox="0 0 24 24"><path d="m3 9 9-5 9 5-9 5-9-5Z" /><path d="M7 12v5c3 2 7 2 10 0v-5M21 9v6" /></svg>
+                        </span>
+                        <div>
+                            <h2>Capacitación y desarrollo</h2>
+                            <p>Cursos, eventos, videos, evaluaciones y certificados.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="learning-grid">
+                    <div class="learning-panel">
+                        <h3>Cursos y capacitaciones <span class="count-badge">@Model.Capacitaciones.Count</span></h3>
+                        <div class="compact-list">
+                            @if (Model.Capacitaciones.Count == 0)
+                            {
+                                <div class="empty">No tienes cursos asignados.</div>
+                            }
+                            else
+                            {
+                                foreach (MiEspacioContenidoViewModel curso in Model.Capacitaciones.Take(8))
+                                {
+                                    <div class="compact-item"><div><strong>@curso.Titulo</strong><span>@curso.Descripcion</span></div><span class="status">Curso</span></div>
+                                }
+                            }
+                        </div>
+                    </div>
+                    <div class="learning-panel">
+                        <h3>Próximos eventos <span class="count-badge">@Model.Eventos.Count</span></h3>
+                        <div class="compact-list">
+                            @if (Model.Eventos.Count == 0)
+                            {
+                                <div class="empty">No hay eventos programados.</div>
+                            }
+                            else
+                            {
+                                foreach (MiEspacioContenidoViewModel evento in Model.Eventos.OrderBy(item => item.Fecha).Take(8))
+                                {
+                                    <div class="compact-item"><div><strong>@evento.Titulo</strong><span>@(evento.Fecha.HasValue ? evento.Fecha.Value.ToString("dd/MM/yyyy") : evento.Categoria)</span></div><span class="status">@evento.Categoria</span></div>
+                                }
+                            }
+                        </div>
+                    </div>
+                    <div class="learning-panel">
+                        <h3>Videos y evaluaciones <span class="count-badge">@(Model.Videos.Count + Model.Evaluaciones.Count)</span></h3>
+                        <div class="compact-list">
+                            @foreach (MiEspacioContenidoViewModel recurso in Model.Videos.Concat(Model.Evaluaciones).Take(8))
+                            {
+                                var urlRecurso = recurso.Url;
+                                if (!string.IsNullOrWhiteSpace(urlRecurso) && urlRecurso.StartsWith("~/"))
+                                {
+                                    urlRecurso = Url.Content(urlRecurso);
+                                }
+                                <div class="compact-item">
+                                    <div><strong>@recurso.Titulo</strong><span>@recurso.Categoria</span></div>
+                                    @if (recurso.Disponible)
+                                    {
+                                        <a class="open-link" href="@urlRecurso" target="_blank" rel="noopener">Abrir</a>
+                                    }
+                                </div>
+                            }
+                            @if (Model.Videos.Count + Model.Evaluaciones.Count == 0)
+                            {
+                                <div class="empty">No tienes videos ni evaluaciones pendientes.</div>
+                            }
+                        </div>
+                    </div>
+                    <div class="learning-panel">
+                        <h3>Certificados <span class="count-badge">@Model.Certificados.Count</span></h3>
+                        <div class="compact-list">
+                            @if (Model.Certificados.Count == 0)
+                            {
+                                <div class="empty">Todavía no hay certificados publicados.</div>
+                            }
+                            else
+                            {
+                                foreach (MiEspacioContenidoViewModel certificado in Model.Certificados.Take(8))
+                                {
+                                    var urlCertificado = certificado.Url;
+                                    if (!string.IsNullOrWhiteSpace(urlCertificado) && urlCertificado.StartsWith("~/"))
+                                    {
+                                        urlCertificado = Url.Content(urlCertificado);
+                                    }
+                                    <div class="compact-item">
+                                        <div><strong>@certificado.Titulo</strong><span>@certificado.Descripcion</span></div>
+                                        @if (certificado.Disponible)
+                                        {
+                                            <a class="open-link" href="@urlCertificado" target="_blank" rel="noopener">Descargar</a>
+                                        }
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="solicitudes" class="section">
+                <div class="section-heading">
+                    <div class="section-title">
+                        <span class="section-icon">
+                            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                        </span>
+                        <div>
+                            <h2>Solicitudes</h2>
+                            <p>Permisos, vacaciones, horas extras y certificados laborales.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="primary-button" onclick="abrirModal('modalSolicitud')">Nueva solicitud</button>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            @if (Model.Solicitudes.Count == 0)
+                            {
+                                <tr><td colspan="4">Aún no tienes solicitudes registradas.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (MiEspacioSolicitudViewModel solicitud in Model.Solicitudes)
+                                {
+                                    <tr>
+                                        <td>@solicitud.Fecha.ToString("dd/MM/yyyy")</td>
+                                        <td><strong>@solicitud.Tipo</strong></td>
+                                        <td>@solicitud.Detalle</td>
+                                        <td><span class="status" data-state="@solicitud.Estado.ToLowerInvariant()">@solicitud.Estado</span></td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <div id="modalVacaciones" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloVacaciones">
+        <div class="modal-card">
+            @using (Html.BeginForm("SolicitarVacaciones", "MiEspacio", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h2 id="tituloVacaciones">Solicitar vacaciones</h2>
+                    <button type="button" class="modal-close" onclick="cerrarModal('modalVacaciones')" aria-label="Cerrar">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-grid">
+                        <div class="field"><label>Fecha de inicio</label><input type="date" name="fechaInicio" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                        <div class="field"><label>Fecha de retorno</label><input type="date" name="fechaRetorno" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                        <div class="field"><label>Días solicitados</label><input type="number" name="diasSolicitados" min="0" step="0.5" value="1" /></div>
+                        <div class="field"><label>Horas solicitadas</label><input type="number" name="horasSolicitadas" min="0" max="8" step="0.5" value="0" /></div>
+                        <div class="field full"><label>Observación</label><textarea name="observacion" maxlength="600" placeholder="Información útil para revisar la solicitud"></textarea></div>
+                    </div>
+                    <p class="form-help">Saldo disponible: @Model.SaldoVacaciones.ToString("0.##") días. La solicitud se registrará como pendiente hasta que Recursos Humanos la procese.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="secondary-button" onclick="cerrarModal('modalVacaciones')">Cancelar</button>
+                    <button type="submit" class="primary-button">Enviar solicitud</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div id="modalSolicitud" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloSolicitud">
+        <div class="modal-card">
+            @using (Html.BeginForm("RegistrarSolicitud", "MiEspacio", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h2 id="tituloSolicitud">Nueva solicitud</h2>
+                    <button type="button" class="modal-close" onclick="cerrarModal('modalSolicitud')" aria-label="Cerrar">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-grid">
+                        <div class="field full">
+                            <label>Tipo de solicitud</label>
+                            <select name="tipoSolicitud" id="tipoSolicitud" onchange="actualizarFormularioSolicitud()" required>
+                                <option value="PERMISO">Permiso</option>
+                                <option value="HORA_EXTRA">Horas extras</option>
+                                <option value="CERTIFICADO_LABORAL">Certificado laboral</option>
+                            </select>
+                        </div>
+                        <div class="field full"><label>Motivo o subtipo</label><input type="text" name="subtipo" maxlength="120" placeholder="Ej.: cita médica, trámite personal o trabajo extraordinario" /></div>
+                        <div class="field campo-fecha"><label>Fecha y hora inicial</label><input type="datetime-local" name="fechaInicio" /></div>
+                        <div class="field campo-fecha"><label>Fecha y hora final</label><input type="datetime-local" name="fechaFin" /></div>
+                        <div class="field full"><label>Detalle</label><textarea name="detalle" maxlength="600" placeholder="Describe brevemente lo que necesitas"></textarea></div>
+                    </div>
+                    <p class="form-help">La solicitud quedará vinculada automáticamente a tu usuario y será visible para el equipo responsable.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="secondary-button" onclick="cerrarModal('modalSolicitud')">Cancelar</button>
+                    <button type="submit" class="primary-button">Registrar</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <script>
+        function abrirModal(id) {
+            var modal = document.getElementById(id);
+            if (!modal) return;
+            modal.classList.add('is-open');
+            document.body.style.overflow = 'hidden';
+            var primerCampo = modal.querySelector('input, select, textarea');
+            if (primerCampo) window.setTimeout(function () { primerCampo.focus(); }, 80);
+        }
+
+        function cerrarModal(id) {
+            var modal = document.getElementById(id);
+            if (!modal) return;
+            modal.classList.remove('is-open');
+            document.body.style.overflow = '';
+        }
+
+        function actualizarFormularioSolicitud() {
+            var selector = document.getElementById('tipoSolicitud');
+            var mostrarFechas = selector && selector.value !== 'CERTIFICADO_LABORAL';
+            var campos = document.querySelectorAll('#modalSolicitud .campo-fecha');
+            for (var i = 0; i < campos.length; i++) {
+                campos[i].style.display = mostrarFechas ? 'grid' : 'none';
+                var input = campos[i].querySelector('input');
+                if (input) input.required = mostrarFechas;
+            }
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape') return;
+            var abierta = document.querySelector('.modal.is-open');
+            if (abierta) cerrarModal(abierta.id);
+        });
+
+        document.addEventListener('click', function (event) {
+            if (event.target.classList && event.target.classList.contains('modal')) {
+                cerrarModal(event.target.id);
+            }
+        });
+
+        actualizarFormularioSolicitud();
+    </script>
+</body>
+</html>
