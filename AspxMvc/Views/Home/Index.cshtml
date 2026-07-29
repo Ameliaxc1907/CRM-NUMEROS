@@ -183,7 +183,19 @@
             min-width: 0;
             align-items: center;
             gap: 10px;
+                    padding: 4px 6px;
+            border-radius: 12px;
+            color: inherit;
+            text-decoration: none;
+            transition: background .18s ease, transform .18s ease;
         }
+        .home-user:hover, .home-user:focus-visible {
+            background: #edf5ff;
+            color: inherit;
+            text-decoration: none;
+            outline: none;
+            transform: translateY(-1px);
+        
 
         .home-user-meta {
             display: grid;
@@ -851,10 +863,7 @@
                 border-radius: 11px;
             }
 
-            .toolbar-divider,
-            .home-user {
-                display: none;
-            }
+            .toolbar-divider { display: none; }
 
             .home-logout {
                 width: 38px;
@@ -961,13 +970,13 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.06.06-2.78 2.78-.06-.06A1.8 1.8 0 0 0 15 19.4a1.8 1.8 0 0 0-1.09 1.65V21H10v-.09A1.8 1.8 0 0 0 9 19.4a1.8 1.8 0 0 0-1.98.36l-.06.06-2.78-2.78.06-.06A1.8 1.8 0 0 0 4.6 15a1.8 1.8 0 0 0-1.65-1.09H3V10h.09A1.8 1.8 0 0 0 4.6 9 1.8 1.8 0 0 0 4.24 7l-.06-.06 2.78-2.78.06.06A1.8 1.8 0 0 0 9 4.6a1.8 1.8 0 0 0 1.09-1.65V3H14v.09A1.8 1.8 0 0 0 15 4.6a1.8 1.8 0 0 0 1.98-.36l.06-.06 2.78 2.78-.06.06A1.8 1.8 0 0 0 19.4 9a1.8 1.8 0 0 0 1.65 1.09H21V14h-.09A1.8 1.8 0 0 0 19.4 15Z" /></svg>
                 </a>
                 <span class="toolbar-divider" aria-hidden="true"></span>
-                <div class="home-user">
+                <a href="@Url.Action("Index", "MiEspacio")" class="home-user" title="Abrir Mi Espacio" aria-label="Abrir Mi Espacio">
                     <div class="home-user-meta">
                         <strong>@ViewBag.Usuario</strong>
-                        <span>Sesión activa</span>
+                        <span>Mi espacio personal</span>
                     </div>
                     <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="" class="home-user-avatar" />
-                </div>
+                </a>
                 <a href="javascript:document.getElementById('logoutForm').submit()" class="home-logout" title="Cerrar sesión">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" /></svg>
                     <span>Cerrar sesión</span>
