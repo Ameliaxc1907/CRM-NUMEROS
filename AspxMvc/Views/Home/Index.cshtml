@@ -2,976 +2,1269 @@
     Layout = null;
     var moduloActual = Convert.ToString(Session["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
     var puedeVerAsistenciaAdmin = moduloActual == "ADMINISRTADOR" || moduloActual == "ADMINISTRATIVO";
+    var ingresosMeta = Convert.ToString(ViewBag.IngresosMesMeta ?? string.Empty);
+    var gastosMeta = Convert.ToString(ViewBag.GastosMesMeta ?? string.Empty);
+    var ingresosClase = ingresosMeta.TrimStart().StartsWith("-") ? "trend-negative" : "trend-positive";
+    var gastosClase = gastosMeta.TrimStart().StartsWith("-") ? "trend-positive" : "trend-negative";
 }
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NumAs - Sistema de Gestión</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="~/Content/modern-style.css">
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NumAs - Inicio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
     <style>
-                :root {
-                    --primary: #1e40af;
-                    --primary-hover: #1d4ed8;
-                    --primary-light: #dbeafe;
-                    --danger: #ef4444;
-                    --danger-hover: #dc2626;
-                    --danger-light: #fee2e2;
-                    --success: #16a34a;
-                    --success-hover: #15803d;
-                    --success-light: #dcfce7;
-                    --warning: #d97706;
-                    --warning-light: #fef3c7;
-                    --info: #0b6a92;
-                    --info-light: #e0f2fe;
-                    --bg-gray: #f8fafc;
-                    --text-dark: #1e293b;
-                    --text-muted: #64748b;
-                    --border-color: #cbd5e1;
-                }
-
-                body {
-                    font-family: 'Inter', sans-serif;
-                    background-color: var(--bg-gray);
-                    color: var(--text-dark);
-                    margin: 0;
-                    padding: 0;
-                }
-
-                .ui-autocomplete {
-                    z-index: 2147483647 !important;
-                    border-radius: 8px;
-                    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-                }
-                /* --- Estilos de Modales Premium --- */
-                .modal {
-                    display: none;
-                    position: fixed;
-                    z-index: 2000;
-                    left: 0;
-                    top: 0;
-                    width: 100%;
-                    height: 100%;
-                    background: rgba(15, 23, 42, 0.4);
-                    backdrop-filter: blur(4px);
-                    align-items: center;
-                    justify-content: center;
-                }
-
-                .modal-content {
-                    background: white;
-                    width: 90%;
-                    max-width: 480px;
-                    border-radius: 16px;
-                    overflow: hidden;
-                    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
-                    animation: modalSlideUp 0.3s ease-out;
-                }
-
-                @@keyframes modalSlideUp {
-                    from {
-                        transform: translateY(20px);
-                        opacity: 0;
-                    }
-
-                    to {
-                        transform: translateY(0);
-                        opacity: 1;
-                    }
-                }
-
-                .modal-header {
-                    padding: 18px 24px;
-                    background: #f8fafc;
-                    border-bottom: 1px solid #e2e8f0;
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                }
-
-                    .modal-header h3 {
-                        margin: 0;
-                        font-size: 1.15rem;
-                        font-weight: 700;
-                        color: var(--primary);
-                        display: flex;
-                        align-items: center;
-                        gap: 8px;
-                    }
-
-                .close-btn, .close-attendance, .close-todo, .close-generic {
-                    background: none;
-                    border: none;
-                    font-size: 1.5rem;
-                    color: var(--text-muted);
-                    cursor: pointer;
-                    padding: 0;
-                    line-height: 1;
-                    transition: color 0.2s;
-                }
-
-                    .close-btn:hover, .close-attendance:hover, .close-generic:hover {
-                        color: var(--danger);
-                    }
-
-                .modal-body {
-                    padding: 24px;
-                }
-
-                .form-group {
-                    margin-bottom: 16px;
-                    text-align: left;
-                }
-
-                    .form-group label {
-                        display: block;
-                        font-size: 0.85rem;
-                        font-weight: 600;
-                        color: var(--text-muted);
-                        margin-bottom: 6px;
-                    }
-
-                .form-control {
-                    width: 100%;
-                    padding: 10px 14px;
-                    border: 1px solid var(--border-color);
-                    border-radius: 8px;
-                    font-family: inherit;
-                    font-size: 0.9rem;
-                    box-sizing: border-box;
-                    outline: none;
-                    transition: border-color 0.2s, box-shadow 0.2s;
-                }
-
-                    .form-control:focus {
-                        border-color: var(--primary);
-                        box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.15);
-                    }
-
-                .modal-footer {
-                    padding: 16px 24px;
-                    background: #f8fafc;
-                    border-top: 1px solid #e2e8f0;
-                    display: flex;
-                    justify-content: flex-end;
-                    gap: 12px;
-                }
-
-                .btn {
-                    padding: 10px 18px;
-                    border-radius: 8px;
-                    font-size: 0.9rem;
-                    font-weight: 600;
-                    cursor: pointer;
-                    border: none;
-                    transition: all 0.2s;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 6px;
-                }
-
-                .btn-secondary {
-                    background: white;
-                    color: var(--text-dark);
-                    border: 1px solid var(--border-color);
-                }
-
-                    .btn-secondary:hover {
-                        background: #f1f5f9;
-                    }
-
-                .btn-primary {
-                    background: var(--primary);
-                    color: white;
-                }
-
-                    .btn-primary:hover {
-                        background: var(--primary-hover);
-                    }
-                /* --- Estilo de Pausas e Inactividad --- */
-                .inactivity-options {
-                    display: grid;
-                    grid-template-columns: 1fr;
-                    gap: 8px;
-                    margin-top: 15px;
-                }
-
-                .btn-option {
-                    background: #f8fafc;
-                    border: 1px solid #e2e8f0;
-                    padding: 12px 16px;
-                    border-radius: 10px;
-                    text-align: left;
-                    font-weight: 500;
-                    font-size: 0.9rem;
-                    cursor: pointer;
-                    transition: all 0.2s;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
-
-                    .btn-option:hover {
-                        background: var(--primary-light);
-                        border-color: var(--primary);
-                        color: var(--primary);
-                        transform: translateX(4px);
-                    }
-
-                .countdown-circle {
-                    width: 70px;
-                    height: 70px;
-                    border-radius: 50%;
-                    border: 4px solid var(--danger-light);
-                    border-top-color: var(--danger);
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    font-size: 1.5rem;
-                    font-weight: 700;
-                    color: var(--danger);
-                    margin: 0 auto 15px;
-                    animation: spinCircle 1s linear infinite;
-                }
-
-                @@keyframes spinCircle {
-                    0% {
-                        transform: rotate(0deg);
-                    }
-
-                    100% {
-                        transform: rotate(360deg);
-                    }
-                }
-
-                .countdown-number {
-                    position: absolute;
-                    transform: rotate(0deg); /* Prevenir que el número gire */
-                }
-                /* --- Estilos base del Dashboard --- */
-                .home-shell {
-                    min-height: 100vh;
-                    display: flex;
-                    flex-direction: column
-                }
-
-                .home-topbar {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    gap: 20px;
-                    padding: 14px 28px;
-                    background: rgba(255,255,255,.98);
-                    border-bottom: 1px solid #dce6f0
-                }
-
-                .home-brand {
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    text-decoration: none;
-                    color: #0b6a92
-                }
-
-                    .home-brand img {
-                        width: 84px
-                    }
-
-                .home-brand-copy strong {
-                    display: block;
-                    font-size: 18px;
-                    font-weight: 800
-                }
-
-                .home-brand-copy span {
-                    display: block;
-                    color: #64748b;
-                    font-size: 11px
-                }
-
-                .home-toolbar {
-                    display: flex;
-                    align-items: center;
-                    gap: 18px
-                }
-
-                .home-icon {
-                    position: relative;
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    width: 44px;
-                    height: 44px;
-                    color: #334155;
-                    text-decoration: none;
-                    background: #f8fbff;
-                    border: 1px solid #d9e6f2;
-                    border-radius: 12px;
-                    padding: 0;
-                    cursor: pointer;
-                    font-size: 20px;
-                    box-shadow: 0 8px 16px rgba(15,23,42,.06);
-                    transition: all 0.2s;
-                }
-
-                    .home-icon:hover {
-                        transform: translateY(-2px);
-                        box-shadow: 0 12px 20px rgba(15,23,42,0.1);
-                    }
-                    /* Estilo para botón destacado de asistencia */
-                    .home-icon.attendance-btn {
-                        background: #f0fdf4;
-                        border-color: #bbf7d0;
-                        color: var(--success);
-                    }
-
-                .home-user {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                    padding-left: 18px;
-                    border-left: 1px solid #dce6f0
-                }
-
-                .home-user-meta {
-                    text-align: right;
-                    line-height: 1.15
-                }
-
-                    .home-user-meta strong {
-                        display: block;
-                        font-size: 14px
-                    }
-
-                    .home-user-meta span {
-                        color: #64748b;
-                        font-size: 11px
-                    }
-
-                .home-user-avatar {
-                    width: 36px;
-                    height: 36px;
-                    border-radius: 99px;
-                    border: 2px solid #0b6a92;
-                    object-fit: cover;
-                    background: #fff
-                }
-
-                .home-logout {
-                    color: var(--danger);
-                    border: 1px solid var(--danger);
-                    border-radius: 10px;
-                    padding: 10px 16px;
-                    text-decoration: none;
-                    font-size: 14px;
-                    font-weight: 600;
-                    background: #fff;
-                    transition: all 0.2s;
-                }
-
-                    .home-logout:hover {
-                        background: var(--danger);
-                        color: white;
-                    }
-
-                .home-main {
-                    flex: 1;
-                    padding: 18px 28px 28px
-                }
-
-                .home-wrap {
-                    max-width: 1280px;
-                    margin: 0 auto
-                }
-
-                .hero-top {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    gap: 20px;
-                    margin-bottom: 18px
-                }
-
-                .hero-title {
-                    margin: 0;
-                    color: #0b6a92;
-                    font-size: 30px;
-                    font-weight: 800
-                }
-
-                .hero-copy {
-                    margin: 6px 0 0;
-                    color: #64748b;
-                    font-size: 13px
-                }
-
-                .hero-actions {
-                    display: flex;
-                    gap: 10px
-                }
-
-                .hero-pill {
-                    border: 1px solid #dce6f0;
-                    border-radius: 10px;
-                    background: #fff;
-                    color: #64748b;
-                    padding: 9px 12px;
-                    font-size: 12px
-                }
-
-                .metrics-grid {
-                    display: grid;
-                    grid-template-columns: repeat(5,minmax(0,1fr));
-                    gap: 14px;
-                    margin-bottom: 18px
-                }
-
-                .metric-card, .module-panel, .quick-actions {
-                    border: 1px solid #e5edf5;
-                    border-radius: 16px;
-                    background: #fff;
-                    box-shadow: 0 12px 24px rgba(15,23,42,.05)
-                }
-
-                .metric-card {
-                    display: flex;
-                    align-items: flex-start;
-                    gap: 12px;
-                    padding: 16px
-                }
-
-                .metric-icon, .module-icon-badge, .quick-icon {
-                    width: 54px;
-                    height: 54px;
-                    border-radius: 15px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    background: #e0f2fe;
-                    color: #2563eb;
-                    flex: 0 0 auto;
-                    font-size: 30px;
-                    line-height: 1
-                }
-
-                .metric-icon, .module-icon-badge, .quick-icon, .home-icon {
-                    font-family: "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif
-                }
-
-                .metric-copy small, .section-label {
-                    display: block;
-                    color: #64748b;
-                    font-size: 11px;
-                    font-weight: 700
-                }
-
-                .metric-copy strong {
-                    display: block;
-                    margin-top: 3px;
-                    font-size: 24px;
-                    line-height: 1.1
-                }
-
-                .metric-copy span {
-                    display: block;
-                    margin-top: 4px;
-                    color: #16a34a;
-                    font-size: 11px;
-                    font-weight: 600
-                }
-
-                .section-row {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    margin-bottom: 12px
-                }
-
-                .modules-grid {
-                    display: grid;
-                    grid-template-columns: repeat(4,minmax(0,1fr));
-                    gap: 14px
-                }
-
-                .module-panel {
-                    padding: 18px;
-                    text-decoration: none;
-                    color: inherit;
-                    transition: all 0.2s;
-                }
-
-                    .module-panel:hover {
-                        transform: translateY(-3px);
-                        box-shadow: 0 18px 30px rgba(15,23,42,0.08);
-                        border-color: var(--primary);
-                    }
-
-                .module-head {
-                    display: flex;
-                    align-items: flex-start;
-                    justify-content: space-between;
-                    gap: 12px;
-                    margin-bottom: 12px
-                }
-
-                .module-watermark {
-                    opacity: .08;
-                    transform: scale(1.7);
-                    transform-origin: top right
-                }
-
-                .module-panel h3 {
-                    margin: 0 0 8px;
-                    font-size: 18px;
-                    font-weight: 700;
-                    line-height: 1.2
-                }
-
-                .module-panel p {
-                    margin: 0 0 14px;
-                    color: #64748b;
-                    font-size: 12px;
-                    line-height: 1.5
-                }
-
-                .module-status {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    gap: 12px;
-                    color: #2563eb;
-                    font-size: 11px;
-                    font-weight: 700;
-                    padding-top: 10px;
-                    border-top: 1px solid #eef4f8
-                }
-
-                .quick-actions {
-                    margin-top: 16px;
-                    padding: 16px 18px
-                }
-
-                .quick-grid {
-                    display: grid;
-                    grid-template-columns: repeat(5,minmax(0,1fr));
-                    gap: 10px;
-                    margin-top: 10px
-                }
-
-                .quick-item {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                    padding: 10px 12px;
-                    border-radius: 12px;
-                    text-decoration: none;
-                    color: inherit;
-                    background: #fbfdff;
-                    transition: all 0.2s;
-                }
-
-                    .quick-item:hover {
-                        background: #f0f7ff;
-                        transform: translateY(-2px);
-                    }
-
-                    .quick-item strong {
-                        display: block;
-                        font-size: 12px
-                    }
-
-                    .quick-item span {
-                        display: block;
-                        color: #64748b;
-                        font-size: 11px
-                    }
-
-                .reports-grid {
-                    display: grid;
-                    grid-template-columns: repeat(3,minmax(0,1fr));
-                    gap: 10px;
-                    margin-top: 10px
-                }
-
-                .home-footer {
-                    padding: 14px 28px;
-                    color: #64748b;
-                    font-size: 12px;
-                    text-align: center
-                }
-
-                .btn-clock {
-                    width: 100%;
-                    padding: 12px;
-                    margin-bottom: 10px;
-                    border: 1px solid #cbd5e1;
-                    border-radius: 8px;
-                    background: #fff;
-                    font-weight: 600;
-                    cursor: pointer;
-                    text-align: left;
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    transition: all 0.2s;
-                }
-
-                    .btn-clock:hover:not(:disabled) {
-                        background: #f8fafc;
-                        border-color: var(--primary);
-                    }
-
-                    .btn-clock:disabled {
-                        background: #f1f5f9;
-                        color: #94a3b8;
-                        cursor: not-allowed;
-                    }
-
-                    .btn-clock.completed {
-                        border-left: 5px solid var(--success);
-                        background: #f0fdf4;
-                    }
-                /* --- Alertas de Tarea --- */
-                .toast-alert {
-                    position: fixed;
-                    bottom: 24px;
-                    right: 24px;
-                    background: white;
-                    border: 1px solid #fecaca;
-                    border-radius: 12px;
-                    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-                    width: 320px;
-                    z-index: 3000;
-                    display: none;
-                    overflow: hidden;
-                }
-
-                .toast-header {
-                    padding: 12px 16px;
-                    background: #fee2e2;
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                }
-
-                .toast-body {
-                    padding: 16px;
-                }
-
-                .toast-footer {
-                    padding: 12px 16px;
-                    background: #f8fafc;
-                    border-top: 1px solid #e2e8f0;
-                    display: flex;
-                    gap: 8px;
-                }
-
-                .btn-snooze {
-                    padding: 6px 12px;
-                    font-size: 0.8rem;
-                    border-radius: 6px;
-                    border: 1px solid #cbd5e1;
-                    background: white;
-                    cursor: pointer;
-                }
-
-                .btn-view-task {
-                    padding: 6px 12px;
-                    font-size: 0.8rem;
-                    border-radius: 6px;
-                    background: var(--primary);
-                    color: white;
-                    border: none;
-                    cursor: pointer;
-                }
-                /* --- Panel de Simulación --- */
-                .sim-panel {
-                    position: fixed;
-                    bottom: 24px;
-                    left: 24px;
-                    background: #1e293b;
-                    color: #f8fafc;
-                    padding: 12px 16px;
-                    border-radius: 12px;
-                    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-                    font-size: 0.8rem;
-                    z-index: 1000;
-                    display: flex;
-                    flex-direction: column;
-                    gap: 8px;
-                    max-width: 200px;
-                }
-        @@media
-                (max-width:1180px) {
-                    .metrics-grid,.modules-grid,.quick-grid,.reports-grid
-
-                {
-                    grid-template-columns: repeat(2,minmax(0,1fr))
-                }
-
-                }
-
-                @@media (max-width:780px) {
-                    .home-topbar, .hero-top {
-                        flex-direction: column;
-                        align-items: flex-start
-                    }
-
-                    .home-toolbar {
-                        flex-wrap: wrap
-                    }
-
-                    .metrics-grid, .modules-grid, .quick-grid, .reports-grid {
-                        grid-template-columns: 1fr
-                    }
-
-                    .home-main {
-                        padding: 18px
-                    }
-                }
+        :root {
+            --home-navy: #082a58;
+            --home-blue: #1557c0;
+            --home-blue-strong: #0b49a0;
+            --home-surface: #ffffff;
+            --home-background: #eef4f9;
+            --home-border: #d9e4ef;
+            --home-text: #102a43;
+            --home-muted: #61758d;
+            --home-success: #14804a;
+            --home-danger: #d13c4b;
+            --home-shadow: 0 14px 34px rgba(21, 55, 93, .08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+            background: var(--home-background);
+        }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            color: var(--home-text);
+            background:
+                radial-gradient(circle at 10% -10%, rgba(89, 165, 222, .18), transparent 28rem),
+                radial-gradient(circle at 100% 10%, rgba(99, 102, 241, .09), transparent 32rem),
+                var(--home-background);
+            font-family: "Inter", "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button,
+        input,
+        textarea {
+            font: inherit;
+        }
+
+        .home-shell {
+            min-height: 100vh;
+        }
+
+        .home-topbar {
+            position: sticky;
+            z-index: 100;
+            top: 0;
+            display: flex;
+            min-height: 74px;
+            padding: 11px clamp(18px, 3vw, 48px);
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            border-bottom: 1px solid rgba(193, 208, 222, .9);
+            background: rgba(255, 255, 255, .94);
+            box-shadow: 0 7px 24px rgba(19, 50, 84, .05);
+            backdrop-filter: blur(14px);
+        }
+
+        .home-brand {
+            display: inline-flex;
+            min-width: 0;
+            align-items: center;
+            gap: 12px;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .home-brand img {
+            width: 80px;
+            height: 44px;
+            object-fit: contain;
+            border-radius: 9px;
+            background: #fff;
+        }
+
+        .home-brand-copy {
+            display: grid;
+            min-width: 0;
+            gap: 2px;
+        }
+
+        .home-brand-copy strong {
+            color: #07668d;
+            font-size: 18px;
+            letter-spacing: -.025em;
+        }
+
+        .home-brand-copy span {
+            color: var(--home-muted);
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .home-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toolbar-action {
+            position: relative;
+            display: grid;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            place-items: center;
+            border: 1px solid #d7e3ef;
+            border-radius: 13px;
+            outline: none;
+            background: #f8fbff;
+            color: #315d8b;
+            cursor: pointer;
+            text-decoration: none;
+            transition: border-color .18s ease, background .18s ease, color .18s ease, transform .18s ease;
+        }
+
+        .toolbar-action:hover,
+        .toolbar-action:focus-visible {
+            border-color: #9dbce0;
+            background: #edf5ff;
+            color: var(--home-blue);
+            transform: translateY(-1px);
+        }
+
+        .toolbar-action svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            display: none;
+            min-width: 20px;
+            min-height: 20px;
+            padding: 2px 6px;
+            place-items: center;
+            border: 2px solid #fff;
+            border-radius: 999px;
+            background: #e54857;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 32px;
+            margin: 0 3px;
+            background: #dce6ef;
+        }
+
+        .home-user {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .home-user-meta {
+            display: grid;
+            max-width: 180px;
+            gap: 2px;
+            text-align: right;
+        }
+
+        .home-user-meta strong {
+            overflow: hidden;
+            font-size: 13px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .home-user-meta span {
+            color: var(--home-muted);
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .home-user-avatar {
+            width: 38px;
+            height: 38px;
+            padding: 3px;
+            object-fit: contain;
+            border: 2px solid #b7d4ef;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .home-logout {
+            display: inline-flex;
+            min-height: 40px;
+            padding: 0 17px;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: 1px solid #f1a7ae;
+            border-radius: 12px;
+            color: #c52f3d;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background .18s ease, border-color .18s ease, color .18s ease;
+        }
+
+        .home-logout svg {
+            display: none;
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .home-logout:hover,
+        .home-logout:focus-visible {
+            border-color: #df5966;
+            background: #fff1f2;
+            color: #a9212e;
+            outline: none;
+        }
+
+        .home-main {
+            padding: clamp(18px, 2.4vw, 34px);
+        }
+
+        .home-wrap {
+            width: min(100%, 1540px);
+            margin: 0 auto;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .metric-card {
+            --metric-accent: #3979d6;
+            --metric-soft: #eaf3ff;
+            position: relative;
+            display: grid;
+            min-width: 0;
+            min-height: 112px;
+            padding: 18px;
+            grid-template-columns: 48px minmax(0, 1fr);
+            align-items: center;
+            gap: 13px;
+            overflow: hidden;
+            border: 1px solid var(--home-border);
+            border-radius: 18px;
+            background: var(--home-surface);
+            box-shadow: var(--home-shadow);
+        }
+
+        .metric-card::after {
+            content: "";
+            position: absolute;
+            right: -23px;
+            bottom: -31px;
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            background: var(--metric-soft);
+            opacity: .75;
+        }
+
+        .metric-card[data-tone="green"] {
+            --metric-accent: #16875a;
+            --metric-soft: #e0f5eb;
+        }
+
+        .metric-card[data-tone="violet"] {
+            --metric-accent: #7152b8;
+            --metric-soft: #f0eafd;
+        }
+
+        .metric-card[data-tone="amber"] {
+            --metric-accent: #c57916;
+            --metric-soft: #fff2d6;
+        }
+
+        .metric-card[data-tone="cyan"] {
+            --metric-accent: #168b96;
+            --metric-soft: #dcf5f5;
+        }
+
+        .metric-icon {
+            display: grid;
+            width: 48px;
+            height: 48px;
+            place-items: center;
+            border-radius: 14px;
+            background: var(--metric-soft);
+            color: var(--metric-accent);
+        }
+
+        .metric-icon svg {
+            width: 25px;
+            height: 25px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .metric-copy {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            min-width: 0;
+            gap: 3px;
+        }
+
+        .metric-copy small {
+            overflow: hidden;
+            color: #5d7188;
+            font-size: 11px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .metric-copy strong {
+            overflow: hidden;
+            color: var(--home-navy);
+            font-size: clamp(20px, 1.65vw, 27px);
+            line-height: 1.1;
+            letter-spacing: -.035em;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .metric-copy span {
+            overflow: hidden;
+            color: var(--home-muted);
+            font-size: 10px;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .metric-copy .trend-positive {
+            color: var(--home-success);
+        }
+
+        .metric-copy .trend-negative {
+            color: var(--home-danger);
+        }
+
+        .section-heading {
+            display: flex;
+            margin: 24px 2px 12px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .section-heading h1 {
+            margin: 0;
+            color: #415b78;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: .055em;
+            text-transform: uppercase;
+        }
+
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .module-card {
+            --module-accent: #2563c9;
+            --module-soft: #e8f1ff;
+            position: relative;
+            display: grid;
+            min-width: 0;
+            min-height: 190px;
+            padding: 20px;
+            grid-template-rows: auto auto 1fr auto;
+            gap: 10px;
+            overflow: hidden;
+            border: 1px solid var(--home-border);
+            border-radius: 20px;
+            outline: none;
+            background: #fff;
+            color: inherit;
+            text-decoration: none;
+            box-shadow: var(--home-shadow);
+            transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+        }
+
+        .module-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 22px;
+            width: 58px;
+            height: 3px;
+            border-radius: 0 0 4px 4px;
+            background: var(--module-accent);
+            opacity: 0;
+            transform: scaleX(.55);
+            transition: opacity .2s ease, transform .2s ease;
+        }
+
+        .module-card:hover,
+        .module-card:focus-visible {
+            border-color: color-mix(in srgb, var(--module-accent) 42%, #d6e2ee);
+            box-shadow: 0 18px 38px rgba(20, 62, 107, .13);
+            transform: translateY(-3px);
+        }
+
+        .module-card:hover::before,
+        .module-card:focus-visible::before {
+            opacity: 1;
+            transform: scaleX(1);
+        }
+
+        .module-card[data-tone="teal"] {
+            --module-accent: #15847e;
+            --module-soft: #ddf4f1;
+        }
+
+        .module-card[data-tone="violet"] {
+            --module-accent: #7551bc;
+            --module-soft: #eee8fb;
+        }
+
+        .module-card[data-tone="orange"] {
+            --module-accent: #cc6d18;
+            --module-soft: #fff0de;
+        }
+
+        .module-card[data-tone="indigo"] {
+            --module-accent: #485bb4;
+            --module-soft: #e9ecfb;
+        }
+
+        .module-card[data-tone="amber"] {
+            --module-accent: #b77a13;
+            --module-soft: #fff2d6;
+        }
+
+        .module-card[data-tone="green"] {
+            --module-accent: #168254;
+            --module-soft: #def4e9;
+        }
+
+        .module-card[data-tone="slate"] {
+            --module-accent: #4b6986;
+            --module-soft: #e8f0f7;
+        }
+
+        .module-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .module-icon {
+            display: grid;
+            width: 48px;
+            height: 48px;
+            place-items: center;
+            border-radius: 15px;
+            background: var(--module-soft);
+            color: var(--module-accent);
+        }
+
+        .module-icon svg {
+            width: 25px;
+            height: 25px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.75;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .module-arrow {
+            display: grid;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            border: 1px solid #e1e9f1;
+            border-radius: 10px;
+            color: #7890a8;
+            transition: border-color .18s ease, background .18s ease, color .18s ease;
+        }
+
+        .module-card:hover .module-arrow,
+        .module-card:focus-visible .module-arrow {
+            border-color: transparent;
+            background: var(--module-soft);
+            color: var(--module-accent);
+        }
+
+        .module-arrow svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .module-card h2 {
+            margin: 2px 0 0;
+            color: var(--home-navy);
+            font-size: 19px;
+            line-height: 1.2;
+            letter-spacing: -.025em;
+        }
+
+        .module-card p {
+            margin: 0;
+            color: var(--home-muted);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .module-status {
+            display: flex;
+            min-width: 0;
+            padding-top: 12px;
+            align-items: center;
+            gap: 8px;
+            border-top: 1px solid #e6edf4;
+            color: var(--module-accent);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .module-status span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .home-footer {
+            padding: 24px 16px 28px;
+            color: #7890a8;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .modal {
+            position: fixed;
+            z-index: 1000;
+            inset: 0;
+            display: none;
+            padding: 24px;
+            overflow-y: auto;
+            background: rgba(8, 30, 57, .56);
+            backdrop-filter: blur(6px);
+        }
+
+        .modal-dialog {
+            width: min(100%, 560px);
+            margin: 4vh auto;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, .8);
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 28px 70px rgba(6, 30, 58, .25);
+        }
+
+        .modal-dialog--wide {
+            width: min(100%, 1400px);
+            height: 88vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            display: flex;
+            min-height: 64px;
+            padding: 16px 20px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            border-bottom: 1px solid #e1e9f1;
+            background: #f8fbff;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            color: var(--home-navy);
+            font-size: 16px;
+        }
+
+        .modal-close {
+            display: grid;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            place-items: center;
+            border: 1px solid #d5e2ef;
+            border-radius: 10px;
+            background: #fff;
+            color: #536c85;
+            cursor: pointer;
+        }
+
+        .message-list {
+            max-height: 270px;
+            overflow-y: auto;
+        }
+
+        .message-compose {
+            display: grid;
+            padding: 20px;
+            gap: 14px;
+            border-top: 1px solid #e1e9f1;
+        }
+
+        .field-label {
+            display: block;
+            margin-bottom: 6px;
+            color: #5f748b;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+        }
+
+        .recipient-box {
+            display: flex;
+            min-height: 44px;
+            padding: 5px 9px;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+            border: 1px solid #cbd9e7;
+            border-radius: 11px;
+            background: #fff;
+        }
+
+        .recipient-box input {
+            min-width: 120px;
+            min-height: 30px;
+            flex: 1;
+            border: 0;
+            outline: 0;
+        }
+
+        .message-compose textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 12px;
+            resize: vertical;
+            border: 1px solid #cbd9e7;
+            border-radius: 11px;
+            outline: none;
+        }
+
+        .message-compose textarea:focus,
+        .recipient-box:focus-within {
+            border-color: #7fa9dc;
+            box-shadow: 0 0 0 3px rgba(37, 99, 203, .1);
+        }
+
+        .compose-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .text-link {
+            color: var(--home-blue);
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .primary-button {
+            min-height: 40px;
+            padding: 0 18px;
+            border: 0;
+            border-radius: 11px;
+            background: var(--home-blue);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .todo-frame {
+            min-height: 0;
+            flex: 1;
+            background: #f5f8fc;
+        }
+
+        .todo-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .toast-alert {
+            position: fixed;
+            z-index: 1200;
+            right: 22px;
+            bottom: 22px;
+            display: none;
+            width: min(360px, calc(100vw - 32px));
+            overflow: hidden;
+            border: 1px solid #f1c6ca;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 22px 55px rgba(28, 53, 82, .2);
+        }
+
+        .toast-header,
+        .toast-footer {
+            display: flex;
+            padding: 12px 15px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #fff5f5;
+        }
+
+        .toast-body {
+            padding: 15px;
+        }
+
+        .toast-footer {
+            justify-content: flex-end;
+            border-top: 1px solid #f4dadd;
+            background: #fff;
+        }
+
+        .toast-footer select,
+        .toast-footer button {
+            min-height: 34px;
+            padding: 0 10px;
+            border: 1px solid #d5e1ec;
+            border-radius: 9px;
+            background: #fff;
+            color: #35516d;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .toast-footer .btn-view-task {
+            border-color: var(--home-blue);
+            background: var(--home-blue);
+            color: #fff;
+        }
+
+        .ui-autocomplete {
+            z-index: 2200 !important;
+            overflow: hidden;
+            border: 1px solid #d4e0ec !important;
+            border-radius: 10px;
+            box-shadow: 0 12px 30px rgba(20, 54, 90, .15);
+        }
+
+        @@media (max-width: 1280px) {
+            .metrics-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .modules-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 920px) {
+            .home-topbar {
+                align-items: flex-start;
+            }
+
+            .home-brand-copy {
+                display: none;
+            }
+
+            .home-user-meta {
+                display: none;
+            }
+
+            .metrics-grid,
+            .modules-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .module-card {
+                min-height: 180px;
+            }
+        }
+
+        @@media (max-width: 640px) {
+            .home-topbar {
+                min-height: 66px;
+                padding: 10px 14px;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .home-brand img {
+                width: 62px;
+                height: 38px;
+            }
+
+            .home-toolbar {
+                gap: 6px;
+            }
+
+            .toolbar-action {
+                width: 38px;
+                height: 38px;
+                border-radius: 11px;
+            }
+
+            .toolbar-divider,
+            .home-user {
+                display: none;
+            }
+
+            .home-logout {
+                width: 38px;
+                min-height: 38px;
+                padding: 0;
+                border-radius: 11px;
+            }
+
+            .home-logout svg {
+                display: block;
+            }
+
+            .home-logout span {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
+                border: 0;
+            }
+
+            .home-main {
+                padding: 14px;
+            }
+
+            .metrics-grid,
+            .modules-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .metric-card {
+                min-height: 98px;
+                padding: 14px 16px;
+            }
+
+            .module-card {
+                min-height: 168px;
+                padding: 18px;
+            }
+
+            .section-heading {
+                margin-top: 20px;
+            }
+
+            .modal {
+                padding: 10px;
+            }
+
+            .modal-dialog {
+                margin-top: 2vh;
+                border-radius: 16px;
+            }
+
+            .modal-dialog--wide {
+                height: 94vh;
+            }
+        }
+
+        @@media (max-width: 430px) {
+            .home-topbar {
+                padding-inline: 10px;
+            }
+
+            .home-brand img {
+                width: 54px;
+            }
+
+            .home-toolbar {
+                gap: 4px;
+            }
+
+            .toolbar-action,
+            .home-logout {
+                width: 34px;
+                height: 34px;
+                min-height: 34px;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="home-shell">
-    <header class="home-topbar">
-        <a href="@Url.Action("Index", "Home")" class="home-brand">
-            <img src="~/imagenes/LogoOneee.jpeg" alt="Logo" />
-            <span class="home-brand-copy"><strong>Números One</strong><span>Sistema de Gestión Empresarial</span></span>
-        </a>
-        <div class="home-toolbar">
-            <div id="todo-container" style="position: relative;"><button id="btnTodo" title="Mi Agenda y Pendientes" class="home-icon">📅</button></div>
-            <div id="message-container" style="position: relative;"><button id="btnMensajes" class="home-icon" title="Mensajes">✉️<span id="message-count" class="badge" style="position:absolute; top:-5px; right:-5px; background:var(--danger); color:white; border-radius:10px; padding:2px 7px; font-size:11px; display:none;">0</span></button></div>
-            @if (puedeVerAsistenciaAdmin)
-            {
-                <a href="@Url.Content("~/rrhh/AsistenciaAdmin.aspx")" class="home-icon attendance-btn" title="Administración de asistencia">🕒</a>
-            }
-            <a href="@Url.Action("Index", "Comercial")" class="home-icon module" data-modulo="CONFIG" title="Configuración">⚙️</a>
-            <div class="home-user"><div class="home-user-meta"><strong>@ViewBag.Usuario</strong><span>Administrador</span></div><img src="~/imagenes/LogoOneee.jpeg" alt="Usuario" class="home-user-avatar" /></div>
-            <a href="javascript:document.getElementById('logoutForm').submit()" class="home-logout">Cerrar sesión</a>
-            @using (Html.BeginForm("CerrarSesion", "Cuenta", FormMethod.Post, new { id = "logoutForm", style = "display:none" }))
-            {
-                @Html.AntiForgeryToken()
-            }
-        </div>
-    </header>
-         
-    <main class="home-main">
-        <div class="home-wrap">
-            <div class="hero-top">
-                <div><h1 class="hero-title">¡Bienvenido, @ViewBag.Usuario! 👋</h1><p class="hero-copy"></p></div>
-                <div class="hero-actions"><span class="hero-pill">@ViewBag.FechaDashboard</span><span class="hero-pill">Vista general</span></div>
-            </div>
+        <header class="home-topbar">
+            <a href="@Url.Action("Index", "Home")" class="home-brand" aria-label="Ir al inicio">
+                <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="Números One" />
+                <span class="home-brand-copy">
+                    <strong>Números One</strong>
+                    <span>Sistema de Gestión Empresarial</span>
+                </span>
+            </a>
 
-            <section class="metrics-grid">
-                <div class="metric-card"><span class="metric-icon">📈</span><div class="metric-copy"><small>Ingresos del mes</small><strong>@ViewBag.IngresosMes</strong><span>@ViewBag.IngresosMesMeta</span></div></div>
-                <div class="metric-card"><span class="metric-icon" style="background:#dcfce7;color:#16a34a;">💼</span><div class="metric-copy"><small>Gastos del mes</small><strong>@ViewBag.GastosMes</strong><span style="color:#ef4444;">@ViewBag.GastosMesMeta</span></div></div>
-                <div class="metric-card"><span class="metric-icon" style="background:#f3e8ff;color:#9333ea;">👥</span><div class="metric-copy"><small>Clientes activos</small><strong>@ViewBag.ClientesActivos</strong><span>@ViewBag.ClientesActivosMeta</span></div></div>
-                <div class="metric-card"><span class="metric-icon" style="background:#fef3c7;color:#d97706;">💰</span><div class="metric-copy"><small>Cuentas por cobrar</small><strong>@ViewBag.CuentasPorCobrar</strong><span style="color:#64748b;">@ViewBag.CuentasPorCobrarMeta</span></div></div>
-                <div class="metric-card"><span class="metric-icon" style="background:#ccfbf1;color:#0f766e;">📝</span><div class="metric-copy"><small>Tareas pendientes</small><strong>@ViewBag.TareasPendientes</strong><span style="color:#64748b;">@ViewBag.TareasPendientesMeta</span></div></div>
-            </section>
-
-            <div class="section-row"><span class="section-label">Módulos principales</span></div>
-
-            <section class="modules-grid">
-                <a href="@Url.Action("Index", "Comercial")" class="module-panel module" data-modulo="COMERCIAL"><div class="module-head"><span class="module-icon-badge">💼</span><span class="module-watermark">🛍️</span></div><h3>Comercial</h3><p>Gestión de oportunidades, propuestas y actividades comerciales.</p><div class="module-status"><span>@ViewBag.ComercialEstado</span><span>›</span></div></a>
-                <a href="@Url.Action("Index", "Comercial")" class="module-panel module" data-modulo="EXPERTICIA"><div class="module-head"><span class="module-icon-badge" style="background:#dcfce7;color:#16a34a;">🎧</span><span class="module-watermark">🎧</span></div><h3>Servicio al Cliente</h3><p>Administra clientes, casos, servicios y experiencia del cliente.</p><div class="module-status" style="color:#16a34a;"><span>@ViewBag.ExperticiaEstado</span><span>›</span></div></a>
-                <a href="@Url.Action("Index", "Comercial")" class="module-panel module" data-modulo="ANALISIS"><div class="module-head"><span class="module-icon-badge" style="background:#f3e8ff;color:#9333ea;">📊</span><span class="module-watermark">📶</span></div><h3>Análisis</h3><p>Visualiza indicadores, reportes y análisis para la toma de decisiones.</p><div class="module-status" style="color:#9333ea;"><span>@ViewBag.AnalisisEstado</span><span>›</span></div></a>
-                <a href="@Url.Action("Index", "Comercial")" class="module-panel module" data-modulo="CONTABILIDAD"><div class="module-head"><span class="module-icon-badge" style="background:#ffedd5;color:#ea580c;">🧮</span><span class="module-watermark">🧾</span></div><h3>Contable</h3><p>Contabilidad, impuestos, conciliaciones y estados financieros.</p><div class="module-status" style="color:#ea580c;"><span>@ViewBag.ContableEstado</span><span>›</span></div></a>
-                <a href="@Url.Action("Index", "Comercial")" class="module-panel module" data-modulo="ADMINISTRATIVO"><div class="module-head"><span class="module-icon-badge">👤</span><span class="module-watermark">📄</span></div><h3>Administrativo</h3><p>Gestión de procesos internos, documentos y recursos administrativos.</p><div class="module-status"><span>@ViewBag.AdministrativoEstado</span><span>›</span></div></a>
-                <a href="@(Url.Content("~/Mantenimientos/Clientes.aspx") + "?modo=COTIZACION")" class="module-panel module" data-modulo="LEGAL"><div class="module-head"><span class="module-icon-badge" style="background:#fef3c7;color:#d97706;">⚖️</span><span class="module-watermark">⚖️</span></div><h3>Legal</h3><p>Controla documentos legales, contratos y cumplimiento normativo.</p><div class="module-status" style="color:#d97706;"><span>@ViewBag.LegalEstado</span><span>›</span></div></a>
-                <a href="@Url.Action("Index", "Comercial")" class="module-panel module" data-modulo="COBRANZA"><div class="module-head"><span class="module-icon-badge" style="background:#dcfce7;color:#16a34a;">💵</span><span class="module-watermark">💵</span></div><h3>Cobranza</h3><p>Gestiona cartera, recordatorios y acuerdos de pago con clientes.</p><div class="module-status" style="color:#16a34a;"><span>@ViewBag.CobranzaEstado</span><span>›</span></div></a>
-                <a href="@Url.Action("Index", "Comercial")" class="module-panel module" data-modulo="EMPRESA"><div class="module-head"><span class="module-icon-badge">🏢</span><span class="module-watermark">🏬</span></div><h3>Empresa</h3><p>Información de la empresa, sucursales, usuarios y configuraciones.</p><div class="module-status"><span>@ViewBag.EmpresaEstado</span><span>›</span></div></a>
-            </section>
-
-            <section class="quick-actions">
-                <div class="section-row" style="margin:0;"><span class="section-label">Acciones rápidas</span></div>
-                <div class="quick-grid">
-                    <a href="@Url.Content("~/Mantenimientos/Clientes.aspx")" class="quick-item"><span class="quick-icon"><img src="@Url.Content("~/imagenes/qa-cliente.svg")" alt="Cliente" /></span><span><strong>Nuevo Cliente</strong><span>Crear cliente y expediente</span></span></a>
-                    <a href="@Url.Content("~/GestionTributaria/VentasConsultas.aspx")" class="quick-item"><span class="quick-icon" style="background:#dcfce7;color:#16a34a;"><img src="@Url.Content("~/imagenes/qa-venta.svg")" alt="Venta" /></span><span><strong>Nueva Venta</strong><span>Entrar al flujo comercial</span></span></a>
-                    <a href="@(Url.Content("~/Mantenimientos/Clientes.aspx") + "?modo=COTIZACION")" class="quick-item"><span class="quick-icon" style="background:#e0f2fe;color:#2563eb;"><img src="@Url.Content("~/imagenes/qa-cotizacion.svg")" alt="Cotización" /></span><span><strong>Nueva Cotización</strong><span>Iniciar desde cliente</span></span></a>
-                    <a href="@Url.Content("~/GestionTributaria/Pagos.aspx")" class="quick-item"><span class="quick-icon" style="background:#f3e8ff;color:#9333ea;"><img src="@Url.Content("~/imagenes/qa-pago.svg")" alt="Pago" /></span><span><strong>Registrar Pago</strong><span>Ingresar cobro recibido</span></span></a>
-                    <a href="@Url.Content("~/GestionTributaria/gtToDo.aspx")" class="quick-item"><span class="quick-icon" style="background:#ffedd5;color:#ea580c;"><img src="@Url.Content("~/imagenes/qa-agenda.svg")" alt="Agenda" /></span><span><strong>Ver Agenda</strong><span>Gestionar tareas y pendientes</span></span></a>
-                </div>
-            </section>
-
-            <section class="quick-actions">
-                <div class="section-row" style="margin:0;"><span class="section-label">Reportes útiles</span></div>
-                <div class="reports-grid">
-                    <a href="@Url.Content("~/GestionTributaria/Reportes.aspx")" class="quick-item"><span class="quick-icon"><img src="@Url.Content("~/imagenes/qa-reportes.svg")" alt="Reportes" /></span><span><strong>Panel de reportes</strong><span>Consultas generales del sistema</span></span></a>
-                    <a href="@Url.Content("~/GestionTributaria/VentasConsultas.aspx")" class="quick-item"><span class="quick-icon" style="background:#dcfce7;color:#16a34a;"><img src="@Url.Content("~/imagenes/qa-consulta-ventas.svg")" alt="Consulta ventas" /></span><span><strong>Consulta de ventas</strong><span>Seguimiento comercial y estados</span></span></a>
-                    <a href="@Url.Content("~/GestionTributaria/ClientesReporte.aspx")" class="quick-item"><span class="quick-icon" style="background:#f3e8ff;color:#9333ea;"><img src="@Url.Content("~/imagenes/qa-clientes-reporte.svg")" alt="Reporte clientes" /></span><span><strong>Reporte de clientes</strong><span>Clientes, servicios y pendientes</span></span></a>
-                </div>
-            </section>
-        </div>
-    </main>
-
-    <div id="modalMensajes" class="modal" style="display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5);">
-        <div class="glass-card modal-content" style="background:white; max-width: 550px; margin: 50px auto; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);">
-
-                    <div class="inactivity-options">
-                        <button class="btn-option" onclick="resolverInactividad('TRABAJANDO')">🟢 Continúo trabajando</button>
-                        <button class="btn-option" onclick="resolverInactividad('LLAMADA')">📞 Estoy en una llamada</button>
-                        <button class="btn-option" onclick="resolverInactividad('REUNION')">🤝 Estoy en reunión</button>
-                        <button class="btn-option" onclick="resolverInactividad('PERMISO')">📝 Solicitar permiso</button>
-                        <button class="btn-option" onclick="resolverInactividad('AUSENCIA')">🚗 Registrar ausencia laboral</button>
-                        <button class="btn-option" onclick="resolverInactividad('PAUSA')">☕ Tomar pausa personal</button>
+            <nav class="home-toolbar" aria-label="Acciones de usuario">
+                <button id="btnTodo" type="button" class="toolbar-action" title="Agenda y pendientes" aria-label="Abrir agenda y pendientes">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" /></svg>
+                </button>
+                <button id="btnMensajes" type="button" class="toolbar-action" title="Mensajes" aria-label="Abrir mensajes">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+                    <span id="message-count" class="notification-badge">0</span>
+                </button>
+                @if (puedeVerAsistenciaAdmin)
+                {
+                    <a href="@Url.Content("~/rrhh/AsistenciaAdmin.aspx")" class="toolbar-action" title="Administración de asistencia" aria-label="Abrir administración de asistencia">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2M9 2h6" /></svg>
+                    </a>
+                }
+                <a href="@Url.Action("Index", "Comercial")" class="toolbar-action module" data-modulo="CONFIG" title="Configuración" aria-label="Abrir configuración">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.06.06-2.78 2.78-.06-.06A1.8 1.8 0 0 0 15 19.4a1.8 1.8 0 0 0-1.09 1.65V21H10v-.09A1.8 1.8 0 0 0 9 19.4a1.8 1.8 0 0 0-1.98.36l-.06.06-2.78-2.78.06-.06A1.8 1.8 0 0 0 4.6 15a1.8 1.8 0 0 0-1.65-1.09H3V10h.09A1.8 1.8 0 0 0 4.6 9 1.8 1.8 0 0 0 4.24 7l-.06-.06 2.78-2.78.06.06A1.8 1.8 0 0 0 9 4.6a1.8 1.8 0 0 0 1.09-1.65V3H14v.09A1.8 1.8 0 0 0 15 4.6a1.8 1.8 0 0 0 1.98-.36l.06-.06 2.78 2.78-.06.06A1.8 1.8 0 0 0 19.4 9a1.8 1.8 0 0 0 1.65 1.09H21V14h-.09A1.8 1.8 0 0 0 19.4 15Z" /></svg>
+                </a>
+                <span class="toolbar-divider" aria-hidden="true"></span>
+                <div class="home-user">
+                    <div class="home-user-meta">
+                        <strong>@ViewBag.Usuario</strong>
+                        <span>Sesión activa</span>
                     </div>
+                    <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="" class="home-user-avatar" />
                 </div>
-            </div>
-        </div>
-        <!-- ========================================== -->
-        <!-- OTROS MODALES DE LA APLICACIÓN -->
-        <!-- ========================================== -->
-        <!-- Modal de Mensajes -->
-        <div id="modalMensajes" class="modal">
-            <div class="glass-card modal-content" style="max-width: 550px;">
-                <div class="modal-header">
-                    <h3>Bandeja de Entrada</h3>
-                    <span class="close-btn">&times;</span>
-                </div>
-                <div id="messagesList" style="max-height: 300px; overflow-y: auto; padding:15px;"></div>
-                <div style="padding: 20px; background: #fff; border-top: 1px solid #e2e8f0;">
-                    <div style="margin-bottom: 15px;">
-                        <label style="display:block; font-size: 0.8rem; font-weight: 600; color: #64748b; margin-bottom: 5px;">PARA:</label>
-                        <div id="recipientsContainer" style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px; min-height: 42px; display: flex; flex-wrap: wrap; align-items: center;">
-                            <div id="recipientsList"></div>
-                            <input type="text" id="destinatarioNombre" placeholder="Buscar..." style="border:none; outline:none; flex:1; min-width:120px; padding: 5px; font-size: 0.9rem;">
+                <a href="javascript:document.getElementById('logoutForm').submit()" class="home-logout" title="Cerrar sesión">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" /></svg>
+                    <span>Cerrar sesión</span>
+                </a>
+                @using (Html.BeginForm("CerrarSesion", "Cuenta", FormMethod.Post, new { id = "logoutForm", style = "display:none" }))
+                {
+                    @Html.AntiForgeryToken()
+                }
+            </nav>
+        </header>
+
+        <main class="home-main">
+            <div class="home-wrap">
+                <section class="metrics-grid" aria-label="Indicadores generales">
+                    <article class="metric-card">
+                        <span class="metric-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19V3" /><path d="m3 14 6-5 6 3 7-7" /></svg>
+                        </span>
+                        <div class="metric-copy">
+                            <small>Ingresos del mes</small>
+                            <strong>@ViewBag.IngresosMes</strong>
+                            <span class="@ingresosClase">@ViewBag.IngresosMesMeta</span>
                         </div>
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <textarea id="messageText" placeholder="Escribe un mensaje..." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; min-height: 100px; resize: none; font-family: inherit; box-sizing:border-box;"></textarea>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding-top:15px;">
-                        <a href="@Url.Action("Index", "Mensajes")" style="font-size: 0.85rem; color: var(--primary); font-weight: 600; text-decoration: none;">Ver todos</a>
-                        <button id="btnEnviarMensaje" style="background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">Enviar</button>
-                    </div>
+                    </article>
+
+                    <article class="metric-card" data-tone="green">
+                        <span class="metric-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></svg>
+                        </span>
+                        <div class="metric-copy">
+                            <small>Gastos del mes</small>
+                            <strong>@ViewBag.GastosMes</strong>
+                            <span class="@gastosClase">@ViewBag.GastosMesMeta</span>
+                        </div>
+                    </article>
+
+                    <article class="metric-card" data-tone="violet">
+                        <span class="metric-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4" /><path d="M2 21v-2a6 6 0 0 1 12 0v2M16 3.5a4 4 0 0 1 0 7.75M16 14a6 6 0 0 1 6 6v1" /></svg>
+                        </span>
+                        <div class="metric-copy">
+                            <small>Clientes activos</small>
+                            <strong>@ViewBag.ClientesActivos</strong>
+                            <span class="trend-positive">@ViewBag.ClientesActivosMeta</span>
+                        </div>
+                    </article>
+
+                    <article class="metric-card" data-tone="amber">
+                        <span class="metric-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M8 3h8l-1 4H9L8 3Z" /><path d="M9 7c-3 2-5 5-5 8 0 4 3 6 8 6s8-2 8-6c0-3-2-6-5-8" /><path d="M12 10v8M15 12.5c-.5-1-1.5-1.5-3-1.5s-2.5.7-2.5 1.7 1 1.6 2.5 1.8 2.5.7 2.5 1.7-1 1.8-2.5 1.8-2.6-.6-3-1.6" /></svg>
+                        </span>
+                        <div class="metric-copy">
+                            <small>Cuentas por cobrar</small>
+                            <strong>@ViewBag.CuentasPorCobrar</strong>
+                            <span>@ViewBag.CuentasPorCobrarMeta</span>
+                        </div>
+                    </article>
+
+                    <article class="metric-card" data-tone="cyan">
+                        <span class="metric-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h6M9 17h4" /><path d="m3 18 3-3" /></svg>
+                        </span>
+                        <div class="metric-copy">
+                            <small>Tareas pendientes</small>
+                            <strong>@ViewBag.TareasPendientes</strong>
+                            <span>@ViewBag.TareasPendientesMeta</span>
+                        </div>
+                    </article>
+                </section>
+
+                <div class="section-heading">
+                    <h1>Módulos principales</h1>
                 </div>
+
+                <section class="modules-grid" aria-label="Módulos del sistema">
+                    <a href="@Url.Action("Index", "Comercial")" class="module-card module" data-modulo="COMERCIAL">
+                        <div class="module-top">
+                            <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18" /></svg></span>
+                            <span class="module-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+                        </div>
+                        <h2>Comercial</h2>
+                        <p>Ventas, clientes y cotizaciones.</p>
+                        <div class="module-status"><span>@ViewBag.ComercialEstado</span></div>
+                    </a>
+
+                    <a href="@Url.Action("Index", "Comercial")" class="module-card module" data-tone="teal" data-modulo="EXPERTICIA">
+                        <div class="module-top">
+                            <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 13h3v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2ZM20 13h-3v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2ZM17 20c0 1-1 2-3 2h-2" /></svg></span>
+                            <span class="module-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+                        </div>
+                        <h2>Servicio al Cliente</h2>
+                        <p>Atención, casos y seguimiento.</p>
+                        <div class="module-status"><span>@ViewBag.ExperticiaEstado</span></div>
+                    </a>
+
+                    <a href="@Url.Action("Index", "Comercial")" class="module-card module" data-tone="violet" data-modulo="ANALISIS">
+                        <div class="module-top">
+                            <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20V7" /><path d="M2 20h22" /></svg></span>
+                            <span class="module-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+                        </div>
+                        <h2>Análisis</h2>
+                        <p>Indicadores y reportes.</p>
+                        <div class="module-status"><span>@ViewBag.AnalisisEstado</span></div>
+                    </a>
+
+                    <a href="@Url.Action("Index", "Comercial")" class="module-card module" data-tone="orange" data-modulo="CONTABILIDAD">
+                        <div class="module-top">
+                            <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M8 6h8v4H8zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" /></svg></span>
+                            <span class="module-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+                        </div>
+                        <h2>Contable</h2>
+                        <p>Contabilidad e impuestos.</p>
+                        <div class="module-status"><span>@ViewBag.ContableEstado</span></div>
+                    </a>
+
+                    <a href="@Url.Action("Index", "Comercial")" class="module-card module" data-tone="indigo" data-modulo="ADMINISTRATIVO">
+                        <div class="module-top">
+                            <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></svg></span>
+                            <span class="module-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+                        </div>
+                        <h2>Administrativo</h2>
+                        <p>Personal y procesos internos.</p>
+                        <div class="module-status"><span>@ViewBag.AdministrativoEstado</span></div>
+                    </a>
+
+                    <a href="@(Url.Content("~/Mantenimientos/Clientes.aspx") + "?modo=COTIZACION")" class="module-card module" data-tone="amber" data-modulo="LEGAL">
+                        <div class="module-top">
+                            <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 6h14M7 6l-4 7h8L7 6ZM17 6l-4 7h8l-4-7ZM8 21h8" /></svg></span>
+                            <span class="module-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+                        </div>
+                        <h2>Legal</h2>
+                        <p>Contratos y cumplimiento.</p>
+                        <div class="module-status"><span>@ViewBag.LegalEstado</span></div>
+                    </a>
+
+                    <a href="@Url.Action("Index", "Comercial")" class="module-card module" data-tone="green" data-modulo="COBRANZA">
+                        <div class="module-top">
+                            <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h3" /></svg></span>
+                            <span class="module-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+                        </div>
+                        <h2>Cobranza</h2>
+                        <p>Cartera, pagos y acuerdos.</p>
+                        <div class="module-status"><span>@ViewBag.CobranzaEstado</span></div>
+                    </a>
+
+                    <a href="@Url.Action("Index", "Comercial")" class="module-card module" data-tone="slate" data-modulo="EMPRESA">
+                        <div class="module-top">
+                            <span class="module-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V4h10v17M14 9h6v12M8 8h2M8 12h2M8 16h2M17 13h1M17 17h1M2 21h20" /></svg></span>
+                            <span class="module-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+                        </div>
+                        <h2>Empresa</h2>
+                        <p>Usuarios y configuración.</p>
+                        <div class="module-status"><span>@ViewBag.EmpresaEstado</span></div>
+                    </a>
+                </section>
             </div>
-        </div>
-        <!-- Modal de Pendientes / ToDo (Iframe) -->
-        <div id="modalTodo" class="modal">
-            <div style="background:white; width: 95%; max-width: 1400px; margin: 30px auto; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); height: 90vh; display: flex; flex-direction: column;">
-                <div style="padding: 15px 25px; background: #1e40af; color: white; display: flex; justify-content: space-between; align-items: center;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 1.2rem;">📅</span>
-                        <h3 style="margin:0; font-size: 1.1rem; font-weight: 600;">Mi Agenda y Pendientes</h3>
-                    </div>
-                    <span class="close-todo" style="cursor:pointer; font-size: 2rem; line-height: 1;">&times;</span>
-                </div>
-                <div style="flex: 1; background: #f8fafc;">
-                    <iframe src="@Url.Content("~/GestionTributaria/gtToDo.aspx")" style="width: 100%; height: 100%; border: none;"></iframe>
-                </div>
-            </div>
-        </div>
+        </main>
+
         <footer class="home-footer">
-            © <span id="year"></span> Números Asesores.
+            © <span id="year"></span> Números Asesores
         </footer>
     </div>
-    <!-- ========================================== -->
-    <!-- PANEL DE SIMULACIÓN DE INACTIVIDAD RÁPIDA -->
-    <!-- ========================================== -->
-    @*<div class="sim-panel">
-        <strong style="color: #38bdf8;">🔧 Simulador de Pruebas</strong>
-        <div>
-            <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
-                <input type="checkbox" id="chkSimActive" checked />
-                <span>Simular Inactividad</span>
-            </label>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:2px;">
-            <span>Límite inactividad:</span>
-            <select id="selSimTime" class="form-control" style="padding: 4px; font-size:0.75rem; background:#334155; color:white; border-color:#475569;">
-                <option value="10000">10 Segundos</option>
-                <option value="30000">30 Segundos</option>
-                <option value="60000">1 Minuto</option>
-                <option value="900000">15 Minutos (Normal)</option>
-            </select>
-        </div>
-        <button onclick="resetInactivityTimer()" style="background:#0284c7; border:none; padding:4px; border-radius:4px; color:white; font-size:0.75rem; cursor:pointer;">Reiniciar Cuenta</button>
-    </div>*@
-    <!-- Toasts / Alertas de Tareas -->
-    <div id="taskToast" class="toast-alert">
-        <div class="toast-header">
-            <span style="font-weight: 700; color: #991b1b;">⚠️ Tarea Pendiente</span>
-            <span onclick="$('#taskToast').fadeOut()" style="cursor:pointer;">&times;</span>
-        </div>
-        <div class="toast-body">
-            <div id="toastTaskTitle" style="font-weight: 600; font-size: 0.9rem;"></div>
-            <div id="toastTaskTime" style="font-size: 0.8rem; color: #64748b; margin-top: 4px;"></div>
-        </div>
-        <div class="toast-footer">
-            <select id="snoozeTime" class="btn-snooze" style="flex: 1.5;">
-                <option value="5">5 min</option>
-                <option value="15">15 min</option>
-                <option value="30">30 min</option>
-                <option value="60">1 hora</option>
-            </select>
-            <button class="btn-snooze" onclick="posponerAlerta()">Posponer</button>
-            <button class="btn-view-task" onclick="verTarea()">Ver</button>
+
+    <div id="modalMensajes" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloMensajes">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="tituloMensajes">Mensajes</h3>
+                <button type="button" class="modal-close close-btn" aria-label="Cerrar">&times;</button>
+            </div>
+            <div id="messagesList" class="message-list"></div>
+            <div class="message-compose">
+                <div>
+                    <label class="field-label" for="destinatarioNombre">Para</label>
+                    <div class="recipient-box">
+                        <div id="recipientsList"></div>
+                        <input type="text" id="destinatarioNombre" placeholder="Buscar usuario..." autocomplete="off" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label" for="messageText">Mensaje</label>
+                    <textarea id="messageText" placeholder="Escribe un mensaje..."></textarea>
+                </div>
+                <div class="compose-footer">
+                    <a href="@Url.Action("Index", "Mensajes")" class="text-link">Ver todos</a>
+                    <button id="btnEnviarMensaje" type="button" class="primary-button">Enviar</button>
+                </div>
+            </div>
         </div>
     </div>
+
+    <div id="modalTodo" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloAgenda">
+        <div class="modal-dialog modal-dialog--wide">
+            <div class="modal-header">
+                <h3 id="tituloAgenda">Agenda y pendientes</h3>
+                <button type="button" class="modal-close close-todo" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="todo-frame">
+                <iframe src="@Url.Content("~/GestionTributaria/gtToDo.aspx")" title="Agenda y pendientes"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <div id="taskToast" class="toast-alert" role="alert" aria-live="assertive">
+        <div class="toast-header">
+            <strong>Tarea pendiente</strong>
+            <button type="button" class="modal-close" onclick="$('#taskToast').fadeOut(180)" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="toast-body">
+            <div id="toastTaskTitle" style="font-weight:700;"></div>
+            <div id="toastTaskTime" style="margin-top:5px;color:#6b7f94;font-size:12px;"></div>
+        </div>
+        <div class="toast-footer">
+            <select id="snoozeTime" aria-label="Tiempo para posponer">
+                <option value="5">5 minutos</option>
+                <option value="15">15 minutos</option>
+                <option value="30">30 minutos</option>
+                <option value="60">1 hora</option>
+            </select>
+            <button type="button" onclick="posponerAlerta()">Posponer</button>
+            <button type="button" class="btn-view-task" onclick="verTarea()">Ver tarea</button>
+        </div>
+    </div>
+
     <audio id="alertSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="none"></audio>
+
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
-
-    <!-- ========================================== -->
-    <!-- JAVASCRIPT DE INTEGRACIÓN DE RECURSOS HUMANOS -->
-    <!-- ========================================== -->
     <script>
-        // --- CONSTANTES ---
         const CURRENT_USER_ID = '@ViewBag.CurrentUserId';
+        let selectedRecipients = [];
+        let parentMessageToReply = null;
+        let currentAlertTask = null;
 
-        $(document).ready(function() {
-            // Reloj en tiempo real
-            setInterval(function() {
-                const now = new Date();
-                $('#attendanceClock').text(now.toLocaleTimeString('es-EC'));
-            }, 1000);
-            // Control de apertura/cierre de modal de asistencia
-            $('#btnAsistencia').click(function() {
-                $('#modalAsistencia').fadeIn(200);
-                consultarEstadoAsistencia();
-            });
-            $('.close-attendance').click(function() { $('#modalAsistencia').fadeOut(200); });
-            // Inicialización de filtros y año en footer
-            document.getElementById('year').textContent = new Date().getFullYear();
-            // Configuración de Módulos (Guardado de sesión)
-            $('.module').on('click', function(e) {
-                e.preventDefault();
-                var moduloSeleccionado = $(this).data('modulo');
-                var urlDestino = $(this).attr('href');
+        $(function () {
+            $('#year').text(new Date().getFullYear());
+
+            $('.module').on('click', function (event) {
+                event.preventDefault();
+                const $link = $(this);
+                const modulo = $link.data('modulo');
+                const destino = $link.attr('href');
+
                 $.ajax({
                     url: '@Url.Action("GuardarModuloSesion", "Home")',
                     type: 'POST',
-                    data: { modulo: moduloSeleccionado },
-                    success: function(response) { if (response.success) { window.location.href = urlDestino; } },
-                    error: function(xhr, status, error) { window.location.href = urlDestino; }
+                    data: { modulo: modulo }
+                }).always(function () {
+                    window.location.href = destino;
                 });
             });
-            // Agenda / Pendientes
-            $('#btnTodo').on('click', function (e) {
-                e.preventDefault();
-                $('#modalTodo').fadeIn(300);
-                const $iframe = $('#modalTodo iframe');
-                $iframe.attr('src', $iframe.attr('src'));
+
+            $('#btnTodo').on('click', function () {
+                $('#modalTodo').fadeIn(180);
+                const $frame = $('#modalTodo iframe');
+                $frame.attr('src', $frame.attr('src'));
             });
-            $('.close-todo').on('click', function () { $('#modalTodo').fadeOut(250); });
-            // Inicialización de Mensajes y Alertas
-            verificarMensajesPendientes();
-            verificarAlertasTareas();
-            setInterval(verificarAlertasTareas, 60000);
-            // Autocomplete de destinatarios para mensajes
-            $("#destinatarioNombre").autocomplete({
+
+            $('.close-todo').on('click', function () {
+                $('#modalTodo').fadeOut(160);
+            });
+
+            $('#btnMensajes').on('click', function () {
+                $('#modalMensajes').fadeIn(180);
+                cargarListaMensajes(5);
+            });
+
+            $('.close-btn').on('click', function () {
+                $('#modalMensajes').fadeOut(160);
+            });
+
+            $('.modal').on('click', function (event) {
+                if (event.target === this) {
+                    $(this).fadeOut(160);
+                }
+            });
+
+            $(document).on('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    $('.modal:visible').fadeOut(160);
+                }
+            });
+
+            $('#destinatarioNombre').autocomplete({
                 source: function (request, response) {
                     $.ajax({
                         url: '@Url.Action("SearchUsers", "Home")',
-                        type: "POST",
+                        type: 'POST',
                         data: { term: request.term },
-                        success: function (data) { response(data); }
+                        success: response
                     });
                 },
                 minLength: 2,
@@ -981,351 +1274,187 @@
                     return false;
                 }
             });
-            // Envío de mensajes
-            $('#btnEnviarMensaje').click(function () {
-                enviarMensajeChat();
-            });
-            $('#btnMensajes').click(function() {
-                $('#modalMensajes').fadeIn(200);
-                cargarListaMensajes(5);
-            });
-            $('.close-btn').click(function() { $('#modalMensajes').fadeOut(200); });
-            // Inicializar monitoreo de actividad
-            initInactivityMonitor();
+
+            $('#btnEnviarMensaje').on('click', enviarMensajeChat);
+
+            verificarMensajesPendientes();
+            verificarAlertasTareas();
+            window.setInterval(verificarMensajesPendientes, 60000);
+            window.setInterval(verificarAlertasTareas, 60000);
         });
-        // --- CONTROL DE ASISTENCIA DIARIA ---
-        function consultarEstadoAsistencia() {
-            $.ajax({
-                url: '@Url.Action("ObtenerMarcacionesHoy", "Home")',
-                type: 'GET',
-                success: function(data) {
-                    if(data.error) {
-                        $('#attendanceMessage').text(data.message).css("color", "var(--danger)");
-                        $('#attendanceActions button').attr('disabled', true);
-                        return;
-                    }
-                    $('#attendanceMessage').text(data.message).css("color", "#64748b");
-                    // Renderizar horas registradas
-                    $('#lblEntrada').text(data.entrada || '--:--');
-                    $('#lblSalidaAlmuerzo').text(data.salidaAlmuerzo || '--:--');
-                    $('#lblEntradaAlmuerzo').text(data.entradaAlmuerzo || '--:--');
-                    $('#lblSalida').text(data.salida || '--:--');
-                    // Habilitación secuencial de botones
-                    $('#btnCheckIn').attr('disabled', data.entrada != null).toggleClass('completed', data.entrada != null);
-                    $('#btnLunchOut').attr('disabled', data.entrada == null || data.salidaAlmuerzo != null).toggleClass('completed', data.salidaAlmuerzo != null);
-                    $('#btnLunchIn').attr('disabled', data.salidaAlmuerzo == null || data.entradaAlmuerzo != null).toggleClass('completed', data.entradaAlmuerzo != null);
-                    $('#btnCheckOut').attr('disabled', data.entradaAlmuerzo == null || data.salida != null).toggleClass('completed', data.salida != null);
-                }
-            });
-        }
-        function registrarMarcacion(tipo) {
-            $.ajax({
-                url: '@Url.Action("RegistrarMarcacion", "Home")',
-                type: 'POST',
-                data: { tipoMarcacion: tipo },
-                success: function(res) {
-                    if(res.success) {
-                        consultarEstadoAsistencia();
-                    } else {
-                        alert(res.message);
-                    }
-                }
-            });
-        }
-        // --- ENVIAR SOLICITUD DE PERMISO TEMPORAL ---
-        function abrirModalPermiso() {
-            $('#fechaPermiso').val(new Date().toISOString().substring(0, 10));
-            $('#horaInicioPermiso').val(new Date().toTimeString().substring(0, 5));
-            $('#motivoPermiso').val('');
-            $('#modalSolicitarPermiso').fadeIn(200);
-        }
-        function enviarSolicitudPermiso() {
-            const form = document.getElementById('formPermiso');
-            if(!form.checkValidity()) {
-                form.reportValidity();
-                return;
-            }
-            const data = {
-                tipoPermiso: $('#tipoPermiso').val(),
-                fecha: $('#fechaPermiso').val(),
-                horaInicio: $('#horaInicioPermiso').val(),
-                duracionMinutos: parseInt($('#duracionPermiso').val()),
-                motivo: $('#motivoPermiso').val()
-            };
-            $.ajax({
-                url: '@Url.Action("SolicitarPermiso", "Home")',
-                type: 'POST',
-                data: data,
-                success: function(res) {
-                    if(res.success) {
-                        alert(res.message);
-                        $('#modalSolicitarPermiso').fadeOut(200);
-                    } else {
-                        alert(res.message);
-                    }
-                }
-            });
-        }
-        // --- ENVIAR REPORTE DE AUSENCIA LABORAL ---
-        function abrirModalAusencia() {
-            $('#fechaAusencia').val(new Date().toISOString().substring(0, 10));
-            $('#horaSalidaAusencia').val(new Date().toTimeString().substring(0, 5));
-            $('#horaRetornoAusencia').val('');
-            $('#clienteAusencia').val('');
-            $('#motivoAusencia').val('');
-            $('#evidenciaUrl').val('');
-            $('#modalReportarAusencia').fadeIn(200);
-        }
-        function enviarReporteAusencia() {
-            const form = document.getElementById('formAusencia');
-            if(!form.checkValidity()) {
-                form.reportValidity();
-                return;
-            }
-            const data = {
-                tipoAusencia: $('#tipoAusencia').val(),
-                fecha: $('#fechaAusencia').val(),
-                horaSalida: $('#horaSalidaAusencia').val(),
-                horaEstimadaRetorno: $('#horaRetornoAusencia').val(),
-                cliente: $('#clienteAusencia').val(),
-                motivo: $('#motivoAusencia').val(),
-                evidenciaUrl: $('#evidenciaUrl').val()
-            };
-            $.ajax({
-                url: '@Url.Action("ReportarAusencia", "Home")',
-                type: 'POST',
-                data: data,
-                success: function(res) {
-                    if(res.success) {
-                        alert(res.message);
-                        $('#modalReportarAusencia').fadeOut(200);
-                    } else {
-                        alert(res.message);
-                    }
-                }
-            });
-        }
-        // ==========================================
-        // MOTOR DE DETECCIÓN DE INACTIVIDAD
-        // ==========================================
-        let lastActivityTime = Date.now();
-        let inactivityInterval = null;
-        let countdownInterval = null;
-        let isUserInactive = false;
 
-        function initInactivityMonitor() {
-            // Reiniciar contador ante eventos físicos en el navegador
-            $(document).on('mousemove keydown click scroll', function() {
-                if (!isUserInactive) {
-                    lastActivityTime = Date.now();
-                }
-            });
-            // Chequeo de inactividad cada 1 segundo
-            inactivityInterval = setInterval(function() {
-                if (isUserInactive) return;
-                //simulador
-                //if (!document.getElementById('chkSimActive').checked) return;
-                //const limit = parseInt($('#selSimTime').val());
-                //sin simulador
-                const limit = 15 * 60 * 1000;
+        function escapeHtml(value) {
+            return $('<div>').text(value == null ? '' : value).html();
+        }
 
-
-                const timeDiff = Date.now() - lastActivityTime;
-                if (timeDiff > limit) {
-                    activarAlertaInactividad();
-                }
-            }, 1000);
-        }
-        function resetInactivityTimer() {
-            lastActivityTime = Date.now();
-            isUserInactive = false;
-            clearInterval(countdownInterval);
-            $('#modalInactividad').fadeOut(200);
-        }
-        function activarAlertaInactividad() {
-            isUserInactive = true;
-            $('#modalInactividad').fadeIn(300);
-
-            // Sonar alerta auditiva
-            document.getElementById('alertSound').play().catch(e => console.log("Audio silenciado por el navegador"));
-            let countdown = 60;
-            $('#inactivityCountdown').text(countdown);
-            countdownInterval = setInterval(function() {
-                countdown--;
-                $('#inactivityCountdown').text(countdown);
-                if (countdown <= 0) {
-                    clearInterval(countdownInterval);
-                    registrarAusenciaAutomatica();
-                }
-            }, 1000);
-        }
-        function resolverInactividad(opcion) {
-            clearInterval(countdownInterval);
-            $('#modalInactividad').fadeOut(200);
-
-            const minutosCalculados = Math.round((Date.now() - lastActivityTime) / 60000);
-            // AJAX al servidor para justificar el tiempo
-            $.ajax({
-                url: '@Url.Action("RegistrarInactividad", "Home")',
-                type: 'POST',
-                data: {
-                    opcionSeleccionada: opcion,
-                    minutosTotal: minutosCalculados > 0 ? minutosCalculados : 15
-                },
-                success: function(res) {
-                    alert("Estado actualizado: " + opcion);
-                    resetInactivityTimer();
-                },
-                error: function() {
-                    resetInactivityTimer();
-                }
-            });
-            // Si eligen solicitar permiso o registrar ausencia laboral, abrir sus respectivos modales
-            if(opcion === 'PERMISO') {
-                abrirModalPermiso();
-            } else if(opcion === 'AUSENCIA') {
-                abrirModalAusencia();
-            }
-        }
-        function registrarAusenciaAutomatica() {
-            // Si el temporizador de 60s expira sin respuesta
-            $('#modalInactividad').fadeOut(200);
-            const minutosCalculados = Math.round((Date.now() - lastActivityTime) / 60000);
-            $.ajax({
-                url: '@Url.Action("RegistrarInactividad", "Home")',
-                type: 'POST',
-                data: {
-                    opcionSeleccionada: 'INACTIVIDAD_AUTO',
-                    minutosTotal: minutosCalculados > 0 ? minutosCalculados : 16 // 15 + 1 de espera
-                },
-                success: function(res) {
-                    alert("Ausencia registrada automáticamente por inactividad prolongada.");
-                    resetInactivityTimer();
-                },
-                error: function() {
-                    resetInactivityTimer();
-                }
-            });
-        }
-        // --- MENSAJES PENDIENTES ---
-        let selectedRecipients = [];
-        let parentMessageToReply = null;
         function verificarMensajesPendientes() {
             $.post('@Url.Action("GetMessageCount", "Home")', function (count) {
+                const total = parseInt(count, 10) || 0;
                 const $badge = $('#message-count');
-                const $btn = $('#btnMensajes');
-                if (count > 0) {
-                    $badge.text(count).show();
-                    $btn.addClass('alert-active');
+                if (total > 0) {
+                    $badge.text(total > 99 ? '99+' : total).css('display', 'grid');
                 } else {
                     $badge.hide();
-                    $btn.removeClass('alert-active');
                 }
             });
         }
+
         function cargarListaMensajes(limit) {
             const $list = $('#messagesList');
-            $list.html('<div style="padding:20px; text-align:center;">Cargando...</div>');
+            $list.html('<div style="padding:24px;text-align:center;color:#6b7f94;">Cargando...</div>');
+
             $.post('@Url.Action("GetPendingMessages", "Home")', { limit: limit }, function (data) {
                 $list.empty();
-                if (!data.Messages || data.Messages.length === 0) {
-                    $list.append('<div style="padding:20px; color:#64748b; text-align:center;">No hay mensajes nuevos</div>');
+                if (!data || !data.Messages || data.Messages.length === 0) {
+                    $list.html('<div style="padding:28px;text-align:center;color:#6b7f94;">No hay mensajes nuevos.</div>');
                     return;
                 }
-                data.Messages.forEach(msg => {
-                    const isUnread = !msg.Leido ? 'unread' : '';
-                    const html = `
-                        <div class="pending-message ${isUnread}" onclick="prepareReply(${msg.SenderId}, '${msg.SenderName}', ${msg.MessageId})" style="padding:10px; border-bottom:1px solid #eee; cursor:pointer;">
-                            <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600;">
-                                <span>${msg.SenderName}</span>
-                                <span style="font-weight:normal; color:#888;">${msg.Date}</span>
-                            </div>
-                            <div style="font-size:0.8rem; color:#555; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:4px;">${msg.Message}</div>
-                        </div>`;
-                    $list.append(html);
+
+                data.Messages.forEach(function (message) {
+                    const $item = $('<button type="button">')
+                        .css({
+                            width: '100%',
+                            padding: '13px 18px',
+                            border: '0',
+                            borderBottom: '1px solid #e6edf4',
+                            background: message.Leido ? '#fff' : '#f2f7ff',
+                            color: '#163552',
+                            textAlign: 'left',
+                            cursor: 'pointer'
+                        })
+                        .append(
+                            $('<div>').css({ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '12px' })
+                                .append($('<strong>').text(message.SenderName || 'Usuario'))
+                                .append($('<span>').css('color', '#7b8ea3').text(message.Date || ''))
+                        )
+                        .append(
+                            $('<div>').css({ marginTop: '5px', overflow: 'hidden', color: '#61758d', fontSize: '11px', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })
+                                .text(message.Message || '')
+                        )
+                        .on('click', function () {
+                            prepareReply(message.SenderId, message.SenderName, message.MessageId);
+                        });
+                    $list.append($item);
                 });
             });
         }
+
         function addRecipient(id, name) {
-            if (!selectedRecipients.find(r => r.id == id)) {
+            if (!selectedRecipients.some(function (recipient) { return recipient.id == id; })) {
                 selectedRecipients.push({ id: id, name: name });
                 renderRecipients();
             }
         }
+
         function renderRecipients() {
-            const $list = $('#recipientsList');
-            $list.empty();
-            selectedRecipients.forEach(r => {
-                $list.append(`<span class="recipient-tag" style="background:#e0f2fe; color:#0369a1; padding:4px 8px; border-radius:15px; font-size:0.8rem; margin-right:5px; display:inline-flex; align-items:center; gap:4px;">${r.name} <button type="button" onclick="removeRecipient(${r.id})" style="background:none; border:none; color:#0369a1; cursor:pointer; font-weight:bold;">×</button></span>`);
+            const $list = $('#recipientsList').empty();
+            selectedRecipients.forEach(function (recipient) {
+                const $tag = $('<span>')
+                    .css({
+                        display: 'inline-flex',
+                        marginRight: '4px',
+                        padding: '5px 8px',
+                        alignItems: 'center',
+                        gap: '5px',
+                        borderRadius: '999px',
+                        background: '#e7f1ff',
+                        color: '#1557a8',
+                        fontSize: '11px',
+                        fontWeight: '700'
+                    })
+                    .text(recipient.name);
+
+                $('<button type="button">')
+                    .attr('aria-label', 'Quitar ' + recipient.name)
+                    .css({ border: '0', background: 'none', color: 'inherit', cursor: 'pointer', fontWeight: '800' })
+                    .text('×')
+                    .on('click', function () { removeRecipient(recipient.id); })
+                    .appendTo($tag);
+
+                $list.append($tag);
             });
         }
+
         function removeRecipient(id) {
-            selectedRecipients = selectedRecipients.filter(r => r.id != id);
+            selectedRecipients = selectedRecipients.filter(function (recipient) { return recipient.id != id; });
             renderRecipients();
         }
+
         function resetMessageForm() {
             selectedRecipients = [];
-            renderRecipients();
-            $('#messageText').val('');
             parentMessageToReply = null;
-            $('#messageText').attr('placeholder', 'Escribe un mensaje...');
+            renderRecipients();
+            $('#messageText').val('').attr('placeholder', 'Escribe un mensaje...');
         }
-        function prepareReply(sId, sName, mId) {
-            $.post('@Url.Action("MarkAsRead", "Mensajes")', { messageId: mId });
+
+        function prepareReply(senderId, senderName, messageId) {
+            $.post('@Url.Action("MarkAsRead", "Mensajes")', { messageId: messageId });
             resetMessageForm();
-            addRecipient(sId, sName);
-            parentMessageToReply = mId;
-            $('#messageText').attr('placeholder', 'Respondiendo a ' + sName + '...').focus();
+            addRecipient(senderId, senderName);
+            parentMessageToReply = messageId;
+            $('#messageText').attr('placeholder', 'Responder a ' + senderName + '...').focus();
         }
+
         function enviarMensajeChat() {
-            const text = $('#messageText').val().trim();
-            if (selectedRecipients.length === 0 || !text) {
-                alert('Complete destinatarios y mensaje');
+            const message = $('#messageText').val().trim();
+            if (selectedRecipients.length === 0 || !message) {
+                window.alert('Selecciona un destinatario y escribe el mensaje.');
                 return;
             }
-            const ids = selectedRecipients.map(r => r.id).join(',');
+
+            $('#btnEnviarMensaje').prop('disabled', true);
             $.post('@Url.Action("SaveMessage", "Home")', {
-                senderId: CURRENT_USER_ID,
-                recipientIds: ids,
-                messageText: text,
+                recipientIds: selectedRecipients.map(function (recipient) { return recipient.id; }).join(','),
+                messageText: message,
                 parentMessageId: parentMessageToReply
-            }, function (res) {
-                alert("Enviado con éxito");
+            }).done(function () {
                 resetMessageForm();
-                $('#modalMensajes').fadeOut(200);
+                $('#modalMensajes').fadeOut(160);
                 verificarMensajesPendientes();
+            }).fail(function () {
+                window.alert('No fue posible enviar el mensaje.');
+            }).always(function () {
+                $('#btnEnviarMensaje').prop('disabled', false);
             });
         }
-        // --- ALERTAS DE TAREAS Y AGENDAS ---
-        let currentAlertTask = null;
+
         function verificarAlertasTareas() {
-            if ($('#taskToast').is(':visible')) return;
+            if ($('#taskToast').is(':visible')) {
+                return;
+            }
+
             $.post('@Url.Action("GetAlertasPendientes", "Home")', function (task) {
                 if (task && task.id) {
-                    mostrarAlerta(task);
+                    currentAlertTask = task;
+                    $('#toastTaskTitle').text(task.asunto || 'Tarea pendiente');
+                    $('#toastTaskTime').text(task.hora ? 'Inicia: ' + task.hora : '');
+                    $('#taskToast').fadeIn(220);
+                    const audio = document.getElementById('alertSound');
+                    if (audio) {
+                        audio.play().catch(function () { });
+                    }
                 }
             });
         }
-        function mostrarAlerta(task) {
-            currentAlertTask = task;
-            $('#toastTaskTitle').text(task.asunto);
-            $('#toastTaskTime').text("Inicia: " + task.hora);
-            $('#taskToast').fadeIn(500);
-            document.getElementById('alertSound').play().catch(e => console.log("Audio bloqueado"));
-        }
+
         function posponerAlerta() {
-            if (!currentAlertTask) return;
-            const mins = parseInt($('#snoozeTime').val());
-            $.post('@Url.Action("GuardarPosponer", "Home")', { id: currentAlertTask.id, minutos: mins }, function(res) {
-                if(res.success) {
-                    $('#taskToast').fadeOut(300);
-                    console.log("Tarea pospuesta en el servidor");
+            if (!currentAlertTask) {
+                return;
+            }
+
+            $.post('@Url.Action("GuardarPosponer", "Home")', {
+                id: currentAlertTask.id,
+                minutos: parseInt($('#snoozeTime').val(), 10)
+            }, function (response) {
+                if (response && response.success) {
+                    $('#taskToast').fadeOut(180);
                 }
             });
         }
+
         function verTarea() {
-            $('#taskToast').fadeOut(200);
-            $('#btnTodo').click();
+            $('#taskToast').fadeOut(160);
+            $('#btnTodo').trigger('click');
         }
     </script>
 </body>
