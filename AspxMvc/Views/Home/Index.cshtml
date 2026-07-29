@@ -1,7 +1,5 @@
 ﻿@{
     Layout = null;
-    var moduloActual = Convert.ToString(Session["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
-    var puedeVerAsistenciaAdmin = moduloActual == "ADMINISRTADOR" || moduloActual == "ADMINISTRATIVO";
     var ingresosMeta = Convert.ToString(ViewBag.IngresosMesMeta ?? string.Empty);
     var gastosMeta = Convert.ToString(ViewBag.GastosMesMeta ?? string.Empty);
     var ingresosClase = ingresosMeta.TrimStart().StartsWith("-") ? "trend-negative" : "trend-positive";
@@ -959,12 +957,6 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
                     <span id="message-count" class="notification-badge">0</span>
                 </button>
-                @if (puedeVerAsistenciaAdmin)
-                {
-                    <a href="@Url.Content("~/rrhh/AsistenciaAdmin.aspx")" class="toolbar-action" title="Administración de asistencia" aria-label="Abrir administración de asistencia">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2M9 2h6" /></svg>
-                    </a>
-                }
                 <a href="@Url.Action("Index", "Comercial")" class="toolbar-action module" data-modulo="CONFIG" title="Configuración" aria-label="Abrir configuración">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.06.06-2.78 2.78-.06-.06A1.8 1.8 0 0 0 15 19.4a1.8 1.8 0 0 0-1.09 1.65V21H10v-.09A1.8 1.8 0 0 0 9 19.4a1.8 1.8 0 0 0-1.98.36l-.06.06-2.78-2.78.06-.06A1.8 1.8 0 0 0 4.6 15a1.8 1.8 0 0 0-1.65-1.09H3V10h.09A1.8 1.8 0 0 0 4.6 9 1.8 1.8 0 0 0 4.24 7l-.06-.06 2.78-2.78.06.06A1.8 1.8 0 0 0 9 4.6a1.8 1.8 0 0 0 1.09-1.65V3H14v.09A1.8 1.8 0 0 0 15 4.6a1.8 1.8 0 0 0 1.98-.36l.06-.06 2.78 2.78-.06.06A1.8 1.8 0 0 0 19.4 9a1.8 1.8 0 0 0 1.65 1.09H21V14h-.09A1.8 1.8 0 0 0 19.4 15Z" /></svg>
                 </a>
