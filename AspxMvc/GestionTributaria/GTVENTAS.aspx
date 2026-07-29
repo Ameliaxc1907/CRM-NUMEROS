@@ -1769,10 +1769,444 @@
                 }
             };
 
+            window.renderReclamoRentaLayout = function() {
+                var ddlServ = document.querySelector("[id$='ddlServicios']");
+                var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
+                if (srv !== 'RECLAMO DE RENTA NATURALES' && srv !== 'RECLAMO RENTA NATURALES') return;
+                
+                var layout = document.querySelector('.sales-service-layout');
+                var config = document.querySelector('.sales-service-config');
+                var detailsCol = document.querySelector('.sales-service-details');
+                var detailsContainer = document.querySelector("[id$='asesoria-inputs-container']");
+                var priceCard = document.querySelector('.price-summary-card');
+                var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+                var divAnioFiscal = document.querySelector("[id$='divProyeccionAnioFiscal']");
+                
+                if (layout) {
+                    if (config) {
+                        config.style.setProperty('grid-column', '1', 'important');
+                    }
+                    if (reqPanel) {
+                        layout.insertBefore(reqPanel, config.nextSibling);
+                        reqPanel.style.setProperty('grid-column', '2', 'important');
+                        reqPanel.style.marginTop = '0';
+                    }
+                    
+                    if (detailsContainer) {
+                        layout.appendChild(detailsContainer);
+                        detailsContainer.style.setProperty('grid-column', '1 / -1', 'important');
+                        detailsContainer.style.marginTop = "20px";
+                    }
+                }
+
+                if (layout && priceCard) {
+                    layout.parentNode.insertBefore(priceCard, layout.nextSibling);
+                    priceCard.style.setProperty('grid-column', '1 / -1', 'important');
+                    priceCard.style.marginTop = "20px";
+                    priceCard.style.width = "100%";
+                }
+                
+                if (detailsCol) {
+                    detailsCol.style.display = 'none';
+                }
+                
+                var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
+                if (pnlInfo) pnlInfo.style.display = 'none';
+
+                var divEspec = document.querySelector("[id$='divEspecificaciones']");
+                if (divEspec) divEspec.style.display = 'none';
+                
+                if (divAnioFiscal) {
+                    var lbl = divAnioFiscal.querySelector('label');
+                    if (lbl) lbl.innerHTML = 'A&ntilde;o de la Devoluci&oacute;n <span style="color:red;">*</span>';
+                    
+                    // Asegurar que no haya hermanos vacíos molestos al lado
+                    var nextEl = divAnioFiscal.nextElementSibling;
+                    if (nextEl && nextEl.tagName === 'TEXTAREA') {
+                        nextEl.style.display = 'none';
+                    }
+                }
+            };
+
+            window.renderReporteIngresosLayout = function() {
+                var ddlServ = document.querySelector("[id$='ddlServicios']");
+                var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
+                if (srv !== 'REPORTE DE INGRESOS Y EGRESOS' && srv !== 'REPORTE INGRESOS Y EGRESOS') return;
+                
+                var layout = document.querySelector('.sales-service-layout');
+                var config = document.querySelector('.sales-service-config');
+                var pnlDeclIva = document.querySelector("[id$='pnlDeclaracionIva']");
+                var divAnioFiscal = document.querySelector("[id$='divProyeccionAnioFiscal']");
+                var pnlPeriodos = document.querySelector("[id$='pnlPeriodosContenedor']");
+                var details = document.querySelector('.sales-service-details');
+                var priceCard = document.querySelector('.price-summary-card');
+                var divEspecificaciones = document.querySelector("[id$='divEspecificaciones']");
+                var pnlRequisitos = document.querySelector("[id$='pnlRequisitos']");
+                
+                if (layout) {
+                    layout.style.setProperty('display', 'grid', 'important');
+                    layout.style.setProperty('grid-template-columns', '55% 45%', 'important');
+                    layout.style.gap = '25px';
+                    
+                    var leftCol = document.getElementById('reporte-ingresos-left') || document.createElement('div');
+                    leftCol.id = 'reporte-ingresos-left';
+                    leftCol.style.display = 'flex';
+                    leftCol.style.flexDirection = 'column';
+                    leftCol.style.gap = '20px';
+                    leftCol.style.gridColumn = '1';
+                    
+                    var rightCol = document.getElementById('reporte-ingresos-right') || document.createElement('div');
+                    rightCol.id = 'reporte-ingresos-right';
+                    rightCol.style.display = 'flex';
+                    rightCol.style.flexDirection = 'column';
+                    rightCol.style.gap = '20px';
+                    rightCol.style.gridColumn = '2';
+                    
+                    if (!document.getElementById('reporte-ingresos-left')) {
+                        layout.appendChild(leftCol);
+                        layout.appendChild(rightCol);
+                    }
+                    
+                    if (config) {
+                        config.style.display = 'grid';
+                        config.style.gridTemplateColumns = '25% 45% auto';
+                        config.style.gap = '20px';
+                        config.style.alignItems = 'start';
+                        
+                        var selects = config.querySelectorAll('select, input[type="text"]');
+                        selects.forEach(function(s) {
+                            s.style.width = '100%';
+                            s.style.boxSizing = 'border-box';
+                        });
+                        
+                        leftCol.appendChild(config);
+                        
+                        var ddlPer = document.querySelector("[id$='ddlPeriodicidad']");
+                        if (ddlPer) {
+                            ddlPer.style.display = 'none';
+                            
+                            var infoPanel = document.getElementById('reporte-info-panel') || document.createElement('div');
+                            infoPanel.id = 'reporte-info-panel';
+                            infoPanel.className = 'crm-section';
+                            infoPanel.style.padding = '20px';
+                            infoPanel.style.background = '#fff';
+                            infoPanel.style.borderRadius = '10px';
+                            infoPanel.style.border = '1px solid #e2e8f0';
+                            
+                            if (infoPanel.innerHTML === '') {
+                                var hdrInfo = document.createElement('div');
+                                hdrInfo.innerHTML = '<span style="color:#004b87; font-weight:bold; font-size:14px; text-transform:uppercase;">INFORMACIÓN DEL SERVICIO</span>';
+                                hdrInfo.style.marginBottom = '20px';
+                                infoPanel.appendChild(hdrInfo);
+                                
+                                var infoGrid = document.createElement('div');
+                                infoGrid.style.display = 'grid';
+                                infoGrid.style.gridTemplateColumns = '3fr 2fr';
+                                infoGrid.style.gap = '25px';
+                                
+                                // Columna Izquierda: Periodicidad
+                                var colPer = document.createElement('div');
+                                var lblPer = document.createElement('div');
+                                lblPer.innerHTML = '<span style="color:#004b87; font-weight:bold; font-size:12px;">PERIODICIDAD DEL REPORTE <span style="color:red;">*</span></span>';
+                                lblPer.style.marginBottom = '10px';
+                                colPer.appendChild(lblPer);
+                                
+                                var cardsContainer = document.createElement('div');
+                                cardsContainer.style.display = 'flex';
+                                cardsContainer.style.gap = '10px';
+                                
+                                var createCard = function(text, icon, desc) {
+                                    var card = document.createElement('div');
+                                    card.style.flex = '1';
+                                    card.style.border = '1px solid #e2e8f0';
+                                    card.style.borderRadius = '8px';
+                                    card.style.padding = '15px 10px';
+                                    card.style.textAlign = 'center';
+                                    card.style.cursor = 'pointer';
+                                    card.style.display = 'flex';
+                                    card.style.flexDirection = 'column';
+                                    card.style.alignItems = 'center';
+                                    card.style.gap = '10px';
+                                    
+                                    var val = text.toUpperCase();
+                                    for (var i = 0; i < ddlPer.options.length; i++) {
+                                        if (ddlPer.options[i].text.trim().toUpperCase() === text.toUpperCase()) {
+                                            val = ddlPer.options[i].value;
+                                            break;
+                                        }
+                                    }
+                                    
+                                    var isSelected = (ddlPer.value === val);
+                                    if (isSelected) {
+                                        card.style.borderColor = '#004b87';
+                                        card.style.background = '#e3f2fd';
+                                    }
+                                    
+                                    var topRow = document.createElement('div');
+                                    topRow.style.display = 'flex';
+                                    topRow.style.alignItems = 'center';
+                                    topRow.style.gap = '8px';
+                                    
+                                    var radioIcon = document.createElement('i');
+                                    radioIcon.className = isSelected ? 'fa fa-dot-circle-o' : 'fa fa-circle-o';
+                                    radioIcon.style.color = isSelected ? '#004b87' : '#b0bec5';
+                                    radioIcon.style.fontSize = '16px';
+                                    
+                                    var txtSpan = document.createElement('span');
+                                    txtSpan.innerText = text;
+                                    txtSpan.style.color = '#004b87';
+                                    txtSpan.style.fontWeight = 'bold';
+                                    txtSpan.style.fontSize = '13px';
+                                    
+                                    topRow.appendChild(radioIcon);
+                                    topRow.appendChild(txtSpan);
+                                    
+                                    var midIcon = document.createElement('i');
+                                    midIcon.className = icon;
+                                    midIcon.style.color = isSelected ? '#004b87' : '#5c6bc0';
+                                    midIcon.style.fontSize = '24px';
+                                    
+                                    var descSpan = document.createElement('div');
+                                    descSpan.innerText = desc;
+                                    descSpan.style.fontSize = '11px';
+                                    descSpan.style.color = '#555';
+                                    descSpan.style.lineHeight = '1.3';
+                                    
+                                    card.appendChild(topRow);
+                                    card.appendChild(midIcon);
+                                    card.appendChild(descSpan);
+                                    
+                                    card.onclick = function() {
+                                        if (ddlPer.value !== val) {
+                                            ddlPer.value = val;
+                                            if (typeof __doPostBack === 'function') {
+                                                __doPostBack(ddlPer.name, '');
+                                            } else if(ddlPer.onchange) {
+                                                ddlPer.onchange();
+                                            }
+                                        }
+                                    };
+                                    return card;
+                                };
+                                
+                                cardsContainer.appendChild(createCard('Mensual', 'fa fa-calendar', 'Se generará el servicio cada mes.'));
+                                cardsContainer.appendChild(createCard('Semestral', 'fa fa-calendar-o', 'Se generará el servicio cada 6 meses.'));
+                                cardsContainer.appendChild(createCard('Ocasional', 'fa fa-calendar-check-o', 'Servicio único para un periodo específico.'));
+                                
+                                colPer.appendChild(cardsContainer);
+                                infoGrid.appendChild(colPer);
+                                
+                                // Columna Derecha: Año Fiscal y Período a reportar
+                                var colAnio = document.createElement('div');
+                                colAnio.style.display = 'flex';
+                                colAnio.style.flexDirection = 'column';
+                                colAnio.style.gap = '20px';
+                                
+                                var txtAnio = document.querySelector("[id$='txtAnioInicio']");
+                                if (txtAnio) {
+                                    var boxAnio = document.createElement('div');
+                                    var lblA = document.createElement('div');
+                                    lblA.innerHTML = '<span style="color:#004b87; font-weight:bold; font-size:12px;">AÑO FISCAL <span style="color:red;">*</span></span>';
+                                    lblA.style.marginBottom = '8px';
+                                    
+                                    txtAnio.style.width = '100%';
+                                    boxAnio.appendChild(lblA);
+                                    boxAnio.appendChild(txtAnio);
+                                    colAnio.appendChild(boxAnio);
+                                }
+                                
+                                var ddlM1 = document.querySelector("[id$='ddlMesInicio']");
+                                var ddlM2 = document.querySelector("[id$='ddlMesFinal']");
+                                if (ddlM1 && ddlM2) {
+                                    var boxMeses = document.createElement('div');
+                                    var lblM = document.createElement('div');
+                                    lblM.innerHTML = '<span style="color:#004b87; font-weight:bold; font-size:12px;">PERÍODO A REPORTAR <span style="color:red;">*</span></span>';
+                                    lblM.style.marginBottom = '8px';
+                                    
+                                    var ddlCont = document.createElement('div');
+                                    ddlCont.style.display = 'flex';
+                                    ddlCont.style.gap = '15px';
+                                    
+                                    ddlM1.style.flex = '1';
+                                    ddlM2.style.flex = '1';
+                                    
+                                    ddlCont.appendChild(ddlM1);
+                                    ddlCont.appendChild(ddlM2);
+                                    
+                                    boxMeses.appendChild(lblM);
+                                    boxMeses.appendChild(ddlCont);
+                                    colAnio.appendChild(boxMeses);
+                                }
+                                
+                                infoGrid.appendChild(colAnio);
+                                infoPanel.appendChild(infoGrid);
+                                
+                                // Ocultar el contenedor de periodos original ya que sacamos los campos
+                                if (pnlPeriodos) {
+                                    pnlPeriodos.style.display = 'none';
+                                }
+                            }
+                            leftCol.appendChild(infoPanel);
+                        }
+                    }
+                    
+                    var pnlRequisitos = document.querySelector("[id$='pnlRequisitos']");
+                    
+                    if (details) {
+                        details.style.width = '100%';
+                        details.style.boxSizing = 'border-box';
+                        details.style.overflow = 'hidden';
+                        var txtDet = details.querySelector('textarea');
+                        if (txtDet) {
+                            txtDet.style.width = '100%';
+                            txtDet.style.boxSizing = 'border-box';
+                            txtDet.style.maxWidth = '100%';
+                        }
+                        
+                        // Formatear y Mover Cantidad (Movimientos Estimados)
+                        var pnlCantidad = document.querySelector("[id$='pnlCantidadServicio']");
+                        if (pnlCantidad) {
+                            if (!document.getElementById('lblMovimientosTit')) {
+                                var lblT = document.createElement('div');
+                                lblT.id = 'lblMovimientosTit';
+                                lblT.innerHTML = '<span style="color:#004b87; font-weight:bold; font-size:12px; text-transform:uppercase;">MOVIMIENTOS ESTIMADOS</span>';
+                                lblT.style.marginBottom = '15px';
+                                pnlCantidad.insertBefore(lblT, pnlCantidad.firstChild);
+                                
+                                var lblCant = pnlCantidad.querySelector('label');
+                                if (lblCant) lblCant.innerHTML = 'Cantidad de comprobantes / movimientos <span style="color:red;">*</span>';
+                                
+                                var descCant = document.createElement('div');
+                                descCant.innerText = 'Promedio mensual de comprobantes de venta y compra.';
+                                descCant.style.fontSize = '11px';
+                                descCant.style.color = '#555';
+                                descCant.style.marginTop = '8px';
+                                pnlCantidad.appendChild(descCant);
+                                
+                                pnlCantidad.className = 'crm-section';
+                                pnlCantidad.style.padding = '20px';
+                                pnlCantidad.style.background = '#fff';
+                                pnlCantidad.style.borderRadius = '10px';
+                                pnlCantidad.style.border = '1px solid #e2e8f0';
+                                pnlCantidad.style.width = '100%';
+                                pnlCantidad.style.boxSizing = 'border-box';
+                            }
+                            leftCol.appendChild(pnlCantidad);
+                        }
+                        
+                        leftCol.appendChild(details);
+                    }
+                    
+                    if (pnlRequisitos) {
+                        pnlRequisitos.style.marginLeft = '0';
+                        pnlRequisitos.style.marginRight = '0';
+                        pnlRequisitos.style.width = '100%';
+                        pnlRequisitos.style.boxSizing = 'border-box';
+                        
+                        // Si queremos que Requisitos se muestre antes del detalle (como en la imagen):
+                        leftCol.insertBefore(pnlRequisitos, details);
+                    }
+                    
+                    if (priceCard) {
+                        // Cambiar a layout GRID de 3 columnas
+                        priceCard.style.marginTop = '0';
+                        priceCard.style.width = '100%';
+                        priceCard.style.display = 'grid';
+                        priceCard.style.gridTemplateColumns = 'repeat(3, 1fr)';
+                        priceCard.style.gap = '15px';
+                        priceCard.style.background = '#fff';
+                        priceCard.style.border = '1px solid #e2e8f0';
+                        priceCard.style.borderLeft = '1px solid #e2e8f0';
+                        
+                        var rows = priceCard.querySelectorAll('.price-row');
+                        rows.forEach(function(r) {
+                            r.style.display = 'flex';
+                            r.style.flexDirection = 'column';
+                            r.style.alignItems = 'flex-start';
+                            r.style.borderTop = 'none';
+                            r.style.margin = '0';
+                            r.style.padding = '0';
+                            r.style.gap = '5px';
+                            
+                            var lbl = r.querySelector('label');
+                            if (lbl) {
+                                lbl.style.fontSize = '12px';
+                                lbl.style.fontWeight = 'bold';
+                                lbl.style.color = '#004b87';
+                                
+                                // Ajustar textos de los labels
+                                var t = lbl.innerText.trim().toLowerCase();
+                                if(t.indexOf('precio') >= 0) lbl.innerText = 'Precio de Servicio (USD)';
+                                if(t.indexOf('descuento') >= 0) lbl.innerText = 'Descuento (%)';
+                                if(t.indexOf('cargo extra') >= 0) lbl.innerText = 'Cargo extra (USD)';
+                                if(t.indexOf('iva') >= 0) lbl.innerText = 'IVA (%)';
+                                if(t.indexOf('total') >= 0) lbl.innerText = 'Total (USD)';
+                                if(t.indexOf('anticipo') >= 0) lbl.innerText = 'Anticipo (USD)';
+                                if(t.indexOf('saldo') >= 0) lbl.innerText = 'Saldo a Pagar (USD)';
+                            }
+                            
+                            var input = r.querySelector('input[type="text"], input[type="number"], select');
+                            if (input) {
+                                input.style.width = '100%';
+                                input.style.boxSizing = 'border-box';
+                            }
+                        });
+                        
+                        var crmPanelPrice = document.getElementById('reporte-price-panel') || document.createElement('div');
+                        crmPanelPrice.id = 'reporte-price-panel';
+                        crmPanelPrice.className = 'crm-section';
+                        crmPanelPrice.style.padding = '15px';
+                        crmPanelPrice.style.background = '#fff';
+                        crmPanelPrice.style.borderRadius = '10px';
+                        crmPanelPrice.style.border = '1px solid #e2e8f0';
+                        
+                        var hdrPrice = document.createElement('div');
+                        hdrPrice.innerHTML = '<i class="fa fa-money" style="color:#2a52be; margin-right:8px; font-size:16px;"></i><span style="color:#2a52be; font-weight:bold; font-size:14px; text-transform:uppercase;">BANDA DE PRECIOS</span>';
+                        hdrPrice.style.marginBottom = '15px';
+                        hdrPrice.style.paddingBottom = '10px';
+                        
+                        if(crmPanelPrice.innerHTML === '') {
+                            crmPanelPrice.appendChild(hdrPrice);
+                            crmPanelPrice.appendChild(priceCard);
+                        }
+                        
+                        rightCol.appendChild(crmPanelPrice);
+                    }
+                    
+                    if (divEspecificaciones) {
+                        divEspecificaciones.style.display = 'block';
+                        var lblEsp = divEspecificaciones.querySelector('label');
+                        if (lblEsp) lblEsp.innerHTML = 'Comentarios';
+                        var txtEsp = divEspecificaciones.querySelector('textarea');
+                        if (txtEsp) txtEsp.placeholder = 'Ingrese comentarios adicionales sobre este servicio (opcional)';
+                        
+                        var crmPanel = document.getElementById('reporte-comments-panel') || document.createElement('div');
+                        crmPanel.id = 'reporte-comments-panel';
+                        crmPanel.className = 'crm-section';
+                        crmPanel.style.padding = '15px';
+                        crmPanel.style.background = '#fff';
+                        crmPanel.style.borderRadius = '10px';
+                        crmPanel.style.border = '1px solid #e2e8f0';
+                        
+                        var hdrCom = document.createElement('div');
+                        hdrCom.innerHTML = '<i class="fa fa-commenting-o" style="color:#2a52be; margin-right:8px; font-size:16px;"></i><span style="color:#2a52be; font-weight:bold; font-size:14px; text-transform:uppercase;">INFORMACIÓN ADICIONAL (OPCIONAL)</span>';
+                        hdrCom.style.marginBottom = '15px';
+                        hdrCom.style.paddingBottom = '10px';
+                        
+                        if(crmPanel.innerHTML === '') {
+                            crmPanel.appendChild(hdrCom);
+                            crmPanel.appendChild(divEspecificaciones);
+                        }
+                        
+                        rightCol.appendChild(crmPanel);
+                    }
+                }
+            };
+
             window.renderDevolucionLayout = function() {
                 var ddlServ = document.querySelector("[id$='ddlServicios']");
                 var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
-                if (srv === 'RECLAMO DE IVA NATURALES') return;
+                if (srv === 'RECLAMO DE IVA NATURALES' || srv === 'RECLAMO DE RENTA NATURALES' || srv === 'RECLAMO RENTA NATURALES') return;
 
                 var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
                 var pnlAnio = document.querySelector("[id$='divProyeccionAnioFiscal']");
@@ -1944,12 +2378,16 @@
                 Sys.Application.add_load(window.renderAsesoriaLayout);
                 Sys.Application.add_load(window.renderDevolucionLayout);
                 Sys.Application.add_load(window.renderReclamoIvaLayout);
+                Sys.Application.add_load(window.renderReclamoRentaLayout);
+                Sys.Application.add_load(window.renderReporteIngresosLayout);
                 Sys.Application.add_load(window.renderFirmaElectronicaLayout);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
                 document.addEventListener('DOMContentLoaded', window.renderAsesoriaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderDevolucionLayout);
                 document.addEventListener('DOMContentLoaded', window.renderReclamoIvaLayout);
+                document.addEventListener('DOMContentLoaded', window.renderReclamoRentaLayout);
+                document.addEventListener('DOMContentLoaded', window.renderReporteIngresosLayout);
                 document.addEventListener('DOMContentLoaded', window.renderFirmaElectronicaLayout);
             }
         })();

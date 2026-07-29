@@ -2242,6 +2242,64 @@ namespace AspxMvc
                         txtDetalle.Text = "Elaboración y presentación de la proyección de gastos personales del contribuyente, optimizando el cálculo de deducciones y cargas familiares, conforme a la normativa tributaria ecuatoriana vigente para el año fiscal seleccionado.";
                     }
                 }
+
+                if (srvNombre == "RECLAMO DE RENTA NATURALES" || srvNombre == "RECLAMO RENTA NATURALES")
+                {
+                    if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = true;
+                    if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
+                    if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance <span style=\"color:red;\">*</span>";
+                    if (divEspecificaciones != null) divEspecificaciones.Visible = false;
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    
+                    if (lblAnioInicio != null) lblAnioInicio.Visible = false;
+                    if (txtAnioInicio != null) txtAnioInicio.Visible = false;
+                    if (lblAnioHasta != null) lblAnioHasta.Visible = false;
+                    if (txtAnioFinal != null) txtAnioFinal.Visible = false;
+                    if (lblMesInicio != null) lblMesInicio.Visible = false;
+                    if (ddlMesInicio != null) ddlMesInicio.Visible = false;
+                    if (lblMesHasta != null) lblMesHasta.Visible = false;
+                    if (ddlMesFinal != null) ddlMesFinal.Visible = false;
+                    if (lblPeriodo != null) lblPeriodo.Visible = false;
+
+                    if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text))
+                    {
+                        txtDetalle.Text = "Elaboración y presentación del reclamo de devolución del Impuesto a la Renta para personas naturales, incluyendo el análisis de la declaración base de retenciones de renta y la documentación de soporte requerida, conforme a la normativa tributaria vigente.";
+                    }
+                }
+                
+                if (srvNombre == "REPORTE DE INGRESOS Y EGRESOS" || srvNombre == "REPORTE INGRESOS Y EGRESOS")
+                {
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = true;
+                    if (lblAnioInicio != null) lblAnioInicio.Visible = false;
+                    if (txtAnioInicio != null) txtAnioInicio.Visible = true;
+                    
+                    if (lblMesInicio != null) lblMesInicio.Visible = false;
+                    if (ddlMesInicio != null) ddlMesInicio.Visible = true;
+                    
+                    if (lblMesHasta != null) lblMesHasta.Visible = false;
+                    if (ddlMesFinal != null) ddlMesFinal.Visible = true;
+                    
+                    // Asegurar que txtAnioFinal no estorbe
+                    if (txtAnioFinal != null) txtAnioFinal.Visible = false;
+                    if (lblAnioHasta != null) lblAnioHasta.Visible = false;
+                    if (lblPeriodo != null) lblPeriodo.Visible = false;
+                    if (lblDesde != null) lblDesde.Visible = false;
+                    if (lblHasta != null) lblHasta.Visible = false;
+
+                    if (ddlPeriodicidad != null) ddlPeriodicidad.Visible = true;
+
+                    if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
+                    if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance";
+                    if (divEspecificaciones != null) divEspecificaciones.Visible = true;
+                    if (pnlCantidadServicio != null) pnlCantidadServicio.Visible = true;
+                    if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = false;
+                    if (pnlDeclaracionIva != null) pnlDeclaracionIva.Visible = false;
+                    
+                    if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text))
+                    {
+                        txtDetalle.Text = "Elaboración y presentación del Reporte de Ingresos y Egresos (Mensual), conforme a los registros contables y requerimientos de la autoridad tributaria, incluyendo conciliación de cuentas y validación de soportes documentales.";
+                    }
+                }
                 
                 asegurarProceso();
                 var r = db.GTSERVICIOSAREAS.Where(a => a.idServicio == idServicio && a.tipo == "requisito");
@@ -2285,6 +2343,13 @@ namespace AspxMvc
                         lr.Add(new requisitoLista() { Id = 2, Descripcion = "Base de retenciones de IVA" });
                         lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia de cédula de identidad" });
                         lr.Add(new requisitoLista() { Id = 4, Descripcion = "Copia de papeleta de votación" });
+                    }
+                    else if (srvNombre == "RECLAMO DE RENTA NATURALES" || srvNombre == "RECLAMO RENTA NATURALES")
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "Declaración Base de retenciones de renta" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "Copia cédula identida" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia papeleta de votación" });
                     }
 
                     if (lr.Count > 0)
