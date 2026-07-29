@@ -863,45 +863,283 @@
             }
         }
     </script>
+
+    <style>
+        /* NAVBAR UNIFICADO CON HOME */
+        .home-topbar {
+            --home-blue: #1557c0;
+            --home-muted: #61758d;
+            position: sticky;
+            z-index: 1000;
+            top: 0;
+            display: flex;
+            min-height: 74px;
+            padding: 11px clamp(18px, 3vw, 48px);
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            border-bottom: 1px solid rgba(193, 208, 222, .9);
+            background: rgba(255, 255, 255, .94);
+            box-shadow: 0 7px 24px rgba(19, 50, 84, .05);
+            backdrop-filter: blur(14px);
+            font-family: "Inter", "Segoe UI", sans-serif;
+        }
+        .commercial-shell.is-scrolled .home-topbar { box-shadow: 0 11px 28px rgba(19, 50, 84, .1); }
+        .home-brand {
+            display: inline-flex;
+            min-width: 0;
+            align-items: center;
+            gap: 12px;
+            color: inherit;
+            text-decoration: none;
+        }
+        .home-brand:hover, .home-brand:focus { color: inherit; text-decoration: none; }
+        .home-brand img {
+            width: 80px;
+            height: 44px;
+            object-fit: contain;
+            border-radius: 9px;
+            background: #fff;
+        }
+        .home-brand-copy {
+            display: grid;
+            min-width: 0;
+            gap: 2px;
+        }
+        .home-brand-copy strong {
+            color: #07668d;
+            font-size: 18px;
+            line-height: 1.2;
+            letter-spacing: -.025em;
+        }
+        .home-brand-copy span {
+            color: var(--home-muted);
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .home-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toolbar-action {
+            position: relative;
+            display: grid;
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            padding: 0;
+            place-items: center;
+            border: 1px solid #d7e3ef;
+            border-radius: 13px;
+            outline: none;
+            background: #f8fbff;
+            color: #315d8b;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: none;
+            line-height: 1;
+            transition: border-color .18s ease, background .18s ease, color .18s ease, transform .18s ease;
+        }
+        .toolbar-action:hover, .toolbar-action:focus-visible {
+            border-color: #9dbce0;
+            background: #edf5ff;
+            color: var(--home-blue);
+            text-decoration: none;
+            transform: translateY(-1px);
+        }
+        .toolbar-action svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .notification-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            display: none;
+            min-width: 20px;
+            min-height: 20px;
+            padding: 2px 6px;
+            place-items: center;
+            border: 2px solid #fff;
+            border-radius: 999px;
+            background: #e54857;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 14px;
+        }
+        .toolbar-divider {
+            width: 1px;
+            height: 32px;
+            margin: 0 3px;
+            background: #dce6ef;
+        }
+        .home-user {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            gap: 10px;
+        }
+        .home-user-meta {
+            display: grid;
+            max-width: 180px;
+            gap: 2px;
+            text-align: right;
+        }
+        .home-user-meta strong {
+            overflow: hidden;
+            color: #102a43;
+            font-size: 13px;
+            line-height: 1.2;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .home-user-meta span {
+            color: var(--home-muted);
+            font-size: 10px;
+            font-weight: 500;
+        }
+        .home-user-avatar {
+            width: 38px;
+            height: 38px;
+            padding: 3px;
+            object-fit: contain;
+            border: 2px solid #b7d4ef;
+            border-radius: 50%;
+            background: #fff;
+        }
+        .home-logout {
+            display: inline-flex;
+            min-height: 40px;
+            padding: 0 17px;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: 1px solid #f1a7ae;
+            border-radius: 12px;
+            background: transparent;
+            color: #c52f3d;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1;
+            text-decoration: none;
+            transition: background .18s ease, border-color .18s ease, color .18s ease;
+        }
+        .home-logout svg {
+            display: none;
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .home-logout:hover, .home-logout:focus-visible {
+            border-color: #df5966;
+            background: #fff1f2;
+            color: #a9212e;
+            text-decoration: none;
+            outline: none;
+        }
+        @@media (max-width: 920px) {
+            .home-topbar { align-items: flex-start; }
+            .home-brand-copy, .home-user-meta { display: none; }
+        }
+        @@media (max-width: 640px) {
+            .home-topbar {
+                min-height: 66px;
+                padding: 10px 14px;
+                align-items: center;
+                gap: 12px;
+            }
+            .home-brand img { width: 62px; height: 38px; }
+            .home-toolbar { gap: 6px; }
+            .toolbar-action {
+                width: 38px;
+                height: 38px;
+                min-width: 38px;
+                border-radius: 11px;
+            }
+            .toolbar-divider, .home-user { display: none; }
+            .home-logout {
+                width: 38px;
+                min-height: 38px;
+                padding: 0;
+                border-radius: 11px;
+            }
+            .home-logout svg { display: block; }
+            .home-logout span {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                padding: 0;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
+                border: 0;
+            }
+        }
+        @@media (max-width: 430px) {
+            .home-topbar { padding-inline: 10px; }
+            .home-brand img { width: 54px; }
+            .home-toolbar { gap: 4px; }
+            .toolbar-action, .home-logout {
+                width: 34px;
+                height: 34px;
+                min-width: 34px;
+                min-height: 34px;
+            }
+        }
+    </style>
 </head>
 <body class="commercial-shell">
-    <header class="system-header d-flex justify-content-between align-items-center">
-        <a href="@homeUrl" class="system-brand">
-            <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" class="header-logo" alt="Logo" />
-            <span>
-                <span class="brand-title d-block">Números Asesores</span>
-                <span class="brand-subtitle d-block">Sistema de Gestión</span>
+    <header class="home-topbar">
+        <a href="@homeUrl" class="home-brand" aria-label="Ir al inicio">
+            <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="Números One" />
+            <span class="home-brand-copy">
+                <strong>Números One</strong>
+                <span>Sistema de Gestión Empresarial</span>
             </span>
         </a>
-        <div class="system-actions">
-            <button id="btnAsistencia" type="button" class="icon-action attendance-btn" title="Control de Asistencia">
-                <span style="font-size: 24px;">⏱️</span>
+
+        <nav class="home-toolbar" aria-label="Acciones de usuario">
+            <button id="btnAsistencia" type="button" class="toolbar-action" title="Control de asistencia" aria-label="Abrir control de asistencia">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2M9 2h6" /></svg>
             </button>
-            <div id="todo-container" style="position: relative;">
-                <button id="btnTodo" type="button" class="icon-action" title="Mi Agenda y Pendientes">
-                    <span style="font-size: 24px;">📅</span>
-                </button>
-            </div>
-
-            <div id="message-container" style="position: relative;">
-                <button id="btnMensajes" type="button" class="message-icon icon-action" title="Mensajes">
-                    <span style="font-size: 24px;">✉️</span>
-                    <span id="message-count" class="badge" style="position: absolute; top:-5px; right:-5px; background:var(--danger); color:white; border-radius:10px; padding:2px 7px; font-size:11px; display:none;">0</span>
-                </button>
-            </div>
-
-            <a href="@Url.Action("Index", "Comercial")" class="module icon-action" data-modulo="CONFIG" title="Configuración">
-                <span style="font-size: 22px;">⚙️</span>
+            <button id="btnTodo" type="button" class="toolbar-action" title="Agenda y pendientes" aria-label="Abrir agenda y pendientes">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" /></svg>
+            </button>
+            <button id="btnMensajes" type="button" class="message-icon toolbar-action" title="Mensajes" aria-label="Abrir mensajes">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+                <span id="message-count" class="notification-badge">0</span>
+            </button>
+            <a href="@Url.Action("Index", "Comercial")" class="toolbar-action module" data-modulo="CONFIG" title="Configuración" aria-label="Abrir configuración">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.06.06-2.78 2.78-.06-.06A1.8 1.8 0 0 0 15 19.4a1.8 1.8 0 0 0-1.09 1.65V21H10v-.09A1.8 1.8 0 0 0 9 19.4a1.8 1.8 0 0 0-1.98.36l-.06.06-2.78-2.78.06-.06A1.8 1.8 0 0 0 4.6 15a1.8 1.8 0 0 0-1.65-1.09H3V10h.09A1.8 1.8 0 0 0 4.6 9 1.8 1.8 0 0 0 4.24 7l-.06-.06 2.78-2.78.06.06A1.8 1.8 0 0 0 9 4.6a1.8 1.8 0 0 0 1.09-1.65V3H14v.09A1.8 1.8 0 0 0 15 4.6a1.8 1.8 0 0 0 1.98-.36l.06-.06 2.78 2.78-.06.06A1.8 1.8 0 0 0 19.4 9a1.8 1.8 0 0 0 1.65 1.09H21V14h-.09A1.8 1.8 0 0 0 19.4 15Z" /></svg>
             </a>
-            <span class="app-topbar-divider"></span>
-            <a href="@homeUrl" class="app-topbar-link">Inicio</a>
-            <span class="app-user-chip">@ViewBag.Usuario</span>
-            <a href="javascript:document.getElementById('logoutForm').submit()" class="app-topbar-link app-topbar-link-danger">Cerrar sesión</a>
+            <span class="toolbar-divider" aria-hidden="true"></span>
+            <div class="home-user">
+                <div class="home-user-meta">
+                    <strong>@ViewBag.Usuario</strong>
+                    <span>Sesión activa</span>
+                </div>
+                <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="" class="home-user-avatar" />
+            </div>
+            <a href="javascript:document.getElementById('logoutForm').submit()" class="home-logout" title="Cerrar sesión">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" /></svg>
+                <span>Cerrar sesión</span>
+            </a>
             @using (Html.BeginForm("CerrarSesion", "Cuenta", FormMethod.Post, new { id = "logoutForm", style = "display:none" }))
             {
                 @Html.AntiForgeryToken()
             }
-        </div>
+        </nav>
     </header>
     <main class="system-frame-shell">
         <div class="system-frame-card">
