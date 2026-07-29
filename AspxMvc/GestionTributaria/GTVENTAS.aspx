@@ -1027,22 +1027,57 @@
                                 </div>
                             </asp:Panel>
 
-                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel">
-                                <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
-                                <div class="flex-row-wrap">
-                                    <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False"></asp:Label>
-                                    <asp:Label ID="lblAnioInicio" runat="server" Text="A&ntilde;o:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="txtAnioInicio" runat="server" CssClass="input-modern-small service-year-select" Visible="False" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
-                                    <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-mid" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
+                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel" style="padding: 15px; border: 1px solid #bfd2ec; border-radius: 8px; background: #f4f7fe; margin-bottom: 20px;">
+                                <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold" style="display:block; margin-bottom:15px; color:#004b87; font-size:14px;"></asp:Label>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                                        <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False" style="font-weight:bold; color:#004b87;"></asp:Label>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <asp:Label ID="lblAnioInicio" runat="server" Text="A&ntilde;o:" Visible="False" style="width: 40px;"></asp:Label>
+                                            <asp:DropDownList ID="txtAnioInicio" runat="server" CssClass="input-modern-full service-year-select" Visible="False" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False" style="width: 40px;"></asp:Label>
+                                            <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-full" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
+                                        </div>
+                                    </div>
 
-                                    <span class="spacer"></span>
-
-                                    <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False"></asp:Label>
-                                    <asp:Label ID="lblAnioHasta" runat="server" Text="A&ntilde;o:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small service-year-select"></asp:DropDownList>
-                                    <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
+                                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                                        <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False" style="font-weight:bold; color:#004b87;"></asp:Label>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <asp:Label ID="lblAnioHasta" runat="server" Text="A&ntilde;o:" Visible="False" style="width: 40px;"></asp:Label>
+                                            <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-full service-year-select"></asp:DropDownList>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False" style="width: 40px;"></asp:Label>
+                                            <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
+                                        </div>
+                                    </div>
+                                </div>
+                            </asp:Panel>
+                            
+                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section" style="margin-bottom: 20px;">
+                                <div class="req-title crm-section-header">REQUISITOS</div>
+                                <div class="req-content crm-section-body crm-scroll-region">
+                                    <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
+                                        <MasterTableView AutoGenerateColumns="False" DataKeyNames="Id">
+                                            <Columns>
+                                                <telerik:GridTemplateColumn HeaderText="SI" UniqueName="SI">
+                                                    <ItemTemplate>
+                                                        <asp:RadioButton ID="rdgSI" runat="server" GroupName="grid" />
+                                                    </ItemTemplate>
+                                                </telerik:GridTemplateColumn>
+                                                <telerik:GridTemplateColumn HeaderText="N/A" UniqueName="NA">
+                                                    <ItemTemplate>
+                                                        <asp:RadioButton ID="rdgNA" runat="server" GroupName="grid" />
+                                                    </ItemTemplate>
+                                                </telerik:GridTemplateColumn>
+                                    <telerik:GridBoundColumn DataField="Descripcion" HeaderText="Descripci&oacute;n" UniqueName="Descripcion"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="Id" Display="false" UniqueName="Id"></telerik:GridBoundColumn>
+                                            </Columns>
+                                        </MasterTableView>
+                                    </telerik:RadGrid>
+                                    <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                 </div>
                             </asp:Panel>
 
@@ -1125,30 +1160,6 @@
 
 
 
-                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section">
-                                <div class="req-title crm-section-header">REQUISITOS</div>
-                                <div class="req-content crm-section-body crm-scroll-region">
-                                    <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
-                                        <MasterTableView AutoGenerateColumns="False" DataKeyNames="Id">
-                                            <Columns>
-                                                <telerik:GridTemplateColumn HeaderText="SI" UniqueName="SI">
-                                                    <ItemTemplate>
-                                                        <asp:RadioButton ID="rdgSI" runat="server" GroupName="grid" />
-                                                    </ItemTemplate>
-                                                </telerik:GridTemplateColumn>
-                                                <telerik:GridTemplateColumn HeaderText="N/A" UniqueName="NA">
-                                                    <ItemTemplate>
-                                                        <asp:RadioButton ID="rdgNA" runat="server" GroupName="grid" />
-                                                    </ItemTemplate>
-                                                </telerik:GridTemplateColumn>
-                                    <telerik:GridBoundColumn DataField="Descripcion" HeaderText="Descripci&oacute;n" UniqueName="Descripcion"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="Id" Display="false" UniqueName="Id"></telerik:GridBoundColumn>
-                                            </Columns>
-                                        </MasterTableView>
-                                    </telerik:RadGrid>
-                                    <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
-                                </div>
-                            </asp:Panel>
 
                             <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
                                 <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
@@ -1868,14 +1879,22 @@
                     }
                     
                     if (config) {
-                        config.style.display = 'grid';
-                        config.style.gridTemplateColumns = '25% 45% auto';
-                        config.style.gap = '20px';
-                        config.style.alignItems = 'start';
+                        config.style.setProperty('display', 'grid', 'important');
+                        config.style.setProperty('grid-template-columns', '25% 45% auto', 'important');
+                        config.style.setProperty('gap', '20px', 'important');
+                        config.style.setProperty('align-items', 'start', 'important');
+                        config.style.setProperty('width', '100%', 'important');
+                        
+                        var formItems = config.querySelectorAll('.form-item');
+                        formItems.forEach(function(fi) {
+                            fi.style.setProperty('width', '100%', 'important');
+                            fi.style.setProperty('max-width', '100%', 'important');
+                        });
                         
                         var selects = config.querySelectorAll('select, input[type="text"]');
                         selects.forEach(function(s) {
-                            s.style.width = '100%';
+                            s.style.setProperty('width', '100%', 'important');
+                            s.style.setProperty('max-width', '100%', 'important');
                             s.style.boxSizing = 'border-box';
                         });
                         
@@ -1938,8 +1957,8 @@
                                     
                                     var isSelected = (ddlPer.value === val);
                                     if (isSelected) {
-                                        card.style.borderColor = '#004b87';
-                                        card.style.background = '#e3f2fd';
+                                        card.style.setProperty('border-color', '#004b87', 'important');
+                                        card.style.setProperty('background', '#e3f2fd', 'important');
                                     }
                                     
                                     var topRow = document.createElement('div');
@@ -2233,7 +2252,6 @@
                     layout.style.setProperty('flex-direction', 'column', 'important');
                     
                     layout.appendChild(details);
-                    layout.appendChild(priceCard);
                     
                     if (reqPanel) {
                         layout.appendChild(reqPanel);
@@ -2241,6 +2259,7 @@
                         reqPanel.style.width = "100%";
                     }
                     
+                    layout.appendChild(priceCard);
                     priceCard.style.marginTop = "20px";
                     priceCard.style.width = "100%";
                 }

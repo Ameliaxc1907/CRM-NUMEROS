@@ -469,6 +469,8 @@ namespace AspxMvc
             if (ddlPeriodicidad.Items.Count > 0)
                 ddlPeriodicidad.SelectedIndex = 0;
 
+            if (ddlPeriodicidad != null) ddlPeriodicidad.Visible = false;
+
             lblPeriodo.Visible = false;
             lblDesde.Visible = false;
             lblHasta.Visible = false;
@@ -478,6 +480,8 @@ namespace AspxMvc
             lblMesHasta.Visible = false;
             txtAnioInicio.Visible = false;
             txtAnioFinal.Visible = false;
+            
+            if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
             ddlMesInicio.Visible = false;
             ddlMesFinal.Visible = false;
         }
@@ -640,6 +644,12 @@ namespace AspxMvc
                     OpcionCotizacion("2 años", 34.60m),
                     OpcionCotizacion("3 años", 46.14m),
                     OpcionCotizacion("4 años", 57.68m));
+                    
+                PrepararComboCotizacion(ddlCotParam2, lblCotParam2, "Tipo de documento",
+                    OpcionCotizacion("CÉDULA", 0m),
+                    OpcionCotizacion("RUC", 0m),
+                    OpcionCotizacion("PASAPORTE", 0m));
+                    
                 CalcularCotizacionVariableSeleccionada();
                 return;
             }
@@ -2199,7 +2209,8 @@ namespace AspxMvc
                     }
                     if (txtDetalle != null) txtDetalle.Attributes["placeholder"] = "Ejemplo: Declaración de ICE, Impuesto a la Salida de Divisas, Impuesto a los Consumos Especiales, etc.";
                     if (divEspecificaciones != null) divEspecificaciones.Visible = false;
-                    if (lblFechaEntregaTitle != null) lblFechaEntregaTitle.InnerText = "Periodo Fiscal (opcional):";
+                    if (lblFechaEntregaTitle != null) lblFechaEntregaTitle.InnerText = "Fecha de entrega:";
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
                 }
                 
                 if (srvNombre == "DEVOLUCION IVA DISCAPACITADOS" || srvNombre == "DEVOLUCION DE IVA DISCAPACITADOS" || srvNombre == "DEVOLUCIÓN DE IVA DISCAPACITADOS" ||
