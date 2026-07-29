@@ -647,9 +647,8 @@
                                 <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
                                 <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
                             </asp:Panel>
-                            <asp:Panel ID="pnlCantidadServicio" runat="server" CssClass="form-item mt-3 service-quantity-field">
-                                <label class="label-modern">Cantidad:</label>
-                                <asp:TextBox ID="txtCantidad" runat="server" AutoPostBack="True" Text="1" CssClass="input-modern-full" OnTextChanged="txtCantidad_TextChanged" oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
+                            <asp:Panel ID="pnlCantidadServicio" runat="server" Visible="False">
+                                <asp:TextBox ID="txtCantidad" runat="server" Text="1"></asp:TextBox>
                             </asp:Panel>
 
                             <div class="form-item mt-3" id="divProyeccionAnioFiscal" runat="server" visible="false">
@@ -1731,32 +1730,6 @@
                     detailsCol.style.display = 'none';
                 }
                 
-                var reqPanel = document.querySelector("[id$='pnlRequisitos']");
-                var txtCantidadField = document.querySelector('.service-quantity-field');
-                var pnlCondPago = document.querySelector("[id$='pnlCondicionesPago']");
-                
-                if (reqPanel && txtCantidadField && pnlCondPago) {
-                    var wrapperRow = document.createElement('div');
-                    wrapperRow.style.display = 'flex';
-                    wrapperRow.style.width = '100%';
-                    wrapperRow.style.gap = '20px';
-                    wrapperRow.style.alignItems = 'flex-start';
-                    wrapperRow.style.setProperty('grid-column', '1 / -1', 'important');
-                    wrapperRow.style.marginTop = '15px';
-                    
-                    pnlCondPago.parentNode.insertBefore(wrapperRow, pnlCondPago);
-                    wrapperRow.appendChild(pnlCondPago);
-                    wrapperRow.appendChild(txtCantidadField);
-                    wrapperRow.appendChild(reqPanel);
-                    
-                    reqPanel.style.flex = '1';
-                    reqPanel.style.marginTop = '0';
-                    reqPanel.style.height = '100%';
-                    
-                    pnlCondPago.style.marginTop = '0';
-                    txtCantidadField.style.marginTop = '0';
-                }
-                
                 var divInicio = document.querySelector("[id$='divDevolucionFechaInicio']");
                 if (divInicio) {
                     var lbl1 = divInicio.querySelector('label');
@@ -2080,37 +2053,6 @@
                             txtDet.style.width = '100%';
                             txtDet.style.boxSizing = 'border-box';
                             txtDet.style.maxWidth = '100%';
-                        }
-                        
-                        // Formatear y Mover Cantidad (Movimientos Estimados)
-                        var pnlCantidad = document.querySelector("[id$='pnlCantidadServicio']");
-                        if (pnlCantidad) {
-                            if (!document.getElementById('lblMovimientosTit')) {
-                                var lblT = document.createElement('div');
-                                lblT.id = 'lblMovimientosTit';
-                                lblT.innerHTML = '<span style="color:#004b87; font-weight:bold; font-size:12px; text-transform:uppercase;">MOVIMIENTOS ESTIMADOS</span>';
-                                lblT.style.marginBottom = '15px';
-                                pnlCantidad.insertBefore(lblT, pnlCantidad.firstChild);
-                                
-                                var lblCant = pnlCantidad.querySelector('label');
-                                if (lblCant) lblCant.innerHTML = 'Cantidad de comprobantes / movimientos <span style="color:red;">*</span>';
-                                
-                                var descCant = document.createElement('div');
-                                descCant.innerText = 'Promedio mensual de comprobantes de venta y compra.';
-                                descCant.style.fontSize = '11px';
-                                descCant.style.color = '#555';
-                                descCant.style.marginTop = '8px';
-                                pnlCantidad.appendChild(descCant);
-                                
-                                pnlCantidad.className = 'crm-section';
-                                pnlCantidad.style.padding = '20px';
-                                pnlCantidad.style.background = '#fff';
-                                pnlCantidad.style.borderRadius = '10px';
-                                pnlCantidad.style.border = '1px solid #e2e8f0';
-                                pnlCantidad.style.width = '100%';
-                                pnlCantidad.style.boxSizing = 'border-box';
-                            }
-                            leftCol.appendChild(pnlCantidad);
                         }
                         
                         leftCol.appendChild(details);

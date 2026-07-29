@@ -356,6 +356,13 @@ namespace AspxMvc
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblPagoCoord;
 
+        /// <summary>
+        /// Control pnlCantidadServicio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlCantidadServicio;
 
         /// <summary>
@@ -620,19 +627,129 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtCotParam10;
 
         /// <summary>
+        /// Control pnlFacturacionElectronica.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlFacturacionElectronica;
+
+        /// <summary>
+        /// Control hfFacturacionElectronicaPlan.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.HiddenField hfFacturacionElectronicaPlan;
-        protected global::System.Web.UI.WebControls.TextBox txtEfactDocumentosPersonalizados;
-        protected global::System.Web.UI.WebControls.TextBox txtEfactMontoPersonalizado;
-        protected global::System.Web.UI.WebControls.Label lblEfactTarifa;
+
+        /// <summary>
+        /// Control btnEfact25.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.LinkButton btnEfact25;
+
+        /// <summary>
+        /// Control btnEfact120.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.LinkButton btnEfact120;
+
+        /// <summary>
+        /// Control btnEfact600.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.LinkButton btnEfact600;
+
+        /// <summary>
+        /// Control btnEfactIlimitado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.LinkButton btnEfactIlimitado;
+
+        /// <summary>
+        /// Control txtEfactDocumentosPersonalizados.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtEfactDocumentosPersonalizados;
+
+        /// <summary>
+        /// Control txtEfactMontoPersonalizado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtEfactMontoPersonalizado;
+
+        /// <summary>
+        /// Control lblEfactTarifa.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblEfactTarifa;
+
+        /// <summary>
+        /// Control lblEfactDocumentos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblEfactDocumentos;
+
+        /// <summary>
+        /// Control lblEfactDescripcion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblEfactDescripcion;
+
+        /// <summary>
+        /// Control lblEfactSubtotal.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblEfactSubtotal;
+
+        /// <summary>
+        /// Control lblEfactIva.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblEfactIva;
+
+        /// <summary>
+        /// Control lblEfactTotal.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblEfactTotal;
 
         /// <summary>
@@ -760,6 +877,15 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtRelacionDependenciaEmpleados;
+
+        /// <summary>
+        /// Control pnlFirmaElectronicaMensaje.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlFirmaElectronicaMensaje;
 
         /// <summary>
         /// Control pnlPeriodosContenedor.
@@ -1075,15 +1201,6 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlInfoImportante;
-
-        /// <summary>
-        /// Control pnlFirmaElectronicaMensaje.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel pnlFirmaElectronicaMensaje;
 
         /// <summary>
         /// Control pnlRequisitos.
