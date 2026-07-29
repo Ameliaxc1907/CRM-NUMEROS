@@ -786,8 +786,7 @@
                 '.admin-shell > *',
                 '.app-main-panel > *:not(.admin-shell)',
                 '.app-content > *:not(.admin-shell)',
-                'main > *',
-                'form > *'
+                'main > *'
             ].join(',');
             var elements = doc.querySelectorAll(selectors);
 
@@ -808,7 +807,7 @@
             }
 
             if (maxBottom > 0) {
-                return Math.ceil(maxBottom + 2);
+                return Math.ceil(maxBottom);
             }
 
             var bodyHeight = doc.body ? doc.body.scrollHeight : 0;
@@ -830,13 +829,10 @@
                 }, 60);
             };
 
-            if (win.ResizeObserver && doc.body) {
+            var mainPanel = doc.querySelector('.app-main-panel') || doc.querySelector('.app-content');
+            if (win.ResizeObserver && mainPanel) {
                 frame.__numasResizeObserver = new win.ResizeObserver(scheduleResize);
-                frame.__numasResizeObserver.observe(doc.body);
-                var mainPanel = doc.querySelector('.app-main-panel') || doc.querySelector('.app-content');
-                if (mainPanel) {
-                    frame.__numasResizeObserver.observe(mainPanel);
-                }
+                frame.__numasResizeObserver.observe(mainPanel);
             }
 
             if (win.MutationObserver && doc.body) {
