@@ -349,6 +349,7 @@ namespace AspxMvc.Clases
                 LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
                 WHERE C.IdContenido = @ContenidoId
                   AND C.Activo = 1
+                  AND (C.FechaPublicacion IS NULL OR C.FechaPublicacion <= GETDATE())
                   AND
                   (
                       C.UsuarioId = @UsuarioId
@@ -384,6 +385,7 @@ namespace AspxMvc.Clases
                 LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
                 WHERE C.IdContenido = @ContenidoId
                   AND C.Activo = 1
+                  AND (C.FechaPublicacion IS NULL OR C.FechaPublicacion <= GETDATE())
                   AND C.TipoSeguimiento IN ('CONFIRMACION', 'REVISION')
                   AND
                   (
