@@ -44,6 +44,7 @@ namespace AspxMvc.Clases
                      AND OBJECT_ID('dbo.MiEspacio_Auditoria', 'U') IS NOT NULL
                      AND COL_LENGTH('dbo.Asistencia_Novedades', 'Origen') IS NOT NULL
                      AND COL_LENGTH('dbo.Administrativo_Vacaciones', 'Origen') IS NOT NULL
+                     AND COL_LENGTH('dbo.MiEspacio_Contenido', 'ArchivoRutaInterna') IS NOT NULL
                     THEN 1 ELSE 0 END";
 
             using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
@@ -104,6 +105,8 @@ namespace AspxMvc.Clases
                     C.Titulo,
                     ISNULL(C.Descripcion, '') AS Descripcion,
                     ISNULL(C.Url, '') AS Url,
+                    ISNULL(C.ArchivoNombreOriginal, '') AS ArchivoNombreOriginal,
+                    ISNULL(C.ArchivoTamanoBytes, 0) AS ArchivoTamanoBytes,
                     ISNULL(C.Area, '') AS Area,
                     C.TipoUsuarioId,
                     C.UsuarioId,
@@ -200,6 +203,10 @@ namespace AspxMvc.Clases
             string titulo,
             string descripcion,
             string url,
+            string archivoNombreOriginal,
+            string archivoRutaInterna,
+            string archivoMime,
+            long? archivoTamanoBytes,
             string area,
             int? tipoUsuarioId,
             int? usuarioId,
@@ -218,6 +225,7 @@ namespace AspxMvc.Clases
                     INSERT INTO MiEspacio_Contenido
                     (
                         TipoContenido, Categoria, Titulo, Descripcion, Url,
+                        ArchivoNombreOriginal, ArchivoRutaInterna, ArchivoMime, ArchivoTamanoBytes,
                         Area, TipoUsuarioId, UsuarioId, FechaPublicacion, FechaEvento,
                         FechaLimite, TipoSeguimiento, Obligatorio, Activo,
                         CreadoPorId, FechaRegistro, ModificadoPorId, FechaModificacion
@@ -225,6 +233,7 @@ namespace AspxMvc.Clases
                     VALUES
                     (
                         @TipoContenido, @Categoria, @Titulo, @Descripcion, @Url,
+                        @ArchivoNombreOriginal, @ArchivoRutaInterna, @ArchivoMime, @ArchivoTamanoBytes,
                         @Area, @TipoUsuarioId, @UsuarioId, @FechaPublicacion, @FechaEvento,
                         @FechaLimite, @TipoSeguimiento, @Obligatorio, 1,
                         @AdministradorId, GETDATE(), @AdministradorId, GETDATE()
@@ -239,6 +248,10 @@ namespace AspxMvc.Clases
                         Titulo = @Titulo,
                         Descripcion = @Descripcion,
                         Url = @Url,
+                        ArchivoNombreOriginal = COALESCE(@ArchivoNombreOriginal, ArchivoNombreOriginal),
+                        ArchivoRutaInterna = COALESCE(@ArchivoRutaInterna, ArchivoRutaInterna),
+                        ArchivoMime = COALESCE(@ArchivoMime, ArchivoMime),
+                        ArchivoTamanoBytes = COALESCE(@ArchivoTamanoBytes, ArchivoTamanoBytes),
                         Area = @Area,
                         TipoUsuarioId = @TipoUsuarioId,
                         UsuarioId = @UsuarioId,
@@ -268,6 +281,11 @@ namespace AspxMvc.Clases
                         comando.Parameters.Add("@Titulo", SqlDbType.NVarChar, 180).Value = titulo;
                         AgregarTextoNullable(comando, "@Descripcion", 1000, descripcion);
                         AgregarTextoNullable(comando, "@Url", 700, url);
+                        AgregarTextoNullable(comando, "@ArchivoNombreOriginal", 260, archivoNombreOriginal);
+                        AgregarTextoNullable(comando, "@ArchivoRutaInterna", 700, archivoRutaInterna);
+                        AgregarTextoNullable(comando, "@ArchivoMime", 120, archivoMime);
+                        comando.Parameters.Add("@ArchivoTamanoBytes", SqlDbType.BigInt).Value =
+                            (object)archivoTamanoBytes ?? DBNull.Value;
                         AgregarTextoNullable(comando, "@Area", 120, area);
                         comando.Parameters.Add("@TipoUsuarioId", SqlDbType.Int).Value = (object)tipoUsuarioId ?? DBNull.Value;
                         comando.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = (object)usuarioId ?? DBNull.Value;
