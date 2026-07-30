@@ -176,6 +176,8 @@ namespace AspxMvc.Controllers
                 if (resultado.Rows.Count == 0)
                     return VolverConError("El contenido no está disponible para tu perfil.");
 
+                MiEspacio_DataAccess.ArchivarSiTodosCompletaron(id, usuarioId);
+
                 if (!string.IsNullOrWhiteSpace(rutaCompleta))
                     return DescargarArchivoPrivado(recurso, rutaCompleta);
 
@@ -209,12 +211,19 @@ namespace AspxMvc.Controllers
                     id,
                     usuarioId,
                     (comentario ?? string.Empty).Trim());
+                bool archivado = string.Equals(
+                                      estado,
+                                      "COMPLETADO",
+                                      StringComparison.OrdinalIgnoreCase)
+                                  && MiEspacio_DataAccess.ArchivarSiTodosCompletaron(id, usuarioId);
                 TempData["MiEspacioExito"] = string.Equals(
                     estado,
                     "PENDIENTE_REVISION",
                     StringComparison.OrdinalIgnoreCase)
                     ? "Tu acción fue enviada a Recursos Humanos para revisión."
-                    : "La acción quedó completada automáticamente.";
+                    : archivado
+                        ? "La acción quedó completada y se archivó automáticamente."
+                        : "La acción quedó completada automáticamente.";
             }
             catch (Exception ex)
             {
@@ -223,6 +232,36 @@ namespace AspxMvc.Controllers
             }
 
             return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public JsonResult RegistrarLecturaComunicado(int id)
+        {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return Json(new { success = false, message = "La sesión expiró." });
+
+            try
+            {
+                DataTable resultado = MiEspacio_DataAccess.RegistrarApertura(id, usuarioId);
+                if (resultado.Rows.Count == 0)
+                    return Json(new { success = false, message = "El comunicado no está disponible." });
+
+                bool archivado = MiEspacio_DataAccess.ArchivarSiTodosCompletaron(id, usuarioId);
+                return Json(
+                    new
+                    {
+                        success = true,
+                        archived = archivado,
+                        pending = MiEspacio_DataAccess.ContarPendientes(usuarioId)
+                    });
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error al registrar lectura de comunicado: " + ex);
+                return Json(new { success = false, message = "No fue posible registrar la lectura." });
+            }
         }
 
         private MiEspacioViewModel ConstruirModelo(int usuarioId)
