@@ -14,6 +14,7 @@ namespace AspxMvc.Models
             Videos = new List<MiEspacioContenidoViewModel>();
             Evaluaciones = new List<MiEspacioContenidoViewModel>();
             Certificados = new List<MiEspacioContenidoViewModel>();
+            AccionesPendientes = new List<MiEspacioContenidoViewModel>();
             Vacaciones = new List<MiEspacioVacacionViewModel>();
             Solicitudes = new List<MiEspacioSolicitudViewModel>();
         }
@@ -51,6 +52,7 @@ namespace AspxMvc.Models
         public IList<MiEspacioContenidoViewModel> Videos { get; private set; }
         public IList<MiEspacioContenidoViewModel> Evaluaciones { get; private set; }
         public IList<MiEspacioContenidoViewModel> Certificados { get; private set; }
+        public IList<MiEspacioContenidoViewModel> AccionesPendientes { get; private set; }
         public IList<MiEspacioVacacionViewModel> Vacaciones { get; private set; }
         public IList<MiEspacioSolicitudViewModel> Solicitudes { get; private set; }
     }
