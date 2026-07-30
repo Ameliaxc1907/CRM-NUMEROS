@@ -14,7 +14,7 @@ namespace AspxMvc.Controllers
     public class ConfigurarEspacioController : Controller
     {
         private const string SessionKey = "userId";
-        private const int MaximoArchivoBytes = 25 * 1024 * 1024;
+        private const int MaximoArchivoBytes = 8 * 1024 * 1024;
 
         private static readonly HashSet<string> TiposContenido = new HashSet<string>(
             new[]
@@ -571,7 +571,7 @@ namespace AspxMvc.Controllers
             if (archivo == null || archivo.ContentLength <= 0)
                 return null;
             if (archivo.ContentLength > MaximoArchivoBytes)
-                throw new InvalidOperationException("El archivo supera el máximo permitido de 25 MB.");
+                throw new InvalidOperationException("El archivo supera el máximo permitido de 8 MB.");
 
             string nombreOriginal = SanitizarNombreArchivo(Path.GetFileName(archivo.FileName ?? string.Empty));
             string extension = Path.GetExtension(nombreOriginal);
