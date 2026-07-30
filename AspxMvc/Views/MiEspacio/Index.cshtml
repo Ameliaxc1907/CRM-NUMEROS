@@ -326,7 +326,7 @@
         .content-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .availability { color: var(--muted); font-size: 9px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
         .availability[data-ready="true"] { color: var(--green); }
-        .open-link { color: var(--blue-700); font-size: 10px; font-weight: 800; text-decoration: none; }
+        .open-link { padding: 0; border: 0; color: var(--blue-700); background: transparent; font-size: 10px; font-weight: 800; text-decoration: none; cursor: pointer; }
         .content-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
         .content-actions form { margin: 0; }
         .confirm-button { padding: 5px 8px; border: 1px solid #b9d8cb; border-radius: 8px; color: var(--green); background: #f3fbf7; font-size: 9px; font-weight: 800; cursor: pointer; }
@@ -655,7 +655,12 @@
                                 <div class="content-actions">
                                     @if (item.Id > 0 && item.Disponible)
                                     {
-                                        <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = item.Id })" target="_blank" rel="noopener">Abrir</a>
+                                        using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button class="open-link" type="submit">Abrir</button>
+                                        }
                                     }
                                     @if (item.Id > 0 && item.PuedeConfirmar)
                                     {
@@ -759,7 +764,12 @@
                                     <span class="progress-label" data-state="@((comunicado.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@(comunicado.TieneSeguimiento ? (comunicado.EstadoProgreso ?? "PENDIENTE").Replace("_", " ") : "")</span>
                                     @if (comunicado.Id > 0 && comunicado.Disponible)
                                     {
-                                        <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = comunicado.Id })" target="_blank" rel="noopener">Ver detalle</a>
+                                        using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@comunicado.Id" />
+                                            <button class="open-link" type="submit">Ver detalle</button>
+                                        }
                                     }
                                     @if (comunicado.Id > 0 && comunicado.PuedeConfirmar)
                                     {
@@ -807,7 +817,12 @@
                                             <span class="status">@((curso.EstadoProgreso ?? "Curso").Replace("_", " "))</span>
                                             @if (curso.Id > 0 && curso.Disponible)
                                             {
-                                                <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = curso.Id })" target="_blank" rel="noopener">Abrir</a>
+                                                using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@curso.Id" />
+                                                    <button class="open-link" type="submit">Abrir</button>
+                                                }
                                             }
                                             @if (curso.Id > 0 && curso.PuedeConfirmar)
                                             {
@@ -841,7 +856,12 @@
                                             <span class="status">@evento.Categoria</span>
                                             @if (evento.Id > 0 && evento.Disponible)
                                             {
-                                                <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = evento.Id })" target="_blank" rel="noopener">Abrir</a>
+                                                using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@evento.Id" />
+                                                    <button class="open-link" type="submit">Abrir</button>
+                                                }
                                             }
                                             @if (evento.Id > 0 && evento.PuedeConfirmar)
                                             {
@@ -869,7 +889,12 @@
                                         <span class="progress-label" data-state="@((recurso.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@(recurso.TieneSeguimiento ? (recurso.EstadoProgreso ?? "PENDIENTE").Replace("_", " ") : "")</span>
                                         @if (recurso.Id > 0 && recurso.Disponible)
                                         {
-                                            <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = recurso.Id })" target="_blank" rel="noopener">Abrir</a>
+                                            using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@recurso.Id" />
+                                                <button class="open-link" type="submit">Abrir</button>
+                                            }
                                         }
                                         @if (recurso.Id > 0 && recurso.PuedeConfirmar)
                                         {
@@ -904,7 +929,12 @@
                                         <div><strong>@certificado.Titulo</strong><span>@certificado.Descripcion</span></div>
                                         @if (certificado.Id > 0 && certificado.Disponible)
                                         {
-                                            <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = certificado.Id })" target="_blank" rel="noopener">Descargar</a>
+                                            using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@certificado.Id" />
+                                                <button class="open-link" type="submit">Descargar</button>
+                                            }
                                         }
                                     </div>
                                 }
