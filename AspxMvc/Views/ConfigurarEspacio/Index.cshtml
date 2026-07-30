@@ -186,7 +186,7 @@
         {
             <section class="migration">
                 <h2>Falta preparar la base de datos</h2>
-                <p>Ejecuta <code>AspxMvc/db/20260730_configurar_espacio.sql</code> y luego <code>AspxMvc/db/20260730_002_archivos_mi_espacio.sql</code>. Estas migraciones preparan el seguimiento, la trazabilidad y el almacenamiento privado.</p>
+                <p>Ejecuta <code>AspxMvc/db/20260730_configurar_espacio.sql</code>, <code>AspxMvc/db/20260730_002_archivos_mi_espacio.sql</code> y <code>AspxMvc/db/20260730_003_sincronizar_asignaciones_mi_espacio.sql</code>. Estas migraciones preparan el seguimiento, la trazabilidad, los archivos privados y las asignaciones pendientes.</p>
             </section>
         }
         else
@@ -320,7 +320,7 @@
                                     <label id="fieldUsuario" class="audience-field hidden">Colaborador
                                         <select id="usuarioId" name="usuarioId"><option value="">Selecciona</option>@foreach (ConfigurarEspacioOpcionViewModel persona in Model.Colaboradores) { <option value="@persona.Id">@persona.Nombre · @persona.Detalle</option> }</select>
                                     </label>
-                                    <label>Publicación<input id="fechaPublicacion" name="fechaPublicacion" type="datetime-local" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" /></label>
+                                    <label>Programar publicación (opcional)<input id="fechaPublicacion" name="fechaPublicacion" type="datetime-local" /><span>Déjalo vacío para publicar inmediatamente.</span></label>
                                     <label>Evento (opcional)<input id="fechaEvento" name="fechaEvento" type="datetime-local" /></label>
                                     <label>Fecha límite<input id="fechaLimite" name="fechaLimite" type="datetime-local" /></label>
                                     <label>Seguimiento
@@ -532,6 +532,14 @@
                                                     <button class="button primary" type="submit">Revisar</button>
                                                 }
                                             }
+                                            else if (item.TipoSeguimiento == "REVISION" && item.Estado == "PENDIENTE")
+                                            {
+                                                <span>Asignada · esperando que el colaborador la envíe.</span>
+                                            }
+                                            else if (item.TipoSeguimiento == "REVISION" && item.Estado == "EN_PROGRESO")
+                                            {
+                                                <span>El colaborador ya abrió la asignación, pero todavía no la envía.</span>
+                                            }
                                             else
                                             {
                                                 <span>@(string.IsNullOrWhiteSpace(item.ComentarioRevision) ? "Validación automática / sin revisión manual" : item.ComentarioRevision)</span>
@@ -597,7 +605,7 @@
             if (!form) return;
             form.reset();
             setValue("idContenido", "");
-            setValue("fechaPublicacion", "@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")");
+            setValue("fechaPublicacion", "");
             document.getElementById("uploadFilename").textContent = "Ningún archivo seleccionado";
             mostrarArchivoActual("");
             document.getElementById("editorTitle").textContent = "Publicar contenido";
