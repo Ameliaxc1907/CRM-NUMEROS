@@ -333,6 +333,11 @@
         .progress-label { color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; }
         .progress-label[data-state="completado"] { color: var(--green); }
         .progress-label[data-state="pendiente_revision"], .progress-label[data-state="en_progreso"] { color: #a46809; }
+        .actions-section { border-color: #b9d8f5; background: linear-gradient(135deg, #f7fbff 0%, #fff 72%); }
+        .actions-section .content-card { border-color: #c7dff5; background: #fff; }
+        .action-meta { display: flex; margin-top: 7px; gap: 6px; flex-wrap: wrap; }
+        .action-meta span { padding: 4px 7px; border-radius: 999px; color: #476582; background: #edf5fc; font-size: 9px; font-weight: 800; }
+        .waiting-review { color: #9b650d; font-size: 9px; font-weight: 800; }
 
         .vacation-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; }
         .vacation-summary {
@@ -594,6 +599,7 @@
             </section>
 
             <nav class="section-nav" aria-label="Secciones de Mi Espacio">
+                <a href="#acciones">Acciones pendientes (@Model.AccionesPendientes.Count)</a>
                 <a href="#perfil">Mi perfil</a>
                 <a href="#documentos">Documentos</a>
                 <a href="#vacaciones">Vacaciones</a>
@@ -601,6 +607,73 @@
                 <a href="#capacitacion">Capacitación</a>
                 <a href="#solicitudes">Solicitudes</a>
             </nav>
+
+            <section id="acciones" class="section actions-section">
+                <div class="section-heading">
+                    <div class="section-title">
+                        <span class="section-icon">
+                            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg>
+                        </span>
+                        <div>
+                            <h2>Mis acciones pendientes</h2>
+                            <p>Aquí aparecen todas las asignaciones que requieren apertura, confirmación o revisión.</p>
+                        </div>
+                    </div>
+                </div>
+                @if (Model.AccionesPendientes.Count == 0)
+                {
+                    <div class="empty">No tienes acciones pendientes. Todo al día.</div>
+                }
+                else
+                {
+                    <div class="content-grid">
+                        @foreach (MiEspacioContenidoViewModel accion in Model.AccionesPendientes.OrderBy(item => item.FechaLimite ?? DateTime.MaxValue).ThenByDescending(item => item.Fecha))
+                        {
+                            <article class="content-card" data-available="true">
+                                <div class="content-card-top">
+                                    <span class="mini-icon">@((accion.Tipo ?? "ACC").Substring(0, Math.Min(3, (accion.Tipo ?? "ACC").Length)))</span>
+                                    <div>
+                                        <h3>@accion.Titulo</h3>
+                                        <p>@(string.IsNullOrWhiteSpace(accion.Descripcion) ? accion.Categoria : accion.Descripcion)</p>
+                                        <div class="action-meta">
+                                            <span>@accion.Tipo.Replace("_", " ")</span>
+                                            <span>@accion.TipoSeguimiento.Replace("_", " ")</span>
+                                            @if (accion.FechaLimite.HasValue) { <span>Límite: @accion.FechaLimite.Value.ToString("dd/MM/yyyy")</span> }
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="content-card-footer">
+                                    <span class="progress-label" data-state="@((accion.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@((accion.EstadoProgreso ?? "PENDIENTE").Replace("_", " "))</span>
+                                    <div class="content-actions">
+                                        @if (accion.Id > 0 && (accion.TieneArchivo || !string.IsNullOrWhiteSpace(accion.Url)))
+                                        {
+                                            using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@accion.Id" />
+                                                <button class="open-link" type="submit">@(accion.TieneArchivo ? "Descargar" : "Abrir")</button>
+                                            }
+                                        }
+                                        @if (accion.Id > 0 && accion.PuedeConfirmar)
+                                        {
+                                            using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@accion.Id" />
+                                                <button class="confirm-button" type="submit">@(accion.TipoSeguimiento == "REVISION" ? "Enviar a revisión" : "Marcar completado")</button>
+                                            }
+                                        }
+                                        else if (accion.EstadoProgreso == "PENDIENTE_REVISION")
+                                        {
+                                            <span class="waiting-review">Enviada a RR. HH.</span>
+                                        }
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
 
             <section id="perfil" class="section">
                 <div class="section-heading">
@@ -927,15 +1000,27 @@
                                 {
                                     <div class="compact-item">
                                         <div><strong>@certificado.Titulo</strong><span>@certificado.Descripcion</span></div>
-                                        @if (certificado.Id > 0 && certificado.Disponible)
-                                        {
-                                            using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                        <div class="content-actions">
+                                            <span class="progress-label" data-state="@((certificado.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@(certificado.TieneSeguimiento ? (certificado.EstadoProgreso ?? "PENDIENTE").Replace("_", " ") : "")</span>
+                                            @if (certificado.Id > 0 && certificado.Disponible)
                                             {
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="id" value="@certificado.Id" />
-                                                <button class="open-link" type="submit">Descargar</button>
+                                                using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@certificado.Id" />
+                                                    <button class="open-link" type="submit">@(certificado.TieneArchivo ? "Descargar" : "Abrir")</button>
+                                                }
                                             }
-                                        }
+                                            @if (certificado.Id > 0 && certificado.PuedeConfirmar)
+                                            {
+                                                using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@certificado.Id" />
+                                                    <button class="confirm-button" type="submit">@(certificado.TipoSeguimiento == "REVISION" ? "Enviar" : "Completar")</button>
+                                                }
+                                            }
+                                        </div>
                                     </div>
                                 }
                             }
