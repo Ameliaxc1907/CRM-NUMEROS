@@ -40,8 +40,8 @@ namespace AspxMvc.Controllers
         public ActionResult SolicitarVacaciones(
             DateTime? fechaInicio,
             DateTime? fechaRetorno,
-            decimal? diasSolicitados,
-            decimal? horasSolicitadas,
+            string diasSolicitados,
+            string horasSolicitadas,
             string observacion)
         {
             int usuarioId;
@@ -54,8 +54,8 @@ namespace AspxMvc.Controllers
             if (fechaRetorno.Value.Date < fechaInicio.Value.Date)
                 return VolverConError("La fecha de retorno no puede ser anterior a la fecha de inicio.");
 
-            decimal dias = Math.Max(0m, diasSolicitados ?? 0m);
-            decimal horas = Math.Max(0m, horasSolicitadas ?? 0m);
+            decimal dias = Math.Max(0m, DecimalFormulario(diasSolicitados));
+            decimal horas = Math.Max(0m, DecimalFormulario(horasSolicitadas));
             if (dias <= 0m && horas <= 0m)
                 return VolverConError("Ingresa los días o las horas que deseas solicitar.");
 
@@ -151,7 +151,8 @@ namespace AspxMvc.Controllers
             return RedirectToAction("Index");
         }
 
-        [HttpGet]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult AbrirContenido(int id)
         {
             int usuarioId;
@@ -555,6 +556,19 @@ namespace AspxMvc.Controllers
             if (fila == null || !fila.Table.Columns.Contains(columna) || fila[columna] == DBNull.Value)
                 return false;
             return Convert.ToBoolean(fila[columna], CultureInfo.InvariantCulture);
+        }
+
+        private static decimal DecimalFormulario(string valor)
+        {
+            decimal numero;
+            string normalizado = (valor ?? string.Empty).Trim().Replace(",", ".");
+            return decimal.TryParse(
+                normalizado,
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out numero)
+                ? numero
+                : 0m;
         }
 
         private static DateTime? FechaNullable(DataRow fila, string columna)
