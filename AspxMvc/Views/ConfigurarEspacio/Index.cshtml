@@ -1,0 +1,541 @@
+@model AspxMvc.Models.ConfigurarEspacioViewModel
+@using System
+@using System.Linq
+@using AspxMvc.Models
+@{
+    Layout = null;
+    bool estructuraDisponible = ViewBag.EstructuraDisponible is bool && (bool)ViewBag.EstructuraDisponible;
+    string seccion = string.IsNullOrWhiteSpace(Model.SeccionActiva) ? "contenidos" : Model.SeccionActiva;
+    string mensajeExito = Convert.ToString(ViewBag.MensajeExito);
+    string mensajeError = Convert.ToString(ViewBag.MensajeError);
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Configurar Espacio | Números One</title>
+    <style>
+        :root {
+            --navy: #102f55;
+            --blue: #1769e0;
+            --blue-soft: #eaf3ff;
+            --ink: #1b2b3d;
+            --muted: #65778b;
+            --line: #dfe8f1;
+            --surface: #fff;
+            --bg: #f4f7fb;
+            --green: #18865f;
+            --amber: #a96705;
+            --red: #bd3040;
+            --shadow: 0 14px 36px rgba(25, 59, 94, .09);
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: var(--ink); background: var(--bg); font-family: Inter, "Segoe UI", Arial, sans-serif; }
+        a { color: inherit; text-decoration: none; }
+        button, input, select, textarea { font: inherit; }
+        .topbar { position: sticky; z-index: 20; top: 0; display: flex; min-height: 68px; padding: 11px 28px; align-items: center; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.96); backdrop-filter: blur(12px); }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand img { width: 128px; max-height: 42px; object-fit: contain; }
+        .brand-copy strong { display: block; color: var(--navy); font-size: 15px; }
+        .brand-copy span { color: var(--muted); font-size: 11px; }
+        .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .button, button.button { display: inline-flex; min-height: 38px; padding: 8px 14px; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line); border-radius: 10px; color: var(--navy); background: #fff; font-weight: 700; cursor: pointer; }
+        .button.primary { border-color: var(--blue); color: #fff; background: var(--blue); }
+        .button.danger { border-color: #f2c7cc; color: var(--red); background: #fff8f8; }
+        .shell { width: min(1480px, calc(100% - 36px)); margin: 24px auto 54px; }
+        .hero { display: grid; padding: 25px; grid-template-columns: 1fr auto; align-items: end; gap: 24px; border-radius: 19px; color: #fff; background: linear-gradient(125deg, #123a67 0%, #1769e0 72%, #2d8bf0 100%); box-shadow: var(--shadow); }
+        .hero small { display: block; margin-bottom: 6px; opacity: .78; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; }
+        .hero h1 { margin: 0; font-size: clamp(24px, 3vw, 38px); }
+        .hero p { max-width: 800px; margin: 8px 0 0; color: rgba(255,255,255,.84); line-height: 1.55; }
+        .hero-note { max-width: 310px; padding: 13px 15px; border: 1px solid rgba(255,255,255,.24); border-radius: 13px; background: rgba(255,255,255,.12); font-size: 12px; line-height: 1.5; }
+        .alerts { margin: 16px 0; }
+        .alert { padding: 13px 16px; border-radius: 11px; font-size: 13px; font-weight: 650; }
+        .alert + .alert { margin-top: 8px; }
+        .alert.success { border: 1px solid #bfe4d6; color: #166c50; background: #effaf6; }
+        .alert.error { border: 1px solid #f0c9ce; color: #a22736; background: #fff4f5; }
+        .kpis { display: grid; margin: 16px 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .kpi { padding: 17px 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 8px 22px rgba(27, 59, 91, .05); }
+        .kpi small { display: block; color: var(--muted); font-weight: 700; }
+        .kpi strong { display: block; margin-top: 5px; color: var(--navy); font-size: 27px; }
+        .tabs { display: flex; margin: 18px 0 12px; gap: 7px; overflow-x: auto; }
+        .tab { display: inline-flex; min-width: max-content; padding: 10px 15px; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: #fff; font-size: 12px; font-weight: 800; }
+        .tab.active { border-color: #a9caef; color: var(--blue); background: var(--blue-soft); }
+        .badge { display: inline-flex; min-width: 21px; min-height: 21px; padding: 2px 7px; align-items: center; justify-content: center; border-radius: 999px; color: inherit; background: rgba(23,105,224,.1); font-size: 10px; }
+        .filter { display: grid; margin-bottom: 14px; padding: 14px; grid-template-columns: minmax(180px, 1fr) minmax(150px, .6fr) minmax(150px, .6fr) auto; align-items: end; gap: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+        label { display: grid; gap: 6px; color: #42556a; font-size: 11px; font-weight: 800; }
+        input, select, textarea { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid #cfdae5; border-radius: 9px; color: var(--ink); background: #fff; outline: none; }
+        input:focus, select:focus, textarea:focus { border-color: #73a9e5; box-shadow: 0 0 0 3px rgba(23,105,224,.09); }
+        textarea { min-height: 80px; resize: vertical; }
+        .panel { padding: 20px; border: 1px solid var(--line); border-radius: 17px; background: #fff; box-shadow: var(--shadow); }
+        .panel + .panel { margin-top: 15px; }
+        .panel-head { display: flex; margin-bottom: 16px; align-items: flex-start; justify-content: space-between; gap: 14px; }
+        .panel-head h2 { margin: 0; color: var(--navy); font-size: 18px; }
+        .panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+        .editor-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .span-2 { grid-column: span 2; }
+        .span-4 { grid-column: span 4; }
+        .check { display: flex; min-height: 40px; padding: 9px 11px; align-items: center; gap: 9px; border: 1px solid #cfdae5; border-radius: 9px; }
+        .check input { width: 17px; min-height: 17px; margin: 0; }
+        .form-actions { display: flex; margin-top: 14px; justify-content: flex-end; gap: 8px; }
+        .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+        .content-card { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #fbfdff; }
+        .content-card.archived { opacity: .65; background: #f7f7f8; }
+        .content-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+        .content-top h3 { margin: 0; color: var(--navy); font-size: 14px; }
+        .content-top p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+        .chips { display: flex; margin: 11px 0; flex-wrap: wrap; gap: 6px; }
+        .chip, .status { display: inline-flex; padding: 4px 8px; align-items: center; border-radius: 999px; color: #476176; background: #edf3f8; font-size: 9px; font-weight: 850; text-transform: uppercase; letter-spacing: .04em; }
+        .status[data-state="pendiente"], .status[data-state="pendiente_revision"] { color: var(--amber); background: #fff3d8; }
+        .status[data-state="en_progreso"] { color: #1769e0; background: #eaf3ff; }
+        .status[data-state="completado"], .status[data-state="aprobado"], .status[data-state="aprobada"] { color: var(--green); background: #e8f7f1; }
+        .status[data-state="rechazado"], .status[data-state="rechazada"], .status[data-state="anulada"] { color: var(--red); background: #fff0f2; }
+        .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .metric { padding: 8px; border-radius: 9px; background: #fff; text-align: center; }
+        .metric strong { display: block; color: var(--navy); }
+        .metric span { color: var(--muted); font-size: 9px; }
+        .card-actions { display: flex; margin-top: 11px; align-items: center; justify-content: flex-end; gap: 7px; }
+        .card-actions form { margin: 0; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 9px 10px; color: #718196; background: #f6f9fc; text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .08em; }
+        td { padding: 11px 10px; border-top: 1px solid var(--line); vertical-align: top; font-size: 11px; }
+        td strong { color: var(--navy); }
+        .row-form { display: grid; min-width: 630px; grid-template-columns: 115px 115px 78px 78px 125px minmax(170px, 1fr) auto; gap: 7px; align-items: end; }
+        .request-form { display: grid; min-width: 470px; grid-template-columns: 125px 105px minmax(180px, 1fr) auto; gap: 7px; align-items: end; }
+        .review-form { display: grid; min-width: 390px; grid-template-columns: 125px minmax(180px, 1fr) auto; gap: 7px; align-items: end; }
+        .mini-input label { font-size: 9px; }
+        .mini-input input, .mini-input select { min-height: 34px; padding: 6px 8px; font-size: 10px; }
+        .empty { padding: 32px 18px; color: var(--muted); text-align: center; }
+        .migration { margin-top: 16px; padding: 24px; border: 1px solid #f0d8a9; border-radius: 15px; background: #fffbf2; }
+        .migration h2 { margin: 0 0 8px; color: #744b08; }
+        .migration p { margin: 0; color: #795f34; line-height: 1.55; }
+        .migration code { color: #684914; font-weight: 800; }
+        .hidden { display: none !important; }
+        @@media (max-width: 1000px) {
+            .kpis, .editor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .span-4 { grid-column: span 2; }
+            .filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @@media (max-width: 700px) {
+            .topbar { padding: 10px 14px; }
+            .brand-copy { display: none; }
+            .shell { width: min(100% - 20px, 1480px); margin-top: 12px; }
+            .hero { grid-template-columns: 1fr; padding: 19px; }
+            .kpis, .cards, .editor-grid, .filter { grid-template-columns: 1fr; }
+            .span-2, .span-4 { grid-column: span 1; }
+            .panel { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="Números One" />
+            <div class="brand-copy"><strong>Configurar Espacio</strong><span>Administración de la experiencia del colaborador</span></div>
+        </div>
+        <div class="top-actions">
+            <a class="button" href="@Url.Content("~/rrhh/AsistenciaAdmin.aspx")">Volver a RR. HH.</a>
+            <a class="button primary" href="@Url.Action("Index", "MiEspacio")">Ver Mi Espacio</a>
+        </div>
+    </header>
+
+    <main class="shell">
+        <section class="hero">
+            <div>
+                <small>Recursos Humanos · Consola central</small>
+                <h1>Configurar Espacio</h1>
+                <p>Publica información global o individual, resuelve solicitudes y controla automáticamente las acciones asignadas a cada colaborador.</p>
+            </div>
+            <div class="hero-note"><strong>Flujo recomendado</strong><br />Publica → asigna audiencia → el colaborador actúa → el sistema completa o envía a revisión según la regla elegida.</div>
+        </section>
+
+        <div class="alerts">
+            @if (!string.IsNullOrWhiteSpace(mensajeExito))
+            {
+                <div class="alert success">@mensajeExito</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(mensajeError))
+            {
+                <div class="alert error">@mensajeError</div>
+            }
+        </div>
+
+        @if (!estructuraDisponible)
+        {
+            <section class="migration">
+                <h2>Falta preparar la base de datos</h2>
+                <p>Ejecuta <code>AspxMvc/db/20260730_configurar_espacio.sql</code>. La migración crea el seguimiento, la trazabilidad y los campos de origen necesarios; después esta consola quedará habilitada.</p>
+            </section>
+        }
+        else
+        {
+            <section class="kpis">
+                <div class="kpi"><small>Contenidos activos</small><strong>@Model.TotalContenidosActivos</strong></div>
+                <div class="kpi"><small>Vacaciones pendientes</small><strong>@Model.TotalVacacionesPendientes</strong></div>
+                <div class="kpi"><small>Solicitudes de Mi Espacio</small><strong>@Model.TotalSolicitudesPendientes</strong></div>
+                <div class="kpi"><small>Acciones por completar</small><strong>@Model.TotalCumplimientosPendientes</strong></div>
+            </section>
+
+            <nav class="tabs" aria-label="Secciones de configuración">
+                <a class="tab @(seccion == "contenidos" ? "active" : "")" href="@Url.Action("Index", new { seccion = "contenidos" })">Contenidos <span class="badge">@Model.Contenidos.Count</span></a>
+                <a class="tab @(seccion == "vacaciones" ? "active" : "")" href="@Url.Action("Index", new { seccion = "vacaciones", estado = "PENDIENTE" })">Vacaciones <span class="badge">@Model.TotalVacacionesPendientes</span></a>
+                <a class="tab @(seccion == "solicitudes" ? "active" : "")" href="@Url.Action("Index", new { seccion = "solicitudes", estado = "PENDIENTE" })">Solicitudes <span class="badge">@Model.TotalSolicitudesPendientes</span></a>
+                <a class="tab @(seccion == "cumplimiento" ? "active" : "")" href="@Url.Action("Index", new { seccion = "cumplimiento" })">Cumplimiento <span class="badge">@Model.TotalCumplimientosPendientes</span></a>
+            </nav>
+
+            <form class="filter" method="get" action="@Url.Action("Index")">
+                <input type="hidden" name="seccion" value="@seccion" />
+                <label>
+                    Colaborador
+                    <select name="usuarioId">
+                        <option value="">Todos los colaboradores</option>
+                        @foreach (ConfigurarEspacioOpcionViewModel persona in Model.Colaboradores)
+                        {
+                            <option value="@persona.Id" @(Model.FiltroUsuarioId == persona.Id ? "selected" : null)>@persona.Nombre · @persona.Detalle</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Estado
+                    <select name="estado">
+                        <option value="">Todos</option>
+                        @foreach (string estadoFiltro in new[] { "PENDIENTE", "EN_PROGRESO", "PENDIENTE_REVISION", "APROBADO", "APROBADA", "COMPLETADO", "RECHAZADO", "RECHAZADA", "ANULADA" })
+                        {
+                            <option value="@estadoFiltro" @(Model.FiltroEstado == estadoFiltro ? "selected" : null)>@estadoFiltro.Replace("_", " ")</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    Tipo
+                    <select name="tipo">
+                        <option value="">Todos</option>
+                        @foreach (string tipoFiltro in new[] { "DOCUMENTO", "COMUNICADO", "CAPACITACION", "CURSO", "EVENTO", "VIDEO", "EVALUACION", "CERTIFICADO", "PERMISO_DIA", "HORA_EXTRA", "CERTIFICADO_LABORAL" })
+                        {
+                            <option value="@tipoFiltro" @(Model.FiltroTipo == tipoFiltro ? "selected" : null)>@tipoFiltro.Replace("_", " ")</option>
+                        }
+                    </select>
+                </label>
+                <button class="button primary" type="submit">Aplicar filtros</button>
+            </form>
+
+            if (seccion == "contenidos")
+            {
+                <section class="panel" id="editorContenido">
+                    <div class="panel-head">
+                        <div><h2 id="editorTitle">Publicar contenido</h2><p>Un solo formulario sirve para toda la empresa, un área, un perfil o una persona.</p></div>
+                    </div>
+                    @using (Html.BeginForm("GuardarContenido", "ConfigurarEspacio", FormMethod.Post, new { id = "contenidoForm" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="idContenido" name="idContenido" />
+                        <div class="editor-grid">
+                            <label>Tipo
+                                <select id="tipoContenido" name="tipoContenido" required>
+                                    <option value="DOCUMENTO">Documento / manual</option>
+                                    <option value="COMUNICADO">Comunicado</option>
+                                    <option value="CAPACITACION">Capacitación</option>
+                                    <option value="CURSO">Curso</option>
+                                    <option value="EVENTO">Evento</option>
+                                    <option value="VIDEO">Video</option>
+                                    <option value="EVALUACION">Evaluación</option>
+                                    <option value="CERTIFICADO">Certificado</option>
+                                </select>
+                            </label>
+                            <label>Categoría<input id="categoria" name="categoria" maxlength="100" placeholder="Ej. Políticas internas" /></label>
+                            <label class="span-2">Título<input id="titulo" name="titulo" maxlength="180" required /></label>
+                            <label class="span-2">Descripción<textarea id="descripcion" name="descripcion" maxlength="1000"></textarea></label>
+                            <label class="span-2">URL o ruta del recurso<input id="url" name="url" maxlength="700" placeholder="https://... o ~/documentos/archivo.pdf" /></label>
+                            <label>Audiencia
+                                <select id="ambito" name="ambito" onchange="actualizarAudiencia()">
+                                    <option value="GLOBAL">Toda la empresa</option>
+                                    <option value="AREA">Área</option>
+                                    <option value="PERFIL">Perfil</option>
+                                    <option value="USUARIO">Colaborador</option>
+                                </select>
+                            </label>
+                            <label id="fieldArea" class="audience-field hidden">Área
+                                <select id="area" name="area"><option value="">Selecciona</option>@foreach (string area in Model.Areas) { <option value="@area">@area</option> }</select>
+                            </label>
+                            <label id="fieldPerfil" class="audience-field hidden">Perfil
+                                <select id="tipoUsuarioId" name="tipoUsuarioId"><option value="">Selecciona</option>@foreach (ConfigurarEspacioOpcionViewModel perfil in Model.Perfiles) { <option value="@perfil.Id">@perfil.Nombre</option> }</select>
+                            </label>
+                            <label id="fieldUsuario" class="audience-field hidden">Colaborador
+                                <select id="usuarioId" name="usuarioId"><option value="">Selecciona</option>@foreach (ConfigurarEspacioOpcionViewModel persona in Model.Colaboradores) { <option value="@persona.Id">@persona.Nombre · @persona.Detalle</option> }</select>
+                            </label>
+                            <label>Publicación<input id="fechaPublicacion" name="fechaPublicacion" type="datetime-local" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" /></label>
+                            <label>Evento (opcional)<input id="fechaEvento" name="fechaEvento" type="datetime-local" /></label>
+                            <label>Fecha límite<input id="fechaLimite" name="fechaLimite" type="datetime-local" /></label>
+                            <label>Seguimiento
+                                <select id="tipoSeguimiento" name="tipoSeguimiento">
+                                    <option value="NINGUNO">Informativo, sin seguimiento</option>
+                                    <option value="APERTURA">Completar automáticamente al abrir</option>
+                                    <option value="CONFIRMACION">El colaborador confirma</option>
+                                    <option value="REVISION">Requiere revisión de RR. HH.</option>
+                                </select>
+                            </label>
+                            <label class="check"><input id="obligatorio" type="checkbox" name="obligatorio" value="true" /> Marcar como obligatorio</label>
+                        </div>
+                        <div class="form-actions">
+                            <button class="button hidden" id="cancelEdit" type="button" onclick="limpiarEditor()">Cancelar edición</button>
+                            <button class="button primary" type="submit">Guardar contenido</button>
+                        </div>
+                    }
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head"><div><h2>Contenido publicado</h2><p>Archivar conserva el historial y evita que vuelva a mostrarse al colaborador.</p></div></div>
+                    @if (Model.Contenidos.Count == 0)
+                    {
+                        <div class="empty">No hay contenido con los filtros seleccionados.</div>
+                    }
+                    else
+                    {
+                        <div class="cards">
+                            @foreach (ConfigurarEspacioContenidoViewModel item in Model.Contenidos)
+                            {
+                                string ambitoItem = item.UsuarioId.HasValue ? "USUARIO" : item.TipoUsuarioId.HasValue ? "PERFIL" : !string.IsNullOrWhiteSpace(item.Area) ? "AREA" : "GLOBAL";
+                                <article class="content-card @(!item.Activo ? "archived" : "")">
+                                    <div class="content-top">
+                                        <div><h3>@item.Titulo</h3><p>@(string.IsNullOrWhiteSpace(item.Descripcion) ? "Sin descripción" : item.Descripcion)</p></div>
+                                        <span class="status" data-state="@(item.Activo ? "completado" : "anulada")">@(item.Activo ? "Activo" : "Archivado")</span>
+                                    </div>
+                                    <div class="chips">
+                                        <span class="chip">@item.Tipo</span>
+                                        <span class="chip">@item.Audiencia</span>
+                                        <span class="chip">@item.TipoSeguimiento.Replace("_", " ")</span>
+                                        @if (item.Obligatorio) { <span class="chip">Obligatorio</span> }
+                                    </div>
+                                    <div class="metrics">
+                                        <div class="metric"><strong>@item.Asignados</strong><span>Asignados</span></div>
+                                        <div class="metric"><strong>@item.Iniciados</strong><span>Iniciados</span></div>
+                                        <div class="metric"><strong>@item.Completados</strong><span>Completados</span></div>
+                                    </div>
+                                    <div class="card-actions">
+                                        <button type="button" class="button"
+                                            data-edit-content
+                                            data-id="@item.Id"
+                                            data-tipo="@item.Tipo"
+                                            data-categoria="@item.Categoria"
+                                            data-titulo="@item.Titulo"
+                                            data-descripcion="@item.Descripcion"
+                                            data-url="@item.Url"
+                                            data-ambito="@ambitoItem"
+                                            data-area="@item.Area"
+                                            data-perfil="@item.TipoUsuarioId"
+                                            data-usuario="@item.UsuarioId"
+                                            data-publicacion="@(item.FechaPublicacion.HasValue ? item.FechaPublicacion.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
+                                            data-evento="@(item.FechaEvento.HasValue ? item.FechaEvento.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
+                                            data-limite="@(item.FechaLimite.HasValue ? item.FechaLimite.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
+                                            data-seguimiento="@item.TipoSeguimiento"
+                                            data-obligatorio="@item.Obligatorio.ToString().ToLowerInvariant()">Editar</button>
+                                        @using (Html.BeginForm("CambiarEstadoContenido", "ConfigurarEspacio", FormMethod.Post))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="idContenido" value="@item.Id" />
+                                            <input type="hidden" name="activo" value="@(!item.Activo)" />
+                                            <button class="button @((item.Activo) ? "danger" : "")" type="submit">@(item.Activo ? "Archivar" : "Activar")</button>
+                                        }
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    }
+                </section>
+            }
+            else if (seccion == "vacaciones")
+            {
+                <section class="panel">
+                    <div class="panel-head"><div><h2>Vacaciones por colaborador</h2><p>Edita fechas o saldo solicitado y aprueba, rechaza o anula el registro. El origen identifica lo enviado desde Mi Espacio.</p></div></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Colaborador</th><th>Solicitud</th><th>Detalle original</th><th>Revisión</th></tr></thead>
+                            <tbody>
+                            @if (Model.Vacaciones.Count == 0)
+                            {
+                                <tr><td colspan="4" class="empty">No hay vacaciones con estos filtros.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (ConfigurarEspacioVacacionViewModel item in Model.Vacaciones)
+                                {
+                                    <tr>
+                                        <td><strong>@item.Colaborador</strong><br /><span class="chip">@item.Origen.Replace("_", " ")</span></td>
+                                        <td>@item.FechaRegistro.ToString("dd/MM/yyyy HH:mm")<br /><span class="status" data-state="@item.Estado.ToLowerInvariant()">@item.Estado</span></td>
+                                        <td>@(string.IsNullOrWhiteSpace(item.Observacion) ? "Sin observación" : item.Observacion)</td>
+                                        <td>
+                                            @using (Html.BeginForm("ActualizarVacacion", "ConfigurarEspacio", FormMethod.Post, new { @class = "row-form" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="idVacacion" value="@item.Id" />
+                                                <input type="hidden" name="usuarioFiltro" value="@Model.FiltroUsuarioId" />
+                                                <div class="mini-input"><label>Inicio<input name="fechaInicio" type="date" value="@item.FechaInicio.ToString("yyyy-MM-dd")" required /></label></div>
+                                                <div class="mini-input"><label>Retorno<input name="fechaRetorno" type="date" value="@(item.FechaRetorno.HasValue ? item.FechaRetorno.Value.ToString("yyyy-MM-dd") : "")" required /></label></div>
+                                                <div class="mini-input"><label>Días<input name="dias" type="number" min="0" step=".25" value="@item.Dias.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" /></label></div>
+                                                <div class="mini-input"><label>Horas<input name="horas" type="number" min="0" step=".25" value="@item.Horas.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" /></label></div>
+                                                <div class="mini-input"><label>Estado<select name="estado">@foreach (string estadoVacacion in new[] { "PENDIENTE", "APROBADA", "RECHAZADA", "ANULADA" }) { <option value="@estadoVacacion" @(item.Estado == estadoVacacion ? "selected" : null)>@estadoVacacion</option> }</select></label></div>
+                                                <div class="mini-input"><label>Comentario<input name="comentarioRevision" maxlength="600" value="@item.ComentarioRevision" placeholder="Respuesta para el colaborador" /></label></div>
+                                                <button class="button primary" type="submit">Guardar</button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+            else if (seccion == "solicitudes")
+            {
+                <section class="panel">
+                    <div class="panel-head"><div><h2>Solicitudes originadas en Mi Espacio</h2><p>Esta bandeja está aislada por el campo de origen; no mezcla incidencias automáticas ni solicitudes creadas desde asistencia.</p></div></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Colaborador</th><th>Tipo y fecha</th><th>Solicitud</th><th>Resolver</th></tr></thead>
+                            <tbody>
+                            @if (Model.Solicitudes.Count == 0)
+                            {
+                                <tr><td colspan="4" class="empty">No hay solicitudes de Mi Espacio con estos filtros.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (ConfigurarEspacioSolicitudViewModel item in Model.Solicitudes)
+                                {
+                                    <tr>
+                                        <td><strong>@item.Colaborador</strong><br /><span class="status" data-state="@item.Estado.ToLowerInvariant()">@item.Estado</span></td>
+                                        <td><span class="chip">@item.Tipo.Replace("_", " ")</span><br />@item.FechaInicio.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td><strong>@item.Subtipo</strong><br />@(string.IsNullOrWhiteSpace(item.Detalle) ? "Sin detalle" : item.Detalle)</td>
+                                        <td>
+                                            @if (item.Estado == "PENDIENTE")
+                                            {
+                                                using (Html.BeginForm("RevisarSolicitud", "ConfigurarEspacio", FormMethod.Post, new { @class = "request-form" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="idNovedad" value="@item.Id" />
+                                                    <input type="hidden" name="usuarioFiltro" value="@Model.FiltroUsuarioId" />
+                                                    <div class="mini-input"><label>Decisión<select name="estado"><option value="APROBADO">Aprobar</option><option value="RECHAZADO">Rechazar</option></select></label></div>
+                                                    <div class="mini-input"><label>Min. aprobados<input name="minutosAprobados" type="number" min="0" value="@item.MinutosSolicitados" /></label></div>
+                                                    <div class="mini-input"><label>Respuesta<input name="comentarioRevision" maxlength="600" placeholder="Comentario de revisión" /></label></div>
+                                                    <button class="button primary" type="submit">Resolver</button>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span>@(string.IsNullOrWhiteSpace(item.ComentarioRevision) ? "Sin comentario de revisión" : item.ComentarioRevision)</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+            else
+            {
+                <section class="panel">
+                    <div class="panel-head"><div><h2>Seguimiento y cumplimiento</h2><p>La apertura se valida automáticamente. Solo las acciones configuradas como “Revisión” requieren decisión manual de RR. HH.</p></div></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Colaborador</th><th>Contenido</th><th>Progreso</th><th>Revisión</th></tr></thead>
+                            <tbody>
+                            @if (Model.Cumplimientos.Count == 0)
+                            {
+                                <tr><td colspan="4" class="empty">No hay acciones con estos filtros.</td></tr>
+                            }
+                            else
+                            {
+                                foreach (ConfigurarEspacioCumplimientoViewModel item in Model.Cumplimientos)
+                                {
+                                    <tr>
+                                        <td><strong>@item.Colaborador</strong></td>
+                                        <td><strong>@item.Contenido</strong><br /><span class="chip">@item.TipoContenido</span> <span class="chip">@item.TipoSeguimiento.Replace("_", " ")</span></td>
+                                        <td><span class="status" data-state="@item.Estado.ToLowerInvariant()">@item.Estado.Replace("_", " ")</span><br />Abierto: @(item.FechaPrimeraApertura.HasValue ? item.FechaPrimeraApertura.Value.ToString("dd/MM/yyyy HH:mm") : "No")<br />Límite: @(item.FechaLimite.HasValue ? item.FechaLimite.Value.ToString("dd/MM/yyyy") : "Sin fecha")</td>
+                                        <td>
+                                            @if (item.Estado == "PENDIENTE_REVISION")
+                                            {
+                                                using (Html.BeginForm("RevisarCumplimiento", "ConfigurarEspacio", FormMethod.Post, new { @class = "review-form" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="contenidoId" value="@item.ContenidoId" />
+                                                    <input type="hidden" name="usuarioId" value="@item.UsuarioId" />
+                                                    <input type="hidden" name="usuarioFiltro" value="@Model.FiltroUsuarioId" />
+                                                    <div class="mini-input"><label>Decisión<select name="estado"><option value="COMPLETADO">Aprobar</option><option value="RECHAZADO">Devolver</option></select></label></div>
+                                                    <div class="mini-input"><label>Respuesta<input name="comentarioRevision" maxlength="600" value="@item.ComentarioRevision" /></label></div>
+                                                    <button class="button primary" type="submit">Revisar</button>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span>@(string.IsNullOrWhiteSpace(item.ComentarioRevision) ? "Validación automática / sin revisión manual" : item.ComentarioRevision)</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            }
+        }
+    </main>
+
+    <script>
+        function setValue(id, value) {
+            var element = document.getElementById(id);
+            if (element) element.value = value || "";
+        }
+
+        function actualizarAudiencia() {
+            var ambito = document.getElementById("ambito");
+            var fields = document.querySelectorAll(".audience-field");
+            for (var i = 0; i < fields.length; i++) fields[i].classList.add("hidden");
+            if (!ambito) return;
+            var target = document.getElementById("field" + ambito.value.charAt(0) + ambito.value.slice(1).toLowerCase());
+            if (target) target.classList.remove("hidden");
+        }
+
+        function limpiarEditor() {
+            var form = document.getElementById("contenidoForm");
+            if (!form) return;
+            form.reset();
+            setValue("idContenido", "");
+            setValue("fechaPublicacion", "@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")");
+            document.getElementById("editorTitle").textContent = "Publicar contenido";
+            document.getElementById("cancelEdit").classList.add("hidden");
+            actualizarAudiencia();
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            actualizarAudiencia();
+            var buttons = document.querySelectorAll("[data-edit-content]");
+            for (var i = 0; i < buttons.length; i++) {
+                buttons[i].addEventListener("click", function () {
+                    setValue("idContenido", this.getAttribute("data-id"));
+                    setValue("tipoContenido", this.getAttribute("data-tipo"));
+                    setValue("categoria", this.getAttribute("data-categoria"));
+                    setValue("titulo", this.getAttribute("data-titulo"));
+                    setValue("descripcion", this.getAttribute("data-descripcion"));
+                    setValue("url", this.getAttribute("data-url"));
+                    setValue("ambito", this.getAttribute("data-ambito"));
+                    setValue("area", this.getAttribute("data-area"));
+                    setValue("tipoUsuarioId", this.getAttribute("data-perfil"));
+                    setValue("usuarioId", this.getAttribute("data-usuario"));
+                    setValue("fechaPublicacion", this.getAttribute("data-publicacion"));
+                    setValue("fechaEvento", this.getAttribute("data-evento"));
+                    setValue("fechaLimite", this.getAttribute("data-limite"));
+                    setValue("tipoSeguimiento", this.getAttribute("data-seguimiento"));
+                    document.getElementById("obligatorio").checked = this.getAttribute("data-obligatorio") === "true";
+                    document.getElementById("editorTitle").textContent = "Editar contenido";
+                    document.getElementById("cancelEdit").classList.remove("hidden");
+                    actualizarAudiencia();
+                    document.getElementById("editorContenido").scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+            }
+        });
+    </script>
+</body>
+</html>
