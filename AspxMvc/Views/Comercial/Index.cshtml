@@ -1013,6 +1013,26 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+        .home-user-name {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .home-user-name strong { min-width: 0; }
+
+        .mi-espacio-pending-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            flex: 0 0 8px;
+            border-radius: 50%;
+            background: #e54857;
+            box-shadow: 0 0 0 3px rgba(229, 72, 87, .14);
+        }
+
         .home-user-meta span {
             color: var(--home-muted);
             font-size: 10px;
@@ -1139,7 +1159,13 @@
             <span class="toolbar-divider" aria-hidden="true"></span>
             <a href="@Url.Action("Index", "MiEspacio")" class="home-user" title="Abrir Mi Espacio" aria-label="Abrir Mi Espacio">
                     <div class="home-user-meta">
-                        <strong>@ViewBag.Usuario</strong>
+                        <div class="home-user-name">
+                            <strong>@ViewBag.Usuario</strong>
+                            @if (Convert.ToInt32(ViewBag.MiEspacioPendientes ?? 0) > 0)
+                            {
+                                <span class="mi-espacio-pending-dot" role="img" aria-label="Tienes acciones pendientes en Mi Espacio" title="Tienes acciones pendientes en Mi Espacio"></span>
+                            }
+                        </div>
                         <span>Mi espacio personal</span>
                     </div>
                     <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="" class="home-user-avatar" />
