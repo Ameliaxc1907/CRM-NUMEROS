@@ -20,7 +20,9 @@ namespace AspxMvc.Models
         public int? FiltroUsuarioId { get; set; }
         public string FiltroEstado { get; set; }
         public string FiltroTipo { get; set; }
+        public string FiltroContenidoEstado { get; set; }
         public int TotalContenidosActivos { get; set; }
+        public int TotalContenidosArchivados { get; set; }
         public int TotalVacacionesPendientes { get; set; }
         public int TotalSolicitudesPendientes { get; set; }
         public int TotalCumplimientosPendientes { get; set; }
