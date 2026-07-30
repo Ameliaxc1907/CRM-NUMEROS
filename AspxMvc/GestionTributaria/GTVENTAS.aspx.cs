@@ -724,6 +724,19 @@ namespace AspxMvc
                 return;
             }
 
+            if (ServicioEs(nombre, "ASESORIA", "LABORAL"))
+            {
+                pnlAsesoriaUI.Visible = false;
+                if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
+                pnlCotizacionParametros.Visible = false;
+                
+                txtDetalle.Text = "Asesoría especializada en temas laborales de acuerdo con la necesidad del cliente.";
+                txtDetalle.ReadOnly = false;
+                
+                CalcularCotizacionVariableSeleccionada();
+                return;
+            }
+
             if (ServicioEs(nombre, "ASESORIA"))
             {
                 pnlAsesoriaUI.Visible = true;
@@ -919,7 +932,7 @@ namespace AspxMvc
                 precio = v.validaNum(txtCotParam1.Text) * v.validaNum(txtCotParam2.Text);
             else if (ServicioEs(nombre, "ASISTENCIA", "LEGAL"))
                 precio = v.validaNum(txtCotParam1.Text) * ValorCombo(ddlCotParam2);
-            else if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL"))
+            else if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL") || ServicioEs(nombre, "ASESORIA", "LABORAL"))
                 precio = 0m;
             else if (ServicioEs(nombre, "ASESORIA"))
                 precio = ValorCombo(ddlCotParam1) * v.validaNum(txtCotParam2.Text);
