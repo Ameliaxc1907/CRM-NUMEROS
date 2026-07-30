@@ -317,12 +317,12 @@ namespace AspxMvc.Clases
                             FechaPrimeraApertura = ISNULL(destino.FechaPrimeraApertura, GETDATE()),
                             FechaUltimaApertura = GETDATE(),
                             Estado = CASE
-                                WHEN destino.Estado = 'COMPLETADO' THEN 'COMPLETADO'
+                                WHEN destino.Estado IN ('COMPLETADO', 'PENDIENTE_REVISION') THEN destino.Estado
                                 WHEN @Seguimiento = 'APERTURA' THEN 'COMPLETADO'
                                 ELSE 'EN_PROGRESO'
                             END,
                             FechaCumplimiento = CASE
-                                WHEN destino.Estado = 'COMPLETADO' THEN destino.FechaCumplimiento
+                                WHEN destino.Estado IN ('COMPLETADO', 'PENDIENTE_REVISION') THEN destino.FechaCumplimiento
                                 WHEN @Seguimiento = 'APERTURA' THEN GETDATE()
                                 ELSE destino.FechaCumplimiento
                             END,
