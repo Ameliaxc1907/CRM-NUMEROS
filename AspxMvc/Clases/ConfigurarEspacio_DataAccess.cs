@@ -404,7 +404,8 @@ namespace AspxMvc.Clases
                         comando.Parameters.Add("@IdContenido", SqlDbType.Int).Value = contenidoId;
                         comando.Parameters.Add("@Activo", SqlDbType.Bit).Value = activo;
                         comando.Parameters.Add("@AdministradorId", SqlDbType.Int).Value = administradorId;
-                        comando.ExecuteNonQuery();
+                        if (comando.ExecuteNonQuery() == 0)
+                            throw new InvalidOperationException("El contenido ya no existe.");
                     }
 
                     RegistrarAuditoria(
@@ -416,6 +417,66 @@ namespace AspxMvc.Clases
                         conexion,
                         transaccion);
                     transaccion.Commit();
+                }
+            }
+        }
+
+        public static string EliminarContenidoArchivado(int contenidoId, int administradorId)
+        {
+            const string seleccionar = @"
+                SELECT
+                    Activo,
+                    ISNULL(ArchivoRutaInterna, '') AS ArchivoRutaInterna
+                FROM MiEspacio_Contenido WITH (UPDLOCK, HOLDLOCK)
+                WHERE IdContenido = @IdContenido";
+            const string eliminar = @"
+                DELETE FROM MiEspacio_Progreso
+                WHERE ContenidoId = @IdContenido;
+
+                DELETE FROM MiEspacio_Contenido
+                WHERE IdContenido = @IdContenido
+                  AND Activo = 0;";
+
+            using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
+            {
+                conexion.Open();
+                using (SqlTransaction transaccion = conexion.BeginTransaction())
+                {
+                    bool activo;
+                    string rutaArchivo;
+                    using (SqlCommand comando = new SqlCommand(seleccionar, conexion, transaccion))
+                    {
+                        comando.Parameters.Add("@IdContenido", SqlDbType.Int).Value = contenidoId;
+                        using (SqlDataReader lector = comando.ExecuteReader())
+                        {
+                            if (!lector.Read())
+                                throw new InvalidOperationException("El contenido archivado ya no existe.");
+
+                            activo = Convert.ToBoolean(lector["Activo"]);
+                            rutaArchivo = Convert.ToString(lector["ArchivoRutaInterna"]);
+                        }
+                    }
+
+                    if (activo)
+                        throw new InvalidOperationException("Archiva el contenido antes de eliminarlo definitivamente.");
+
+                    RegistrarAuditoria(
+                        "ELIMINAR_CONTENIDO",
+                        "CONTENIDO",
+                        contenidoId,
+                        administradorId,
+                        "Eliminación definitiva desde la bandeja de archivados.",
+                        conexion,
+                        transaccion);
+
+                    using (SqlCommand comando = new SqlCommand(eliminar, conexion, transaccion))
+                    {
+                        comando.Parameters.Add("@IdContenido", SqlDbType.Int).Value = contenidoId;
+                        comando.ExecuteNonQuery();
+                    }
+
+                    transaccion.Commit();
+                    return rutaArchivo;
                 }
             }
         }
