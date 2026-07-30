@@ -209,8 +209,8 @@ namespace AspxMvc.Controllers
             int idVacacion,
             DateTime? fechaInicio,
             DateTime? fechaRetorno,
-            decimal? dias,
-            decimal? horas,
+            string dias,
+            string horas,
             string estado,
             string comentarioRevision,
             int? usuarioFiltro)
@@ -225,9 +225,11 @@ namespace AspxMvc.Controllers
                 return VolverConError("Selecciona un estado válido para las vacaciones.", "vacaciones");
             if (!fechaInicio.HasValue || !fechaRetorno.HasValue || fechaRetorno.Value.Date < fechaInicio.Value.Date)
                 return VolverConError("Revisa las fechas de inicio y retorno.", "vacaciones");
+            if (estadoNormalizado == "RECHAZADA" && string.IsNullOrWhiteSpace(comentarioRevision))
+                return VolverConError("Indica el motivo del rechazo de vacaciones.", "vacaciones");
 
-            decimal diasValor = Math.Max(0m, dias ?? 0m);
-            decimal horasValor = Math.Max(0m, horas ?? 0m);
+            decimal diasValor = Math.Max(0m, DecimalFormulario(dias));
+            decimal horasValor = Math.Max(0m, DecimalFormulario(horas));
             if (diasValor <= 0m && horasValor <= 0m)
                 return VolverConError("La vacación debe registrar días u horas.", "vacaciones");
 
@@ -515,6 +517,19 @@ namespace AspxMvc.Controllers
         {
             string limpio = (valor ?? string.Empty).Trim();
             return limpio.Length <= longitud ? limpio : limpio.Substring(0, longitud);
+        }
+
+        private static decimal DecimalFormulario(string valor)
+        {
+            decimal numero;
+            string normalizado = (valor ?? string.Empty).Trim().Replace(",", ".");
+            return decimal.TryParse(
+                normalizado,
+                NumberStyles.Number,
+                CultureInfo.InvariantCulture,
+                out numero)
+                ? numero
+                : 0m;
         }
 
         private static string Texto(DataRow fila, string columna, string valorDefecto)
