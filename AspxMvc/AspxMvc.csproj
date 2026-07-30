@@ -2473,6 +2473,7 @@
     <None Include="db\20260723_001_anexo_patrimonial.sql" />
     <None Include="db\20260729_mi_espacio.sql" />
     <None Include="db\20260730_configurar_espacio.sql" />
+    <None Include="db\20260730_002_archivos_mi_espacio.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />
