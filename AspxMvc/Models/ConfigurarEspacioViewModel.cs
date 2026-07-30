@@ -48,6 +48,8 @@ namespace AspxMvc.Models
         public string Titulo { get; set; }
         public string Descripcion { get; set; }
         public string Url { get; set; }
+        public string ArchivoNombreOriginal { get; set; }
+        public long ArchivoTamanoBytes { get; set; }
         public string Area { get; set; }
         public int? TipoUsuarioId { get; set; }
         public int? UsuarioId { get; set; }
@@ -61,6 +63,11 @@ namespace AspxMvc.Models
         public int Asignados { get; set; }
         public int Iniciados { get; set; }
         public int Completados { get; set; }
+
+        public bool TieneArchivo
+        {
+            get { return !string.IsNullOrWhiteSpace(ArchivoNombreOriginal); }
+        }
     }
 
     public class ConfigurarEspacioVacacionViewModel
