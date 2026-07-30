@@ -165,6 +165,51 @@ namespace AspxMvc.Clases
                 new SqlParameter("@Area", SqlDbType.NVarChar, 120) { Value = (object)area ?? DBNull.Value });
         }
 
+        public static int ContarPendientes(int usuarioId)
+        {
+            const string query = @"
+                IF OBJECT_ID('dbo.MiEspacio_Contenido', 'U') IS NULL
+                   OR OBJECT_ID('dbo.MiEspacio_Progreso', 'U') IS NULL
+                BEGIN
+                    SELECT 0;
+                    RETURN;
+                END;
+
+                SELECT COUNT(1)
+                FROM MiEspacio_Contenido C
+                LEFT JOIN Usuario U ON U.usu_secuencial = @UsuarioId
+                LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
+                LEFT JOIN MiEspacio_Progreso P
+                    ON P.ContenidoId = C.IdContenido
+                   AND P.UsuarioId = @UsuarioId
+                WHERE C.Activo = 1
+                  AND (C.FechaPublicacion IS NULL OR C.FechaPublicacion <= GETDATE())
+                  AND ISNULL(C.TipoSeguimiento, 'NINGUNO') <> 'NINGUNO'
+                  AND ISNULL(P.Estado, 'PENDIENTE') <> 'COMPLETADO'
+                  AND
+                  (
+                      C.UsuarioId = @UsuarioId
+                      OR
+                      (
+                          C.UsuarioId IS NULL
+                          AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = U.tipoUsuario)
+                          AND
+                          (
+                              NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                              OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(F.Area, '')))
+                          )
+                      )
+                  );";
+
+            using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
+            using (SqlCommand comando = new SqlCommand(query, conexion))
+            {
+                comando.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = usuarioId;
+                conexion.Open();
+                return Convert.ToInt32(comando.ExecuteScalar());
+            }
+        }
+
         public static DataTable ObtenerEventos()
         {
             const string query = @"
@@ -489,6 +534,87 @@ namespace AspxMvc.Clases
                         : comentarioColaborador.Trim();
                 conexion.Open();
                 return Convert.ToString(comando.ExecuteScalar());
+            }
+        }
+
+        public static bool ArchivarSiTodosCompletaron(int contenidoId, int usuarioActorId)
+        {
+            const string query = @"
+                DECLARE @Archivados TABLE (IdContenido INT);
+
+                UPDATE C
+                SET Activo = 0,
+                    ModificadoPorId = @UsuarioActorId,
+                    FechaModificacion = GETDATE()
+                OUTPUT INSERTED.IdContenido INTO @Archivados (IdContenido)
+                FROM MiEspacio_Contenido C
+                WHERE C.IdContenido = @ContenidoId
+                  AND C.Activo = 1
+                  AND ISNULL(C.TipoSeguimiento, 'NINGUNO') <> 'NINGUNO'
+                  AND EXISTS
+                  (
+                      SELECT 1
+                      FROM Usuario U
+                      LEFT JOIN Administrativo_FichaPersonal F
+                          ON F.UsuarioId = U.usu_secuencial
+                      WHERE
+                          C.UsuarioId = U.usu_secuencial
+                          OR
+                          (
+                              C.UsuarioId IS NULL
+                              AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = U.tipoUsuario)
+                              AND
+                              (
+                                  NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                                  OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(F.Area, '')))
+                              )
+                          )
+                  )
+                  AND NOT EXISTS
+                  (
+                      SELECT 1
+                      FROM Usuario U
+                      LEFT JOIN Administrativo_FichaPersonal F
+                          ON F.UsuarioId = U.usu_secuencial
+                      LEFT JOIN MiEspacio_Progreso P
+                          ON P.ContenidoId = C.IdContenido
+                         AND P.UsuarioId = U.usu_secuencial
+                      WHERE
+                      (
+                          C.UsuarioId = U.usu_secuencial
+                          OR
+                          (
+                              C.UsuarioId IS NULL
+                              AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = U.tipoUsuario)
+                              AND
+                              (
+                                  NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                                  OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(F.Area, '')))
+                              )
+                          )
+                      )
+                      AND ISNULL(P.Estado, 'PENDIENTE') <> 'COMPLETADO'
+                  );
+
+                IF EXISTS (SELECT 1 FROM @Archivados)
+                   AND OBJECT_ID('dbo.MiEspacio_Auditoria', 'U') IS NOT NULL
+                BEGIN
+                    INSERT INTO MiEspacio_Auditoria
+                        (Accion, Entidad, EntidadId, UsuarioActorId, Detalle, FechaRegistro)
+                    VALUES
+                        ('ARCHIVAR_AUTOMATICO', 'CONTENIDO', @ContenidoId, @UsuarioActorId,
+                         'Todos los colaboradores asignados completaron la acción.', GETDATE());
+                END;
+
+                SELECT COUNT(1) FROM @Archivados;";
+
+            using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
+            using (SqlCommand comando = new SqlCommand(query, conexion))
+            {
+                comando.Parameters.Add("@ContenidoId", SqlDbType.Int).Value = contenidoId;
+                comando.Parameters.Add("@UsuarioActorId", SqlDbType.Int).Value = usuarioActorId;
+                conexion.Open();
+                return Convert.ToInt32(comando.ExecuteScalar()) > 0;
             }
         }
     }
