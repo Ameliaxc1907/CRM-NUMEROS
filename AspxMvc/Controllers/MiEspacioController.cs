@@ -409,6 +409,8 @@ namespace AspxMvc.Controllers
                 };
 
                 AgregarContenido(modelo, item);
+                if (item.TieneSeguimiento && !item.EstaCompletado)
+                    modelo.AccionesPendientes.Add(item);
             }
         }
 
