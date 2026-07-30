@@ -63,6 +63,8 @@ namespace AspxMvc.Models
         public string Titulo { get; set; }
         public string Descripcion { get; set; }
         public string Url { get; set; }
+        public string ArchivoNombreOriginal { get; set; }
+        public long ArchivoTamanoBytes { get; set; }
         public DateTime? Fecha { get; set; }
         public DateTime? FechaLimite { get; set; }
         public string TipoSeguimiento { get; set; }
@@ -70,6 +72,11 @@ namespace AspxMvc.Models
         public DateTime? FechaCumplimiento { get; set; }
         public bool Obligatorio { get; set; }
         public bool Disponible { get; set; }
+
+        public bool TieneArchivo
+        {
+            get { return !string.IsNullOrWhiteSpace(ArchivoNombreOriginal); }
+        }
 
         public bool TieneSeguimiento
         {
