@@ -73,6 +73,22 @@ namespace AspxMvc.Clases
             return Consultar(query);
         }
 
+        public static bool ColaboradorExiste(int usuarioId)
+        {
+            const string query = @"
+                SELECT COUNT(1)
+                FROM Usuario
+                WHERE usu_secuencial = @UsuarioId";
+
+            using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
+            using (SqlCommand comando = new SqlCommand(query, conexion))
+            {
+                comando.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = usuarioId;
+                conexion.Open();
+                return Convert.ToInt32(comando.ExecuteScalar()) > 0;
+            }
+        }
+
         public static DataTable ObtenerPerfiles()
         {
             const string query = @"
@@ -117,7 +133,11 @@ namespace AspxMvc.Clases
                     ISNULL(C.Obligatorio, 0) AS Obligatorio,
                     C.Activo,
                     CASE
-                        WHEN C.UsuarioId IS NOT NULL THEN 'Colaborador'
+                        WHEN C.UsuarioId IS NOT NULL THEN
+                            'Colaborador · ' + ISNULL(
+                                NULLIF(LTRIM(RTRIM(ISNULL(AU.Apellidos, '') + ' ' + ISNULL(AU.Nombres, ''))), ''),
+                                ISNULL(NULLIF(AU.usu_nombre, ''), ISNULL(AU.usu_userName, 'Sin identificar'))
+                            )
                         WHEN C.TipoUsuarioId IS NOT NULL THEN 'Perfil'
                         WHEN NULLIF(LTRIM(RTRIM(C.Area)), '') IS NOT NULL THEN 'Área'
                         ELSE 'Toda la empresa'
@@ -168,6 +188,7 @@ namespace AspxMvc.Clases
                           )
                       )
                 ) P
+                LEFT JOIN Usuario AU ON AU.usu_secuencial = C.UsuarioId
                 WHERE (@Tipo = '' OR C.TipoContenido = @Tipo)
                   AND
                   (
@@ -220,6 +241,18 @@ namespace AspxMvc.Clases
             const string query = @"
                 DECLARE @Id INT = @IdContenido;
 
+                IF @UsuarioId IS NOT NULL
+                   AND NOT EXISTS
+                   (
+                       SELECT 1
+                       FROM Usuario
+                       WHERE usu_secuencial = @UsuarioId
+                   )
+                BEGIN
+                    RAISERROR('El colaborador seleccionado ya no existe.', 16, 1);
+                    RETURN;
+                END;
+
                 IF @Id IS NULL OR NOT EXISTS (SELECT 1 FROM MiEspacio_Contenido WHERE IdContenido = @Id)
                 BEGIN
                     INSERT INTO MiEspacio_Contenido
@@ -234,7 +267,7 @@ namespace AspxMvc.Clases
                     (
                         @TipoContenido, @Categoria, @Titulo, @Descripcion, @Url,
                         @ArchivoNombreOriginal, @ArchivoRutaInterna, @ArchivoMime, @ArchivoTamanoBytes,
-                        @Area, @TipoUsuarioId, @UsuarioId, @FechaPublicacion, @FechaEvento,
+                        @Area, @TipoUsuarioId, @UsuarioId, ISNULL(@FechaPublicacion, GETDATE()), @FechaEvento,
                         @FechaLimite, @TipoSeguimiento, @Obligatorio, 1,
                         @AdministradorId, GETDATE(), @AdministradorId, GETDATE()
                     );
@@ -255,7 +288,7 @@ namespace AspxMvc.Clases
                         Area = @Area,
                         TipoUsuarioId = @TipoUsuarioId,
                         UsuarioId = @UsuarioId,
-                        FechaPublicacion = @FechaPublicacion,
+                        FechaPublicacion = ISNULL(@FechaPublicacion, GETDATE()),
                         FechaEvento = @FechaEvento,
                         FechaLimite = @FechaLimite,
                         TipoSeguimiento = @TipoSeguimiento,
@@ -263,6 +296,46 @@ namespace AspxMvc.Clases
                         ModificadoPorId = @AdministradorId,
                         FechaModificacion = GETDATE()
                     WHERE IdContenido = @Id;
+                END;
+
+                IF @TipoSeguimiento <> 'NINGUNO'
+                BEGIN
+                    INSERT INTO MiEspacio_Progreso
+                    (
+                        ContenidoId,
+                        UsuarioId,
+                        Estado,
+                        FechaActualizacion
+                    )
+                    SELECT DISTINCT
+                        @Id,
+                        U.usu_secuencial,
+                        'PENDIENTE',
+                        GETDATE()
+                    FROM Usuario U
+                    LEFT JOIN Administrativo_FichaPersonal F
+                        ON F.UsuarioId = U.usu_secuencial
+                    WHERE
+                    (
+                        @UsuarioId = U.usu_secuencial
+                        OR
+                        (
+                            @UsuarioId IS NULL
+                            AND (@TipoUsuarioId IS NULL OR @TipoUsuarioId = U.tipoUsuario)
+                            AND
+                            (
+                                NULLIF(LTRIM(RTRIM(@Area)), '') IS NULL
+                                OR LTRIM(RTRIM(@Area)) = LTRIM(RTRIM(ISNULL(F.Area, '')))
+                            )
+                        )
+                    )
+                    AND NOT EXISTS
+                    (
+                        SELECT 1
+                        FROM MiEspacio_Progreso P
+                        WHERE P.ContenidoId = @Id
+                          AND P.UsuarioId = U.usu_secuencial
+                    );
                 END;
 
                 SELECT @Id;";
