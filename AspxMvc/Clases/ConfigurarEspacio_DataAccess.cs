@@ -147,7 +147,23 @@ namespace AspxMvc.Clases
                         COUNT(1) AS Iniciados,
                         SUM(CASE WHEN MP.Estado = 'COMPLETADO' THEN 1 ELSE 0 END) AS Completados
                     FROM MiEspacio_Progreso MP
+                    INNER JOIN Usuario UP ON UP.usu_secuencial = MP.UsuarioId
+                    LEFT JOIN Administrativo_FichaPersonal FP ON FP.UsuarioId = UP.usu_secuencial
                     WHERE MP.ContenidoId = C.IdContenido
+                      AND
+                      (
+                          C.UsuarioId = UP.usu_secuencial
+                          OR
+                          (
+                              C.UsuarioId IS NULL
+                              AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = UP.tipoUsuario)
+                              AND
+                              (
+                                  NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                                  OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(FP.Area, '')))
+                              )
+                          )
+                      )
                 ) P
                 WHERE (@Tipo = '' OR C.TipoContenido = @Tipo)
                   AND
