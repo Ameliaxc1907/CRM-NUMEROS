@@ -80,9 +80,9 @@ namespace AspxMvc
             { "LEGALIZACION ACTA DE FINIQUITO", 10m },
             { "LEGALIZACION CONTRATO TRABAJO", 10m },
             { "LICENCIA LUAE", 30m },
-            { "NOMINA PAQUETE BASICO", 15m },
-            { "NOMINA PAQUETE IDEAL", 21m },
-            { "NOMINA PAQUETE PREMIUM", 40m },
+            { "NOMINA PAQUETE BASICO", 20m },
+            { "NOMINA PAQUETE IDEAL", 30m },
+            { "NOMINA PAQUETE PREMIUM", 50m },
             { "OBTENCION CLAVE MUNICIPIO", 30m },
             { "OBTENCION CLAVE MUNICIPIO RUC SUSPENDIDO", 40m },
             { "PROYECCION DE GASTOS", 8m },
@@ -382,12 +382,22 @@ namespace AspxMvc
                 };
             }
 
+            if (nombre.Contains("PATENTE"))
+            {
+                return new ReglaCotizacion
+                {
+                    Tipo = TipoReglaFijo,
+                    Precio = 15m,
+                    Mensaje = "Precio automático cargado para patente."
+                };
+            }
+
             if (nombre.Contains("NEGOCIACION") && nombre.Contains("NOTAS") && nombre.Contains("CREDITO"))
             {
                 return new ReglaCotizacion
                 {
                     Tipo = TipoReglaVariable,
-                    Mensaje = "Ingrese el valor de la nota de cr\u00e9dito para calcular la tarifa autom\u00e1tica."
+                    Mensaje = "Ingrese el valor de la nota de crédito para calcular la tarifa automática."
                 };
             }
             decimal tasaDirecta;
@@ -701,6 +711,32 @@ namespace AspxMvc
                 return;
             }
 
+            if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL"))
+            {
+                pnlAsesoriaUI.Visible = false;
+                if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
+                pnlCotizacionParametros.Visible = false;
+                
+                txtDetalle.Text = "Asesoría especializada en temas municipales de acuerdo con la necesidad del cliente.";
+                txtDetalle.ReadOnly = false;
+                
+                CalcularCotizacionVariableSeleccionada();
+                return;
+            }
+
+            if (ServicioEs(nombre, "ASESORIA", "LABORAL"))
+            {
+                pnlAsesoriaUI.Visible = false;
+                if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
+                pnlCotizacionParametros.Visible = false;
+                
+                txtDetalle.Text = "Asesoría especializada en temas laborales de acuerdo con la necesidad del cliente.";
+                txtDetalle.ReadOnly = false;
+                
+                CalcularCotizacionVariableSeleccionada();
+                return;
+            }
+
             if (ServicioEs(nombre, "ASESORIA"))
             {
                 pnlAsesoriaUI.Visible = true;
@@ -896,6 +932,8 @@ namespace AspxMvc
                 precio = v.validaNum(txtCotParam1.Text) * v.validaNum(txtCotParam2.Text);
             else if (ServicioEs(nombre, "ASISTENCIA", "LEGAL"))
                 precio = v.validaNum(txtCotParam1.Text) * ValorCombo(ddlCotParam2);
+            else if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL") || ServicioEs(nombre, "ASESORIA", "LABORAL"))
+                precio = 0m;
             else if (ServicioEs(nombre, "ASESORIA"))
                 precio = ValorCombo(ddlCotParam1) * v.validaNum(txtCotParam2.Text);
             else if (ServicioEs(nombre, "ANEXO", "GASTOS", "PERSONALES"))
@@ -1453,6 +1491,8 @@ namespace AspxMvc
                     lblMensaje.Text = regla.Tipo == TipoReglaVariable ? regla.Mensaje : "";
                 }
 
+                actualizarVisibilidadPanelPeriodos();
+
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
@@ -1643,6 +1683,12 @@ namespace AspxMvc
         bool tienePeriodoVisible()
         {
             return txtAnioInicio.Visible || ddlMesInicio.Visible || txtAnioFinal.Visible || ddlMesFinal.Visible;
+        }
+
+        void actualizarVisibilidadPanelPeriodos()
+        {
+            if (pnlPeriodosContenedor != null)
+                pnlPeriodosContenedor.Visible = tienePeriodoVisible();
         }
 
         int periodoValor(string anio, string mes)
@@ -2073,6 +2119,7 @@ namespace AspxMvc
             cargaCamposRequisitos();
             cargaFechaEntrega();
             AplicarReglaCotizacionSeleccionada(true);
+            actualizarVisibilidadPanelPeriodos();
             AplicarRestriccionesPagoServicio();
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
@@ -2184,6 +2231,20 @@ namespace AspxMvc
                 else
                 {
                     pnlPeriodosContenedor.Visible = lblPeriodo.Visible;
+                }
+                
+                if (srvNombre == "ASESORIA MUNICIPAL" || srvNombre == "BAJA DE OBLIGACIONES MUNICIPALES" || srvNombre == "SOLICITUD DE PRESCRIPCION" || srvNombre == "OBTENCION CLAVE MUNICIPIO")
+                {
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    lblPeriodo.Visible = false;
+                    lblAnioInicio.Visible = false;
+                    txtAnioInicio.Visible = false;
+                    lblMesInicio.Visible = false;
+                    ddlMesInicio.Visible = false;
+                    lblAnioHasta.Visible = false;
+                    txtAnioFinal.Visible = false;
+                    lblMesHasta.Visible = false;
+                    ddlMesFinal.Visible = false;
                 }
                 
                 if (srvNombre == "DECLARACION RENTA" || srvNombre == "ANEXO GASTOS PERSONALES")
@@ -2310,6 +2371,11 @@ namespace AspxMvc
                         txtDetalle.Text = "Elaboración y presentación del Reporte de Ingresos y Egresos (Mensual), conforme a los registros contables y requerimientos de la autoridad tributaria, incluyendo conciliación de cuentas y validación de soportes documentales.";
                     }
                 }
+
+                // Evita mostrar el panel decorativo cuando ningún campo de período aplica al servicio.
+                // Así los servicios municipales y cualquier otro servicio sin año/mes no dejan un recuadro vacío.
+                if (pnlPeriodosContenedor != null)
+                    pnlPeriodosContenedor.Visible = tienePeriodoVisible();
                 
                 asegurarProceso();
                 var r = db.GTSERVICIOSAREAS.Where(a => a.idServicio == idServicio && a.tipo == "requisito");
@@ -2361,8 +2427,68 @@ namespace AspxMvc
                         lr.Add(new requisitoLista() { Id = 2, Descripcion = "Copia cédula identida" });
                         lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia papeleta de votación" });
                     }
+                    else if (srvNombre == "NOMINA PAQUETE BASICO")
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "APORTES" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "FONDOS DE RESERVA" });
+                        lr.Add(new requisitoLista() { Id = 5, Descripcion = "PRESTAMO QUIROGRAFARIO" });
+                        lr.Add(new requisitoLista() { Id = 6, Descripcion = "PRESTAMO HIPOTECARIO" });
+                    }
+                    else if (srvNombre == "NOMINA PAQUETE IDEAL")
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "ANÁLISIS COSTO EMPLEADO" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "CLAVE PATRONAL IESS" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "CLAVE SUT" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "AVISO DE ENTRADA IESS" });
+                        lr.Add(new requisitoLista() { Id = 5, Descripcion = "CONTRATO DE TRABAJO" });
+                        lr.Add(new requisitoLista() { Id = 6, Descripcion = "LEGALIZACIÓN DE CONTRATO" });
+                        lr.Add(new requisitoLista() { Id = 7, Descripcion = "AVISO DE SALIDA IESS" });
+                        lr.Add(new requisitoLista() { Id = 8, Descripcion = "LEGALIZACIÓN ACTA DE FINIQUITO" });
+                        lr.Add(new requisitoLista() { Id = 9, Descripcion = "ACTA DE FINIQUITO" });
+                        lr.Add(new requisitoLista() { Id = 10, Descripcion = "LEGALIZACIÓN DÉCIMO TERCERO" });
+                        lr.Add(new requisitoLista() { Id = 11, Descripcion = "LEGALIZACIÓN DÉCIMO CUARTO" });
+                        lr.Add(new requisitoLista() { Id = 12, Descripcion = "ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS" });
+                        lr.Add(new requisitoLista() { Id = 13, Descripcion = "PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE" });
+                        lr.Add(new requisitoLista() { Id = 14, Descripcion = "APORTES" });
+                        lr.Add(new requisitoLista() { Id = 15, Descripcion = "FONDOS DE RESERVA" });
+                        lr.Add(new requisitoLista() { Id = 16, Descripcion = "PRESTAMO QUIROGRAFARIO" });
+                        lr.Add(new requisitoLista() { Id = 17, Descripcion = "PRESTAMO HIPOTECARIO" });
+                        lr.Add(new requisitoLista() { Id = 18, Descripcion = "CONTROL DE VACACIONES" });
+                        lr.Add(new requisitoLista() { Id = 19, Descripcion = "ENVÍO DE FORMULARIOS (MINISTERIO DEL TRABAJO)" });
+                    }
+                    else if (srvNombre == "NOMINA PAQUETE PREMIUM")
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "ANÁLISIS COSTO EMPLEADO" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "CLAVE PATRONAL IESS" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "CLAVE SUT" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "AVISO DE ENTRADA IESS" });
+                        lr.Add(new requisitoLista() { Id = 5, Descripcion = "CONTRATO DE TRABAJO" });
+                        lr.Add(new requisitoLista() { Id = 6, Descripcion = "LEGALIZACIÓN DE CONTRATO" });
+                        lr.Add(new requisitoLista() { Id = 7, Descripcion = "AVISO DE SALIDA IESS" });
+                        lr.Add(new requisitoLista() { Id = 8, Descripcion = "LEGALIZACIÓN ACTA DE FINIQUITO" });
+                        lr.Add(new requisitoLista() { Id = 9, Descripcion = "ACTA DE FINIQUITO" });
+                        lr.Add(new requisitoLista() { Id = 10, Descripcion = "LEGALIZACIÓN DÉCIMO TERCERO" });
+                        lr.Add(new requisitoLista() { Id = 11, Descripcion = "LEGALIZACIÓN DÉCIMO CUARTO" });
+                        lr.Add(new requisitoLista() { Id = 12, Descripcion = "ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS" });
+                        lr.Add(new requisitoLista() { Id = 13, Descripcion = "PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE" });
+                        lr.Add(new requisitoLista() { Id = 14, Descripcion = "APORTES" });
+                        lr.Add(new requisitoLista() { Id = 15, Descripcion = "FONDOS DE RESERVA" });
+                        lr.Add(new requisitoLista() { Id = 16, Descripcion = "PRESTAMO QUIROGRAFARIO" });
+                        lr.Add(new requisitoLista() { Id = 17, Descripcion = "PRESTAMO HIPOTECARIO" });
+                        lr.Add(new requisitoLista() { Id = 18, Descripcion = "CONTROL DE VACACIONES" });
+                        lr.Add(new requisitoLista() { Id = 19, Descripcion = "ENVÍO DE FORMULARIOS (MINISTERIO DEL TRABAJO)" });
+                        lr.Add(new requisitoLista() { Id = 20, Descripcion = "VISITA MENSUAL ASESORÍA" });
+                        lr.Add(new requisitoLista() { Id = 21, Descripcion = "REPORTE COSTO EMPLEADO" });
+                        lr.Add(new requisitoLista() { Id = 22, Descripcion = "CÁLCULO DE PROVISIONES RRHH" });
+                        lr.Add(new requisitoLista() { Id = 23, Descripcion = "ACOMPAÑAMIENTO EN REUNIONES DE PERSONAL" });
+                    }
 
-                    if (lr.Count > 0)
+                    if (lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")
                     {
                         pnlRequisitos.Visible = true;
                         

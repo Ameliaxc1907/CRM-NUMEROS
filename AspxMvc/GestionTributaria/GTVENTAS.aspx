@@ -1026,7 +1026,7 @@
                                 </div>
                             </asp:Panel>
 
-                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel" style="padding: 15px; border: 1px solid #bfd2ec; border-radius: 8px; background: #f4f7fe; margin-bottom: 20px;">
+                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" Visible="False" CssClass="period-box service-period-panel" style="padding: 15px; border: 1px solid #bfd2ec; border-radius: 8px; background: #f4f7fe; margin-bottom: 20px;">
                                 <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold" style="display:block; margin-bottom:15px; color:#004b87; font-size:14px;"></asp:Label>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                                     <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -1080,49 +1080,6 @@
                                 </div>
                             </asp:Panel>
 
-                            <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
-                                <div class="price-row">
-                                    <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
-                                    <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row">
-                                    <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
-                                    <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row">
-                                    <label>
-                                        <asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
-                                    <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row">
-                                    <label>Descuento (%):</label>
-                                    <asp:TextBox ID="txtDescuento" runat="server" Text="0" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtDescuento_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row">
-                                    <label>Cargo extra:</label>
-                                    <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row highlight-iva">
-                                    <label>
-                                        Iva %:
-                                    <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList></label>
-                                    <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold"></asp:Label>
-                                </div>
-                                <div class="price-row total-row">
-                                    <label>Total:</label>
-                                    <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
-                                </div>
-                                 <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
-                                    <label>Anticipo:</label>
-                                    <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </asp:Panel>
-                                
-                                <div class="price-row saldo">
-                                    <label>Saldo a pagar:</label>
-                                    <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
-                                </div>
-                            </div>
-
 
                         </div>
 
@@ -1169,6 +1126,49 @@
                             </asp:Panel>
 
 
+
+                            <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
+                                <div class="price-row">
+                                    <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
+                                    <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row">
+                                    <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
+                                    <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row">
+                                    <label>
+                                        <asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
+                                    <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row">
+                                    <label>Descuento (%):</label>
+                                    <asp:TextBox ID="txtDescuento" runat="server" Text="0" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtDescuento_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row">
+                                    <label>Cargo extra:</label>
+                                    <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row highlight-iva">
+                                    <label>
+                                        Iva %:
+                                    <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList></label>
+                                    <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold"></asp:Label>
+                                </div>
+                                <div class="price-row total-row">
+                                    <label>Total:</label>
+                                    <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
+                                </div>
+                                 <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
+                                    <label>Anticipo:</label>
+                                    <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </asp:Panel>
+                                
+                                <div class="price-row saldo">
+                                    <label>Saldo a pagar:</label>
+                                    <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
+                                </div>
+                            </div>
 
                         </div>
 
@@ -2334,6 +2334,19 @@
                 }
             };
 
+            };
+
+            window.hideBlueBoxForPrescripcion = function() {
+                var ddlServ = document.querySelector("[id$='ddlServicios']");
+                var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
+                if (srv === 'SOLICITUD DE PRESCRIPCION') {
+                    var pnl = document.querySelector("[id$='pnlPeriodosContenedor']");
+                    if (pnl) {
+                        pnl.style.setProperty('display', 'none', 'important');
+                    }
+                }
+            };
+
             if (window.Sys && Sys.Application) {
                 Sys.Application.add_load(initSalesChoiceUx);
                 Sys.Application.add_load(window.renderAsesoriaLayout);
@@ -2342,6 +2355,7 @@
                 Sys.Application.add_load(window.renderReclamoRentaLayout);
                 Sys.Application.add_load(window.renderReporteIngresosLayout);
                 Sys.Application.add_load(window.renderFirmaElectronicaLayout);
+                Sys.Application.add_load(window.hideBlueBoxForPrescripcion);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
                 document.addEventListener('DOMContentLoaded', window.renderAsesoriaLayout);
@@ -2350,6 +2364,7 @@
                 document.addEventListener('DOMContentLoaded', window.renderReclamoRentaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderReporteIngresosLayout);
                 document.addEventListener('DOMContentLoaded', window.renderFirmaElectronicaLayout);
+                document.addEventListener('DOMContentLoaded', window.hideBlueBoxForPrescripcion);
             }
         })();
     </script>
