@@ -64,7 +64,43 @@ namespace AspxMvc.Models
         public string Descripcion { get; set; }
         public string Url { get; set; }
         public DateTime? Fecha { get; set; }
+        public DateTime? FechaLimite { get; set; }
+        public string TipoSeguimiento { get; set; }
+        public string EstadoProgreso { get; set; }
+        public DateTime? FechaCumplimiento { get; set; }
+        public bool Obligatorio { get; set; }
         public bool Disponible { get; set; }
+
+        public bool TieneSeguimiento
+        {
+            get
+            {
+                return !string.IsNullOrWhiteSpace(TipoSeguimiento)
+                       && !string.Equals(TipoSeguimiento, "NINGUNO", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        public bool EstaCompletado
+        {
+            get
+            {
+                return string.Equals(EstadoProgreso, "COMPLETADO", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        public bool PuedeConfirmar
+        {
+            get
+            {
+                if (!TieneSeguimiento
+                    || EstaCompletado
+                    || string.Equals(EstadoProgreso, "PENDIENTE_REVISION", StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                return string.Equals(TipoSeguimiento, "CONFIRMACION", StringComparison.OrdinalIgnoreCase)
+                       || string.Equals(TipoSeguimiento, "REVISION", StringComparison.OrdinalIgnoreCase);
+            }
+        }
     }
 
     public class MiEspacioVacacionViewModel
