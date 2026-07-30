@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Web.Mvc;
 using AspxMvc.Clases;
@@ -161,11 +162,24 @@ namespace AspxMvc.Controllers
 
             try
             {
+                DataTable contenido = MiEspacio_DataAccess.ObtenerContenidoParaAbrir(id, usuarioId);
+                if (contenido.Rows.Count == 0)
+                    return VolverConError("El contenido no está disponible para tu perfil.");
+
+                DataRow recurso = contenido.Rows[0];
+                string rutaInterna = Texto(recurso, "ArchivoRutaInterna", string.Empty);
+                string rutaCompleta = string.IsNullOrWhiteSpace(rutaInterna)
+                    ? null
+                    : ResolverRutaArchivoPrivado(rutaInterna);
+
                 DataTable resultado = MiEspacio_DataAccess.RegistrarApertura(id, usuarioId);
                 if (resultado.Rows.Count == 0)
                     return VolverConError("El contenido no está disponible para tu perfil.");
 
-                string url = NormalizarUrl(Texto(resultado.Rows[0], "Url", string.Empty));
+                if (!string.IsNullOrWhiteSpace(rutaCompleta))
+                    return DescargarArchivoPrivado(recurso, rutaCompleta);
+
+                string url = NormalizarUrl(Texto(recurso, "Url", string.Empty));
                 if (string.IsNullOrWhiteSpace(url))
                 {
                     TempData["MiEspacioExito"] = "La lectura quedó registrada.";
@@ -381,6 +395,8 @@ namespace AspxMvc.Controllers
                     Titulo = Texto(fila, "Titulo", "Contenido"),
                     Descripcion = Texto(fila, "Descripcion", string.Empty),
                     Url = url,
+                    ArchivoNombreOriginal = Texto(fila, "ArchivoNombreOriginal", string.Empty),
+                    ArchivoTamanoBytes = Largo(fila, "ArchivoTamanoBytes"),
                     Fecha = FechaNullable(fila, "Fecha"),
                     FechaLimite = FechaNullable(fila, "FechaLimite"),
                     TipoSeguimiento = seguimiento,
@@ -388,6 +404,7 @@ namespace AspxMvc.Controllers
                     FechaCumplimiento = FechaNullable(fila, "FechaCumplimiento"),
                     Obligatorio = Booleano(fila, "Obligatorio"),
                     Disponible = !string.IsNullOrWhiteSpace(url)
+                                 || !string.IsNullOrWhiteSpace(Texto(fila, "ArchivoNombreOriginal", string.Empty))
                                  || !string.Equals(seguimiento, "NINGUNO", StringComparison.OrdinalIgnoreCase)
                 };
 
@@ -571,6 +588,54 @@ namespace AspxMvc.Controllers
                 : 0m;
         }
 
+        private string ResolverRutaArchivoPrivado(string rutaRelativa)
+        {
+            string raiz = Path.GetFullPath(Server.MapPath("~/App_Data/MiEspacio"));
+            string relativaNormalizada = (rutaRelativa ?? string.Empty)
+                .Replace('/', Path.DirectorySeparatorChar)
+                .Replace('\\', Path.DirectorySeparatorChar)
+                .TrimStart(Path.DirectorySeparatorChar);
+            string rutaCompleta = Path.GetFullPath(Path.Combine(raiz, relativaNormalizada));
+            string prefijoPermitido = raiz.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+            if (!rutaCompleta.StartsWith(prefijoPermitido, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("La ruta del archivo no es válida.");
+            if (!System.IO.File.Exists(rutaCompleta))
+                throw new FileNotFoundException("El archivo publicado ya no está disponible.");
+            return rutaCompleta;
+        }
+
+        private ActionResult DescargarArchivoPrivado(DataRow fila, string rutaCompleta)
+        {
+            string nombre = Path.GetFileName(Texto(fila, "ArchivoNombreOriginal", "archivo"))
+                .Replace("\r", string.Empty)
+                .Replace("\n", string.Empty);
+            string mime = ObtenerMimeDescarga(Path.GetExtension(nombre));
+            return File(rutaCompleta, mime, nombre);
+        }
+
+        private static string ObtenerMimeDescarga(string extension)
+        {
+            switch ((extension ?? string.Empty).ToLowerInvariant())
+            {
+                case ".pdf": return "application/pdf";
+                case ".doc": return "application/msword";
+                case ".docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                case ".xls": return "application/vnd.ms-excel";
+                case ".xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                case ".ppt": return "application/vnd.ms-powerpoint";
+                case ".pptx": return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+                case ".txt": return "text/plain";
+                case ".csv": return "text/csv";
+                case ".png": return "image/png";
+                case ".jpg":
+                case ".jpeg": return "image/jpeg";
+                case ".webp": return "image/webp";
+                case ".zip": return "application/zip";
+                default: return "application/octet-stream";
+            }
+        }
+
         private static DateTime? FechaNullable(DataRow fila, string columna)
         {
             if (fila == null || !fila.Table.Columns.Contains(columna) || fila[columna] == DBNull.Value)
@@ -580,6 +645,17 @@ namespace AspxMvc.Controllers
             return DateTime.TryParse(Convert.ToString(fila[columna], CultureInfo.CurrentCulture), out valor)
                 ? (DateTime?)valor
                 : null;
+        }
+
+        private static long Largo(DataRow fila, string columna)
+        {
+            if (fila == null || !fila.Table.Columns.Contains(columna) || fila[columna] == DBNull.Value)
+                return 0L;
+
+            long valor;
+            return long.TryParse(Convert.ToString(fila[columna], CultureInfo.InvariantCulture), out valor)
+                ? valor
+                : 0L;
         }
 
         private static string ObtenerIniciales(string nombre)
