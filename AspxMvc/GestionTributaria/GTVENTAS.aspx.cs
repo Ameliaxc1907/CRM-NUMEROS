@@ -1478,6 +1478,8 @@ namespace AspxMvc
                     lblMensaje.Text = regla.Tipo == TipoReglaVariable ? regla.Mensaje : "";
                 }
 
+                actualizarVisibilidadPanelPeriodos();
+
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
@@ -1668,6 +1670,12 @@ namespace AspxMvc
         bool tienePeriodoVisible()
         {
             return txtAnioInicio.Visible || ddlMesInicio.Visible || txtAnioFinal.Visible || ddlMesFinal.Visible;
+        }
+
+        void actualizarVisibilidadPanelPeriodos()
+        {
+            if (pnlPeriodosContenedor != null)
+                pnlPeriodosContenedor.Visible = tienePeriodoVisible();
         }
 
         int periodoValor(string anio, string mes)
@@ -2098,6 +2106,7 @@ namespace AspxMvc
             cargaCamposRequisitos();
             cargaFechaEntrega();
             AplicarReglaCotizacionSeleccionada(true);
+            actualizarVisibilidadPanelPeriodos();
             AplicarRestriccionesPagoServicio();
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
@@ -2349,6 +2358,11 @@ namespace AspxMvc
                         txtDetalle.Text = "Elaboración y presentación del Reporte de Ingresos y Egresos (Mensual), conforme a los registros contables y requerimientos de la autoridad tributaria, incluyendo conciliación de cuentas y validación de soportes documentales.";
                     }
                 }
+
+                // Evita mostrar el panel decorativo cuando ningún campo de período aplica al servicio.
+                // Así los servicios municipales y cualquier otro servicio sin año/mes no dejan un recuadro vacío.
+                if (pnlPeriodosContenedor != null)
+                    pnlPeriodosContenedor.Visible = tienePeriodoVisible();
                 
                 asegurarProceso();
                 var r = db.GTSERVICIOSAREAS.Where(a => a.idServicio == idServicio && a.tipo == "requisito");
