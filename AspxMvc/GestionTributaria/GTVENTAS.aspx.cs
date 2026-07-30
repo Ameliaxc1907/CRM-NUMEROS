@@ -80,9 +80,9 @@ namespace AspxMvc
             { "LEGALIZACION ACTA DE FINIQUITO", 10m },
             { "LEGALIZACION CONTRATO TRABAJO", 10m },
             { "LICENCIA LUAE", 30m },
-            { "NOMINA PAQUETE BASICO", 15m },
-            { "NOMINA PAQUETE IDEAL", 21m },
-            { "NOMINA PAQUETE PREMIUM", 40m },
+            { "NOMINA PAQUETE BASICO", 20m },
+            { "NOMINA PAQUETE IDEAL", 30m },
+            { "NOMINA PAQUETE PREMIUM", 50m },
             { "OBTENCION CLAVE MUNICIPIO", 30m },
             { "OBTENCION CLAVE MUNICIPIO RUC SUSPENDIDO", 40m },
             { "PROYECCION DE GASTOS", 8m },
@@ -2413,6 +2413,66 @@ namespace AspxMvc
                         lr.Add(new requisitoLista() { Id = 1, Descripcion = "Declaración Base de retenciones de renta" });
                         lr.Add(new requisitoLista() { Id = 2, Descripcion = "Copia cédula identida" });
                         lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia papeleta de votación" });
+                    }
+                    else if (srvNombre == "NOMINA PAQUETE BASICO")
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "APORTES" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "FONDOS DE RESERVA" });
+                        lr.Add(new requisitoLista() { Id = 5, Descripcion = "PRESTAMO QUIROGRAFARIO" });
+                        lr.Add(new requisitoLista() { Id = 6, Descripcion = "PRESTAMO HIPOTECARIO" });
+                    }
+                    else if (srvNombre == "NOMINA PAQUETE IDEAL")
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "ANÁLISIS COSTO EMPLEADO" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "CLAVE PATRONAL IESS" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "CLAVE SUT" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "AVISO DE ENTRADA IESS" });
+                        lr.Add(new requisitoLista() { Id = 5, Descripcion = "CONTRATO DE TRABAJO" });
+                        lr.Add(new requisitoLista() { Id = 6, Descripcion = "LEGALIZACIÓN DE CONTRATO" });
+                        lr.Add(new requisitoLista() { Id = 7, Descripcion = "AVISO DE SALIDA IESS" });
+                        lr.Add(new requisitoLista() { Id = 8, Descripcion = "LEGALIZACIÓN ACTA DE FINIQUITO" });
+                        lr.Add(new requisitoLista() { Id = 9, Descripcion = "ACTA DE FINIQUITO" });
+                        lr.Add(new requisitoLista() { Id = 10, Descripcion = "LEGALIZACIÓN DÉCIMO TERCERO" });
+                        lr.Add(new requisitoLista() { Id = 11, Descripcion = "LEGALIZACIÓN DÉCIMO CUARTO" });
+                        lr.Add(new requisitoLista() { Id = 12, Descripcion = "ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS" });
+                        lr.Add(new requisitoLista() { Id = 13, Descripcion = "PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE" });
+                        lr.Add(new requisitoLista() { Id = 14, Descripcion = "APORTES" });
+                        lr.Add(new requisitoLista() { Id = 15, Descripcion = "FONDOS DE RESERVA" });
+                        lr.Add(new requisitoLista() { Id = 16, Descripcion = "PRESTAMO QUIROGRAFARIO" });
+                        lr.Add(new requisitoLista() { Id = 17, Descripcion = "PRESTAMO HIPOTECARIO" });
+                        lr.Add(new requisitoLista() { Id = 18, Descripcion = "CONTROL DE VACACIONES" });
+                        lr.Add(new requisitoLista() { Id = 19, Descripcion = "ENVÍO DE FORMULARIOS (MINISTERIO DEL TRABAJO)" });
+                    }
+                    else if (srvNombre == "NOMINA PAQUETE PREMIUM")
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "ANÁLISIS COSTO EMPLEADO" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "CLAVE PATRONAL IESS" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "CLAVE SUT" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "AVISO DE ENTRADA IESS" });
+                        lr.Add(new requisitoLista() { Id = 5, Descripcion = "CONTRATO DE TRABAJO" });
+                        lr.Add(new requisitoLista() { Id = 6, Descripcion = "LEGALIZACIÓN DE CONTRATO" });
+                        lr.Add(new requisitoLista() { Id = 7, Descripcion = "AVISO DE SALIDA IESS" });
+                        lr.Add(new requisitoLista() { Id = 8, Descripcion = "LEGALIZACIÓN ACTA DE FINIQUITO" });
+                        lr.Add(new requisitoLista() { Id = 9, Descripcion = "ACTA DE FINIQUITO" });
+                        lr.Add(new requisitoLista() { Id = 10, Descripcion = "LEGALIZACIÓN DÉCIMO TERCERO" });
+                        lr.Add(new requisitoLista() { Id = 11, Descripcion = "LEGALIZACIÓN DÉCIMO CUARTO" });
+                        lr.Add(new requisitoLista() { Id = 12, Descripcion = "ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS" });
+                        lr.Add(new requisitoLista() { Id = 13, Descripcion = "PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE" });
+                        lr.Add(new requisitoLista() { Id = 14, Descripcion = "APORTES" });
+                        lr.Add(new requisitoLista() { Id = 15, Descripcion = "FONDOS DE RESERVA" });
+                        lr.Add(new requisitoLista() { Id = 16, Descripcion = "PRESTAMO QUIROGRAFARIO" });
+                        lr.Add(new requisitoLista() { Id = 17, Descripcion = "PRESTAMO HIPOTECARIO" });
+                        lr.Add(new requisitoLista() { Id = 18, Descripcion = "CONTROL DE VACACIONES" });
+                        lr.Add(new requisitoLista() { Id = 19, Descripcion = "ENVÍO DE FORMULARIOS (MINISTERIO DEL TRABAJO)" });
+                        lr.Add(new requisitoLista() { Id = 20, Descripcion = "VISITA MENSUAL ASESORÍA" });
+                        lr.Add(new requisitoLista() { Id = 21, Descripcion = "REPORTE COSTO EMPLEADO" });
+                        lr.Add(new requisitoLista() { Id = 22, Descripcion = "CÁLCULO DE PROVISIONES RRHH" });
+                        lr.Add(new requisitoLista() { Id = 23, Descripcion = "ACOMPAÑAMIENTO EN REUNIONES DE PERSONAL" });
                     }
 
                     if (lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")
