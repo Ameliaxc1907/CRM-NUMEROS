@@ -99,6 +99,7 @@ namespace AspxMvc.Clases
                     FechaFin,
                     ISNULL(Observacion, '') AS Observacion,
                     ISNULL(Estado, 'PENDIENTE') AS Estado,
+                    ISNULL(Origen, '') AS Origen,
                     FechaRegistro
                 FROM Asistencia_Novedades
                 WHERE UsuarioId = @UsuarioId
@@ -122,29 +123,37 @@ namespace AspxMvc.Clases
                         Titulo,
                         Descripcion,
                         Url,
-                        COALESCE(FechaEvento, FechaPublicacion, FechaRegistro) AS Fecha
-                    FROM MiEspacio_Contenido
-                    WHERE Activo = 1
-                      AND (FechaPublicacion IS NULL OR FechaPublicacion <= GETDATE())
+                        COALESCE(FechaEvento, FechaPublicacion, FechaRegistro) AS Fecha,
+                        FechaLimite,
+                        ISNULL(TipoSeguimiento, 'NINGUNO') AS TipoSeguimiento,
+                        ISNULL(Obligatorio, 0) AS Obligatorio,
+                        ISNULL(P.Estado, 'PENDIENTE') AS EstadoProgreso,
+                        P.FechaCumplimiento
+                    FROM MiEspacio_Contenido C
+                    LEFT JOIN MiEspacio_Progreso P
+                        ON P.ContenidoId = C.IdContenido
+                       AND P.UsuarioId = @UsuarioId
+                    WHERE C.Activo = 1
+                      AND (C.FechaPublicacion IS NULL OR C.FechaPublicacion <= GETDATE())
                       AND
                       (
-                          UsuarioId = @UsuarioId
+                          C.UsuarioId = @UsuarioId
                           OR
                           (
-                              UsuarioId IS NULL
-                              AND (TipoUsuarioId IS NULL OR TipoUsuarioId = @TipoUsuarioId)
-                              AND (Area IS NULL OR LTRIM(RTRIM(Area)) = '' OR Area = @Area)
+                              C.UsuarioId IS NULL
+                              AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = @TipoUsuarioId)
+                              AND (C.Area IS NULL OR LTRIM(RTRIM(C.Area)) = '' OR C.Area = @Area)
                           )
                       )
                     ORDER BY
-                        CASE TipoContenido
+                        CASE C.TipoContenido
                             WHEN 'COMUNICADO' THEN 1
                             WHEN 'EVENTO' THEN 2
                             WHEN 'DOCUMENTO' THEN 3
                             ELSE 4
                         END,
-                        COALESCE(FechaEvento, FechaPublicacion, FechaRegistro) DESC,
-                        IdContenido DESC
+                        COALESCE(C.FechaEvento, C.FechaPublicacion, C.FechaRegistro) DESC,
+                        C.IdContenido DESC
                 END";
 
             return Consultar(
@@ -185,12 +194,12 @@ namespace AspxMvc.Clases
                 INSERT INTO Asistencia_Novedades
                 (
                     UsuarioId, TipoNovedad, SubTipo, FechaInicio, FechaFin,
-                    Observacion, Estado, MinutosSolicitados, FechaRegistro
+                    Observacion, Estado, MinutosSolicitados, Origen, FechaRegistro
                 )
                 VALUES
                 (
                     @UsuarioId, @TipoNovedad, @SubTipo, @FechaInicio, @FechaFin,
-                    @Observacion, 'PENDIENTE', @MinutosSolicitados, GETDATE()
+                    @Observacion, 'PENDIENTE', @MinutosSolicitados, 'MI_ESPACIO', GETDATE()
                 )";
 
             using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
@@ -207,6 +216,230 @@ namespace AspxMvc.Clases
 
                 conexion.Open();
                 comando.ExecuteNonQuery();
+            }
+        }
+
+        public static void RegistrarSolicitudVacacion(
+            int usuarioId,
+            DateTime fechaInicio,
+            DateTime fechaRetorno,
+            decimal diasSolicitados,
+            decimal horasSolicitadas,
+            string observacion,
+            DateTime? periodoInicio,
+            DateTime? periodoFin,
+            decimal diasDisponiblesPeriodo,
+            decimal diasTomadosPeriodo,
+            decimal saldoAcumulado)
+        {
+            const string query = @"
+                INSERT INTO Administrativo_Vacaciones
+                (
+                    UsuarioId, Fecha, FechaInicio, FechaRetorno, DiasSolicitados, HorasSolicitadas,
+                    Observacion, EstadoSolicitud, EsPorHoras, AutorizadoSinSaldo, PeriodoInicio,
+                    PeriodoFin, DiasDisponiblesPeriodo, DiasTomadosPeriodo, SaldoAcumulado,
+                    RegistradoPorId, Origen, FechaRegistro
+                )
+                VALUES
+                (
+                    @UsuarioId, @FechaInicio, @FechaInicio, @FechaRetorno, @DiasSolicitados, @HorasSolicitadas,
+                    @Observacion, 'PENDIENTE', @EsPorHoras, 0, @PeriodoInicio,
+                    @PeriodoFin, @DiasDisponiblesPeriodo, @DiasTomadosPeriodo, @SaldoAcumulado,
+                    @UsuarioId, 'MI_ESPACIO', GETDATE()
+                )";
+
+            using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
+            using (SqlCommand comando = new SqlCommand(query, conexion))
+            {
+                comando.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = usuarioId;
+                comando.Parameters.Add("@FechaInicio", SqlDbType.Date).Value = fechaInicio.Date;
+                comando.Parameters.Add("@FechaRetorno", SqlDbType.Date).Value = fechaRetorno.Date;
+                comando.Parameters.Add("@DiasSolicitados", SqlDbType.Decimal).Value = diasSolicitados;
+                comando.Parameters["@DiasSolicitados"].Precision = 10;
+                comando.Parameters["@DiasSolicitados"].Scale = 2;
+                comando.Parameters.Add("@HorasSolicitadas", SqlDbType.Decimal).Value = horasSolicitadas;
+                comando.Parameters["@HorasSolicitadas"].Precision = 10;
+                comando.Parameters["@HorasSolicitadas"].Scale = 2;
+                comando.Parameters.Add("@EsPorHoras", SqlDbType.Bit).Value = horasSolicitadas > 0m;
+                comando.Parameters.Add("@Observacion", SqlDbType.NVarChar, 600).Value =
+                    string.IsNullOrWhiteSpace(observacion) ? (object)DBNull.Value : observacion.Trim();
+                comando.Parameters.Add("@PeriodoInicio", SqlDbType.Date).Value = (object)periodoInicio ?? DBNull.Value;
+                comando.Parameters.Add("@PeriodoFin", SqlDbType.Date).Value = (object)periodoFin ?? DBNull.Value;
+                comando.Parameters.Add("@DiasDisponiblesPeriodo", SqlDbType.Decimal).Value = diasDisponiblesPeriodo;
+                comando.Parameters["@DiasDisponiblesPeriodo"].Precision = 10;
+                comando.Parameters["@DiasDisponiblesPeriodo"].Scale = 2;
+                comando.Parameters.Add("@DiasTomadosPeriodo", SqlDbType.Decimal).Value = diasTomadosPeriodo;
+                comando.Parameters["@DiasTomadosPeriodo"].Precision = 10;
+                comando.Parameters["@DiasTomadosPeriodo"].Scale = 2;
+                comando.Parameters.Add("@SaldoAcumulado", SqlDbType.Decimal).Value = saldoAcumulado;
+                comando.Parameters["@SaldoAcumulado"].Precision = 10;
+                comando.Parameters["@SaldoAcumulado"].Scale = 2;
+
+                conexion.Open();
+                comando.ExecuteNonQuery();
+            }
+        }
+
+        public static DataTable RegistrarApertura(int contenidoId, int usuarioId)
+        {
+            const string query = @"
+                DECLARE @Seguimiento NVARCHAR(30);
+
+                SELECT @Seguimiento = C.TipoSeguimiento
+                FROM MiEspacio_Contenido C
+                LEFT JOIN Usuario U ON U.usu_secuencial = @UsuarioId
+                LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
+                WHERE C.IdContenido = @ContenidoId
+                  AND C.Activo = 1
+                  AND (C.FechaPublicacion IS NULL OR C.FechaPublicacion <= GETDATE())
+                  AND
+                  (
+                      C.UsuarioId = @UsuarioId
+                      OR
+                      (
+                          C.UsuarioId IS NULL
+                          AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = U.tipoUsuario)
+                          AND
+                          (
+                              NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                              OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(F.Area, '')))
+                          )
+                      )
+                  );
+
+                IF @Seguimiento IS NOT NULL AND @Seguimiento <> 'NINGUNO'
+                BEGIN
+                    MERGE MiEspacio_Progreso AS destino
+                    USING (SELECT @ContenidoId AS ContenidoId, @UsuarioId AS UsuarioId) AS origen
+                    ON destino.ContenidoId = origen.ContenidoId AND destino.UsuarioId = origen.UsuarioId
+                    WHEN MATCHED THEN
+                        UPDATE SET
+                            FechaPrimeraApertura = ISNULL(destino.FechaPrimeraApertura, GETDATE()),
+                            FechaUltimaApertura = GETDATE(),
+                            Estado = CASE
+                                WHEN destino.Estado = 'COMPLETADO' THEN 'COMPLETADO'
+                                WHEN @Seguimiento = 'APERTURA' THEN 'COMPLETADO'
+                                ELSE 'EN_PROGRESO'
+                            END,
+                            FechaCumplimiento = CASE
+                                WHEN destino.Estado = 'COMPLETADO' THEN destino.FechaCumplimiento
+                                WHEN @Seguimiento = 'APERTURA' THEN GETDATE()
+                                ELSE destino.FechaCumplimiento
+                            END,
+                            FechaActualizacion = GETDATE()
+                    WHEN NOT MATCHED THEN
+                        INSERT
+                        (
+                            ContenidoId, UsuarioId, Estado, FechaPrimeraApertura,
+                            FechaUltimaApertura, FechaCumplimiento, FechaActualizacion
+                        )
+                        VALUES
+                        (
+                            @ContenidoId, @UsuarioId,
+                            CASE WHEN @Seguimiento = 'APERTURA' THEN 'COMPLETADO' ELSE 'EN_PROGRESO' END,
+                            GETDATE(), GETDATE(),
+                            CASE WHEN @Seguimiento = 'APERTURA' THEN GETDATE() ELSE NULL END,
+                            GETDATE()
+                        );
+                END;
+
+                SELECT C.IdContenido, ISNULL(C.Url, '') AS Url, ISNULL(C.TipoSeguimiento, 'NINGUNO') AS TipoSeguimiento
+                FROM MiEspacio_Contenido C
+                LEFT JOIN Usuario U ON U.usu_secuencial = @UsuarioId
+                LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
+                WHERE C.IdContenido = @ContenidoId
+                  AND C.Activo = 1
+                  AND
+                  (
+                      C.UsuarioId = @UsuarioId
+                      OR
+                      (
+                          C.UsuarioId IS NULL
+                          AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = U.tipoUsuario)
+                          AND
+                          (
+                              NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                              OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(F.Area, '')))
+                          )
+                      )
+                  );";
+
+            return Consultar(
+                query,
+                new SqlParameter("@ContenidoId", SqlDbType.Int) { Value = contenidoId },
+                new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = usuarioId });
+        }
+
+        public static string RegistrarCumplimiento(
+            int contenidoId,
+            int usuarioId,
+            string comentarioColaborador)
+        {
+            const string query = @"
+                DECLARE @Seguimiento NVARCHAR(30);
+
+                SELECT @Seguimiento = C.TipoSeguimiento
+                FROM MiEspacio_Contenido C
+                LEFT JOIN Usuario U ON U.usu_secuencial = @UsuarioId
+                LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
+                WHERE C.IdContenido = @ContenidoId
+                  AND C.Activo = 1
+                  AND C.TipoSeguimiento IN ('CONFIRMACION', 'REVISION')
+                  AND
+                  (
+                      C.UsuarioId = @UsuarioId
+                      OR
+                      (
+                          C.UsuarioId IS NULL
+                          AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = U.tipoUsuario)
+                          AND
+                          (
+                              NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                              OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(F.Area, '')))
+                          )
+                      )
+                  );
+
+                IF @Seguimiento IS NULL
+                    RAISERROR('El contenido no requiere confirmación o no está asignado al usuario.', 16, 1);
+
+                DECLARE @Estado NVARCHAR(30) =
+                    CASE WHEN @Seguimiento = 'REVISION' THEN 'PENDIENTE_REVISION' ELSE 'COMPLETADO' END;
+
+                MERGE MiEspacio_Progreso AS destino
+                USING (SELECT @ContenidoId AS ContenidoId, @UsuarioId AS UsuarioId) AS origen
+                ON destino.ContenidoId = origen.ContenidoId AND destino.UsuarioId = origen.UsuarioId
+                WHEN MATCHED THEN
+                    UPDATE SET
+                        Estado = @Estado,
+                        ComentarioColaborador = @ComentarioColaborador,
+                        FechaCumplimiento = GETDATE(),
+                        FechaActualizacion = GETDATE()
+                WHEN NOT MATCHED THEN
+                    INSERT
+                    (
+                        ContenidoId, UsuarioId, Estado, FechaPrimeraApertura,
+                        FechaUltimaApertura, FechaCumplimiento, ComentarioColaborador, FechaActualizacion
+                    )
+                    VALUES
+                    (
+                        @ContenidoId, @UsuarioId, @Estado, GETDATE(),
+                        GETDATE(), GETDATE(), @ComentarioColaborador, GETDATE()
+                    );
+
+                SELECT @Estado;";
+
+            using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
+            using (SqlCommand comando = new SqlCommand(query, conexion))
+            {
+                comando.Parameters.Add("@ContenidoId", SqlDbType.Int).Value = contenidoId;
+                comando.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = usuarioId;
+                comando.Parameters.Add("@ComentarioColaborador", SqlDbType.NVarChar, 600).Value =
+                    string.IsNullOrWhiteSpace(comentarioColaborador)
+                        ? (object)DBNull.Value
+                        : comentarioColaborador.Trim();
+                conexion.Open();
+                return Convert.ToString(comando.ExecuteScalar());
             }
         }
     }
