@@ -415,6 +415,10 @@
         .feed-copy { min-width: 0; }
         .feed-copy h3 { margin: 0; font-size: 12px; }
         .feed-copy p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+        .communication-meta { display: flex; flex-wrap: wrap; gap: 7px; }
+        .communication-meta span { padding: 5px 8px; border-radius: 999px; color: #516981; background: #eef4f9; font-size: 9px; font-weight: 800; }
+        .communication-copy { margin: 0; color: #405872; font-size: 12px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
+        .communication-resource { padding: 12px 13px; border: 1px solid #dce8f2; border-radius: 12px; background: #f8fbff; color: #49647e; font-size: 10px; line-height: 1.5; }
 
         .learning-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
         .learning-panel { padding: 17px; border: 1px solid #e1eaf2; border-radius: 16px; background: #fbfdff; }
@@ -491,6 +495,7 @@
         .field input:focus, .field select:focus, .field textarea:focus { border-color: #77a9df; box-shadow: 0 0 0 3px rgba(21, 87, 192, .08); }
         .form-help { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
         .modal-footer { display: flex; padding: 17px 22px; justify-content: flex-end; gap: 9px; border-top: 1px solid var(--line); background: #fbfdff; }
+        .modal-footer form { margin: 0; }
 
         @@media (max-width: 900px) {
             .profile-hero { grid-template-columns: 1fr; }
@@ -827,32 +832,30 @@
                     {
                         foreach (MiEspacioContenidoViewModel comunicado in Model.Comunicados.Take(10))
                         {
+                            string resumenComunicado = string.IsNullOrWhiteSpace(comunicado.Descripcion)
+                                ? "Abre el comunicado para consultar la información completa."
+                                : comunicado.Descripcion.Length > 140
+                                    ? comunicado.Descripcion.Substring(0, 140) + "…"
+                                    : comunicado.Descripcion;
+                            bool registrarLecturaEnModal = comunicado.Id > 0
+                                && comunicado.TieneSeguimiento
+                                && !comunicado.TieneArchivo
+                                && string.IsNullOrWhiteSpace(comunicado.Url);
                             <article class="feed-item">
                                 <span class="feed-date">@(comunicado.Fecha.HasValue ? comunicado.Fecha.Value.ToString("dd\nMMM", cultura) : "INFO")</span>
                                 <div class="feed-copy">
                                     <h3>@comunicado.Titulo</h3>
-                                    <p>@comunicado.Descripcion</p>
+                                    <p>@resumenComunicado</p>
                                 </div>
                                 <div class="content-actions">
-                                    <span class="progress-label" data-state="@((comunicado.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@(comunicado.TieneSeguimiento ? (comunicado.EstadoProgreso ?? "PENDIENTE").Replace("_", " ") : "")</span>
-                                    @if (comunicado.Id > 0 && comunicado.Disponible)
-                                    {
-                                        using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
-                                        {
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@comunicado.Id" />
-                                            <button class="open-link" type="submit">@(comunicado.TieneArchivo ? "Descargar" : "Ver detalle")</button>
-                                        }
-                                    }
-                                    @if (comunicado.Id > 0 && comunicado.PuedeConfirmar)
-                                    {
-                                        using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
-                                        {
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@comunicado.Id" />
-                                            <button class="confirm-button" type="submit">Confirmar lectura</button>
-                                        }
-                                    }
+                                    <span class="progress-label"
+                                          data-progress-id="@comunicado.Id"
+                                          data-state="@((comunicado.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@(comunicado.TieneSeguimiento ? (comunicado.EstadoProgreso ?? "PENDIENTE").Replace("_", " ") : "")</span>
+                                    <button class="open-link"
+                                            type="button"
+                                            onclick="abrirComunicado('modalComunicado@comunicado.Id', @comunicado.Id, @registrarLecturaEnModal.ToString().ToLowerInvariant())">
+                                        Ver comunicado
+                                    </button>
                                 </div>
                             </article>
                         }
@@ -1069,6 +1072,69 @@
         </div>
     </main>
 
+    @using (Html.BeginForm("RegistrarLecturaComunicado", "MiEspacio", FormMethod.Post, new { id = "lecturaComunicadoForm", style = "display:none" }))
+    {
+        @Html.AntiForgeryToken()
+    }
+
+    @foreach (MiEspacioContenidoViewModel comunicado in Model.Comunicados.Take(10))
+    {
+        <div id="modalComunicado@comunicado.Id" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloComunicado@comunicado.Id">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h2 id="tituloComunicado@comunicado.Id">@comunicado.Titulo</h2>
+                    <button type="button" class="modal-close" onclick="cerrarModal('modalComunicado@comunicado.Id')" aria-label="Cerrar">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="communication-meta">
+                        <span>@(string.IsNullOrWhiteSpace(comunicado.Categoria) ? "Comunicado" : comunicado.Categoria)</span>
+                        <span>Publicado: @(comunicado.Fecha.HasValue ? comunicado.Fecha.Value.ToString("dd/MM/yyyy HH:mm") : "Disponible ahora")</span>
+                        @if (comunicado.FechaLimite.HasValue)
+                        {
+                            <span>Fecha límite: @comunicado.FechaLimite.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                        }
+                        @if (comunicado.TieneSeguimiento)
+                        {
+                            <span class="progress-label"
+                                  data-progress-id="@comunicado.Id"
+                                  data-state="@((comunicado.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@((comunicado.EstadoProgreso ?? "PENDIENTE").Replace("_", " "))</span>
+                        }
+                    </div>
+                    <p class="communication-copy">@(string.IsNullOrWhiteSpace(comunicado.Descripcion) ? "Este comunicado no incluye información adicional." : comunicado.Descripcion)</p>
+                    @if (comunicado.TieneArchivo)
+                    {
+                        <div class="communication-resource"><strong>Archivo adjunto:</strong> @comunicado.ArchivoNombreOriginal</div>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(comunicado.Url))
+                    {
+                        <div class="communication-resource">Este comunicado incluye un enlace con información complementaria.</div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="secondary-button" onclick="cerrarModal('modalComunicado@comunicado.Id')">Cerrar</button>
+                    @if (comunicado.Id > 0 && (comunicado.TieneArchivo || !string.IsNullOrWhiteSpace(comunicado.Url)))
+                    {
+                        using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@comunicado.Id" />
+                            <button class="primary-button" type="submit">@(comunicado.TieneArchivo ? "Descargar archivo" : "Abrir enlace")</button>
+                        }
+                    }
+                    @if (comunicado.Id > 0 && comunicado.PuedeConfirmar)
+                    {
+                        using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@comunicado.Id" />
+                            <button class="primary-button" type="submit">@(comunicado.TipoSeguimiento == "REVISION" ? "Enviar a revisión" : "Confirmar lectura")</button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
     <div id="modalVacaciones" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloVacaciones">
         <div class="modal-card">
             @using (Html.BeginForm("SolicitarVacaciones", "MiEspacio", FormMethod.Post))
@@ -1145,6 +1211,36 @@
             if (!modal) return;
             modal.classList.remove('is-open');
             document.body.style.overflow = '';
+        }
+
+        function abrirComunicado(modalId, idContenido, registrarLectura) {
+            abrirModal(modalId);
+            if (!registrarLectura) return;
+
+            var form = document.getElementById('lecturaComunicadoForm');
+            var token = form && form.querySelector('input[name="__RequestVerificationToken"]');
+            if (!form || !token) return;
+
+            var datos = '__RequestVerificationToken=' + encodeURIComponent(token.value)
+                + '&id=' + encodeURIComponent(idContenido);
+            fetch(form.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: datos
+            })
+            .then(function (respuesta) { return respuesta.json(); })
+            .then(function (resultado) {
+                if (!resultado || !resultado.success) return;
+                var estados = document.querySelectorAll('[data-progress-id="' + idContenido + '"]');
+                for (var i = 0; i < estados.length; i++) {
+                    estados[i].textContent = 'COMPLETADO';
+                    estados[i].setAttribute('data-state', 'completado');
+                }
+            })
+            .catch(function () {
+                // El comunicado permanece visible aunque no se pueda registrar la lectura.
+            });
         }
 
         function actualizarFormularioSolicitud() {
