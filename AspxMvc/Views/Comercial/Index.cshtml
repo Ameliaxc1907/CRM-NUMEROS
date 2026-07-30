@@ -1,8 +1,22 @@
+@using AspxMvc.Clases
 @{
     Layout = null;
     var moduloActual = Convert.ToString(Session["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
     var puedeVerAsistenciaAdmin = moduloActual == "ADMINISRTADOR" || moduloActual == "ADMINISTRATIVO";
     var homeUrl = Convert.ToString(Session["tipouser"]) == "1" ? Url.Action("Index", "Home") : Url.Action("Index", "Comercial");
+    var miEspacioPendientes = 0;
+    int usuarioActualId;
+    if (int.TryParse(Convert.ToString(Session["userId"]), out usuarioActualId))
+    {
+        try
+        {
+            miEspacioPendientes = MiEspacio_DataAccess.ContarPendientes(usuarioActualId);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("No fue posible contar pendientes de Mi Espacio: " + ex);
+        }
+    }
     var iframeUrl = moduloActual == "ADMINISTRATIVO"
         ? Url.Content("~/rrhh/AsistenciaAdmin.aspx?embedded=1")
         : moduloActual == "EXPERTICIA"
@@ -1161,7 +1175,7 @@
                     <div class="home-user-meta">
                         <div class="home-user-name">
                             <strong>@ViewBag.Usuario</strong>
-                            @if (Convert.ToInt32(ViewBag.MiEspacioPendientes ?? 0) > 0)
+                            @if (miEspacioPendientes > 0)
                             {
                                 <span class="mi-espacio-pending-dot" role="img" aria-label="Tienes acciones pendientes en Mi Espacio" title="Tienes acciones pendientes en Mi Espacio"></span>
                             }
