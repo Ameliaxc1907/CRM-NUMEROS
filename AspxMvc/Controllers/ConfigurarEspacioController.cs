@@ -156,6 +156,8 @@ namespace AspxMvc.Controllers
                 case "USUARIO":
                     if (!usuarioId.HasValue || usuarioId.Value <= 0)
                         return VolverConError("Selecciona el colaborador que recibirá el contenido.", "contenidos");
+                    if (!ConfigurarEspacio_DataAccess.ColaboradorExiste(usuarioId.Value))
+                        return VolverConError("El colaborador seleccionado ya no existe. Actualiza la página y vuelve a seleccionarlo.", "contenidos");
                     usuarioDestino = usuarioId;
                     break;
                 case "GLOBAL":
@@ -187,7 +189,7 @@ namespace AspxMvc.Controllers
                     areaDestino,
                     perfilDestino,
                     usuarioDestino,
-                    fechaPublicacion ?? DateTime.Now,
+                    fechaPublicacion,
                     fechaEvento,
                     fechaLimite,
                     seguimiento,
