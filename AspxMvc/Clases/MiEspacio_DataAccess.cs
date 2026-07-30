@@ -123,6 +123,8 @@ namespace AspxMvc.Clases
                         Titulo,
                         Descripcion,
                         Url,
+                        ISNULL(C.ArchivoNombreOriginal, '') AS ArchivoNombreOriginal,
+                        ISNULL(C.ArchivoTamanoBytes, 0) AS ArchivoTamanoBytes,
                         COALESCE(FechaEvento, FechaPublicacion, FechaRegistro) AS Fecha,
                         FechaLimite,
                         ISNULL(TipoSeguimiento, 'NINGUNO') AS TipoSeguimiento,
@@ -343,7 +345,52 @@ namespace AspxMvc.Clases
                         );
                 END;
 
-                SELECT C.IdContenido, ISNULL(C.Url, '') AS Url, ISNULL(C.TipoSeguimiento, 'NINGUNO') AS TipoSeguimiento
+                SELECT
+                    C.IdContenido,
+                    ISNULL(C.Url, '') AS Url,
+                    ISNULL(C.ArchivoNombreOriginal, '') AS ArchivoNombreOriginal,
+                    ISNULL(C.ArchivoRutaInterna, '') AS ArchivoRutaInterna,
+                    ISNULL(C.ArchivoMime, '') AS ArchivoMime,
+                    ISNULL(C.ArchivoTamanoBytes, 0) AS ArchivoTamanoBytes,
+                    ISNULL(C.TipoSeguimiento, 'NINGUNO') AS TipoSeguimiento
+                FROM MiEspacio_Contenido C
+                LEFT JOIN Usuario U ON U.usu_secuencial = @UsuarioId
+                LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
+                WHERE C.IdContenido = @ContenidoId
+                  AND C.Activo = 1
+                  AND (C.FechaPublicacion IS NULL OR C.FechaPublicacion <= GETDATE())
+                  AND
+                  (
+                      C.UsuarioId = @UsuarioId
+                      OR
+                      (
+                          C.UsuarioId IS NULL
+                          AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = U.tipoUsuario)
+                          AND
+                          (
+                              NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                              OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(F.Area, '')))
+                          )
+                      )
+                  );";
+
+            return Consultar(
+                query,
+                new SqlParameter("@ContenidoId", SqlDbType.Int) { Value = contenidoId },
+                new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = usuarioId });
+        }
+
+        public static DataTable ObtenerContenidoParaAbrir(int contenidoId, int usuarioId)
+        {
+            const string query = @"
+                SELECT
+                    C.IdContenido,
+                    ISNULL(C.Url, '') AS Url,
+                    ISNULL(C.ArchivoNombreOriginal, '') AS ArchivoNombreOriginal,
+                    ISNULL(C.ArchivoRutaInterna, '') AS ArchivoRutaInterna,
+                    ISNULL(C.ArchivoMime, '') AS ArchivoMime,
+                    ISNULL(C.ArchivoTamanoBytes, 0) AS ArchivoTamanoBytes,
+                    ISNULL(C.TipoSeguimiento, 'NINGUNO') AS TipoSeguimiento
                 FROM MiEspacio_Contenido C
                 LEFT JOIN Usuario U ON U.usu_secuencial = @UsuarioId
                 LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
