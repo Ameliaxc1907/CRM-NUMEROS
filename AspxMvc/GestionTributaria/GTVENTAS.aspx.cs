@@ -382,12 +382,22 @@ namespace AspxMvc
                 };
             }
 
+            if (nombre.Contains("PATENTE"))
+            {
+                return new ReglaCotizacion
+                {
+                    Tipo = TipoReglaFijo,
+                    Precio = 15m,
+                    Mensaje = "Precio automático cargado para patente."
+                };
+            }
+
             if (nombre.Contains("NEGOCIACION") && nombre.Contains("NOTAS") && nombre.Contains("CREDITO"))
             {
                 return new ReglaCotizacion
                 {
                     Tipo = TipoReglaVariable,
-                    Mensaje = "Ingrese el valor de la nota de cr\u00e9dito para calcular la tarifa autom\u00e1tica."
+                    Mensaje = "Ingrese el valor de la nota de crédito para calcular la tarifa automática."
                 };
             }
             decimal tasaDirecta;
@@ -701,6 +711,19 @@ namespace AspxMvc
                 return;
             }
 
+            if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL"))
+            {
+                pnlAsesoriaUI.Visible = false;
+                if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
+                pnlCotizacionParametros.Visible = false;
+                
+                txtDetalle.Text = "Asesoría especializada en temas municipales de acuerdo con la necesidad del cliente.";
+                txtDetalle.ReadOnly = false;
+                
+                CalcularCotizacionVariableSeleccionada();
+                return;
+            }
+
             if (ServicioEs(nombre, "ASESORIA"))
             {
                 pnlAsesoriaUI.Visible = true;
@@ -896,6 +919,8 @@ namespace AspxMvc
                 precio = v.validaNum(txtCotParam1.Text) * v.validaNum(txtCotParam2.Text);
             else if (ServicioEs(nombre, "ASISTENCIA", "LEGAL"))
                 precio = v.validaNum(txtCotParam1.Text) * ValorCombo(ddlCotParam2);
+            else if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL"))
+                precio = 0m;
             else if (ServicioEs(nombre, "ASESORIA"))
                 precio = ValorCombo(ddlCotParam1) * v.validaNum(txtCotParam2.Text);
             else if (ServicioEs(nombre, "ANEXO", "GASTOS", "PERSONALES"))
@@ -2186,6 +2211,20 @@ namespace AspxMvc
                     pnlPeriodosContenedor.Visible = lblPeriodo.Visible;
                 }
                 
+                if (srvNombre == "ASESORIA MUNICIPAL" || srvNombre == "BAJA DE OBLIGACIONES MUNICIPALES" || srvNombre == "SOLICITUD DE PRESCRIPCION" || srvNombre == "OBTENCION CLAVE MUNICIPIO")
+                {
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    lblPeriodo.Visible = false;
+                    lblAnioInicio.Visible = false;
+                    txtAnioInicio.Visible = false;
+                    lblMesInicio.Visible = false;
+                    ddlMesInicio.Visible = false;
+                    lblAnioHasta.Visible = false;
+                    txtAnioFinal.Visible = false;
+                    lblMesHasta.Visible = false;
+                    ddlMesFinal.Visible = false;
+                }
+                
                 if (srvNombre == "DECLARACION RENTA" || srvNombre == "ANEXO GASTOS PERSONALES")
                 {
                     foreach (ListItem item in ddlPeriodicidad.Items)
@@ -2362,7 +2401,7 @@ namespace AspxMvc
                         lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia papeleta de votación" });
                     }
 
-                    if (lr.Count > 0)
+                    if (lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")
                     {
                         pnlRequisitos.Visible = true;
                         
