@@ -54,7 +54,7 @@
         .alert + .alert { margin-top: 8px; }
         .alert.success { border: 1px solid #bfe4d6; color: #166c50; background: #effaf6; }
         .alert.error { border: 1px solid #f0c9ce; color: #a22736; background: #fff4f5; }
-        .kpis { display: grid; margin: 16px 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .kpis { display: grid; margin: 16px 0; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
         .kpi { padding: 17px 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 8px 22px rgba(27, 59, 91, .05); }
         .kpi small { display: block; color: var(--muted); font-weight: 700; }
         .kpi strong { display: block; margin-top: 5px; color: var(--navy); font-size: 27px; }
@@ -62,6 +62,9 @@
         .tab { display: inline-flex; min-width: max-content; padding: 10px 15px; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: #fff; font-size: 12px; font-weight: 800; }
         .tab.active { border-color: #a9caef; color: var(--blue); background: var(--blue-soft); }
         .badge { display: inline-flex; min-width: 21px; min-height: 21px; padding: 2px 7px; align-items: center; justify-content: center; border-radius: 999px; color: inherit; background: rgba(23,105,224,.1); font-size: 10px; }
+        .content-state-tabs { display: flex; margin: 0 0 14px; flex-wrap: wrap; gap: 7px; }
+        .content-state-link { display: inline-flex; padding: 8px 12px; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: #fff; font-size: 11px; font-weight: 800; }
+        .content-state-link.active { border-color: #a9caef; color: var(--blue); background: var(--blue-soft); }
         .filter { display: grid; margin-bottom: 14px; padding: 14px; grid-template-columns: minmax(180px, 1fr) minmax(150px, .6fr) minmax(150px, .6fr) auto; align-items: end; gap: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
         label { display: grid; gap: 6px; color: #42556a; font-size: 11px; font-weight: 800; }
         input, select, textarea { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid #cfdae5; border-radius: 9px; color: var(--ink); background: #fff; outline: none; }
@@ -193,13 +196,14 @@
         {
             <section class="kpis">
                 <div class="kpi"><small>Contenidos activos</small><strong>@Model.TotalContenidosActivos</strong></div>
+                <div class="kpi"><small>Contenidos archivados</small><strong>@Model.TotalContenidosArchivados</strong></div>
                 <div class="kpi"><small>Vacaciones pendientes</small><strong>@Model.TotalVacacionesPendientes</strong></div>
                 <div class="kpi"><small>Solicitudes de Mi Espacio</small><strong>@Model.TotalSolicitudesPendientes</strong></div>
                 <div class="kpi"><small>Acciones por completar</small><strong>@Model.TotalCumplimientosPendientes</strong></div>
             </section>
 
             <nav class="tabs" aria-label="Secciones de configuración">
-                <a class="tab @(seccion == "contenidos" ? "active" : "")" href="@Url.Action("Index", new { seccion = "contenidos" })">Contenidos <span class="badge">@Model.Contenidos.Count</span></a>
+                <a class="tab @(seccion == "contenidos" ? "active" : "")" href="@Url.Action("Index", new { seccion = "contenidos" })">Contenidos <span class="badge">@Model.TotalContenidosActivos</span></a>
                 <a class="tab @(seccion == "vacaciones" ? "active" : "")" href="@Url.Action("Index", new { seccion = "vacaciones", estado = "PENDIENTE" })">Vacaciones <span class="badge">@Model.TotalVacacionesPendientes</span></a>
                 <a class="tab @(seccion == "solicitudes" ? "active" : "")" href="@Url.Action("Index", new { seccion = "solicitudes", estado = "PENDIENTE" })">Solicitudes <span class="badge">@Model.TotalSolicitudesPendientes</span></a>
                 <a class="tab @(seccion == "cumplimiento" ? "active" : "")" href="@Url.Action("Index", new { seccion = "cumplimiento" })">Cumplimiento <span class="badge">@Model.TotalCumplimientosPendientes</span></a>
@@ -207,6 +211,10 @@
 
             <form class="filter" method="get" action="@Url.Action("Index")">
                 <input type="hidden" name="seccion" value="@seccion" />
+                @if (seccion == "contenidos")
+                {
+                    <input type="hidden" name="contenidoEstado" value="@Model.FiltroContenidoEstado" />
+                }
                 <label>
                     Colaborador
                     <select name="usuarioId">
@@ -242,6 +250,21 @@
 
             if (seccion == "contenidos")
             {
+                <nav class="content-state-tabs" aria-label="Estado del contenido">
+                    <a class="content-state-link @(Model.FiltroContenidoEstado == "ACTIVOS" ? "active" : "")"
+                       href="@Url.Action("Index", new { seccion = "contenidos", contenidoEstado = "ACTIVOS", usuarioId = Model.FiltroUsuarioId, tipo = Model.FiltroTipo })">
+                        Activos <span class="badge">@Model.TotalContenidosActivos</span>
+                    </a>
+                    <a class="content-state-link @(Model.FiltroContenidoEstado == "ARCHIVADOS" ? "active" : "")"
+                       href="@Url.Action("Index", new { seccion = "contenidos", contenidoEstado = "ARCHIVADOS", usuarioId = Model.FiltroUsuarioId, tipo = Model.FiltroTipo })">
+                        Archivados <span class="badge">@Model.TotalContenidosArchivados</span>
+                    </a>
+                    <a class="content-state-link @(Model.FiltroContenidoEstado == "TODOS" ? "active" : "")"
+                       href="@Url.Action("Index", new { seccion = "contenidos", contenidoEstado = "TODOS", usuarioId = Model.FiltroUsuarioId, tipo = Model.FiltroTipo })">
+                        Todos
+                    </a>
+                </nav>
+
                 <section class="panel" id="editorContenido">
                     <div class="panel-head">
                         <div><h2 id="editorTitle">Publicar contenido</h2><p>Un solo formulario sirve para toda la empresa, un área, un perfil o una persona.</p></div>
@@ -343,10 +366,15 @@
                 </section>
 
                 <section class="panel">
-                    <div class="panel-head"><div><h2>Contenido publicado</h2><p>Archivar conserva el historial y evita que vuelva a mostrarse al colaborador.</p></div></div>
+                    <div class="panel-head">
+                        <div>
+                            <h2>@(Model.FiltroContenidoEstado == "ARCHIVADOS" ? "Contenido archivado" : Model.FiltroContenidoEstado == "TODOS" ? "Todo el contenido" : "Contenido publicado")</h2>
+                            <p>@(Model.FiltroContenidoEstado == "ARCHIVADOS" ? "Puedes restaurarlo o eliminarlo definitivamente junto con su historial de cumplimiento y archivo privado." : "Archivar conserva el historial y evita que vuelva a mostrarse al colaborador.")</p>
+                        </div>
+                    </div>
                     @if (Model.Contenidos.Count == 0)
                     {
-                        <div class="empty">No hay contenido con los filtros seleccionados.</div>
+                        <div class="empty">@(Model.FiltroContenidoEstado == "ARCHIVADOS" ? "No hay contenido archivado con los filtros seleccionados." : "No hay contenido con los filtros seleccionados.")</div>
                     }
                     else
                     {
@@ -376,30 +404,47 @@
                                         <div class="metric"><strong>@item.Completados</strong><span>Completados</span></div>
                                     </div>
                                     <div class="card-actions">
-                                        <button type="button" class="button"
-                                            data-edit-content
-                                            data-id="@item.Id"
-                                            data-tipo="@item.Tipo"
-                                            data-categoria="@item.Categoria"
-                                            data-titulo="@item.Titulo"
-                                            data-descripcion="@item.Descripcion"
-                                            data-url="@item.Url"
-                                            data-archivo="@item.ArchivoNombreOriginal"
-                                            data-ambito="@ambitoItem"
-                                            data-area="@item.Area"
-                                            data-perfil="@item.TipoUsuarioId"
-                                            data-usuario="@item.UsuarioId"
-                                            data-publicacion="@(item.FechaPublicacion.HasValue ? item.FechaPublicacion.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
-                                            data-evento="@(item.FechaEvento.HasValue ? item.FechaEvento.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
-                                            data-limite="@(item.FechaLimite.HasValue ? item.FechaLimite.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
-                                            data-seguimiento="@item.TipoSeguimiento"
-                                            data-obligatorio="@item.Obligatorio.ToString().ToLowerInvariant()">Editar</button>
-                                        @using (Html.BeginForm("CambiarEstadoContenido", "ConfigurarEspacio", FormMethod.Post))
+                                        @if (item.Activo)
                                         {
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="idContenido" value="@item.Id" />
-                                            <input type="hidden" name="activo" value="@(!item.Activo)" />
-                                            <button class="button @((item.Activo) ? "danger" : "")" type="submit">@(item.Activo ? "Archivar" : "Activar")</button>
+                                            <button type="button" class="button"
+                                                data-edit-content
+                                                data-id="@item.Id"
+                                                data-tipo="@item.Tipo"
+                                                data-categoria="@item.Categoria"
+                                                data-titulo="@item.Titulo"
+                                                data-descripcion="@item.Descripcion"
+                                                data-url="@item.Url"
+                                                data-archivo="@item.ArchivoNombreOriginal"
+                                                data-ambito="@ambitoItem"
+                                                data-area="@item.Area"
+                                                data-perfil="@item.TipoUsuarioId"
+                                                data-usuario="@item.UsuarioId"
+                                                data-publicacion="@(item.FechaPublicacion.HasValue ? item.FechaPublicacion.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
+                                                data-evento="@(item.FechaEvento.HasValue ? item.FechaEvento.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
+                                                data-limite="@(item.FechaLimite.HasValue ? item.FechaLimite.Value.ToString("yyyy-MM-ddTHH:mm") : "")"
+                                                data-seguimiento="@item.TipoSeguimiento"
+                                                data-obligatorio="@item.Obligatorio.ToString().ToLowerInvariant()">Editar</button>
+                                            using (Html.BeginForm("ArchivarContenido", "ConfigurarEspacio", FormMethod.Post))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="idContenido" value="@item.Id" />
+                                                <button class="button danger" type="submit">Archivar</button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            using (Html.BeginForm("RestaurarContenido", "ConfigurarEspacio", FormMethod.Post))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="idContenido" value="@item.Id" />
+                                                <button class="button" type="submit">Restaurar</button>
+                                            }
+                                            using (Html.BeginForm("EliminarContenido", "ConfigurarEspacio", FormMethod.Post, new { onsubmit = "return confirm('Esta acción eliminará definitivamente el contenido, su historial y el archivo asociado. ¿Deseas continuar?');" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="idContenido" value="@item.Id" />
+                                                <button class="button danger" type="submit">Eliminar definitivamente</button>
+                                            }
                                         }
                                     </div>
                                 </article>
