@@ -46,7 +46,7 @@ namespace AspxMvc.Controllers
         }
 
         [HttpGet]
-        public ActionResult Index(string seccion, int? usuarioId, string estado, string tipo)
+        public ActionResult Index(string seccion, int? usuarioId, string estado, string tipo, string contenidoEstado)
         {
             int administradorId;
             ActionResult acceso = ValidarAcceso(out administradorId);
@@ -58,7 +58,8 @@ namespace AspxMvc.Controllers
                 SeccionActiva = NormalizarSeccion(seccion),
                 FiltroUsuarioId = usuarioId,
                 FiltroEstado = (estado ?? string.Empty).Trim().ToUpperInvariant(),
-                FiltroTipo = (tipo ?? string.Empty).Trim().ToUpperInvariant()
+                FiltroTipo = (tipo ?? string.Empty).Trim().ToUpperInvariant(),
+                FiltroContenidoEstado = NormalizarEstadoContenido(contenidoEstado)
             };
 
             try
@@ -78,6 +79,23 @@ namespace AspxMvc.Controllers
                 CargarCumplimientos(modelo, ConfigurarEspacio_DataAccess.ObtenerCumplimientos(usuarioId, modelo.FiltroEstado, modelo.FiltroTipo));
 
                 modelo.TotalContenidosActivos = modelo.Contenidos.Count(item => item.Activo);
+                modelo.TotalContenidosArchivados = modelo.Contenidos.Count(item => !item.Activo);
+                if (modelo.FiltroContenidoEstado == "ACTIVOS")
+                {
+                    for (int indice = modelo.Contenidos.Count - 1; indice >= 0; indice--)
+                    {
+                        if (!modelo.Contenidos[indice].Activo)
+                            modelo.Contenidos.RemoveAt(indice);
+                    }
+                }
+                else if (modelo.FiltroContenidoEstado == "ARCHIVADOS")
+                {
+                    for (int indice = modelo.Contenidos.Count - 1; indice >= 0; indice--)
+                    {
+                        if (modelo.Contenidos[indice].Activo)
+                            modelo.Contenidos.RemoveAt(indice);
+                    }
+                }
                 modelo.TotalVacacionesPendientes = modelo.Vacaciones.Count(
                     item => string.Equals(item.Estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase));
                 modelo.TotalSolicitudesPendientes = modelo.Solicitudes.Count(
@@ -214,7 +232,34 @@ namespace AspxMvc.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult CambiarEstadoContenido(int idContenido, bool activo)
+        public ActionResult ArchivarContenido(int idContenido)
+        {
+            return CambiarEstadoContenidoInterno(idContenido, false, "ACTIVOS");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult RestaurarContenido(int idContenido)
+        {
+            return CambiarEstadoContenidoInterno(idContenido, true, "ARCHIVADOS");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult CambiarEstadoContenido(int idContenido, bool? activo)
+        {
+            if (!activo.HasValue)
+                return VolverConError("No se recibió el estado del contenido. Actualiza la página e inténtalo nuevamente.", "contenidos");
+
+            return CambiarEstadoContenidoInterno(
+                idContenido,
+                activo.Value,
+                activo.Value ? "ARCHIVADOS" : "ACTIVOS");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult EliminarContenido(int idContenido)
         {
             int administradorId;
             ActionResult acceso = ValidarAcceso(out administradorId);
@@ -223,18 +268,23 @@ namespace AspxMvc.Controllers
 
             try
             {
-                ConfigurarEspacio_DataAccess.CambiarEstadoContenido(idContenido, activo, administradorId);
-                TempData["ConfigurarEspacioExito"] = activo
-                    ? "El contenido volvió a estar visible."
-                    : "El contenido se archivó sin eliminar su historial.";
+                string rutaArchivo = ConfigurarEspacio_DataAccess.EliminarContenidoArchivado(
+                    idContenido,
+                    administradorId);
+                EliminarArchivoPrivado(rutaArchivo);
+                TempData["ConfigurarEspacioExito"] = "El contenido archivado se eliminó definitivamente.";
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine("Error al cambiar contenido de Mi Espacio: " + ex);
-                TempData["ConfigurarEspacioError"] = "No fue posible cambiar el estado del contenido.";
+                System.Diagnostics.Debug.WriteLine("Error al eliminar contenido archivado de Mi Espacio: " + ex);
+                TempData["ConfigurarEspacioError"] = ex is InvalidOperationException
+                    ? ex.Message
+                    : "No fue posible eliminar el contenido archivado.";
             }
 
-            return RedirectToAction("Index", new { seccion = "contenidos" });
+            return RedirectToAction(
+                "Index",
+                new { seccion = "contenidos", contenidoEstado = "ARCHIVADOS" });
         }
 
         [HttpPost]
@@ -358,8 +408,14 @@ namespace AspxMvc.Controllers
                     estadoNormalizado,
                     Limitar(comentarioRevision, 600),
                     administradorId);
+                bool archivado = estadoNormalizado == "COMPLETADO"
+                                  && MiEspacio_DataAccess.ArchivarSiTodosCompletaron(
+                                      contenidoId,
+                                      administradorId);
                 TempData["ConfigurarEspacioExito"] = estadoNormalizado == "COMPLETADO"
-                    ? "El cumplimiento quedó aprobado."
+                    ? archivado
+                        ? "El cumplimiento quedó aprobado y la tarea se archivó porque todos terminaron."
+                        : "El cumplimiento quedó aprobado."
                     : "La acción fue devuelta al colaborador.";
             }
             catch (Exception ex)
@@ -529,12 +585,50 @@ namespace AspxMvc.Controllers
             return RedirectToAction("Index", new { seccion });
         }
 
+        private ActionResult CambiarEstadoContenidoInterno(
+            int idContenido,
+            bool activo,
+            string contenidoEstado)
+        {
+            int administradorId;
+            ActionResult acceso = ValidarAcceso(out administradorId);
+            if (acceso != null)
+                return acceso;
+
+            try
+            {
+                ConfigurarEspacio_DataAccess.CambiarEstadoContenido(idContenido, activo, administradorId);
+                TempData["ConfigurarEspacioExito"] = activo
+                    ? "El contenido se restauró y volvió a estar visible."
+                    : "El contenido se archivó sin eliminar su historial.";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error al cambiar contenido de Mi Espacio: " + ex);
+                TempData["ConfigurarEspacioError"] = ex is InvalidOperationException
+                    ? ex.Message
+                    : "No fue posible cambiar el estado del contenido.";
+            }
+
+            return RedirectToAction(
+                "Index",
+                new { seccion = "contenidos", contenidoEstado });
+        }
+
         private static string NormalizarSeccion(string seccion)
         {
             string valor = (seccion ?? "contenidos").Trim().ToLowerInvariant();
             return new[] { "contenidos", "vacaciones", "solicitudes", "cumplimiento" }.Contains(valor)
                 ? valor
                 : "contenidos";
+        }
+
+        private static string NormalizarEstadoContenido(string estado)
+        {
+            string valor = (estado ?? "ACTIVOS").Trim().ToUpperInvariant();
+            return new[] { "ACTIVOS", "ARCHIVADOS", "TODOS" }.Contains(valor)
+                ? valor
+                : "ACTIVOS";
         }
 
         private static bool UrlPermitida(string url)
@@ -620,6 +714,32 @@ namespace AspxMvc.Controllers
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine("No fue posible retirar un archivo huérfano de Mi Espacio: " + ex);
+            }
+        }
+
+        private void EliminarArchivoPrivado(string rutaRelativa)
+        {
+            if (string.IsNullOrWhiteSpace(rutaRelativa))
+                return;
+
+            try
+            {
+                string raiz = Path.GetFullPath(Server.MapPath("~/App_Data/MiEspacio"));
+                string relativaNormalizada = rutaRelativa
+                    .Replace('/', Path.DirectorySeparatorChar)
+                    .Replace('\\', Path.DirectorySeparatorChar)
+                    .TrimStart(Path.DirectorySeparatorChar);
+                string rutaCompleta = Path.GetFullPath(Path.Combine(raiz, relativaNormalizada));
+                string prefijoPermitido = raiz.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+                if (!rutaCompleta.StartsWith(prefijoPermitido, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("La ruta del archivo archivado no es válida.");
+                if (System.IO.File.Exists(rutaCompleta))
+                    System.IO.File.Delete(rutaCompleta);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("No fue posible eliminar el archivo físico de Mi Espacio: " + ex);
             }
         }
 
