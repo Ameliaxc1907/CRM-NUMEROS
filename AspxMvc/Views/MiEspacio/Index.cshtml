@@ -659,7 +659,7 @@
                                         {
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@item.Id" />
-                                            <button class="open-link" type="submit">Abrir</button>
+                                            <button class="open-link" type="submit">@(item.TieneArchivo ? "Descargar" : "Abrir")</button>
                                         }
                                     }
                                     @if (item.Id > 0 && item.PuedeConfirmar)
@@ -768,7 +768,7 @@
                                         {
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@comunicado.Id" />
-                                            <button class="open-link" type="submit">Ver detalle</button>
+                                            <button class="open-link" type="submit">@(comunicado.TieneArchivo ? "Descargar" : "Ver detalle")</button>
                                         }
                                     }
                                     @if (comunicado.Id > 0 && comunicado.PuedeConfirmar)
@@ -821,7 +821,7 @@
                                                 {
                                                     @Html.AntiForgeryToken()
                                                     <input type="hidden" name="id" value="@curso.Id" />
-                                                    <button class="open-link" type="submit">Abrir</button>
+                                                    <button class="open-link" type="submit">@(curso.TieneArchivo ? "Descargar" : "Abrir")</button>
                                                 }
                                             }
                                             @if (curso.Id > 0 && curso.PuedeConfirmar)
@@ -860,7 +860,7 @@
                                                 {
                                                     @Html.AntiForgeryToken()
                                                     <input type="hidden" name="id" value="@evento.Id" />
-                                                    <button class="open-link" type="submit">Abrir</button>
+                                                    <button class="open-link" type="submit">@(evento.TieneArchivo ? "Descargar" : "Abrir")</button>
                                                 }
                                             }
                                             @if (evento.Id > 0 && evento.PuedeConfirmar)
@@ -893,7 +893,7 @@
                                             {
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="id" value="@recurso.Id" />
-                                                <button class="open-link" type="submit">Abrir</button>
+                                                <button class="open-link" type="submit">@(recurso.TieneArchivo ? "Descargar" : "Abrir")</button>
                                             }
                                         }
                                         @if (recurso.Id > 0 && recurso.PuedeConfirmar)
