@@ -67,21 +67,18 @@ namespace AspxMvc.Controllers
                 if (modelo.FechaIngreso.HasValue && equivalencia > modelo.SaldoVacaciones)
                     return VolverConError("La solicitud supera tu saldo disponible de vacaciones.");
 
-                Administrativo_DataAccess.GuardarSolicitudVacacion(
+                MiEspacio_DataAccess.RegistrarSolicitudVacacion(
                     usuarioId,
                     fechaInicio.Value.Date,
                     fechaRetorno.Value.Date,
                     dias,
-                    horas > 0m ? (decimal?)horas : null,
+                    horas,
                     (observacion ?? string.Empty).Trim(),
-                    "PENDIENTE",
-                    false,
                     modelo.PeriodoVacacionesInicio,
                     modelo.PeriodoVacacionesFin,
                     modelo.DiasVacacionesGenerados,
                     modelo.DiasVacacionesTomados + modelo.DiasVacacionesPendientes + equivalencia,
-                    Math.Max(0m, modelo.SaldoVacaciones - equivalencia),
-                    usuarioId);
+                    Math.Max(0m, modelo.SaldoVacaciones - equivalencia));
 
                 TempData["MiEspacioExito"] = "Tu solicitud de vacaciones fue enviada para revisión.";
             }
@@ -149,6 +146,65 @@ namespace AspxMvc.Controllers
             {
                 System.Diagnostics.Debug.WriteLine("Error al registrar solicitud: " + ex);
                 TempData["MiEspacioError"] = "No fue posible registrar la solicitud.";
+            }
+
+            return RedirectToAction("Index");
+        }
+
+        [HttpGet]
+        public ActionResult AbrirContenido(int id)
+        {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+
+            try
+            {
+                DataTable resultado = MiEspacio_DataAccess.RegistrarApertura(id, usuarioId);
+                if (resultado.Rows.Count == 0)
+                    return VolverConError("El contenido no está disponible para tu perfil.");
+
+                string url = NormalizarUrl(Texto(resultado.Rows[0], "Url", string.Empty));
+                if (string.IsNullOrWhiteSpace(url))
+                {
+                    TempData["MiEspacioExito"] = "La lectura quedó registrada.";
+                    return RedirectToAction("Index");
+                }
+
+                return Redirect(url.StartsWith("~/", StringComparison.Ordinal) ? Url.Content(url) : url);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error al abrir contenido de Mi Espacio: " + ex);
+                return VolverConError("No fue posible abrir el contenido.");
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult CompletarContenido(int id, string comentario)
+        {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+
+            try
+            {
+                string estado = MiEspacio_DataAccess.RegistrarCumplimiento(
+                    id,
+                    usuarioId,
+                    (comentario ?? string.Empty).Trim());
+                TempData["MiEspacioExito"] = string.Equals(
+                    estado,
+                    "PENDIENTE_REVISION",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? "Tu acción fue enviada a Recursos Humanos para revisión."
+                    : "La acción quedó completada automáticamente.";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error al completar contenido de Mi Espacio: " + ex);
+                TempData["MiEspacioError"] = "No fue posible registrar el cumplimiento.";
             }
 
             return RedirectToAction("Index");
@@ -294,7 +350,7 @@ namespace AspxMvc.Controllers
                     Fecha = fecha.Value,
                     FechaFin = FechaNullable(fila, "FechaFin"),
                     Estado = Texto(fila, "Estado", "PENDIENTE"),
-                    Origen = "NOVEDAD"
+                    Origen = Texto(fila, "Origen", "NOVEDAD")
                 });
             }
 
@@ -315,6 +371,7 @@ namespace AspxMvc.Controllers
             {
                 string tipo = Texto(fila, "TipoContenido", string.Empty).ToUpperInvariant();
                 string url = NormalizarUrl(Texto(fila, "Url", string.Empty));
+                string seguimiento = Texto(fila, "TipoSeguimiento", "NINGUNO").ToUpperInvariant();
                 MiEspacioContenidoViewModel item = new MiEspacioContenidoViewModel
                 {
                     Id = Entero(fila, "IdContenido"),
@@ -324,7 +381,13 @@ namespace AspxMvc.Controllers
                     Descripcion = Texto(fila, "Descripcion", string.Empty),
                     Url = url,
                     Fecha = FechaNullable(fila, "Fecha"),
+                    FechaLimite = FechaNullable(fila, "FechaLimite"),
+                    TipoSeguimiento = seguimiento,
+                    EstadoProgreso = Texto(fila, "EstadoProgreso", "PENDIENTE"),
+                    FechaCumplimiento = FechaNullable(fila, "FechaCumplimiento"),
+                    Obligatorio = Booleano(fila, "Obligatorio"),
                     Disponible = !string.IsNullOrWhiteSpace(url)
+                                 || !string.Equals(seguimiento, "NINGUNO", StringComparison.OrdinalIgnoreCase)
                 };
 
                 AgregarContenido(modelo, item);
@@ -485,6 +548,13 @@ namespace AspxMvc.Controllers
                 out valor)
                 ? valor
                 : Convert.ToDecimal(fila[columna], CultureInfo.CurrentCulture);
+        }
+
+        private static bool Booleano(DataRow fila, string columna)
+        {
+            if (fila == null || !fila.Table.Columns.Contains(columna) || fila[columna] == DBNull.Value)
+                return false;
+            return Convert.ToBoolean(fila[columna], CultureInfo.InvariantCulture);
         }
 
         private static DateTime? FechaNullable(DataRow fila, string columna)
