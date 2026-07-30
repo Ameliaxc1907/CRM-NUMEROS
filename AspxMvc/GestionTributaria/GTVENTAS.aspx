@@ -1079,11 +1079,97 @@
                                     <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                 </div>
                             </asp:Panel>
+                            
+
 
 
                         </div>
 
                         <div class="sales-service-details">
+                            <asp:Panel ID="pnlNominaBasicoInfo" runat="server" Visible="False" style="margin-bottom: 20px; background-color: #e3f2fd; padding: 15px; border-radius: 8px; border: 1px solid #90caf9; width: 100%; grid-column: 1 / -1; box-sizing: border-box;">
+                                <div style="display:flex; align-items:center; gap: 10px;">
+                                    <span style="color: #1976d2; font-weight: bold;">Este paquete incluye los siguientes servicios:</span>
+                                    <button type="button" style="background: #1976d2 !important; background-image: none !important; color: white !important; border: none !important; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="var d = document.getElementById('divNominaBasicoServiciosList'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; return false;">
+                                        <i class="fa fa-eye"></i> Ver / Ocultar
+                                    </button>
+                                </div>
+                                <div id="divNominaBasicoServiciosList" style="display:none; margin-top:10px; background:#ffffff; border:1px solid #bbdefb; border-radius:6px; padding:15px; color: #0d47a1;">
+                                    <ul style="margin:0; padding-left:20px; line-height: 1.6; font-size: 13px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px;">
+                                        <li>ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS</li>
+                                        <li>PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE</li>
+                                        <li>APORTES</li>
+                                        <li>FONDOS DE RESERVA</li>
+                                        <li>PRESTAMO QUIROGRAFARIO</li>
+                                        <li>PRESTAMO HIPOTECARIO</li>
+                                    </ul>
+                                </div>
+                            </asp:Panel>
+                            <asp:Panel ID="pnlNominaIdealInfo" runat="server" Visible="False" style="margin-bottom: 20px; background-color: #e3f2fd; padding: 15px; border-radius: 8px; border: 1px solid #90caf9; width: 100%; grid-column: 1 / -1; box-sizing: border-box;">
+                                <div style="display:flex; align-items:center; gap: 10px;">
+                                    <span style="color: #1976d2; font-weight: bold;">Este paquete incluye los siguientes servicios:</span>
+                                    <button type="button" style="background: #1976d2 !important; background-image: none !important; color: white !important; border: none !important; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="var d = document.getElementById('divNominaIdealServiciosList'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; return false;">
+                                        <i class="fa fa-eye"></i> Ver / Ocultar
+                                    </button>
+                                </div>
+                                <div id="divNominaIdealServiciosList" style="display:none; margin-top:10px; background:#ffffff; border:1px solid #bbdefb; border-radius:6px; padding:15px; color: #0d47a1;">
+                                    <ul style="margin:0; padding-left:20px; line-height: 1.6; font-size: 13px; display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 10px;">
+                                        <li>ANÁLISIS COSTO EMPLEADO</li>
+                                        <li>CLAVE PATRONAL IESS</li>
+                                        <li>CLAVE SUT</li>
+                                        <li>AVISO DE ENTRADA IESS</li>
+                                        <li>CONTRATO DE TRABAJO</li>
+                                        <li>LEGALIZACIÓN DE CONTRATO</li>
+                                        <li>AVISO DE SALIDA IESS</li>
+                                        <li>LEGALIZACIÓN ACTA DE FINIQUITO</li>
+                                        <li>ACTA DE FINIQUITO</li>
+                                        <li>LEGALIZACIÓN DÉCIMO TERCERO</li>
+                                        <li>LEGALIZACIÓN DÉCIMO CUARTO</li>
+                                        <li>ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS</li>
+                                        <li>PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE</li>
+                                        <li>APORTES</li>
+                                        <li>FONDOS DE RESERVA</li>
+                                        <li>PRESTAMO QUIROGRAFARIO</li>
+                                        <li>PRESTAMO HIPOTECARIO</li>
+                                        <li>CONTROL DE VACACIONES</li>
+                                        <li>ENVÍO DE FORMULARIOS (MINISTERIO DEL TRABAJO)</li>
+                                    </ul>
+                                </div>
+                            </asp:Panel>
+                            <asp:Panel ID="pnlNominaPremiumInfo" runat="server" Visible="False" style="margin-bottom: 20px; background-color: #e3f2fd; padding: 15px; border-radius: 8px; border: 1px solid #90caf9; width: 100%; grid-column: 1 / -1; box-sizing: border-box;">
+                                <div style="display:flex; align-items:center; gap: 10px;">
+                                    <span style="color: #1976d2; font-weight: bold;">Este paquete incluye los siguientes servicios:</span>
+                                    <button type="button" style="background: #1976d2 !important; background-image: none !important; color: white !important; border: none !important; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="var d = document.getElementById('divNominaPremiumServiciosList'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; return false;">
+                                        <i class="fa fa-eye"></i> Ver / Ocultar
+                                    </button>
+                                </div>
+                                <div id="divNominaPremiumServiciosList" style="display:none; margin-top:10px; background:#ffffff; border:1px solid #bbdefb; border-radius:6px; padding:15px; color: #0d47a1;">
+                                    <ul style="margin:0; padding-left:20px; line-height: 1.6; font-size: 13px; display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 10px;">
+                                        <li>ANÁLISIS COSTO EMPLEADO</li>
+                                        <li>CLAVE PATRONAL IESS</li>
+                                        <li>CLAVE SUT</li>
+                                        <li>AVISO DE ENTRADA IESS</li>
+                                        <li>CONTRATO DE TRABAJO</li>
+                                        <li>LEGALIZACIÓN DE CONTRATO</li>
+                                        <li>AVISO DE SALIDA IESS</li>
+                                        <li>LEGALIZACIÓN ACTA DE FINIQUITO</li>
+                                        <li>ACTA DE FINIQUITO</li>
+                                        <li>LEGALIZACIÓN DÉCIMO TERCERO</li>
+                                        <li>LEGALIZACIÓN DÉCIMO CUARTO</li>
+                                        <li>ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS</li>
+                                        <li>PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE</li>
+                                        <li>APORTES</li>
+                                        <li>FONDOS DE RESERVA</li>
+                                        <li>PRESTAMO QUIROGRAFARIO</li>
+                                        <li>PRESTAMO HIPOTECARIO</li>
+                                        <li>CONTROL DE VACACIONES</li>
+                                        <li>ENVÍO DE FORMULARIOS (MINISTERIO DEL TRABAJO)</li>
+                                        <li>VISITA MENSUAL ASESORÍA</li>
+                                        <li>REPORTE COSTO EMPLEADO</li>
+                                        <li>CÁLCULO DE PROVISIONES RRHH</li>
+                                        <li>ACOMPAÑAMIENTO EN REUNIONES DE PERSONAL</li>
+                                    </ul>
+                                </div>
+                            </asp:Panel>
                             <div id="asesoria-inputs-container" style="width: 100%; grid-column: 1 / -1;">
                                 <div id="divDetalleHeaderDevolucion" runat="server" style="display:none; align-items:center; color:#2a52be; font-weight:bold; font-size:14px; text-transform:uppercase; margin-bottom:15px; border-bottom:1px solid #e0e0e0; padding-bottom:8px; margin-top:20px;">
                                     <i class="fa fa-file-text-o" style="margin-right:8px; font-size:16px;"></i> DETALLE DEL SERVICIO

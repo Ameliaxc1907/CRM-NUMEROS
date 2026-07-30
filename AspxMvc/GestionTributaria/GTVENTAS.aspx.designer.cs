@@ -1158,6 +1158,33 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtDetalle;
 
         /// <summary>
+        /// Control pnlNominaBasicoInfo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlNominaBasicoInfo;
+
+        /// <summary>
+        /// Control pnlNominaIdealInfo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlNominaIdealInfo;
+
+        /// <summary>
+        /// Control pnlNominaPremiumInfo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlNominaPremiumInfo;
+
+        /// <summary>
         /// Control divEspecificaciones.
         /// </summary>
         /// <remarks>
