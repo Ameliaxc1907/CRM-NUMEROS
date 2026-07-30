@@ -72,7 +72,27 @@
         .panel-head { display: flex; margin-bottom: 16px; align-items: flex-start; justify-content: space-between; gap: 14px; }
         .panel-head h2 { margin: 0; color: var(--navy); font-size: 18px; }
         .panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+        .editor-layout { display: grid; gap: 14px; }
+        .editor-block { padding: 17px; border: 1px solid #dce7f1; border-radius: 14px; background: #fbfdff; }
+        .editor-block.resource-block { border-color: #bfd8f4; background: linear-gradient(135deg, #f7fbff, #edf6ff); }
+        .block-head { display: flex; margin-bottom: 14px; align-items: flex-start; gap: 11px; }
+        .step-index { display: grid; width: 29px; height: 29px; flex: 0 0 29px; place-items: center; border-radius: 9px; color: #fff; background: var(--blue); font-size: 11px; font-weight: 900; }
+        .block-head h3 { margin: 0; color: var(--navy); font-size: 14px; }
+        .block-head p { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
         .editor-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .resource-grid { display: grid; grid-template-columns: minmax(280px, 1.15fr) minmax(260px, .85fr); gap: 13px; }
+        .upload-box { display: grid; min-height: 142px; padding: 18px; align-content: center; justify-items: center; gap: 8px; border: 2px dashed #85b5e7; border-radius: 13px; color: #496985; background: rgba(255,255,255,.76); text-align: center; cursor: pointer; }
+        .upload-box:hover { border-color: var(--blue); background: #fff; }
+        .upload-box input { position: absolute; width: 1px; height: 1px; min-height: 1px; opacity: 0; }
+        .upload-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; color: var(--blue); background: var(--blue-soft); font-size: 20px; font-weight: 900; }
+        .upload-box strong { color: var(--navy); font-size: 12px; }
+        .upload-box span { max-width: 440px; font-size: 10px; line-height: 1.45; }
+        .upload-filename { min-height: 16px; color: var(--blue); font-size: 10px; font-weight: 800; }
+        .url-box { display: grid; padding: 15px; align-content: start; gap: 10px; border: 1px solid #d7e4f0; border-radius: 13px; background: #fff; }
+        .url-box h4 { margin: 0; color: var(--navy); font-size: 12px; }
+        .url-box p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+        .current-file { display: none; padding: 8px 10px; border-radius: 9px; color: #17654c; background: #edf9f4; font-size: 10px; font-weight: 750; }
+        .current-file.visible { display: block; }
         .span-2 { grid-column: span 2; }
         .span-4 { grid-column: span 4; }
         .check { display: flex; min-height: 40px; padding: 9px 11px; align-items: center; gap: 9px; border: 1px solid #cfdae5; border-radius: 9px; }
@@ -114,6 +134,7 @@
         .hidden { display: none !important; }
         @@media (max-width: 1000px) {
             .kpis, .editor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .resource-grid { grid-template-columns: 1fr; }
             .span-4 { grid-column: span 2; }
             .filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
@@ -122,7 +143,7 @@
             .brand-copy { display: none; }
             .shell { width: min(100% - 20px, 1480px); margin-top: 12px; }
             .hero { grid-template-columns: 1fr; padding: 19px; }
-            .kpis, .cards, .editor-grid, .filter { grid-template-columns: 1fr; }
+            .kpis, .cards, .editor-grid, .filter, .resource-grid { grid-template-columns: 1fr; }
             .span-2, .span-4 { grid-column: span 1; }
             .panel { padding: 14px; }
         }
@@ -165,7 +186,7 @@
         {
             <section class="migration">
                 <h2>Falta preparar la base de datos</h2>
-                <p>Ejecuta <code>AspxMvc/db/20260730_configurar_espacio.sql</code>. La migración crea el seguimiento, la trazabilidad y los campos de origen necesarios; después esta consola quedará habilitada.</p>
+                <p>Ejecuta <code>AspxMvc/db/20260730_configurar_espacio.sql</code> y luego <code>AspxMvc/db/20260730_002_archivos_mi_espacio.sql</code>. Estas migraciones preparan el seguimiento, la trazabilidad y el almacenamiento privado.</p>
             </section>
         }
         else
@@ -225,56 +246,94 @@
                     <div class="panel-head">
                         <div><h2 id="editorTitle">Publicar contenido</h2><p>Un solo formulario sirve para toda la empresa, un área, un perfil o una persona.</p></div>
                     </div>
-                    @using (Html.BeginForm("GuardarContenido", "ConfigurarEspacio", FormMethod.Post, new { id = "contenidoForm" }))
+                    @using (Html.BeginForm("GuardarContenido", "ConfigurarEspacio", FormMethod.Post, new { id = "contenidoForm", enctype = "multipart/form-data" }))
                     {
                         @Html.AntiForgeryToken()
                         <input type="hidden" id="idContenido" name="idContenido" />
-                        <div class="editor-grid">
-                            <label>Tipo
-                                <select id="tipoContenido" name="tipoContenido" required>
-                                    <option value="DOCUMENTO">Documento / manual</option>
-                                    <option value="COMUNICADO">Comunicado</option>
-                                    <option value="CAPACITACION">Capacitación</option>
-                                    <option value="CURSO">Curso</option>
-                                    <option value="EVENTO">Evento</option>
-                                    <option value="VIDEO">Video</option>
-                                    <option value="EVALUACION">Evaluación</option>
-                                    <option value="CERTIFICADO">Certificado</option>
-                                </select>
-                            </label>
-                            <label>Categoría<input id="categoria" name="categoria" maxlength="100" placeholder="Ej. Políticas internas" /></label>
-                            <label class="span-2">Título<input id="titulo" name="titulo" maxlength="180" required /></label>
-                            <label class="span-2">Descripción<textarea id="descripcion" name="descripcion" maxlength="1000"></textarea></label>
-                            <label class="span-2">URL o ruta del recurso<input id="url" name="url" maxlength="700" placeholder="https://... o ~/documentos/archivo.pdf" /></label>
-                            <label>Audiencia
-                                <select id="ambito" name="ambito" onchange="actualizarAudiencia()">
-                                    <option value="GLOBAL">Toda la empresa</option>
-                                    <option value="AREA">Área</option>
-                                    <option value="PERFIL">Perfil</option>
-                                    <option value="USUARIO">Colaborador</option>
-                                </select>
-                            </label>
-                            <label id="fieldArea" class="audience-field hidden">Área
-                                <select id="area" name="area"><option value="">Selecciona</option>@foreach (string area in Model.Areas) { <option value="@area">@area</option> }</select>
-                            </label>
-                            <label id="fieldPerfil" class="audience-field hidden">Perfil
-                                <select id="tipoUsuarioId" name="tipoUsuarioId"><option value="">Selecciona</option>@foreach (ConfigurarEspacioOpcionViewModel perfil in Model.Perfiles) { <option value="@perfil.Id">@perfil.Nombre</option> }</select>
-                            </label>
-                            <label id="fieldUsuario" class="audience-field hidden">Colaborador
-                                <select id="usuarioId" name="usuarioId"><option value="">Selecciona</option>@foreach (ConfigurarEspacioOpcionViewModel persona in Model.Colaboradores) { <option value="@persona.Id">@persona.Nombre · @persona.Detalle</option> }</select>
-                            </label>
-                            <label>Publicación<input id="fechaPublicacion" name="fechaPublicacion" type="datetime-local" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" /></label>
-                            <label>Evento (opcional)<input id="fechaEvento" name="fechaEvento" type="datetime-local" /></label>
-                            <label>Fecha límite<input id="fechaLimite" name="fechaLimite" type="datetime-local" /></label>
-                            <label>Seguimiento
-                                <select id="tipoSeguimiento" name="tipoSeguimiento">
-                                    <option value="NINGUNO">Informativo, sin seguimiento</option>
-                                    <option value="APERTURA">Completar automáticamente al abrir</option>
-                                    <option value="CONFIRMACION">El colaborador confirma</option>
-                                    <option value="REVISION">Requiere revisión de RR. HH.</option>
-                                </select>
-                            </label>
-                            <label class="check"><input id="obligatorio" type="checkbox" name="obligatorio" value="true" /> Marcar como obligatorio</label>
+                        <div class="editor-layout">
+                            <section class="editor-block">
+                                <div class="block-head">
+                                    <span class="step-index">1</span>
+                                    <div><h3>Información del contenido</h3><p>Define qué verá el colaborador dentro de Mi Espacio.</p></div>
+                                </div>
+                                <div class="editor-grid">
+                                    <label>Tipo
+                                        <select id="tipoContenido" name="tipoContenido" required>
+                                            <option value="DOCUMENTO">Documento / manual</option>
+                                            <option value="COMUNICADO">Comunicado</option>
+                                            <option value="CAPACITACION">Capacitación</option>
+                                            <option value="CURSO">Curso</option>
+                                            <option value="EVENTO">Evento</option>
+                                            <option value="VIDEO">Video</option>
+                                            <option value="EVALUACION">Evaluación</option>
+                                            <option value="CERTIFICADO">Certificado</option>
+                                        </select>
+                                    </label>
+                                    <label>Categoría<input id="categoria" name="categoria" maxlength="100" placeholder="Ej. Políticas internas" /></label>
+                                    <label class="span-2">Título<input id="titulo" name="titulo" maxlength="180" required placeholder="Nombre visible para el colaborador" /></label>
+                                    <label class="span-4">Descripción<textarea id="descripcion" name="descripcion" maxlength="1000" placeholder="Resumen breve del documento, comunicado o actividad"></textarea></label>
+                                </div>
+                            </section>
+
+                            <section class="editor-block resource-block">
+                                <div class="block-head">
+                                    <span class="step-index">2</span>
+                                    <div><h3>Archivo o recurso</h3><p>Sube un archivo privado o enlaza un recurso externo. Puedes utilizar una sola opción o ambas.</p></div>
+                                </div>
+                                <div class="resource-grid">
+                                    <label class="upload-box" for="archivo">
+                                        <input id="archivo" name="archivo" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.webp,.zip" onchange="actualizarNombreArchivo(this)" />
+                                        <span class="upload-icon">↑</span>
+                                        <strong>Seleccionar archivo para subir</strong>
+                                        <span>PDF, Office, TXT, CSV, imágenes o ZIP. Máximo 25 MB. Se guardará de forma privada.</span>
+                                        <span id="uploadFilename" class="upload-filename">Ningún archivo seleccionado</span>
+                                    </label>
+                                    <div class="url-box">
+                                        <h4>Enlace alternativo</h4>
+                                        <p>Úsalo para videos, formularios, sistemas internos o documentos que ya estén alojados.</p>
+                                        <label>URL o ruta interna<input id="url" name="url" maxlength="700" placeholder="https://... o ~/documentos/archivo.pdf" /></label>
+                                        <div id="currentFile" class="current-file"></div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="editor-block">
+                                <div class="block-head">
+                                    <span class="step-index">3</span>
+                                    <div><h3>Audiencia y seguimiento</h3><p>Indica quién lo recibirá y cómo se comprobará el cumplimiento.</p></div>
+                                </div>
+                                <div class="editor-grid">
+                                    <label>Audiencia
+                                        <select id="ambito" name="ambito" onchange="actualizarAudiencia()">
+                                            <option value="GLOBAL">Toda la empresa</option>
+                                            <option value="AREA">Área</option>
+                                            <option value="PERFIL">Perfil</option>
+                                            <option value="USUARIO">Colaborador</option>
+                                        </select>
+                                    </label>
+                                    <label id="fieldArea" class="audience-field hidden">Área
+                                        <select id="area" name="area"><option value="">Selecciona</option>@foreach (string area in Model.Areas) { <option value="@area">@area</option> }</select>
+                                    </label>
+                                    <label id="fieldPerfil" class="audience-field hidden">Perfil
+                                        <select id="tipoUsuarioId" name="tipoUsuarioId"><option value="">Selecciona</option>@foreach (ConfigurarEspacioOpcionViewModel perfil in Model.Perfiles) { <option value="@perfil.Id">@perfil.Nombre</option> }</select>
+                                    </label>
+                                    <label id="fieldUsuario" class="audience-field hidden">Colaborador
+                                        <select id="usuarioId" name="usuarioId"><option value="">Selecciona</option>@foreach (ConfigurarEspacioOpcionViewModel persona in Model.Colaboradores) { <option value="@persona.Id">@persona.Nombre · @persona.Detalle</option> }</select>
+                                    </label>
+                                    <label>Publicación<input id="fechaPublicacion" name="fechaPublicacion" type="datetime-local" value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" /></label>
+                                    <label>Evento (opcional)<input id="fechaEvento" name="fechaEvento" type="datetime-local" /></label>
+                                    <label>Fecha límite<input id="fechaLimite" name="fechaLimite" type="datetime-local" /></label>
+                                    <label>Seguimiento
+                                        <select id="tipoSeguimiento" name="tipoSeguimiento">
+                                            <option value="NINGUNO">Informativo, sin seguimiento</option>
+                                            <option value="APERTURA">Completar al abrir o descargar</option>
+                                            <option value="CONFIRMACION">El colaborador confirma</option>
+                                            <option value="REVISION">Requiere revisión de RR. HH.</option>
+                                        </select>
+                                    </label>
+                                    <label class="check"><input id="obligatorio" type="checkbox" name="obligatorio" value="true" /> Marcar como obligatorio</label>
+                                </div>
+                            </section>
                         </div>
                         <div class="form-actions">
                             <button class="button hidden" id="cancelEdit" type="button" onclick="limpiarEditor()">Cancelar edición</button>
@@ -295,6 +354,9 @@
                             @foreach (ConfigurarEspacioContenidoViewModel item in Model.Contenidos)
                             {
                                 string ambitoItem = item.UsuarioId.HasValue ? "USUARIO" : item.TipoUsuarioId.HasValue ? "PERFIL" : !string.IsNullOrWhiteSpace(item.Area) ? "AREA" : "GLOBAL";
+                                string tamanoArchivo = item.ArchivoTamanoBytes >= 1048576
+                                    ? (item.ArchivoTamanoBytes / 1048576m).ToString("0.#") + " MB"
+                                    : (item.ArchivoTamanoBytes / 1024m).ToString("0.#") + " KB";
                                 <article class="content-card @(!item.Activo ? "archived" : "")">
                                     <div class="content-top">
                                         <div><h3>@item.Titulo</h3><p>@(string.IsNullOrWhiteSpace(item.Descripcion) ? "Sin descripción" : item.Descripcion)</p></div>
@@ -304,6 +366,8 @@
                                         <span class="chip">@item.Tipo</span>
                                         <span class="chip">@item.Audiencia</span>
                                         <span class="chip">@item.TipoSeguimiento.Replace("_", " ")</span>
+                                        @if (item.TieneArchivo) { <span class="chip">Archivo · @tamanoArchivo</span> }
+                                        @if (!string.IsNullOrWhiteSpace(item.Url)) { <span class="chip">Enlace</span> }
                                         @if (item.Obligatorio) { <span class="chip">Obligatorio</span> }
                                     </div>
                                     <div class="metrics">
@@ -320,6 +384,7 @@
                                             data-titulo="@item.Titulo"
                                             data-descripcion="@item.Descripcion"
                                             data-url="@item.Url"
+                                            data-archivo="@item.ArchivoNombreOriginal"
                                             data-ambito="@ambitoItem"
                                             data-area="@item.Area"
                                             data-perfil="@item.TipoUsuarioId"
@@ -498,12 +563,43 @@
             if (target) target.classList.remove("hidden");
         }
 
+        function actualizarNombreArchivo(input) {
+            var label = document.getElementById("uploadFilename");
+            if (!label) return;
+            if (!input || !input.files || input.files.length === 0) {
+                label.textContent = "Ningún archivo seleccionado";
+                return;
+            }
+            var file = input.files[0];
+            if (file.size > 25 * 1024 * 1024) {
+                input.value = "";
+                label.textContent = "El archivo supera el máximo de 25 MB";
+                window.alert("El archivo supera el máximo permitido de 25 MB.");
+                return;
+            }
+            label.textContent = file.name;
+        }
+
+        function mostrarArchivoActual(nombre) {
+            var current = document.getElementById("currentFile");
+            if (!current) return;
+            if (!nombre) {
+                current.textContent = "";
+                current.classList.remove("visible");
+                return;
+            }
+            current.textContent = "Archivo actual: " + nombre + ". Si no seleccionas otro, se conservará.";
+            current.classList.add("visible");
+        }
+
         function limpiarEditor() {
             var form = document.getElementById("contenidoForm");
             if (!form) return;
             form.reset();
             setValue("idContenido", "");
             setValue("fechaPublicacion", "@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")");
+            document.getElementById("uploadFilename").textContent = "Ningún archivo seleccionado";
+            mostrarArchivoActual("");
             document.getElementById("editorTitle").textContent = "Publicar contenido";
             document.getElementById("cancelEdit").classList.add("hidden");
             actualizarAudiencia();
@@ -520,6 +616,7 @@
                     setValue("titulo", this.getAttribute("data-titulo"));
                     setValue("descripcion", this.getAttribute("data-descripcion"));
                     setValue("url", this.getAttribute("data-url"));
+                    mostrarArchivoActual(this.getAttribute("data-archivo"));
                     setValue("ambito", this.getAttribute("data-ambito"));
                     setValue("area", this.getAttribute("data-area"));
                     setValue("tipoUsuarioId", this.getAttribute("data-perfil"));
