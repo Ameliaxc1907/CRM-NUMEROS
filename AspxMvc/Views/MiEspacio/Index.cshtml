@@ -327,6 +327,12 @@
         .availability { color: var(--muted); font-size: 9px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
         .availability[data-ready="true"] { color: var(--green); }
         .open-link { color: var(--blue-700); font-size: 10px; font-weight: 800; text-decoration: none; }
+        .content-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+        .content-actions form { margin: 0; }
+        .confirm-button { padding: 5px 8px; border: 1px solid #b9d8cb; border-radius: 8px; color: var(--green); background: #f3fbf7; font-size: 9px; font-weight: 800; cursor: pointer; }
+        .progress-label { color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; }
+        .progress-label[data-state="completado"] { color: var(--green); }
+        .progress-label[data-state="pendiente_revision"], .progress-label[data-state="en_progreso"] { color: #a46809; }
 
         .vacation-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; }
         .vacation-summary {
@@ -636,11 +642,6 @@
                 <div class="content-grid">
                     @foreach (MiEspacioContenidoViewModel item in Model.Documentos)
                     {
-                        var urlDocumento = item.Url;
-                        if (!string.IsNullOrWhiteSpace(urlDocumento) && urlDocumento.StartsWith("~/"))
-                        {
-                            urlDocumento = Url.Content(urlDocumento);
-                        }
                         <article class="content-card" data-available="@item.Disponible.ToString().ToLowerInvariant()">
                             <div class="content-card-top">
                                 <span class="mini-icon">DOC</span>
@@ -650,11 +651,22 @@
                                 </div>
                             </div>
                             <div class="content-card-footer">
-                                <span class="availability" data-ready="@item.Disponible.ToString().ToLowerInvariant()">@(item.Disponible ? "Disponible" : "Sin publicar")</span>
-                                @if (item.Disponible)
-                                {
-                                    <a class="open-link" href="@urlDocumento" target="_blank" rel="noopener">Abrir</a>
-                                }
+                                <span class="progress-label" data-state="@((item.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@(item.TieneSeguimiento ? (item.EstadoProgreso ?? "PENDIENTE").Replace("_", " ") : (item.Disponible ? "Disponible" : "Sin publicar"))</span>
+                                <div class="content-actions">
+                                    @if (item.Id > 0 && item.Disponible)
+                                    {
+                                        <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = item.Id })" target="_blank" rel="noopener">Abrir</a>
+                                    }
+                                    @if (item.Id > 0 && item.PuedeConfirmar)
+                                    {
+                                        using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button class="confirm-button" type="submit">@(item.TipoSeguimiento == "REVISION" ? "Enviar a revisión" : "Marcar completado")</button>
+                                        }
+                                    }
+                                </div>
                             </div>
                         </article>
                     }
@@ -737,21 +749,28 @@
                     {
                         foreach (MiEspacioContenidoViewModel comunicado in Model.Comunicados.Take(10))
                         {
-                            var urlComunicado = comunicado.Url;
-                            if (!string.IsNullOrWhiteSpace(urlComunicado) && urlComunicado.StartsWith("~/"))
-                            {
-                                urlComunicado = Url.Content(urlComunicado);
-                            }
                             <article class="feed-item">
                                 <span class="feed-date">@(comunicado.Fecha.HasValue ? comunicado.Fecha.Value.ToString("dd\nMMM", cultura) : "INFO")</span>
                                 <div class="feed-copy">
                                     <h3>@comunicado.Titulo</h3>
                                     <p>@comunicado.Descripcion</p>
                                 </div>
-                                @if (comunicado.Disponible)
-                                {
-                                    <a class="open-link" href="@urlComunicado" target="_blank" rel="noopener">Ver detalle</a>
-                                }
+                                <div class="content-actions">
+                                    <span class="progress-label" data-state="@((comunicado.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@(comunicado.TieneSeguimiento ? (comunicado.EstadoProgreso ?? "PENDIENTE").Replace("_", " ") : "")</span>
+                                    @if (comunicado.Id > 0 && comunicado.Disponible)
+                                    {
+                                        <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = comunicado.Id })" target="_blank" rel="noopener">Ver detalle</a>
+                                    }
+                                    @if (comunicado.Id > 0 && comunicado.PuedeConfirmar)
+                                    {
+                                        using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@comunicado.Id" />
+                                            <button class="confirm-button" type="submit">Confirmar lectura</button>
+                                        }
+                                    }
+                                </div>
                             </article>
                         }
                     }
@@ -782,7 +801,25 @@
                             {
                                 foreach (MiEspacioContenidoViewModel curso in Model.Capacitaciones.Take(8))
                                 {
-                                    <div class="compact-item"><div><strong>@curso.Titulo</strong><span>@curso.Descripcion</span></div><span class="status">Curso</span></div>
+                                    <div class="compact-item">
+                                        <div><strong>@curso.Titulo</strong><span>@curso.Descripcion</span></div>
+                                        <div class="content-actions">
+                                            <span class="status">@((curso.EstadoProgreso ?? "Curso").Replace("_", " "))</span>
+                                            @if (curso.Id > 0 && curso.Disponible)
+                                            {
+                                                <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = curso.Id })" target="_blank" rel="noopener">Abrir</a>
+                                            }
+                                            @if (curso.Id > 0 && curso.PuedeConfirmar)
+                                            {
+                                                using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@curso.Id" />
+                                                    <button class="confirm-button" type="submit">@(curso.TipoSeguimiento == "REVISION" ? "Enviar" : "Completar")</button>
+                                                }
+                                            }
+                                        </div>
+                                    </div>
                                 }
                             }
                         </div>
@@ -798,7 +835,25 @@
                             {
                                 foreach (MiEspacioContenidoViewModel evento in Model.Eventos.OrderBy(item => item.Fecha).Take(8))
                                 {
-                                    <div class="compact-item"><div><strong>@evento.Titulo</strong><span>@(evento.Fecha.HasValue ? evento.Fecha.Value.ToString("dd/MM/yyyy") : evento.Categoria)</span></div><span class="status">@evento.Categoria</span></div>
+                                    <div class="compact-item">
+                                        <div><strong>@evento.Titulo</strong><span>@(evento.Fecha.HasValue ? evento.Fecha.Value.ToString("dd/MM/yyyy") : evento.Categoria)</span></div>
+                                        <div class="content-actions">
+                                            <span class="status">@evento.Categoria</span>
+                                            @if (evento.Id > 0 && evento.Disponible)
+                                            {
+                                                <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = evento.Id })" target="_blank" rel="noopener">Abrir</a>
+                                            }
+                                            @if (evento.Id > 0 && evento.PuedeConfirmar)
+                                            {
+                                                using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@evento.Id" />
+                                                    <button class="confirm-button" type="submit">Confirmar</button>
+                                                }
+                                            }
+                                        </div>
+                                    </div>
                                 }
                             }
                         </div>
@@ -808,17 +863,24 @@
                         <div class="compact-list">
                             @foreach (MiEspacioContenidoViewModel recurso in Model.Videos.Concat(Model.Evaluaciones).Take(8))
                             {
-                                var urlRecurso = recurso.Url;
-                                if (!string.IsNullOrWhiteSpace(urlRecurso) && urlRecurso.StartsWith("~/"))
-                                {
-                                    urlRecurso = Url.Content(urlRecurso);
-                                }
                                 <div class="compact-item">
                                     <div><strong>@recurso.Titulo</strong><span>@recurso.Categoria</span></div>
-                                    @if (recurso.Disponible)
-                                    {
-                                        <a class="open-link" href="@urlRecurso" target="_blank" rel="noopener">Abrir</a>
-                                    }
+                                    <div class="content-actions">
+                                        <span class="progress-label" data-state="@((recurso.EstadoProgreso ?? "PENDIENTE").ToLowerInvariant())">@(recurso.TieneSeguimiento ? (recurso.EstadoProgreso ?? "PENDIENTE").Replace("_", " ") : "")</span>
+                                        @if (recurso.Id > 0 && recurso.Disponible)
+                                        {
+                                            <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = recurso.Id })" target="_blank" rel="noopener">Abrir</a>
+                                        }
+                                        @if (recurso.Id > 0 && recurso.PuedeConfirmar)
+                                        {
+                                            using (Html.BeginForm("CompletarContenido", "MiEspacio", FormMethod.Post))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@recurso.Id" />
+                                                <button class="confirm-button" type="submit">@(recurso.TipoSeguimiento == "REVISION" ? "Enviar" : "Completar")</button>
+                                            }
+                                        }
+                                    </div>
                                 </div>
                             }
                             @if (Model.Videos.Count + Model.Evaluaciones.Count == 0)
@@ -838,16 +900,11 @@
                             {
                                 foreach (MiEspacioContenidoViewModel certificado in Model.Certificados.Take(8))
                                 {
-                                    var urlCertificado = certificado.Url;
-                                    if (!string.IsNullOrWhiteSpace(urlCertificado) && urlCertificado.StartsWith("~/"))
-                                    {
-                                        urlCertificado = Url.Content(urlCertificado);
-                                    }
                                     <div class="compact-item">
                                         <div><strong>@certificado.Titulo</strong><span>@certificado.Descripcion</span></div>
-                                        @if (certificado.Disponible)
+                                        @if (certificado.Id > 0 && certificado.Disponible)
                                         {
-                                            <a class="open-link" href="@urlCertificado" target="_blank" rel="noopener">Descargar</a>
+                                            <a class="open-link" href="@Url.Action("AbrirContenido", "MiEspacio", new { id = certificado.Id })" target="_blank" rel="noopener">Descargar</a>
                                         }
                                     </div>
                                 }
