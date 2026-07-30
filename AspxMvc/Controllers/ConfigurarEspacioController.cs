@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Web;
 using System.Web.Mvc;
 using AspxMvc.Clases;
 using AspxMvc.Models;
@@ -12,6 +14,7 @@ namespace AspxMvc.Controllers
     public class ConfigurarEspacioController : Controller
     {
         private const string SessionKey = "userId";
+        private const int MaximoArchivoBytes = 25 * 1024 * 1024;
 
         private static readonly HashSet<string> TiposContenido = new HashSet<string>(
             new[]
@@ -24,6 +27,23 @@ namespace AspxMvc.Controllers
         private static readonly HashSet<string> TiposSeguimiento = new HashSet<string>(
             new[] { "NINGUNO", "APERTURA", "CONFIRMACION", "REVISION" },
             StringComparer.OrdinalIgnoreCase);
+
+        private static readonly HashSet<string> ExtensionesPermitidas = new HashSet<string>(
+            new[]
+            {
+                ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+                ".txt", ".csv", ".png", ".jpg", ".jpeg", ".webp", ".zip"
+            },
+            StringComparer.OrdinalIgnoreCase);
+
+        private sealed class ArchivoGuardado
+        {
+            public string NombreOriginal { get; set; }
+            public string RutaRelativa { get; set; }
+            public string RutaCompleta { get; set; }
+            public string Mime { get; set; }
+            public long TamanoBytes { get; set; }
+        }
 
         [HttpGet]
         public ActionResult Index(string seccion, int? usuarioId, string estado, string tipo)
@@ -87,6 +107,7 @@ namespace AspxMvc.Controllers
             string titulo,
             string descripcion,
             string url,
+            HttpPostedFileBase archivo,
             string ambito,
             string area,
             int? tipoUsuarioId,
@@ -146,8 +167,12 @@ namespace AspxMvc.Controllers
             if (fechaLimite.HasValue && fechaPublicacion.HasValue && fechaLimite.Value < fechaPublicacion.Value)
                 return VolverConError("La fecha límite no puede ser anterior a la publicación.", "contenidos");
 
+            ArchivoGuardado archivoGuardado = null;
             try
             {
+                if (archivo != null && archivo.ContentLength > 0)
+                    archivoGuardado = GuardarArchivoPrivado(archivo);
+
                 ConfigurarEspacio_DataAccess.GuardarContenido(
                     idContenido,
                     tipo,
@@ -155,6 +180,10 @@ namespace AspxMvc.Controllers
                     tituloLimpio,
                     Limitar(descripcion, 1000),
                     Limitar(urlLimpia, 700),
+                    archivoGuardado != null ? archivoGuardado.NombreOriginal : null,
+                    archivoGuardado != null ? archivoGuardado.RutaRelativa : null,
+                    archivoGuardado != null ? archivoGuardado.Mime : null,
+                    archivoGuardado != null ? (long?)archivoGuardado.TamanoBytes : null,
                     areaDestino,
                     perfilDestino,
                     usuarioDestino,
@@ -171,8 +200,11 @@ namespace AspxMvc.Controllers
             }
             catch (Exception ex)
             {
+                EliminarArchivoNuevo(archivoGuardado);
                 System.Diagnostics.Debug.WriteLine("Error al guardar contenido de Mi Espacio: " + ex);
-                TempData["ConfigurarEspacioError"] = "No fue posible guardar el contenido.";
+                TempData["ConfigurarEspacioError"] = ex is InvalidOperationException
+                    ? ex.Message
+                    : "No fue posible guardar el contenido.";
             }
 
             return RedirectToAction("Index", new { seccion = "contenidos" });
@@ -399,6 +431,8 @@ namespace AspxMvc.Controllers
                     Titulo = Texto(fila, "Titulo", "Contenido"),
                     Descripcion = Texto(fila, "Descripcion", string.Empty),
                     Url = Texto(fila, "Url", string.Empty),
+                    ArchivoNombreOriginal = Texto(fila, "ArchivoNombreOriginal", string.Empty),
+                    ArchivoTamanoBytes = Largo(fila, "ArchivoTamanoBytes"),
                     Area = Texto(fila, "Area", string.Empty),
                     TipoUsuarioId = EnteroNullable(fila, "TipoUsuarioId"),
                     UsuarioId = EnteroNullable(fila, "UsuarioId"),
@@ -532,6 +566,91 @@ namespace AspxMvc.Controllers
                 : 0m;
         }
 
+        private ArchivoGuardado GuardarArchivoPrivado(HttpPostedFileBase archivo)
+        {
+            if (archivo == null || archivo.ContentLength <= 0)
+                return null;
+            if (archivo.ContentLength > MaximoArchivoBytes)
+                throw new InvalidOperationException("El archivo supera el máximo permitido de 25 MB.");
+
+            string nombreOriginal = SanitizarNombreArchivo(Path.GetFileName(archivo.FileName ?? string.Empty));
+            string extension = Path.GetExtension(nombreOriginal);
+            if (string.IsNullOrWhiteSpace(nombreOriginal) || !ExtensionesPermitidas.Contains(extension))
+            {
+                throw new InvalidOperationException(
+                    "Formato no permitido. Usa PDF, Office, TXT, CSV, imágenes WEBP/JPG/PNG o ZIP.");
+            }
+
+            string nombreBase = Path.GetFileNameWithoutExtension(nombreOriginal);
+            if (nombreBase.Length > 220)
+                nombreBase = nombreBase.Substring(0, 220);
+            nombreOriginal = nombreBase + extension.ToLowerInvariant();
+
+            DateTime ahora = DateTime.Now;
+            string carpetaRelativa = ahora.ToString("yyyy/MM", CultureInfo.InvariantCulture);
+            string carpetaCompleta = Server.MapPath("~/App_Data/MiEspacio/" + carpetaRelativa);
+            Directory.CreateDirectory(carpetaCompleta);
+
+            string nombreInterno = Guid.NewGuid().ToString("N") + extension.ToLowerInvariant();
+            string rutaCompleta = Path.Combine(carpetaCompleta, nombreInterno);
+            archivo.SaveAs(rutaCompleta);
+
+            return new ArchivoGuardado
+            {
+                NombreOriginal = nombreOriginal,
+                RutaRelativa = carpetaRelativa + "/" + nombreInterno,
+                RutaCompleta = rutaCompleta,
+                Mime = ObtenerMime(extension),
+                TamanoBytes = new FileInfo(rutaCompleta).Length
+            };
+        }
+
+        private static void EliminarArchivoNuevo(ArchivoGuardado archivo)
+        {
+            if (archivo == null || string.IsNullOrWhiteSpace(archivo.RutaCompleta))
+                return;
+
+            try
+            {
+                if (System.IO.File.Exists(archivo.RutaCompleta))
+                    System.IO.File.Delete(archivo.RutaCompleta);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("No fue posible retirar un archivo huérfano de Mi Espacio: " + ex);
+            }
+        }
+
+        private static string ObtenerMime(string extension)
+        {
+            switch ((extension ?? string.Empty).ToLowerInvariant())
+            {
+                case ".pdf": return "application/pdf";
+                case ".doc": return "application/msword";
+                case ".docx": return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                case ".xls": return "application/vnd.ms-excel";
+                case ".xlsx": return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                case ".ppt": return "application/vnd.ms-powerpoint";
+                case ".pptx": return "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+                case ".txt": return "text/plain";
+                case ".csv": return "text/csv";
+                case ".png": return "image/png";
+                case ".jpg":
+                case ".jpeg": return "image/jpeg";
+                case ".webp": return "image/webp";
+                case ".zip": return "application/zip";
+                default: return "application/octet-stream";
+            }
+        }
+
+        private static string SanitizarNombreArchivo(string nombre)
+        {
+            string limpio = (nombre ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
+            foreach (char caracter in Path.GetInvalidFileNameChars())
+                limpio = limpio.Replace(caracter, '_');
+            return limpio.Trim();
+        }
+
         private static string Texto(DataRow fila, string columna, string valorDefecto)
         {
             if (fila == null || !fila.Table.Columns.Contains(columna) || fila[columna] == DBNull.Value)
@@ -556,6 +675,17 @@ namespace AspxMvc.Controllers
             return int.TryParse(Convert.ToString(fila[columna], CultureInfo.InvariantCulture), out valor)
                 ? valor
                 : (int?)null;
+        }
+
+        private static long Largo(DataRow fila, string columna)
+        {
+            if (fila == null || !fila.Table.Columns.Contains(columna) || fila[columna] == DBNull.Value)
+                return 0L;
+
+            long valor;
+            return long.TryParse(Convert.ToString(fila[columna], CultureInfo.InvariantCulture), out valor)
+                ? valor
+                : 0L;
         }
 
         private static decimal Decimal(DataRow fila, string columna)
