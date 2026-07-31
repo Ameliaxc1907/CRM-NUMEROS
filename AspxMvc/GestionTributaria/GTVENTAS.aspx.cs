@@ -2448,7 +2448,7 @@ namespace AspxMvc
                     {
                         lr.Clear();
                     }
-                    else if (srvNombre == "ELABORACION ACTA FINIQUITO" || srvNombre == "ELABORACION DE CONTRATO TRABAJO" || srvNombre == "LEGALIZACION ACTA DE FINIQUITO" || srvNombre == "LEGALIZACION CONTRATO TRABAJO")
+                    else if (srvNombre == "ELABORACION ACTA FINIQUITO" || srvNombre == "ELABORACION DE CONTRATO TRABAJO" || srvNombre == "LEGALIZACION ACTA FINIQUITO" || srvNombre == "LEGALIZACION CONTRATO TRABAJO" || srvNombre == "AVISO DE ENTRADA IESS" || srvNombre == "AVISO DE SALIDA IESS" || srvNombre == "UNICAMENTE PLANILLA IESS" || srvNombre == "UNICAMENTE ROLES DE PAGO")
                     {
                         lr.Clear();
                     }
