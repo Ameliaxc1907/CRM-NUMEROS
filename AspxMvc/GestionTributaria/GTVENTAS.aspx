@@ -641,6 +641,18 @@
                                 <span style="color:#004b87; font-size:13px; font-weight:500;">El periodo máximo permitido es de 60 meses (5 años) contados desde la fecha de fin.</span>
                             </asp:Panel>
 
+                            <asp:Panel ID="pnlSolicitudTasaDevolucion" runat="server" Visible="False" CssClass="form-item" style="grid-column:1 / -1; background:#fff8e1; border:1px solid #ffe082; border-radius:6px; padding:12px 16px;">
+                                <asp:CheckBox ID="chkSolicitarTasa9" runat="server" Text="Solicitar autorizaci&oacute;n para aplicar la tasa del 9%" AutoPostBack="True" OnCheckedChanged="chkSolicitarTasa9_CheckedChanged" />
+                                <div style="display:flex; gap:10px; align-items:end; margin-top:10px; flex-wrap:wrap;">
+                                    <div style="min-width:240px; flex:1;">
+                                        <label class="label-modern">Colaborador que autoriza</label>
+                                        <asp:DropDownList ID="ddlColaboradorTasa9" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+                                    </div>
+                                    <asp:Button ID="btnSolicitarTasa9" runat="server" Text="Enviar solicitud" OnClick="btnSolicitarTasa9_Click" CssClass="btn-modern btn-wait" />
+                                </div>
+                                <asp:Label ID="lblSolicitudTasa9" runat="server" CssClass="text-help" style="display:block; margin-top:8px;"></asp:Label>
+                            </asp:Panel>
+
                             <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item mt-3">
                                 <label class="label-modern">Condiciones de Pago:</label>
                                 <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
@@ -1013,7 +1025,7 @@
                                             OnTextChanged="relacionDependenciaEmpleados_Changed"
                                             CssClass="input-modern-full relation-employee-input"
                                             oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
-                                        <span class="service-parameter-help">La tarifa se calcula autom&aacute;ticamente: $10 por empleado, con un m&iacute;nimo de $20.</span>
+                                        <span class="service-parameter-help">La tarifa es $20 por el primer empleado y $10 por cada empleado adicional.</span>
                                     </div>
                                 </div>
                             </asp:Panel>

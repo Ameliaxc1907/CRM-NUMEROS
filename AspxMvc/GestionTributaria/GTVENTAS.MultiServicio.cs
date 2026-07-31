@@ -51,6 +51,7 @@ namespace AspxMvc
             public string MesHasta { get; set; }
             public decimal TasaDevolucion { get; set; }
             public decimal ValorReclamo { get; set; }
+            public int IdColaboradorSolicitudTasa9 { get; set; }
             public string EstadoInterno { get; set; }
             public string PayloadPatrimonial { get; set; }
             public List<RequisitoVentaPendiente> Requisitos { get; set; }
@@ -246,7 +247,7 @@ namespace AspxMvc
                 Precio = v.validaNum(txtValorSolicitar.Text),
                 DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
                 CargoExtra = v.validaNum(txtExtra.Text),
-                PorcentajeIva = v.validaNum(ddlIva.SelectedValue),
+                PorcentajeIva = PorcentajeIvaCotizacionActual(),
                 Iva = v.validaNum(lblValorIva.Text),
                 Total = total,
                 Anticipo = anticipo,
@@ -265,6 +266,7 @@ namespace AspxMvc
                 MesHasta = ddlMesFinal.SelectedIndex > 0 ? ddlMesFinal.SelectedValue : "",
                 TasaDevolucion = v.validaNum(txtTasa.Text),
                 ValorReclamo = v.validaNum(txtValorReclamo.Text),
+                IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
                 EstadoInterno = condicion == "2" && anticipo < total * .50m ? "COORDINADORC" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
                 Requisitos = requisitos
@@ -475,6 +477,9 @@ namespace AspxMvc
 
                 try
                 {
+                    if (item.IdColaboradorSolicitudTasa9 > 0)
+                        EnviarSolicitudTasa9(idRegistro, item.IdColaboradorSolicitudTasa9, item.Cliente);
+
                     string mensaje = (estadoAprobado == "Espera" ? "Venta en espera" : "Venta en flujo") +
                         ", Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00");
                     notificarAnalisisFlujoVenta(idRegistro, mensaje);

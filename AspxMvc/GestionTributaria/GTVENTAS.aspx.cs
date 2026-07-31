@@ -242,6 +242,141 @@ namespace AspxMvc
             return tasa;
         }
 
+        bool EsDevolucionIvaConTasaEspecial(Datos.GTSERVICIOS servicio)
+        {
+            if (servicio == null)
+                return false;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            return ServicioEs(nombre, "DEVOLUCION", "IVA", "DISCAPACITADOS")
+                || ServicioEs(nombre, "DEVOLUCION", "IVA", "TERCERA", "EDAD");
+        }
+
+        bool EsFirmaElectronica(Datos.GTSERVICIOS servicio)
+        {
+            return servicio != null && ServicioEs(NormalizarTextoCotizacion(servicio.descripcion), "FIRMA", "ELECTRONICA");
+        }
+
+        decimal PorcentajeIvaCotizacionActual()
+        {
+            return EsFirmaElectronica(ServicioSeleccionadoCotizacion()) ? 15m : v.validaNum(ddlIva.SelectedValue);
+        }
+
+        void AplicarIvaCotizacionServicio(Datos.GTSERVICIOS servicio)
+        {
+            bool firmaElectronica = EsFirmaElectronica(servicio);
+            if (firmaElectronica && ddlIva.Items.FindByValue("15") != null)
+                ddlIva.SelectedValue = "15";
+            ddlIva.Enabled = !firmaElectronica;
+        }
+
+        private bool SolicitudTasa9Preparada
+        {
+            get { return Convert.ToBoolean(ViewState["SolicitudTasa9Preparada"] ?? false); }
+            set { ViewState["SolicitudTasa9Preparada"] = value; }
+        }
+
+        private bool EsDevolucionIvaConTasaEspecialSeleccionada()
+        {
+            return EsDevolucionIvaConTasaEspecial(ServicioSeleccionadoCotizacion());
+        }
+
+        private void CargarColaboradoresTasa9()
+        {
+            if (ddlColaboradorTasa9.Items.Count > 0)
+                return;
+
+            int idActual = v.validaNumInt(Convert.ToString(Session["userId"]));
+            var colaboradores = db.Usuario
+                .Where(usuario => usuario.usu_estado == "A" && usuario.usu_secuencial != idActual)
+                .OrderBy(usuario => usuario.usu_nombre)
+                .Select(usuario => new { usuario.usu_secuencial, usuario.usu_nombre })
+                .ToList();
+
+            ddlColaboradorTasa9.DataSource = colaboradores;
+            ddlColaboradorTasa9.DataTextField = "usu_nombre";
+            ddlColaboradorTasa9.DataValueField = "usu_secuencial";
+            ddlColaboradorTasa9.DataBind();
+            ddlColaboradorTasa9.Items.Insert(0, new ListItem("Seleccione un colaborador", "0"));
+        }
+
+        private void ConfigurarSolicitudTasaDevolucion(Datos.GTSERVICIOS servicio, bool reiniciar)
+        {
+            bool aplica = EsDevolucionIvaConTasaEspecial(servicio);
+            pnlSolicitudTasaDevolucion.Visible = aplica;
+            if (!aplica)
+            {
+                SolicitudTasa9Preparada = false;
+                return;
+            }
+
+            CargarColaboradoresTasa9();
+            if (reiniciar)
+            {
+                chkSolicitarTasa9.Checked = false;
+                SolicitudTasa9Preparada = false;
+            }
+
+            bool solicitar = chkSolicitarTasa9.Checked;
+            ddlColaboradorTasa9.Enabled = solicitar;
+            btnSolicitarTasa9.Enabled = solicitar;
+            txtTasa.ReadOnly = true;
+
+            if (!SolicitudTasa9Preparada)
+            {
+                txtTasa.Text = "10";
+                lblSolicitudTasa9.Text = solicitar
+                    ? "Seleccione un colaborador y env\u00ede la solicitud para aplicar la tasa del 9%."
+                    : "La tasa est\u00e1 establecida en 10%.";
+            }
+            else
+            {
+                txtTasa.Text = "9";
+                lblSolicitudTasa9.Text = "Solicitud preparada; se enviar\u00e1 al registrar el servicio.";
+            }
+        }
+
+        protected void chkSolicitarTasa9_CheckedChanged(object sender, EventArgs e)
+        {
+            SolicitudTasa9Preparada = false;
+            ConfigurarSolicitudTasaDevolucion(ServicioSeleccionadoCotizacion(), false);
+            calculaTasa();
+        }
+
+        protected void btnSolicitarTasa9_Click(object sender, EventArgs e)
+        {
+            if (!EsDevolucionIvaConTasaEspecialSeleccionada() || !chkSolicitarTasa9.Checked)
+                return;
+
+            if (v.validaNumInt(ddlColaboradorTasa9.SelectedValue) <= 0)
+            {
+                mostrarMensaje("SELECCIONE EL COLABORADOR QUE DEBE AUTORIZAR LA TASA DEL 9%");
+                return;
+            }
+
+            SolicitudTasa9Preparada = true;
+            ConfigurarSolicitudTasaDevolucion(ServicioSeleccionadoCotizacion(), false);
+            calculaTasa();
+        }
+
+        int ObtenerColaboradorSolicitudTasa9()
+        {
+            return EsDevolucionIvaConTasaEspecialSeleccionada() && SolicitudTasa9Preparada
+                ? v.validaNumInt(ddlColaboradorTasa9.SelectedValue)
+                : 0;
+        }
+
+        void EnviarSolicitudTasa9(int idVenta, int idColaborador, string cliente)
+        {
+            if (idVenta <= 0 || idColaborador <= 0)
+                return;
+
+            int idEmisor = v.validaNumInt(Convert.ToString(Session["userId"]));
+            new sqlMetodos().mensaje(idVenta,
+                "Solicitud de autorizaci\u00f3n para aplicar tasa del 9% en devoluci\u00f3n de IVA. Cliente: " + cliente,
+                idEmisor, idColaborador, "PENDIENTE", "VENTAS");
+        }
+
         string FormatoCotizacion(decimal valor)
         {
             return decimal.Round(valor, 2).ToString("0.##");
@@ -330,6 +465,9 @@ namespace AspxMvc
 
         decimal TasaPorMontoCotizacion(Datos.GTSERVICIOS servicio, decimal monto)
         {
+            if (EsDevolucionIvaConTasaEspecial(servicio))
+                return 10m;
+
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
 
             decimal tasaDirecta;
@@ -371,6 +509,16 @@ namespace AspxMvc
         ReglaCotizacion ObtenerReglaCotizacion(Datos.GTSERVICIOS servicio)
         {
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            if (EsDevolucionIvaConTasaEspecial(servicio))
+            {
+                return new ReglaCotizacion
+                {
+                    Tipo = TipoReglaPorcentaje,
+                    Tasa = 10m,
+                    Mensaje = "La tasa es 10%. Puede solicitar autorizaci\u00f3n para aplicar 9%."
+                };
+            }
+
             decimal precioFijo;
             if (PreciosFijosCotizacion.TryGetValue(nombre, out precioFijo))
             {
@@ -545,6 +693,8 @@ namespace AspxMvc
                 LimpiarValoresCotizacion();
 
             ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
+            AplicarIvaCotizacionServicio(servicio);
+            ConfigurarSolicitudTasaDevolucion(servicio, limpiarValores);
             lblMensaje.Text = regla.Mensaje;
 
             if (regla.Tipo == TipoReglaFijo)
@@ -653,7 +803,15 @@ namespace AspxMvc
                     OpcionCotizacion("2 años", 34.60m),
                     OpcionCotizacion("3 años", 46.14m),
                     OpcionCotizacion("4 años", 57.68m));
-                    
+                    ddlCotParam1.Items.Clear();
+                    ddlCotParam1.Items.Add(new ListItem("7 d\u00edas", "10"));
+                    ddlCotParam1.Items.Add(new ListItem("30 d\u00edas", "11"));
+                    ddlCotParam1.Items.Add(new ListItem("1 a\u00f1o", "20"));
+                    ddlCotParam1.Items.Add(new ListItem("2 a\u00f1os", "30"));
+                    ddlCotParam1.Items.Add(new ListItem("3 a\u00f1os", "39"));
+                    ddlCotParam1.Items.Add(new ListItem("4 a\u00f1os", "48"));
+                    ddlCotParam1.Items.Add(new ListItem("5 a\u00f1os", "56"));
+
                 PrepararComboCotizacion(ddlCotParam2, lblCotParam2, "Tipo de documento",
                     OpcionCotizacion("CÉDULA", 0m),
                     OpcionCotizacion("RUC", 0m),
@@ -944,7 +1102,12 @@ namespace AspxMvc
                 txtCotParam10.Text = movimientos.ToString("0.##");
                 precio = TarifaAnexoPatrimonial(movimientos);
             }
-            else if (ServicioEs(nombre, "ANEXO", "RELACION", "DEPENDENCIA") || ServicioEs(nombre, "LEGALIZACION", "DECIMOS"))
+            else if (ServicioEs(nombre, "ANEXO", "RELACION", "DEPENDENCIA"))
+            {
+                int empleados = Math.Max(1, v.validaNumInt(txtCotParam1.Text));
+                precio = 20m + ((empleados - 1) * 10m);
+            }
+            else if (ServicioEs(nombre, "LEGALIZACION", "DECIMOS"))
                 precio = Math.Max(20m, v.validaNum(txtCotParam1.Text) * 10m);
             else if (ServicioEs(nombre, "DECLARACION", "HERENCIAS"))
             {
@@ -1570,7 +1733,7 @@ namespace AspxMvc
         {
 
             decimal baseImponible = ObtenerBaseImponibleConDescuento();
-            decimal valorIva = v.validaNum(ddlIva.SelectedValue);
+            decimal valorIva = PorcentajeIvaCotizacionActual();
             lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2).ToString();
             lblTotal.Text = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2).ToString();
             lblSaldo.Text = decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2).ToString();
@@ -1624,7 +1787,7 @@ namespace AspxMvc
         void calculoTotal()
         {
             decimal precio = ObtenerBaseImponibleConDescuento();
-            decimal iva = v.validaNum(ddlIva.SelectedValue);
+            decimal iva = PorcentajeIvaCotizacionActual();
             lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
             lblTotal.Text = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2).ToString();
             lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
@@ -1866,6 +2029,20 @@ namespace AspxMvc
                 mostrarMensaje("LA TASA DEBE SER MAYOR A 0 Y MENOR O IGUAL A 100");
                 return false;
             }
+            if (EsDevolucionIvaConTasaEspecialSeleccionada())
+            {
+                decimal tasaDevolucion = v.validaNum(txtTasa.Text);
+                if (tasaDevolucion != 10m && tasaDevolucion != 9m)
+                {
+                    mostrarMensaje("LA TASA PARA ESTE SERVICIO DEBE SER 10% O 9% CON AUTORIZACION");
+                    return false;
+                }
+                if (tasaDevolucion == 9m && (SolicitudTasa9Preparada == false || ObtenerColaboradorSolicitudTasa9() <= 0))
+                {
+                    mostrarMensaje("ENVIE LA SOLICITUD AL COLABORADOR ANTES DE APLICAR LA TASA DEL 9%");
+                    return false;
+                }
+            }
             if (txtAnioInicio.Visible)
             {
                 int anioInicio = v.validaNumInt(txtAnioInicio.Text);
@@ -1989,7 +2166,7 @@ namespace AspxMvc
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
-                c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
+                c.porcentajeIva = PorcentajeIvaCotizacionActual();
                 c.aprobacion = "NO AUTORIZADO";
                 lblAprobado.Text = "NO AUTORIZADO";
                 c.estadoAprobado = estado;
@@ -2133,7 +2310,11 @@ namespace AspxMvc
         void calculaTasa(bool actualizarTasaDesdeMonto)
         {
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
-            if (servicio != null && actualizarTasaDesdeMonto)
+            if (EsDevolucionIvaConTasaEspecial(servicio))
+            {
+                txtTasa.Text = SolicitudTasa9Preparada ? "9" : "10";
+            }
+            else if (servicio != null && actualizarTasaDesdeMonto)
             {
                 decimal tasa = TasaPorMontoCotizacion(servicio, v.validaNum(txtValorReclamo.Text));
                 if (tasa > 0m)
@@ -2627,7 +2808,7 @@ namespace AspxMvc
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
-                c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
+                c.porcentajeIva = PorcentajeIvaCotizacionActual();
 
                 c.estadoAprobado = "APROBADO";
                 c.aprobacion = "AUTORIZADO";
@@ -3004,7 +3185,7 @@ namespace AspxMvc
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
-                c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
+                c.porcentajeIva = PorcentajeIvaCotizacionActual();
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
                 c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);

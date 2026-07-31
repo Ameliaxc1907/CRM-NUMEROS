@@ -9,12 +9,6 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class GTVENTASEDICION
     {
-        protected Panel pnlAnexoPatrimonial;
-        protected HiddenField hfPatrimonialData;
-        protected HiddenField hfPatrimonialLoadedFor;
-        protected Button btnPatrimonialRecalcular;
-        protected Label lblPatrimonialEstado;
-
         private bool _patrimonialGuardarSolicitado;
         private bool _patrimonialActivoAntesDeGuardar;
         private bool _patrimonialPersistenciaEvaluada;

@@ -881,7 +881,7 @@
                                             OnTextChanged="relacionDependenciaEmpleados_Changed"
                                             CssClass="input-modern-full relation-employee-input"
                                             inputmode="numeric" pattern="[0-9]*"></asp:TextBox>
-                                        <span class="service-parameter-help">La tarifa se calcula autom&aacute;ticamente: $10 por empleado, con un m&iacute;nimo de $20.</span>
+                                        <span class="service-parameter-help">La tarifa es $20 por el primer empleado y $10 por cada empleado adicional.</span>
                                     </div>
                                 </div>
                             </asp:Panel>

@@ -164,7 +164,7 @@ namespace AspxMvc.GestionTributaria
             {
                 decimal valorActual = v.validaNum(txtValorSolicitar.Text);
                 empleados = valorActual > 20m
-                    ? Math.Max(1, (int)Math.Ceiling(valorActual / 10m))
+                    ? Math.Max(1, ((int)Math.Ceiling((valorActual - 20m) / 10m)) + 1)
                     : 1;
             }
 
@@ -189,7 +189,7 @@ namespace AspxMvc.GestionTributaria
         {
             int empleados = Math.Max(1, v.validaNumInt(txtRelacionDependenciaEmpleados.Text));
             txtRelacionDependenciaEmpleados.Text = empleados.ToString();
-            decimal precio = Math.Max(20m, empleados * 10m);
+            decimal precio = 20m + ((empleados - 1) * 10m);
             txtValorSolicitar.Text = precio.ToString("0.##");
             calculoTotal();
         }
