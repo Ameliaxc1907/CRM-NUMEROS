@@ -1397,7 +1397,7 @@ namespace AspxMvc
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                ddlServicioLinea.DataSource = db.GTSERVICIOSLINEA.ToList();
+                ddlServicioLinea.DataSource = db.GTSERVICIOSLINEA.Where(x => x.descripcion == "CONTABILIDAD").ToList();
                 ddlServicioLinea.DataTextField = "descripcion";
                 ddlServicioLinea.DataValueField = "idLinea";
                 ddlServicioLinea.DataBind();
