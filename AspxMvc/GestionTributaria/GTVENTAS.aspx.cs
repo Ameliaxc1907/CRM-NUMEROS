@@ -80,9 +80,9 @@ namespace AspxMvc
             { "LEGALIZACION ACTA DE FINIQUITO", 10m },
             { "LEGALIZACION CONTRATO TRABAJO", 10m },
             { "LICENCIA LUAE", 30m },
-            { "NOMINA PAQUETE BASICO", 15m },
-            { "NOMINA PAQUETE IDEAL", 21m },
-            { "NOMINA PAQUETE PREMIUM", 40m },
+            { "NOMINA PAQUETE BASICO", 20m },
+            { "NOMINA PAQUETE IDEAL", 30m },
+            { "NOMINA PAQUETE PREMIUM", 50m },
             { "OBTENCION CLAVE MUNICIPIO", 30m },
             { "OBTENCION CLAVE MUNICIPIO RUC SUSPENDIDO", 40m },
             { "PROYECCION DE GASTOS", 8m },
@@ -242,6 +242,141 @@ namespace AspxMvc
             return tasa;
         }
 
+        bool EsDevolucionIvaConTasaEspecial(Datos.GTSERVICIOS servicio)
+        {
+            if (servicio == null)
+                return false;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            return ServicioEs(nombre, "DEVOLUCION", "IVA", "DISCAPACITADOS")
+                || ServicioEs(nombre, "DEVOLUCION", "IVA", "TERCERA", "EDAD");
+        }
+
+        bool EsFirmaElectronica(Datos.GTSERVICIOS servicio)
+        {
+            return servicio != null && ServicioEs(NormalizarTextoCotizacion(servicio.descripcion), "FIRMA", "ELECTRONICA");
+        }
+
+        decimal PorcentajeIvaCotizacionActual()
+        {
+            return EsFirmaElectronica(ServicioSeleccionadoCotizacion()) ? 15m : v.validaNum(ddlIva.SelectedValue);
+        }
+
+        void AplicarIvaCotizacionServicio(Datos.GTSERVICIOS servicio)
+        {
+            bool firmaElectronica = EsFirmaElectronica(servicio);
+            if (firmaElectronica && ddlIva.Items.FindByValue("15") != null)
+                ddlIva.SelectedValue = "15";
+            ddlIva.Enabled = !firmaElectronica;
+        }
+
+        private bool SolicitudTasa9Preparada
+        {
+            get { return Convert.ToBoolean(ViewState["SolicitudTasa9Preparada"] ?? false); }
+            set { ViewState["SolicitudTasa9Preparada"] = value; }
+        }
+
+        private bool EsDevolucionIvaConTasaEspecialSeleccionada()
+        {
+            return EsDevolucionIvaConTasaEspecial(ServicioSeleccionadoCotizacion());
+        }
+
+        private void CargarColaboradoresTasa9()
+        {
+            if (ddlColaboradorTasa9.Items.Count > 0)
+                return;
+
+            int idActual = v.validaNumInt(Convert.ToString(Session["userId"]));
+            var colaboradores = db.Usuario
+                .Where(usuario => usuario.usu_estado == "A" && usuario.usu_secuencial != idActual)
+                .OrderBy(usuario => usuario.usu_nombre)
+                .Select(usuario => new { usuario.usu_secuencial, usuario.usu_nombre })
+                .ToList();
+
+            ddlColaboradorTasa9.DataSource = colaboradores;
+            ddlColaboradorTasa9.DataTextField = "usu_nombre";
+            ddlColaboradorTasa9.DataValueField = "usu_secuencial";
+            ddlColaboradorTasa9.DataBind();
+            ddlColaboradorTasa9.Items.Insert(0, new ListItem("Seleccione un colaborador", "0"));
+        }
+
+        private void ConfigurarSolicitudTasaDevolucion(Datos.GTSERVICIOS servicio, bool reiniciar)
+        {
+            bool aplica = EsDevolucionIvaConTasaEspecial(servicio);
+            pnlSolicitudTasaDevolucion.Visible = aplica;
+            if (!aplica)
+            {
+                SolicitudTasa9Preparada = false;
+                return;
+            }
+
+            CargarColaboradoresTasa9();
+            if (reiniciar)
+            {
+                chkSolicitarTasa9.Checked = false;
+                SolicitudTasa9Preparada = false;
+            }
+
+            bool solicitar = chkSolicitarTasa9.Checked;
+            ddlColaboradorTasa9.Enabled = solicitar;
+            btnSolicitarTasa9.Enabled = solicitar;
+            txtTasa.ReadOnly = true;
+
+            if (!SolicitudTasa9Preparada)
+            {
+                txtTasa.Text = "10";
+                lblSolicitudTasa9.Text = solicitar
+                    ? "Seleccione un colaborador y env\u00ede la solicitud para aplicar la tasa del 9%."
+                    : "La tasa est\u00e1 establecida en 10%.";
+            }
+            else
+            {
+                txtTasa.Text = "9";
+                lblSolicitudTasa9.Text = "Solicitud preparada; se enviar\u00e1 al registrar el servicio.";
+            }
+        }
+
+        protected void chkSolicitarTasa9_CheckedChanged(object sender, EventArgs e)
+        {
+            SolicitudTasa9Preparada = false;
+            ConfigurarSolicitudTasaDevolucion(ServicioSeleccionadoCotizacion(), false);
+            calculaTasa();
+        }
+
+        protected void btnSolicitarTasa9_Click(object sender, EventArgs e)
+        {
+            if (!EsDevolucionIvaConTasaEspecialSeleccionada() || !chkSolicitarTasa9.Checked)
+                return;
+
+            if (v.validaNumInt(ddlColaboradorTasa9.SelectedValue) <= 0)
+            {
+                mostrarMensaje("SELECCIONE EL COLABORADOR QUE DEBE AUTORIZAR LA TASA DEL 9%");
+                return;
+            }
+
+            SolicitudTasa9Preparada = true;
+            ConfigurarSolicitudTasaDevolucion(ServicioSeleccionadoCotizacion(), false);
+            calculaTasa();
+        }
+
+        int ObtenerColaboradorSolicitudTasa9()
+        {
+            return EsDevolucionIvaConTasaEspecialSeleccionada() && SolicitudTasa9Preparada
+                ? v.validaNumInt(ddlColaboradorTasa9.SelectedValue)
+                : 0;
+        }
+
+        void EnviarSolicitudTasa9(int idVenta, int idColaborador, string cliente)
+        {
+            if (idVenta <= 0 || idColaborador <= 0)
+                return;
+
+            int idEmisor = v.validaNumInt(Convert.ToString(Session["userId"]));
+            new sqlMetodos().mensaje(idVenta,
+                "Solicitud de autorizaci\u00f3n para aplicar tasa del 9% en devoluci\u00f3n de IVA. Cliente: " + cliente,
+                idEmisor, idColaborador, "PENDIENTE", "VENTAS");
+        }
+
         string FormatoCotizacion(decimal valor)
         {
             return decimal.Round(valor, 2).ToString("0.##");
@@ -330,6 +465,9 @@ namespace AspxMvc
 
         decimal TasaPorMontoCotizacion(Datos.GTSERVICIOS servicio, decimal monto)
         {
+            if (EsDevolucionIvaConTasaEspecial(servicio))
+                return 10m;
+
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
 
             decimal tasaDirecta;
@@ -371,6 +509,16 @@ namespace AspxMvc
         ReglaCotizacion ObtenerReglaCotizacion(Datos.GTSERVICIOS servicio)
         {
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            if (EsDevolucionIvaConTasaEspecial(servicio))
+            {
+                return new ReglaCotizacion
+                {
+                    Tipo = TipoReglaPorcentaje,
+                    Tasa = 10m,
+                    Mensaje = "La tasa es 10%. Puede solicitar autorizaci\u00f3n para aplicar 9%."
+                };
+            }
+
             decimal precioFijo;
             if (PreciosFijosCotizacion.TryGetValue(nombre, out precioFijo))
             {
@@ -382,12 +530,22 @@ namespace AspxMvc
                 };
             }
 
+            if (nombre.Contains("PATENTE"))
+            {
+                return new ReglaCotizacion
+                {
+                    Tipo = TipoReglaFijo,
+                    Precio = 15m,
+                    Mensaje = "Precio automático cargado para patente."
+                };
+            }
+
             if (nombre.Contains("NEGOCIACION") && nombre.Contains("NOTAS") && nombre.Contains("CREDITO"))
             {
                 return new ReglaCotizacion
                 {
                     Tipo = TipoReglaVariable,
-                    Mensaje = "Ingrese el valor de la nota de cr\u00e9dito para calcular la tarifa autom\u00e1tica."
+                    Mensaje = "Ingrese el valor de la nota de crédito para calcular la tarifa automática."
                 };
             }
             decimal tasaDirecta;
@@ -535,6 +693,8 @@ namespace AspxMvc
                 LimpiarValoresCotizacion();
 
             ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
+            AplicarIvaCotizacionServicio(servicio);
+            ConfigurarSolicitudTasaDevolucion(servicio, limpiarValores);
             lblMensaje.Text = regla.Mensaje;
 
             if (regla.Tipo == TipoReglaFijo)
@@ -643,7 +803,15 @@ namespace AspxMvc
                     OpcionCotizacion("2 años", 34.60m),
                     OpcionCotizacion("3 años", 46.14m),
                     OpcionCotizacion("4 años", 57.68m));
-                    
+                    ddlCotParam1.Items.Clear();
+                    ddlCotParam1.Items.Add(new ListItem("7 d\u00edas", "10"));
+                    ddlCotParam1.Items.Add(new ListItem("30 d\u00edas", "11"));
+                    ddlCotParam1.Items.Add(new ListItem("1 a\u00f1o", "20"));
+                    ddlCotParam1.Items.Add(new ListItem("2 a\u00f1os", "30"));
+                    ddlCotParam1.Items.Add(new ListItem("3 a\u00f1os", "39"));
+                    ddlCotParam1.Items.Add(new ListItem("4 a\u00f1os", "48"));
+                    ddlCotParam1.Items.Add(new ListItem("5 a\u00f1os", "56"));
+
                 PrepararComboCotizacion(ddlCotParam2, lblCotParam2, "Tipo de documento",
                     OpcionCotizacion("CÉDULA", 0m),
                     OpcionCotizacion("RUC", 0m),
@@ -697,6 +865,32 @@ namespace AspxMvc
                     OpcionCotizacion("Medio", 70m),
                     OpcionCotizacion("Alto", 100m),
                     OpcionCotizacion("Internacional", 200m));
+                CalcularCotizacionVariableSeleccionada();
+                return;
+            }
+
+            if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL"))
+            {
+                pnlAsesoriaUI.Visible = false;
+                if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
+                pnlCotizacionParametros.Visible = false;
+                
+                txtDetalle.Text = "Asesoría especializada en temas municipales de acuerdo con la necesidad del cliente.";
+                txtDetalle.ReadOnly = false;
+                
+                CalcularCotizacionVariableSeleccionada();
+                return;
+            }
+
+            if (ServicioEs(nombre, "ASESORIA", "LABORAL"))
+            {
+                pnlAsesoriaUI.Visible = false;
+                if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
+                pnlCotizacionParametros.Visible = false;
+                
+                txtDetalle.Text = "Asesoría especializada en temas laborales de acuerdo con la necesidad del cliente.";
+                txtDetalle.ReadOnly = false;
+                
                 CalcularCotizacionVariableSeleccionada();
                 return;
             }
@@ -896,6 +1090,8 @@ namespace AspxMvc
                 precio = v.validaNum(txtCotParam1.Text) * v.validaNum(txtCotParam2.Text);
             else if (ServicioEs(nombre, "ASISTENCIA", "LEGAL"))
                 precio = v.validaNum(txtCotParam1.Text) * ValorCombo(ddlCotParam2);
+            else if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL") || ServicioEs(nombre, "ASESORIA", "LABORAL"))
+                precio = 0m;
             else if (ServicioEs(nombre, "ASESORIA"))
                 precio = ValorCombo(ddlCotParam1) * v.validaNum(txtCotParam2.Text);
             else if (ServicioEs(nombre, "ANEXO", "GASTOS", "PERSONALES"))
@@ -906,7 +1102,12 @@ namespace AspxMvc
                 txtCotParam10.Text = movimientos.ToString("0.##");
                 precio = TarifaAnexoPatrimonial(movimientos);
             }
-            else if (ServicioEs(nombre, "ANEXO", "RELACION", "DEPENDENCIA") || ServicioEs(nombre, "LEGALIZACION", "DECIMOS"))
+            else if (ServicioEs(nombre, "ANEXO", "RELACION", "DEPENDENCIA"))
+            {
+                int empleados = Math.Max(1, v.validaNumInt(txtCotParam1.Text));
+                precio = 20m + ((empleados - 1) * 10m);
+            }
+            else if (ServicioEs(nombre, "LEGALIZACION", "DECIMOS"))
                 precio = Math.Max(20m, v.validaNum(txtCotParam1.Text) * 10m);
             else if (ServicioEs(nombre, "DECLARACION", "HERENCIAS"))
             {
@@ -1453,6 +1654,8 @@ namespace AspxMvc
                     lblMensaje.Text = regla.Tipo == TipoReglaVariable ? regla.Mensaje : "";
                 }
 
+                actualizarVisibilidadPanelPeriodos();
+
             }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
@@ -1530,7 +1733,7 @@ namespace AspxMvc
         {
 
             decimal baseImponible = ObtenerBaseImponibleConDescuento();
-            decimal valorIva = v.validaNum(ddlIva.SelectedValue);
+            decimal valorIva = PorcentajeIvaCotizacionActual();
             lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2).ToString();
             lblTotal.Text = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2).ToString();
             lblSaldo.Text = decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2).ToString();
@@ -1584,7 +1787,7 @@ namespace AspxMvc
         void calculoTotal()
         {
             decimal precio = ObtenerBaseImponibleConDescuento();
-            decimal iva = v.validaNum(ddlIva.SelectedValue);
+            decimal iva = PorcentajeIvaCotizacionActual();
             lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
             lblTotal.Text = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2).ToString();
             lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
@@ -1643,6 +1846,12 @@ namespace AspxMvc
         bool tienePeriodoVisible()
         {
             return txtAnioInicio.Visible || ddlMesInicio.Visible || txtAnioFinal.Visible || ddlMesFinal.Visible;
+        }
+
+        void actualizarVisibilidadPanelPeriodos()
+        {
+            if (pnlPeriodosContenedor != null)
+                pnlPeriodosContenedor.Visible = tienePeriodoVisible();
         }
 
         int periodoValor(string anio, string mes)
@@ -1820,6 +2029,20 @@ namespace AspxMvc
                 mostrarMensaje("LA TASA DEBE SER MAYOR A 0 Y MENOR O IGUAL A 100");
                 return false;
             }
+            if (EsDevolucionIvaConTasaEspecialSeleccionada())
+            {
+                decimal tasaDevolucion = v.validaNum(txtTasa.Text);
+                if (tasaDevolucion != 10m && tasaDevolucion != 9m)
+                {
+                    mostrarMensaje("LA TASA PARA ESTE SERVICIO DEBE SER 10% O 9% CON AUTORIZACION");
+                    return false;
+                }
+                if (tasaDevolucion == 9m && (SolicitudTasa9Preparada == false || ObtenerColaboradorSolicitudTasa9() <= 0))
+                {
+                    mostrarMensaje("ENVIE LA SOLICITUD AL COLABORADOR ANTES DE APLICAR LA TASA DEL 9%");
+                    return false;
+                }
+            }
             if (txtAnioInicio.Visible)
             {
                 int anioInicio = v.validaNumInt(txtAnioInicio.Text);
@@ -1943,7 +2166,7 @@ namespace AspxMvc
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
-                c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
+                c.porcentajeIva = PorcentajeIvaCotizacionActual();
                 c.aprobacion = "NO AUTORIZADO";
                 lblAprobado.Text = "NO AUTORIZADO";
                 c.estadoAprobado = estado;
@@ -2073,6 +2296,7 @@ namespace AspxMvc
             cargaCamposRequisitos();
             cargaFechaEntrega();
             AplicarReglaCotizacionSeleccionada(true);
+            actualizarVisibilidadPanelPeriodos();
             AplicarRestriccionesPagoServicio();
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
@@ -2086,7 +2310,11 @@ namespace AspxMvc
         void calculaTasa(bool actualizarTasaDesdeMonto)
         {
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
-            if (servicio != null && actualizarTasaDesdeMonto)
+            if (EsDevolucionIvaConTasaEspecial(servicio))
+            {
+                txtTasa.Text = SolicitudTasa9Preparada ? "9" : "10";
+            }
+            else if (servicio != null && actualizarTasaDesdeMonto)
             {
                 decimal tasa = TasaPorMontoCotizacion(servicio, v.validaNum(txtValorReclamo.Text));
                 if (tasa > 0m)
@@ -2184,6 +2412,20 @@ namespace AspxMvc
                 else
                 {
                     pnlPeriodosContenedor.Visible = lblPeriodo.Visible;
+                }
+                
+                if (srvNombre == "ASESORIA MUNICIPAL" || srvNombre == "BAJA DE OBLIGACIONES MUNICIPALES" || srvNombre == "SOLICITUD DE PRESCRIPCION" || srvNombre == "OBTENCION CLAVE MUNICIPIO")
+                {
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    lblPeriodo.Visible = false;
+                    lblAnioInicio.Visible = false;
+                    txtAnioInicio.Visible = false;
+                    lblMesInicio.Visible = false;
+                    ddlMesInicio.Visible = false;
+                    lblAnioHasta.Visible = false;
+                    txtAnioFinal.Visible = false;
+                    lblMesHasta.Visible = false;
+                    ddlMesFinal.Visible = false;
                 }
                 
                 if (srvNombre == "DECLARACION RENTA" || srvNombre == "ANEXO GASTOS PERSONALES")
@@ -2310,6 +2552,20 @@ namespace AspxMvc
                         txtDetalle.Text = "Elaboración y presentación del Reporte de Ingresos y Egresos (Mensual), conforme a los registros contables y requerimientos de la autoridad tributaria, incluyendo conciliación de cuentas y validación de soportes documentales.";
                     }
                 }
+
+                // Evita mostrar el panel decorativo cuando ningún campo de período aplica al servicio.
+                // Así los servicios municipales y cualquier otro servicio sin año/mes no dejan un recuadro vacío.
+                if (pnlPeriodosContenedor != null)
+                    pnlPeriodosContenedor.Visible = tienePeriodoVisible();
+                
+                if (pnlNominaBasicoInfo != null)
+                    pnlNominaBasicoInfo.Visible = (srvNombre == "NOMINA PAQUETE BASICO");
+                
+                if (pnlNominaIdealInfo != null)
+                    pnlNominaIdealInfo.Visible = (srvNombre == "NOMINA PAQUETE IDEAL");
+                
+                if (pnlNominaPremiumInfo != null)
+                    pnlNominaPremiumInfo.Visible = (srvNombre == "NOMINA PAQUETE PREMIUM");
                 
                 asegurarProceso();
                 var r = db.GTSERVICIOSAREAS.Where(a => a.idServicio == idServicio && a.tipo == "requisito");
@@ -2361,8 +2617,24 @@ namespace AspxMvc
                         lr.Add(new requisitoLista() { Id = 2, Descripcion = "Copia cédula identida" });
                         lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia papeleta de votación" });
                     }
+                    else if (srvNombre == "NOMINA PAQUETE BASICO")
+                    {
+                        lr.Clear();
+                    }
+                    else if (srvNombre == "NOMINA PAQUETE IDEAL")
+                    {
+                        lr.Clear();
+                    }
+                    else if (srvNombre == "NOMINA PAQUETE PREMIUM")
+                    {
+                        lr.Clear();
+                    }
+                    else if (srvNombre == "ELABORACION ACTA FINIQUITO" || srvNombre == "ELABORACION DE CONTRATO TRABAJO" || srvNombre == "LEGALIZACION ACTA FINIQUITO" || srvNombre == "LEGALIZACION CONTRATO TRABAJO" || srvNombre == "AVISO DE ENTRADA IESS" || srvNombre == "AVISO DE SALIDA IESS" || srvNombre == "UNICAMENTE PLANILLA IESS" || srvNombre == "UNICAMENTE ROLES DE PAGO")
+                    {
+                        lr.Clear();
+                    }
 
-                    if (lr.Count > 0)
+                    if (lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")
                     {
                         pnlRequisitos.Visible = true;
                         
@@ -2536,7 +2808,7 @@ namespace AspxMvc
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
-                c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
+                c.porcentajeIva = PorcentajeIvaCotizacionActual();
 
                 c.estadoAprobado = "APROBADO";
                 c.aprobacion = "AUTORIZADO";
@@ -2913,7 +3185,7 @@ namespace AspxMvc
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
-                c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
+                c.porcentajeIva = PorcentajeIvaCotizacionActual();
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
                 c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);

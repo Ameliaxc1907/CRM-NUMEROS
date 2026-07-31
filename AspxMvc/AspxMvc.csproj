@@ -619,6 +619,8 @@
     <Compile Include="Clases\AppLoaderResponseFilter.cs" />
     <Compile Include="Clases\AsientoObj.cs" />
     <Compile Include="Clases\Asistencia_DataAccess.cs" />
+    <Compile Include="Clases\ConfigurarEspacio_DataAccess.cs" />
+    <Compile Include="Clases\MiEspacio_DataAccess.cs" />
     <Compile Include="Clases\CobranzaDataAccess.cs" />
     <Compile Include="Clases\CobranzaAuthorization.cs" />
     <Compile Include="Clases\CobranzaPrioridadService.cs" />
@@ -665,6 +667,10 @@
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\IndexController.cs" />
     <Compile Include="Controllers\MensajesController.cs" />
+    <Compile Include="Controllers\ConfigurarEspacioController.cs" />
+    <Compile Include="Controllers\MiEspacioController.cs" />
+    <Compile Include="Models\ConfigurarEspacioViewModel.cs" />
+    <Compile Include="Models\MiEspacioViewModel.cs" />
     <Compile Include="Datasets\DsAbonos.Designer.cs" />
     <Compile Include="Datasets\DsAbonos1.Designer.cs">
       <AutoGen>True</AutoGen>
@@ -2467,10 +2473,16 @@
     <None Include="db\20260709_001_cobranza_pagos.sql" />
     <None Include="db\20260709_002_cobranza_recordatorios_auto.sql" />
     <None Include="db\20260723_001_anexo_patrimonial.sql" />
+    <None Include="db\20260729_mi_espacio.sql" />
+    <None Include="db\20260730_configurar_espacio.sql" />
+    <None Include="db\20260730_002_archivos_mi_espacio.sql" />
+    <None Include="db\20260730_003_sincronizar_asignaciones_mi_espacio.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />
     <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\ConfigurarEspacio\Index.cshtml" />
+    <Content Include="Views\MiEspacio\Index.cshtml" />
     <Content Include="Views\Mensajes\Index.cshtml" />
     <Content Include="Views\Comercial\Index.cshtml" />
     <Content Include="SiteConfiguracion.Master" />

@@ -3560,6 +3560,7 @@
             <div class="admin-menu-section">Recursos Humanos</div>
             <div class="admin-menu-items">
                 <button type="button" class="module-direct" onclick="switchTab('tab-personal'); return false;">Dashboard</button>
+                <button type="button" class="module-direct" onclick="window.location.href='<%= ResolveUrl("~/ConfigurarEspacio") %>'; return false;">Configurar Espacio</button>
                 <div class="module-dropdown">
                     <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuHorarios'); return false;">Horarios</button>
                     <div id="menuHorarios" class="module-menu">

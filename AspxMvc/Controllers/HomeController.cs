@@ -62,6 +62,15 @@ namespace AspxMvc.Controllers
 
             ViewBag.CurrentUserId = currentUserId;
             ViewBag.Usuario = usuario;
+            ViewBag.MiEspacioPendientes = 0;
+            try
+            {
+                ViewBag.MiEspacioPendientes = MiEspacio_DataAccess.ContarPendientes(currentUserId);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("No fue posible contar pendientes de Mi Espacio: " + ex);
+            }
 
             DateTime hoy = Asistencia_DataAccess.ObtenerHoyEcuador();
             DateTime inicioMes = new DateTime(hoy.Year, hoy.Month, 1);

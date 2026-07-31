@@ -641,6 +641,18 @@
                                 <span style="color:#004b87; font-size:13px; font-weight:500;">El periodo máximo permitido es de 60 meses (5 años) contados desde la fecha de fin.</span>
                             </asp:Panel>
 
+                            <asp:Panel ID="pnlSolicitudTasaDevolucion" runat="server" Visible="False" CssClass="form-item" style="grid-column:1 / -1; background:#fff8e1; border:1px solid #ffe082; border-radius:6px; padding:12px 16px;">
+                                <asp:CheckBox ID="chkSolicitarTasa9" runat="server" Text="Solicitar autorizaci&oacute;n para aplicar la tasa del 9%" AutoPostBack="True" OnCheckedChanged="chkSolicitarTasa9_CheckedChanged" />
+                                <div style="display:flex; gap:10px; align-items:end; margin-top:10px; flex-wrap:wrap;">
+                                    <div style="min-width:240px; flex:1;">
+                                        <label class="label-modern">Colaborador que autoriza</label>
+                                        <asp:DropDownList ID="ddlColaboradorTasa9" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+                                    </div>
+                                    <asp:Button ID="btnSolicitarTasa9" runat="server" Text="Enviar solicitud" OnClick="btnSolicitarTasa9_Click" CssClass="btn-modern btn-wait" />
+                                </div>
+                                <asp:Label ID="lblSolicitudTasa9" runat="server" CssClass="text-help" style="display:block; margin-top:8px;"></asp:Label>
+                            </asp:Panel>
+
                             <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item mt-3">
                                 <label class="label-modern">Condiciones de Pago:</label>
                                 <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
@@ -1013,7 +1025,7 @@
                                             OnTextChanged="relacionDependenciaEmpleados_Changed"
                                             CssClass="input-modern-full relation-employee-input"
                                             oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
-                                        <span class="service-parameter-help">La tarifa se calcula autom&aacute;ticamente: $10 por empleado, con un m&iacute;nimo de $20.</span>
+                                        <span class="service-parameter-help">La tarifa es $20 por el primer empleado y $10 por cada empleado adicional.</span>
                                     </div>
                                 </div>
                             </asp:Panel>
@@ -1026,7 +1038,7 @@
                                 </div>
                             </asp:Panel>
 
-                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel" style="padding: 15px; border: 1px solid #bfd2ec; border-radius: 8px; background: #f4f7fe; margin-bottom: 20px;">
+                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" Visible="False" CssClass="period-box service-period-panel" style="padding: 15px; border: 1px solid #bfd2ec; border-radius: 8px; background: #f4f7fe; margin-bottom: 20px;">
                                 <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold" style="display:block; margin-bottom:15px; color:#004b87; font-size:14px;"></asp:Label>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                                     <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -1079,6 +1091,139 @@
                                     <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                 </div>
                             </asp:Panel>
+                            
+
+
+
+                        </div>
+
+                        <div class="sales-service-details">
+                            <asp:Panel ID="pnlNominaBasicoInfo" runat="server" Visible="False" style="margin-bottom: 20px; background-color: #e3f2fd; padding: 15px; border-radius: 8px; border: 1px solid #90caf9; width: 100%; grid-column: 1 / -1; box-sizing: border-box;">
+                                <div style="display:flex; align-items:center; gap: 10px;">
+                                    <span style="color: #1976d2; font-weight: bold;">Este paquete incluye los siguientes servicios:</span>
+                                    <button type="button" style="background: #1976d2 !important; background-image: none !important; color: white !important; border: none !important; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="var d = document.getElementById('divNominaBasicoServiciosList'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; return false;">
+                                        <i class="fa fa-eye"></i> Ver / Ocultar
+                                    </button>
+                                </div>
+                                <div id="divNominaBasicoServiciosList" style="display:none; margin-top:10px; background:#ffffff; border:1px solid #bbdefb; border-radius:6px; padding:15px; color: #0d47a1;">
+                                    <ul style="margin:0; padding-left:20px; line-height: 1.6; font-size: 13px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px;">
+                                        <li>ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS</li>
+                                        <li>PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE</li>
+                                        <li>APORTES</li>
+                                        <li>FONDOS DE RESERVA</li>
+                                        <li>PRESTAMO QUIROGRAFARIO</li>
+                                        <li>PRESTAMO HIPOTECARIO</li>
+                                    </ul>
+                                </div>
+                            </asp:Panel>
+                            <asp:Panel ID="pnlNominaIdealInfo" runat="server" Visible="False" style="margin-bottom: 20px; background-color: #e3f2fd; padding: 15px; border-radius: 8px; border: 1px solid #90caf9; width: 100%; grid-column: 1 / -1; box-sizing: border-box;">
+                                <div style="display:flex; align-items:center; gap: 10px;">
+                                    <span style="color: #1976d2; font-weight: bold;">Este paquete incluye los siguientes servicios:</span>
+                                    <button type="button" style="background: #1976d2 !important; background-image: none !important; color: white !important; border: none !important; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="var d = document.getElementById('divNominaIdealServiciosList'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; return false;">
+                                        <i class="fa fa-eye"></i> Ver / Ocultar
+                                    </button>
+                                </div>
+                                <div id="divNominaIdealServiciosList" style="display:none; margin-top:10px; background:#ffffff; border:1px solid #bbdefb; border-radius:6px; padding:15px; color: #0d47a1;">
+                                    <ul style="margin:0; padding-left:20px; line-height: 1.6; font-size: 13px; display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 10px;">
+                                        <li>ANÁLISIS COSTO EMPLEADO</li>
+                                        <li>CLAVE PATRONAL IESS</li>
+                                        <li>CLAVE SUT</li>
+                                        <li>AVISO DE ENTRADA IESS</li>
+                                        <li>CONTRATO DE TRABAJO</li>
+                                        <li>LEGALIZACIÓN DE CONTRATO</li>
+                                        <li>AVISO DE SALIDA IESS</li>
+                                        <li>LEGALIZACIÓN ACTA DE FINIQUITO</li>
+                                        <li>ACTA DE FINIQUITO</li>
+                                        <li>LEGALIZACIÓN DÉCIMO TERCERO</li>
+                                        <li>LEGALIZACIÓN DÉCIMO CUARTO</li>
+                                        <li>ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS</li>
+                                        <li>PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE</li>
+                                        <li>APORTES</li>
+                                        <li>FONDOS DE RESERVA</li>
+                                        <li>PRESTAMO QUIROGRAFARIO</li>
+                                        <li>PRESTAMO HIPOTECARIO</li>
+                                        <li>CONTROL DE VACACIONES</li>
+                                        <li>ENVÍO DE FORMULARIOS (MINISTERIO DEL TRABAJO)</li>
+                                    </ul>
+                                </div>
+                            </asp:Panel>
+                            <asp:Panel ID="pnlNominaPremiumInfo" runat="server" Visible="False" style="margin-bottom: 20px; background-color: #e3f2fd; padding: 15px; border-radius: 8px; border: 1px solid #90caf9; width: 100%; grid-column: 1 / -1; box-sizing: border-box;">
+                                <div style="display:flex; align-items:center; gap: 10px;">
+                                    <span style="color: #1976d2; font-weight: bold;">Este paquete incluye los siguientes servicios:</span>
+                                    <button type="button" style="background: #1976d2 !important; background-image: none !important; color: white !important; border: none !important; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);" onclick="var d = document.getElementById('divNominaPremiumServiciosList'); d.style.display = d.style.display === 'none' ? 'block' : 'none'; return false;">
+                                        <i class="fa fa-eye"></i> Ver / Ocultar
+                                    </button>
+                                </div>
+                                <div id="divNominaPremiumServiciosList" style="display:none; margin-top:10px; background:#ffffff; border:1px solid #bbdefb; border-radius:6px; padding:15px; color: #0d47a1;">
+                                    <ul style="margin:0; padding-left:20px; line-height: 1.6; font-size: 13px; display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 10px;">
+                                        <li>ANÁLISIS COSTO EMPLEADO</li>
+                                        <li>CLAVE PATRONAL IESS</li>
+                                        <li>CLAVE SUT</li>
+                                        <li>AVISO DE ENTRADA IESS</li>
+                                        <li>CONTRATO DE TRABAJO</li>
+                                        <li>LEGALIZACIÓN DE CONTRATO</li>
+                                        <li>AVISO DE SALIDA IESS</li>
+                                        <li>LEGALIZACIÓN ACTA DE FINIQUITO</li>
+                                        <li>ACTA DE FINIQUITO</li>
+                                        <li>LEGALIZACIÓN DÉCIMO TERCERO</li>
+                                        <li>LEGALIZACIÓN DÉCIMO CUARTO</li>
+                                        <li>ROLES DE PAGO MENSUALES ENVIADOS ELECTRÓNICAMENTE, HORAS EXTRAS, REGISTRO DE NOVEDADES IESS</li>
+                                        <li>PLANILLAS IESS ENVIADAS ELECTRÓNICAMENTE</li>
+                                        <li>APORTES</li>
+                                        <li>FONDOS DE RESERVA</li>
+                                        <li>PRESTAMO QUIROGRAFARIO</li>
+                                        <li>PRESTAMO HIPOTECARIO</li>
+                                        <li>CONTROL DE VACACIONES</li>
+                                        <li>ENVÍO DE FORMULARIOS (MINISTERIO DEL TRABAJO)</li>
+                                        <li>VISITA MENSUAL ASESORÍA</li>
+                                        <li>REPORTE COSTO EMPLEADO</li>
+                                        <li>CÁLCULO DE PROVISIONES RRHH</li>
+                                        <li>ACOMPAÑAMIENTO EN REUNIONES DE PERSONAL</li>
+                                    </ul>
+                                </div>
+                            </asp:Panel>
+                            <div id="asesoria-inputs-container" style="width: 100%; grid-column: 1 / -1;">
+                                <div id="divDetalleHeaderDevolucion" runat="server" style="display:none; align-items:center; color:#2a52be; font-weight:bold; font-size:14px; text-transform:uppercase; margin-bottom:15px; border-bottom:1px solid #e0e0e0; padding-bottom:8px; margin-top:20px;">
+                                    <i class="fa fa-file-text-o" style="margin-right:8px; font-size:16px;"></i> DETALLE DEL SERVICIO
+                                </div>
+                                <div class="form-item">
+                                    <label class="label-modern" id="lblDetalleTitle" runat="server">Detalle del Servicio:</label>
+                                    <span id="lblDetalleHelp" runat="server" style="display:none; font-size:12px; color:#555; margin-bottom:5px;"></span>
+                                    <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
+                                </div>
+
+                                <div class="form-item" id="divEspecificaciones" runat="server">
+                                    <label class="label-modern">Especificaciones del caso:</label>
+                                    <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
+                                </div>
+
+                                <div class="form-item">
+                                    <label class="label-modern" id="lblFechaEntregaTitle" runat="server">Fecha de entrega:</label>
+                                    <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                                </div>
+                            </div>
+
+                            <asp:Panel ID="pnlInfoImportante" runat="server" Visible="False" style="background:#f4f7fe; border-radius:8px; padding:15px; margin-top:15px; width:100%; grid-column: 1 / -1; height:fit-content;">
+                                <div style="display:flex; align-items:center; color:#1976d2; font-weight:bold; font-size:13px; margin-bottom:8px;">
+                                    <i class="fa fa-info-circle" style="margin-right:8px; font-size:16px;"></i> Informaci&oacute;n importante
+                                </div>
+                                <div style="color:#004b87; font-size:12px; line-height:1.4;">
+                                    La informaci&oacute;n proporcionada ser&aacute; utilizada &uacute;nicamente para la prestaci&oacute;n del servicio de asesor&iacute;a tributaria y su presentaci&oacute;n ante el Servicio de Rentas Internas (SRI).
+                                </div>
+                            </asp:Panel>
+
+
+
+
+                            <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
+                                <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
+                                <div>
+                                    <strong>Informaci&oacute;n importante</strong>
+                                    <p>Para elaborar correctamente el Anexo de Relaci&oacute;n de Dependencia, verifique la informaci&oacute;n de ingresos, IESS, d&eacute;cimos, utilidades y discapacidad de cada empleado.</p>
+                                </div>
+                            </asp:Panel>
+
+
 
                             <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
                                 <div class="price-row">
@@ -1122,53 +1267,6 @@
                                     <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
                                 </div>
                             </div>
-
-
-                        </div>
-
-                        <div class="sales-service-details">
-                            <div id="asesoria-inputs-container" style="width: 100%; grid-column: 1 / -1;">
-                                <div id="divDetalleHeaderDevolucion" runat="server" style="display:none; align-items:center; color:#2a52be; font-weight:bold; font-size:14px; text-transform:uppercase; margin-bottom:15px; border-bottom:1px solid #e0e0e0; padding-bottom:8px; margin-top:20px;">
-                                    <i class="fa fa-file-text-o" style="margin-right:8px; font-size:16px;"></i> DETALLE DEL SERVICIO
-                                </div>
-                                <div class="form-item">
-                                    <label class="label-modern" id="lblDetalleTitle" runat="server">Detalle del Servicio:</label>
-                                    <span id="lblDetalleHelp" runat="server" style="display:none; font-size:12px; color:#555; margin-bottom:5px;"></span>
-                                    <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
-                                </div>
-
-                                <div class="form-item" id="divEspecificaciones" runat="server">
-                                    <label class="label-modern">Especificaciones del caso:</label>
-                                    <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
-                                </div>
-
-                                <div class="form-item">
-                                    <label class="label-modern" id="lblFechaEntregaTitle" runat="server">Fecha de entrega:</label>
-                                    <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
-                                </div>
-                            </div>
-
-                            <asp:Panel ID="pnlInfoImportante" runat="server" Visible="False" style="background:#f4f7fe; border-radius:8px; padding:15px; margin-top:15px; width:100%; grid-column: 1 / -1; height:fit-content;">
-                                <div style="display:flex; align-items:center; color:#1976d2; font-weight:bold; font-size:13px; margin-bottom:8px;">
-                                    <i class="fa fa-info-circle" style="margin-right:8px; font-size:16px;"></i> Informaci&oacute;n importante
-                                </div>
-                                <div style="color:#004b87; font-size:12px; line-height:1.4;">
-                                    La informaci&oacute;n proporcionada ser&aacute; utilizada &uacute;nicamente para la prestaci&oacute;n del servicio de asesor&iacute;a tributaria y su presentaci&oacute;n ante el Servicio de Rentas Internas (SRI).
-                                </div>
-                            </asp:Panel>
-
-
-
-
-                            <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
-                                <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
-                                <div>
-                                    <strong>Informaci&oacute;n importante</strong>
-                                    <p>Para elaborar correctamente el Anexo de Relaci&oacute;n de Dependencia, verifique la informaci&oacute;n de ingresos, IESS, d&eacute;cimos, utilidades y discapacidad de cada empleado.</p>
-                                </div>
-                            </asp:Panel>
-
-
 
                         </div>
 
@@ -2334,6 +2432,19 @@
                 }
             };
 
+            };
+
+            window.hideBlueBoxForPrescripcion = function() {
+                var ddlServ = document.querySelector("[id$='ddlServicios']");
+                var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
+                if (srv === 'SOLICITUD DE PRESCRIPCION') {
+                    var pnl = document.querySelector("[id$='pnlPeriodosContenedor']");
+                    if (pnl) {
+                        pnl.style.setProperty('display', 'none', 'important');
+                    }
+                }
+            };
+
             if (window.Sys && Sys.Application) {
                 Sys.Application.add_load(initSalesChoiceUx);
                 Sys.Application.add_load(window.renderAsesoriaLayout);
@@ -2342,6 +2453,7 @@
                 Sys.Application.add_load(window.renderReclamoRentaLayout);
                 Sys.Application.add_load(window.renderReporteIngresosLayout);
                 Sys.Application.add_load(window.renderFirmaElectronicaLayout);
+                Sys.Application.add_load(window.hideBlueBoxForPrescripcion);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
                 document.addEventListener('DOMContentLoaded', window.renderAsesoriaLayout);
@@ -2350,6 +2462,7 @@
                 document.addEventListener('DOMContentLoaded', window.renderReclamoRentaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderReporteIngresosLayout);
                 document.addEventListener('DOMContentLoaded', window.renderFirmaElectronicaLayout);
+                document.addEventListener('DOMContentLoaded', window.hideBlueBoxForPrescripcion);
             }
         })();
     </script>

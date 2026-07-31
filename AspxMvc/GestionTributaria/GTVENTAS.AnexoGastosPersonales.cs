@@ -133,6 +133,8 @@ namespace AspxMvc
             int empleados = v.validaNumInt(txtRelacionDependenciaEmpleados.Text);
             if (empleados < 1)
                 empleados = v.validaNumInt(txtCotParam1.Text);
+            if (empleados <= 1 && v.validaNum(txtValorSolicitar.Text) > 20m)
+                empleados = Math.Max(1, ((int)Math.Ceiling((v.validaNum(txtValorSolicitar.Text) - 20m) / 10m)) + 1);
             if (empleados < 1)
                 empleados = 1;
 
