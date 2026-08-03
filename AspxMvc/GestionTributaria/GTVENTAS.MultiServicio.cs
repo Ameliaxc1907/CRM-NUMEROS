@@ -56,7 +56,6 @@ namespace AspxMvc
             public string PayloadPatrimonial { get; set; }
             public bool EsLegal { get; set; }
             public string AreaLegal { get; set; }
-            public string SubservicioLegal { get; set; }
             public string PrioridadLegal { get; set; }
             public decimal RecargoLegal { get; set; }
             public string ResponsableLegal { get; set; }
