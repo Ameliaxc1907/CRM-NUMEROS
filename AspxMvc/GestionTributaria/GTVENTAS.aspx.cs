@@ -2704,11 +2704,40 @@ namespace AspxMvc
             {
                 string idServicioLinea = ddlServicioLinea.SelectedValue;
                 bool esCotizacion = EsModoCotizacion();
+                bool esLineaLegal = NormalizarTextoLegal(idServicioLinea).Contains("LEGAL");
                 var servicios = db.GTSERVICIOS
-                    .Where(a => a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
+                    .Where(a => a.linea == idServicioLinea ||
+                        (esLineaLegal && (a.linea == "LEGAL" || a.linea == "LEGALES")))
                     .Where(a => !esCotizacion || a.descripcion == "CONTABILIDAD")
                     .OrderBy(a => a.descripcion)
                     .ToList();
+
+                if (esLineaLegal)
+                {
+                    var serviciosLegales = servicios
+                        .Select(a => new
+                        {
+                            Servicio = a,
+                            Clave = NormalizarTextoLegal(a.descripcion),
+                            Nombre = ObtenerNombreCanonicoServicioLegal(a.descripcion)
+                        })
+                        .Where(a => !string.IsNullOrWhiteSpace(a.Nombre))
+                        .GroupBy(a => a.Clave)
+                        .Select(grupo => grupo.OrderBy(a => a.Servicio.idServicio).First())
+                        .OrderBy(a => a.Nombre)
+                        .ToList();
+
+                    ddlServicios.Items.Clear();
+                    ddlServicios.Items.Add(new ListItem("Seleccione un servicio", ""));
+                    foreach (var servicioLegal in serviciosLegales)
+                    {
+                        ddlServicios.Items.Add(new ListItem(
+                            servicioLegal.Nombre,
+                            servicioLegal.Servicio.idServicio.ToString()));
+                    }
+                    return;
+                }
+
                 ddlServicios.DataSource = servicios;
                 ddlServicios.DataTextField = "descripcion";
                 ddlServicios.DataValueField = "idServicio";
