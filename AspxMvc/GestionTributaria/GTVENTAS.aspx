@@ -23,14 +23,25 @@
     }
 </script>
     <style>
+        .service-selection-grid {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 16px;
+            align-items: start;
+            width: 100%;
+        }
+        .legal-area-field {
+            min-width: 0;
+        }
         .legal-service-panel {
             grid-column: 1 / -1;
-            margin: 8px 0 4px;
-            padding: 20px;
+            margin: 4px 0 10px;
+            padding: 18px;
             border: 1px solid #cbdcf2;
             border-radius: 12px;
-            background: linear-gradient(135deg, #f8fbff 0%, #ffffff 70%);
-            box-shadow: 0 8px 24px rgba(15, 67, 119, 0.06);
+            background: #f8fbff;
+            box-shadow: 0 6px 18px rgba(15, 67, 119, 0.05);
         }
         .legal-service-header {
             display: flex;
@@ -63,24 +74,25 @@
         }
         .legal-fields-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 15px 18px;
+            align-items: start;
         }
-        .legal-field-help {
-            display: block;
-            margin-top: 5px;
-            color: #7890a8;
-            font-size: .73rem;
+        .legal-other-attorney {
+            grid-column: 1 / -1;
+            max-width: calc(50% - 9px);
         }
         .legal-required {
             color: #c62828;
         }
         @media (max-width: 980px) {
             .legal-fields-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .legal-other-attorney { max-width: 100%; }
         }
         @media (max-width: 640px) {
             .legal-service-header { flex-direction: column; }
             .legal-fields-grid { grid-template-columns: 1fr; }
+            .service-selection-grid { grid-template-columns: 1fr; }
         }
     </style>
     <style>
@@ -669,22 +681,43 @@
                     <div class="sales-service-layout crm-section-body">
                         <div class="sales-service-config">
 
-                            <div class="form-item">
-                                <label class="label-modern">Seleccione l&iacute;nea de servicio</label>
-                                <div class="flex-row">
-                                    <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" CssClass="input-modern-full">
-                                    </asp:DropDownList>
-                                    <asp:Label ID="lblAprobado" runat="server" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" Visible="False" CssClass="input-modern-full">
-                                    </asp:DropDownList>
+                            <div class="service-selection-grid">
+                                <div class="form-item">
+                                    <label class="label-modern">Seleccione l&iacute;nea de servicio</label>
+                                    <div class="flex-row">
+                                        <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" CssClass="input-modern-full">
+                                        </asp:DropDownList>
+                                        <asp:Label ID="lblAprobado" runat="server" Visible="False"></asp:Label>
+                                        <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" Visible="False" CssClass="input-modern-full">
+                                        </asp:DropDownList>
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div class="form-item">
-                                <label class="label-modern">Escoja el servicio a realizar</label>
-                                <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
-                                </asp:DropDownList>
-                                <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
+                                <div class="form-item">
+                                    <label class="label-modern">Escoja el servicio a realizar</label>
+                                    <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
+                                    </asp:DropDownList>
+                                    <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
+                                </div>
+
+                                <asp:Panel ID="pnlLegalArea" runat="server" Visible="False" CssClass="form-item legal-area-field">
+                                    <label class="label-modern">&Aacute;rea del servicio <span class="legal-required">*</span></label>
+                                    <asp:DropDownList ID="ddlLegalArea" runat="server" CssClass="input-modern-full">
+                                        <asp:ListItem Value="" Text="Seleccione un &aacute;rea"></asp:ListItem>
+                                        <asp:ListItem Value="TRIBUTARIO" Text="Tributario"></asp:ListItem>
+                                        <asp:ListItem Value="LABORAL" Text="Laboral"></asp:ListItem>
+                                        <asp:ListItem Value="CIVIL" Text="Civil"></asp:ListItem>
+                                        <asp:ListItem Value="SOCIETARIO" Text="Societario"></asp:ListItem>
+                                        <asp:ListItem Value="ADMINISTRATIVO" Text="Administrativo"></asp:ListItem>
+                                        <asp:ListItem Value="MUNICIPAL" Text="Municipal"></asp:ListItem>
+                                        <asp:ListItem Value="CONTRATACION_PUBLICA" Text="Contrataci&oacute;n P&uacute;blica"></asp:ListItem>
+                                        <asp:ListItem Value="PROPIEDAD_INTELECTUAL" Text="Propiedad Intelectual"></asp:ListItem>
+                                        <asp:ListItem Value="CONSTITUCIONAL" Text="Constitucional"></asp:ListItem>
+                                        <asp:ListItem Value="FAMILIA" Text="Familia"></asp:ListItem>
+                                        <asp:ListItem Value="PENAL_TRIBUTARIO" Text="Penal Tributario"></asp:ListItem>
+                                        <asp:ListItem Value="OTRO" Text="Otro"></asp:ListItem>
+                                    </asp:DropDownList>
+                                </asp:Panel>
                             </div>
 
                             <asp:Panel ID="pnlLegal" runat="server" Visible="False" CssClass="legal-service-panel">
@@ -699,41 +732,6 @@
                                 </div>
 
                                 <div class="legal-fields-grid">
-                                    <div class="form-item">
-                                        <label class="label-modern">&Aacute;rea del servicio <span class="legal-required">*</span></label>
-                                        <asp:DropDownList ID="ddlLegalArea" runat="server" CssClass="input-modern-full">
-                                            <asp:ListItem Value="" Text="Seleccione un &aacute;rea"></asp:ListItem>
-                                            <asp:ListItem Value="TRIBUTARIO" Text="Tributario"></asp:ListItem>
-                                            <asp:ListItem Value="LABORAL" Text="Laboral"></asp:ListItem>
-                                            <asp:ListItem Value="CIVIL" Text="Civil"></asp:ListItem>
-                                            <asp:ListItem Value="SOCIETARIO" Text="Societario"></asp:ListItem>
-                                            <asp:ListItem Value="ADMINISTRATIVO" Text="Administrativo"></asp:ListItem>
-                                            <asp:ListItem Value="MUNICIPAL" Text="Municipal"></asp:ListItem>
-                                            <asp:ListItem Value="CONTRATACION_PUBLICA" Text="Contrataci&oacute;n P&uacute;blica"></asp:ListItem>
-                                            <asp:ListItem Value="PROPIEDAD_INTELECTUAL" Text="Propiedad Intelectual"></asp:ListItem>
-                                            <asp:ListItem Value="CONSTITUCIONAL" Text="Constitucional"></asp:ListItem>
-                                            <asp:ListItem Value="FAMILIA" Text="Familia"></asp:ListItem>
-                                            <asp:ListItem Value="PENAL_TRIBUTARIO" Text="Penal Tributario"></asp:ListItem>
-                                            <asp:ListItem Value="OTRO" Text="Otro"></asp:ListItem>
-                                        </asp:DropDownList>
-                                    </div>
-
-                                    <div class="form-item">
-                                        <label class="label-modern">Subservicio (opcional)</label>
-                                        <asp:DropDownList ID="ddlLegalSubservicio" runat="server" CssClass="input-modern-full"
-                                            AutoPostBack="True" OnSelectedIndexChanged="ddlLegalSubservicio_SelectedIndexChanged">
-                                            <asp:ListItem Value="" Text="Sin subservicio"></asp:ListItem>
-                                            <asp:ListItem Value="OTRO" Text="Especificar subservicio"></asp:ListItem>
-                                        </asp:DropDownList>
-                                        <span class="legal-field-help">Se registra un solo subservicio y no modifica el precio.</span>
-                                    </div>
-
-                                    <asp:Panel ID="pnlLegalOtroSubservicio" runat="server" Visible="False" CssClass="form-item">
-                                        <label class="label-modern">Nombre del subservicio <span class="legal-required">*</span></label>
-                                        <asp:TextBox ID="txtLegalOtroSubservicio" runat="server" CssClass="input-modern-full" MaxLength="180"
-                                            placeholder="Ej. Contestaci&oacute;n de demanda"></asp:TextBox>
-                                    </asp:Panel>
-
                                     <div class="form-item">
                                         <label class="label-modern">Prioridad <span class="legal-required">*</span></label>
                                         <asp:DropDownList ID="ddlLegalPrioridad" runat="server" CssClass="input-modern-full"
@@ -756,12 +754,6 @@
                                         </asp:DropDownList>
                                     </div>
 
-                                    <asp:Panel ID="pnlLegalOtroAbogado" runat="server" Visible="False" CssClass="form-item">
-                                        <label class="label-modern">Nombre del abogado <span class="legal-required">*</span></label>
-                                        <asp:TextBox ID="txtLegalOtroAbogado" runat="server" CssClass="input-modern-full" MaxLength="160"
-                                            placeholder="Nombre completo del responsable"></asp:TextBox>
-                                    </asp:Panel>
-
                                     <div class="form-item">
                                         <label class="label-modern">Fecha del servicio <span class="legal-required">*</span></label>
                                         <telerik:RadDatePicker ID="dtpLegalFecha" runat="server" Width="100%" Culture="es-EC"
@@ -777,6 +769,12 @@
                                             <asp:ListItem Value="OTROS_GASTOS" Text="Otros Gastos"></asp:ListItem>
                                         </asp:DropDownList>
                                     </div>
+
+                                    <asp:Panel ID="pnlLegalOtroAbogado" runat="server" Visible="False" CssClass="form-item legal-other-attorney">
+                                        <label class="label-modern">Nombre del abogado <span class="legal-required">*</span></label>
+                                        <asp:TextBox ID="txtLegalOtroAbogado" runat="server" CssClass="input-modern-full" MaxLength="160"
+                                            placeholder="Nombre completo del responsable"></asp:TextBox>
+                                    </asp:Panel>
                                 </div>
                             </asp:Panel>
 
@@ -1822,7 +1820,6 @@
             <asp:AsyncPostBackTrigger ControlID="ddlServicioLinea" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlServicios" EventName="SelectedIndexChanged" />
-            <asp:AsyncPostBackTrigger ControlID="ddlLegalSubservicio" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlLegalPrioridad" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlLegalResponsable" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtValorReclamo" EventName="TextChanged" />
