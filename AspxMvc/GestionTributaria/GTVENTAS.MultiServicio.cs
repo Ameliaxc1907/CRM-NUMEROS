@@ -54,6 +54,15 @@ namespace AspxMvc
             public int IdColaboradorSolicitudTasa9 { get; set; }
             public string EstadoInterno { get; set; }
             public string PayloadPatrimonial { get; set; }
+            public bool EsLegal { get; set; }
+            public string AreaLegal { get; set; }
+            public string SubservicioLegal { get; set; }
+            public string PrioridadLegal { get; set; }
+            public decimal RecargoLegal { get; set; }
+            public string ResponsableLegal { get; set; }
+            public string OtroAbogadoLegal { get; set; }
+            public DateTime? FechaLegal { get; set; }
+            public string TipoCostoLegal { get; set; }
             public List<RequisitoVentaPendiente> Requisitos { get; set; }
         }
 
@@ -271,6 +280,7 @@ namespace AspxMvc
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
                 Requisitos = requisitos
             };
+            CompletarDetalleLegal(pendiente);
             return true;
         }
 
@@ -328,6 +338,8 @@ namespace AspxMvc
                 DESCUENTO = item.DescuentoPorcentaje,
                 IVA = item.Iva,
                 TOTAL = item.Total,
+                AREA_LEGAL = item.EsLegal ? item.AreaLegal : "",
+                PRIORIDAD_LEGAL = item.EsLegal ? item.PrioridadLegal : "",
                 ENTREGA = item.FechaEntrega
             }).ToList();
             RadGridServiciosPendientes.DataBind();
@@ -422,6 +434,18 @@ namespace AspxMvc
                     }
 
                     contexto.SaveChanges();
+
+                    foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                    {
+                        if (guardado.Key.EsLegal)
+                        {
+                            GuardarDetalleLegal(
+                                contexto.Database.Connection,
+                                transaccion.UnderlyingTransaction,
+                                guardado.Value.sec,
+                                guardado.Key);
+                        }
+                    }
 
                     foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                     {
