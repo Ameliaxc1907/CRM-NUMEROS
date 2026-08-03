@@ -649,6 +649,7 @@ namespace AspxMvc
             OcultarParametrosCotizacion();
             LimpiarPeriodoServicio();
             LimpiarRequisitosServicio();
+            LimpiarCamposLegales();
 
             if (limpiarServicioSeleccionado && ddlServicios.Items.Count > 0)
                 ddlServicios.SelectedIndex = 0;
@@ -1632,6 +1633,7 @@ namespace AspxMvc
                 }
 
                 actualizarVisibilidadPanelPeriodos();
+                CargarDetalleLegal(idVenta);
 
             }
         }
@@ -1712,7 +1714,8 @@ namespace AspxMvc
             decimal baseImponible = ObtenerBaseImponibleConDescuento();
             decimal valorIva = PorcentajeIvaCotizacionActual();
             lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2).ToString();
-            lblTotal.Text = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2).ToString();
+            decimal totalBase = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2);
+            lblTotal.Text = AplicarRecargoPrioridadLegal(totalBase).ToString();
             lblSaldo.Text = decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2).ToString();
         }
 
@@ -1766,7 +1769,8 @@ namespace AspxMvc
             decimal precio = ObtenerBaseImponibleConDescuento();
             decimal iva = PorcentajeIvaCotizacionActual();
             lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
-            lblTotal.Text = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2).ToString();
+            decimal totalBase = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2);
+            lblTotal.Text = AplicarRecargoPrioridadLegal(totalBase).ToString();
             lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
             ActualizarResumenCliente();
             if (ddlCondiciones.SelectedValue == "1")
@@ -1885,6 +1889,9 @@ namespace AspxMvc
 
         bool validarVenta(int idVentaActual, bool validarDuplicado)
         {
+            if (!ValidarDatosLegales())
+                return false;
+
             if (OmitirValidacionesFormularioTemporalmente)
             {
                 if (txtNombreC.Entries.Count == 0)
@@ -2275,6 +2282,8 @@ namespace AspxMvc
             AplicarReglaCotizacionSeleccionada(true);
             actualizarVisibilidadPanelPeriodos();
             AplicarRestriccionesPagoServicio();
+            ConfigurarPanelLegal();
+            calculoTotal();
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
         {
@@ -2680,6 +2689,7 @@ namespace AspxMvc
                 lblIdServicio.Text = "0";
                 cargaServicios();
                 LimpiarCamposServicioActual(true);
+                ConfigurarPanelLegal();
             }
             catch (Exception ex)
             {
@@ -2920,6 +2930,7 @@ namespace AspxMvc
             txtValorReclamo.Text = "";
             MostrarCamposPorcentajeCotizacion(false);
             lblMensaje.Text = "";
+            LimpiarCamposLegales();
         }
 
         protected void ddlCondiciones_SelectedIndexChanged(object sender, EventArgs e)
@@ -3192,6 +3203,7 @@ namespace AspxMvc
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
                 db.SaveChanges();
+                GuardarDetalleLegalFueraDeLote(c.sec);
                 GuardarCantidadVenta(c.sec, ObtenerCantidadVenta());
                 grabaRequisitos(c.sec);
                 limpiarDespuesDeGuardar();
