@@ -55,9 +55,49 @@ BEGIN TRY
     (
         SELECT 1
         FROM dbo.GTSERVICIOS AS servicio
-        WHERE UPPER(LTRIM(RTRIM(servicio.descripcion))) = UPPER(catalogo.Nombre)
+        WHERE LTRIM(RTRIM(servicio.descripcion)) COLLATE Latin1_General_CI_AI =
+              catalogo.Nombre COLLATE Latin1_General_CI_AI
           AND UPPER(LTRIM(RTRIM(servicio.linea))) IN ('LEGAL', 'LEGALES')
     );
+
+    -- Conserva un único registro por servicio sin perder referencias históricas.
+    -- Las variantes repetidas (por ejemplo ASESORIA/ASESORÍA) se archivan cambiando
+    -- únicamente su línea; no se eliminan ni se modifican ventas ya registradas.
+    DECLARE @ServiciosLegalesConservar TABLE
+    (
+        Nombre NVARCHAR(120) NOT NULL,
+        IdServicio INT NOT NULL PRIMARY KEY
+    );
+
+    INSERT INTO @ServiciosLegalesConservar (Nombre, IdServicio)
+    SELECT
+        catalogo.Nombre,
+        MIN(servicio.idServicio)
+    FROM @ServiciosLegales AS catalogo
+    INNER JOIN dbo.GTSERVICIOS AS servicio
+        ON LTRIM(RTRIM(servicio.descripcion)) COLLATE Latin1_General_CI_AI =
+           catalogo.Nombre COLLATE Latin1_General_CI_AI
+    WHERE UPPER(LTRIM(RTRIM(servicio.linea))) IN ('LEGAL', 'LEGALES')
+    GROUP BY catalogo.Nombre;
+
+    UPDATE servicio
+    SET
+        servicio.descripcion = conservar.Nombre,
+        servicio.linea = 'LEGAL'
+    FROM dbo.GTSERVICIOS AS servicio
+    INNER JOIN @ServiciosLegalesConservar AS conservar
+        ON conservar.IdServicio = servicio.idServicio;
+
+    UPDATE servicio
+    SET servicio.linea = 'LEGAL_ARCHIVO'
+    FROM dbo.GTSERVICIOS AS servicio
+    WHERE UPPER(LTRIM(RTRIM(servicio.linea))) IN ('LEGAL', 'LEGALES')
+      AND NOT EXISTS
+      (
+          SELECT 1
+          FROM @ServiciosLegalesConservar AS conservar
+          WHERE conservar.IdServicio = servicio.idServicio
+      );
 
     IF OBJECT_ID('dbo.GTCLIENTESSERVICIOSLEGAL', 'U') IS NULL
     BEGIN
