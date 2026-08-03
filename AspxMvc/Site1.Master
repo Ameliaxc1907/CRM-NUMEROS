@@ -450,9 +450,7 @@
                 <aside class="app-sidebar" aria-label="Men&uacute; principal">
                     <div class="app-sidebar-panel">
                         <div class="app-sidebar-heading">
-                            <span class="app-sidebar-eyebrow">Módulos y acciones</span>
                             <strong class="app-sidebar-module"><%= GetModuleDisplayName() %></strong>
-                            <span class="app-sidebar-hint">Navega por categorías y abre solo lo que necesitas</span>
                         </div>
                         <div class="menu-container-wrapper">
                             <div class="menu-inner">

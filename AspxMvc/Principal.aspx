@@ -842,7 +842,7 @@
             <div class="x-dashboard-hero">
                 <div>
                     <h1><asp:Label ID="lblTitulo" runat="server"></asp:Label><asp:Label ID="lblTipo" runat="server" Visible="False"></asp:Label></h1>
-                    <p>Dashboard visual por perfil: gráficos, prioridades y pendientes accionables para decidir a quién atender primero.</p>
+
                 </div>
                 <span class="x-hero-pill">Vista priorizada</span>
             </div>

@@ -3541,7 +3541,6 @@
         <section class="admin-hero" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 20px;">
             <div>
                 <h1>Panel Administrativo y Horarios</h1>
-                <p>Centraliza asistencia, personal, vacaciones, vestimenta, multas, reportes y ficha personal en un solo espacio. El dashboard queda preparado para revisión operativa y auditoría sin cambiar de módulo a cada rato.</p>
             </div>
             <div class="dashboard-filter" style="margin-bottom: 0;">
                 <div>
@@ -3553,9 +3552,7 @@
 
         <div class="admin-modules admin-sidebar-v2">
             <div class="admin-sidebar-heading">
-                <span class="admin-sidebar-eyebrow">M&oacute;dulos y acciones</span>
                 <strong class="admin-sidebar-module">Administrativo</strong>
-                <span class="admin-sidebar-hint">Abre una categor&iacute;a para consultar sus herramientas</span>
             </div>
             <div class="admin-menu-section">Recursos Humanos</div>
             <div class="admin-menu-items">

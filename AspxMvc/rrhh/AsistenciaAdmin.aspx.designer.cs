@@ -15,6 +15,15 @@ namespace AspxMvc.rrhh
     {
 
         /// <summary>
+        /// Control ddlDashboardUsuario.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlDashboardUsuario;
+
+        /// <summary>
         /// Control litMenuHorarios.
         /// </summary>
         /// <remarks>
@@ -150,15 +159,6 @@ namespace AspxMvc.rrhh
         protected global::System.Web.UI.WebControls.Button btnShortcutSelect;
 
         /// <summary>
-        /// Control ddlDashboardUsuario.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlDashboardUsuario;
-
-        /// <summary>
         /// Control ddlPersonalUsuario.
         /// </summary>
         /// <remarks>
@@ -180,8 +180,8 @@ namespace AspxMvc.rrhh
         /// Control ddlTipoSolicitud.
         /// </summary>
         /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlTipoSolicitud;
 
@@ -207,8 +207,8 @@ namespace AspxMvc.rrhh
         /// Control gridAusenciasAutomaticas.
         /// </summary>
         /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.GridView gridAusenciasAutomaticas;
 
@@ -600,15 +600,6 @@ namespace AspxMvc.rrhh
         protected global::System.Web.UI.WebControls.GridView gridAuditoria;
 
         /// <summary>
-        /// Control lblFechaIngresoVacaciones.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblFechaIngresoVacaciones;
-
-        /// <summary>
         /// Control ddlVacacionesUsuario.
         /// </summary>
         /// <remarks>
@@ -616,6 +607,15 @@ namespace AspxMvc.rrhh
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlVacacionesUsuario;
+
+        /// <summary>
+        /// Control lblFechaIngresoVacaciones.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblFechaIngresoVacaciones;
 
         /// <summary>
         /// Control litVacacionesFormulario.
@@ -816,6 +816,168 @@ namespace AspxMvc.rrhh
         protected global::System.Web.UI.WebControls.GridView gridMultas;
 
         /// <summary>
+        /// Control ddlRolPagoUsuario.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlRolPagoUsuario;
+
+        /// <summary>
+        /// Control txtRolPagoCentroCosto.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoCentroCosto;
+
+        /// <summary>
+        /// Control txtRolPagoBanco.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoBanco;
+
+        /// <summary>
+        /// Control txtRolPagoNumeroCuenta.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoNumeroCuenta;
+
+        /// <summary>
+        /// Control btnGuardarRolPagoDatos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnGuardarRolPagoDatos;
+
+        /// <summary>
+        /// Control txtRolPagoAlimentacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoAlimentacion;
+
+        /// <summary>
+        /// Control txtRolPagoBonoIncentivo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoBonoIncentivo;
+
+        /// <summary>
+        /// Control txtRolPagoAnticipo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoAnticipo;
+
+        /// <summary>
+        /// Control txtRolPagoDescuentosVarios.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoDescuentosVarios;
+
+        /// <summary>
+        /// Control txtRolPagoOtrosDescuentos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoOtrosDescuentos;
+
+        /// <summary>
+        /// Control txtRolPagoPrestamoEmpleado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoPrestamoEmpleado;
+
+        /// <summary>
+        /// Control btnGuardarRolPagoAjustes.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnGuardarRolPagoAjustes;
+
+        /// <summary>
+        /// Control txtRolPagoSbu.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtRolPagoSbu;
+
+        /// <summary>
+        /// Control btnGuardarRolPagoParametros.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnGuardarRolPagoParametros;
+
+        /// <summary>
+        /// Control txtFechaInicioRolPagos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFechaInicioRolPagos;
+
+        /// <summary>
+        /// Control txtFechaFinRolPagos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFechaFinRolPagos;
+
+        /// <summary>
+        /// Control btnFiltrarRolPagos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnFiltrarRolPagos;
+
+        /// <summary>
+        /// Control gridRolPagos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gridRolPagos;
+
+        /// <summary>
         /// Control ddlReporteGeneralAnio.
         /// </summary>
         /// <remarks>
@@ -949,168 +1111,6 @@ namespace AspxMvc.rrhh
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnGuardarParametros;
-
-        /// <summary>
-        /// Control ddlRolPagoUsuario.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlRolPagoUsuario;
-
-        /// <summary>
-        /// Control txtRolPagoCentroCosto.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoCentroCosto;
-
-        /// <summary>
-        /// Control txtRolPagoBanco.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoBanco;
-
-        /// <summary>
-        /// Control txtRolPagoNumeroCuenta.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoNumeroCuenta;
-
-        /// <summary>
-        /// Control txtRolPagoAlimentacion.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoAlimentacion;
-
-        /// <summary>
-        /// Control txtRolPagoBonoIncentivo.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoBonoIncentivo;
-
-        /// <summary>
-        /// Control txtRolPagoAnticipo.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoAnticipo;
-
-        /// <summary>
-        /// Control txtRolPagoDescuentosVarios.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoDescuentosVarios;
-
-        /// <summary>
-        /// Control txtRolPagoOtrosDescuentos.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoOtrosDescuentos;
-
-        /// <summary>
-        /// Control txtRolPagoPrestamoEmpleado.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoPrestamoEmpleado;
-
-        /// <summary>
-        /// Control txtRolPagoSbu.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtRolPagoSbu;
-
-        /// <summary>
-        /// Control btnGuardarRolPagoDatos.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnGuardarRolPagoDatos;
-
-        /// <summary>
-        /// Control btnGuardarRolPagoAjustes.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnGuardarRolPagoAjustes;
-
-        /// <summary>
-        /// Control btnGuardarRolPagoParametros.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnGuardarRolPagoParametros;
-
-        /// <summary>
-        /// Control txtFechaInicioRolPagos.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtFechaInicioRolPagos;
-
-        /// <summary>
-        /// Control txtFechaFinRolPagos.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtFechaFinRolPagos;
-
-        /// <summary>
-        /// Control btnFiltrarRolPagos.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnFiltrarRolPagos;
-
-        /// <summary>
-        /// Control gridRolPagos.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.GridView gridRolPagos;
 
         /// <summary>
         /// Control txtFechaInicioGerencial.
