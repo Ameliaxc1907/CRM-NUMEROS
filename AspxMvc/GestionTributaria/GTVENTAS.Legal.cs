@@ -45,6 +45,25 @@ namespace AspxMvc
             return resultado.ToString().Normalize(NormalizationForm.FormC);
         }
 
+        private static string ObtenerNombreCanonicoServicioLegal(string valor)
+        {
+            switch (NormalizarTextoLegal(valor))
+            {
+                case "DEMANDA":
+                    return "DEMANDA";
+                case "ASESORIA LEGAL":
+                    return "ASESORÍA LEGAL";
+                case "CONSULTA LEGAL":
+                    return "CONSULTA LEGAL";
+                case "TRAMITE LEGAL":
+                    return "TRÁMITE LEGAL";
+                case "CONTRATOS":
+                    return "CONTRATOS";
+                default:
+                    return "";
+            }
+        }
+
         private decimal ObtenerPorcentajeRecargoLegal()
         {
             if (!EsLineaLegalSeleccionada() || ddlLegalPrioridad == null)
