@@ -65,7 +65,6 @@ BEGIN TRY
         (
             IdClienteServicio INT NOT NULL,
             AreaServicio NVARCHAR(80) NOT NULL,
-            Subservicio NVARCHAR(180) NULL,
             Prioridad NVARCHAR(20) NOT NULL,
             RecargoPorcentaje DECIMAL(5, 2) NOT NULL,
             ResponsableLegal NVARCHAR(80) NOT NULL,
@@ -110,6 +109,11 @@ BEGIN TRY
         CREATE INDEX IX_GTCLIENTESSERVICIOSLEGAL_Responsable
             ON dbo.GTCLIENTESSERVICIOSLEGAL (ResponsableLegal, FechaLegal);
     END;
+
+    -- Compatibilidad con una ejecución preliminar de esta migración:
+    -- el área es la clasificación solicitada y no existe un subservicio separado.
+    IF COL_LENGTH('dbo.GTCLIENTESSERVICIOSLEGAL', 'Subservicio') IS NOT NULL
+        ALTER TABLE dbo.GTCLIENTESSERVICIOSLEGAL DROP COLUMN Subservicio;
 
     COMMIT TRANSACTION;
 END TRY
