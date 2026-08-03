@@ -20,18 +20,6 @@ namespace AspxMvc
         private const string TipoReglaVariable = "VARIABLE";
         private const string TipoReglaManual = "MANUAL";
         private const bool OmitirValidacionesFormularioTemporalmente = true;
-        static readonly string[] ServiciosContabilidad = new[]
-        {
-            "IGUALACION CONTABLE",
-            "CONTABILIDAD",
-            "CIERRE DE A\u00d1O",
-            "CONTABILIDAD EXTERNA",
-            "CONTABILIDAD INTERNA",
-            "SERVICIOS RELACIONADOS CON LA CONTABILIDAD",
-            "REALIZACION DE MAYORES CONTABLES",
-            "REVISION CONTABLE"
-        };
-
         private class TarifaCotizacion
         {
             public decimal Desde { get; set; }
@@ -46,24 +34,6 @@ namespace AspxMvc
             public decimal Precio { get; set; }
             public decimal Tasa { get; set; }
             public string Mensaje { get; set; }
-        }
-
-        bool EsLineaContabilidad()
-        {
-            return string.Equals(ddlServicioLinea.SelectedValue, "CONTABILIDAD", StringComparison.OrdinalIgnoreCase);
-        }
-
-        DataTable AplicarServiciosContabilidad(IEnumerable<Datos.GTSERVICIOS> servicios)
-        {
-            DataTable tabla = new DataTable();
-            tabla.Columns.Add("idServicio", typeof(int));
-            tabla.Columns.Add("descripcion", typeof(string));
-
-            List<Datos.GTSERVICIOS> lista = servicios.Take(ServiciosContabilidad.Length).ToList();
-            for (int i = 0; i < lista.Count; i++)
-                tabla.Rows.Add(lista[i].idServicio, ServiciosContabilidad[i]);
-
-            return tabla;
         }
 
         private static readonly Dictionary<string, decimal> PreciosFijosCotizacion = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
@@ -1397,7 +1367,14 @@ namespace AspxMvc
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                ddlServicioLinea.DataSource = db.GTSERVICIOSLINEA.Where(x => x.descripcion == "CONTABILIDAD").ToList();
+                bool esCotizacion = EsModoCotizacion();
+                IQueryable<Datos.GTSERVICIOSLINEA> lineas = db.GTSERVICIOSLINEA;
+                if (esCotizacion)
+                    lineas = lineas.Where(x => x.descripcion == "CONTABILIDAD");
+                else
+                    lineas = lineas.Where(x => x.descripcion != "CONTABILIDAD");
+
+                ddlServicioLinea.DataSource = lineas.OrderBy(x => x.descripcion).ToList();
                 ddlServicioLinea.DataTextField = "descripcion";
                 ddlServicioLinea.DataValueField = "idLinea";
                 ddlServicioLinea.DataBind();
@@ -2716,14 +2693,13 @@ namespace AspxMvc
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 string idServicioLinea = ddlServicioLinea.SelectedValue;
+                bool esCotizacion = EsModoCotizacion();
                 var servicios = db.GTSERVICIOS
                     .Where(a => a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
+                    .Where(a => !esCotizacion || a.descripcion == "CONTABILIDAD")
                     .OrderBy(a => a.descripcion)
                     .ToList();
-                if (EsLineaContabilidad())
-                    ddlServicios.DataSource = AplicarServiciosContabilidad(servicios);
-                else
-                    ddlServicios.DataSource = servicios;
+                ddlServicios.DataSource = servicios;
                 ddlServicios.DataTextField = "descripcion";
                 ddlServicios.DataValueField = "idServicio";
                 ddlServicios.DataBind();
