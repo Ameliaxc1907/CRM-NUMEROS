@@ -78,11 +78,12 @@ namespace AspxMvc
 
         private void ConfigurarPanelLegal()
         {
-            if (pnlLegal == null)
+            if (pnlLegal == null || pnlLegalArea == null)
                 return;
 
             bool visible = EsLineaLegalSeleccionada();
             pnlLegal.Visible = visible;
+            pnlLegalArea.Visible = visible;
             if (!visible)
             {
                 if (lblLegalRecargo != null)
@@ -94,7 +95,6 @@ namespace AspxMvc
                 dtpLegalFecha.SelectedDate = DateTime.Today;
 
             pnlLegalOtroAbogado.Visible = ddlLegalResponsable.SelectedValue == "OTRO";
-            pnlLegalOtroSubservicio.Visible = ddlLegalSubservicio.SelectedValue == "OTRO";
 
             string servicio = ddlServicios.SelectedItem == null ? "" : NormalizarTextoLegal(ddlServicios.SelectedItem.Text);
             string descripcion;
@@ -107,10 +107,6 @@ namespace AspxMvc
         {
             if (ddlLegalArea != null && ddlLegalArea.Items.Count > 0)
                 ddlLegalArea.SelectedIndex = 0;
-            if (ddlLegalSubservicio != null && ddlLegalSubservicio.Items.Count > 0)
-                ddlLegalSubservicio.SelectedIndex = 0;
-            if (txtLegalOtroSubservicio != null)
-                txtLegalOtroSubservicio.Text = "";
             if (ddlLegalPrioridad != null && ddlLegalPrioridad.Items.Count > 0)
                 ddlLegalPrioridad.SelectedIndex = 0;
             if (ddlLegalResponsable != null && ddlLegalResponsable.Items.Count > 0)
@@ -123,21 +119,14 @@ namespace AspxMvc
                 ddlLegalTipoCosto.SelectedIndex = 0;
             if (pnlLegalOtroAbogado != null)
                 pnlLegalOtroAbogado.Visible = false;
-            if (pnlLegalOtroSubservicio != null)
-                pnlLegalOtroSubservicio.Visible = false;
             if (lblLegalRecargo != null)
                 lblLegalRecargo.Text = "";
             if (lblLegalDescripcionServicio != null)
                 lblLegalDescripcionServicio.Text = "Seleccione un servicio legal para consultar su alcance.";
             if (pnlLegal != null)
                 pnlLegal.Visible = EsLineaLegalSeleccionada();
-        }
-
-        private string ObtenerSubservicioLegal()
-        {
-            if (ddlLegalSubservicio.SelectedValue != "OTRO")
-                return "";
-            return (txtLegalOtroSubservicio.Text ?? "").Trim();
+            if (pnlLegalArea != null)
+                pnlLegalArea.Visible = EsLineaLegalSeleccionada();
         }
 
         private bool ValidarDatosLegales()
@@ -148,11 +137,6 @@ namespace AspxMvc
             if (ddlLegalArea.SelectedIndex <= 0)
             {
                 mostrarMensaje("SELECCIONE EL ÁREA DEL SERVICIO LEGAL");
-                return false;
-            }
-            if (ddlLegalSubservicio.SelectedValue == "OTRO" && string.IsNullOrWhiteSpace(txtLegalOtroSubservicio.Text))
-            {
-                mostrarMensaje("INGRESE EL NOMBRE DEL SUBSERVICIO LEGAL");
                 return false;
             }
             if (ddlLegalPrioridad.SelectedIndex <= 0)
@@ -199,11 +183,6 @@ namespace AspxMvc
             ConfigurarPanelLegal();
         }
 
-        protected void ddlLegalSubservicio_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            ConfigurarPanelLegal();
-        }
-
         private void CompletarDetalleLegal(VentaServicioPendiente pendiente)
         {
             pendiente.EsLegal = EsLineaLegalSeleccionada();
@@ -211,7 +190,6 @@ namespace AspxMvc
                 return;
 
             pendiente.AreaLegal = ddlLegalArea.SelectedValue;
-            pendiente.SubservicioLegal = ObtenerSubservicioLegal();
             pendiente.PrioridadLegal = ddlLegalPrioridad.SelectedValue;
             pendiente.RecargoLegal = ObtenerPorcentajeRecargoLegal();
             pendiente.ResponsableLegal = ddlLegalResponsable.SelectedValue;
@@ -241,7 +219,6 @@ USING (SELECT @IdClienteServicio AS IdClienteServicio) AS origen
 ON destino.IdClienteServicio = origen.IdClienteServicio
 WHEN MATCHED THEN UPDATE SET
     AreaServicio = @AreaServicio,
-    Subservicio = @Subservicio,
     Prioridad = @Prioridad,
     RecargoPorcentaje = @RecargoPorcentaje,
     ResponsableLegal = @ResponsableLegal,
@@ -250,12 +227,11 @@ WHEN MATCHED THEN UPDATE SET
     TipoCosto = @TipoCosto,
     FechaActualizacion = GETDATE()
 WHEN NOT MATCHED THEN INSERT
-    (IdClienteServicio, AreaServicio, Subservicio, Prioridad, RecargoPorcentaje, ResponsableLegal, OtroAbogado, FechaLegal, TipoCosto, FechaRegistro, FechaActualizacion)
+    (IdClienteServicio, AreaServicio, Prioridad, RecargoPorcentaje, ResponsableLegal, OtroAbogado, FechaLegal, TipoCosto, FechaRegistro, FechaActualizacion)
 VALUES
-    (@IdClienteServicio, @AreaServicio, @Subservicio, @Prioridad, @RecargoPorcentaje, @ResponsableLegal, @OtroAbogado, @FechaLegal, @TipoCosto, GETDATE(), GETDATE());";
+    (@IdClienteServicio, @AreaServicio, @Prioridad, @RecargoPorcentaje, @ResponsableLegal, @OtroAbogado, @FechaLegal, @TipoCosto, GETDATE(), GETDATE());";
                 AgregarParametro(comando, "@IdClienteServicio", idClienteServicio);
                 AgregarParametro(comando, "@AreaServicio", detalle.AreaLegal);
-                AgregarParametro(comando, "@Subservicio", string.IsNullOrWhiteSpace(detalle.SubservicioLegal) ? (object)DBNull.Value : detalle.SubservicioLegal);
                 AgregarParametro(comando, "@Prioridad", detalle.PrioridadLegal);
                 AgregarParametro(comando, "@RecargoPorcentaje", detalle.RecargoLegal);
                 AgregarParametro(comando, "@ResponsableLegal", detalle.ResponsableLegal);
@@ -303,7 +279,7 @@ VALUES
                 contexto.Database.Connection.Open();
                 using (DbCommand comando = contexto.Database.Connection.CreateCommand())
                 {
-                    comando.CommandText = @"SELECT AreaServicio, Subservicio, Prioridad, ResponsableLegal, OtroAbogado, FechaLegal, TipoCosto
+                    comando.CommandText = @"SELECT AreaServicio, Prioridad, ResponsableLegal, OtroAbogado, FechaLegal, TipoCosto
 FROM dbo.GTCLIENTESSERVICIOSLEGAL WHERE IdClienteServicio = @IdClienteServicio";
                     AgregarParametro(comando, "@IdClienteServicio", idClienteServicio);
                     using (DbDataReader lector = comando.ExecuteReader())
@@ -312,9 +288,6 @@ FROM dbo.GTCLIENTESSERVICIOSLEGAL WHERE IdClienteServicio = @IdClienteServicio";
                             return;
 
                         SeleccionarValor(ddlLegalArea, Convert.ToString(lector["AreaServicio"]));
-                        string subservicio = lector["Subservicio"] == DBNull.Value ? "" : Convert.ToString(lector["Subservicio"]);
-                        ddlLegalSubservicio.SelectedValue = string.IsNullOrWhiteSpace(subservicio) ? "" : "OTRO";
-                        txtLegalOtroSubservicio.Text = subservicio;
                         SeleccionarValor(ddlLegalPrioridad, Convert.ToString(lector["Prioridad"]));
                         SeleccionarValor(ddlLegalResponsable, Convert.ToString(lector["ResponsableLegal"]));
                         txtLegalOtroAbogado.Text = lector["OtroAbogado"] == DBNull.Value ? "" : Convert.ToString(lector["OtroAbogado"]);
