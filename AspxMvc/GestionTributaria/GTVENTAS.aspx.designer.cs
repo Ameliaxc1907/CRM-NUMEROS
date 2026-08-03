@@ -275,6 +275,8 @@ namespace AspxMvc
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblMensaje;
 
+        protected global::System.Web.UI.WebControls.Panel pnlLegalArea;
+
         protected global::System.Web.UI.WebControls.Panel pnlLegal;
 
         protected global::System.Web.UI.WebControls.Label lblLegalDescripcionServicio;
@@ -282,12 +284,6 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblLegalRecargo;
 
         protected global::System.Web.UI.WebControls.DropDownList ddlLegalArea;
-
-        protected global::System.Web.UI.WebControls.DropDownList ddlLegalSubservicio;
-
-        protected global::System.Web.UI.WebControls.Panel pnlLegalOtroSubservicio;
-
-        protected global::System.Web.UI.WebControls.TextBox txtLegalOtroSubservicio;
 
         protected global::System.Web.UI.WebControls.DropDownList ddlLegalPrioridad;
 
