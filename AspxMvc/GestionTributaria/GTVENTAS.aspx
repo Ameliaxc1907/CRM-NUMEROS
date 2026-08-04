@@ -521,7 +521,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260728-16" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260804-1" />
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -719,6 +719,19 @@
                                     </asp:DropDownList>
                                 </asp:Panel>
                             </div>
+
+                            <asp:Panel ID="pnlServicioSinVista" runat="server" Visible="False"
+                                CssClass="service-view-pending" role="status" aria-live="polite">
+                                <span class="service-view-pending__icon" aria-hidden="true">
+                                    <i class="fa fa-info-circle"></i>
+                                </span>
+                                <span class="service-view-pending__content">
+                                    <asp:Label ID="lblServicioSinVistaTitulo" runat="server"
+                                        CssClass="service-view-pending__title"></asp:Label>
+                                    <asp:Label ID="lblServicioSinVistaDescripcion" runat="server"
+                                        CssClass="service-view-pending__description"></asp:Label>
+                                </span>
+                            </asp:Panel>
 
                             <asp:Panel ID="pnlLegal" runat="server" Visible="False" CssClass="legal-service-panel">
                                 <div class="legal-service-header">
