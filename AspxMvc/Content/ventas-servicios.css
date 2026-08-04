@@ -577,6 +577,63 @@
     }
 }
 
+.service-view-pending {
+    display: flex;
+    width: 100%;
+    grid-column: 1 / -1;
+    margin: 4px 0 18px;
+    padding: 15px 17px;
+    box-sizing: border-box;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1px solid #b9d3f4;
+    border-left: 4px solid #2463b9;
+    border-radius: 10px;
+    background: #f3f8ff;
+    color: #173b68;
+}
+
+.service-view-pending__icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    place-items: center;
+    border-radius: 9px;
+    background: #dcecff;
+    color: #1557a8;
+    font-size: 18px;
+}
+
+.service-view-pending__content {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.service-view-pending__title,
+.service-view-pending__description {
+    display: block;
+}
+
+.service-view-pending__title {
+    color: #0c3f7d;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.service-view-pending__description {
+    color: #496783;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+@media (max-width: 620px) {
+    .service-view-pending {
+        padding: 13px;
+    }
+}
+
 
 /* Estructura aislada de servicio a ancho completo (v3) */
 .app-content .main-card-service.sales-service-card {
