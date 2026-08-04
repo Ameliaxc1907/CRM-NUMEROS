@@ -1,4 +1,4 @@
-﻿using dllSriIntegracionEC;
+using dllSriIntegracionEC;
 using System;
 using System.Text;
 using System.Xml;
@@ -178,7 +178,7 @@ namespace AspxMvc.Clases
                     }
 
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
 
                     //    MessageBox.Show("Error al usar los web services del SRI: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);

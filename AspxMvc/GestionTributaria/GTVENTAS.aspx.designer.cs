@@ -798,6 +798,24 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblEfactTotal;
 
         /// <summary>
+        /// Control pnlAsesoriaContable.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlAsesoriaContable;
+
+        /// <summary>
+        /// Control pnlContabilidadVentasPanel.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlContabilidadVentasPanel;
+
+        /// <summary>
         /// Control pnlDeclaracionIva.
         /// </summary>
         /// <remarks>

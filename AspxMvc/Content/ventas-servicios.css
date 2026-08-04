@@ -658,6 +658,13 @@
     border-left-width: 1px !important;
 }
 
+/* Asesoría Contable: panel de nivel (Básico/Normal/Avanzado) */
+.app-content .main-card-service.sales-service-card .sales-service-config > .asesoria-contable-panel {
+    grid-column: 1 / -1 !important;
+    padding: 16px !important;
+    border-top: 3px solid #2e7d32 !important;
+}
+
 .app-content .main-card-service.sales-service-card .sales-service-config > .service-period-panel {
     border-top: 3px solid #6f8fbd !important;
 }

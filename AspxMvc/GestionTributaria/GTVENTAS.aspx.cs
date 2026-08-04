@@ -98,6 +98,7 @@ namespace AspxMvc
             "ASESORIA LABORAL",
             "LEGALIZACION DECIMOS",
             "CONTABILIDAD",
+            "IGUALACION CONTABLE",
             "CONTABILIDAD EXTERNA",
             "SERVICIOS RELACIONADOS CON LA CONTABILIDAD",
             "ASISTENCIA LEGAL",
@@ -496,7 +497,16 @@ namespace AspxMvc
                 {
                     Tipo = TipoReglaFijo,
                     Precio = precioFijo,
-                    Mensaje = "Precio autom\u00e1tico cargado desde la lista general de precios."
+                    Mensaje = "Precio automático cargado desde la lista general de precios."
+                };
+            }
+
+            if (ServicioEs(nombre, "ASESORIA", "CONTABLE"))
+            {
+                return new ReglaCotizacion
+                {
+                    Tipo = TipoReglaVariable,
+                    Mensaje = "" // Sin mensaje de error, ya que tiene su propio panel
                 };
             }
 
@@ -699,7 +709,12 @@ namespace AspxMvc
         void OcultarParametrosCotizacion()
         {
             pnlCotizacionParametros.Visible = false;
+            pnlCotizacionParametros.CssClass = "service-parameter-panel crm-section";
+            lblCotizacionParametrosTitulo.Visible = true;
+            
             pnlAsesoriaUI.Visible = false;
+            if (pnlAsesoriaContable != null) pnlAsesoriaContable.Visible = false;
+            if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = false;
             if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
             if (pnlFirmaElectronicaMensaje != null) pnlFirmaElectronicaMensaje.Visible = false;
             OcultarFacturacionElectronica();
@@ -715,6 +730,7 @@ namespace AspxMvc
             {
                 combo.Items.Clear();
                 combo.Visible = false;
+                combo.AutoPostBack = true;
             }
             foreach (TextBox texto in textos)
             {
@@ -817,12 +833,35 @@ namespace AspxMvc
                 return;
             }
 
-            if (ServicioEs(nombre, "CONTABILIDAD", "EXTERNA") || (ServicioEs(nombre, "CONTABILIDAD") && !ServicioEs(nombre, "RELACIONADOS")))
+            bool esCotizacion = EsModoCotizacion();
+
+            if (ServicioEs(nombre, "ASESORIA", "CONTABLE"))
             {
-                pnlCotizacionParametros.Visible = true;
-                PrepararTextoCotizacion(txtCotParam1, lblCotParam1, "Meses", limpiarValores ? "12" : txtCotParam1.Text);
-                PrepararTextoCotizacion(txtCotParam2, lblCotParam2, "Precio unitario", limpiarValores ? "270" : txtCotParam2.Text);
-                CalcularCotizacionVariableSeleccionada();
+                pnlCotizacionParametros.Visible = false;
+                if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = false;
+                if (pnlAsesoriaContable != null) pnlAsesoriaContable.Visible = true;
+                txtValorSolicitar.Text = "0";
+                calculoTotal();
+                return;
+            }
+
+            if (ServicioEs(nombre, "CONTABILIDAD", "EXTERNA") || ServicioEs(nombre, "SERVICIOS", "RELACIONADOS") || (ServicioEs(nombre, "CONTABILIDAD") && !ServicioEs(nombre, "EXTERNA") && !ServicioEs(nombre, "RELACIONADOS")))
+            {
+                if (esCotizacion)
+                {
+                    pnlCotizacionParametros.Visible = true;
+                    if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = false;
+                    PrepararTextoCotizacion(txtCotParam1, lblCotParam1, "Meses", limpiarValores ? "12" : txtCotParam1.Text);
+                    PrepararTextoCotizacion(txtCotParam2, lblCotParam2, "Precio unitario", limpiarValores ? "270" : txtCotParam2.Text);
+                    CalcularCotizacionVariableSeleccionada();
+                }
+                else
+                {
+                    pnlCotizacionParametros.Visible = false;
+                    if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = true;
+                    txtValorSolicitar.Text = "0";
+                    calculoTotal();
+                }
                 return;
             }
 
@@ -985,6 +1024,54 @@ namespace AspxMvc
                 return;
             }
 
+            if (ServicioEs(nombre, "IGUALACION", "CONTABLE"))
+            {
+                pnlCotizacionParametros.Visible = true;
+                pnlCotizacionParametros.CssClass = "";
+                lblCotizacionParametrosTitulo.Visible = false;
+                
+                PrepararComboCotizacion(ddlCotParam1, lblCotParam1, "Subservicios",
+                    OpcionCotizacion("ACTUALIZACION RUC", 0m),
+                    OpcionCotizacion("ANEXO RELACION DEPENDENCIA", 0m),
+                    OpcionCotizacion("ANEXO TRANSACCIONAL SIMPLIFICADO", 0m),
+                    OpcionCotizacion("REPORTE DE BENEFICIARIOS FINALES Y DE COMPOSICION SOCIETARIA REBEFICS ANUAL", 0m),
+                    OpcionCotizacion("DECLARACIÓN DE RETENCIONES EN LA FUENTE", 0m),
+                    OpcionCotizacion("ANEXO DE DIVIDENDOS, UTILIDADES O BENEFICIOS – ADI", 0m),
+                    OpcionCotizacion("PATENTE Y DE 1.5 X MIL SOBRE LOS ACTIVOS TOTALES EN QUITO.", 0m));
+                
+                ddlCotParam1.AutoPostBack = false;
+
+                string jsIgualacion = @"
+                    var srvContainer = document.querySelector('.sales-service-config');
+                    var ddlParam1 = document.querySelector(""[id$='ddlCotParam1']"");
+                    var condPanel = document.querySelector(""[id$='pnlCondicionesPago']"");
+                    
+                    if (srvContainer && ddlParam1 && condPanel) {
+                        var param1Wrapper = ddlParam1.closest('.form-item');
+                        if (param1Wrapper) {
+                            srvContainer.appendChild(param1Wrapper);
+                        }
+                        srvContainer.appendChild(condPanel);
+                        
+                        // Use standard CSS Grid for 4 columns
+                        srvContainer.style.display = 'grid';
+                        srvContainer.style.gridTemplateColumns = '22% 28% 28% 18%';
+                        srvContainer.style.gap = '15px';
+                        srvContainer.style.alignItems = 'start';
+                        
+                        if(condPanel.classList.contains('mt-3')) condPanel.classList.remove('mt-3');
+                        if(param1Wrapper) param1Wrapper.style.marginTop = '0';
+                        
+                        var pnlCotParam = document.querySelector(""[id$='pnlCotizacionParametros']"");
+                        if (pnlCotParam) pnlCotParam.style.display = 'none';
+                    }
+                ";
+                ScriptManager.RegisterStartupScript(this, GetType(), "IgualacionLayoutJS", jsIgualacion, true);
+
+                CalcularCotizacionVariableSeleccionada();
+                return;
+            }
+
             if (ServicioEs(nombre, "NEGOCIACION", "NOTAS", "CREDITO"))
             {
                 pnlCotizacionParametros.Visible = true;
@@ -1056,7 +1143,9 @@ namespace AspxMvc
                 precio = v.validaNum(txtCotParam1.Text);
             else if (ServicioEs(nombre, "CAPACITACION"))
                 precio = ValorCombo(ddlCotParam1);
-            else if (ServicioEs(nombre, "CONTABILIDAD", "EXTERNA") || (ServicioEs(nombre, "CONTABILIDAD") && !ServicioEs(nombre, "RELACIONADOS")))
+            else if (ServicioEs(nombre, "ASESORIA", "CONTABLE") || (ServicioEs(nombre, "CONTABILIDAD") && !ServicioEs(nombre, "EXTERNA") && !ServicioEs(nombre, "RELACIONADOS")))
+                precio = 0m;
+            else if (ServicioEs(nombre, "CONTABILIDAD", "EXTERNA") || ServicioEs(nombre, "SERVICIOS", "RELACIONADOS"))
                 precio = v.validaNum(txtCotParam1.Text) * v.validaNum(txtCotParam2.Text);
             else if (ServicioEs(nombre, "ASISTENCIA", "LEGAL"))
                 precio = v.validaNum(txtCotParam1.Text) * ValorCombo(ddlCotParam2);
@@ -1371,8 +1460,6 @@ namespace AspxMvc
                 IQueryable<Datos.GTSERVICIOSLINEA> lineas = db.GTSERVICIOSLINEA;
                 if (esCotizacion)
                     lineas = lineas.Where(x => x.descripcion == "CONTABILIDAD");
-                else
-                    lineas = lineas.Where(x => x.descripcion != "CONTABILIDAD");
 
                 ddlServicioLinea.DataSource = lineas.OrderBy(x => x.descripcion).ToList();
                 ddlServicioLinea.DataTextField = "descripcion";
@@ -2602,6 +2689,10 @@ namespace AspxMvc
                     {
                         lr.Clear();
                     }
+                    else if (srvNombre == "IGUALACION CONTABLE")
+                    {
+                        lr.Clear();
+                    }
                     else if (srvNombre == "NOMINA PAQUETE PREMIUM")
                     {
                         lr.Clear();
@@ -2696,7 +2787,6 @@ namespace AspxMvc
                 bool esCotizacion = EsModoCotizacion();
                 var servicios = db.GTSERVICIOS
                     .Where(a => a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
-                    .Where(a => !esCotizacion || a.descripcion == "CONTABILIDAD")
                     .OrderBy(a => a.descripcion)
                     .ToList();
                 ddlServicios.DataSource = servicios;

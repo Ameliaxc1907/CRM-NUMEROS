@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Net;
 using System.Net.Mail;
@@ -110,7 +110,7 @@ namespace AspxMvc.Clases
                         message.Attachments.Add(at);
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
 
                 }
@@ -165,7 +165,7 @@ namespace AspxMvc.Clases
                         message.Attachments.Add(at);
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
 
                 }

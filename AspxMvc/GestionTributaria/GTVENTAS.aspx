@@ -663,58 +663,13 @@
                                 <asp:TextBox ID="txtCantidad" runat="server" Text="1"></asp:TextBox>
                             </asp:Panel>
 
-                            <div class="form-item mt-3" id="divProyeccionAnioFiscal" runat="server" visible="false">
-                                <label class="label-modern" style="color:#2a52be; font-weight:bold; font-size:13px;">A&ntilde;o Fiscal</label>
-                                <telerik:RadDatePicker ID="txtProyeccionAnioFiscal" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="yyyy" DateInput-DisplayDateFormat="yyyy"></telerik:RadDatePicker>
-                            </div>
+                        </div>
+                    </div>
 
-                            <asp:Panel ID="pnlAsesoriaUI" runat="server" Visible="False" CssClass="crm-section service-parameter-panel" style="margin-top:15px; border:1px solid #e0e0e0; padding:15px; border-radius:8px; background:#fff;">
-                                <div class="form-item">
-                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                                        <label class="label-modern-bold" style="color:#004b87; font-size:13px; text-transform:uppercase; margin:0;">
-                                            TIPO DE ASESOR&Iacute;A TRIBUTARIA <span style="color:red;">*</span>
-                                        </label>
-                                        <a href="#" onclick="return false;" style="color:#1976d2; text-decoration:none; font-size:12px;"><i class="fa fa-question-circle"></i> &iquest;Qu&eacute; implica cada tipo?</a>
-                                    </div>
-                                    <p style="font-size:12px; color:#555; margin:0 0 15px 0;">Seleccione el tipo de asesor&iacute;a que requiere el cliente.</p>
-                                    <div class="asesoria-options" style="display:flex; flex-direction:column; gap:10px;">
-                                        <label class="asesoria-option" id="lblOptSimple" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                            <input type="radio" name="asesoriaType" value="30" onchange="seleccionarAsesoria(this,'Simple')" style="margin-right:15px;" />
-                                            <div style="background:#e8f5e9; color:#4caf50; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                            </div>
-                                            <div>
-                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Simple</div>
-                                                <div style="font-size:12px; color:#555;">Se lo puede hacer directamente sin requerir reuniones de equipo.</div>
-                                            </div>
-                                        </label>
-                                        <label class="asesoria-option" id="lblOptIntermedia" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                            <input type="radio" name="asesoriaType" value="50" onchange="seleccionarAsesoria(this,'Intermedia')" style="margin-right:15px;" />
-                                            <div style="background:#e3f2fd; color:#1976d2; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                                            </div>
-                                            <div>
-                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Intermedia</div>
-                                                <div style="font-size:12px; color:#555;">Se requiere reuniones con an&aacute;lisis y servicio al cliente, con desarrollo de informe.</div>
-                                            </div>
-                                        </label>
-                                        <label class="asesoria-option" id="lblOptAvanzada" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                            <input type="radio" name="asesoriaType" value="100" onchange="seleccionarAsesoria(this,'Avanzada')" style="margin-right:15px;" />
-                                            <div style="background:#fff3e0; color:#f57c00; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M12 3v18"></path><path d="M3 14l3-9 3 9h-6z"></path><path d="M15 14l3-9 3 9h-6z"></path><path d="M6 5h12"></path></svg>
-                                            </div>
-                                            <div>
-                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Avanzada</div>
-                                                <div style="font-size:12px; color:#555;">Se requiere asistencia del departamento legal, y se requiere informe del caso.</div>
-                                            </div>
-                                        </label>
-                                    </div>
-                                </div>
-
-                            </asp:Panel>
-
+                    <div class="sales-service-layout crm-section-body">
+                        <div class="sales-service-config">
                             <asp:Panel ID="pnlCotizacionParametros" runat="server" Visible="False" CssClass="service-parameter-panel crm-section">
-                                        <asp:Label ID="lblCotizacionParametrosTitulo" runat="server" Text="Par&aacute;metros de cotizaci&oacute;n" CssClass="label-modern-bold"></asp:Label>
+                                <asp:Label ID="lblCotizacionParametrosTitulo" runat="server" Text="Par&aacute;metros de cotizaci&oacute;n" CssClass="label-modern-bold"></asp:Label>
                                 <div class="row-grid crm-form-grid">
                                     <div class="form-item">
                                         <asp:Label ID="lblCotParam1" runat="server" CssClass="label-modern"></asp:Label>
@@ -761,6 +716,56 @@
                                         <asp:TextBox ID="txtCotParam10" runat="server" ReadOnly="True" CssClass="input-modern-full"></asp:TextBox>
                                     </div>
                                 </div>
+                            </asp:Panel>
+
+                            <div class="form-item mt-3" id="divProyeccionAnioFiscal" runat="server" visible="false">
+                                <label class="label-modern" style="color:#2a52be; font-weight:bold; font-size:13px;">A&ntilde;o Fiscal</label>
+                                <telerik:RadDatePicker ID="txtProyeccionAnioFiscal" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="yyyy" DateInput-DisplayDateFormat="yyyy"></telerik:RadDatePicker>
+                            </div>
+
+                            <asp:Panel ID="pnlAsesoriaUI" runat="server" Visible="False" CssClass="crm-section service-parameter-panel" style="margin-top:15px; border:1px solid #e0e0e0; padding:15px; border-radius:8px; background:#fff;">
+                                <div class="form-item">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                        <label class="label-modern-bold" style="color:#004b87; font-size:13px; text-transform:uppercase; margin:0;">
+                                            TIPO DE ASESOR&Iacute;A TRIBUTARIA <span style="color:red;">*</span>
+                                        </label>
+                                        <a href="#" onclick="return false;" style="color:#1976d2; text-decoration:none; font-size:12px;"><i class="fa fa-question-circle"></i> &iquest;Qu&eacute; implica cada tipo?</a>
+                                    </div>
+                                    <p style="font-size:12px; color:#555; margin:0 0 15px 0;">Seleccione el tipo de asesor&iacute;a que requiere el cliente.</p>
+                                    <div class="asesoria-options" style="display:flex; flex-direction:column; gap:10px;">
+                                        <label class="asesoria-option" id="lblOptSimple" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
+                                            <input type="radio" name="asesoriaType" value="50" onclick="seleccionarAsesoria(this,'Simple')" onchange="seleccionarAsesoria(this,'Simple')" style="margin-right:15px;" />
+                                            <div style="background:#e8f5e9; color:#4caf50; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                            </div>
+                                            <div>
+                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Simple</div>
+                                                <div style="font-size:12px; color:#555;">Se lo puede hacer directamente sin requerir reuniones de equipo.</div>
+                                            </div>
+                                        </label>
+                                        <label class="asesoria-option" id="lblOptIntermedia" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
+                                            <input type="radio" name="asesoriaType" value="100" onclick="seleccionarAsesoria(this,'Intermedia')" onchange="seleccionarAsesoria(this,'Intermedia')" style="margin-right:15px;" />
+                                            <div style="background:#e3f2fd; color:#1976d2; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                            </div>
+                                            <div>
+                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Intermedia</div>
+                                                <div style="font-size:12px; color:#555;">Se requiere reuniones con an&aacute;lisis y servicio al cliente, con desarrollo de informe.</div>
+                                            </div>
+                                        </label>
+                                        <label class="asesoria-option" id="lblOptAvanzada" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
+                                            <input type="radio" name="asesoriaType" value="200" onclick="seleccionarAsesoria(this,'Avanzada')" onchange="seleccionarAsesoria(this,'Avanzada')" style="margin-right:15px;" />
+                                            <div style="background:#fff3e0; color:#f57c00; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M12 3v18"></path><path d="M3 14l3-9 3 9h-6z"></path><path d="M15 14l3-9 3 9h-6z"></path><path d="M6 5h12"></path></svg>
+                                            </div>
+                                            <div>
+                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Avanzada</div>
+                                                <div style="font-size:12px; color:#555;">Se requiere asistencia del departamento legal, y se requiere informe del caso.</div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
                             </asp:Panel>
 
 
@@ -862,6 +867,72 @@
                                 <div class="efact-note" role="note">
                                     <span aria-hidden="true">&#10003;</span>
                                     <div><strong>La recarga no caduca.</strong> El cliente podr&aacute; adquirir nuevas recargas cuando las necesite.</div>
+                                </div>
+                            </asp:Panel>
+
+                            <asp:Panel ID="pnlAsesoriaContable" runat="server" Visible="False" CssClass="service-parameter-panel asesoria-contable-panel crm-section" style="margin-top:15px; border:1px solid #e0e0e0; padding:15px; border-radius:8px; background:#fff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                    <div>
+                                        <span style="display:block; font-size:13px; font-weight:800; color:#17477f; text-transform:uppercase; letter-spacing:.04em;">TIPO DE ASESOR&Iacute;A CONTABLE <span style="color:red;">*</span></span>
+                                    </div>
+                                    <a href="#" onclick="return false;" style="color:#1976d2; text-decoration:none; font-size:12px; font-weight:600;"><i class="fa fa-question-circle"></i> &iquest;Qu&eacute; implica cada tipo?</a>
+                                </div>
+                                <p style="font-size:12px; color:#617c9e; margin:0 0 14px 0;">Seleccione el tipo de asesor&iacute;a que requiere el cliente.</p>
+
+                                <div class="asesoria-contable-options" style="display:flex; flex-direction:column; gap:10px;">
+                                    <label class="asesoria-option" id="lblOptBasicoContable" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
+                                        <input type="radio" name="asesoriaContableType" value="0" onchange="seleccionarAsesoriaContable(this,'Basico')" style="margin-right:15px;" />
+                                        <div style="background:#e8f5e9; color:#4caf50; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                        </div>
+                                        <div>
+                                            <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">B&aacute;sico</div>
+                                            <div style="font-size:12px; color:#555;">Se lo puede hacer directamente sin requerir reuniones de equipo.</div>
+                                        </div>
+                                    </label>
+
+                                    <label class="asesoria-option" id="lblOptNormalContable" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
+                                        <input type="radio" name="asesoriaContableType" value="0" onclick="seleccionarAsesoriaContable(this,'Normal')" onchange="seleccionarAsesoriaContable(this,'Normal')" style="margin-right:15px;" />
+                                        <div style="background:#e3f2fd; color:#1976d2; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 1 0 7.75"></path></svg>
+                                        </div>
+                                        <div>
+                                            <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Normal</div>
+                                            <div style="font-size:12px; color:#555;">Se requiere reuniones con an&aacute;lisis y servicio al cliente, con desarrollo de informe.</div>
+                                        </div>
+                                    </label>
+
+                                    <label class="asesoria-option" id="lblOptAvanzadoContable" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
+                                        <input type="radio" name="asesoriaContableType" value="0" onclick="seleccionarAsesoriaContable(this,'Avanzado')" onchange="seleccionarAsesoriaContable(this,'Avanzado')" style="margin-right:15px;" />
+                                        <div style="background:#fff3e0; color:#f57c00; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M12 3v18"></path><path d="M3 14l3-9 3 9h-6z"></path><path d="M15 14l3-9 3 9h-6z"></path><path d="M6 5h12"></path></svg>
+                                        </div>
+                                        <div>
+                                            <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Avanzado</div>
+                                            <div style="font-size:12px; color:#555;">Se requiere asistencia del departamento legal, y se requiere informe del caso.</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </asp:Panel>
+
+                            <asp:Panel ID="pnlContabilidadVentasPanel" runat="server" Visible="False" CssClass="service-parameter-panel crm-section" style="margin-top:15px; border:1px solid #e0e0e0; padding:15px; border-radius:8px; background:#fff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                                    <label class="label-modern-bold" style="color:#004b87; font-size:13px; text-transform:uppercase; margin:0;">
+                                        PERIODICIDAD DEL SERVICIO <span style="color:red;">*</span>
+                                    </label>
+                                </div>
+                                <p style="font-size:12px; color:#555; margin:0 0 15px 0;">Seleccione la periodicidad requerida para el servicio.</p>
+                                <div class="contabilidad-ventas-options" style="display:flex; flex-direction:column; gap:10px;">
+                                    <label class="asesoria-option" style="display:flex; align-items:center; border:2px solid #1976d2; border-radius:8px; padding:12px 15px; cursor:pointer; background:#f0f7ff;">
+                                        <input type="radio" name="contabilidadVentasType" value="Mensual" checked="checked" style="margin-right:15px;" />
+                                        <div style="background:#e8f5e9; color:#4caf50; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                        </div>
+                                        <div>
+                                            <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Mensual</div>
+                                            <div style="font-size:12px; color:#555;">Se generar&aacute; el servicio cada mes.</div>
+                                        </div>
+                                    </label>
                                 </div>
                             </asp:Panel>
 
@@ -1771,28 +1842,75 @@
                 renderChipRow(document.querySelector("[id$='ddlCondiciones']"), 'sales-condiciones-choices');
             }
 
+            window.seleccionarAsesoriaContable = function(radio, valorTexto) {
+                var container = radio.closest('.asesoria-contable-options') || radio.closest('.asesoria-options');
+                if (container) {
+                    container.querySelectorAll('.asesoria-option').forEach(function(el) {
+                        el.style.borderColor = '#d8e6f3';
+                        el.style.backgroundColor = '#fff';
+                    });
+                    radio.closest('.asesoria-option').style.borderColor = '#1557c0';
+                    radio.closest('.asesoria-option').style.backgroundColor = '#f0f7ff';
+                }
+                var txtPrecio = document.querySelector("[id$='txtValorSolicitar']");
+                if (txtPrecio) {
+                    txtPrecio.value = "0,00";
+                    if (typeof calcularTodo === 'function') calcularTodo();
+                }
+            };
+
             window.seleccionarAsesoria = function(radio, valorTexto) {
-                document.querySelectorAll('.asesoria-option').forEach(function(el) {
-                    el.style.borderColor = '#e0e0e0';
-                    el.style.backgroundColor = '#fff';
-                });
-                radio.parentElement.style.borderColor = '#1976d2';
-                radio.parentElement.style.backgroundColor = '#f0f7ff';
-                var ddl = document.querySelector("[id$='ddlCotParam1']");
-                if (ddl) {
-                    for (var i = 0; i < ddl.options.length; i++) {
-                        if (ddl.options[i].text === valorTexto || ddl.options[i].value === valorTexto) {
-                            if (ddl.selectedIndex !== i) {
+                try {
+                    var container = radio.closest('.asesoria-options') || document;
+                    container.querySelectorAll('.asesoria-option').forEach(function(el) {
+                        el.style.borderColor = '#e0e0e0';
+                        el.style.backgroundColor = '#fff';
+                    });
+                    var opcion = radio.closest('.asesoria-option');
+                    if (opcion) {
+                        opcion.style.borderColor = '#1976d2';
+                        opcion.style.backgroundColor = '#f0f7ff';
+                    }
+
+                    var precio = 50;
+                    var target = (valorTexto || '').trim().toLowerCase();
+                    if (target.indexOf('intermedia') !== -1) precio = 100;
+                    else if (target.indexOf('avanzada') !== -1) precio = 200;
+
+                    // Sync ddlCotParam1
+                    var ddl = document.querySelector("[id$='ddlCotParam1']");
+                    if (ddl) {
+                        for (var i = 0; i < ddl.options.length; i++) {
+                            if (ddl.options[i].text.trim().toLowerCase().indexOf(target) !== -1) {
                                 ddl.selectedIndex = i;
-                                if (typeof ddl.onchange === 'function') {
-                                    ddl.onchange();
-                                } else {
-                                    __doPostBack(ddl.name, '');
-                                }
+                                break;
                             }
-                            break;
                         }
                     }
+
+                    // Update price
+                    var txtPrecio = document.querySelector("[id$='txtValorSolicitar']");
+                    if (txtPrecio) txtPrecio.value = precio;
+
+                    // Read IVA %
+                    var ddlIva = document.querySelector("[id$='ddlIva']");
+                    var ivaPct = ddlIva ? parseFloat(ddlIva.value.replace(',','.')) || 15 : 15;
+
+                    // Calc
+                    var valorIva = Math.round(precio * ivaPct) / 100;
+                    var total = Math.round((precio + valorIva) * 100) / 100;
+
+                    // Update DOM
+                    var eIva = document.querySelector("[id$='lblValorIva']");
+                    var eTotal = document.querySelector("[id$='lblTotal']");
+                    var eSaldo = document.querySelector("[id$='lblSaldo']");
+                    if (eIva) eIva.innerText = valorIva;
+                    if (eTotal) eTotal.innerText = total;
+                    if (eSaldo) eSaldo.innerText = total;
+
+                    alert('Precio actualizado a: ' + precio + ' | Total: ' + total);
+                } catch(ex) {
+                    alert('Error en seleccionarAsesoria: ' + ex.message);
                 }
             };
 
@@ -2445,6 +2563,18 @@
                 }
             };
 
+            // Helper normalization function (removes accents and converts to uppercase)
+            function normText(str) {
+                if (!str) return '';
+                return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+            }
+
+            // Detecta modo: VENTAS o COTIZACIONES
+            function esModoVenta() {
+                var qs = (window.location.search || '').toUpperCase();
+                return qs.indexOf('COT') === -1;
+            }
+
             if (window.Sys && Sys.Application) {
                 Sys.Application.add_load(initSalesChoiceUx);
                 Sys.Application.add_load(window.renderAsesoriaLayout);
@@ -2466,4 +2596,57 @@
             }
         })();
     </script>
+<script type="text/javascript">
+    window.seleccionarAsesoria = function(radio, valorTexto) {
+        try {
+            var allOpts = document.querySelectorAll('#<%= pnlAsesoriaUI.ClientID %> .asesoria-option');
+            for (var k = 0; k < allOpts.length; k++) {
+                allOpts[k].style.borderColor = '#e0e0e0';
+                allOpts[k].style.backgroundColor = '#fff';
+            }
+            var opcion = radio.closest('.asesoria-option');
+            if (opcion) {
+                opcion.style.borderColor = '#1976d2';
+                opcion.style.backgroundColor = '#f0f7ff';
+            }
+
+            var precio = 50;
+            var t = (valorTexto || '').trim().toLowerCase();
+            if (t.indexOf('intermedia') !== -1) precio = 100;
+            else if (t.indexOf('avanzada') !== -1) precio = 200;
+
+            var ddl = document.getElementById('<%= ddlCotParam1.ClientID %>');
+            if (ddl) {
+                for (var i = 0; i < ddl.options.length; i++) {
+                    if (ddl.options[i].text.trim().toLowerCase().indexOf(t) !== -1) {
+                        ddl.selectedIndex = i;
+                        break;
+                    }
+                }
+            }
+
+            var txtPrecio = document.getElementById('<%= txtValorSolicitar.ClientID %>');
+            if (txtPrecio) txtPrecio.value = precio;
+
+            var ddlIva = document.getElementById('<%= ddlIva.ClientID %>');
+            var ivaPct = 15;
+            if (ddlIva) {
+                var v = parseFloat(ddlIva.value.replace(',','.'));
+                if (!isNaN(v)) ivaPct = v;
+            }
+
+            var valorIva = Math.round(precio * ivaPct) / 100;
+            var total = Math.round((precio + valorIva) * 100) / 100;
+
+            var eIva = document.getElementById('<%= lblValorIva.ClientID %>');
+            var eTotal = document.getElementById('<%= lblTotal.ClientID %>');
+            var eSaldo = document.getElementById('<%= lblSaldo.ClientID %>');
+            if (eIva) eIva.innerText = valorIva;
+            if (eTotal) eTotal.innerText = total;
+            if (eSaldo) eSaldo.innerText = total;
+        } catch(ex) {
+            alert('Error: ' + ex.message);
+        }
+    };
+</script>
 </asp:Content>

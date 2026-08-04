@@ -367,7 +367,7 @@ namespace AspxMvc.Clases
 
                         DateTime valorMarcacion = ahora;
                         HorarioDia horario = ObtenerHorarioProgramadoDia(usuarioId, ObtenerDiaSemana(ahora), conn, trans);
-                        bool requiereJustificacion = false;
+                        // bool requiereJustificacion = false;
                         int minutosJustificacion = 0;
 
                         if (tipoMarcacion == "Entrada")
@@ -380,7 +380,7 @@ namespace AspxMvc.Clases
                                     valorMarcacion = horaProgramada;
                                 else if (valorMarcacion > horaProgramada)
                                 {
-                                    requiereJustificacion = true;
+                                    // requiereJustificacion = true;
                                     minutosJustificacion = Math.Max(1, Convert.ToInt32(Math.Ceiling((valorMarcacion - horaProgramada).TotalMinutes)));
                                 }
                             }
@@ -410,7 +410,7 @@ namespace AspxMvc.Clases
                                 DateTime horaProgramada = fecha.Add(horario.HoraSalidaAlmuerzo.Value);
                                 if (ahora > horaProgramada.AddSeconds(59))
                                 {
-                                    requiereJustificacion = true;
+                                    // requiereJustificacion = true;
                                     minutosJustificacion = Math.Max(1, Convert.ToInt32(Math.Ceiling((ahora - horaProgramada).TotalMinutes)));
                                 }
                             }
@@ -428,7 +428,7 @@ namespace AspxMvc.Clases
                                 DateTime horaProgramadaRegreso = fecha.Add(horario.HoraEntradaAlmuerzo.Value);
                                 if (ahora > horaProgramadaRegreso)
                                 {
-                                    requiereJustificacion = true;
+                                    // requiereJustificacion = true;
                                     minutosJustificacion = Math.Max(1, Convert.ToInt32(Math.Ceiling((ahora - horaProgramadaRegreso).TotalMinutes)));
                                 }
                             }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -800,7 +800,7 @@ namespace AspxMvc.Clases
                 foreach (string foundFile in System.IO.Directory.GetFiles(directorio))
                     System.IO.File.Delete(foundFile);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }
