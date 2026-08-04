@@ -596,6 +596,7 @@
     <Content Include="Controls\AccionesCobranza.ascx" />
     <Content Include="ViewSwitcher.ascx" />
     <Content Include="Web.config" />
+    <Content Include="db\20260803_linea_legal.sql" />
     <Content Include="Bundle.config" />
     <Content Include="Site.Mobile.Master" />
     <Content Include="Views\web.config" />
@@ -1614,6 +1615,10 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTAS.MultiServicio.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.Legal.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>

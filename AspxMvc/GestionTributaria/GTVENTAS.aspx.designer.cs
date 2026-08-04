@@ -275,6 +275,28 @@ namespace AspxMvc
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblMensaje;
 
+        protected global::System.Web.UI.WebControls.Panel pnlLegalArea;
+
+        protected global::System.Web.UI.WebControls.Panel pnlLegal;
+
+        protected global::System.Web.UI.WebControls.Label lblLegalDescripcionServicio;
+
+        protected global::System.Web.UI.WebControls.Label lblLegalRecargo;
+
+        protected global::System.Web.UI.WebControls.DropDownList ddlLegalArea;
+
+        protected global::System.Web.UI.WebControls.DropDownList ddlLegalPrioridad;
+
+        protected global::System.Web.UI.WebControls.DropDownList ddlLegalResponsable;
+
+        protected global::System.Web.UI.WebControls.Panel pnlLegalOtroAbogado;
+
+        protected global::System.Web.UI.WebControls.TextBox txtLegalOtroAbogado;
+
+        protected global::Telerik.Web.UI.RadDatePicker dtpLegalFecha;
+
+        protected global::System.Web.UI.WebControls.DropDownList ddlLegalTipoCosto;
+
         /// <summary>
         /// Control divDevolucionFechaInicio.
         /// </summary>
