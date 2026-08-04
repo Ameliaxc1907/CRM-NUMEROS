@@ -2796,9 +2796,11 @@ namespace AspxMvc
                 string idServicioLinea = ddlServicioLinea.SelectedValue;
                 bool esCotizacion = EsModoCotizacion();
                 bool esLineaLegal = NormalizarTextoLegal(idServicioLinea).Contains("LEGAL");
+                if (esLineaLegal)
+                    idServicioLinea = "LEGALES";
+
                 var servicios = db.GTSERVICIOS
-                    .Where(a => a.linea == idServicioLinea ||
-                        (esLineaLegal && (a.linea == "LEGAL" || a.linea == "LEGALES")))
+                    .Where(a => a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
                     .OrderBy(a => a.descripcion)
                     .ToList();
 
