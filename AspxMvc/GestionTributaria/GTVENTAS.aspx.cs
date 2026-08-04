@@ -19,7 +19,6 @@ namespace AspxMvc
         private const string TipoReglaPorcentaje = "PORCENTAJE";
         private const string TipoReglaVariable = "VARIABLE";
         private const string TipoReglaManual = "MANUAL";
-        private const bool OmitirValidacionesFormularioTemporalmente = true;
         private class TarifaCotizacion
         {
             public decimal Desde { get; set; }
@@ -664,6 +663,40 @@ namespace AspxMvc
             if (limpiarServicioSeleccionado && ddlServicios.Items.Count > 0)
                 ddlServicios.SelectedIndex = 0;
         }
+
+        void OcultarAvisoServicioSinVista()
+        {
+            if (pnlServicioSinVista != null)
+                pnlServicioSinVista.Visible = false;
+            if (lblServicioSinVistaTitulo != null)
+                lblServicioSinVistaTitulo.Text = string.Empty;
+            if (lblServicioSinVistaDescripcion != null)
+                lblServicioSinVistaDescripcion.Text = string.Empty;
+        }
+
+        void MostrarAvisoServicioSinVista(Datos.GTSERVICIOS servicio)
+        {
+            if (pnlServicioSinVista == null || servicio == null)
+                return;
+
+            string nombreServicio = string.IsNullOrWhiteSpace(servicio.descripcion)
+                ? "Servicio seleccionado"
+                : servicio.descripcion.Trim();
+            string linea = ddlServicioLinea != null && ddlServicioLinea.SelectedItem != null
+                ? ddlServicioLinea.SelectedItem.Text.Trim()
+                : string.Empty;
+            string lineaNormalizada = NormalizarTextoCotizacion(linea);
+            bool esSociedades = lineaNormalizada.Contains("SOCIEDAD") || lineaNormalizada.Contains("SOCIET");
+
+            pnlServicioSinVista.Visible = true;
+            lblServicioSinVistaTitulo.Text = HttpUtility.HtmlEncode(nombreServicio + " · vista pendiente de configurar");
+            lblServicioSinVistaDescripcion.Text = HttpUtility.HtmlEncode(esSociedades
+                ? "Los servicios de la línea Sociedades todavía no tienen una vista específica definida. Puede completar el detalle, las especificaciones y el precio manual para continuar con la venta."
+                : "Este servicio todavía no tiene una vista específica definida. Puede completar el detalle, las especificaciones y el precio manual para continuar con la venta.");
+            lblMensaje.Text = string.Empty;
+            txtValorSolicitar.ReadOnly = false;
+        }
+
         void AplicarReglaCotizacionSeleccionada(bool limpiarValores)
         {
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
@@ -672,6 +705,15 @@ namespace AspxMvc
 
             if (limpiarValores)
                 LimpiarValoresCotizacion();
+
+            if (EsLineaLegalSeleccionada())
+            {
+                lblMensaje.Text = string.Empty;
+                OcultarParametrosCotizacion();
+                ConfigurarPanelLegal();
+                calculoTotal();
+                return;
+            }
 
             ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
             AplicarIvaCotizacionServicio(servicio);
@@ -700,15 +742,23 @@ namespace AspxMvc
             MostrarCamposPorcentajeCotizacion(false);
             if (regla.Tipo == TipoReglaVariable)
             {
-                ConfigurarParametrosCotizacion(servicio, limpiarValores);
+                bool configurado = ConfigurarParametrosCotizacion(servicio, limpiarValores);
+                if (!configurado)
+                {
+                    OcultarParametrosCotizacion();
+                    MostrarAvisoServicioSinVista(servicio);
+                    calculoTotal();
+                }
                 return;
             }
 
             OcultarParametrosCotizacion();
+            MostrarAvisoServicioSinVista(servicio);
             calculoTotal();
         }
         void OcultarParametrosCotizacion()
         {
+            OcultarAvisoServicioSinVista();
             pnlCotizacionParametros.Visible = false;
             pnlCotizacionParametros.CssClass = "service-parameter-panel crm-section";
             lblCotizacionParametrosTitulo.Visible = true;
@@ -775,7 +825,7 @@ namespace AspxMvc
             return true;
         }
 
-        void ConfigurarParametrosCotizacion(Datos.GTSERVICIOS servicio, bool limpiarValores)
+        bool ConfigurarParametrosCotizacion(Datos.GTSERVICIOS servicio, bool limpiarValores)
         {
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
             OcultarParametrosCotizacion();
@@ -805,13 +855,13 @@ namespace AspxMvc
                     OpcionCotizacion("PASAPORTE", 0m));
                     
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "FACTURACION", "ELECTRONICA"))
             {
                 ConfigurarFacturacionElectronica(limpiarValores);
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "FACTURACION", "PREIMPRESA"))
@@ -820,7 +870,7 @@ namespace AspxMvc
                 PrepararTextoCotizacion(txtCotParam1, lblCotParam1, "Precio manual",
                     limpiarValores ? "0" : txtCotParam1.Text);
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "CAPACITACION"))
@@ -831,7 +881,7 @@ namespace AspxMvc
                     OpcionCotizacion("Capacitaci\u00f3n facturaci\u00f3n", 30m),
                     OpcionCotizacion("Firma + facturaci\u00f3n", 40m));
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             bool esCotizacion = EsModoCotizacion();
@@ -843,7 +893,7 @@ namespace AspxMvc
                 if (pnlAsesoriaContable != null) pnlAsesoriaContable.Visible = true;
                 txtValorSolicitar.Text = "0";
                 calculoTotal();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "CONTABILIDAD", "EXTERNA") || ServicioEs(nombre, "SERVICIOS", "RELACIONADOS") || (ServicioEs(nombre, "CONTABILIDAD") && !ServicioEs(nombre, "EXTERNA") && !ServicioEs(nombre, "RELACIONADOS")))
@@ -863,7 +913,7 @@ namespace AspxMvc
                     txtValorSolicitar.Text = "0";
                     calculoTotal();
                 }
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "ASISTENCIA", "LEGAL"))
@@ -876,7 +926,7 @@ namespace AspxMvc
                     OpcionCotizacion("Alto", 100m),
                     OpcionCotizacion("Internacional", 200m));
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "ASESORIA", "MUNICIPAL"))
@@ -889,7 +939,7 @@ namespace AspxMvc
                 txtDetalle.ReadOnly = false;
                 
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "ASESORIA", "LABORAL"))
@@ -902,7 +952,7 @@ namespace AspxMvc
                 txtDetalle.ReadOnly = false;
                 
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "ASESORIA"))
@@ -927,7 +977,7 @@ namespace AspxMvc
                 txtCotParam2.Attributes["style"] = "display:none;";
 
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "ANEXO", "GASTOS", "PERSONALES"))
@@ -944,7 +994,7 @@ namespace AspxMvc
                     OpcionCotizacion("Media", 10m),
                     OpcionCotizacion("Compleja", 15m));
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "ANEXO", "PATRIMONIAL"))
@@ -962,14 +1012,14 @@ namespace AspxMvc
                 PrepararTextoCotizacion(txtCotParam10, lblCotParam10, "Movimientos calculados", "0");
                 txtCotParam10.ReadOnly = true;
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
             if (ServicioEs(nombre, "ANEXO", "RELACION", "DEPENDENCIA") || ServicioEs(nombre, "LEGALIZACION", "DECIMOS"))
             {
                 pnlCotizacionParametros.Visible = true;
                 PrepararTextoCotizacion(txtCotParam1, lblCotParam1, "N\u00famero de empleados", limpiarValores ? "1" : txtCotParam1.Text);
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "DECLARACION", "HERENCIAS"))
@@ -977,7 +1027,7 @@ namespace AspxMvc
                 pnlCotizacionParametros.Visible = false;
                 lblMensaje.Text = "Consultar con los asesores la magnitud del servicio, complejidad, elementos y dem\u00e1s para poder definir el precio final";
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "DECLARACION", "IVA"))
@@ -989,7 +1039,7 @@ namespace AspxMvc
                     new ListItem("Anual", "ANUAL"));
                 PrepararTextoCotizacion(txtCotParam2, lblCotParam2, "Movimientos", limpiarValores ? "30" : txtCotParam2.Text);
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "DECLARACION", "RENTA"))
@@ -1013,7 +1063,7 @@ namespace AspxMvc
                 PrepararTextoCotizacion(txtCotParam6, lblCotParam6, "Aval\u00faos", limpiarValores ? "0" : txtCotParam6.Text);
                 PrepararTextoCotizacion(txtCotParam7, lblCotParam7, "Horas an\u00e1lisis", limpiarValores ? "0" : txtCotParam7.Text);
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "ACTUALIZACION", "RUC"))
@@ -1022,7 +1072,7 @@ namespace AspxMvc
                 txtDetalle.Text = "Realizamos el tr\u00e1mite de actualizaci\u00f3n de informaci\u00f3n en el Registro \u00danico de Contribuyentes (RUC) ante el SRI, seg\u00fan los cambios proporcionados por el cliente.";
                 txtDetalle.ReadOnly = true;
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "IGUALACION", "CONTABLE"))
@@ -1070,7 +1120,7 @@ namespace AspxMvc
                 ScriptManager.RegisterStartupScript(this, GetType(), "IgualacionLayoutJS", jsIgualacion, true);
 
                 CalcularCotizacionVariableSeleccionada();
-                return;
+                return true;
             }
 
             if (ServicioEs(nombre, "NEGOCIACION", "NOTAS", "CREDITO"))
@@ -1078,7 +1128,10 @@ namespace AspxMvc
                 pnlCotizacionParametros.Visible = true;
                 PrepararTextoCotizacion(txtCotParam1, lblCotParam1, "Valor nota de cr\u00e9dito", limpiarValores ? "0" : txtCotParam1.Text);
                 CalcularCotizacionVariableSeleccionada();
+                return true;
             }
+
+            return false;
         }
 
         decimal ValorCombo(DropDownList combo)
@@ -1702,7 +1755,13 @@ namespace AspxMvc
                 int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 Datos.GTSERVICIOS servicio = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
                 ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
-                if (regla.Tipo == TipoReglaPorcentaje)
+                if (EsLineaLegalSeleccionada())
+                {
+                    MostrarCamposPorcentajeCotizacion(false);
+                    OcultarParametrosCotizacion();
+                    lblMensaje.Text = string.Empty;
+                }
+                else if (regla.Tipo == TipoReglaPorcentaje)
                 {
                     txtTasa.Text = c.TasaDevolucion.ToString();
                     txtValorReclamo.Text = c.valorReclamo.ToString();
@@ -1713,10 +1772,30 @@ namespace AspxMvc
                 {
                     MostrarCamposPorcentajeCotizacion(false);
                     if (regla.Tipo == TipoReglaVariable)
-                        ConfigurarParametrosCotizacion(servicio, false);
-                    else
+                    {
+                        lblMensaje.Text = string.Empty;
+                        bool configurado = ConfigurarParametrosCotizacion(servicio, false);
+                        if (!configurado)
+                        {
+                            OcultarParametrosCotizacion();
+                            MostrarAvisoServicioSinVista(servicio);
+                        }
+                        else if (string.IsNullOrWhiteSpace(lblMensaje.Text))
+                        {
+                            lblMensaje.Text = regla.Mensaje;
+                        }
+                    }
+                    else if (regla.Tipo == TipoReglaManual)
+                    {
                         OcultarParametrosCotizacion();
-                    lblMensaje.Text = regla.Tipo == TipoReglaVariable ? regla.Mensaje : "";
+                        MostrarAvisoServicioSinVista(servicio);
+                        lblMensaje.Text = string.Empty;
+                    }
+                    else
+                    {
+                        OcultarParametrosCotizacion();
+                        lblMensaje.Text = string.Empty;
+                    }
                 }
 
                 actualizarVisibilidadPanelPeriodos();
@@ -1979,31 +2058,6 @@ namespace AspxMvc
             if (!ValidarDatosLegales())
                 return false;
 
-            if (OmitirValidacionesFormularioTemporalmente)
-            {
-                if (txtNombreC.Entries.Count == 0)
-                {
-                    mostrarMensaje("POR FAVOR, SELECCIONE UN CLIENTE");
-                    return false;
-                }
-                if (txtFechaVenta.SelectedDate == null)
-                {
-                    mostrarMensaje("INGRESE FECHA DE LA VENTA");
-                    return false;
-                }
-                if (ObtenerCantidadVenta() <= 0)
-                {
-                    mostrarMensaje("INGRESE UNA CANTIDAD VALIDA");
-                    return false;
-                }
-                if (validarDuplicado && existeVentaDuplicada(idVentaActual))
-                {
-                    mostrarMensaje("YA EXISTE UNA VENTA PARA ESTE CLIENTE, SERVICIO Y PER\u00cdODO");
-                    return false;
-                }
-                return true;
-            }
-
             if (txtNombreC.Entries.Count == 0)
             {
                 mostrarMensaje("POR FAVOR, SELECCIONE UN CLIENTE");
@@ -2054,7 +2108,7 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE CONDICI\u00d3N DE PAGO");
                 return false;
             }
-            if (v.validaNumInt(ddlPeriodicidad.SelectedValue) == 0)
+            if (ddlPeriodicidad.Visible && v.validaNumInt(ddlPeriodicidad.SelectedValue) == 0)
             {
                 mostrarMensaje("INGRESE PERIODICIDAD");
                 return false;
@@ -3416,7 +3470,18 @@ namespace AspxMvc
         }
         bool permiteEditarVenta(int idVenta)
         {
-            return true;
+            if (idVenta <= 0)
+            {
+                mostrarMensaje("SELECCIONE UNA VENTA PARA EDITARLA");
+                return false;
+            }
+
+            if (!ventaConstaEnFlujo(idVenta))
+                return true;
+
+            solicitarAutorizacionEdicionVenta(idVenta);
+            mostrarMensaje("LA VENTA YA SE ENCUENTRA EN FLUJO. SE ENVIO UNA SOLICITUD DE AUTORIZACION PARA EDITARLA");
+            return false;
         }
         bool ventaConstaEnFlujo(int idVenta)
         {
