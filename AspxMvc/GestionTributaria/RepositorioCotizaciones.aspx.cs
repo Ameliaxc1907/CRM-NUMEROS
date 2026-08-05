@@ -51,7 +51,7 @@ namespace AspxMvc.GestionTributaria
             string estado = (ddlEstado.SelectedValue ?? string.Empty).Trim();
             if (!string.IsNullOrEmpty(estado))
             {
-                filtros += " AND UPPER(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'GENERADA'))) = @estado";
+                filtros += " AND " + ExpresionEstadoCotizacion() + " = @estado";
                 parametros.Add(new SqlParameter("@estado", estado.ToUpperInvariant()));
             }
 
@@ -89,7 +89,7 @@ namespace AspxMvc.GestionTributaria
                     ISNULL(GTCLIENTESSERVICIOS.NumCotizacion,'') AS NumCotizacion,
                     ISNULL(CLIENTES.nombreRazonSocial,'Sin cliente') AS Cliente,
                     ISNULL(GTSERVICIOS.descripcion,'Sin servicio') AS Servicio,
-                    ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'GENERADA')) AS Estado,
+                    " + ExpresionEstadoCotizacion() + @" AS Estado,
                     ISNULL(GTCLIENTESSERVICIOS.total,0) AS Total,
                     ISNULL(COALESCE(VENDEDOR.nombre, UsuarioVendedor.usu_nombre),'Sin asignar') AS Vendedor,
                     CONVERT(varchar(10), GTCLIENTESSERVICIOS.fechaRegistro, 103) AS Fecha,
@@ -101,8 +101,27 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idUser = UsuarioVendedor.usu_secuencial
                 WHERE ISNULL(GTCLIENTESSERVICIOS.estado,'') <> 'ELIMINADO'
                   AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI'
-                  AND NULLIF(LTRIM(RTRIM(GTCLIENTESSERVICIOS.NumCotizacion)),'') IS NOT NULL " + filtros + @"
+                  AND NULLIF(LTRIM(RTRIM(GTCLIENTESSERVICIOS.NumCotizacion)),'') IS NOT NULL
+                  AND (
+                      UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'COTIZACION'
+                      OR NOT EXISTS (
+                          SELECT 1
+                          FROM GTCLIENTESSERVICIOS CotizacionNueva
+                          WHERE UPPER(LTRIM(RTRIM(ISNULL(CotizacionNueva.estado,'')))) = 'COTIZACION'
+                            AND LTRIM(RTRIM(ISNULL(CotizacionNueva.NumCotizacion,''))) = LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.NumCotizacion,'')))
+                      )
+                  ) " + filtros + @"
                 ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC";
+        }
+
+        private string ExpresionEstadoCotizacion()
+        {
+            return @"CASE
+                WHEN UPPER(LTRIM(RTRIM(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'BORRADOR'))))) IN ('ESPERA','GENERADA') THEN 'BORRADOR'
+                WHEN UPPER(LTRIM(RTRIM(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'BORRADOR'))))) IN ('PENDIENTE APROBACION','PENDIENTE APROBACIÓN') THEN 'PENDIENTE'
+                WHEN UPPER(LTRIM(RTRIM(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'BORRADOR'))))) IN ('ACEPTADO','ACEPTADA') THEN 'APROBADO'
+                ELSE UPPER(LTRIM(RTRIM(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'BORRADOR')))))
+            END";
         }
 
         private string CondicionPermiso()
@@ -118,7 +137,7 @@ namespace AspxMvc.GestionTributaria
             if (tipoUsuario == 4 || tipoUsuario == 10)
                 return " AND (CLIENTES.idEjecutivoCuenta = " + idUsuario + " OR GTCLIENTESSERVICIOS.asignacionUsuario = " + idUsuario + " OR GTCLIENTESSERVICIOS.asignacionNovedades = " + idUsuario + " OR EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUsuario + "))";
             if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
-                return " AND GTCLIENTESSERVICIOS.estado = 'PROCESADO'";
+                return " AND GTCLIENTESSERVICIOS.estado IN ('PROCESADO','COTIZACION')";
             if (tipoUsuario == 15)
                 return " AND (GTCLIENTESSERVICIOS.asignacionUsuario = " + idUsuario + " OR EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUsuario + "))";
             return " AND GTCLIENTESSERVICIOS.asignacionUsuario = " + idUsuario;
@@ -131,6 +150,7 @@ namespace AspxMvc.GestionTributaria
             lblPendiente.Text = ContarEstado(cotizaciones, "PENDIENTE").ToString();
             lblAceptada.Text = ContarEstado(cotizaciones, "APROBADO").ToString();
             lblRechazada.Text = (ContarEstado(cotizaciones, "RECHAZADO") + ContarEstado(cotizaciones, "RECHAZADA")).ToString();
+            lblConvertida.Text = ContarEstado(cotizaciones, "CONVERTIDA").ToString();
         }
 
         private int ContarEstado(DataTable cotizaciones, string estado)
@@ -171,12 +191,39 @@ namespace AspxMvc.GestionTributaria
 
         protected void grdCotizaciones_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            if (e.CommandName != "Detalle")
+            int id;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out id) || id <= 0)
                 return;
 
-            int id;
-            if (int.TryParse(Convert.ToString(e.CommandArgument), out id) && id > 0)
+            if (e.CommandName == "Detalle")
+            {
                 CargarDetalle(id);
+                return;
+            }
+
+            if (e.CommandName == "CrearVenta")
+            {
+                if (!CotizacionPuedeConvertirse(id))
+                {
+                    CargarCotizaciones();
+                    ClientScript.RegisterStartupScript(GetType(), "cotizacionNoDisponible",
+                        "alert('La cotización ya fue convertida o ya no está aprobada.');", true);
+                    return;
+                }
+
+                Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=VENTA&cotizacionId=" + id, false);
+                Context.ApplicationInstance.CompleteRequest();
+            }
+        }
+
+        private bool CotizacionPuedeConvertirse(int id)
+        {
+            List<SqlParameter> parametros = new List<SqlParameter>();
+            parametros.Add(new SqlParameter("@id", id));
+            DataTable resultado = Consultar(
+                ConsultaCotizaciones(CondicionPermiso() + " AND GTCLIENTESSERVICIOS.sec = @id"),
+                parametros.ToArray());
+            return resultado.Rows.Count == 1 && PuedeConvertir(resultado.Rows[0]["Estado"]);
         }
 
         private void CargarDetalle(int id)
@@ -221,8 +268,11 @@ namespace AspxMvc.GestionTributaria
         {
             string estado = Convert.ToString(valor).Trim();
             if (string.Equals(estado, "APROBADO", StringComparison.OrdinalIgnoreCase)) return "Aceptada";
+            if (string.Equals(estado, "ACEPTADO", StringComparison.OrdinalIgnoreCase) || string.Equals(estado, "ACEPTADA", StringComparison.OrdinalIgnoreCase)) return "Aceptada";
             if (string.Equals(estado, "RECHAZADO", StringComparison.OrdinalIgnoreCase)) return "Rechazada";
             if (string.Equals(estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase)) return "Pendiente";
+            if (string.Equals(estado, "CONVERTIDA", StringComparison.OrdinalIgnoreCase)) return "Convertida a venta";
+            if (string.Equals(estado, "BORRADOR", StringComparison.OrdinalIgnoreCase) || string.Equals(estado, "GENERADA", StringComparison.OrdinalIgnoreCase) || string.Equals(estado, "ESPERA", StringComparison.OrdinalIgnoreCase)) return "Borrador";
             if (string.IsNullOrEmpty(estado)) return "Generada";
             return CultureInfo.CurrentCulture.TextInfo.ToTitleCase(estado.ToLowerInvariant());
         }
@@ -234,7 +284,14 @@ namespace AspxMvc.GestionTributaria
             if (estado == "RECHAZADO" || estado == "RECHAZADA") return "state state-rejected";
             if (estado == "PENDIENTE") return "state state-pending";
             if (estado == "BORRADOR" || estado == "GENERADA") return "state state-draft";
+            if (estado == "CONVERTIDA") return "state state-converted";
             return "state";
+        }
+
+        protected bool PuedeConvertir(object valor)
+        {
+            string estado = Convert.ToString(valor).Trim().ToUpperInvariant();
+            return estado == "APROBADO" || estado == "ACEPTADO" || estado == "ACEPTADA";
         }
 
         protected string FormatearValor(object valor)
