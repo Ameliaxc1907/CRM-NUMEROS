@@ -136,7 +136,7 @@ namespace AspxMvc.GestionTributaria
             if (tipoUsuario == 5 || tipoUsuario == 8)
                 return " AND CLIENTES.idEjecutivoCuenta = " + idUsuario;
             if (tipoUsuario == 4 || tipoUsuario == 10)
-                return " AND (CLIENTES.idEjecutivoCuenta = " + idUsuario + " OR GTCLIENTESSERVICIOS.asignacionUsuario = " + idUsuario + " OR GTCLIENTESSERVICIOS.asignacionNovedades = " + idUsuario + " OR EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUsuario + "))";
+                return string.Empty;
             if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
                 return " AND GTCLIENTESSERVICIOS.estado IN ('PROCESADO','COTIZACION')";
             if (tipoUsuario == 15)
