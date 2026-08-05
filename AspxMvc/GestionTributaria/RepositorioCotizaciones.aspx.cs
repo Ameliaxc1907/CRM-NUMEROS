@@ -3,6 +3,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Collections.Generic;
+using System.Linq;
 using System.Web.UI.WebControls;
 
 namespace AspxMvc.GestionTributaria
@@ -213,7 +214,111 @@ namespace AspxMvc.GestionTributaria
 
                 Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?modo=VENTA&cotizacionId=" + id, false);
                 Context.ApplicationInstance.CompleteRequest();
+                return;
             }
+
+            if (e.CommandName == "EnviarAprobacion")
+            {
+                if (!CotizacionPuedeEnviarse(id))
+                {
+                    CargarCotizaciones();
+                    ClientScript.RegisterStartupScript(GetType(), "cotizacionNoEnviada",
+                        "alert('La cotización ya no está en borrador o no tiene permiso para enviarla.');", true);
+                    return;
+                }
+
+                int serviciosEnviados = EnviarCotizacionAprobacion(id);
+                CargarCotizaciones();
+                LimpiarDetalle();
+                string mensaje = serviciosEnviados > 0
+                    ? "Cotización enviada a Análisis con " + serviciosEnviados + " servicio(s)."
+                    : "No fue posible enviar la cotización a aprobación.";
+                ClientScript.RegisterStartupScript(GetType(), "cotizacionEnviada",
+                    "alert('" + mensaje.Replace("'", "\\'") + "');", true);
+            }
+        }
+
+        private bool CotizacionPuedeEnviarse(int id)
+        {
+            List<SqlParameter> parametros = new List<SqlParameter>();
+            parametros.Add(new SqlParameter("@id", id));
+            DataTable resultado = Consultar(
+                ConsultaCotizaciones(CondicionPermiso() + " AND GTCLIENTESSERVICIOS.sec = @id"),
+                parametros.ToArray());
+            return resultado.Rows.Count == 1 && PuedeEnviar(resultado.Rows[0]["Estado"]);
+        }
+
+        private int EnviarCotizacionAprobacion(int id)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTCLIENTESSERVICIOS origen = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == id);
+                if (origen == null || string.IsNullOrWhiteSpace(origen.NumCotizacion))
+                    return 0;
+
+                List<Datos.GTCLIENTESSERVICIOS> servicios = db.GTCLIENTESSERVICIOS
+                    .Where(a => a.idCliente == origen.idCliente &&
+                                a.NumCotizacion == origen.NumCotizacion &&
+                                a.estado == "COTIZACION" &&
+                                a.estadoEliminado != "SI")
+                    .ToList()
+                    .Where(a => EsEstadoBorrador(a.estadoAprobado))
+                    .ToList();
+                if (servicios.Count == 0)
+                    return 0;
+
+                List<int> receptores = db.Usuario
+                    .Where(a => (a.tipoUsuario == 4 || a.tipoUsuario == 10) && a.usu_estado == "A")
+                    .Select(a => a.usu_secuencial)
+                    .ToList();
+                int idEmisor = Convert.ToInt32(Session["userId"]);
+                string cliente = db.CLIENTES
+                    .Where(a => a.codCliente == origen.idCliente)
+                    .Select(a => a.nombreRazonSocial)
+                    .FirstOrDefault() ?? "Sin cliente";
+
+                foreach (Datos.GTCLIENTESSERVICIOS servicio in servicios)
+                {
+                    servicio.estadoAprobado = "PENDIENTE";
+                    servicio.aprobacion = "NO AUTORIZADO";
+                    string mensaje = "Cotización pendiente de aprobación, Cliente: " + cliente +
+                        " valor: " + servicio.total.GetValueOrDefault().ToString("0.00");
+
+                    foreach (int idReceptor in receptores)
+                    {
+                        Datos.GTFLUJOESTADO flujo = db.GTFLUJOESTADO.FirstOrDefault(a =>
+                            a.idServicioFlujo == servicio.sec &&
+                            a.idReceptor == idReceptor &&
+                            a.origen == "VENTAS");
+                        if (flujo == null)
+                        {
+                            flujo = new Datos.GTFLUJOESTADO();
+                            db.GTFLUJOESTADO.Add(flujo);
+                        }
+
+                        flujo.mensajeEmisor = mensaje;
+                        flujo.fechaEmisor = DateTime.Today;
+                        flujo.idEstadoProceso = 0;
+                        flujo.idEmisor = idEmisor;
+                        flujo.idReceptor = idReceptor;
+                        flujo.estado = "PENDIENTE";
+                        flujo.idServicioFlujo = servicio.sec;
+                        flujo.origen = "VENTAS";
+                        flujo.respuestaLeido = false;
+                        flujo.EmisorLeido = false;
+                        flujo.atendido = false;
+                    }
+                }
+
+                db.SaveChanges();
+                return servicios.Count;
+            }
+        }
+
+        private bool EsEstadoBorrador(string estado)
+        {
+            string normalizado = (estado ?? string.Empty).Trim().ToUpperInvariant();
+            return normalizado == "BORRADOR" || normalizado == "GENERADA" || normalizado == "ESPERA";
         }
 
         private bool CotizacionPuedeConvertirse(int id)
@@ -292,6 +397,11 @@ namespace AspxMvc.GestionTributaria
         {
             string estado = Convert.ToString(valor).Trim().ToUpperInvariant();
             return estado == "APROBADO" || estado == "ACEPTADO" || estado == "ACEPTADA";
+        }
+
+        protected bool PuedeEnviar(object valor)
+        {
+            return EsEstadoBorrador(Convert.ToString(valor));
         }
 
         protected string FormatearValor(object valor)
