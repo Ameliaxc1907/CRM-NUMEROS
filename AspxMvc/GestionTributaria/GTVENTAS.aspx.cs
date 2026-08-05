@@ -1749,7 +1749,16 @@ namespace AspxMvc
             if (recargoLegal > 0m)
                 totalAntesRecargo = totalGuardado / (1m + (recargoLegal / 100m));
 
-            decimal baseConDescuento = Math.Max(0m, totalAntesRecargo - (cotizacion.iva ?? 0m));
+            decimal ivaGuardado = cotizacion.iva ?? 0m;
+            decimal porcentajeIva = cotizacion.porcentajeIva ?? 0m;
+            decimal baseConDescuento;
+            if (ivaGuardado > 0m)
+                baseConDescuento = Math.Max(0m, totalAntesRecargo - ivaGuardado);
+            else if (porcentajeIva > 0m)
+                baseConDescuento = totalAntesRecargo / (1m + (porcentajeIva / 100m));
+            else
+                baseConDescuento = totalAntesRecargo;
+
             decimal descuento = v.validaNum(cotizacion.rebaja);
             descuento = Math.Max(0m, Math.Min(100m, descuento));
             decimal factorDescuento = 1m - (descuento / 100m);
