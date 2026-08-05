@@ -650,99 +650,12 @@
 
 <div class="main-container-modern tw-admin-shell">
     <section class="crm-filter-panel" aria-labelledby="crmConsultaFiltrosTitulo">
-    <div class="section-divider crm-section-header">
-        <span id="crmConsultaFiltrosTitulo">Par&aacute;metros de B&uacute;squeda</span>
-    </div>
-
-    <div class="report-filter-grid crm-section-body crm-form-grid">
-        
-        <div class="form-group report-span-all commercial-filter-primary crm-field-wide">
-            <label class="label-modern">Filtro por nombre o razón social:</label>
-            <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" 
-                DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" 
-                EmptyMessage="Escriba el nombre del cliente para filtrar..." Width="100%"
-                RenderMode="Lightweight">
-            </telerik:RadAutoCompleteBox>
-            <asp:SqlDataSource ID="SqlDataSource1" runat="server" 
-                ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" 
-                SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]">
-            </asp:SqlDataSource>
+        <div class="section-divider crm-section-header">
+            <span id="crmConsultaFiltrosTitulo">Filtros en la tabla</span>
         </div>
-
-        <details class="advanced-filters-wrapper report-span-all">
-            <summary class="advanced-filters-summary">
-                <i class="fas fa-chevron-down"></i> Filtros avanzados
-            </summary>
-
-            <div class="filter-category-title">Fechas</div>
-            <div class="report-filter-grid">
-                <div class="form-group report-date-group">
-                    <label class="label-modern">Fecha desde:</label>
-                    <telerik:RadDatePicker ID="txtDesde" runat="server" Width="100%" RenderMode="Lightweight"></telerik:RadDatePicker>
-                </div>
-                <div class="form-group report-date-group">
-                    <label class="label-modern">Fecha Hasta:</label>
-                    <telerik:RadDatePicker ID="txtHasta" runat="server" Width="100%" RenderMode="Lightweight"></telerik:RadDatePicker>
-                </div>
-            </div>
-
-            <div class="filter-category-title">Clasificación y Comercial</div>
-            <div class="report-filter-grid">
-                <div class="form-group">
-                    <label class="label-modern">Servicio:</label>
-                    <asp:DropDownList ID="ddlServicio" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Asesor Responsable:</label>
-                    <asp:DropDownList ID="ddlAsesor" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Punto de venta:</label>
-                    <asp:DropDownList ID="ddlPuntoVenta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Contabilizadas en ventas:</label>
-                    <div class="report-checkbox-line">
-                        <asp:CheckBox ID="chkkNoContabilizadas" runat="server" Checked ="false" />
-                    </div>
-                </div>
-            </div>
-
-            <div class="filter-category-title">Ordenamiento</div>
-            <div class="report-filter-grid">
-                <div class="form-group">
-                    <label class="label-modern">Cliente:</label>
-                    <asp:DropDownList ID="ddlOrdenClienteVentas" runat="server" CssClass="input-modern-full">
-                        <asp:ListItem Value="">Sin filtro</asp:ListItem>
-                        <asp:ListItem Value="asc">A-Z</asp:ListItem>
-                        <asp:ListItem Value="desc">Z-A</asp:ListItem>
-                    </asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Registro:</label>
-                    <asp:DropDownList ID="ddlOrdenRegistroVentas" runat="server" CssClass="input-modern-full">
-                        <asp:ListItem Value="">Sin filtro</asp:ListItem>
-                        <asp:ListItem Value="desc">Reciente</asp:ListItem>
-                        <asp:ListItem Value="asc">Antiguo</asp:ListItem>
-                    </asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Total:</label>
-                    <asp:DropDownList ID="ddlOrdenTotalVentas" runat="server" CssClass="input-modern-full">
-                        <asp:ListItem Value="">Sin filtro</asp:ListItem>
-                        <asp:ListItem Value="desc">Alto</asp:ListItem>
-                        <asp:ListItem Value="asc">Bajo</asp:ListItem>
-                    </asp:DropDownList>
-                </div>
-            </div>
-        </details>
-
-        <div class="form-group report-span-all report-submit-group" style="display: flex; justify-content: center; margin-top: 15px;">
-            <asp:LinkButton ID="Button1" runat="server" OnClick="Button1_Click" CssClass="btn-modern btn-primary tw-report-submit" style="min-width: 250px; text-align: center; padding: 12px; font-size: 1rem;" aria-label="Consultar ventas con los filtros seleccionados">
-                <i class="fas fa-search me-2"></i> CONSULTAR
-            </asp:LinkButton>
+        <div class="crm-section-body" style="padding: 14px 18px; color: #52647b; font-size: .86rem;">
+            Use los campos debajo de <strong>Número del proceso</strong>, <strong>Cliente</strong>, <strong>Servicio</strong> y <strong>Registro</strong>. El icono de cada encabezado permite elegir el tipo de filtro.
         </div>
-    </div>
     </section>
 
     <div class="summary-container-modern crm-table-panel" aria-labelledby="crmConsultaResultadosTitulo">
@@ -751,40 +664,45 @@
         </div>
         
         <div class="grid-box crm-section-body crm-scroll-region" role="region" aria-label="Resultados de la consulta de ventas">
-            <telerik:RadGrid ID="RadGrid1" runat="server" ShowFooter="true" CssClass="modern-radgrid" RenderMode="Lightweight" OnItemCommand="RadGrid1_ItemCommand">
+            <telerik:RadGrid ID="RadGrid1" runat="server" ShowFooter="true" CssClass="modern-radgrid" RenderMode="Lightweight"
+                AllowFilteringByColumn="True" AllowSorting="True" OnNeedDataSource="RadGrid1_NeedDataSource" OnItemCommand="RadGrid1_ItemCommand">
                 <GroupingSettings CollapseAllTooltip="Colapsar grupos" />
                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD" TableLayout="Fixed">
                     <Columns>
                         <%-- Columnas Ocultas --%>
-                        <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="codcliente" Display="false" UniqueName="codcliente"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="PROCESO" HeaderText="NUMERO DEL PROCESO" UniqueName="PROCESO"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD" AllowFiltering="false"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="codcliente" Display="false" UniqueName="codcliente" AllowFiltering="false"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="PROCESO" HeaderText="NÚMERO DEL PROCESO" UniqueName="PROCESO"
+                            CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="true" FilterControlWidth="120px"></telerik:GridBoundColumn>
                         
                         <%-- Columnas Principales --%>
-                        <telerik:GridBoundColumn DataField="CLIENTE" HeaderText="CLIENTE" UniqueName="CLIENTE">
+                        <telerik:GridBoundColumn DataField="CLIENTE" HeaderText="CLIENTE" UniqueName="CLIENTE"
+                            CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="true" FilterControlWidth="165px">
                             <HeaderStyle Width="200px" />
                         </telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" UniqueName="SERVICIO"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" UniqueName="SERVICIO"
+                            CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="true" FilterControlWidth="145px"></telerik:GridBoundColumn>
                         
-                        <telerik:GridBoundColumn DataField="tiempo" HeaderText="DETALLE" UniqueName="tiempo"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="fechaIngreso" HeaderText="REGISTRO" UniqueName="fechaIngreso" DataFormatString="{0:dd/MM/yyyy}"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" UniqueName="VENDEDOR"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="origen" HeaderText="P. VENTA" UniqueName="origen"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="tiempo" HeaderText="DETALLE" UniqueName="tiempo" AllowFiltering="false"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="fechaIngreso" HeaderText="REGISTRO" UniqueName="fechaIngreso" DataType="System.DateTime" DataFormatString="{0:dd/MM/yyyy}"
+                            CurrentFilterFunction="EqualTo" AutoPostBackOnFilter="true" ShowFilterIcon="true" FilterControlWidth="105px"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" UniqueName="VENDEDOR" AllowFiltering="false"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="origen" HeaderText="P. VENTA" UniqueName="origen" AllowFiltering="false"></telerik:GridBoundColumn>
 
                         <%-- Columnas Numéricas con Totales --%>
-                        <telerik:GridBoundColumn DataField="cantidad" HeaderText="CANT." UniqueName="cantidad" Aggregate="Sum" FooterText="Tot: ">
+                        <telerik:GridBoundColumn DataField="cantidad" HeaderText="CANT." UniqueName="cantidad" Aggregate="Sum" FooterText="Tot: " AllowFiltering="false">
                             <HeaderStyle HorizontalAlign="Right" Width="70px" />
                             <ItemStyle HorizontalAlign="Right" />
                             <FooterStyle Font-Bold="true" ForeColor="#e53e3e" HorizontalAlign="Right" />
                         </telerik:GridBoundColumn>
 
-                        <telerik:GridBoundColumn DataField="total" HeaderText="TOTAL" UniqueName="total" Aggregate="Sum" DataFormatString="$ {0:N2}" FooterText="Total: ">
+                        <telerik:GridBoundColumn DataField="total" HeaderText="TOTAL" UniqueName="total" Aggregate="Sum" DataFormatString="$ {0:N2}" FooterText="Total: " AllowFiltering="false">
                             <HeaderStyle HorizontalAlign="Right" Width="100px" />
                             <ItemStyle HorizontalAlign="Right" Font-Bold="true" />
                             <FooterStyle Font-Bold="true" ForeColor="#e53e3e" HorizontalAlign="Right" />
                         </telerik:GridBoundColumn>
 
-                        <telerik:GridBoundColumn DataField="saldo" HeaderText="SALDO" UniqueName="saldo" Aggregate="Sum" DataFormatString="$ {0:N2}" FooterText="Saldo:">
+                        <telerik:GridBoundColumn DataField="saldo" HeaderText="SALDO" UniqueName="saldo" Aggregate="Sum" DataFormatString="$ {0:N2}" FooterText="Saldo:" AllowFiltering="false">
                             <HeaderStyle HorizontalAlign="Right" Width="100px" />
                             <ItemStyle HorizontalAlign="Right" ForeColor="#3182ce" />
                             <FooterStyle Font-Bold="true" ForeColor="#e53e3e" HorizontalAlign="Right" />
