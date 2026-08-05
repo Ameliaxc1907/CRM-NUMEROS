@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Data.SqlClient;
 using System.Web.UI;
 using Telerik.Web.UI;
 
@@ -29,13 +30,19 @@ namespace AspxMvc.GestionTributaria
             }
 
             configurarAccionesGrid();
-            if (!IsPostBack)
-                cargaGrid();
         }
 
         private DataTable consultarVentas()
         {
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
+            string nombreCliente = (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
+            string filtroNombre = string.IsNullOrWhiteSpace(nombreCliente)
+                ? string.Empty
+                : "AND CLIENTES.nombreRazonSocial LIKE @nombreCliente ";
+            SqlParameter[] parametros = string.IsNullOrWhiteSpace(nombreCliente)
+                ? null
+                : new[] { new SqlParameter("@nombreCliente", "%" + nombreCliente + "%") };
+
             DataSet resultado = sql.EjecutarConsulta(
                 "SELECT proceso AS PROCESO, VENDEDOR.nombre AS VENDEDOR, " +
                 "CONVERT(varchar, fechaVenta, 103) AS fechaVenta, " +
@@ -62,24 +69,49 @@ namespace AspxMvc.GestionTributaria
                 "LEFT JOIN GTPUNTOVENTAPARAM ON GTPUNTOVENTAPARAM.idPuntoVenta = CLIENTES.origen " +
                 "WHERE ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'ELIMINADO' " +
                 "AND ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'COTIZACION' " +
+                filtroNombre +
                 "ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC",
-                null);
+                parametros);
 
             return resultado != null && resultado.Tables.Count > 0
                 ? resultado.Tables[0]
                 : new DataTable();
         }
 
-        void cargaGrid()
-        {
-            RadGrid1.DataSource = consultarVentas();
-            RadGrid1.DataBind();
-            configurarAccionesGrid();
-        }
-
         protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
         {
             RadGrid1.DataSource = consultarVentas();
+        }
+
+        protected void RadGrid1_FilterCheckListItemsRequested(object sender, GridFilterCheckListItemsRequestedEventArgs e)
+        {
+            IGridDataColumn columna = e.Column as IGridDataColumn;
+            if (columna == null)
+                return;
+
+            string campo = columna.GetActiveDataField();
+            if (campo != "PROCESO" && campo != "CLIENTE" && campo != "SERVICIO" && campo != "fechaIngreso")
+                return;
+
+            DataTable distintos = consultarVentas().DefaultView.ToTable(true, campo);
+            e.ListBox.DataSource = distintos;
+            e.ListBox.DataKeyField = campo;
+            e.ListBox.DataTextField = campo;
+            e.ListBox.DataValueField = campo;
+            e.ListBox.DataBind();
+        }
+
+        protected void btnBuscarNombre_Click(object sender, EventArgs e)
+        {
+            RadGrid1.CurrentPageIndex = 0;
+            RadGrid1.Rebind();
+        }
+
+        protected void btnLimpiarNombre_Click(object sender, EventArgs e)
+        {
+            txtBusquedaPrincipal.Text = string.Empty;
+            RadGrid1.CurrentPageIndex = 0;
+            RadGrid1.Rebind();
         }
 
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
