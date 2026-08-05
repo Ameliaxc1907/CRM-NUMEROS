@@ -545,7 +545,7 @@ namespace AspxMvc.GestionTributaria
                     .Select(a => a.usu_nombre)
                     .FirstOrDefault() ?? idUsuario.ToString();
                 List<Datos.GTFLUJOESTADO> notificaciones = db.GTFLUJOESTADO
-                    .Where(a => idsServicios.Contains(a.idServicioFlujo) && a.origen == "VENTAS")
+                    .Where(a => a.idServicioFlujo.HasValue && idsServicios.Contains(a.idServicioFlujo.Value) && a.origen == "VENTAS")
                     .ToList();
 
                 foreach (Datos.GTFLUJOESTADO notificacion in notificaciones)
