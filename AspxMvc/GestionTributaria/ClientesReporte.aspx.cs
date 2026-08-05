@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Web;
 using System.Web.UI;
@@ -13,84 +14,12 @@ namespace AspxMvc.GestionTributaria
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Page.IsPostBack == false)
+            if (Session["userName"] == null)
             {
-                cargaGrid();
-                cargaPeriodicidad();
-                cargaAsesor();
-                cargaPuntoVenta();
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
             }
-        }
-      
-        void cargaPeriodicidad()
-        {
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            ddlPeriodicidad.DataSource = sql.EjecutarConsulta("select idPeriodicidad, descripcion from gtIvaPeriodicidad order by descripcion", null).Tables[0];
-            ddlPeriodicidad.DataValueField = "idPeriodicidad";
-            ddlPeriodicidad.DataTextField = "descripcion";
-            ddlPeriodicidad.DataBind();
-            ddlPeriodicidad.Items.Insert(0, "Seleccione Periodicidad");
-        }
-        void cargaAsesor()
-        {
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            ddlAsesor .DataSource = sql.EjecutarConsulta("select sec, nombre from vendedor order by nombre", null).Tables[0];
-            ddlAsesor.DataValueField = "sec";
-            ddlAsesor.DataTextField = "nombre";
-            ddlAsesor.DataBind();
-            ddlAsesor.Items.Insert(0, "Seleccione Asesor");
-        }
-        void cargaPuntoVenta()
-        {
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            ddlPuntoVenta .DataSource = sql.EjecutarConsulta("select idPuntoVenta, descripcion from GTPUNTOVENTAPARAM order by descripcion", null).Tables[0];
-            ddlPuntoVenta.DataValueField = "idPuntoVenta";
-            ddlPuntoVenta.DataTextField = "descripcion";
-            ddlPuntoVenta.DataBind();
-            ddlPuntoVenta.Items.Insert(0, "Seleccione Punto de Venta");
-        }
-        protected void Button1_Click(object sender, EventArgs e)
-        {
-            cargaGrid();
-        }
 
-        protected void txtBusquedaPrincipal_TextChanged(object sender, EventArgs e)
-        {
-            cargaGrid();
-        }
-
-        protected void RadGrid1_PageIndexChanged(object sender, GridPageChangedEventArgs e)
-        {
-            cargaGrid();
-        }
-
-        protected void RadGrid1_PageSizeChanged(object sender, GridPageSizeChangedEventArgs e)
-        {
-            cargaGrid();
-        }
-
-        protected void RadGrid1_SortCommand(object sender, GridSortCommandEventArgs e)
-        {
-            cargaGrid();
-        }
-
-        string obtenerOrdenClientes()
-        {
-            List<string> ordenes = new List<string>();
-
-            if (!string.IsNullOrWhiteSpace(ddlOrdenClienteClientes.SelectedValue))
-                ordenes.Add("CLIENTES.nombreRazonSocial " + ddlOrdenClienteClientes.SelectedValue);
-
-            if (!string.IsNullOrWhiteSpace(ddlOrdenRegistroClientes.SelectedValue))
-                ordenes.Add("CLIENTES.fechaIngreso " + ddlOrdenRegistroClientes.SelectedValue);
-
-            if (!string.IsNullOrWhiteSpace(ddlOrdenValorClientes.SelectedValue))
-                ordenes.Add("valorCliente " + ddlOrdenValorClientes.SelectedValue);
-
-            if (ordenes.Count == 0)
-                ordenes.Add("CLIENTES.fechaIngreso desc");
-
-            return string.Join(", ", ordenes);
         }
 
         void AgregarTextoPeriodicidad(Dictionary<int, List<string>> periodicidadPorCliente, int idCliente, string texto)
@@ -130,59 +59,19 @@ namespace AspxMvc.GestionTributaria
             agregar(cliente.periodicidad, "DECLARACION IVA");
         }
 
-        void cargaGrid()
+        private DataTable ConsultarClientes()
         {
-            string cond = "";
-            if (txtNombreC.Entries.Count > 0)
-            {
-                cond = " and codCliente = " + txtNombreC.Entries[txtNombreC.Entries.Count - 1].Value + "";
-            }
-            string busqueda = (txtBusquedaPrincipal.Text ?? "").Trim().Replace("'", "''");
-            if (busqueda != "")
-            {
-                cond += " and (CLIENTES.nombreRazonSocial like '%" + busqueda + "%'"
-                    + " or CLIENTES.numeroIdentificacion like '%" + busqueda + "%'"
-                    + " or VENDEDOR.nombre like '%" + busqueda + "%'"
-                    + " or ISNULL((SELECT Usuario.usu_nombre FROM GTEJECUTIVOCUENTA INNER JOIN Usuario ON GTEJECUTIVOCUENTA.idUsuario = Usuario.usu_secuencial WHERE GTEJECUTIVOCUENTA.idEjecutivoCuenta = CLIENTES.idEjecutivoCuenta), '') like '%" + busqueda + "%'"
-                    + " or exists(select 1 from GTTELEFONOSPARAM tel where tel.idCliente = CLIENTES.codCliente and tel.estado = 'true' and tel.descripcion like '%" + busqueda + "%')"
-                    + " or exists(select 1 from GTEMAILPARAM mail where mail.idCliente = CLIENTES.codCliente and mail.estado = 'true' and mail.descripcion like '%" + busqueda + "%'))";
-            }
-            if (txtDesde .SelectedDate != null)
-            {
-                cond += " and fechaIngreso >= '"+ Convert.ToDateTime (txtDesde .SelectedDate).ToString("yyyyMMdd") +"'"; 
-            }
-            if (txtHasta.SelectedDate != null)
-            {
-                cond += " and fechaIngreso <= '" + Convert.ToDateTime(txtHasta.SelectedDate).ToString("yyyyMMdd") + "'";
-            }
-            if(ddlDeclaracionSRI.SelectedIndex > 0)
-            {
-                cond += " and fechaDeclaracionSRI = '"+ ddlDeclaracionSRI.SelectedValue + "'";
-            }
-            if (ddlDeclaracionMunicipio.SelectedIndex > 0)
-            {
-                cond += " and fechaDeclaracionMun = '" + ddlDeclaracionMunicipio.SelectedValue + "'";
-            }
-            if (!string.IsNullOrWhiteSpace(ddlEstadoCliente.SelectedValue))
-            {
-                cond += " and CLIENTES.estado = '" + ddlEstadoCliente.SelectedValue + "'";
-            }
-            if (ddlPuntoVenta .SelectedIndex > 0)
-            {
-                cond += " and origen = " + ddlPuntoVenta.SelectedValue + "";
-            }
-            if (ddlPeriodicidad .SelectedIndex > 0)
-            {
-                cond += " and (select count(idcliente) from GTCLIENTEPERIODSERV where GTCLIENTEPERIODSERV.idPeriodicidad = " + ddlPeriodicidad.SelectedValue + " and idCliente = codcliente and estado = 'true') > 0";
-            }
-            if (ddlAsesor .SelectedIndex > 0)
-            {
-                cond += " and idVendedor = " + ddlAsesor.SelectedValue + "";
-            }
-            DataTable dt;
+            string nombreCliente = (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
+            string filtroNombre = string.IsNullOrWhiteSpace(nombreCliente)
+                ? string.Empty
+                : " AND CLIENTES.nombreRazonSocial LIKE @nombreCliente";
+            SqlParameter[] parametros = string.IsNullOrWhiteSpace(nombreCliente)
+                ? null
+                : new[] { new SqlParameter("@nombreCliente", "%" + nombreCliente + "%") };
+
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            dt = sql.EjecutarConsulta("SELECT CLIENTES.codCliente,nombreRazonSocial as CLIENTE, CLIENTES.numeroIdentificacion, ISNULL((SELECT TOP 1 descripcion FROM GTTELEFONOSPARAM WHERE GTTELEFONOSPARAM.idCliente = CLIENTES.codCliente and estado = 'true' ORDER BY sec), '') as telefono,"
-                        + " GTPUNTOVENTAPARAM.descripcion, tipocliente.tcl_descripcion, CONVERT(varchar,CLIENTES.fechaIngreso,103) as fechaIngreso,"
+            DataSet resultado = sql.EjecutarConsulta("SELECT CLIENTES.codCliente,nombreRazonSocial as CLIENTE, CLIENTES.numeroIdentificacion, ISNULL((SELECT TOP 1 descripcion FROM GTTELEFONOSPARAM WHERE GTTELEFONOSPARAM.idCliente = CLIENTES.codCliente and estado = 'true' ORDER BY sec), '') as telefono,"
+                        + " GTPUNTOVENTAPARAM.descripcion, tipocliente.tcl_descripcion, CLIENTES.fechaIngreso,"
                         + " CASE WHEN CLIENTES.estado = 'A' THEN 'Activo' ELSE 'Inactivo' END AS estado,"
                         + " CASE WHEN CLIENTES.estado = 'A' THEN 'status-chip status-chip-active' ELSE 'status-chip status-chip-inactive' END AS estadoCss,"
                         + " CLIENTES.grupo, (select count(sec) from GTCLIENTEPERIODSERV where GTCLIENTEPERIODSERV.idCliente = CLIENTES.codCliente and estado = 'true') as serviciosActivos,"
@@ -196,11 +85,67 @@ namespace AspxMvc.GestionTributaria
                         + " fechaDeclaracionSRI, fechaDeclaracionMun FROM CLIENTES LEFT OUTER JOIN"
                         + " GTPUNTOVENTAPARAM ON GTPUNTOVENTAPARAM.idPuntoVenta = CLIENTES.origen LEFT OUTER JOIN"
                         + " VENDEDOR ON CLIENTES.idVendedor = VENDEDOR.sec LEFT OUTER JOIN"
-                        + " TIPOCLIENTE ON CLIENTES.tipo_cliente = TIPOCLIENTE.tcl_sec where codCliente > 0 "+ cond +""
-                        + " ORDER BY " + obtenerOrdenClientes(), null).Tables[0];
-            RadGrid1.DataSource = dt;
-            RadGrid1.DataBind();
-            ActualizarResumen(dt);
+                        + " TIPOCLIENTE ON CLIENTES.tipo_cliente = TIPOCLIENTE.tcl_sec WHERE CLIENTES.codCliente > 0"
+                        + filtroNombre
+                        + " ORDER BY CLIENTES.fechaIngreso DESC", parametros);
+
+            return resultado != null && resultado.Tables.Count > 0
+                ? resultado.Tables[0]
+                : new DataTable();
+        }
+
+        protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+        {
+            DataTable clientes = ConsultarClientes();
+            RadGrid1.DataSource = clientes;
+            ActualizarResumen(clientes);
+        }
+
+        protected void RadGrid1_FilterCheckListItemsRequested(object sender, GridFilterCheckListItemsRequestedEventArgs e)
+        {
+            IGridDataColumn columna = e.Column as IGridDataColumn;
+            if (columna == null)
+                return;
+
+            string campo = columna.GetActiveDataField();
+            bool campoPermitido = string.Equals(campo, "CLIENTE", StringComparison.OrdinalIgnoreCase) ||
+                                  string.Equals(campo, "numeroIdentificacion", StringComparison.OrdinalIgnoreCase) ||
+                                  string.Equals(campo, "telefono", StringComparison.OrdinalIgnoreCase) ||
+                                  string.Equals(campo, "estado", StringComparison.OrdinalIgnoreCase) ||
+                                  string.Equals(campo, "pendientesCliente", StringComparison.OrdinalIgnoreCase);
+            if (!campoPermitido)
+                return;
+
+            DataTable distintos = ConsultarClientes().DefaultView.ToTable(true, campo);
+            e.ListBox.DataSource = distintos;
+            e.ListBox.DataKeyField = campo;
+            e.ListBox.DataTextField = campo;
+            e.ListBox.DataValueField = campo;
+            e.ListBox.DataBind();
+        }
+
+        protected void btnBuscarNombre_Click(object sender, EventArgs e)
+        {
+            RadGrid1.CurrentPageIndex = 0;
+            RadGrid1.Rebind();
+        }
+
+        protected void btnLimpiarNombre_Click(object sender, EventArgs e)
+        {
+            txtBusquedaPrincipal.Text = string.Empty;
+            RadGrid1.CurrentPageIndex = 0;
+            RadGrid1.Rebind();
+        }
+
+        protected void RadGrid1_PreRender(object sender, EventArgs e)
+        {
+            CargarPeriodicidadVisible();
+        }
+
+        private void CargarPeriodicidadVisible()
+        {
+            if (RadGrid1.Items.Count == 0)
+                return;
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
