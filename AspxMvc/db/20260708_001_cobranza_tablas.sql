@@ -248,6 +248,7 @@ BEGIN
             s.observacionCoordinador
         FROM dbo.GTCLIENTESSERVICIOS s
         WHERE ISNULL(s.estado, '') <> 'ELIMINADO'
+          AND UPPER(LTRIM(RTRIM(ISNULL(s.estado, '')))) <> 'COTIZACION'
     )
     MERGE dbo.CobranzaDocumento AS destino
     USING Fuente AS origen
