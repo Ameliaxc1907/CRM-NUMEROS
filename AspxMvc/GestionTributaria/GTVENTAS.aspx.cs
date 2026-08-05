@@ -465,7 +465,8 @@ namespace AspxMvc
 
         int ObtenerCantidadVenta()
         {
-            return 1;
+            int cantidad = txtCantidad == null ? 1 : v.validaNumInt(txtCantidad.Text);
+            return cantidad > 0 ? cantidad : 1;
         }
 
         bool TablaVentasTieneCantidad()
@@ -1002,7 +1003,8 @@ namespace AspxMvc
                 pnlCotizacionParametros.Visible = false;
                 if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = false;
                 if (pnlAsesoriaContable != null) pnlAsesoriaContable.Visible = true;
-                txtValorSolicitar.Text = "0";
+                if (limpiarValores)
+                    txtValorSolicitar.Text = "0";
                 calculoTotal();
                 return true;
             }
@@ -1021,7 +1023,8 @@ namespace AspxMvc
                 {
                     pnlCotizacionParametros.Visible = false;
                     if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = true;
-                    txtValorSolicitar.Text = "0";
+                    if (limpiarValores)
+                        txtValorSolicitar.Text = "0";
                     calculoTotal();
                 }
                 return true;
@@ -1731,6 +1734,67 @@ namespace AspxMvc
                 }
             }
         }
+        private decimal ObtenerPrecioUnitarioCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion, int cantidad)
+        {
+            decimal precioGuardado = cotizacion.valor ?? 0m;
+            if (precioGuardado > 0m)
+                return precioGuardado;
+
+            decimal totalGuardado = cotizacion.total ?? 0m;
+            if (totalGuardado <= 0m)
+                return 0m;
+
+            decimal totalAntesRecargo = totalGuardado;
+            decimal recargoLegal = ObtenerPorcentajeRecargoLegal();
+            if (recargoLegal > 0m)
+                totalAntesRecargo = totalGuardado / (1m + (recargoLegal / 100m));
+
+            decimal baseConDescuento = Math.Max(0m, totalAntesRecargo - (cotizacion.iva ?? 0m));
+            decimal descuento = v.validaNum(cotizacion.rebaja);
+            descuento = Math.Max(0m, Math.Min(100m, descuento));
+            decimal factorDescuento = 1m - (descuento / 100m);
+            decimal subtotalAntesDescuento = factorDescuento > 0m
+                ? baseConDescuento / factorDescuento
+                : baseConDescuento;
+
+            decimal subtotalSinCargo = Math.Max(0m, subtotalAntesDescuento - (cotizacion.cargoExtra ?? 0m));
+            int cantidadSegura = cantidad > 0 ? cantidad : 1;
+            return decimal.Round(subtotalSinCargo / cantidadSegura, 2);
+        }
+
+        private void RestaurarValoresEconomicosCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion, int idVenta)
+        {
+            int cantidad = ObtenerCantidadVentaGuardada(idVenta);
+            decimal precio = ObtenerPrecioUnitarioCotizacion(cotizacion, cantidad);
+            decimal descuento = v.validaNum(cotizacion.rebaja);
+            decimal cargoExtra = cotizacion.cargoExtra ?? 0m;
+            decimal anticipo = cotizacion.anticipo ?? 0m;
+            decimal total = cotizacion.total ?? 0m;
+            decimal iva = cotizacion.iva ?? 0m;
+            decimal porcentajeIva = cotizacion.porcentajeIva ?? 0m;
+
+            txtCantidad.Text = (cantidad > 0 ? cantidad : 1).ToString(CultureInfo.InvariantCulture);
+            txtValorSolicitar.Text = FormatoCotizacion(precio);
+            txtDescuento.Text = FormatoCotizacion(descuento);
+            txtExtra.Text = FormatoCotizacion(cargoExtra);
+            txtAnticipo.Text = FormatoCotizacion(anticipo);
+
+            ListItem opcionIva = ddlIva.Items.Cast<ListItem>()
+                .FirstOrDefault(item => v.validaNum(item.Value) == porcentajeIva);
+            if (opcionIva != null)
+                ddlIva.SelectedValue = opcionIva.Value;
+
+            calculoTotal();
+
+            // Los valores almacenados son la fuente de verdad de la cotización aprobada.
+            // Se restauran después de configurar la vista del servicio para que ningún
+            // cálculo visual los reemplace durante la conversión.
+            lblValorIva.Text = FormatoCotizacion(iva);
+            lblTotal.Text = FormatoCotizacion(total);
+            lblSaldo.Text = FormatoCotizacion(decimal.Round(total - anticipo, 2));
+            ActualizarResumenCliente();
+        }
+
         void cargaServicio(int idVenta)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
@@ -1842,6 +1906,21 @@ namespace AspxMvc
                 }
                 try
                 {
+                    int idVendedorCotizacion = c.idVendedor1.GetValueOrDefault();
+                    if (idVendedorCotizacion > 0)
+                    {
+                        lblIdVendedor.Text = idVendedorCotizacion.ToString(CultureInfo.InvariantCulture);
+                        Datos.Usuario vendedorCotizacion = db.Usuario.FirstOrDefault(a => a.usu_secuencial == idVendedorCotizacion);
+                        if (vendedorCotizacion != null)
+                            lblVendedor.Text = vendedorCotizacion.usu_nombre;
+                    }
+                }
+                catch
+                {
+
+                }
+                try
+                {
                 if (ddlCondiciones.SelectedValue == "2")
                     {
                         lblAprobado.Text = c.aprobacion;
@@ -1924,6 +2003,7 @@ namespace AspxMvc
 
                 actualizarVisibilidadPanelPeriodos();
                 CargarDetalleLegal(idVenta);
+                RestaurarValoresEconomicosCotizacion(c, idVenta);
 
             }
         }
