@@ -632,38 +632,40 @@
             padding: 0 4px;
         }
 
-        .table-search-card {
-            display: flex;
-            align-items: end;
-            gap: 12px;
-            padding: 16px 18px;
-            border: 1px solid #dbe5f0;
-            border-radius: 10px;
-            background: #fff;
-            box-shadow: 0 3px 12px rgba(15, 50, 88, .05);
-        }
-
-        .table-search-field { flex: 1 1 auto; min-width: 220px; }
-        .table-search-field label { display: block; margin-bottom: 7px; color: #36516f; font-size: .78rem; font-weight: 800; }
-        .table-search-input { width: 100%; height: 42px; box-sizing: border-box; padding: 0 14px; border: 1px solid #bfd0e3; border-radius: 8px; color: #183653; background: #fbfdff; outline: none; }
+        .table-search-card { display: flex; align-items: center; gap: 7px; padding: 0 0 12px; }
+        .table-search-field { position: relative; flex: 0 1 470px; min-width: 240px; }
+        .table-search-field > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #7890aa; pointer-events: none; }
+        .table-search-input { width: 100%; height: 36px; box-sizing: border-box; padding: 0 12px 0 35px; border: 1px solid #c8d6e5; border-radius: 7px; color: #183653; background: #fff; outline: none; }
         .table-search-input:focus { border-color: #1d5fd1; box-shadow: 0 0 0 3px rgba(29, 95, 209, .11); background: #fff; }
-        .table-search-actions { display: flex; gap: 8px; }
-        .table-search-button { display: inline-flex; height: 42px; min-width: 108px; align-items: center; justify-content: center; gap: 7px; border: 1px solid #1d5fd1; border-radius: 8px; padding: 0 16px; background: #1d5fd1; color: #fff; font-size: .78rem; font-weight: 800; text-decoration: none; }
+        .table-search-actions { display: flex; gap: 6px; }
+        .table-search-button { display: inline-flex; width: 36px; height: 36px; min-width: 36px; align-items: center; justify-content: center; border: 1px solid #1d5fd1; border-radius: 7px; padding: 0; background: #1d5fd1; color: #fff; text-decoration: none; }
         .table-search-button:hover { background: #174da9; color: #fff; text-decoration: none; }
-        .table-search-button.secondary { min-width: 92px; border-color: #c8d7e7; background: #fff; color: #42617f; }
+        .table-search-button.secondary { border-color: #c8d7e7; background: #fff; color: #607791; }
         .table-search-button.secondary:hover { background: #f3f7fb; color: #244763; }
-        .excel-filter-note { display: flex; align-items: center; gap: 8px; margin-left: auto; color: #59708b; font-size: .76rem; white-space: nowrap; }
-        .excel-filter-note i { color: #1d5fd1; }
+        .visually-hidden-local { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 
-        .modern-radgrid .rgHeader .rgActionButton { border-radius: 5px !important; }
+        .modern-radgrid .rgHeader .rgActionButton {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 24px !important;
+            height: 24px !important;
+            min-width: 24px !important;
+            margin: 0 0 0 4px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 5px !important;
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+        .modern-radgrid .rgHeader .rgActionButton:hover { background: #e7effb !important; }
+        .modern-radgrid .rgHeader .rgActionButton .rgIcon { margin: 0 !important; font-size: 12px !important; }
         .modern-radgrid .rgHeader .rgSortAsc,
         .modern-radgrid .rgHeader .rgSortDesc { color: #1d5fd1 !important; }
 
         @media (max-width: 780px) {
-            .table-search-card { align-items: stretch; flex-direction: column; }
-            .table-search-actions { width: 100%; }
-            .table-search-button { flex: 1; }
-            .excel-filter-note { margin-left: 0; white-space: normal; }
+            .table-search-card { align-items: center; }
+            .table-search-field { flex: 1 1 auto; min-width: 0; }
         }
     </style>
 </asp:Content>
@@ -683,16 +685,15 @@
 </div>
 
 <div class="main-container-modern tw-admin-shell">
-    <section class="table-search-card" aria-labelledby="crmConsultaFiltrosTitulo">
+    <section class="table-search-card" aria-label="Buscar ventas por cliente">
         <div class="table-search-field">
-            <label id="crmConsultaFiltrosTitulo" for="txtBusquedaPrincipal"><i class="fas fa-search" aria-hidden="true"></i> Buscar cliente por nombre</label>
+            <i class="fas fa-search" aria-hidden="true"></i>
             <asp:TextBox ID="txtBusquedaPrincipal" runat="server" CssClass="table-search-input" placeholder="Escriba el nombre o razón social del cliente" />
         </div>
         <div class="table-search-actions">
-            <asp:LinkButton ID="btnBuscarNombre" runat="server" CssClass="table-search-button" OnClick="btnBuscarNombre_Click"><i class="fas fa-search" aria-hidden="true"></i> Buscar</asp:LinkButton>
-            <asp:LinkButton ID="btnLimpiarNombre" runat="server" CssClass="table-search-button secondary" OnClick="btnLimpiarNombre_Click">Borrar nombre</asp:LinkButton>
+            <asp:LinkButton ID="btnBuscarNombre" runat="server" CssClass="table-search-button" OnClick="btnBuscarNombre_Click" ToolTip="Buscar por nombre"><i class="fas fa-search" aria-hidden="true"></i><span class="visually-hidden-local">Buscar</span></asp:LinkButton>
+            <asp:LinkButton ID="btnLimpiarNombre" runat="server" CssClass="table-search-button secondary" OnClick="btnLimpiarNombre_Click" ToolTip="Limpiar búsqueda"><i class="fas fa-times" aria-hidden="true"></i><span class="visually-hidden-local">Limpiar</span></asp:LinkButton>
         </div>
-        <div class="excel-filter-note"><i class="fas fa-filter" aria-hidden="true"></i><span>Filtros tipo Excel en cada encabezado.</span></div>
     </section>
 
     <div class="summary-container-modern crm-table-panel" aria-labelledby="crmConsultaResultadosTitulo">
