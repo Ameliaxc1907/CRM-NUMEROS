@@ -158,8 +158,8 @@ namespace AspxMvc
             bool esCotizacion = EsModoCotizacion();
             lblModoVenta.Text = esCotizacion ? "Modo cotizaci\u00f3n" : "Modo venta";
             lblTituloVenta.Text = esCotizacion ? "Registro de Cotizaciones" : "Registro de Ventas";
-            Button2.Text = esCotizacion ? "Guardar cotizaci\u00f3n" : "Poner en Espera";
-            Button4.Text = esCotizacion ? "Enviar cotizaci\u00f3n al flujo" : "Enviar al Flujo";
+            Button2.Text = esCotizacion ? "Guardar borrador" : "Poner en Espera";
+            Button4.Text = esCotizacion ? "Enviar para aprobaci\u00f3n" : "Enviar al Flujo";
             if (esCotizacion && string.IsNullOrWhiteSpace(txtCotizacion.Text))
                 txtCotizacion.Text = "COT-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
         }
@@ -1621,10 +1621,7 @@ namespace AspxMvc
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                bool esCotizacion = EsModoCotizacion();
                 IQueryable<Datos.GTSERVICIOSLINEA> lineas = db.GTSERVICIOSLINEA;
-                if (esCotizacion)
-                    lineas = lineas.Where(x => x.descripcion == "CONTABILIDAD");
 
                 ddlServicioLinea.DataSource = lineas.OrderBy(x => x.descripcion).ToList();
                 ddlServicioLinea.DataTextField = "descripcion";
