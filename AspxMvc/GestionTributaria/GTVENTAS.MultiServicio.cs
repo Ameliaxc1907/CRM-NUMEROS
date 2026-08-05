@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Web.UI.WebControls;
@@ -353,6 +354,14 @@ namespace AspxMvc
 
         private void GuardarLoteServicios(string estadoAprobado)
         {
+            bool esCotizacion = EsModoCotizacion();
+            int idCotizacionOrigen = esCotizacion ? 0 : ObtenerCotizacionOrigenId();
+            if (idCotizacionOrigen > 0 && !CotizacionOrigenDisponibleParaVenta())
+            {
+                mostrarMensaje("LA COTIZACIÓN YA FUE CONVERTIDA O YA NO ESTÁ DISPONIBLE");
+                return;
+            }
+
             List<VentaServicioPendiente> servicios = new List<VentaServicioPendiente>(ServiciosPendientes);
             if (v.validaNumInt(ddlServicios.SelectedValue) > 0)
             {
@@ -384,6 +393,25 @@ namespace AspxMvc
                 using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
                 using (var transaccion = contexto.Database.BeginTransaction())
                 {
+                    if (idCotizacionOrigen > 0)
+                    {
+                        int cotizacionesActualizadas = contexto.Database.ExecuteSqlCommand(
+                            @"UPDATE GTCLIENTESSERVICIOS
+                              SET estadoAprobado = 'CONVERTIDA',
+                                  aprobacion = 'CONVERTIDA A VENTA',
+                                  vendido = 1
+                              WHERE sec = @idCotizacion
+                                AND (
+                                    UPPER(LTRIM(RTRIM(ISNULL(estadoAprobado,'')))) IN ('APROBADO','ACEPTADO','ACEPTADA')
+                                    OR UPPER(LTRIM(RTRIM(ISNULL(aprobacion,'')))) IN ('AUTORIZADO','APROBADO','ACEPTADO','ACEPTADA')
+                                )
+                                AND UPPER(LTRIM(RTRIM(ISNULL(estadoAprobado,'')))) <> 'CONVERTIDA'",
+                            new SqlParameter("@idCotizacion", idCotizacionOrigen));
+
+                        if (cotizacionesActualizadas != 1)
+                            throw new InvalidOperationException("La cotización ya fue convertida o cambió de estado.");
+                    }
+
                     foreach (VentaServicioPendiente item in servicios)
                     {
                         int anioProceso = v.validaNumInt(item.Anio);
@@ -420,7 +448,7 @@ namespace AspxMvc
                             cargoExtra = item.CargoExtra,
                             lineaServicio = item.LineaServicio,
                             idUser = idUsuario,
-                            estado = item.EstadoInterno,
+                            estado = esCotizacion ? "COTIZACION" : item.EstadoInterno,
                             periodicidad = item.Periodicidad,
                             idEjecutivoCuenta = item.IdEjecutivoCuenta,
                             TasaDevolucion = item.TasaDevolucion,
@@ -500,6 +528,17 @@ namespace AspxMvc
 
                 try
                 {
+                    if (esCotizacion)
+                    {
+                        if (string.Equals(estadoAprobado, "PENDIENTE", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string mensajeCotizacion = "Cotización pendiente de aprobación, Cliente: " + item.Cliente +
+                                " valor: " + item.Total.ToString("0.00");
+                            notificarAnalisisFlujoVenta(idRegistro, mensajeCotizacion);
+                        }
+                        continue;
+                    }
+
                     if (item.IdColaboradorSolicitudTasa9 > 0)
                         EnviarSolicitudTasa9(idRegistro, item.IdColaboradorSolicitudTasa9, item.Cliente);
 
@@ -526,9 +565,23 @@ namespace AspxMvc
             limpiarDespuesDeGuardar();
             EnlazarServiciosPendientes();
 
-            string mensajeFinal = cantidadGuardada == 1
-                ? "1 SERVICIO REGISTRADO"
-                : cantidadGuardada + " SERVICIOS REGISTRADOS";
+            string mensajeFinal;
+            if (esCotizacion)
+            {
+                mensajeFinal = cantidadGuardada == 1
+                    ? "COTIZACIÓN REGISTRADA EN EL REPOSITORIO"
+                    : cantidadGuardada + " SERVICIOS DE LA COTIZACIÓN REGISTRADOS EN EL REPOSITORIO";
+            }
+            else if (idCotizacionOrigen > 0)
+            {
+                mensajeFinal = "VENTA CREADA DESDE LA COTIZACIÓN Y ENVIADA AL FLUJO";
+            }
+            else
+            {
+                mensajeFinal = cantidadGuardada == 1
+                    ? "1 SERVICIO REGISTRADO"
+                    : cantidadGuardada + " SERVICIOS REGISTRADOS";
+            }
             if (advertencias.Count > 0)
                 mensajeFinal += ". REVISE: " + string.Join(", ", advertencias.Distinct());
             mostrarMensaje(mensajeFinal);
