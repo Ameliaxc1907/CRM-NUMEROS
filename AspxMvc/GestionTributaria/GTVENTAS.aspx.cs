@@ -141,7 +141,8 @@ namespace AspxMvc
                 ddlMesInicio.SelectedIndex = 0;
                 cargaEjecutivo();
                 AplicarModoVenta();
-                SeleccionarClienteDesdeQuery();
+                if (!CargarCotizacionAprobadaDesdeQuery())
+                    SeleccionarClienteDesdeQuery();
 
             }
         }
@@ -184,6 +185,113 @@ namespace AspxMvc
             catch
             {
             }
+        }
+
+        int ObtenerCotizacionOrigenId()
+        {
+            int id = v.validaNumInt(Convert.ToString(ViewState["CotizacionOrigenId"]));
+            if (id <= 0)
+                id = v.validaNumInt(Request.QueryString["cotizacionId"]);
+            return id;
+        }
+
+        bool CotizacionEstaAprobada(Datos.GTCLIENTESSERVICIOS cotizacion)
+        {
+            if (cotizacion == null || string.IsNullOrWhiteSpace(cotizacion.NumCotizacion))
+                return false;
+
+            string estado = NormalizarTextoCotizacion(cotizacion.estadoAprobado);
+            string aprobacion = NormalizarTextoCotizacion(cotizacion.aprobacion);
+            return estado == "APROBADO" || estado == "ACEPTADO" || estado == "ACEPTADA" ||
+                   aprobacion == "AUTORIZADO" || aprobacion == "APROBADO" || aprobacion == "ACEPTADO";
+        }
+
+        bool PuedeUsarCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion)
+        {
+            if (cotizacion == null || Session["userId"] == null || Session["tipouser"] == null)
+                return false;
+
+            int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"]));
+            int tipoUsuario = v.validaNumInt(Convert.ToString(Session["tipouser"]));
+            if (tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13)
+                return true;
+
+            Datos.CLIENTES cliente = db.CLIENTES.FirstOrDefault(a => a.codCliente == cotizacion.idCliente);
+            if (cliente == null)
+                return false;
+
+            if (tipoUsuario == 2 || tipoUsuario == 3)
+            {
+                return cliente.idVendedor == idUsuario || cotizacion.idUser == idUsuario ||
+                       cotizacion.idVendedor1 == idUsuario ||
+                       db.VENDEDOR.Any(a => a.sec == cotizacion.idVendedor1 && a.idUsuario == idUsuario);
+            }
+
+            if (tipoUsuario == 5 || tipoUsuario == 8)
+                return cliente.idEjecutivoCuenta == idUsuario;
+
+            bool asignado = cotizacion.asignacionUsuario == idUsuario || cotizacion.asignacionNovedades == idUsuario;
+            bool enFlujo = db.GTFLUJOESTADO.Any(a => a.idServicioFlujo == cotizacion.sec && a.idReceptor == idUsuario);
+            if (tipoUsuario == 4 || tipoUsuario == 10)
+                return cliente.idEjecutivoCuenta == idUsuario || asignado || enFlujo;
+            if (tipoUsuario == 15)
+                return cotizacion.asignacionUsuario == idUsuario || enFlujo;
+            if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
+                return string.Equals(cotizacion.estado, "PROCESADO", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(cotizacion.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase);
+
+            return cotizacion.asignacionUsuario == idUsuario;
+        }
+
+        bool CotizacionOrigenDisponibleParaVenta()
+        {
+            int idCotizacion = ObtenerCotizacionOrigenId();
+            if (idCotizacion <= 0)
+                return true;
+
+            Datos.GTCLIENTESSERVICIOS cotizacion = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idCotizacion);
+            return CotizacionEstaAprobada(cotizacion) && PuedeUsarCotizacion(cotizacion);
+        }
+
+        bool CargarCotizacionAprobadaDesdeQuery()
+        {
+            int idCotizacion = v.validaNumInt(Request.QueryString["cotizacionId"]);
+            if (idCotizacion <= 0 || EsModoCotizacion())
+                return false;
+
+            Datos.GTCLIENTESSERVICIOS cotizacion = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idCotizacion);
+            if (!CotizacionEstaAprobada(cotizacion) || !PuedeUsarCotizacion(cotizacion))
+            {
+                mostrarMensaje("LA COTIZACION NO ESTA APROBADA, YA FUE CONVERTIDA O NO TIENE PERMISO PARA USARLA");
+                return true;
+            }
+
+            Datos.CLIENTES cliente = db.CLIENTES.FirstOrDefault(a => a.codCliente == cotizacion.idCliente);
+            if (cliente == null)
+            {
+                mostrarMensaje("NO FUE POSIBLE ENCONTRAR EL CLIENTE DE LA COTIZACION");
+                return true;
+            }
+
+            txtNombreC.Entries.Clear();
+            txtNombreC.Entries.Add(new AutoCompleteBoxEntry(cliente.nombreRazonSocial, cliente.codCliente.ToString()));
+            lblIdCliente.Text = cliente.codCliente.ToString();
+            cagarParametrosCliente(cliente.codCliente);
+            CargaGrid();
+            cargarPeriodicidadServ();
+            cargaServicio(idCotizacion);
+
+            ViewState["CotizacionOrigenId"] = idCotizacion;
+            lblIdVenta.Text = string.Empty;
+            lblPago.Text = string.Empty;
+            lblNumProceso.Text = string.Empty;
+            lblModoVenta.Text = "Cotización aprobada";
+            lblTituloVenta.Text = "Nueva venta desde cotización";
+            Button2.Visible = false;
+            btnAgregarOtroServicio.Visible = false;
+            Button4.Text = "Enviar venta al flujo";
+            lblMensaje.Text = "Cotización " + cotizacion.NumCotizacion + " precargada. Revise los datos y envíe la venta al flujo.";
+            return true;
         }
         string NormalizarTextoCotizacion(string texto)
         {
@@ -2258,7 +2366,7 @@ namespace AspxMvc
 
         protected void Button2_Click(object sender, EventArgs e)
         {
-            GuardarLoteServicios("Espera");
+            GuardarLoteServicios(EsModoCotizacion() ? "BORRADOR" : "Espera");
         }
         void grabaVenta(string estado)
         {
@@ -3395,7 +3503,7 @@ namespace AspxMvc
 
         protected void Button4_Click(object sender, EventArgs e)
         {
-            GuardarLoteServicios(EstadoPendienteAprobacion);
+            GuardarLoteServicios(EsModoCotizacion() ? "PENDIENTE" : EstadoPendienteAprobacion);
         }
 
         protected void txtAnticipo_TextChanged(object sender, EventArgs e)
