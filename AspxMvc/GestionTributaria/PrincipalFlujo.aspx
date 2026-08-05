@@ -510,6 +510,15 @@
             transform: rotate(-135deg); /* Gira la flecha hacia arriba */
             margin-bottom: -2px;
         }
+
+        .quote-approval-box { display: flex; min-width: 118px; flex-direction: column; gap: 5px; align-items: stretch; }
+        .quote-approval-label { color: #9a6505; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+        .quote-approval-actions { display: flex; gap: 5px; }
+        .quote-approval-action { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; border-radius: 5px; padding: 0 8px; color: #fff !important; font-size: 11px; font-weight: 750; text-decoration: none !important; }
+        .quote-approval-action.approve { background: #176b4c; }
+        .quote-approval-action.approve:hover { background: #10583e; }
+        .quote-approval-action.reject { background: #ad3d43; }
+        .quote-approval-action.reject:hover { background: #913238; }
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -689,6 +698,21 @@
                             <telerik:GridBoundColumn DataField="asignacionNovedades" Display="false" UniqueName="asignacionNovedades"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="estadoProceso" Display="false" UniqueName="estadoProceso"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="fechaObsAnalisis" Display="false" UniqueName="fechaObsAnalisis"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="ESTADOREGISTRO" Display="false" UniqueName="ESTADOREGISTRO"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="ESTADOAPROBACION" Display="false" UniqueName="ESTADOAPROBACION"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="NUMCOTIZACION" Display="false" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
+
+                            <telerik:GridTemplateColumn HeaderText="APROBACIÓN" UniqueName="aprobacionCotizacion">
+                                <ItemTemplate>
+                                    <asp:Panel ID="pnlAprobacionCotizacion" runat="server" CssClass="quote-approval-box" Visible='<%# PuedeGestionarCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'>
+                                        <span class="quote-approval-label">Cotización pendiente</span>
+                                        <div class="quote-approval-actions">
+                                            <asp:LinkButton ID="btnAprobarCotizacion" runat="server" CssClass="quote-approval-action approve" CommandName="AprobarCotizacion" OnClientClick="return confirm('¿Aprobar esta cotización?');">Aprobar</asp:LinkButton>
+                                            <asp:LinkButton ID="btnRechazarCotizacion" runat="server" CssClass="quote-approval-action reject" CommandName="RechazarCotizacion" OnClientClick="return confirm('¿Rechazar esta cotización?');">Rechazar</asp:LinkButton>
+                                        </div>
+                                    </asp:Panel>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
 
                             <telerik:GridTemplateColumn DataField="envio" HeaderText="MENSAJE" Display="false" UniqueName="envio">
                                 <ItemTemplate>
