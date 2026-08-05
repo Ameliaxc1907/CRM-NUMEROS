@@ -17,6 +17,12 @@ namespace AspxMvc.GestionTributaria
 
         protected global::Telerik.Web.UI.RadAjaxPanel RadAjaxPanel1;
 
+        protected global::System.Web.UI.WebControls.TextBox txtBusquedaPrincipal;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnBuscarNombre;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnLimpiarNombre;
+
         protected global::Telerik.Web.UI.RadGrid RadGrid1;
 
         protected global::System.Web.UI.WebControls.SqlDataSource SqlAsignacion;
