@@ -122,6 +122,9 @@ namespace AspxMvc.GestionTributaria
     + " ESPECIFICACIONES,"
     + " OBSERVACION,"
     + " GTCLIENTESSERVICIOS.IdCliente as Id,"
+    + " GTCLIENTESSERVICIOS.estado AS ESTADOREGISTRO,"
+    + " GTCLIENTESSERVICIOS.estadoAprobado AS ESTADOAPROBACION,"
+    + " GTCLIENTESSERVICIOS.NumCotizacion AS NUMCOTIZACION,"
     + " estadoProceso,"
     + " observacionAnalisis,"
     + " fechaObsAnalisis,"
@@ -147,7 +150,7 @@ namespace AspxMvc.GestionTributaria
 + " INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente"
 + " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
 + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
-+ " WHERE estadoAprobado IN('APROBADO', 'PENDIENTE', 'Pendiente Aprobación')"
++ " WHERE " + FiltroEstadoAprobadoFlujo()
   + " AND estadoProceso<> 1"
   + " " + cond + " ORDER BY fechaVenta desc";
 
@@ -239,6 +242,20 @@ namespace AspxMvc.GestionTributaria
             dtpFechaDesde.SelectedDate = null;
             dtpFechaHasta.SelectedDate = null;
             RadGrid1.Rebind();
+        }
+
+        protected bool PuedeGestionarCotizacion(object estadoRegistro, object estadoAprobacion)
+        {
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            return (tipoUsuario == 4 || tipoUsuario == 10) &&
+                EsCotizacionPendiente(Convert.ToString(estadoRegistro), Convert.ToString(estadoAprobacion));
+        }
+
+        private bool EsCotizacionPendiente(string estadoRegistro, string estadoAprobacion)
+        {
+            string registro = (estadoRegistro ?? string.Empty).Trim().ToUpperInvariant();
+            string aprobacion = (estadoAprobacion ?? string.Empty).Trim().ToUpperInvariant();
+            return registro == "COTIZACION" && aprobacion.StartsWith("PENDIENTE");
         }
 
         protected void RadGrid1_ItemDataBound(object sender, GridItemEventArgs e)
@@ -345,6 +362,21 @@ namespace AspxMvc.GestionTributaria
         {
             Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
             GridDataItem item = e.Item as GridDataItem;
+            if (item == null)
+                return;
+
+            if (e.CommandName == "AprobarCotizacion" || e.CommandName == "RechazarCotizacion")
+            {
+                int idCotizacion = v.validaNumInt(item["COD"].Text);
+                string nuevoEstado = e.CommandName == "AprobarCotizacion" ? "APROBADO" : "RECHAZADO";
+                bool actualizado = GestionarEstadoCotizacion(idCotizacion, nuevoEstado);
+                RadGrid1.Rebind();
+                string mensaje = actualizado
+                    ? (nuevoEstado == "APROBADO" ? "COTIZACIÓN APROBADA" : "COTIZACIÓN RECHAZADA")
+                    : "NO FUE POSIBLE ACTUALIZAR LA COTIZACIÓN";
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "estadoCotizacion", "alert('" + mensaje + "');", true);
+                return;
+            }
             
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             if (e.CommandName == "Ingresar")
@@ -477,6 +509,60 @@ namespace AspxMvc.GestionTributaria
 
             }
         }
+        private bool GestionarEstadoCotizacion(int idCotizacion, string nuevoEstado)
+        {
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            if (tipoUsuario != 4 && tipoUsuario != 10)
+                return false;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTCLIENTESSERVICIOS cotizacion = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idCotizacion);
+                if (cotizacion == null || !EsCotizacionPendiente(cotizacion.estado, cotizacion.estadoAprobado))
+                    return false;
+
+                List<Datos.GTCLIENTESSERVICIOS> serviciosCotizados = db.GTCLIENTESSERVICIOS
+                    .Where(a => a.idCliente == cotizacion.idCliente &&
+                                a.NumCotizacion == cotizacion.NumCotizacion &&
+                                a.estado == "COTIZACION" &&
+                                a.estadoEliminado != "SI")
+                    .ToList()
+                    .Where(a => EsCotizacionPendiente(a.estado, a.estadoAprobado))
+                    .ToList();
+                if (serviciosCotizados.Count == 0)
+                    return false;
+
+                foreach (Datos.GTCLIENTESSERVICIOS servicio in serviciosCotizados)
+                {
+                    servicio.estadoAprobado = nuevoEstado;
+                    servicio.aprobacion = nuevoEstado;
+                }
+
+                List<int> idsServicios = serviciosCotizados.Select(a => a.sec).ToList();
+                int idUsuario = Convert.ToInt32(Session["userId"]);
+                string nombreUsuario = db.Usuario
+                    .Where(a => a.usu_secuencial == idUsuario)
+                    .Select(a => a.usu_nombre)
+                    .FirstOrDefault() ?? idUsuario.ToString();
+                List<Datos.GTFLUJOESTADO> notificaciones = db.GTFLUJOESTADO
+                    .Where(a => idsServicios.Contains(a.idServicioFlujo) && a.origen == "VENTAS")
+                    .ToList();
+
+                foreach (Datos.GTFLUJOESTADO notificacion in notificaciones)
+                {
+                    notificacion.estado = "PROCESADO";
+                    notificacion.atendido = true;
+                    notificacion.respuestaLeido = true;
+                    notificacion.fechaReceptor = DateTime.Now;
+                    notificacion.mensajeReceptor = (nuevoEstado == "APROBADO" ? "Cotización aprobada por " : "Cotización rechazada por ") +
+                        nombreUsuario;
+                }
+
+                db.SaveChanges();
+                return true;
+            }
+        }
+
         void grabaFlujoEstado(int cod, int idEstadoProc, string obs, int ddlAsignacion, string idServicio)
         {
             int idUser = (int)Session["userId"];
