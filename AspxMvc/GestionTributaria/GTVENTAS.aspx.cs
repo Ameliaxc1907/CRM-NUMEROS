@@ -279,7 +279,10 @@ namespace AspxMvc
             cagarParametrosCliente(cliente.codCliente);
             CargaGrid();
             cargarPeriodicidadServ();
+            lblIdServicio.Text = string.Empty;
             cargaServicio(idCotizacion);
+            if (v.validaNumInt(lblIdServicio.Text) <= 0)
+                return true;
 
             ViewState["CotizacionOrigenId"] = idCotizacion;
             lblIdVenta.Text = string.Empty;
@@ -1735,8 +1738,20 @@ namespace AspxMvc
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
-                c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
+                Datos.GTCLIENTESSERVICIOS c = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
+                if (c == null)
+                {
+                    mostrarMensaje("NO FUE POSIBLE ENCONTRAR LA COTIZACION SELECCIONADA");
+                    return;
+                }
+
+                Datos.GTSERVICIOS servicio = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == c.idServicio);
+                if (servicio == null)
+                {
+                    mostrarMensaje("EL SERVICIO DE LA COTIZACION YA NO ESTA DISPONIBLE");
+                    return;
+                }
+
                 txtFechaVenta.SelectedDate = c.FechaVenta;
                 txtCotizacion.Text = c.NumCotizacion;
                 lblNumProceso.Text = c.proceso;
@@ -1819,17 +1834,6 @@ namespace AspxMvc
 
                 }
 
-                try
-                {
-                    ddlServicioLinea.SelectedValue = c.lineaServicio.ToString();
-
-                }
-                catch
-                {
-
-                }
-
-
                 txtExtra.Text = c.cargoExtra.ToString();
                 try
                 {
@@ -1851,17 +1855,32 @@ namespace AspxMvc
 
                 }
                 lblIdPeriodo.Text = c.periodicidad.ToString();
-                ddlServicioLinea.SelectedValue = c.lineaServicio;
+
+                string lineaRegistrada = Convert.ToString(c.lineaServicio);
+                ListItem opcionLinea = ddlServicioLinea.Items.FindByValue(lineaRegistrada);
+                if (opcionLinea == null)
+                    opcionLinea = ddlServicioLinea.Items.FindByValue(Convert.ToString(servicio.linea));
+
+                if (opcionLinea != null)
+                    ddlServicioLinea.SelectedValue = opcionLinea.Value;
+
                 cargaServicios();
-                ddlServicios.SelectedValue = c.idServicio.ToString();
+
+                string idServicioTexto = c.idServicio.ToString();
+                ListItem opcionServicio = ddlServicios.Items.FindByValue(idServicioTexto);
+                if (opcionServicio == null)
+                {
+                    opcionServicio = new ListItem(servicio.descripcion, idServicioTexto);
+                    ddlServicios.Items.Add(opcionServicio);
+                }
+
+                ddlServicios.SelectedValue = idServicioTexto;
+                lblIdServicio.Text = idServicioTexto;
                 AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
                 cargaRequisitos(idVenta);
                 lblPago.Text = c.sec.ToString();
 
-
-                int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                Datos.GTSERVICIOS servicio = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
                 ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
                 if (EsLineaLegalSeleccionada())
                 {
@@ -2588,6 +2607,9 @@ namespace AspxMvc
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+                if (idServicio <= 0)
+                    return;
+
                 //var p = db.GTSERVICIOSAREAS.Where(a => a.idServicio == idServicio && a.tipo == "campo");
                 //foreach (var a in p)
                 //{
@@ -2603,7 +2625,9 @@ namespace AspxMvc
                 //        ddlMesInicio.Visible = true;
                 //    }
                 //}
-                var p = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
+                var p = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == idServicio);
+                if (p == null)
+                    return;
 
                 if (p.anioDesde == true)
                 {
