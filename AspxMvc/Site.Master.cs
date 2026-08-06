@@ -84,6 +84,8 @@ namespace AspxMvc
                         cargaMenu();
                     CompletarMenuComercial();
                     CompletarMenuCobranza();
+                    ReubicarRenovacionEnServicioCliente();
+                    ConservarSoloModuloCobranza();
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
                     PrepararMenuLateral(RadMenu1.Items, 0);
@@ -208,11 +210,17 @@ namespace AspxMvc
             if (!modulo.ToUpperInvariant().Contains("COBRANZA"))
                 return;
 
-            RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza");
+            RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Modulo de Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Módulo de Cobranza");
             if (moduloCobranza == null)
             {
-                moduloCobranza = new RadMenuItem("Modulo Cobranza");
+                moduloCobranza = new RadMenuItem("Módulo de Cobranza");
                 RadMenu1.Items.Add(moduloCobranza);
+            }
+            else
+            {
+                moduloCobranza.Text = "Módulo de Cobranza";
             }
 
             AgregarItemSiNoExiste(moduloCobranza.Items, "Dashboard", "~/Principal.aspx");
@@ -226,6 +234,47 @@ namespace AspxMvc
             AgregarItemSiNoExiste(moduloCobranza.Items, "KPIs de cobranza", "~/GestionTributaria/Cobranza/KpisCobranza.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Cierre del dia", "~/GestionTributaria/Cobranza/CierreDia.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Bitacora de cobranza", "~/GestionTributaria/Cobranza/BitacoraCobranza.aspx");
+        }
+
+        private void ReubicarRenovacionEnServicioCliente()
+        {
+            const string urlRenovacion = "~/GestionTributaria/Renovacion.aspx";
+            string modulo = ObtenerModuloActual().ToUpperInvariant();
+
+            if (modulo.Contains("COMERCIAL"))
+            {
+                EliminarItemPorUrl(RadMenu1.Items, urlRenovacion);
+                EliminarItemPorTexto(RadMenu1.Items, "Renovacion");
+                EliminarItemPorTexto(RadMenu1.Items, "Renovación");
+                return;
+            }
+
+            if (modulo.Contains("EXPERTICIA"))
+                AgregarItemSiNoExiste(RadMenu1.Items, "Renovación", urlRenovacion);
+        }
+
+        private void ConservarSoloModuloCobranza()
+        {
+            if (!ObtenerModuloActual().ToUpperInvariant().Contains("COBRANZA"))
+                return;
+
+            RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Módulo de Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Modulo de Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza");
+            if (moduloCobranza == null)
+                return;
+
+            if (RadMenu1.Items.IndexOf(moduloCobranza) < 0)
+            {
+                ExtraerItem(RadMenu1.Items, moduloCobranza);
+                RadMenu1.Items.Add(moduloCobranza);
+            }
+
+            for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
+            {
+                if (!object.ReferenceEquals(RadMenu1.Items[i], moduloCobranza))
+                    RadMenu1.Items.RemoveAt(i);
+            }
         }
 
         private void RepararEnlacesComerciales()
@@ -281,6 +330,42 @@ namespace AspxMvc
                 }
 
                 if (EliminarItemPorTexto(item.Items, texto))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private bool EliminarItemPorUrl(RadMenuItemCollection items, string url)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                RadMenuItem item = items[i];
+                if (string.Equals(item.NavigateUrl, url, StringComparison.OrdinalIgnoreCase))
+                {
+                    items.RemoveAt(i);
+                    return true;
+                }
+
+                if (EliminarItemPorUrl(item.Items, url))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private bool ExtraerItem(RadMenuItemCollection items, RadMenuItem objetivo)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                RadMenuItem item = items[i];
+                if (object.ReferenceEquals(item, objetivo))
+                {
+                    items.RemoveAt(i);
+                    return true;
+                }
+
+                if (ExtraerItem(item.Items, objetivo))
                     return true;
             }
 

@@ -16,6 +16,7 @@ namespace AspxMvc.Clases
         private const string SyncCacheKey = "CobranzaDataAccess.SyncDocumentos.Utc";
         private const string SyncScheduledKey = "CobranzaDataAccess.SyncDocumentos.Programada";
         private const string SyncRequestKey = "CobranzaDataAccess.SyncDocumentos.Request";
+        private const string CotizacionCleanupRequestKey = "CobranzaDataAccess.CotizacionesLimpias.Request";
         private const string AutoReminderCacheKey = "CobranzaDataAccess.AutoReminder.Utc";
         private const string AutoReminderScheduledKey = "CobranzaDataAccess.AutoReminder.Programada";
         private const string AutoReminderRequestKey = "CobranzaDataAccess.AutoReminder.Request";
@@ -168,6 +169,8 @@ namespace AspxMvc.Clases
             if (!EsquemaCobranzaDisponible())
                 return;
 
+            DesactivarCotizacionesEnCobranza();
+
             if (!ExisteObjeto("dbo.usp_Cobranza_SincronizarDocumentos", "P"))
                 return;
 
@@ -198,6 +201,7 @@ namespace AspxMvc.Clases
             lock (SyncLock)
             {
                 EjecutarNonQuery("EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
+                DesactivarCotizacionesEnCobranza(true);
                 RecalcularSaldosPagosCobranza();
                 AplicarEstadosOperativosCobranza();
                 HttpRuntime.Cache.Insert(SyncCacheKey, DateTime.UtcNow.ToString("o"));
@@ -206,6 +210,31 @@ namespace AspxMvc.Clases
 
             if (currentContext != null)
                 currentContext.Items[SyncRequestKey] = true;
+        }
+
+        private void DesactivarCotizacionesEnCobranza(bool forzar = false)
+        {
+            HttpContext contexto = HttpContext.Current;
+            if (!forzar && contexto != null && contexto.Items[CotizacionCleanupRequestKey] != null)
+                return;
+
+            if (!ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U"))
+                return;
+
+            EjecutarNonQuery(
+                @"UPDATE documento
+                  SET documento.Activo = 0,
+                      documento.FechaActualizacion = GETDATE()
+                  FROM dbo.CobranzaDocumento documento
+                  INNER JOIN dbo.GTCLIENTESSERVICIOS servicio
+                      ON servicio.sec = documento.IdOrigen
+                  WHERE documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    AND documento.Activo = 1
+                    AND UPPER(LTRIM(RTRIM(ISNULL(servicio.estado, '')))) = 'COTIZACION'",
+                null);
+
+            if (contexto != null)
+                contexto.Items[CotizacionCleanupRequestKey] = true;
         }
 
         private void ProgramarSincronizacionDocumentos()

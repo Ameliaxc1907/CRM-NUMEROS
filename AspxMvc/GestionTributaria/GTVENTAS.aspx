@@ -2021,11 +2021,8 @@
                     radio.closest('.asesoria-option').style.borderColor = '#1557c0';
                     radio.closest('.asesoria-option').style.backgroundColor = '#f0f7ff';
                 }
-                var txtPrecio = document.querySelector("[id$='txtValorSolicitar']");
-                if (txtPrecio) {
-                    txtPrecio.value = "0,00";
-                    if (typeof calcularTodo === 'function') calcularTodo();
-                }
+                // La selección describe el alcance; no debe sobrescribir el precio
+                // ya acordado ni los importes precargados desde una cotización aprobada.
             };
 
             window.seleccionarAsesoria = function(radio, valorTexto) {

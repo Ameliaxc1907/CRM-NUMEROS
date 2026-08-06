@@ -52,6 +52,26 @@
             font-weight: 500;
             border: 1px solid #e2e8f0;
         }
+
+        .table-search-card { display: flex; align-items: center; gap: 7px; padding: 0 0 12px; }
+        .table-search-field { position: relative; flex: 0 1 470px; min-width: 240px; }
+        .table-search-field > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #7890aa; pointer-events: none; }
+        .table-search-input { width: 100%; height: 36px; box-sizing: border-box; padding: 0 12px 0 35px; border: 1px solid #c8d6e5; border-radius: 7px; color: #183653; background: #fff; outline: none; }
+        .table-search-input:focus { border-color: #1d5fd1; box-shadow: 0 0 0 3px rgba(29, 95, 209, .11); background: #fff; }
+        .table-search-actions { display: flex; gap: 6px; }
+        .table-search-button { display: inline-flex; width: 36px; height: 36px; min-width: 36px; align-items: center; justify-content: center; border: 1px solid #1d5fd1; border-radius: 7px; padding: 0; background: #1d5fd1; color: #fff; text-decoration: none; }
+        .table-search-button:hover { background: #174da9; color: #fff; text-decoration: none; }
+        .table-search-button.secondary { border-color: #c8d7e7; background: #fff; color: #607791; }
+        .table-search-button.secondary:hover { background: #f3f7fb; color: #244763; }
+        .visually-hidden-local { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+        .modern-radgrid .rgHeader .rgActionButton { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 24px !important; height: 24px !important; min-width: 24px !important; margin: 0 0 0 4px !important; padding: 0 !important; border: 0 !important; border-radius: 5px !important; background: transparent !important; box-shadow: none !important; }
+        .modern-radgrid .rgHeader .rgActionButton:hover { background: #e7effb !important; }
+        .modern-radgrid .rgHeader .rgActionButton .rgIcon { margin: 0 !important; font-size: 12px !important; }
+
+        @media (max-width: 780px) {
+            .table-search-card { align-items: center; }
+            .table-search-field { flex: 1 1 auto; min-width: 0; }
+        }
     </style>
     <style>
         .main-container-modern {
@@ -660,138 +680,17 @@
             </div>
         </div>
 
-        <div class="main-container-modern tw-admin-shell commercial-section commercial-section--filters crm-section crm-filter-panel" role="region" aria-labelledby="client-report-filters-title">
-            <div class="section-divider crm-section-header">
-                <span id="client-report-filters-title">Parámetros de Búsqueda</span>
-            </div>
-
-            <div class="report-filter-grid crm-form-grid crm-section-body">
-                <div class="form-group commercial-filter-primary crm-field-wide">
-                    <label class="label-modern">Búsqueda rápida:</label>
-                    <asp:TextBox ID="txtBusquedaPrincipal" runat="server" AutoPostBack="True" OnTextChanged="txtBusquedaPrincipal_TextChanged"
-                        CssClass="input-modern-full" placeholder="Nombre, identificación, teléfono, vendedor o ejecutivo"></asp:TextBox>
+        <div class="main-container-modern tw-admin-shell">
+            <section class="table-search-card" aria-label="Buscar clientes por nombre">
+                <div class="table-search-field">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <asp:TextBox ID="txtBusquedaPrincipal" runat="server" CssClass="table-search-input" placeholder="Escriba el nombre o razón social del cliente" />
                 </div>
-                
-                <div class="form-group commercial-filter-primary crm-field-wide">
-                    <label class="label-modern">Filtro de búsqueda por nombre:</label>
-                    <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlDataSource1"
-                        DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Escriba el nombre del cliente para filtrar..."
-                        Width="100%" RenderMode="Lightweight">
-                    </telerik:RadAutoCompleteBox>
-                    <asp:SqlDataSource ID="SqlDataSource1" runat="server"
-                        ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>"
-                        SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
+                <div class="table-search-actions">
+                    <asp:LinkButton ID="btnBuscarNombre" runat="server" CssClass="table-search-button" OnClick="btnBuscarNombre_Click" ToolTip="Buscar por nombre"><i class="fas fa-search" aria-hidden="true"></i><span class="visually-hidden-local">Buscar</span></asp:LinkButton>
+                    <asp:LinkButton ID="btnLimpiarNombre" runat="server" CssClass="table-search-button secondary" OnClick="btnLimpiarNombre_Click" ToolTip="Limpiar búsqueda"><i class="fas fa-times" aria-hidden="true"></i><span class="visually-hidden-local">Limpiar</span></asp:LinkButton>
                 </div>
-
-                <details class="advanced-filters-wrapper report-span-all">
-                    <summary class="advanced-filters-summary">
-                        <i class="fas fa-chevron-down"></i> Filtros avanzados
-                    </summary>
-
-                    <div class="filter-category-title">Fechas</div>
-                    <div class="report-filter-grid">
-                        <div class="form-group report-date-group">
-                            <label class="label-modern">Fecha desde:</label>
-                            <telerik:RadDatePicker ID="txtDesde" runat="server" Width="100%" RenderMode="Lightweight"></telerik:RadDatePicker>
-                        </div>
-                        <div class="form-group report-date-group">
-                            <label class="label-modern">Fecha Hasta:</label>
-                            <telerik:RadDatePicker ID="txtHasta" runat="server" Width="100%" RenderMode="Lightweight"></telerik:RadDatePicker>
-                        </div>
-                        <div class="form-group">
-                            <label class="label-modern">Fecha Declaración SRI:</label>
-                            <asp:DropDownList ID="ddlDeclaracionSRI" runat="server" CssClass="input-modern-full">
-                                <asp:ListItem>Seleccione fecha</asp:ListItem>
-                                <asp:ListItem>10</asp:ListItem>
-                                <asp:ListItem>12</asp:ListItem>
-                                <asp:ListItem>14</asp:ListItem>
-                                <asp:ListItem>16</asp:ListItem>
-                                <asp:ListItem>18</asp:ListItem>
-                                <asp:ListItem>20</asp:ListItem>
-                                <asp:ListItem>22</asp:ListItem>
-                                <asp:ListItem>24</asp:ListItem>
-                                <asp:ListItem>26</asp:ListItem>
-                                <asp:ListItem>28</asp:ListItem>
-                                <asp:ListItem>30</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                        <div class="form-group">
-                            <label class="label-modern">Fecha Declaración Municipio:</label>
-                            <asp:DropDownList ID="ddlDeclaracionMunicipio" runat="server" CssClass="input-modern-full">
-                                <asp:ListItem>Seleccione fecha</asp:ListItem>
-                                <asp:ListItem>10</asp:ListItem>
-                                <asp:ListItem>12</asp:ListItem>
-                                <asp:ListItem>14</asp:ListItem>
-                                <asp:ListItem>16</asp:ListItem>
-                                <asp:ListItem>18</asp:ListItem>
-                                <asp:ListItem>20</asp:ListItem>
-                                <asp:ListItem>22</asp:ListItem>
-                                <asp:ListItem>24</asp:ListItem>
-                                <asp:ListItem>26</asp:ListItem>
-                                <asp:ListItem>28</asp:ListItem>
-                                <asp:ListItem>30</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                    </div>
-
-                    <div class="filter-category-title">Clasificación y Comercial</div>
-                    <div class="report-filter-grid">
-                        <div class="form-group">
-                            <label class="label-modern">Estado del cliente:</label>
-                            <asp:DropDownList ID="ddlEstadoCliente" runat="server" CssClass="input-modern-full">
-                                <asp:ListItem Value="">Todos</asp:ListItem>
-                                <asp:ListItem Value="A">Activos</asp:ListItem>
-                                <asp:ListItem Value="I">Inactivos</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                        <div class="form-group">
-                            <label class="label-modern">Asesor:</label>
-                            <asp:DropDownList ID="ddlAsesor" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                        </div>
-                        <div class="form-group">
-                            <label class="label-modern">Periodicidad:</label>
-                            <asp:DropDownList ID="ddlPeriodicidad" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                        </div>
-                        <div class="form-group">
-                            <label class="label-modern">Punto de venta:</label>
-                            <asp:DropDownList ID="ddlPuntoVenta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                        </div>
-                    </div>
-
-                    <div class="filter-category-title">Ordenamiento</div>
-                    <div class="report-filter-grid">
-                        <div class="form-group">
-                            <label class="label-modern">Cliente:</label>
-                            <asp:DropDownList ID="ddlOrdenClienteClientes" runat="server" CssClass="input-modern-full">
-                                <asp:ListItem Value="">Sin filtro</asp:ListItem>
-                                <asp:ListItem Value="asc">A-Z</asp:ListItem>
-                                <asp:ListItem Value="desc">Z-A</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                        <div class="form-group">
-                            <label class="label-modern">Registro:</label>
-                            <asp:DropDownList ID="ddlOrdenRegistroClientes" runat="server" CssClass="input-modern-full">
-                                <asp:ListItem Value="">Sin filtro</asp:ListItem>
-                                <asp:ListItem Value="desc">Reciente</asp:ListItem>
-                                <asp:ListItem Value="asc">Antiguo</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                        <div class="form-group">
-                            <label class="label-modern">Valor:</label>
-                            <asp:DropDownList ID="ddlOrdenValorClientes" runat="server" CssClass="input-modern-full">
-                                <asp:ListItem Value="">Sin filtro</asp:ListItem>
-                                <asp:ListItem Value="desc">Alto</asp:ListItem>
-                                <asp:ListItem Value="asc">Bajo</asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                    </div>
-                </details>
-
-                <div class="form-group report-span-all report-submit-group commercial-action-bar crm-action-bar" role="group" aria-label="Acciones de consulta" style="display: flex; justify-content: center; margin-top: 15px;">
-                    <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="CONSULTAR"
-                        CssClass="btn-modern btn-primary tw-report-submit" Style="min-width: 250px; text-align: center; padding: 12px; font-size: 1rem;" />
-                </div>
-            </div>
+            </section>
 
             <div class="summary-container-modern commercial-results crm-table-panel" role="region" aria-labelledby="client-report-results-title">
                 <div class="section-divider-center crm-section-header">
@@ -818,7 +717,10 @@
                 </div>
 
                 <div class="grid-box crm-scroll-region">
-                    <telerik:RadGrid ID="RadGrid1" runat="server" CssClass="modern-radgrid" RenderMode="Lightweight" AllowPaging="True" AllowSorting="True" PageSize="20" OnPageIndexChanged="RadGrid1_PageIndexChanged" OnPageSizeChanged="RadGrid1_PageSizeChanged" OnSortCommand="RadGrid1_SortCommand">
+                    <telerik:RadGrid ID="RadGrid1" runat="server" CssClass="modern-radgrid" RenderMode="Lightweight"
+                        AllowPaging="True" AllowSorting="True" AllowFilteringByColumn="True" FilterType="HeaderContext"
+                        EnableHeaderContextMenu="true" EnableHeaderContextFilterMenu="true" PageSize="20"
+                        OnNeedDataSource="RadGrid1_NeedDataSource" OnFilterCheckListItemsRequested="RadGrid1_FilterCheckListItemsRequested" OnPreRender="RadGrid1_PreRender">
                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
 
                         <%-- Configuración de Exportación --%>
@@ -834,7 +736,7 @@
                             <%-- Habilita los botones de exportación --%>
                             <CommandItemSettings ShowExportToExcelButton="true" ShowExportToPdfButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
                             <Columns>
-                                <telerik:GridBoundColumn DataField="codcliente" Display="false" FilterControlAltText="Filter codcliente column" HeaderText="codcliente" SortExpression="codcliente" UniqueName="codcliente">
+                                <telerik:GridBoundColumn DataField="codcliente" Display="false" AllowFiltering="false" HeaderText="codcliente" SortExpression="codcliente" UniqueName="codcliente">
                                 </telerik:GridBoundColumn>
                                 <telerik:GridBoundColumn DataField="CLIENTE" FilterControlAltText="Filter CLIENTE column" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE">
                                 </telerik:GridBoundColumn>
@@ -842,39 +744,39 @@
                                 </telerik:GridBoundColumn>
                                 <telerik:GridBoundColumn DataField="telefono" HeaderText="TELÉFONO" SortExpression="telefono" UniqueName="telefono">
                                 </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="descripcion" Display="false" FilterControlAltText="Filter descripcion column" HeaderText="PUNTO DE VENTA" SortExpression="descripcion" UniqueName="descripcion">
+                                <telerik:GridBoundColumn DataField="descripcion" Display="false" AllowFiltering="false" HeaderText="PUNTO DE VENTA" SortExpression="descripcion" UniqueName="descripcion">
                                 </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="fechaIngreso" Display="false" FilterControlAltText="Filter fechaIngreso column" HeaderText="FECHA DE INGRESO" SortExpression="fechaIngreso" UniqueName="fechaIngreso">
+                                <telerik:GridBoundColumn DataField="fechaIngreso" Display="false" AllowFiltering="false" HeaderText="FECHA DE INGRESO" SortExpression="fechaIngreso" UniqueName="fechaIngreso">
                                 </telerik:GridBoundColumn>
-                                <telerik:GridTemplateColumn DataField="ESTADO" HeaderText="ESTADO" SortExpression="ESTADO">
+                                <telerik:GridTemplateColumn DataField="ESTADO" HeaderText="ESTADO" SortExpression="ESTADO" UniqueName="ESTADO">
                                     <ItemTemplate>
                                         <span class='<%# Eval("estadoCss") %>'><%# Eval("ESTADO") %></span>
                                     </ItemTemplate>
                                 </telerik:GridTemplateColumn>
-                                <telerik:GridTemplateColumn DataField="pendientesCliente" HeaderText="PENDIENTES" SortExpression="pendientesCliente">
+                                <telerik:GridTemplateColumn DataField="pendientesCliente" HeaderText="PENDIENTES" SortExpression="pendientesCliente" UniqueName="pendientesCliente">
                                     <ItemTemplate>
                                         <span class='<%# Convert.ToInt32(Eval("pendientesCliente")) > 0 ? "status-chip status-chip-pending" : "status-chip" %>'><%# Eval("pendientesCliente") %></span>
                                     </ItemTemplate>
                                 </telerik:GridTemplateColumn>
-                                <telerik:GridBoundColumn DataField="grupo" Display="false" FilterControlAltText="Filter grupo column" HeaderText="GRUPO" SortExpression="grupo" UniqueName="grupo">
+                                <telerik:GridBoundColumn DataField="grupo" Display="false" AllowFiltering="false" HeaderText="GRUPO" SortExpression="grupo" UniqueName="grupo">
                                 </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" FilterControlAltText="Filter VENDEDOR column" HeaderText="VENDEDOR" SortExpression="VENDEDOR" UniqueName="VENDEDOR">
+                                <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" AllowFiltering="false" HeaderText="VENDEDOR" SortExpression="VENDEDOR" UniqueName="VENDEDOR">
                                 </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="ejecutivoCuenta" Display="false" FilterControlAltText="Filter ejecutivoCuenta column" HeaderText="EJECUTIVO DE CUENTA" SortExpression="ejecutivoCuenta" UniqueName="ejecutivoCuenta">
+                                <telerik:GridBoundColumn DataField="ejecutivoCuenta" Display="false" AllowFiltering="false" HeaderText="EJECUTIVO DE CUENTA" SortExpression="ejecutivoCuenta" UniqueName="ejecutivoCuenta">
                                 </telerik:GridBoundColumn>
 
                                 <%-- Template Column para Periodicidad --%>
-                                <telerik:GridTemplateColumn DataField="PERIODICIDAD" HeaderText="PERIODICIDAD" SortExpression="PERIODICIDAD">
+                                <telerik:GridTemplateColumn DataField="PERIODICIDAD" HeaderText="PERIODICIDAD" SortExpression="PERIODICIDAD" AllowFiltering="false">
                                     <ItemTemplate>
                                         <asp:Label ID="lblPeriodicidad" runat="server"></asp:Label>
                                     </ItemTemplate>
                                 </telerik:GridTemplateColumn>
 
-                                <telerik:GridBoundColumn DataField="fechaDeclaracionSRI" Display="false" FilterControlAltText="Filter fechaDeclaracionSRI column" HeaderText="FECHA SRI" SortExpression="fechaDeclaracionSRI" UniqueName="fechaDeclaracionSRI">
+                                <telerik:GridBoundColumn DataField="fechaDeclaracionSRI" Display="false" AllowFiltering="false" HeaderText="FECHA SRI" SortExpression="fechaDeclaracionSRI" UniqueName="fechaDeclaracionSRI">
                                 </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="fechaDeclaracionMun" Display="false" FilterControlAltText="Filter fechaDeclaracionMun column" HeaderText="FECHA MUNICIPIO" SortExpression="fechaDeclaracionMun" UniqueName="fechaDeclaracionMun">
+                                <telerik:GridBoundColumn DataField="fechaDeclaracionMun" Display="false" AllowFiltering="false" HeaderText="FECHA MUNICIPIO" SortExpression="fechaDeclaracionMun" UniqueName="fechaDeclaracionMun">
                                 </telerik:GridBoundColumn>
-                                <telerik:GridTemplateColumn HeaderText="ACCIONES">
+                                <telerik:GridTemplateColumn HeaderText="ACCIONES" AllowFiltering="false">
                                     <ItemTemplate>
                                         <div class="grid-actions-inline">
                                             <asp:HyperLink ID="lnkVer" runat="server" Text="Ver" NavigateUrl='<%# "~/GestionTributaria/GTCLIENTESEDICION.aspx?nhcl=" + Eval("codCliente") %>'></asp:HyperLink>

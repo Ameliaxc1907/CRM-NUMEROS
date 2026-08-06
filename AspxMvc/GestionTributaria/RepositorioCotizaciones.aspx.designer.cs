@@ -15,6 +15,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblPendiente;
         protected global::System.Web.UI.WebControls.Label lblAceptada;
         protected global::System.Web.UI.WebControls.Label lblRechazada;
+        protected global::System.Web.UI.WebControls.Label lblConvertida;
         protected global::System.Web.UI.WebControls.GridView grdCotizaciones;
         protected global::System.Web.UI.WebControls.Panel pnlDetalle;
         protected global::System.Web.UI.WebControls.Panel pnlSinDetalle;

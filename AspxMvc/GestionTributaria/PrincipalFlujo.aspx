@@ -510,6 +510,31 @@
             transform: rotate(-135deg); /* Gira la flecha hacia arriba */
             margin-bottom: -2px;
         }
+
+        .quote-approval-box { display: flex; min-width: 118px; flex-direction: column; gap: 5px; align-items: stretch; }
+        .quote-approval-label { color: #9a6505; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+        .quote-approval-actions { display: flex; gap: 5px; }
+        .quote-approval-action { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; border-radius: 5px; padding: 0 8px; color: #fff !important; font-size: 11px; font-weight: 750; text-decoration: none !important; }
+        .quote-approval-action.approve { background: #176b4c; }
+        .quote-approval-action.approve:hover { background: #10583e; }
+        .quote-approval-action.reject { background: #ad3d43; }
+        .quote-approval-action.reject:hover { background: #913238; }
+        .quote-process-badge,
+        .quote-decision-badge { display: inline-flex; align-items: center; min-height: 28px; border-radius: 999px; padding: 4px 9px; font-size: 10px; font-weight: 800; line-height: 1.2; text-align: center; }
+        .quote-process-badge { border: 1px solid #b9cce5; background: #eef5fd; color: #245078; }
+        .quote-decision-badge { border: 1px solid #d2dce8; background: #f7f9fc; color: #52677d; }
+        .quote-decision-badge.pending { border-color: #e8c887; background: #fff8e8; color: #865d0c; }
+        .quote-decision-badge.approved { border-color: #9dbfe8; background: #edf5ff; color: #174f91; }
+        .quote-decision-badge.rejected { border-color: #e3adb0; background: #fff1f2; color: #98343a; }
+        .quote-decision-badge.converted { border-color: #b8c6d5; background: #edf1f5; color: #3f5266; }
+        .analysis-state-guide { margin: 0 0 14px; border: 1px solid #d7e2ee; border-radius: 9px; background: #f8fbff; color: #29445f; }
+        .analysis-state-guide summary { cursor: pointer; list-style: none; padding: 10px 13px; font-size: 12px; font-weight: 800; }
+        .analysis-state-guide summary::-webkit-details-marker { display: none; }
+        .analysis-state-guide summary::before { content: "\f05a"; margin-right: 8px; color: #1f66b3; font-family: "Font Awesome 5 Free"; font-weight: 900; }
+        .analysis-state-guide[open] summary { border-bottom: 1px solid #d7e2ee; }
+        .analysis-state-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 8px 14px; padding: 12px 14px 8px; font-size: 11px; line-height: 1.35; }
+        .analysis-state-grid strong { color: #173c63; }
+        .analysis-state-note { margin: 0; padding: 2px 14px 12px; color: #60758b; font-size: 11px; }
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -586,6 +611,20 @@
 
                 </div>
             </div>
+
+            <details class="analysis-state-guide">
+                <summary>Guía rápida de estados del servicio</summary>
+                <div class="analysis-state-grid">
+                    <span><strong>Pendiente:</strong> el servicio está en cola o espera continuar.</span>
+                    <span><strong>Análisis:</strong> el trabajo se encuentra en revisión o ejecución del área de Análisis.</span>
+                    <span><strong>Vendedor:</strong> requiere revisión o información del área Comercial.</span>
+                    <span><strong>Servicio Cliente:</strong> requiere seguimiento del área de Servicio al Cliente.</span>
+                    <span><strong>Baja Servicio:</strong> identifica una gestión de cancelación o baja.</span>
+                    <span><strong>Pre finalizado:</strong> el trabajo terminó, pero aún necesita una revisión final.</span>
+                    <span><strong>Finalizado:</strong> cierra el servicio y lo retira del flujo activo.</span>
+                </div>
+                <p class="analysis-state-note"><strong>Importante:</strong> el estado clasifica el avance; la columna Asignación define al responsable. Las cotizaciones no usan estos estados: se gestionan únicamente desde la columna Aprobación.</p>
+            </details>
 
             <div class="main-container-modern">
                 <div class="flow-grid-shell">
@@ -668,7 +707,8 @@
                                 <HeaderStyle Width="155px" />
                                 <ItemStyle Width="155px" />
                                 <ItemTemplate>
-                                    <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoProc_SelectedIndexChanged" CssClass="grid-select flow-control-select"></asp:DropDownList>
+                                    <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoProc_SelectedIndexChanged" CssClass="grid-select flow-control-select" Visible='<%# !EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>'></asp:DropDownList>
+                                    <asp:Label ID="lblEstadoRegistroCotizacion" runat="server" CssClass="quote-process-badge" Text="COTIZACIÓN" Visible='<%# EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>' ToolTip="Use la columna Aprobación; la venta se crea después desde el repositorio."></asp:Label>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
@@ -689,6 +729,25 @@
                             <telerik:GridBoundColumn DataField="asignacionNovedades" Display="false" UniqueName="asignacionNovedades"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="estadoProceso" Display="false" UniqueName="estadoProceso"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="fechaObsAnalisis" Display="false" UniqueName="fechaObsAnalisis"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="ESTADOREGISTRO" Display="false" UniqueName="ESTADOREGISTRO"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="ESTADOAPROBACION" Display="false" UniqueName="ESTADOAPROBACION"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="NUMCOTIZACION" Display="false" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
+
+                            <telerik:GridTemplateColumn HeaderText="APROBACIÓN" UniqueName="aprobacionCotizacion">
+                                <ItemTemplate>
+                                    <asp:Panel ID="pnlAprobacionCotizacion" runat="server" CssClass="quote-approval-box" Visible='<%# PuedeGestionarCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'>
+                                        <span class="quote-approval-label">Cotización pendiente</span>
+                                        <div class="quote-approval-actions">
+                                            <asp:LinkButton ID="btnAprobarCotizacion" runat="server" CssClass="quote-approval-action approve" CommandName="AprobarCotizacion" OnClientClick="return confirm('¿Aprobar esta cotización?');">Aprobar</asp:LinkButton>
+                                            <asp:LinkButton ID="btnRechazarCotizacion" runat="server" CssClass="quote-approval-action reject" CommandName="RechazarCotizacion" OnClientClick="return confirm('¿Rechazar esta cotización?');">Rechazar</asp:LinkButton>
+                                        </div>
+                                    </asp:Panel>
+                                    <asp:Label ID="lblDecisionCotizacion" runat="server"
+                                        Visible='<%# MostrarDecisionCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'
+                                        Text='<%# TextoDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'
+                                        CssClass='<%# CssDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'></asp:Label>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
 
                             <telerik:GridTemplateColumn DataField="envio" HeaderText="MENSAJE" Display="false" UniqueName="envio">
                                 <ItemTemplate>

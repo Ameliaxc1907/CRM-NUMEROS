@@ -141,7 +141,8 @@ namespace AspxMvc
                 ddlMesInicio.SelectedIndex = 0;
                 cargaEjecutivo();
                 AplicarModoVenta();
-                SeleccionarClienteDesdeQuery();
+                if (!CargarCotizacionAprobadaDesdeQuery())
+                    SeleccionarClienteDesdeQuery();
 
             }
         }
@@ -157,8 +158,8 @@ namespace AspxMvc
             bool esCotizacion = EsModoCotizacion();
             lblModoVenta.Text = esCotizacion ? "Modo cotizaci\u00f3n" : "Modo venta";
             lblTituloVenta.Text = esCotizacion ? "Registro de Cotizaciones" : "Registro de Ventas";
-            Button2.Text = esCotizacion ? "Guardar cotizaci\u00f3n" : "Poner en Espera";
-            Button4.Text = esCotizacion ? "Enviar cotizaci\u00f3n al flujo" : "Enviar al Flujo";
+            Button2.Text = esCotizacion ? "Guardar borrador" : "Poner en Espera";
+            Button4.Text = esCotizacion ? "Enviar para aprobaci\u00f3n" : "Enviar al Flujo";
             if (esCotizacion && string.IsNullOrWhiteSpace(txtCotizacion.Text))
                 txtCotizacion.Text = "COT-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
         }
@@ -184,6 +185,116 @@ namespace AspxMvc
             catch
             {
             }
+        }
+
+        int ObtenerCotizacionOrigenId()
+        {
+            int id = v.validaNumInt(Convert.ToString(ViewState["CotizacionOrigenId"]));
+            if (id <= 0)
+                id = v.validaNumInt(Request.QueryString["cotizacionId"]);
+            return id;
+        }
+
+        bool CotizacionEstaAprobada(Datos.GTCLIENTESSERVICIOS cotizacion)
+        {
+            if (cotizacion == null || string.IsNullOrWhiteSpace(cotizacion.NumCotizacion))
+                return false;
+
+            string estado = NormalizarTextoCotizacion(cotizacion.estadoAprobado);
+            string aprobacion = NormalizarTextoCotizacion(cotizacion.aprobacion);
+            return estado == "APROBADO" || estado == "ACEPTADO" || estado == "ACEPTADA" ||
+                   aprobacion == "AUTORIZADO" || aprobacion == "APROBADO" || aprobacion == "ACEPTADO";
+        }
+
+        bool PuedeUsarCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion)
+        {
+            if (cotizacion == null || Session["userId"] == null || Session["tipouser"] == null)
+                return false;
+
+            int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"]));
+            int tipoUsuario = v.validaNumInt(Convert.ToString(Session["tipouser"]));
+            if (tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13)
+                return true;
+
+            Datos.CLIENTES cliente = db.CLIENTES.FirstOrDefault(a => a.codCliente == cotizacion.idCliente);
+            if (cliente == null)
+                return false;
+
+            if (tipoUsuario == 2 || tipoUsuario == 3)
+            {
+                return cliente.idVendedor == idUsuario || cotizacion.idUser == idUsuario ||
+                       cotizacion.idVendedor1 == idUsuario ||
+                       db.VENDEDOR.Any(a => a.sec == cotizacion.idVendedor1 && a.idUsuario == idUsuario);
+            }
+
+            if (tipoUsuario == 5 || tipoUsuario == 8)
+                return cliente.idEjecutivoCuenta == idUsuario;
+
+            bool asignado = cotizacion.asignacionUsuario == idUsuario || cotizacion.asignacionNovedades == idUsuario;
+            bool enFlujo = db.GTFLUJOESTADO.Any(a => a.idServicioFlujo == cotizacion.sec && a.idReceptor == idUsuario);
+            if (tipoUsuario == 4 || tipoUsuario == 10)
+                return cliente.idEjecutivoCuenta == idUsuario || asignado || enFlujo;
+            if (tipoUsuario == 15)
+                return cotizacion.asignacionUsuario == idUsuario || enFlujo;
+            if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
+                return string.Equals(cotizacion.estado, "PROCESADO", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(cotizacion.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase);
+
+            return cotizacion.asignacionUsuario == idUsuario;
+        }
+
+        bool CotizacionOrigenDisponibleParaVenta()
+        {
+            int idCotizacion = ObtenerCotizacionOrigenId();
+            if (idCotizacion <= 0)
+                return true;
+
+            Datos.GTCLIENTESSERVICIOS cotizacion = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idCotizacion);
+            return CotizacionEstaAprobada(cotizacion) && PuedeUsarCotizacion(cotizacion);
+        }
+
+        bool CargarCotizacionAprobadaDesdeQuery()
+        {
+            int idCotizacion = v.validaNumInt(Request.QueryString["cotizacionId"]);
+            if (idCotizacion <= 0 || EsModoCotizacion())
+                return false;
+
+            Datos.GTCLIENTESSERVICIOS cotizacion = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idCotizacion);
+            if (!CotizacionEstaAprobada(cotizacion) || !PuedeUsarCotizacion(cotizacion))
+            {
+                mostrarMensaje("LA COTIZACION NO ESTA APROBADA, YA FUE CONVERTIDA O NO TIENE PERMISO PARA USARLA");
+                return true;
+            }
+
+            Datos.CLIENTES cliente = db.CLIENTES.FirstOrDefault(a => a.codCliente == cotizacion.idCliente);
+            if (cliente == null)
+            {
+                mostrarMensaje("NO FUE POSIBLE ENCONTRAR EL CLIENTE DE LA COTIZACION");
+                return true;
+            }
+
+            txtNombreC.Entries.Clear();
+            txtNombreC.Entries.Add(new AutoCompleteBoxEntry(cliente.nombreRazonSocial, cliente.codCliente.ToString()));
+            lblIdCliente.Text = cliente.codCliente.ToString();
+            cagarParametrosCliente(cliente.codCliente);
+            CargaGrid();
+            cargarPeriodicidadServ();
+            lblIdServicio.Text = string.Empty;
+            cargaServicio(idCotizacion);
+            if (v.validaNumInt(lblIdServicio.Text) <= 0)
+                return true;
+
+            ViewState["CotizacionOrigenId"] = idCotizacion;
+            lblIdVenta.Text = string.Empty;
+            lblPago.Text = string.Empty;
+            lblNumProceso.Text = string.Empty;
+            lblModoVenta.Text = "Cotización aprobada";
+            lblTituloVenta.Text = "Nueva venta desde cotización";
+            Button2.Visible = false;
+            btnAgregarOtroServicio.Visible = false;
+            Button4.Text = "Enviar venta al flujo";
+            lblMensaje.Text = "Cotización " + cotizacion.NumCotizacion + " precargada. Revise los datos y envíe la venta al flujo.";
+            return true;
         }
         string NormalizarTextoCotizacion(string texto)
         {
@@ -354,7 +465,8 @@ namespace AspxMvc
 
         int ObtenerCantidadVenta()
         {
-            return 1;
+            int cantidad = txtCantidad == null ? 1 : v.validaNumInt(txtCantidad.Text);
+            return cantidad > 0 ? cantidad : 1;
         }
 
         bool TablaVentasTieneCantidad()
@@ -891,7 +1003,8 @@ namespace AspxMvc
                 pnlCotizacionParametros.Visible = false;
                 if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = false;
                 if (pnlAsesoriaContable != null) pnlAsesoriaContable.Visible = true;
-                txtValorSolicitar.Text = "0";
+                if (limpiarValores)
+                    txtValorSolicitar.Text = "0";
                 calculoTotal();
                 return true;
             }
@@ -910,7 +1023,8 @@ namespace AspxMvc
                 {
                     pnlCotizacionParametros.Visible = false;
                     if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = true;
-                    txtValorSolicitar.Text = "0";
+                    if (limpiarValores)
+                        txtValorSolicitar.Text = "0";
                     calculoTotal();
                 }
                 return true;
@@ -1510,10 +1624,7 @@ namespace AspxMvc
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                bool esCotizacion = EsModoCotizacion();
                 IQueryable<Datos.GTSERVICIOSLINEA> lineas = db.GTSERVICIOSLINEA;
-                if (esCotizacion)
-                    lineas = lineas.Where(x => x.descripcion == "CONTABILIDAD");
 
                 ddlServicioLinea.DataSource = lineas.OrderBy(x => x.descripcion).ToList();
                 ddlServicioLinea.DataTextField = "descripcion";
@@ -1623,12 +1734,94 @@ namespace AspxMvc
                 }
             }
         }
+        private decimal ObtenerPrecioUnitarioCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion, int cantidad)
+        {
+            decimal precioGuardado = cotizacion.valor ?? 0m;
+            if (precioGuardado > 0m)
+                return precioGuardado;
+
+            decimal totalGuardado = cotizacion.total ?? 0m;
+            if (totalGuardado <= 0m)
+                return 0m;
+
+            decimal totalAntesRecargo = totalGuardado;
+            decimal recargoLegal = ObtenerPorcentajeRecargoLegal();
+            if (recargoLegal > 0m)
+                totalAntesRecargo = totalGuardado / (1m + (recargoLegal / 100m));
+
+            decimal ivaGuardado = cotizacion.iva ?? 0m;
+            decimal porcentajeIva = cotizacion.porcentajeIva ?? 0m;
+            decimal baseConDescuento;
+            if (ivaGuardado > 0m)
+                baseConDescuento = Math.Max(0m, totalAntesRecargo - ivaGuardado);
+            else if (porcentajeIva > 0m)
+                baseConDescuento = totalAntesRecargo / (1m + (porcentajeIva / 100m));
+            else
+                baseConDescuento = totalAntesRecargo;
+
+            decimal descuento = v.validaNum(cotizacion.rebaja);
+            descuento = Math.Max(0m, Math.Min(100m, descuento));
+            decimal factorDescuento = 1m - (descuento / 100m);
+            decimal subtotalAntesDescuento = factorDescuento > 0m
+                ? baseConDescuento / factorDescuento
+                : baseConDescuento;
+
+            decimal subtotalSinCargo = Math.Max(0m, subtotalAntesDescuento - (cotizacion.cargoExtra ?? 0m));
+            int cantidadSegura = cantidad > 0 ? cantidad : 1;
+            return decimal.Round(subtotalSinCargo / cantidadSegura, 2);
+        }
+
+        private void RestaurarValoresEconomicosCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion, int idVenta)
+        {
+            int cantidad = ObtenerCantidadVentaGuardada(idVenta);
+            decimal precio = ObtenerPrecioUnitarioCotizacion(cotizacion, cantidad);
+            decimal descuento = v.validaNum(cotizacion.rebaja);
+            decimal cargoExtra = cotizacion.cargoExtra ?? 0m;
+            decimal anticipo = cotizacion.anticipo ?? 0m;
+            decimal total = cotizacion.total ?? 0m;
+            decimal iva = cotizacion.iva ?? 0m;
+            decimal porcentajeIva = cotizacion.porcentajeIva ?? 0m;
+
+            txtCantidad.Text = (cantidad > 0 ? cantidad : 1).ToString(CultureInfo.InvariantCulture);
+            txtValorSolicitar.Text = FormatoCotizacion(precio);
+            txtDescuento.Text = FormatoCotizacion(descuento);
+            txtExtra.Text = FormatoCotizacion(cargoExtra);
+            txtAnticipo.Text = FormatoCotizacion(anticipo);
+
+            ListItem opcionIva = ddlIva.Items.Cast<ListItem>()
+                .FirstOrDefault(item => v.validaNum(item.Value) == porcentajeIva);
+            if (opcionIva != null)
+                ddlIva.SelectedValue = opcionIva.Value;
+
+            calculoTotal();
+
+            // Los valores almacenados son la fuente de verdad de la cotización aprobada.
+            // Se restauran después de configurar la vista del servicio para que ningún
+            // cálculo visual los reemplace durante la conversión.
+            lblValorIva.Text = FormatoCotizacion(iva);
+            lblTotal.Text = FormatoCotizacion(total);
+            lblSaldo.Text = FormatoCotizacion(decimal.Round(total - anticipo, 2));
+            ActualizarResumenCliente();
+        }
+
         void cargaServicio(int idVenta)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
-                c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
+                Datos.GTCLIENTESSERVICIOS c = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
+                if (c == null)
+                {
+                    mostrarMensaje("NO FUE POSIBLE ENCONTRAR LA COTIZACION SELECCIONADA");
+                    return;
+                }
+
+                Datos.GTSERVICIOS servicio = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == c.idServicio);
+                if (servicio == null)
+                {
+                    mostrarMensaje("EL SERVICIO DE LA COTIZACION YA NO ESTA DISPONIBLE");
+                    return;
+                }
+
                 txtFechaVenta.SelectedDate = c.FechaVenta;
                 txtCotizacion.Text = c.NumCotizacion;
                 lblNumProceso.Text = c.proceso;
@@ -1711,21 +1904,25 @@ namespace AspxMvc
 
                 }
 
+                txtExtra.Text = c.cargoExtra.ToString();
                 try
                 {
-                    ddlServicioLinea.SelectedValue = c.lineaServicio.ToString();
-
+                    cbxVendedor2.SelectedValue = c.idVendedor2.ToString();
                 }
                 catch
                 {
 
                 }
-
-
-                txtExtra.Text = c.cargoExtra.ToString();
                 try
                 {
-                    cbxVendedor2.SelectedValue = c.idVendedor2.ToString();
+                    int idVendedorCotizacion = c.idVendedor1.GetValueOrDefault();
+                    if (idVendedorCotizacion > 0)
+                    {
+                        lblIdVendedor.Text = idVendedorCotizacion.ToString(CultureInfo.InvariantCulture);
+                        Datos.Usuario vendedorCotizacion = db.Usuario.FirstOrDefault(a => a.usu_secuencial == idVendedorCotizacion);
+                        if (vendedorCotizacion != null)
+                            lblVendedor.Text = vendedorCotizacion.usu_nombre;
+                    }
                 }
                 catch
                 {
@@ -1743,17 +1940,32 @@ namespace AspxMvc
 
                 }
                 lblIdPeriodo.Text = c.periodicidad.ToString();
-                ddlServicioLinea.SelectedValue = c.lineaServicio;
+
+                string lineaRegistrada = Convert.ToString(c.lineaServicio);
+                ListItem opcionLinea = ddlServicioLinea.Items.FindByValue(lineaRegistrada);
+                if (opcionLinea == null)
+                    opcionLinea = ddlServicioLinea.Items.FindByValue(Convert.ToString(servicio.linea));
+
+                if (opcionLinea != null)
+                    ddlServicioLinea.SelectedValue = opcionLinea.Value;
+
                 cargaServicios();
-                ddlServicios.SelectedValue = c.idServicio.ToString();
+
+                string idServicioTexto = c.idServicio.ToString();
+                ListItem opcionServicio = ddlServicios.Items.FindByValue(idServicioTexto);
+                if (opcionServicio == null)
+                {
+                    opcionServicio = new ListItem(servicio.descripcion, idServicioTexto);
+                    ddlServicios.Items.Add(opcionServicio);
+                }
+
+                ddlServicios.SelectedValue = idServicioTexto;
+                lblIdServicio.Text = idServicioTexto;
                 AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
                 cargaRequisitos(idVenta);
                 lblPago.Text = c.sec.ToString();
 
-
-                int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                Datos.GTSERVICIOS servicio = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
                 ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
                 if (EsLineaLegalSeleccionada())
                 {
@@ -1800,6 +2012,7 @@ namespace AspxMvc
 
                 actualizarVisibilidadPanelPeriodos();
                 CargarDetalleLegal(idVenta);
+                RestaurarValoresEconomicosCotizacion(c, idVenta);
 
             }
         }
@@ -1850,7 +2063,7 @@ namespace AspxMvc
                  + " GTSERVICIOTIPO ON GTCLIENTESSERVICIOS.IDSERVICIOTIPO = GTSERVICIOTIPO.idTipoServicio left outer JOIN "
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente left outer JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.ESTADO,'')))) <> 'COTIZACION' order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
             RadGrid1.DataSource = dt;
             RadGrid1.DataBind();
 
@@ -1861,7 +2074,7 @@ namespace AspxMvc
                  + " GTSERVICIOTIPO ON GTCLIENTESSERVICIOS.IDSERVICIOTIPO = GTSERVICIOTIPO.idTipoServicio left outer JOIN "
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente left outer JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ESTADOAPROBADO = 'APROBADO' order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.ESTADO,'')))) <> 'COTIZACION' AND ESTADOAPROBADO = 'APROBADO' order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
             RadGrid2.DataSource = dt;
             RadGrid2.DataBind();
         }
@@ -2258,7 +2471,7 @@ namespace AspxMvc
 
         protected void Button2_Click(object sender, EventArgs e)
         {
-            GuardarLoteServicios("Espera");
+            GuardarLoteServicios(EsModoCotizacion() ? "BORRADOR" : "Espera");
         }
         void grabaVenta(string estado)
         {
@@ -2480,6 +2693,9 @@ namespace AspxMvc
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+                if (idServicio <= 0)
+                    return;
+
                 //var p = db.GTSERVICIOSAREAS.Where(a => a.idServicio == idServicio && a.tipo == "campo");
                 //foreach (var a in p)
                 //{
@@ -2495,7 +2711,9 @@ namespace AspxMvc
                 //        ddlMesInicio.Visible = true;
                 //    }
                 //}
-                var p = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
+                var p = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == idServicio);
+                if (p == null)
+                    return;
 
                 if (p.anioDesde == true)
                 {
@@ -3395,7 +3613,7 @@ namespace AspxMvc
 
         protected void Button4_Click(object sender, EventArgs e)
         {
-            GuardarLoteServicios(EstadoPendienteAprobacion);
+            GuardarLoteServicios(EsModoCotizacion() ? "PENDIENTE" : EstadoPendienteAprobacion);
         }
 
         protected void txtAnticipo_TextChanged(object sender, EventArgs e)
