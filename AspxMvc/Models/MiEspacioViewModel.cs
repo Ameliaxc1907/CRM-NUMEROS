@@ -36,6 +36,8 @@ namespace AspxMvc.Models
         public string EstadoPersonal { get; set; }
         public DateTime? FechaIngreso { get; set; }
         public string Antiguedad { get; set; }
+        public bool TieneFotoPerfil { get; set; }
+        public DateTime? FotoPerfilActualizada { get; set; }
 
         public DateTime? PeriodoVacacionesInicio { get; set; }
         public DateTime? PeriodoVacacionesFin { get; set; }

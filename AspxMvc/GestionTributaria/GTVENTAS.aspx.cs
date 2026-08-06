@@ -136,7 +136,7 @@ namespace AspxMvc
                 cargaCondiciones();
                 cargaTipoServicio();
                 cargaTipoPeriodo();
-                txtFechaVenta.SelectedDate = null;
+                txtFechaVenta.SelectedDate = DateTime.Today;
                 txtAnioInicio.Text = "";
                 ddlMesInicio.SelectedIndex = 0;
                 cargaEjecutivo();
@@ -3245,7 +3245,7 @@ namespace AspxMvc
             lblVendedor.Text = "";
             lblEstado.Text = "";
             lblIdPeriodo.Text = "0";
-            txtFechaVenta.SelectedDate = null;
+            txtFechaVenta.SelectedDate = DateTime.Today;
             txtCotizacion.Text = "";
             lblNumProceso.Text = "";
 

@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Web;
 using System.Web.Mvc;
 using AspxMvc.Clases;
 using AspxMvc.Models;
@@ -34,6 +38,79 @@ namespace AspxMvc.Controllers
                 TempData["MiEspacioError"] = "No fue posible cargar tu información en este momento.";
                 return RedirectToAction("Index", "Home");
             }
+        }
+
+        [HttpGet]
+        public ActionResult FotoPerfil()
+        {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return new HttpStatusCodeResult(401);
+
+            try
+            {
+                DataTable foto = MiEspacio_DataAccess.ObtenerFotoPerfil(usuarioId);
+                if (foto.Rows.Count == 0)
+                    return HttpNotFound();
+
+                string rutaInterna = Texto(foto.Rows[0], "RutaInterna", string.Empty);
+                if (string.IsNullOrWhiteSpace(rutaInterna))
+                    return HttpNotFound();
+
+                string rutaCompleta = ResolverRutaFotoPerfil(rutaInterna);
+                Response.Cache.SetCacheability(HttpCacheability.NoCache);
+                Response.Cache.SetNoStore();
+                return File(rutaCompleta, "image/jpeg");
+            }
+            catch (FileNotFoundException)
+            {
+                return HttpNotFound();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Error al obtener la foto de perfil: " + ex);
+                return HttpNotFound();
+            }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ActualizarFotoPerfil(HttpPostedFileBase fotoPerfil)
+        {
+            int usuarioId;
+            if (!TryGetCurrentUserId(out usuarioId))
+                return Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+
+            if (fotoPerfil == null || fotoPerfil.ContentLength <= 0)
+                return VolverConError("Selecciona una imagen para tu foto de perfil.");
+            if (fotoPerfil.ContentLength > 5 * 1024 * 1024)
+                return VolverConError("La foto de perfil no puede superar los 5 MB.");
+
+            string extension = Path.GetExtension(fotoPerfil.FileName ?? string.Empty).ToLowerInvariant();
+            if (extension != ".jpg" && extension != ".jpeg" && extension != ".png")
+                return VolverConError("Selecciona una imagen JPG o PNG.");
+
+            string rutaRelativa = null;
+            try
+            {
+                rutaRelativa = GuardarFotoPerfil(fotoPerfil, usuarioId);
+                string rutaAnterior = MiEspacio_DataAccess.GuardarFotoPerfil(usuarioId, rutaRelativa);
+                EliminarFotoPerfilAnterior(rutaAnterior, rutaRelativa);
+                TempData["MiEspacioExito"] = "Tu foto de perfil fue actualizada correctamente.";
+            }
+            catch (ArgumentException)
+            {
+                EliminarFotoPerfilNuevo(rutaRelativa);
+                TempData["MiEspacioError"] = "El archivo seleccionado no es una imagen vÃ¡lida.";
+            }
+            catch (Exception ex)
+            {
+                EliminarFotoPerfilNuevo(rutaRelativa);
+                System.Diagnostics.Debug.WriteLine("Error al actualizar la foto de perfil: " + ex);
+                TempData["MiEspacioError"] = "No fue posible actualizar tu foto de perfil.";
+            }
+
+            return RedirectToAction("Index");
         }
 
         [HttpPost]
@@ -288,6 +365,14 @@ namespace AspxMvc.Controllers
             modelo.EstadoPersonal = Texto(fila, "EstadoPersonal", "Activo");
             modelo.FechaIngreso = FechaNullable(fila, "FechaIngreso");
             modelo.Antiguedad = FormatearAntiguedad(modelo.FechaIngreso);
+
+            DataTable fotoPerfil = MiEspacio_DataAccess.ObtenerFotoPerfil(usuarioId);
+            if (fotoPerfil.Rows.Count > 0)
+            {
+                modelo.TieneFotoPerfil = !string.IsNullOrWhiteSpace(
+                    Texto(fotoPerfil.Rows[0], "RutaInterna", string.Empty));
+                modelo.FotoPerfilActualizada = FechaNullable(fotoPerfil.Rows[0], "FechaActualizacion");
+            }
 
             CargarVacaciones(modelo, MiEspacio_DataAccess.ObtenerVacaciones(usuarioId));
             CargarSolicitudes(modelo, MiEspacio_DataAccess.ObtenerSolicitudes(usuarioId));
@@ -644,6 +729,85 @@ namespace AspxMvc.Controllers
             if (!System.IO.File.Exists(rutaCompleta))
                 throw new FileNotFoundException("El archivo publicado ya no está disponible.");
             return rutaCompleta;
+        }
+
+        private string ResolverRutaFotoPerfil(string rutaRelativa)
+        {
+            string rutaNormalizada = (rutaRelativa ?? string.Empty)
+                .Replace('/', '\\')
+                .TrimStart('\\');
+            if (!rutaNormalizada.StartsWith("FotoPerfil\\", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("La ruta de la foto de perfil no es vÃ¡lida.");
+
+            return ResolverRutaArchivoPrivado(rutaNormalizada);
+        }
+
+        private string GuardarFotoPerfil(HttpPostedFileBase archivo, int usuarioId)
+        {
+            using (Image imagenOriginal = Image.FromStream(archivo.InputStream, true, true))
+            {
+                if (imagenOriginal.Width <= 0 || imagenOriginal.Height <= 0
+                    || imagenOriginal.Width > 4096 || imagenOriginal.Height > 4096)
+                    throw new ArgumentException("Las dimensiones de la imagen no son vÃ¡lidas.");
+
+                const int tamanoFoto = 512;
+                string nombreArchivo = Guid.NewGuid().ToString("N") + ".jpg";
+                string rutaRelativa = "FotoPerfil\\" + usuarioId + "\\" + nombreArchivo;
+                string carpeta = Path.Combine(Server.MapPath("~/App_Data/MiEspacio/FotoPerfil"), usuarioId.ToString(CultureInfo.InvariantCulture));
+                Directory.CreateDirectory(carpeta);
+
+                string rutaCompleta = Path.Combine(carpeta, nombreArchivo);
+                using (Bitmap foto = new Bitmap(tamanoFoto, tamanoFoto))
+                using (Graphics grafico = Graphics.FromImage(foto))
+                {
+                    grafico.Clear(Color.White);
+                    grafico.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    grafico.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                    grafico.SmoothingMode = SmoothingMode.HighQuality;
+
+                    float escala = Math.Max((float)tamanoFoto / imagenOriginal.Width, (float)tamanoFoto / imagenOriginal.Height);
+                    float ancho = imagenOriginal.Width * escala;
+                    float alto = imagenOriginal.Height * escala;
+                    grafico.DrawImage(imagenOriginal, (tamanoFoto - ancho) / 2f, (tamanoFoto - alto) / 2f, ancho, alto);
+                    foto.Save(rutaCompleta, ImageFormat.Jpeg);
+                }
+
+                return rutaRelativa;
+            }
+        }
+
+        private void EliminarFotoPerfilAnterior(string rutaAnterior, string rutaNueva)
+        {
+            if (string.IsNullOrWhiteSpace(rutaAnterior)
+                || string.Equals(rutaAnterior, rutaNueva, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            try
+            {
+                System.IO.File.Delete(ResolverRutaFotoPerfil(rutaAnterior));
+            }
+            catch (FileNotFoundException)
+            {
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("No fue posible retirar la foto de perfil anterior: " + ex);
+            }
+        }
+
+        private void EliminarFotoPerfilNuevo(string rutaRelativa)
+        {
+            if (string.IsNullOrWhiteSpace(rutaRelativa))
+                return;
+
+            try
+            {
+                System.IO.File.Delete(ResolverRutaFotoPerfil(rutaRelativa));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("No fue posible retirar la nueva foto de perfil: " + ex);
+            }
         }
 
         private ActionResult DescargarArchivoPrivado(DataRow fila, string rutaCompleta)

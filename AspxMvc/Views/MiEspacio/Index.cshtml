@@ -141,6 +141,8 @@
             gap: 20px;
         }
         .avatar {
+            position: relative;
+            overflow: hidden;
             display: grid;
             width: 92px;
             height: 92px;
@@ -155,6 +157,24 @@
             font-weight: 800;
             letter-spacing: -.04em;
         }
+        .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+        .profile-avatar-editor { display: flex; flex: 0 0 92px; flex-direction: column; align-items: center; gap: 8px; }
+        .profile-photo-button {
+            display: inline-flex;
+            min-height: 27px;
+            padding: 5px 8px;
+            align-items: center;
+            border: 1px solid #bed5ee;
+            border-radius: 8px;
+            background: #fff;
+            color: var(--blue-800);
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+        .profile-photo-button:hover { background: var(--blue-050); }
+        .profile-photo-button input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
         .eyebrow {
             display: block;
             margin-bottom: 7px;
@@ -511,6 +531,8 @@
             .profile-hero, .section { padding: 18px; border-radius: 18px; }
             .identity { align-items: flex-start; }
             .avatar { width: 68px; height: 68px; flex-basis: 68px; border-radius: 18px; font-size: 21px; }
+            .profile-avatar-editor { flex-basis: 68px; }
+            .profile-photo-button { font-size: 9px; }
             .identity h1 { font-size: 24px; }
             .hero-stats { grid-template-columns: 1fr 1fr; }
             .section-nav { top: 74px; border-radius: 12px; }
@@ -567,7 +589,23 @@
 
             <section class="profile-hero" aria-labelledby="tituloMiEspacio">
                 <div class="identity">
-                    <div class="avatar" aria-hidden="true">@Model.Iniciales</div>
+                    <div class="profile-avatar-editor">
+                        <div class="avatar" aria-label="Foto de perfil de @Model.NombreCompleto">
+                            <span>@Model.Iniciales</span>
+                            @if (Model.TieneFotoPerfil)
+                            {
+                                <img src="@Url.Action("FotoPerfil", "MiEspacio", new { v = Model.FotoPerfilActualizada.HasValue ? Model.FotoPerfilActualizada.Value.Ticks : 0 })" alt="Foto de perfil de @Model.NombreCompleto" />
+                            }
+                        </div>
+                        @using (Html.BeginForm("ActualizarFotoPerfil", "MiEspacio", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <label class="profile-photo-button" title="Seleccionar una foto JPG o PNG de hasta 5 MB">
+                                Cambiar foto
+                                <input type="file" name="fotoPerfil" accept="image/jpeg,image/png" onchange="if (this.files && this.files.length) this.form.submit();" />
+                            </label>
+                        }
+                    </div>
                     <div>
                         <span class="eyebrow">Mi espacio</span>
                         <h1 id="tituloMiEspacio">@Model.NombreCompleto</h1>

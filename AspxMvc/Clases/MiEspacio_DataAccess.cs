@@ -68,6 +68,77 @@ namespace AspxMvc.Clases
                 new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = usuarioId });
         }
 
+        public static DataTable ObtenerFotoPerfil(int usuarioId)
+        {
+            const string query = @"
+                IF OBJECT_ID('dbo.MiEspacio_FotoPerfil', 'U') IS NOT NULL
+                BEGIN
+                    SELECT RutaInterna, FechaActualizacion
+                    FROM MiEspacio_FotoPerfil
+                    WHERE UsuarioId = @UsuarioId;
+                END";
+
+            return Consultar(
+                query,
+                new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = usuarioId });
+        }
+
+        public static string GuardarFotoPerfil(int usuarioId, string rutaInterna)
+        {
+            const string asegurarTabla = @"
+                IF OBJECT_ID('dbo.MiEspacio_FotoPerfil', 'U') IS NULL
+                BEGIN
+                    CREATE TABLE dbo.MiEspacio_FotoPerfil
+                    (
+                        UsuarioId INT NOT NULL PRIMARY KEY,
+                        RutaInterna NVARCHAR(700) NOT NULL,
+                        FechaActualizacion DATETIME NOT NULL DEFAULT (GETDATE())
+                    );
+                END";
+            const string obtenerAnterior = @"
+                SELECT RutaInterna
+                FROM MiEspacio_FotoPerfil WITH (UPDLOCK, HOLDLOCK)
+                WHERE UsuarioId = @UsuarioId";
+            const string insertar = @"
+                INSERT INTO MiEspacio_FotoPerfil (UsuarioId, RutaInterna, FechaActualizacion)
+                VALUES (@UsuarioId, @RutaInterna, GETDATE())";
+            const string actualizar = @"
+                UPDATE MiEspacio_FotoPerfil
+                SET RutaInterna = @RutaInterna,
+                    FechaActualizacion = GETDATE()
+                WHERE UsuarioId = @UsuarioId";
+
+            using (SqlConnection conexion = new SqlConnection(GetConnectionString()))
+            {
+                conexion.Open();
+                using (SqlTransaction transaccion = conexion.BeginTransaction())
+                {
+                    using (SqlCommand comando = new SqlCommand(asegurarTabla, conexion, transaccion))
+                        comando.ExecuteNonQuery();
+
+                    string rutaAnterior;
+                    using (SqlCommand comando = new SqlCommand(obtenerAnterior, conexion, transaccion))
+                    {
+                        comando.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = usuarioId;
+                        rutaAnterior = Convert.ToString(comando.ExecuteScalar());
+                    }
+
+                    using (SqlCommand comando = new SqlCommand(
+                        string.IsNullOrWhiteSpace(rutaAnterior) ? insertar : actualizar,
+                        conexion,
+                        transaccion))
+                    {
+                        comando.Parameters.Add("@UsuarioId", SqlDbType.Int).Value = usuarioId;
+                        comando.Parameters.Add("@RutaInterna", SqlDbType.NVarChar, 700).Value = rutaInterna;
+                        comando.ExecuteNonQuery();
+                    }
+
+                    transaccion.Commit();
+                    return rutaAnterior;
+                }
+            }
+        }
+
         public static DataTable ObtenerVacaciones(int usuarioId)
         {
             const string query = @"

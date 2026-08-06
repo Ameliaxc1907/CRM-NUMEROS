@@ -246,6 +246,7 @@
             border-radius: 50%;
             background: #fff;
         }
+        .home-user-avatar-photo { padding: 0; object-fit: cover; }
 
         .home-logout {
             display: inline-flex;
@@ -1001,7 +1002,7 @@
                         </div>
                         <span>Mi espacio personal</span>
                     </div>
-                    <img src="@Url.Content("~/imagenes/LogoOneee.jpeg")" alt="" class="home-user-avatar" />
+                    <img src="@Url.Action("FotoPerfil", "MiEspacio")" alt="Foto de perfil" class="home-user-avatar home-user-avatar-photo" onerror="this.onerror=null;this.src='@Url.Content("~/imagenes/LogoOneee.jpeg")';this.classList.remove('home-user-avatar-photo');" />
                 </a>
                 <a href="javascript:document.getElementById('logoutForm').submit()" class="home-logout" title="Cerrar sesión">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" /></svg>
