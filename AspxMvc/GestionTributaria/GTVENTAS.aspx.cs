@@ -623,11 +623,20 @@ namespace AspxMvc
 
             if (nombre.Contains("PATENTE"))
             {
+                int idCli = v.validaNumInt(lblIdCliente.Text);
+                string tipoCliente = "1";
+                if (idCli > 0)
+                {
+                    var cli = db.CLIENTES.FirstOrDefault(a => a.codCliente == idCli);
+                    if (cli != null) tipoCliente = cli.tipo_cliente;
+                }
+                bool esSociedad = tipoCliente == "2";
+                
                 return new ReglaCotizacion
                 {
                     Tipo = TipoReglaFijo,
-                    Precio = 15m,
-                    Mensaje = "Precio automático cargado para patente."
+                    Precio = esSociedad ? 50m : 15m,
+                    Mensaje = esSociedad ? "Precio automático cargado para patente de sociedad." : "Precio automático cargado para patente."
                 };
             }
 
@@ -698,6 +707,9 @@ namespace AspxMvc
             lblValorIva.Text = "";
             lblTotal.Text = "";
             lblSaldo.Text = "";
+            divAutorizacionPatente.Visible = false;
+            chkAutorizacionPatente.Checked = false;
+            txtValorSolicitar.ReadOnly = false;
             lblEstado.Text = "";
             lblPagoCoord.Text = "";
             if (ddlCondiciones.Items.FindByValue("1") != null)
@@ -837,6 +849,30 @@ namespace AspxMvc
                 MostrarCamposPorcentajeCotizacion(false);
                 OcultarParametrosCotizacion();
                 txtValorSolicitar.Text = FormatoCotizacion(regla.Precio);
+                
+                string srvNombre = NormalizarTextoCotizacion(servicio.descripcion);
+                
+                int idCli = v.validaNumInt(lblIdCliente.Text);
+                string tipoCliente = "1";
+                if (idCli > 0)
+                {
+                    var cli = db.CLIENTES.FirstOrDefault(a => a.codCliente == idCli);
+                    if (cli != null) tipoCliente = cli.tipo_cliente;
+                }
+                bool esSociedad = tipoCliente == "2";
+                
+                if (srvNombre.Contains("PATENTE") && esSociedad)
+                {
+                    divAutorizacionPatente.Visible = true;
+                    chkAutorizacionPatente.Checked = false;
+                    txtValorSolicitar.ReadOnly = true;
+                }
+                else
+                {
+                    divAutorizacionPatente.Visible = false;
+                    txtValorSolicitar.ReadOnly = true;
+                }
+
                 calculoTotal();
                 return;
             }
@@ -2106,6 +2142,11 @@ namespace AspxMvc
                 return;
             }
             calculoTotal();
+        }
+
+        protected void chkAutorizacionPatente_CheckedChanged(object sender, EventArgs e)
+        {
+            txtValorSolicitar.ReadOnly = !chkAutorizacionPatente.Checked;
         }
 
         protected void txtValorSolicitar_TextChanged(object sender, EventArgs e)

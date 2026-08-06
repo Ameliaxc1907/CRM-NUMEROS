@@ -424,6 +424,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Panel pnlCondicionesPago;
 
         /// <summary>
+        /// Control phPeriodoReclamoIvaEmpresas.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.PlaceHolder phPeriodoReclamoIvaEmpresas;
+
+        /// <summary>
         /// Control ddlCondiciones.
         /// </summary>
         /// <remarks>
@@ -1126,6 +1135,11 @@ namespace AspxMvc
         protected global::Telerik.Web.UI.RadGrid rdgRequisitos;
 
         /// <summary>
+        /// Control chkConfirmarRequisitosSociedad.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.CheckBox chkConfirmarRequisitosSociedad;
+
+        /// <summary>
         /// Control chkRequisitos.
         /// </summary>
         /// <remarks>
@@ -1304,6 +1318,24 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtValorSolicitar;
+
+        /// <summary>
+        /// Control divAutorizacionPatente.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divAutorizacionPatente;
+
+        /// <summary>
+        /// Control chkAutorizacionPatente.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.CheckBox chkAutorizacionPatente;
 
         /// <summary>
         /// Control txtDescuento.

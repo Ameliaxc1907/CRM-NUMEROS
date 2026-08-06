@@ -520,8 +520,113 @@
         .id-label-hidden {
             display: none;
         }
+        
+        .reclamo-iva-empresas-period [id$='lblAnioInicio'],
+        .reclamo-iva-empresas-period [id$='lblMesInicio'],
+        .reclamo-iva-empresas-period [id$='lblAnioHasta'],
+        .reclamo-iva-empresas-period [id$='lblMesHasta'] {
+            width: auto !important;
+            min-width: 132px;
+            flex: 0 0 auto;
+            line-height: 1.25;
+            padding-right: 5px;
+        }
+
+        .requirements-panel--sociedad .requirement-item-check {
+            margin: 0;
+            vertical-align: middle;
+            display: inline-block;
+        }
+
+        html body .commercial-workflow .requirements-confirmation-wrap {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e3f2fd;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        html body .commercial-workflow .requirements-confirmation-text {
+            margin-left: 6px;
+            color: #1976d2;
+            font-size: 12px;
+            font-weight: 700;
+            vertical-align: middle;
+        }
+
+        html body .commercial-workflow .requirements-confirmation-wrap label[for$='chkConfirmarRequisitosSociedad'],
+        html body .commercial-workflow .requirements-confirmation-wrap .rfdCheckboxUnchecked,
+        html body .commercial-workflow .requirements-confirmation-wrap .rfdCheckboxChecked {
+            display: none !important;
+        }
+
+        html body .commercial-workflow .requirements-confirmation-wrap input[type="checkbox"],
+        html body .commercial-workflow .requirements-panel--sociedad input[id$='chkRequisitoSociedad'],
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad input[id$='chkRequisitoSociedad'],
+        html body .app-content .main-card-service.sales-service-card .requirements-confirmation-wrap input[type="checkbox"] {
+            position: static !important;
+            width: 18px !important;
+            height: 18px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            clip: auto !important;
+            clip-path: none !important;
+            appearance: auto !important;
+            -webkit-appearance: checkbox !important;
+            accent-color: #1976d2 !important;
+            cursor: pointer !important;
+            vertical-align: middle !important;
+        }
     </style>
     <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260804-1" />
+    <style>
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad label[for$='chkRequisitoSociedad'],
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad label[for$='chkConfirmarRequisitosSociedad'],
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rfdCheckboxUnchecked,
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rfdCheckboxChecked {
+            display: none !important;
+        }
+
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad input.rfdRealInput[type="checkbox"],
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad input[type="checkbox"] {
+            position: static !important;
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            width: 18px !important;
+            height: 18px !important;
+            margin: 0 !important;
+            overflow: visible !important;
+            clip: auto !important;
+            clip-path: none !important;
+            appearance: auto !important;
+            -webkit-appearance: checkbox !important;
+            accent-color: #1976d2 !important;
+        }
+
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rgMasterTable {
+            width: 100% !important;
+            table-layout: fixed !important;
+        }
+
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rgMasterTable th:first-child,
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rgMasterTable td:first-child,
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rgMasterTable th:nth-child(2),
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rgMasterTable td:nth-child(2) {
+            width: 66px !important;
+            min-width: 66px !important;
+            max-width: 66px !important;
+            text-align: center !important;
+            vertical-align: middle !important;
+        }
+
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rgMasterTable th:nth-child(3),
+        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rgMasterTable td:nth-child(3) {
+            text-align: center !important;
+            vertical-align: middle !important;
+        }
+    </style>
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -824,6 +929,7 @@
                                 <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
                                 <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
                             </asp:Panel>
+                            <asp:PlaceHolder ID="phPeriodoReclamoIvaEmpresas" runat="server"></asp:PlaceHolder>
                             <asp:Panel ID="pnlCantidadServicio" runat="server" Visible="False">
                                 <asp:TextBox ID="txtCantidad" runat="server" Text="1"></asp:TextBox>
                             </asp:Panel>
@@ -1280,11 +1386,11 @@
                                     <div style="display: flex; flex-direction: column; gap: 10px;">
                                         <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False" style="font-weight:bold; color:#004b87;"></asp:Label>
                                         <div style="display: flex; align-items: center; gap: 10px;">
-                                            <asp:Label ID="lblAnioInicio" runat="server" Text="A&ntilde;o:" Visible="False" style="width: 40px;"></asp:Label>
+                                            <asp:Label ID="lblAnioInicio" runat="server" Text="A&ntilde;o:" Visible="False" style="min-width: 40px; white-space: nowrap;"></asp:Label>
                                             <asp:DropDownList ID="txtAnioInicio" runat="server" CssClass="input-modern-full service-year-select" Visible="False" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 10px;">
-                                            <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False" style="width: 40px;"></asp:Label>
+                                            <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False" style="min-width: 40px; white-space: normal; line-height: 1.2; padding-right: 5px;"></asp:Label>
                                             <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-full" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
                                         </div>
                                     </div>
@@ -1292,11 +1398,11 @@
                                     <div style="display: flex; flex-direction: column; gap: 10px;">
                                         <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False" style="font-weight:bold; color:#004b87;"></asp:Label>
                                         <div style="display: flex; align-items: center; gap: 10px;">
-                                            <asp:Label ID="lblAnioHasta" runat="server" Text="A&ntilde;o:" Visible="False" style="width: 40px;"></asp:Label>
+                                            <asp:Label ID="lblAnioHasta" runat="server" Text="A&ntilde;o:" Visible="False" style="min-width: 40px; white-space: nowrap;"></asp:Label>
                                             <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-full service-year-select"></asp:DropDownList>
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 10px;">
-                                            <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False" style="width: 40px;"></asp:Label>
+                                            <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False" style="min-width: 40px; white-space: normal; line-height: 1.2; padding-right: 5px;"></asp:Label>
                                             <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
                                         </div>
                                     </div>
@@ -1319,11 +1425,27 @@
                                                         <asp:RadioButton ID="rdgNA" runat="server" GroupName="grid" />
                                                     </ItemTemplate>
                                                 </telerik:GridTemplateColumn>
-                                    <telerik:GridBoundColumn DataField="Descripcion" HeaderText="Descripci&oacute;n" UniqueName="Descripcion"></telerik:GridBoundColumn>
+                                                <telerik:GridTemplateColumn UniqueName="CheckSociedad" HeaderText=" ">
+                                                    <HeaderStyle Width="40px" HorizontalAlign="Center" />
+                                                    <ItemStyle Width="40px" HorizontalAlign="Center" />
+                                                    <ItemTemplate>
+                                                        <span class="requirement-item-check">
+                                                        <asp:CheckBox ID="chkRequisitoSociedad" runat="server" AutoPostBack="False" />
+                                                        </span>
+                                                    </ItemTemplate>
+                                                </telerik:GridTemplateColumn>
+                                                <telerik:GridBoundColumn DataField="Descripcion" HeaderText="Descripci&oacute;n" UniqueName="Descripcion">
+                                                    <HeaderStyle HorizontalAlign="Center" />
+                                                    <ItemStyle HorizontalAlign="Center" />
+                                                </telerik:GridBoundColumn>
                                                 <telerik:GridBoundColumn DataField="Id" Display="false" UniqueName="Id"></telerik:GridBoundColumn>
                                             </Columns>
                                         </MasterTableView>
                                     </telerik:RadGrid>
+                                    <div class="requirements-confirmation-wrap">
+                                        <asp:CheckBox ID="chkConfirmarRequisitosSociedad" runat="server" Text="" AutoPostBack="False" CssClass="requirements-confirmation-input" />
+                                        <span class="requirements-confirmation-text">El cliente cuenta con todos los requisitos</span>
+                                    </div>
                                     <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                 </div>
                             </asp:Panel>
@@ -1474,6 +1596,9 @@
                                     <label>
                                         <asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
                                     <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                </div>
+                                <div class="price-row" id="divAutorizacionPatente" runat="server" visible="false" style="grid-column: span 2;">
+                                    <asp:CheckBox ID="chkAutorizacionPatente" runat="server" Text="¿Autorización para editar precio?" AutoPostBack="True" OnCheckedChanged="chkAutorizacionPatente_CheckedChanged" style="color: #d32f2f; font-weight: bold;" />
                                 </div>
                                 <div class="price-row">
                                     <label>Descuento (%):</label>
@@ -2716,6 +2841,99 @@
                 }
             };
 
+            window.renderReclamoIvaEmpresasLayout = function() {
+                var ddlServ = document.querySelector("[id$='ddlServicios']");
+                var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
+                var esReclamoEmpresarial = srv.indexOf('RECLAMO') >= 0 &&
+                    (srv.indexOf('IVA') >= 0 || srv.indexOf('RENTA') >= 0) &&
+                    (srv.indexOf('EMPRESA') >= 0 || srv.indexOf('SOCIEDAD') >= 0);
+                if (!esReclamoEmpresarial) return;
+
+                var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+                var layout = document.querySelector('.sales-service-layout');
+                var details = document.querySelector('.sales-service-details');
+                var priceCard = document.querySelector('.price-summary-card');
+                var config = layout ? layout.querySelector('.sales-service-config') : null;
+                if (!layout || !config || !details || !reqPanel || !priceCard ||
+                    reqPanel.className.indexOf('requirements-panel--sociedad') < 0) return;
+
+                layout.style.setProperty('display', 'grid', 'important');
+                layout.style.setProperty('grid-template-columns', 'minmax(0, 2fr) minmax(300px, 1fr)', 'important');
+                layout.style.setProperty('gap', '20px', 'important');
+
+                layout.appendChild(details);
+                layout.appendChild(reqPanel);
+                layout.appendChild(priceCard);
+
+                config.style.setProperty('grid-column', '1 / -1', 'important');
+                config.style.setProperty('grid-row', '1', 'important');
+                details.style.setProperty('display', 'block', 'important');
+                details.style.setProperty('grid-column', '1', 'important');
+                details.style.setProperty('grid-row', '2', 'important');
+                reqPanel.style.setProperty('grid-column', '2', 'important');
+                reqPanel.style.setProperty('grid-row', '2', 'important');
+                reqPanel.style.setProperty('width', '100%', 'important');
+                reqPanel.style.margin = '0';
+                priceCard.style.setProperty('grid-column', '1 / -1', 'important');
+                priceCard.style.setProperty('grid-row', '3', 'important');
+                priceCard.style.marginTop = '0';
+                priceCard.style.width = '100%';
+            };
+
+            window.configurarChecksReclamoIvaEmpresas = function() {
+                var panel = document.querySelector("[id$='pnlRequisitos']");
+                if (!panel || panel.className.indexOf('requirements-panel--sociedad') < 0) return;
+
+                var checksSi = Array.prototype.slice.call(panel.querySelectorAll("input[id$='rdgSI']"));
+                var checksNa = Array.prototype.slice.call(panel.querySelectorAll("input[id$='rdgNA']"));
+                var confirmar = panel.querySelector("input[id$='chkConfirmarRequisitosSociedad']");
+                if (!checksSi.length || !confirmar) return;
+
+                var scrollKey = 'crm.reclamoIvaEmpresas.scrollY';
+                function guardarScroll() {
+                    try { sessionStorage.setItem(scrollKey, String(window.pageYOffset || document.documentElement.scrollTop || 0)); } catch (e) { }
+                }
+                function restaurarScroll() {
+                    try {
+                        var y = sessionStorage.getItem(scrollKey);
+                        if (y !== null) {
+                            window.setTimeout(function() { window.scrollTo(0, parseInt(y, 10) || 0); }, 0);
+                            sessionStorage.removeItem(scrollKey);
+                        }
+                    } catch (e) { }
+                }
+
+                function actualizarConfirmacion() {
+                    var todos = true;
+                    for (var i = 0; i < checksSi.length; i++) {
+                        if (!checksSi[i].checked) {
+                            todos = false;
+                            break;
+                        }
+                    }
+                    if (confirmar.checked !== todos) {
+                        confirmar.checked = todos;
+                    }
+                }
+                checksSi.concat(checksNa).forEach(function(check) {
+                    check.addEventListener('mousedown', guardarScroll, true);
+                    check.addEventListener('change', actualizarConfirmacion);
+                });
+                confirmar.addEventListener('mousedown', guardarScroll, true);
+                confirmar.addEventListener('change', function() {
+                    guardarScroll();
+                    var estado = confirmar.checked;
+                    checksSi.forEach(function(check, index) {
+                        if (check.checked !== estado) {
+                            check.checked = estado;
+                            // Si Telerik está decorando los checks, necesitamos simular un evento change o hacer update
+                        }
+                        if (checksNa[index]) checksNa[index].checked = !estado;
+                    });
+                    actualizarConfirmacion();
+                });
+                actualizarConfirmacion();
+                restaurarScroll();
             };
 
             window.hideBlueBoxForPrescripcion = function() {
@@ -2749,6 +2967,8 @@
                 Sys.Application.add_load(window.renderReclamoRentaLayout);
                 Sys.Application.add_load(window.renderReporteIngresosLayout);
                 Sys.Application.add_load(window.renderFirmaElectronicaLayout);
+                Sys.Application.add_load(window.renderReclamoIvaEmpresasLayout);
+                Sys.Application.add_load(window.configurarChecksReclamoIvaEmpresas);
                 Sys.Application.add_load(window.hideBlueBoxForPrescripcion);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
@@ -2758,6 +2978,8 @@
                 document.addEventListener('DOMContentLoaded', window.renderReclamoRentaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderReporteIngresosLayout);
                 document.addEventListener('DOMContentLoaded', window.renderFirmaElectronicaLayout);
+                document.addEventListener('DOMContentLoaded', window.renderReclamoIvaEmpresasLayout);
+                document.addEventListener('DOMContentLoaded', window.configurarChecksReclamoIvaEmpresas);
                 document.addEventListener('DOMContentLoaded', window.hideBlueBoxForPrescripcion);
             }
         })();
