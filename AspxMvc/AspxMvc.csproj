@@ -235,6 +235,9 @@
     <Content Include="GestionTributaria\GTVALORESSERVICIOS.aspx" />
     <Content Include="GestionTributaria\Oportunidades.aspx" />
     <Content Include="GestionTributaria\GTVENTAS.aspx" />
+    <Content Include="GestionTributaria\Xperticia360.aspx" />
+    <Content Include="db\20260805_001_xperticia360_atenciones.sql" />
+    <Content Include="db\20260805_002_xperticia360_estado.sql" />
     <Content Include="GestionTributaria\GTVENTASEDICION.aspx" />
     <Content Include="GestionTributaria\Ingresos.aspx" />
     <Content Include="GestionTributaria\Inicio.aspx" />
@@ -1601,6 +1604,13 @@
     <Compile Include="GestionTributaria\GTVENTAS.aspx.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Xperticia360.aspx.cs">
+      <DependentUpon>Xperticia360.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Xperticia360.aspx.designer.cs">
+      <DependentUpon>Xperticia360.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\GTVENTAS.AnexoGastosPersonales.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>

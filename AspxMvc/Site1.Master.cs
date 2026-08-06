@@ -247,6 +247,13 @@ namespace AspxMvc
         {
             ActualizarUrlItemSiExiste("Cotizaciones", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
             ActualizarUrlItemSiExiste("Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
+            
+            RadMenuItem novedades = BuscarItemPorTexto(RadMenu1.Items, "NOVEDADES");
+            if (novedades != null)
+            {
+                novedades.Text = "XPERTICIA 360";
+                novedades.NavigateUrl = "~/GestionTributaria/Xperticia360.aspx";
+            }
         }
 
         private void NormalizarMenuLateral()
@@ -268,7 +275,7 @@ namespace AspxMvc
 
         private void ConservarSoloMenuComercial()
         {
-            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "OPORTUNIDADES" };
+            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "XPERTICIA 360", "OPORTUNIDADES" };
             for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
             {
                 string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();
