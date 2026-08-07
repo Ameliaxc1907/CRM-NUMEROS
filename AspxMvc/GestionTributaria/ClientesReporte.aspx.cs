@@ -62,12 +62,30 @@ namespace AspxMvc.GestionTributaria
         private DataTable ConsultarClientes()
         {
             string nombreCliente = (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
-            string filtroNombre = string.IsNullOrWhiteSpace(nombreCliente)
-                ? string.Empty
-                : " AND CLIENTES.nombreRazonSocial LIKE @nombreCliente";
-            SqlParameter[] parametros = string.IsNullOrWhiteSpace(nombreCliente)
-                ? null
-                : new[] { new SqlParameter("@nombreCliente", "%" + nombreCliente + "%") };
+            string identificacion = (txtFiltroIdentificacion.Text ?? string.Empty).Trim();
+            string estado = ddlFiltroEstado.SelectedValue;
+            var filtros = new List<string>();
+            var parametros = new List<SqlParameter>();
+
+            if (!string.IsNullOrWhiteSpace(nombreCliente))
+            {
+                filtros.Add("CLIENTES.nombreRazonSocial LIKE @nombreCliente");
+                parametros.Add(new SqlParameter("@nombreCliente", "%" + nombreCliente + "%"));
+            }
+
+            if (!string.IsNullOrWhiteSpace(identificacion))
+            {
+                filtros.Add("CLIENTES.numeroIdentificacion LIKE @identificacion");
+                parametros.Add(new SqlParameter("@identificacion", "%" + identificacion + "%"));
+            }
+
+            if (estado == "A" || estado == "I")
+            {
+                filtros.Add("CLIENTES.estado = @estado");
+                parametros.Add(new SqlParameter("@estado", estado));
+            }
+
+            string filtrosConsulta = filtros.Count == 0 ? string.Empty : " AND " + string.Join(" AND ", filtros);
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             DataSet resultado = sql.EjecutarConsulta("SELECT CLIENTES.codCliente,nombreRazonSocial as CLIENTE, CLIENTES.numeroIdentificacion, ISNULL((SELECT TOP 1 descripcion FROM GTTELEFONOSPARAM WHERE GTTELEFONOSPARAM.idCliente = CLIENTES.codCliente and estado = 'true' ORDER BY sec), '') as telefono,"
@@ -86,8 +104,8 @@ namespace AspxMvc.GestionTributaria
                         + " GTPUNTOVENTAPARAM ON GTPUNTOVENTAPARAM.idPuntoVenta = CLIENTES.origen LEFT OUTER JOIN"
                         + " VENDEDOR ON CLIENTES.idVendedor = VENDEDOR.sec LEFT OUTER JOIN"
                         + " TIPOCLIENTE ON CLIENTES.tipo_cliente = TIPOCLIENTE.tcl_sec WHERE CLIENTES.codCliente > 0"
-                        + filtroNombre
-                        + " ORDER BY CLIENTES.fechaIngreso DESC", parametros);
+                        + filtrosConsulta
+                        + " ORDER BY CLIENTES.fechaIngreso DESC", parametros.Count == 0 ? null : parametros.ToArray());
 
             return resultado != null && resultado.Tables.Count > 0
                 ? resultado.Tables[0]
@@ -133,6 +151,8 @@ namespace AspxMvc.GestionTributaria
         protected void btnLimpiarNombre_Click(object sender, EventArgs e)
         {
             txtBusquedaPrincipal.Text = string.Empty;
+            txtFiltroIdentificacion.Text = string.Empty;
+            ddlFiltroEstado.SelectedIndex = 0;
             RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
         }

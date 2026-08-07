@@ -14,6 +14,10 @@ namespace AspxMvc.GestionTributaria
 
         protected global::System.Web.UI.WebControls.TextBox txtBusquedaPrincipal;
 
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroIdentificacion;
+
+        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEstado;
+
         protected global::System.Web.UI.WebControls.LinkButton btnBuscarNombre;
 
         protected global::System.Web.UI.WebControls.LinkButton btnLimpiarNombre;

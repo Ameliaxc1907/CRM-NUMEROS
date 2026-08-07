@@ -642,7 +642,21 @@
         .table-search-button:hover { background: #174da9; color: #fff; text-decoration: none; }
         .table-search-button.secondary { border-color: #c8d7e7; background: #fff; color: #607791; }
         .table-search-button.secondary:hover { background: #f3f7fb; color: #244763; }
-        .visually-hidden-local { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
+        .report-filters.table-search-card { display: block; margin: 0 0 16px; padding: 17px 18px; border: 1px solid #d6e4f2; border-radius: 10px; background: linear-gradient(135deg, #f8fbff, #eef6fb); }
+        .report-filters-heading { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+        .report-filters-heading h3 { margin: 0; color: #143c62; font-size: 15px; font-weight: 700; }
+        .report-filters-heading span { color: #63809a; font-size: 12px; }
+        .report-filters-grid { display: grid; grid-template-columns: minmax(220px, 1.65fr) minmax(175px, 1fr) minmax(135px, .72fr) minmax(135px, .72fr) auto; align-items: end; gap: 12px; }
+        .report-filter-field { min-width: 0; }
+        .report-filter-field label { display: block; margin: 0 0 6px; color: #456582; font-size: 12px; font-weight: 700; }
+        .report-filters .table-search-field { min-width: 0; max-width: none; }
+        .report-filters .table-search-input, .report-filter-input { width: 100%; height: 38px; box-sizing: border-box; padding: 0 11px; border: 1px solid #bfd2e5; border-radius: 7px; color: #183653; background: #fff; outline: none; }
+        .report-filters .table-search-input { padding-left: 35px; }
+        .report-filters .table-search-input:focus, .report-filter-input:focus { border-color: #1d5fd1; box-shadow: 0 0 0 3px rgba(29, 95, 209, .11); }
+        .report-filters .table-search-actions { gap: 7px; }
+        .report-filters .table-search-button { width: auto; min-width: 0; height: 38px; padding: 0 14px; gap: 6px; font-size: 12px; font-weight: 700; }
+        .report-filters .visually-hidden-local { position: static !important; width: auto !important; height: auto !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; clip: auto !important; white-space: nowrap !important; }
+        .report-filter-hint { margin: 11px 0 0; color: #6b849b; font-size: 11px; }
 
         .modern-radgrid .rgHeader .rgActionButton {
             display: inline-flex !important;
@@ -662,10 +676,27 @@
         .modern-radgrid .rgHeader .rgActionButton .rgIcon { margin: 0 !important; font-size: 12px !important; }
         .modern-radgrid .rgHeader .rgSortAsc,
         .modern-radgrid .rgHeader .rgSortDesc { color: #1d5fd1 !important; }
+        .modern-radgrid .rgFilterRow > td { padding: 7px 6px !important; background: #f8fbfe !important; border-bottom: 1px solid #d8e5ef !important; }
+        .modern-radgrid .rgFilterRow input.rgFilterBox { width: 100% !important; height: 31px !important; box-sizing: border-box !important; padding: 0 8px !important; border: 1px solid #c5d6e6 !important; border-radius: 5px !important; color: #183653 !important; background: #fff !important; }
+        .modern-radgrid .rgFilterRow input.rgFilterBox:focus { border-color: #1d5fd1 !important; box-shadow: 0 0 0 2px rgba(29, 95, 209, .12) !important; outline: 0 !important; }
+        .modern-radgrid .rgFilterRow .rgFilter { margin-left: 4px !important; }
+        .modern-radgrid .rgFilterRow { display: none; }
+        .modern-radgrid.grid-filters-visible .rgFilterRow { display: table-row; }
+        .grid-filter-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #d8e5ef; background: #f8fbfe; }
+        .grid-filter-toolbar span { color: #58738d; font-size: 12px; }
+        .grid-filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid #bfd2e5; border-radius: 6px; background: #fff; color: #24527b; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .grid-filter-toggle:hover, .grid-filter-toggle[aria-expanded="true"] { border-color: #1d5fd1; background: #edf4ff; color: #174da9; }
 
         @media (max-width: 780px) {
             .table-search-card { align-items: center; }
             .table-search-field { flex: 1 1 auto; min-width: 0; }
+            .report-filters-grid { grid-template-columns: 1fr 1fr; }
+            .report-filters .table-search-actions { grid-column: 1 / -1; }
+        }
+        @media (max-width: 520px) {
+            .report-filters-grid { grid-template-columns: 1fr; }
+            .report-filters .table-search-actions { grid-column: auto; }
+            .grid-filter-toolbar { align-items: flex-start; flex-direction: column; }
         }
     </style>
 </asp:Content>
@@ -685,15 +716,37 @@
 </div>
 
 <div class="main-container-modern tw-admin-shell">
-    <section class="table-search-card" aria-label="Buscar ventas por cliente">
+    <section class="table-search-card report-filters" aria-label="Filtros de ventas">
+        <div class="report-filters-heading">
+            <h3><i class="fas fa-filter" aria-hidden="true"></i> Filtrar ventas</h3>
+            <span>Encuentre transacciones por cliente, servicio o fecha de registro.</span>
+        </div>
+        <div class="report-filters-grid">
+        <div class="report-filter-field">
+            <label>Cliente</label>
         <div class="table-search-field">
             <i class="fas fa-search" aria-hidden="true"></i>
             <asp:TextBox ID="txtBusquedaPrincipal" runat="server" CssClass="table-search-input" placeholder="Escriba el nombre o razón social del cliente" />
+        </div>
+        </div>
+        <div class="report-filter-field">
+            <label>Servicio</label>
+            <asp:TextBox ID="txtFiltroServicio" runat="server" CssClass="report-filter-input" placeholder="Ej. Declaración IVA" />
+        </div>
+        <div class="report-filter-field">
+            <label>Desde</label>
+            <asp:TextBox ID="txtFechaDesde" runat="server" CssClass="report-filter-input" TextMode="Date" />
+        </div>
+        <div class="report-filter-field">
+            <label>Hasta</label>
+            <asp:TextBox ID="txtFechaHasta" runat="server" CssClass="report-filter-input" TextMode="Date" />
         </div>
         <div class="table-search-actions">
             <asp:LinkButton ID="btnBuscarNombre" runat="server" CssClass="table-search-button" OnClick="btnBuscarNombre_Click" ToolTip="Buscar por nombre"><i class="fas fa-search" aria-hidden="true"></i><span class="visually-hidden-local">Buscar</span></asp:LinkButton>
             <asp:LinkButton ID="btnLimpiarNombre" runat="server" CssClass="table-search-button secondary" OnClick="btnLimpiarNombre_Click" ToolTip="Limpiar búsqueda"><i class="fas fa-times" aria-hidden="true"></i><span class="visually-hidden-local">Limpiar</span></asp:LinkButton>
         </div>
+        </div>
+        <p class="report-filter-hint">Para un filtro puntual, escriba debajo del encabezado de la columna y presione Enter.</p>
     </section>
 
     <div class="summary-container-modern crm-table-panel" aria-labelledby="crmConsultaResultadosTitulo">
@@ -702,28 +755,32 @@
         </div>
         
         <div class="grid-box crm-section-body crm-scroll-region" role="region" aria-label="Resultados de la consulta de ventas">
+            <div class="grid-filter-toolbar">
+                <span>Use filtros por columna para una búsqueda más específica.</span>
+                <button type="button" class="grid-filter-toggle" aria-expanded="false" onclick="toggleGridFilters(this)"><i class="fas fa-filter" aria-hidden="true"></i><span>Mostrar filtros</span></button>
+            </div>
             <telerik:RadGrid ID="RadGrid1" runat="server" ShowFooter="true" CssClass="modern-radgrid" RenderMode="Lightweight"
-                AllowFilteringByColumn="True" AllowSorting="True" FilterType="HeaderContext"
-                EnableHeaderContextMenu="true" EnableHeaderContextFilterMenu="true"
-                OnNeedDataSource="RadGrid1_NeedDataSource" OnFilterCheckListItemsRequested="RadGrid1_FilterCheckListItemsRequested" OnItemCommand="RadGrid1_ItemCommand">
+                AllowFilteringByColumn="True" AllowSorting="True" FilterType="Classic"
+                EnableHeaderContextMenu="false" EnableHeaderContextFilterMenu="false"
+                OnNeedDataSource="RadGrid1_NeedDataSource" OnItemCommand="RadGrid1_ItemCommand">
                 <GroupingSettings CollapseAllTooltip="Colapsar grupos" />
                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD" TableLayout="Fixed">
                     <Columns>
                         <%-- Columnas Ocultas --%>
                         <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD" AllowFiltering="false"></telerik:GridBoundColumn>
                         <telerik:GridBoundColumn DataField="codcliente" Display="false" UniqueName="codcliente" AllowFiltering="false"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="PROCESO" HeaderText="NÚMERO DEL PROCESO" UniqueName="PROCESO"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="PROCESO" HeaderText="NÚMERO DEL PROCESO" UniqueName="PROCESO" CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="false" FilterControlAltText="Filtrar por proceso" FilterControlToolTip="Escriba y presione Enter"></telerik:GridBoundColumn>
                         
                         <%-- Columnas Principales --%>
-                        <telerik:GridBoundColumn DataField="CLIENTE" HeaderText="CLIENTE" UniqueName="CLIENTE">
+                        <telerik:GridBoundColumn DataField="CLIENTE" HeaderText="CLIENTE" UniqueName="CLIENTE" CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="false" FilterControlAltText="Filtrar por cliente" FilterControlToolTip="Escriba y presione Enter">
                             <HeaderStyle Width="200px" />
                         </telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" UniqueName="SERVICIO"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" UniqueName="SERVICIO" CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="false" FilterControlAltText="Filtrar por servicio" FilterControlToolTip="Escriba y presione Enter"></telerik:GridBoundColumn>
                         
                         <telerik:GridBoundColumn DataField="tiempo" HeaderText="DETALLE" UniqueName="tiempo" AllowFiltering="false"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="fechaIngreso" HeaderText="REGISTRO" UniqueName="fechaIngreso" DataType="System.DateTime" DataFormatString="{0:dd/MM/yyyy}"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" UniqueName="VENDEDOR" AllowFiltering="false"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="origen" HeaderText="P. VENTA" UniqueName="origen" AllowFiltering="false"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="fechaIngreso" HeaderText="REGISTRO" UniqueName="fechaIngreso" DataType="System.DateTime" DataFormatString="{0:dd/MM/yyyy}" AllowFiltering="false"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" UniqueName="VENDEDOR" CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="false" FilterControlAltText="Filtrar por vendedor" FilterControlToolTip="Escriba y presione Enter"></telerik:GridBoundColumn>
+                        <telerik:GridBoundColumn DataField="origen" HeaderText="P. VENTA" UniqueName="origen" CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="false" FilterControlAltText="Filtrar por punto de venta" FilterControlToolTip="Escriba y presione Enter"></telerik:GridBoundColumn>
 
                         <%-- Columnas Numéricas con Totales --%>
                         <telerik:GridBoundColumn DataField="cantidad" HeaderText="CANT." UniqueName="cantidad" Aggregate="Sum" FooterText="Tot: " AllowFiltering="false">
@@ -756,4 +813,12 @@
 <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>
 <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
     </telerik:RadAjaxPanel>
+    <script type="text/javascript">
+        function toggleGridFilters(button) {
+            var grid = button.closest('.grid-box').querySelector('.modern-radgrid');
+            var visible = grid.classList.toggle('grid-filters-visible');
+            button.setAttribute('aria-expanded', visible ? 'true' : 'false');
+            button.querySelector('span').textContent = visible ? 'Ocultar filtros' : 'Mostrar filtros';
+        }
+    </script>
 </asp:Content>

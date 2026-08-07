@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Web.UI;
@@ -36,12 +37,37 @@ namespace AspxMvc.GestionTributaria
         {
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             string nombreCliente = (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
-            string filtroNombre = string.IsNullOrWhiteSpace(nombreCliente)
-                ? string.Empty
-                : "AND CLIENTES.nombreRazonSocial LIKE @nombreCliente ";
-            SqlParameter[] parametros = string.IsNullOrWhiteSpace(nombreCliente)
-                ? null
-                : new[] { new SqlParameter("@nombreCliente", "%" + nombreCliente + "%") };
+            string servicio = (txtFiltroServicio.Text ?? string.Empty).Trim();
+            DateTime fechaDesde;
+            DateTime fechaHasta;
+            var filtros = new List<string>();
+            var parametros = new List<SqlParameter>();
+
+            if (!string.IsNullOrWhiteSpace(nombreCliente))
+            {
+                filtros.Add("CLIENTES.nombreRazonSocial LIKE @nombreCliente");
+                parametros.Add(new SqlParameter("@nombreCliente", "%" + nombreCliente + "%"));
+            }
+
+            if (!string.IsNullOrWhiteSpace(servicio))
+            {
+                filtros.Add("GTSERVICIOS.descripcion LIKE @servicio");
+                parametros.Add(new SqlParameter("@servicio", "%" + servicio + "%"));
+            }
+
+            if (DateTime.TryParse(txtFechaDesde.Text, out fechaDesde))
+            {
+                filtros.Add("GTCLIENTESSERVICIOS.fechaRegistro >= @fechaDesde");
+                parametros.Add(new SqlParameter("@fechaDesde", fechaDesde.Date));
+            }
+
+            if (DateTime.TryParse(txtFechaHasta.Text, out fechaHasta))
+            {
+                filtros.Add("GTCLIENTESSERVICIOS.fechaRegistro < @fechaHasta");
+                parametros.Add(new SqlParameter("@fechaHasta", fechaHasta.Date.AddDays(1)));
+            }
+
+            string filtrosConsulta = filtros.Count == 0 ? string.Empty : " AND " + string.Join(" AND ", filtros);
 
             DataSet resultado = sql.EjecutarConsulta(
                 "SELECT proceso AS PROCESO, VENDEDOR.nombre AS VENDEDOR, " +
@@ -69,9 +95,9 @@ namespace AspxMvc.GestionTributaria
                 "LEFT JOIN GTPUNTOVENTAPARAM ON GTPUNTOVENTAPARAM.idPuntoVenta = CLIENTES.origen " +
                 "WHERE ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'ELIMINADO' " +
                 "AND ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'COTIZACION' " +
-                filtroNombre +
+                filtrosConsulta +
                 "ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC",
-                parametros);
+                parametros.Count == 0 ? null : parametros.ToArray());
 
             return resultado != null && resultado.Tables.Count > 0
                 ? resultado.Tables[0]
@@ -110,6 +136,9 @@ namespace AspxMvc.GestionTributaria
         protected void btnLimpiarNombre_Click(object sender, EventArgs e)
         {
             txtBusquedaPrincipal.Text = string.Empty;
+            txtFiltroServicio.Text = string.Empty;
+            txtFechaDesde.Text = string.Empty;
+            txtFechaHasta.Text = string.Empty;
             RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
         }
