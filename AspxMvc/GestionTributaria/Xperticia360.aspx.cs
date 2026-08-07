@@ -99,6 +99,7 @@ namespace AspxMvc.GestionTributaria
         {
             ClienteActual = 0;
             pnlClienteInfo.Visible = false;
+            pnlResumenCliente.Visible = false;
             pnlHistorial.Visible = false;
             pnlAgregarComentario.Visible = false;
             pnlResumen.Visible = false;
@@ -110,7 +111,7 @@ namespace AspxMvc.GestionTributaria
             if (!TablaAtencionesExiste())
             {
                 MostrarVacio();
-                MostrarMensaje("Falta configurar la tabla o el estado de las atenciones. Ejecute los scripts de Xperticia 360 en la base de datos y vuelva a cargar la página.", false);
+                MostrarMensaje("Falta configurar la tabla o el estado de las atenciones. Ejecute los scripts de Cliente 360 en la base de datos y vuelva a cargar la página.", false);
                 return;
             }
 
@@ -145,13 +146,56 @@ namespace AspxMvc.GestionTributaria
             lblUsuariosDiferentes.Text = Convert.ToString(fila["UsuariosDiferentes"]);
             lblUltimaAtencion.Text = fila["UltimaAtencion"] == DBNull.Value ? "Sin registros" : Convert.ToDateTime(fila["UltimaAtencion"]).ToString("dd MMM yyyy", new CultureInfo("es-EC"));
 
+            CargarResumenCliente(clienteId, Convert.ToInt32(fila["TotalAtenciones"]));
+
             pnlClienteInfo.Visible = true;
+            pnlResumenCliente.Visible = true;
             pnlHistorial.Visible = true;
             pnlAgregarComentario.Visible = true;
             pnlResumen.Visible = true;
             pnlInstruccion.Visible = false;
             CargarFiltroHistorial();
             CargarAtenciones();
+        }
+
+        private void CargarResumenCliente(int clienteId, int totalAtenciones)
+        {
+            DataTable indicadores = Consultar(@"SELECT
+                (SELECT COUNT(*) FROM GTCLIENTEPERIODSERV p WHERE p.idCliente=@clienteId AND p.estado=1) AS ServiciosActivos,
+                (SELECT COUNT(*) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO') AS TramitesProceso,
+                ISNULL((SELECT SUM(ISNULL(f.valorTotal,0)) FROM FACTURA f WHERE f.codClientes=@clienteId AND ISNULL(f.estado,'') <> 'ANULADO'),0) AS Facturado,
+                ISNULL((SELECT SUM(ISNULL(a.abono,0)) FROM ABONOS a INNER JOIN FACTURA f ON f.codFactura=a.codFactura WHERE f.codClientes=@clienteId AND ISNULL(a.estado,1)=1),0) AS Pagado",
+                new SqlParameter("@clienteId", clienteId));
+
+            DataRow fila = indicadores.Rows[0];
+            decimal facturado = Convert.ToDecimal(fila["Facturado"]);
+            decimal pagado = Convert.ToDecimal(fila["Pagado"]);
+            lblServiciosActivos.Text = Convert.ToString(fila["ServiciosActivos"]);
+            lblTramitesProceso.Text = Convert.ToString(fila["TramitesProceso"]);
+            lblAtencionesResumen.Text = totalAtenciones.ToString(CultureInfo.InvariantCulture);
+            lblTotalFacturado.Text = facturado.ToString("C2", new CultureInfo("es-EC"));
+            lblTotalPagado.Text = pagado.ToString("C2", new CultureInfo("es-EC"));
+            decimal pendiente = Math.Max(0m, facturado - pagado);
+            lblSaldoPendiente.Text = pendiente.ToString("C2", new CultureInfo("es-EC"));
+            lblPendienteCobro.Text = pendiente.ToString("C2", new CultureInfo("es-EC"));
+
+            DataTable servicios = Consultar(@"SELECT TOP 5 * FROM (
+                    SELECT ISNULL(NULLIF(gs.descripcion,''),'Servicio') AS Servicio,
+                        ISNULL(NULLIF(cs.estado,''),'EN PROCESO') AS Estado,
+                        COALESCE(cs.FechaVenta,cs.fechaRegistro) AS Fecha
+                    FROM GTCLIENTESSERVICIOS cs
+                    LEFT JOIN GTSERVICIOS gs ON gs.idServicio=cs.idServicio
+                    WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
+                    UNION ALL
+                    SELECT ISNULL(NULLIF(gs.descripcion,''),'Servicio periódico') AS Servicio,
+                        'ACTIVO' AS Estado, COALESCE(ps.fechaInicioServicio,ps.fechaRegistro) AS Fecha
+                    FROM GTCLIENTEPERIODSERV ps
+                    LEFT JOIN GTSERVICIOS gs ON gs.idServicio=ps.idServicio
+                    WHERE ps.idCliente=@clienteId AND ps.estado=1
+                ) resumen ORDER BY Fecha DESC", new SqlParameter("@clienteId", clienteId));
+            rptServiciosActivos.DataSource = servicios;
+            rptServiciosActivos.DataBind();
+            lblSinServiciosActivos.Visible = servicios.Rows.Count == 0;
         }
 
         private void CargarFiltroHistorial()
@@ -177,9 +221,12 @@ namespace AspxMvc.GestionTributaria
             string consulta = @"SELECT a.Id, a.FechaAtencion, a.TipoAtencion, a.Comentario,
                     a.ArchivoNombre, a.ArchivoRuta,
                     ISNULL(NULLIF(a.Estado, ''), 'EN_SEGUIMIENTO') AS Estado,
-                    ISNULL(NULLIF(u.usu_nombre, ''), 'Usuario no disponible') AS UsuarioNombre
+                    ISNULL(NULLIF(u.usu_nombre, ''), 'Usuario no disponible') AS UsuarioNombre,
+                    ISNULL(NULLIF(fp.Area, ''), ISNULL(NULLIF(t.descripcion, ''), 'Sin área')) AS UsuarioArea
                 FROM Xperticia360Atencion a
                 LEFT JOIN Usuario u ON u.usu_secuencial = a.UsuarioId
+                LEFT JOIN Administrativo_FichaPersonal fp ON fp.UsuarioId = u.usu_secuencial
+                LEFT JOIN USUARIOTIPO t ON t.idTipoUsuario = u.tipoUsuario
                 WHERE a.ClienteId=@clienteId";
             SqlParameter[] parametros;
             if (aplicarFiltro && !String.IsNullOrWhiteSpace(ddlFiltroHistorial.SelectedValue))

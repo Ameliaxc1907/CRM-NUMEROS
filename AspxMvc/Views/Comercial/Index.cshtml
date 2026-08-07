@@ -1834,7 +1834,7 @@
             data.Messages.forEach(function (msg) {
                 const isUnread = !msg.Leido ? 'unread' : '';
                 const $item = $('<div/>', {
-                    'class': 'pending-message ' + isUnread,
+                    'class': 'pending-message ' + isUnread,                                                  
                     'data-sender-id': msg.SenderId,
                     'data-sender-name': msg.SenderName || '',
                     'data-message-id': msg.MessageId

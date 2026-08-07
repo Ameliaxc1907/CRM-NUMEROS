@@ -580,9 +580,7 @@
         }
     </style>
     <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260804-1" />
-    <style>
-        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad label[for$='chkRequisitoSociedad'],
-        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad label[for$='chkConfirmarRequisitosSociedad'],
+    <style>        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad label[for$='chkConfirmarRequisitosSociedad'],
         html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rfdCheckboxUnchecked,
         html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rfdCheckboxChecked {
             display: none !important;
@@ -1425,15 +1423,7 @@
                                                         <asp:RadioButton ID="rdgNA" runat="server" GroupName="grid" />
                                                     </ItemTemplate>
                                                 </telerik:GridTemplateColumn>
-                                                <telerik:GridTemplateColumn UniqueName="CheckSociedad" HeaderText=" ">
-                                                    <HeaderStyle Width="40px" HorizontalAlign="Center" />
-                                                    <ItemStyle Width="40px" HorizontalAlign="Center" />
-                                                    <ItemTemplate>
-                                                        <span class="requirement-item-check">
-                                                        <asp:CheckBox ID="chkRequisitoSociedad" runat="server" AutoPostBack="False" />
-                                                        </span>
-                                                    </ItemTemplate>
-                                                </telerik:GridTemplateColumn>
+
                                                 <telerik:GridBoundColumn DataField="Descripcion" HeaderText="Descripci&oacute;n" UniqueName="Descripcion">
                                                     <HeaderStyle HorizontalAlign="Center" />
                                                     <ItemStyle HorizontalAlign="Center" />
@@ -2213,12 +2203,33 @@
                 var layout = document.querySelector('.sales-service-layout');
                 var detailsContainer = document.querySelector("[id$='asesoria-inputs-container']");
                 var priceCard = document.querySelector('.price-summary-card');
+                var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+                var pnlPeriodos = document.querySelector("[id$='pnlPeriodosContenedor']");
+                var configCol = document.querySelector('.sales-service-config');
+                var detailsCol = document.querySelector('.sales-service-details');
+                
+                if (configCol) {
+                    configCol.style.setProperty('grid-column', '1 / -1', 'important');
+                    if (pnlPeriodos) {
+                        configCol.appendChild(pnlPeriodos);
+                        pnlPeriodos.style.display = 'block';
+                        pnlPeriodos.style.width = '100%';
+                    }
+                }
                 
                 if (layout) {
+                    layout.style.setProperty('display', 'flex', 'important');
+                    layout.style.setProperty('flex-direction', 'column', 'important');
+                    
                     if (detailsContainer) {
                         layout.appendChild(detailsContainer);
                         detailsContainer.style.setProperty('grid-column', '1 / -1', 'important');
                         detailsContainer.style.marginTop = "20px";
+                    }
+                    if (reqPanel) {
+                        layout.appendChild(reqPanel);
+                        reqPanel.style.marginTop = "20px";
+                        reqPanel.style.width = "100%";
                     }
                     if (priceCard) {
                         layout.appendChild(priceCard);
@@ -2228,31 +2239,18 @@
                     }
                 }
                 
-                var configCol = document.querySelector('.sales-service-config');
-                var detailsCol = document.querySelector('.sales-service-details');
-                if (configCol) {
-                    configCol.style.setProperty('grid-column', '1 / -1', 'important');
-                }
                 if (detailsCol) {
                     detailsCol.style.display = 'none';
                 }
                 
                 var divInicio = document.querySelector("[id$='divDevolucionFechaInicio']");
-                if (divInicio) {
-                    var lbl1 = divInicio.querySelector('label');
-                    if (lbl1) lbl1.innerHTML = 'Mes de Inicio del An&aacute;lisis <span style="color:red;">*</span>';
-                }
+                if (divInicio) divInicio.style.setProperty('display', 'none', 'important');
+                
                 var divFin = document.querySelector("[id$='divDevolucionFechaFin']");
-                if (divFin) {
-                    var lbl2 = divFin.querySelector('label');
-                    if (lbl2) lbl2.innerHTML = 'Mes y A&ntilde;o de Finalizaci&oacute;n <span style="color:red;">*</span>';
-                }
+                if (divFin) divFin.style.setProperty('display', 'none', 'important');
                 
                 var pnlInfo = document.querySelector("[id$='pnlDevolucionInfo']");
-                if (pnlInfo) {
-                    var span = pnlInfo.querySelector('span');
-                    if (span) span.innerText = 'Nota: El periodo de analisis no puede ser mayor a 60 meses hacia atras.';
-                }
+                if (pnlInfo) pnlInfo.style.setProperty('display', 'none', 'important');
 
                 var txtFechaEntrega = document.querySelector("[id$='txtFechaEntrega']");
                 if (txtFechaEntrega && txtFechaEntrega.closest('.form-item')) {
@@ -2882,7 +2880,7 @@
 
             window.configurarChecksReclamoIvaEmpresas = function() {
                 var panel = document.querySelector("[id$='pnlRequisitos']");
-                if (!panel || panel.className.indexOf('requirements-panel--sociedad') < 0) return;
+                if (!panel) return;
 
                 var checksSi = Array.prototype.slice.call(panel.querySelectorAll("input[id$='rdgSI']"));
                 var checksNa = Array.prototype.slice.call(panel.querySelectorAll("input[id$='rdgNA']"));
@@ -2903,7 +2901,9 @@
                     } catch (e) { }
                 }
 
+                var isUpdating = false;
                 function actualizarConfirmacion() {
+                    if (isUpdating) return;
                     var todos = true;
                     for (var i = 0; i < checksSi.length; i++) {
                         if (!checksSi[i].checked) {
@@ -2916,22 +2916,61 @@
                     }
                 }
                 checksSi.concat(checksNa).forEach(function(check) {
-                    check.addEventListener('mousedown', guardarScroll, true);
-                    check.addEventListener('change', actualizarConfirmacion);
+                    if(check) {
+                        check.addEventListener('mousedown', guardarScroll, true);
+                        check.addEventListener('change', actualizarConfirmacion);
+                    }
                 });
-                confirmar.addEventListener('mousedown', guardarScroll, true);
-                confirmar.addEventListener('change', function() {
+                function aplicarConfirmacion() {
                     guardarScroll();
                     var estado = confirmar.checked;
+                    
+                    isUpdating = true;
+                    
+                    var findDecorator = function(el) {
+                        if (!el) return null;
+                        if (el.parentNode && typeof el.parentNode.className === 'string' && el.parentNode.className.indexOf('rfdRadio') > -1) return el.parentNode;
+                        if (el.previousElementSibling && typeof el.previousElementSibling.className === 'string' && el.previousElementSibling.className.indexOf('rfdRadio') > -1) return el.previousElementSibling;
+                        if (el.nextElementSibling && typeof el.nextElementSibling.className === 'string' && el.nextElementSibling.className.indexOf('rfdRadio') > -1) return el.nextElementSibling;
+                        return null;
+                    };
+
                     checksSi.forEach(function(check, index) {
-                        if (check.checked !== estado) {
-                            check.checked = estado;
-                            // Si Telerik está decorando los checks, necesitamos simular un evento change o hacer update
+                        var naCheck = checksNa[index];
+                        var siDec = findDecorator(check);
+                        var naDec = findDecorator(naCheck);
+
+                        if (estado) {
+                            if (!check.checked) check.click();
+                            if (naCheck) naCheck.checked = false;
+                            
+                            if (siDec) { siDec.classList.remove('rfdRadioUnchecked'); siDec.classList.add('rfdRadioChecked'); }
+                            if (naDec) { naDec.classList.remove('rfdRadioChecked'); naDec.classList.add('rfdRadioUnchecked'); }
+                        } else {
+                            check.checked = false;
+                            if (naCheck && !naCheck.checked) naCheck.click();
+                            
+                            if (siDec) { siDec.classList.remove('rfdRadioChecked'); siDec.classList.add('rfdRadioUnchecked'); }
+                            if (naDec) { naDec.classList.remove('rfdRadioUnchecked'); naDec.classList.add('rfdRadioChecked'); }
                         }
-                        if (checksNa[index]) checksNa[index].checked = !estado;
+                        
                     });
+                    
+                    isUpdating = false;
+                    
                     actualizarConfirmacion();
+                }
+
+                confirmar.addEventListener('mousedown', guardarScroll, true);
+                confirmar.addEventListener('change', aplicarConfirmacion);
+                confirmar.addEventListener('click', function() {
+                    window.setTimeout(aplicarConfirmacion, 0);
                 });
+                if (confirmar.parentNode) {
+                    confirmar.parentNode.addEventListener('click', function() {
+                        window.setTimeout(aplicarConfirmacion, 0);
+                    });
+                }
                 actualizarConfirmacion();
                 restaurarScroll();
             };

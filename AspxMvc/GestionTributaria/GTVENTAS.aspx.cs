@@ -2856,7 +2856,24 @@ namespace AspxMvc
                     if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
                     if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance <span style=\"color:red;\">*</span>";
                     if (divEspecificaciones != null) divEspecificaciones.Visible = false;
-                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    
+                    if (srvNombre == "RECLAMO DE IVA NATURALES")
+                    {
+                        if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = true;
+                        if (lblAnioInicio != null) lblAnioInicio.Visible = false;
+                        if (txtAnioInicio != null) txtAnioInicio.Visible = true;
+                        if (lblMesInicio != null) lblMesInicio.Visible = false;
+                        if (ddlMesInicio != null) ddlMesInicio.Visible = true;
+                        if (lblAnioHasta != null) lblAnioHasta.Visible = false;
+                        if (txtAnioFinal != null) txtAnioFinal.Visible = true;
+                        if (lblMesHasta != null) lblMesHasta.Visible = false;
+                        if (ddlMesFinal != null) ddlMesFinal.Visible = true;
+                    }
+                    else
+                    {
+                        if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                    }
+                    
                     if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text)) 
                     {
                         if (srvNombre.Contains("TERCERA EDAD"))

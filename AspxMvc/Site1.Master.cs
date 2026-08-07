@@ -300,7 +300,7 @@ namespace AspxMvc
             RadMenuItem novedades = BuscarItemPorTexto(RadMenu1.Items, "NOVEDADES");
             if (novedades != null)
             {
-                novedades.Text = "XPERTICIA 360";
+                novedades.Text = "CLIENTE 360";
                 novedades.NavigateUrl = "~/GestionTributaria/Xperticia360.aspx";
             }
         }
@@ -324,7 +324,7 @@ namespace AspxMvc
 
         private void ConservarSoloMenuComercial()
         {
-            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "XPERTICIA 360", "OPORTUNIDADES" };
+            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "OPORTUNIDADES" };
             for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
             {
                 string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();
