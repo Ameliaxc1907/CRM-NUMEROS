@@ -623,7 +623,10 @@ namespace AspxMvc
 
             if (nombre.Contains("PATENTE"))
             {
-                int idCli = v.validaNumInt(lblIdCliente.Text);
+                int idCli = 0;
+                if (txtNombreC.Entries.Count > 0) idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+                if (idCli == 0) idCli = v.validaNumInt(lblIdCliente.Text);
+                
                 string tipoCliente = "1";
                 if (idCli > 0)
                 {
@@ -852,7 +855,10 @@ namespace AspxMvc
                 
                 string srvNombre = NormalizarTextoCotizacion(servicio.descripcion);
                 
-                int idCli = v.validaNumInt(lblIdCliente.Text);
+                int idCli = 0;
+                if (txtNombreC.Entries.Count > 0) idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+                if (idCli == 0) idCli = v.validaNumInt(lblIdCliente.Text);
+                
                 string tipoCliente = "1";
                 if (idCli > 0)
                 {
