@@ -276,11 +276,24 @@ namespace AspxMvc.Clases
         private void RecalcularSaldosPagosCobranza()
         {
             if (!ExisteObjeto("dbo.CobranzaPago", "U")
-                || !ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U")
-                || !ExisteObjeto("dbo.GTPAGOSERVICIOS", "U"))
+                || !ExisteObjeto("dbo.GTCLIENTESSERVICIOS", "U"))
             {
                 return;
             }
+
+            string consultaPagosSistema = ExisteObjeto("dbo.GTPAGOSERVICIOS", "U")
+                ? @"SELECT
+                        d.IdDocumentoCartera,
+                        SUM(ISNULL(ps.pago, 0)) AS MontoPagadoSistema
+                    FROM dbo.CobranzaDocumento d
+                    INNER JOIN dbo.GTCLIENTESSERVICIOS s ON s.sec = d.IdOrigen
+                    LEFT JOIN dbo.GTPAGOSERVICIOS ps ON ps.idServicio = s.sec
+                        AND ISNULL(ps.estado, '') <> 'ELIMINADO'
+                    WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    GROUP BY d.IdDocumentoCartera"
+                : @"SELECT d.IdDocumentoCartera, CAST(0 AS DECIMAL(18,2)) AS MontoPagadoSistema
+                    FROM dbo.CobranzaDocumento d
+                    WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'";
 
             EjecutarNonQuery(
                 @";WITH PagosCobranza AS
@@ -294,15 +307,7 @@ namespace AspxMvc.Clases
                 ),
                 PagosSistema AS
                 (
-                    SELECT
-                        d.IdDocumentoCartera,
-                        SUM(ISNULL(ps.pago, 0)) AS MontoPagadoSistema
-                    FROM dbo.CobranzaDocumento d
-                    INNER JOIN dbo.GTCLIENTESSERVICIOS s ON s.sec = d.IdOrigen
-                    LEFT JOIN dbo.GTPAGOSERVICIOS ps ON ps.idServicio = s.sec
-                        AND ISNULL(ps.estado, '') <> 'ELIMINADO'
-                    WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                    GROUP BY d.IdDocumentoCartera
+                    " + consultaPagosSistema + @"
                 ),
                 Base AS
                 (
@@ -379,7 +384,7 @@ namespace AspxMvc.Clases
             if (!EsquemaCobranzaDisponible())
                 return new DataTable();
 
-            SincronizarDocumentos();
+            SincronizarDocumentos(true);
 
             string cobradoPendienteFacturar = ExisteObjeto("dbo.CobranzaPago", "U")
                 ? @"ISNULL((
@@ -430,11 +435,16 @@ namespace AspxMvc.Clases
             if (!VistaCobranzaDisponible() || !ExisteObjeto("dbo.CobranzaPago", "U"))
                 return new DataTable();
 
-            SincronizarDocumentos();
+            // Load current balances before grouping the collection queue.
+            SincronizarDocumentos(true);
             DataTable cartera = EjecutarTabla(
-                @"SELECT cartera.*
+                @"SELECT cartera.*, documento.SaldoPendiente AS SaldoPendienteReal
                   FROM dbo.vw_CobranzaCartera cartera
-                  WHERE EXISTS
+                  INNER JOIN dbo.CobranzaDocumento documento
+                      ON documento.IdDocumentoCartera = cartera.IdDocumentoCartera
+                  WHERE documento.Activo = 1
+                    AND documento.SaldoPendiente > 0
+                    AND EXISTS
                   (
                       SELECT 1
                       FROM dbo.CobranzaPago pago
@@ -443,10 +453,11 @@ namespace AspxMvc.Clases
                   )
                   ORDER BY cartera.PuntajePrioridad DESC,
                            cartera.DiasMora DESC,
-                           cartera.SaldoPendiente DESC,
+                           documento.SaldoPendiente DESC,
                            cartera.Cliente",
                 null);
 
+            AplicarSaldosPendientesReales(cartera);
             EnriquecerCarteraConMorosidad(cartera);
             return cartera;
         }
@@ -550,27 +561,35 @@ namespace AspxMvc.Clases
                 return CrearTablaDocumentosSelectorVacia();
 
             DataTable documentos;
-            if (VistaCobranzaDisponible())
+            if (EsquemaCobranzaDisponible())
             {
-                SincronizarDocumentos();
+                SincronizarDocumentos(true);
                 documentos = EjecutarTabla(
-                    @"SELECT IdDocumentoCartera, NumeroDocumento, FechaVencimiento, SaldoPendiente, EstadoCobranza
-                      FROM dbo.vw_CobranzaCartera
-                      WHERE IdCliente = @IdCliente
-                      ORDER BY DiasMora DESC, FechaVencimiento, NumeroDocumento",
+                    @"SELECT documento.IdDocumentoCartera, documento.NumeroDocumento, documento.FechaVencimiento, documento.MontoOriginal, documento.MontoPagado, documento.SaldoPendiente, documento.EstadoCobranza,
+                             ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio
+                      FROM dbo.CobranzaDocumento documento
+                      LEFT JOIN dbo.GTCLIENTESSERVICIOS clienteServicio ON clienteServicio.sec = documento.IdOrigen
+                          AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                      LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
+                      WHERE documento.Activo = 1
+                        AND documento.IdCliente = @IdCliente
+                      ORDER BY documento.FechaVencimiento, documento.NumeroDocumento",
                     CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
             else
             {
                 documentos = EjecutarTabla(
-                    @"SELECT sec AS IdDocumentoCartera,
-                        ISNULL(NULLIF(NumCotizacion, ''), CONCAT('SERV-', sec)) AS NumeroDocumento,
+                    @"SELECT clienteServicio.sec AS IdDocumentoCartera,
+                        ISNULL(NULLIF(clienteServicio.NumCotizacion, ''), CONCAT('SERV-', clienteServicio.sec)) AS NumeroDocumento,
                         CAST(NULL AS DATETIME) AS FechaVencimiento,
-                        CAST(ISNULL(total, 0) - ISNULL(anticipo, 0) AS DECIMAL(18, 2)) AS SaldoPendiente,
-                        ISNULL(estado, '') AS EstadoCobranza
-                      FROM GTCLIENTESSERVICIOS
-                      WHERE idCliente = @IdCliente AND ISNULL(estado, '') <> 'ELIMINADO'
-                      ORDER BY sec DESC",
+                        CAST(ISNULL(clienteServicio.total, 0) AS DECIMAL(18, 2)) AS MontoOriginal,
+                        CAST(ISNULL(clienteServicio.total, 0) - ISNULL(clienteServicio.anticipo, 0) AS DECIMAL(18, 2)) AS SaldoPendiente,
+                        ISNULL(clienteServicio.estado, '') AS EstadoCobranza,
+                        ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio
+                      FROM GTCLIENTESSERVICIOS clienteServicio
+                      LEFT JOIN GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
+                      WHERE clienteServicio.idCliente = @IdCliente AND ISNULL(clienteServicio.estado, '') <> 'ELIMINADO'
+                      ORDER BY clienteServicio.sec DESC",
                     CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
 
@@ -584,8 +603,11 @@ namespace AspxMvc.Clases
             tabla.Columns.Add("IdDocumentoCartera", typeof(int));
             tabla.Columns.Add("NumeroDocumento", typeof(string));
             tabla.Columns.Add("FechaVencimiento", typeof(DateTime));
+            tabla.Columns.Add("MontoOriginal", typeof(decimal));
+            tabla.Columns.Add("MontoPagado", typeof(decimal));
             tabla.Columns.Add("SaldoPendiente", typeof(decimal));
             tabla.Columns.Add("EstadoCobranza", typeof(string));
+            tabla.Columns.Add("Servicio", typeof(string));
             tabla.Columns.Add("Descripcion", typeof(string));
             return tabla;
         }
@@ -599,37 +621,52 @@ namespace AspxMvc.Clases
             {
                 string numero = Convert.ToString(documento["NumeroDocumento"]);
                 decimal saldo = documento["SaldoPendiente"] == DBNull.Value ? 0 : Convert.ToDecimal(documento["SaldoPendiente"]);
+                decimal montoOriginal = documentos.Columns.Contains("MontoOriginal") && documento["MontoOriginal"] != DBNull.Value
+                    ? Convert.ToDecimal(documento["MontoOriginal"])
+                    : saldo;
                 string vencimiento = documento["FechaVencimiento"] == DBNull.Value
                     ? "Sin fecha de vencimiento"
                     : Convert.ToDateTime(documento["FechaVencimiento"]).ToString("dd/MM/yyyy");
                 string estado = Convert.ToString(documento["EstadoCobranza"]);
+                string servicio = documentos.Columns.Contains("Servicio") ? Convert.ToString(documento["Servicio"]) : string.Empty;
 
-                documento["Descripcion"] = numero + " | Saldo: " + saldo.ToString("N2") + " | Vence: " + vencimiento
+                documento["Descripcion"] = numero + " | " + (string.IsNullOrWhiteSpace(servicio) ? "Servicio sin registrar" : servicio)
+                    + " | Saldo: " + montoOriginal.ToString("N2") + " | Pendiente: " + saldo.ToString("N2") + " | Vence: " + vencimiento
                     + (string.IsNullOrWhiteSpace(estado) ? string.Empty : " | " + estado);
             }
         }
 
         public DataTable ObtenerDocumentosPendientesPago(int idCliente)
         {
-            if (VistaCobranzaDisponible())
+            if (EsquemaCobranzaDisponible())
             {
-                SincronizarDocumentos();
+                SincronizarDocumentos(true);
                 return EjecutarTabla(
-                    @"SELECT IdDocumentoCartera, Cliente, NumeroDocumento, FechaVencimiento, SaldoPendiente, EstadoCobranza
-                      FROM dbo.vw_CobranzaCartera
-                      WHERE (@IdCliente = 0 OR IdCliente = @IdCliente)
-                      ORDER BY DiasMora DESC, FechaVencimiento, NumeroDocumento",
+                    @"SELECT documento.IdDocumentoCartera, documento.NumeroDocumento, documento.FechaVencimiento, documento.MontoOriginal, documento.SaldoPendiente, documento.EstadoCobranza,
+                             ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio
+                      FROM dbo.CobranzaDocumento documento
+                      LEFT JOIN dbo.GTCLIENTESSERVICIOS clienteServicio ON clienteServicio.sec = documento.IdOrigen
+                          AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                      LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
+                      WHERE documento.Activo = 1
+                        AND documento.SaldoPendiente > 0
+                        AND (@IdCliente = 0 OR documento.IdCliente = @IdCliente)
+                      ORDER BY documento.FechaVencimiento, documento.NumeroDocumento",
                     CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
 
             return EjecutarTabla(
                 @"SELECT
-                    sec AS IdDocumentoCartera,
-                    ISNULL(NULLIF(NumCotizacion, ''), CONCAT('SERV-', sec)) AS NumeroDocumento
-                  FROM GTCLIENTESSERVICIOS
-                  WHERE (@IdCliente = 0 OR idCliente = @IdCliente)
-                    AND ISNULL(estado, '') <> 'ELIMINADO'
-                  ORDER BY sec DESC",
+                    clienteServicio.sec AS IdDocumentoCartera,
+                    ISNULL(NULLIF(clienteServicio.NumCotizacion, ''), CONCAT('SERV-', clienteServicio.sec)) AS NumeroDocumento,
+                    CAST(ISNULL(clienteServicio.total, 0) AS DECIMAL(18, 2)) AS MontoOriginal,
+                    CAST(ISNULL(clienteServicio.total, 0) - ISNULL(clienteServicio.anticipo, 0) AS DECIMAL(18, 2)) AS SaldoPendiente,
+                    ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio
+                  FROM GTCLIENTESSERVICIOS clienteServicio
+                  LEFT JOIN GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
+                  WHERE (@IdCliente = 0 OR clienteServicio.idCliente = @IdCliente)
+                    AND ISNULL(clienteServicio.estado, '') <> 'ELIMINADO'
+                  ORDER BY clienteServicio.sec DESC",
                 CrearParametros(new SqlParameter("@IdCliente", idCliente)));
         }
 
@@ -640,66 +677,73 @@ namespace AspxMvc.Clases
 
             if (VistaCobranzaDisponible())
             {
-                SincronizarDocumentos();
+                // Load current balances before grouping the collection queue.
+                SincronizarDocumentos(true);
 
                 StringBuilder sql = new StringBuilder();
-                sql.Append("SELECT * FROM dbo.vw_CobranzaCartera WHERE 1 = 1");
+                sql.Append(@"SELECT cartera.*, documento.SaldoPendiente AS SaldoPendienteReal
+                    FROM dbo.vw_CobranzaCartera cartera
+                    INNER JOIN dbo.CobranzaDocumento documento
+                        ON documento.IdDocumentoCartera = cartera.IdDocumentoCartera
+                    WHERE documento.Activo = 1
+                      AND documento.SaldoPendiente > 0");
 
                 List<SqlParameter> parameters = new List<SqlParameter>();
                 if (filtro.IdCliente > 0)
                 {
-                    sql.Append(" AND IdCliente = @IdCliente");
+                    sql.Append(" AND cartera.IdCliente = @IdCliente");
                     parameters.Add(new SqlParameter("@IdCliente", filtro.IdCliente));
                 }
                 if (!string.IsNullOrWhiteSpace(filtro.Cliente))
                 {
-                    sql.Append(" AND Cliente LIKE @Cliente");
+                    sql.Append(" AND cartera.Cliente LIKE @Cliente");
                     parameters.Add(new SqlParameter("@Cliente", "%" + filtro.Cliente.Trim() + "%"));
                 }
                 if (!string.IsNullOrWhiteSpace(filtro.Identificacion))
                 {
-                    sql.Append(" AND Identificacion LIKE @Identificacion");
+                    sql.Append(" AND cartera.Identificacion LIKE @Identificacion");
                     parameters.Add(new SqlParameter("@Identificacion", "%" + filtro.Identificacion.Trim() + "%"));
                 }
                 if (!string.IsNullOrWhiteSpace(filtro.EstadoCobranza))
                 {
-                    sql.Append(" AND EstadoCobranza = @EstadoCobranza");
+                    sql.Append(" AND cartera.EstadoCobranza = @EstadoCobranza");
                     parameters.Add(new SqlParameter("@EstadoCobranza", filtro.EstadoCobranza.Trim()));
                 }
                 if (!string.IsNullOrWhiteSpace(filtro.RangoAntiguedad))
                 {
-                    sql.Append(" AND RangoAntiguedad = @RangoAntiguedad");
+                    sql.Append(" AND cartera.RangoAntiguedad = @RangoAntiguedad");
                     parameters.Add(new SqlParameter("@RangoAntiguedad", filtro.RangoAntiguedad.Trim()));
                 }
                 if (filtro.ResponsableCobranzaId > 0)
                 {
-                    sql.Append(" AND ResponsableCobranzaId = @ResponsableCobranzaId");
+                    sql.Append(" AND cartera.ResponsableCobranzaId = @ResponsableCobranzaId");
                     parameters.Add(new SqlParameter("@ResponsableCobranzaId", filtro.ResponsableCobranzaId));
                 }
                 if (!string.IsNullOrWhiteSpace(filtro.TipoCliente))
                 {
-                    sql.Append(" AND TipoCliente = @TipoCliente");
+                    sql.Append(" AND cartera.TipoCliente = @TipoCliente");
                     parameters.Add(new SqlParameter("@TipoCliente", filtro.TipoCliente.Trim()));
                 }
                 if (filtro.FechaDesde.HasValue)
                 {
-                    sql.Append(" AND FechaVencimiento >= @FechaDesde");
+                    sql.Append(" AND cartera.FechaVencimiento >= @FechaDesde");
                     parameters.Add(new SqlParameter("@FechaDesde", filtro.FechaDesde.Value.Date));
                 }
                 if (filtro.FechaHasta.HasValue)
                 {
-                    sql.Append(" AND FechaVencimiento < DATEADD(DAY, 1, @FechaHasta)");
+                    sql.Append(" AND cartera.FechaVencimiento < DATEADD(DAY, 1, @FechaHasta)");
                     parameters.Add(new SqlParameter("@FechaHasta", filtro.FechaHasta.Value.Date));
                 }
                 if (filtro.ConPromesaActiva)
-                    sql.Append(" AND IdPromesa IS NOT NULL");
+                    sql.Append(" AND cartera.IdPromesa IS NOT NULL");
                 if (filtro.ConAcuerdoActivo)
-                    sql.Append(" AND IdAcuerdo IS NOT NULL");
+                    sql.Append(" AND cartera.IdAcuerdo IS NOT NULL");
                 if (filtro.SinGestionReciente)
-                    sql.Append(" AND (FechaUltimaGestion IS NULL OR DATEDIFF(DAY, FechaUltimaGestion, GETDATE()) >= 7)");
+                    sql.Append(" AND (cartera.FechaUltimaGestion IS NULL OR DATEDIFF(DAY, cartera.FechaUltimaGestion, GETDATE()) >= 7)");
 
-                sql.Append(" ORDER BY PuntajePrioridad DESC, DiasMora DESC, SaldoPendiente DESC, Cliente");
+                sql.Append(" ORDER BY cartera.PuntajePrioridad DESC, cartera.DiasMora DESC, documento.SaldoPendiente DESC, cartera.Cliente");
                 DataTable cartera = EjecutarTabla(sql.ToString(), parameters);
+                AplicarSaldosPendientesReales(cartera);
                 EnriquecerCarteraConMorosidad(cartera);
                 return FiltrarPorEstadoMorosidad(cartera, filtro.EstadoMorosidad);
             }
@@ -774,7 +818,10 @@ namespace AspxMvc.Clases
                 SincronizarDocumentos();
                 bool tieneTelefonos = ExisteObjeto("dbo.GTTELEFONOSPARAM", "U");
                 bool tieneCorreos = ExisteObjeto("dbo.GTEMAILPARAM", "U");
-                string sqlDetalle = @"SELECT cartera.*";
+                string sqlDetalle = @"SELECT cartera.*,
+                    ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio,
+                    documento.MontoOriginal AS MontoOriginalReal,
+                    documento.SaldoPendiente AS SaldoPendienteReal";
 
                 if (tieneTelefonos)
                 {
@@ -817,6 +864,10 @@ namespace AspxMvc.Clases
 
                 sqlDetalle += @"
                     FROM dbo.vw_CobranzaCartera cartera
+                    LEFT JOIN dbo.CobranzaDocumento documento ON documento.IdDocumentoCartera = cartera.IdDocumentoCartera
+                    LEFT JOIN dbo.GTCLIENTESSERVICIOS clienteServicio ON clienteServicio.sec = documento.IdOrigen
+                        AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
                     WHERE cartera.IdDocumentoCartera = @IdDocumentoCartera";
                 DataTable tabla = EjecutarTabla(
                     sqlDetalle,
@@ -842,7 +893,15 @@ namespace AspxMvc.Clases
             {
                 SincronizarDocumentos();
                 return EjecutarTabla(
-                    "SELECT IdDocumentoCartera, NumeroDocumento, FechaVencimiento, SaldoPendiente, EstadoCobranza, DiasMora FROM dbo.vw_CobranzaCartera WHERE IdCliente = @IdCliente ORDER BY PuntajePrioridad DESC, SaldoPendiente DESC",
+                    @"SELECT cartera.IdDocumentoCartera, cartera.NumeroDocumento, cartera.FechaVencimiento,
+                             documento.SaldoPendiente AS SaldoPendiente, cartera.EstadoCobranza, cartera.DiasMora
+                      FROM dbo.vw_CobranzaCartera cartera
+                      INNER JOIN dbo.CobranzaDocumento documento
+                          ON documento.IdDocumentoCartera = cartera.IdDocumentoCartera
+                      WHERE cartera.IdCliente = @IdCliente
+                        AND documento.Activo = 1
+                        AND documento.SaldoPendiente > 0
+                      ORDER BY cartera.PuntajePrioridad DESC, cartera.SaldoPendiente DESC",
                     CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
 
@@ -1674,22 +1733,41 @@ namespace AspxMvc.Clases
                 SincronizarDocumentos();
                 return EjecutarTabla(
                     @"SELECT
-                        Cliente,
-                        Identificacion,
-                        NumeroDocumento,
-                        FechaEmision,
-                        FechaVencimiento,
-                        SaldoPendiente,
-                        EstadoCobranza,
-                        DiasMora,
-                        NivelPrioridad
-                      FROM dbo.vw_CobranzaCartera
-                      WHERE IdCliente = @IdCliente
-                      ORDER BY FechaVencimiento, NumeroDocumento",
+                        cartera.Cliente,
+                        cartera.Identificacion,
+                        cartera.NumeroDocumento,
+                        cartera.FechaEmision,
+                        cartera.FechaVencimiento,
+                        documento.SaldoPendiente,
+                        cartera.EstadoCobranza,
+                        cartera.DiasMora,
+                        cartera.NivelPrioridad
+                      FROM dbo.vw_CobranzaCartera cartera
+                      INNER JOIN dbo.CobranzaDocumento documento
+                          ON documento.IdDocumentoCartera = cartera.IdDocumentoCartera
+                      WHERE cartera.IdCliente = @IdCliente
+                        AND documento.Activo = 1
+                        AND documento.SaldoPendiente > 0
+                      ORDER BY cartera.FechaVencimiento, cartera.NumeroDocumento",
                     CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
 
             return ObtenerDocumentosCliente(idCliente);
+        }
+
+        private static void AplicarSaldosPendientesReales(DataTable documentos)
+        {
+            if (documentos == null
+                || !documentos.Columns.Contains("SaldoPendiente")
+                || !documentos.Columns.Contains("SaldoPendienteReal"))
+                return;
+
+            foreach (DataRow documento in documentos.Rows)
+                documento["SaldoPendiente"] = documento["SaldoPendienteReal"] == DBNull.Value
+                    ? 0m
+                    : Convert.ToDecimal(documento["SaldoPendienteReal"]);
+
+            documentos.Columns.Remove("SaldoPendienteReal");
         }
 
         public DataTable ObtenerConfiguracionRecordatorios()
@@ -2619,6 +2697,38 @@ namespace AspxMvc.Clases
         {
             ValidarEsquema();
 
+            if (input == null)
+                throw new InvalidOperationException("No se recibieron los datos del acuerdo de pago.");
+            if (input.NumeroCuotas <= 0)
+                throw new InvalidOperationException("Ingrese un numero de cuotas valido.");
+            if (input.MontoInicial < 0)
+                throw new InvalidOperationException("El monto inicial no puede ser negativo.");
+
+            if (input.IdDocumentoCartera > 0)
+            {
+                DataTable documento = EjecutarTabla(
+                    @"SELECT SaldoPendiente
+                      FROM dbo.CobranzaDocumento
+                      WHERE IdDocumentoCartera = @IdDocumentoCartera
+                        AND IdCliente = @IdCliente
+                        AND Activo = 1",
+                    CrearParametros(
+                        new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera),
+                        new SqlParameter("@IdCliente", input.IdCliente)));
+
+                if (documento.Rows.Count == 0)
+                    throw new InvalidOperationException("No se encontro un saldo pendiente para el documento seleccionado.");
+
+                input.MontoTotal = documento.Rows[0]["SaldoPendiente"] == DBNull.Value
+                    ? 0m
+                    : Convert.ToDecimal(documento.Rows[0]["SaldoPendiente"]);
+            }
+
+            if (input.MontoTotal <= 0)
+                throw new InvalidOperationException("El documento seleccionado no tiene saldo pendiente para crear un acuerdo.");
+            if (input.MontoInicial > input.MontoTotal)
+                throw new InvalidOperationException("El monto inicial no puede superar el saldo total del documento.");
+
             int idAcuerdo = EjecutarEscalarEntero(
                 @"INSERT INTO dbo.CobranzaAcuerdoPago
                     (IdCliente, IdDocumentoCartera, MontoTotal, MontoInicial, NumeroCuotas, FechaInicio, Estado, Observacion, UsuarioRegistro, FechaRegistro, Activo)
@@ -2662,6 +2772,28 @@ namespace AspxMvc.Clases
 
             if (input.IdDocumentoCartera > 0)
             {
+                if (input.MontoInicial > 0)
+                {
+                    int idPagoInicial = EjecutarEscalarEntero(
+                        @"INSERT INTO dbo.CobranzaPago
+                            (IdDocumentoCartera, IdCliente, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, Estado, UsuarioRegistro, FechaRegistro)
+                          VALUES
+                            (@IdDocumentoCartera, @IdCliente, @FechaPago, @MontoPagado, 'ACUERDO_INICIAL', @Referencia, @Observacion, 'REGISTRADO', @UsuarioRegistro, GETDATE());
+                          SELECT CAST(SCOPE_IDENTITY() AS INT);",
+                        CrearParametros(
+                            new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera),
+                            new SqlParameter("@IdCliente", input.IdCliente),
+                            new SqlParameter("@FechaPago", input.FechaInicio),
+                            new SqlParameter("@MontoPagado", input.MontoInicial),
+                            new SqlParameter("@Referencia", "ACUERDO-" + idAcuerdo),
+                            new SqlParameter("@Observacion", "Pago inicial del acuerdo #" + idAcuerdo + "."),
+                            new SqlParameter("@UsuarioRegistro", ValorNullable(input.UsuarioRegistro))));
+
+                    RegistrarBitacora("CobranzaPago", idPagoInicial, "CREAR", null,
+                        "ACUERDO_INICIAL - " + input.MontoInicial.ToString("N2"), input.UsuarioRegistro,
+                        "Pago inicial del acuerdo #" + idAcuerdo + ".");
+                }
+
                 EjecutarNonQuery(
                     @"UPDATE dbo.CobranzaDocumento
                       SET EstadoCobranza = 'ACUERDO_ACTIVO',

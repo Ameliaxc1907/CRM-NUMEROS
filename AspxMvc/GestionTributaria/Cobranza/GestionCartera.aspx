@@ -91,6 +91,9 @@
         .mini-grid { width:100%; border-collapse:collapse; }
         .mini-grid th,.mini-grid td { padding:10px 7px; border-bottom:1px solid #e6edf5; text-align:left; font-size:12px; line-height:1.35; }
         .mini-grid th { color:#697d96; font-size:11px; text-transform:uppercase; }
+        .mini-grid tr.service-paid td { background:#e9f8ef; color:#177245; font-weight:800; }
+        .mini-grid tr.service-partial td { background:#fff3df; color:#a85f00; font-weight:800; }
+        .mini-grid tr.service-overdue td { background:#fff0f1; color:#c63d46; font-weight:800; }
         .history-item { position:relative; padding:0 0 12px 17px; border-left:1px solid #dce6f3; }
         .history-item:before { content:""; position:absolute; left:-4px; top:2px; width:7px; height:7px; border-radius:50%; background:#075ccf; }
         .history-item strong { color:#183c68; font-size:12px; } .history-item time { float:right; color:#8390a2; font-size:11px; }
@@ -230,7 +233,7 @@
                 </div>
                 <div id="carteraServicios" class="detail-panel">
                     <div class="detail-section-title">Servicios a cobrar</div>
-                    <asp:GridView ID="gvDocumentosCliente" runat="server" AutoGenerateColumns="False" CssClass="mini-grid" EmptyDataText="No hay servicios pendientes."><Columns><asp:BoundField DataField="NumeroDocumento" HeaderText="Servicio" /><asp:BoundField DataField="SaldoPendiente" HeaderText="Valor" DataFormatString="{0:C2}" /><asp:BoundField DataField="FechaVencimiento" HeaderText="Vence" DataFormatString="{0:dd/MM/yyyy}" /></Columns></asp:GridView>
+                    <asp:GridView ID="gvDocumentosCliente" runat="server" AutoGenerateColumns="False" CssClass="mini-grid" EmptyDataText="No hay servicios pendientes." OnRowDataBound="gvDocumentosCliente_RowDataBound"><Columns><asp:BoundField DataField="NumeroDocumento" HeaderText="Servicio" /><asp:BoundField DataField="MontoOriginal" HeaderText="Valor" DataFormatString="{0:C2}" /><asp:BoundField DataField="FechaVencimiento" HeaderText="Vence" DataFormatString="{0:dd/MM/yyyy}" /></Columns></asp:GridView>
                 </div>
                 <div id="carteraHistorial" class="detail-panel">
                     <div class="detail-section-title">Historial de gestiones</div>

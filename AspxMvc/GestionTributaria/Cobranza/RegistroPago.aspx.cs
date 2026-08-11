@@ -189,7 +189,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 decimal saldo = row.Table.Columns.Contains("SaldoPendiente") && row["SaldoPendiente"] != DBNull.Value
                     ? Convert.ToDecimal(row["SaldoPendiente"])
                     : 0m;
-                row["Descripcion"] = numeroDocumento + " | Saldo: " + saldo.ToString("N2");
+                decimal montoOriginal = row.Table.Columns.Contains("MontoOriginal") && row["MontoOriginal"] != DBNull.Value
+                    ? Convert.ToDecimal(row["MontoOriginal"])
+                    : saldo;
+                string servicio = row.Table.Columns.Contains("Servicio") ? Convert.ToString(row["Servicio"]) : string.Empty;
+                row["Descripcion"] = numeroDocumento + " | " + (string.IsNullOrWhiteSpace(servicio) ? "Servicio sin registrar" : servicio)
+                    + " | Saldo: " + montoOriginal.ToString("N2") + " | Pendiente: " + saldo.ToString("N2");
             }
 
             ddlDocumento.DataSource = documentos;
@@ -210,6 +215,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             {
                 lblCliente.Text = txtCliente.Text.Trim();
                 lblDocumento.Text = "-";
+                lblMontoOriginal.Text = "0.00";
                 lblSaldoPendiente.Text = "0.00";
                 lblEstadoDocumento.Text = "-";
                 lblFechaVencimiento.Text = "-";
@@ -221,12 +227,45 @@ namespace AspxMvc.GestionTributaria.Cobranza
             if (detalle == null)
                 return;
 
+            DataRow documentoSeleccionado = null;
+            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(ResolverClienteSeleccionado());
+            foreach (DataRow documento in documentos.Rows)
+            {
+                if (Convert.ToInt32(documento["IdDocumentoCartera"]) == idDocumento)
+                {
+                    documentoSeleccionado = documento;
+                    break;
+                }
+            }
+
             lblCliente.Text = Convert.ToString(detalle["Cliente"]);
-            lblDocumento.Text = Convert.ToString(detalle["NumeroDocumento"]);
-            lblSaldoPendiente.Text = string.Format("{0:N2}", detalle["SaldoPendiente"]);
+            string servicioDetalle = detalle.Table.Columns.Contains("Servicio") ? Convert.ToString(detalle["Servicio"]) : string.Empty;
+            decimal montoOriginal = documentoSeleccionado == null
+                ? LeerDecimal(detalle["MontoOriginal"])
+                : LeerDecimal(documentoSeleccionado["MontoOriginal"]);
+            decimal saldoPendiente = documentoSeleccionado == null
+                ? LeerDecimal(detalle["SaldoPendiente"])
+                : LeerDecimal(documentoSeleccionado["SaldoPendiente"]);
+            lblDocumento.Text = Convert.ToString(detalle["NumeroDocumento"])
+                + (string.IsNullOrWhiteSpace(servicioDetalle) ? string.Empty : " | " + servicioDetalle);
+            lblMontoOriginal.Text = montoOriginal.ToString("N2");
+            lblSaldoPendiente.Text = saldoPendiente.ToString("N2");
+            ActualizarDescripcionDocumentoSeleccionado(idDocumento, Convert.ToString(detalle["NumeroDocumento"]), servicioDetalle, montoOriginal, saldoPendiente);
             lblEstadoDocumento.Text = Convert.ToString(detalle["EstadoCobranza"]);
             lblFechaVencimiento.Text = FormatearFecha(detalle["FechaVencimiento"]);
             lblDiasMora.Text = Convert.ToString(detalle["DiasMora"]);
+        }
+
+        private void ActualizarDescripcionDocumentoSeleccionado(int idDocumento, string numeroDocumento, string servicio, decimal montoOriginal, decimal saldoPendiente)
+        {
+            ListItem item = ddlDocumento.Items.FindByValue(idDocumento.ToString());
+            if (item == null)
+                return;
+
+            item.Text = numeroDocumento + " | "
+                + (string.IsNullOrWhiteSpace(servicio) ? "Servicio sin registrar" : servicio)
+                + " | Saldo: " + montoOriginal.ToString("N2")
+                + " | Pendiente: " + saldoPendiente.ToString("N2");
         }
 
         private void CargarPagos()
@@ -338,6 +377,19 @@ namespace AspxMvc.GestionTributaria.Cobranza
             int resultado;
             int.TryParse(Convert.ToString(valor), out resultado);
             return resultado;
+        }
+
+        private static decimal LeerDecimal(object valor)
+        {
+            if (valor == null || valor == DBNull.Value)
+                return 0m;
+
+            decimal resultado;
+            if (decimal.TryParse(Convert.ToString(valor), NumberStyles.Any, CultureInfo.CurrentCulture, out resultado)
+                || decimal.TryParse(Convert.ToString(valor), NumberStyles.Any, CultureInfo.InvariantCulture, out resultado))
+                return resultado;
+
+            return 0m;
         }
 
         private static string FormatearFecha(object valor)

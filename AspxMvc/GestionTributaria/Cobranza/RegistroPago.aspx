@@ -26,15 +26,20 @@
             .cob-half { grid-column: span 1; }
         }
     </style>
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
-        <h1>Registro de pagos</h1>
+        <div class="cob-page-head">
+            <div class="cob-page-icon">$</div>
+            <div><div class="cob-breadcrumb">Cobranzas / Operaciones</div><h1>Registro de pagos</h1><p class="cob-page-subtitle">Registra abonos, adjunta comprobantes y consulta el historial del documento.</p></div>
+        </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
         <asp:Label ID="lblMessage" runat="server" CssClass="cob-message" Visible="false"></asp:Label>
 
-        <div class="cob-simple-card">
+        <div class="cob-simple-card cob-accent-blue">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Nuevo pago</h2><p class="cob-card-subtitle">Completa los datos del abono para actualizar la cobranza.</p></div><span class="cob-card-tag">Registro</span></div>
             <div class="cob-form-grid">
                 <div class="cob-full">
                     <label class="cob-label" for="<%= txtCliente.ClientID %>">Cliente</label>
@@ -86,10 +91,12 @@
             </div>
         </div>
 
-        <div class="cob-simple-card">
+        <div class="cob-simple-card cob-accent-green">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Resumen del documento</h2><p class="cob-card-subtitle">Consulta rápidamente el estado antes de registrar un pago.</p></div><span class="cob-card-tag">Cartera</span></div>
             <div class="cob-detail-grid">
                 <div class="cob-detail-item"><strong>Cliente</strong><span><asp:Label ID="lblCliente" runat="server" Text="-"></asp:Label></span></div>
                 <div class="cob-detail-item"><strong>Documento</strong><span><asp:Label ID="lblDocumento" runat="server" Text="-"></asp:Label></span></div>
+                <div class="cob-detail-item"><strong>Saldo total</strong><span><asp:Label ID="lblMontoOriginal" runat="server" Text="0.00"></asp:Label></span></div>
                 <div class="cob-detail-item"><strong>Saldo pendiente</strong><span><asp:Label ID="lblSaldoPendiente" runat="server" Text="0.00"></asp:Label></span></div>
                 <div class="cob-detail-item"><strong>Estado</strong><span><asp:Label ID="lblEstadoDocumento" runat="server" Text="-"></asp:Label></span></div>
                 <div class="cob-detail-item"><strong>Vencimiento</strong><span><asp:Label ID="lblFechaVencimiento" runat="server" Text="-"></asp:Label></span></div>
@@ -97,14 +104,15 @@
             </div>
         </div>
 
-        <div class="cob-simple-card">
+        <div class="cob-simple-card cob-accent-orange">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Pagos registrados</h2><p class="cob-card-subtitle">Historial de pagos y comprobantes del documento seleccionado.</p></div><span class="cob-card-tag">Historial</span></div>
             <div style="display:flex; gap:10px; align-items:end; margin-bottom:12px;">
                 <div style="flex:1;">
                     <label class="cob-label" for="<%= txtMotivoAnulacion.ClientID %>">Motivo para anular un pago</label>
                     <asp:TextBox ID="txtMotivoAnulacion" runat="server" CssClass="cob-input" placeholder="Obligatorio al anular"></asp:TextBox>
                 </div>
             </div>
-            <asp:GridView ID="gvPagos" runat="server" AutoGenerateColumns="False" DataKeyNames="IdPago" CssClass="cob-grid" OnRowCommand="gvPagos_RowCommand">
+            <div class="cob-table-wrap"><asp:GridView ID="gvPagos" runat="server" AutoGenerateColumns="False" DataKeyNames="IdPago" CssClass="cob-grid" OnRowCommand="gvPagos_RowCommand">
                 <Columns>
                     <asp:BoundField DataField="FechaPago" HeaderText="Fecha pago" DataFormatString="{0:dd/MM/yyyy}" />
                     <asp:BoundField DataField="MontoPagado" HeaderText="Monto" DataFormatString="{0:N2}" />
@@ -118,7 +126,7 @@
                     </asp:TemplateField>
                     <asp:ButtonField ButtonType="Button" CommandName="AnularPago" Text="Anular" />
                 </Columns>
-            </asp:GridView>
+            </asp:GridView></div>
         </div>
     </div>
 </asp:Content>

@@ -17,6 +17,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.Button btnGuardar;
         protected global::System.Web.UI.WebControls.Label lblCliente;
         protected global::System.Web.UI.WebControls.Label lblDocumento;
+        protected global::System.Web.UI.WebControls.Label lblMontoOriginal;
         protected global::System.Web.UI.WebControls.Label lblSaldoPendiente;
         protected global::System.Web.UI.WebControls.Label lblEstadoDocumento;
         protected global::System.Web.UI.WebControls.Label lblFechaVencimiento;

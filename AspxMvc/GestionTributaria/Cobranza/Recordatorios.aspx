@@ -18,16 +18,21 @@
         .cob-grid th { background: #f5f9fc; color: #365062; text-align: left; font-size: 11px; text-transform: uppercase; }
         @media (max-width: 900px) { .cob-form-grid { grid-template-columns: 1fr; } }
     </style>
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
-        <h1>Recordatorios</h1>
+        <div class="cob-page-head">
+            <div class="cob-page-icon">&#9200;</div>
+            <div><div class="cob-breadcrumb">Cobranzas / Seguimiento</div><h1>Recordatorios</h1><p class="cob-page-subtitle">Programa seguimientos, administra alertas y mantén la cartera en movimiento.</p></div>
+        </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
         <asp:Label ID="lblAutoWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
         <asp:Label ID="lblMessage" runat="server" CssClass="cob-message" Visible="false"></asp:Label>
 
-        <div class="cob-simple-card">
+        <div class="cob-simple-card cob-accent-blue">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Nuevo recordatorio</h2><p class="cob-card-subtitle">Programa una gestión manual para un cliente y documento.</p></div><span class="cob-card-tag">Manual</span></div>
             <div class="cob-form-grid">
                 <div class="cob-full">
                     <label class="cob-label" for="<%= txtCliente.ClientID %>">Cliente</label>
@@ -60,13 +65,13 @@
                     <asp:Button ID="btnGuardar" runat="server" Text="Guardar recordatorio" CssClass="cob-btn" OnClick="btnGuardar_Click" />
                 </div>
                 <div>
-                    <asp:Button ID="btnActualizarAlertas" runat="server" Text="Actualizar alertas automaticas" CssClass="cob-btn" OnClick="btnActualizarAlertas_Click" />
+                    <asp:Button ID="btnActualizarAlertas" runat="server" Text="Actualizar alertas automaticas" CssClass="cob-btn cob-btn-secondary" OnClick="btnActualizarAlertas_Click" />
                 </div>
             </div>
         </div>
 
-        <div class="cob-simple-card">
-            <h2 style="margin:0 0 12px; color:#163447; font-size:16px; font-weight:800;">Configuracion de alertas automaticas</h2>
+        <div class="cob-simple-card cob-accent-purple">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Configuracion de alertas automaticas</h2><p class="cob-card-subtitle">Define reglas y plantillas para generar seguimientos oportunos.</p></div><span class="cob-card-tag">Automatizacion</span></div>
             <div class="cob-form-grid">
                 <div>
                     <label class="cob-label" for="<%= ddlReglaConfiguracion.ClientID %>">Regla</label>
@@ -115,14 +120,14 @@
                     <div class="cob-help">Variables disponibles: {CLIENTE}, {DOCUMENTO}, {MONTO}, {SALDO}, {FECHA}.</div>
                 </div>
                 <div style="padding-top:18px;">
-                    <asp:Button ID="btnGuardarPlantilla" runat="server" Text="Guardar plantilla" CssClass="cob-btn" OnClick="btnGuardarPlantilla_Click" />
+                    <asp:Button ID="btnGuardarPlantilla" runat="server" Text="Guardar plantilla" CssClass="cob-btn cob-btn-secondary" OnClick="btnGuardarPlantilla_Click" />
                 </div>
             </div>
         </div>
 
-        <div class="cob-simple-card">
-            <h2 style="margin:0 0 12px; color:#163447; font-size:16px; font-weight:800;">Recordatorios manuales</h2>
-            <asp:GridView ID="gvRecordatorios" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatorios_RowCommand" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvRecordatorios_PageIndexChanging">
+        <div class="cob-simple-card cob-accent-green">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Recordatorios manuales</h2><p class="cob-card-subtitle">Seguimientos creados directamente por el equipo de cobranza.</p></div><span class="cob-card-tag">Pendientes</span></div>
+            <div class="cob-table-wrap"><asp:GridView ID="gvRecordatorios" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatorios_RowCommand" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvRecordatorios_PageIndexChanging">
                 <Columns>
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                     <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
@@ -132,13 +137,12 @@
                     <asp:BoundField DataField="Estado" HeaderText="Estado" />
                     <asp:ButtonField ButtonType="Button" CommandName="Completar" Text="Completar" />
                 </Columns>
-            </asp:GridView>
+            </asp:GridView></div>
         </div>
 
-        <div class="cob-simple-card">
-            <h2 style="margin:0 0 6px; color:#163447; font-size:16px; font-weight:800;">Alertas automaticas</h2>
-            <asp:Label ID="lblResumenAutomatico" runat="server" CssClass="cob-help"></asp:Label>
-            <asp:GridView ID="gvRecordatoriosAutomaticos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatoriosAutomaticos_RowCommand" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvRecordatoriosAutomaticos_PageIndexChanging">
+        <div class="cob-simple-card cob-accent-orange">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Alertas automaticas</h2><p class="cob-card-subtitle"><asp:Label ID="lblResumenAutomatico" runat="server" CssClass="cob-help"></asp:Label></p></div><span class="cob-card-tag">Sistema</span></div>
+            <div class="cob-table-wrap"><asp:GridView ID="gvRecordatoriosAutomaticos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" DataKeyNames="IdRecordatorio" OnRowCommand="gvRecordatoriosAutomaticos_RowCommand" AllowPaging="True" PageSize="10" OnPageIndexChanging="gvRecordatoriosAutomaticos_PageIndexChanging">
                 <Columns>
                     <asp:BoundField DataField="Prioridad" HeaderText="Prioridad" />
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
@@ -149,7 +153,7 @@
                     <asp:BoundField DataField="Estado" HeaderText="Estado" />
                     <asp:ButtonField ButtonType="Button" CommandName="CompletarAutomatico" Text="Completar" />
                 </Columns>
-            </asp:GridView>
+            </asp:GridView></div>
         </div>
     </div>
 </asp:Content>

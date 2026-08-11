@@ -18,15 +18,20 @@
         .cob-grid th { background: #f5f9fc; color: #365062; text-align: left; font-size: 11px; text-transform: uppercase; }
         @media (max-width: 900px) { .cob-form-grid { grid-template-columns: 1fr; } }
     </style>
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
-        <h1>Acuerdos de pago</h1>
+        <div class="cob-page-head">
+            <div class="cob-page-icon">%</div>
+            <div><div class="cob-breadcrumb">Cobranzas / Compromisos</div><h1>Acuerdos de pago</h1><p class="cob-page-subtitle">Organiza convenios, cuotas y condiciones de pago con cada cliente.</p></div>
+        </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
         <asp:Label ID="lblMessage" runat="server" CssClass="cob-message" Visible="false"></asp:Label>
 
-        <div class="cob-simple-card">
+        <div class="cob-simple-card cob-accent-purple">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Crear acuerdo</h2><p class="cob-card-subtitle">Define las condiciones del convenio y su calendario de cuotas.</p></div><span class="cob-card-tag">Convenio</span></div>
             <div class="cob-form-grid">
                 <div class="cob-full">
                     <label class="cob-label" for="<%= txtCliente.ClientID %>">Cliente</label>
@@ -66,8 +71,9 @@
             </div>
         </div>
 
-        <div class="cob-simple-card">
-            <asp:GridView ID="gvAcuerdos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" OnRowCommand="gvAcuerdos_RowCommand">
+        <div class="cob-simple-card cob-accent-green">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Acuerdos registrados</h2><p class="cob-card-subtitle">Consulta el estado de cada convenio y revisa sus cuotas.</p></div><span class="cob-card-tag">Seguimiento</span></div>
+            <div class="cob-table-wrap"><asp:GridView ID="gvAcuerdos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" OnRowCommand="gvAcuerdos_RowCommand">
                 <Columns>
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                     <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
@@ -77,12 +83,12 @@
                     <asp:BoundField DataField="Estado" HeaderText="Estado" />
                     <asp:ButtonField ButtonType="Button" CommandName="VerCuotas" Text="Ver cuotas" />
                 </Columns>
-            </asp:GridView>
+            </asp:GridView></div>
         </div>
 
-        <div class="cob-simple-card">
-            <asp:Label ID="lblCuotasTitulo" runat="server" Text="Cuotas del acuerdo seleccionado"></asp:Label>
-            <asp:GridView ID="gvCuotas" runat="server" AutoGenerateColumns="True" CssClass="cob-grid"></asp:GridView>
+        <div class="cob-simple-card cob-accent-orange">
+            <div class="cob-card-head"><div><h2 class="cob-card-title"><asp:Label ID="lblCuotasTitulo" runat="server" Text="Cuotas del acuerdo seleccionado"></asp:Label></h2><p class="cob-card-subtitle">Detalle de vencimientos, valores y pagos recibidos.</p></div><span class="cob-card-tag">Cuotas</span></div>
+            <div class="cob-table-wrap"><asp:GridView ID="gvCuotas" runat="server" AutoGenerateColumns="True" CssClass="cob-grid"></asp:GridView></div>
         </div>
     </div>
 </asp:Content>

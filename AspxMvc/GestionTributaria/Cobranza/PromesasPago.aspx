@@ -18,15 +18,20 @@
         .cob-grid th { background: #f5f9fc; color: #365062; text-align: left; font-size: 11px; text-transform: uppercase; }
         @media (max-width: 900px) { .cob-form-grid { grid-template-columns: 1fr; } }
     </style>
+    <link rel="stylesheet" type="text/css" href="<%= ResolveUrl("~/Content/cobranza-operaciones.css") %>" />
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div class="cob-simple-page">
-        <h1>Promesas de pago</h1>
+        <div class="cob-page-head">
+            <div class="cob-page-icon">&#10003;</div>
+            <div><div class="cob-breadcrumb">Cobranzas / Compromisos</div><h1>Promesas de pago</h1><p class="cob-page-subtitle">Registra compromisos de pago y mantén su cumplimiento bajo control.</p></div>
+        </div>
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
         <asp:Label ID="lblMessage" runat="server" CssClass="cob-message" Visible="false"></asp:Label>
 
-        <div class="cob-simple-card">
+        <div class="cob-simple-card cob-accent-green">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Nueva promesa</h2><p class="cob-card-subtitle">Define fecha, valor y estado del compromiso acordado.</p></div><span class="cob-card-tag">Seguimiento</span></div>
             <div class="cob-form-grid">
                 <div class="cob-full">
                     <label class="cob-label" for="<%= txtCliente.ClientID %>">Cliente</label>
@@ -63,14 +68,15 @@
                 </div>
                 <div>
                     <asp:Button ID="btnGuardar" runat="server" Text="Guardar promesa" CssClass="cob-btn" OnClick="btnGuardar_Click" />
-                    <asp:Button ID="btnCancelarReprogramacion" runat="server" Text="Cancelar reprogramacion" CssClass="cob-btn" Visible="false" OnClick="btnCancelarReprogramacion_Click" />
+                    <asp:Button ID="btnCancelarReprogramacion" runat="server" Text="Cancelar reprogramacion" CssClass="cob-btn cob-btn-secondary" Visible="false" OnClick="btnCancelarReprogramacion_Click" />
                     <asp:HiddenField ID="hfPromesaAnteriorId" runat="server" />
                 </div>
             </div>
         </div>
 
-        <div class="cob-simple-card">
-            <asp:GridView ID="gvPromesas" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" OnRowCommand="gvPromesas_RowCommand">
+        <div class="cob-simple-card cob-accent-purple">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Promesas registradas</h2><p class="cob-card-subtitle">Actualiza el resultado o reprograma los compromisos pendientes.</p></div><span class="cob-card-tag">Historial</span></div>
+            <div class="cob-table-wrap"><asp:GridView ID="gvPromesas" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" OnRowCommand="gvPromesas_RowCommand">
                 <Columns>
                     <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                     <asp:BoundField DataField="NumeroDocumento" HeaderText="Documento" />
@@ -82,7 +88,7 @@
                     <asp:ButtonField ButtonType="Button" CommandName="Incumplida" Text="Marcar incumplida" />
                     <asp:ButtonField ButtonType="Button" CommandName="Reprogramar" Text="Reprogramar" />
                 </Columns>
-            </asp:GridView>
+            </asp:GridView></div>
         </div>
     </div>
 </asp:Content>

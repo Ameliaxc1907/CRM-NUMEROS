@@ -357,7 +357,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ConfigurarEnlace(hlEstadoCuenta, "~/GestionTributaria/Cobranza/EstadoCuenta.aspx?idCli=" + idCliente, true, string.Empty, false);
             ConfigurarEnlace(hlRegistrarPago, "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + idCliente + "&idDoc=" + idDocumento, UsuarioPuedeRegistrarPago(), "No tiene permisos para registrar pagos.", false);
 
-            gvDocumentosCliente.DataSource = documentos;
+            DataTable servicios = _dataAccess.ObtenerDocumentosSelector(idCliente);
+            gvDocumentosCliente.DataSource = servicios;
             gvDocumentosCliente.DataBind();
             CargarDocumentosAccion(documentos, idDocumento);
 
@@ -370,6 +371,29 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 : Texto(historial.Rows[0], "TipoGestion") + " · " + Texto(historial.Rows[0], "Resultado");
 
             ConfigurarAccionesCliente(true);
+        }
+
+        protected void gvDocumentosCliente_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType != DataControlRowType.DataRow)
+                return;
+
+            DataRowView vista = e.Row.DataItem as DataRowView;
+            if (vista == null)
+                return;
+
+            DataRow servicio = vista.Row;
+            decimal saldoPendiente = DecimalSeguro(servicio, "SaldoPendiente");
+            decimal montoPagado = DecimalSeguro(servicio, "MontoPagado");
+            DateTime fechaVencimiento;
+
+            if (saldoPendiente <= 0)
+                e.Row.CssClass = "service-paid";
+            else if (montoPagado > 0)
+                e.Row.CssClass = "service-partial";
+            else if (FechaSegura(servicio, "FechaVencimiento", out fechaVencimiento)
+                && fechaVencimiento.Date < DateTime.Today)
+                e.Row.CssClass = "service-overdue";
         }
 
         private void CargarDocumentosAccion(DataTable documentos, int seleccionado)
