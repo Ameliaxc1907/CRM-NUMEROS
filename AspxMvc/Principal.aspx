@@ -788,6 +788,7 @@
             font-weight: 800;
         }
 
+
         @media (max-width: 1280px) {
             .x-span-3 { grid-column: span 6; }
             .x-span-4 { grid-column: span 6; }

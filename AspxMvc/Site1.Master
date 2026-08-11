@@ -371,6 +371,9 @@
             cursor: pointer;
             flex: 1;
         }
+        .cob-master-cierre-alert { display:none;position:fixed;inset:0;z-index:20000;align-items:flex-start;justify-content:center;padding:112px 20px 20px;background:rgba(8,25,76,.48);backdrop-filter:blur(4px);font-family:Arial,sans-serif; }.cob-master-cierre-alert.is-visible { display:flex; }
+        .cob-master-cierre-dialog { width:min(510px,100%);overflow:hidden;border:2px solid #1237e8;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(5,20,70,.35);animation:cobCierreEntrada .25s ease-out; }.cob-master-cierre-alert-head { display:flex;align-items:center;gap:12px;padding:18px;border-bottom:1px solid #dce5ff;background:linear-gradient(120deg,#f9fbff,#edf2ff);color:#102f80; }.cob-master-cierre-alert-icon { width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#fff1cf;color:#b36b00;font-size:24px;font-weight:900;box-shadow:inset 0 0 0 1px #ffe09a; }.cob-master-cierre-alert-title { display:flex;flex:1;flex-direction:column;gap:3px; }.cob-master-cierre-alert-head strong { font-size:17px;letter-spacing:-.2px;color:#0d2d7c; }.cob-master-cierre-alert-type { color:#a56200;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.07em; }.cob-master-cierre-alert-time { padding:5px 8px;border:1px solid #cad7ff;border-radius:99px;background:#fff;color:#1237a5;font-size:10px;font-weight:900;white-space:nowrap; }.cob-master-cierre-alert-body { padding:20px;background:#fff;color:#314d89;font-size:14px;line-height:1.55; }.cob-master-cierre-alert-body p { margin:0 0 17px; }.cob-master-cierre-alert-actions { display:grid;grid-template-columns:1fr 1fr;gap:10px; }.cob-master-cierre-alert-link,.cob-master-cierre-alert-dismiss { display:flex;align-items:center;justify-content:center;min-height:43px;border-radius:10px;font-size:13px;font-weight:900;text-decoration:none !important;cursor:pointer; }.cob-master-cierre-alert-link { background:#1237e8;color:#fff !important;box-shadow:0 6px 13px rgba(18,55,232,.22); }.cob-master-cierre-alert-link:hover { background:#0b2ca9;color:#fff !important; }.cob-master-cierre-alert-dismiss { border:1px solid #bfcdf4;background:#fff;color:#274a99; }.cob-master-cierre-alert-dismiss:hover { background:#f1f5ff; }
+        @keyframes cobCierreEntrada { from { opacity:0;transform:translateY(16px) scale(.98); } to { opacity:1;transform:translateY(0) scale(1); } } @media(max-width:520px) { .cob-master-cierre-alert { padding:82px 14px 14px; }.cob-master-cierre-alert-actions { grid-template-columns:1fr; }.cob-master-cierre-alert-time { display:none; } }
     </style>
     <script type="text/javascript">
         function cobranzaSyncAutocomplete(inputId, hiddenId, listId) {
@@ -460,6 +463,32 @@
                     </div>
                 </aside>
                 <main class="app-content app-main-panel">
+                    <% if (System.Convert.ToString(Session["tipouser"]) == "14" || System.Convert.ToString(Session["modulo"]).ToUpperInvariant().Contains("COBRANZA")) { %>
+                    <div id="cobMasterCierreAlert" class="cob-master-cierre-alert" role="alertdialog" aria-modal="true" aria-live="assertive">
+                        <div class="cob-master-cierre-dialog"><div class="cob-master-cierre-alert-head"><span class="cob-master-cierre-alert-icon">!</span><span class="cob-master-cierre-alert-title"><strong>Cierre del dia pendiente</strong><span class="cob-master-cierre-alert-type">Accion requerida</span></span><span class="cob-master-cierre-alert-time">17:45 - 18:00</span></div>
+                        <div class="cob-master-cierre-alert-body"><p>Es momento de revisar los resultados de la jornada y guardar el cierre del dia.</p><div class="cob-master-cierre-alert-actions"><a class="cob-master-cierre-alert-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/CierreDia.aspx") %>">Ir a Cierre del dia &rarr;</a><button type="button" class="cob-master-cierre-alert-dismiss" onclick="cerrarAlertaCierreDia()">Continuar navegando</button></div></div></div>
+                    </div>
+                    <script type="text/javascript">
+                        (function () {
+                            function actualizarAlertaCierre() {
+                                var alerta = document.getElementById("cobMasterCierreAlert");
+                                if (!alerta) return;
+                                var ahora = new Date();
+                                var minutos = ahora.getHours() * 60 + ahora.getMinutes();
+                                var descartada = alerta.getAttribute("data-descartada") === "1";
+                                alerta.className = minutos >= 1065 && minutos < 1080 && !descartada ? "cob-master-cierre-alert is-visible" : "cob-master-cierre-alert";
+                            }
+                            window.cerrarAlertaCierreDia = function () {
+                                var alerta = document.getElementById("cobMasterCierreAlert");
+                                if (!alerta) return;
+                                alerta.setAttribute("data-descartada", "1");
+                                alerta.className = "cob-master-cierre-alert";
+                            };
+                            actualizarAlertaCierre();
+                            window.setInterval(actualizarAlertaCierre, 30000);
+                        }());
+                    </script>
+                    <% } %>
                     <asp:ContentPlaceHolder ID="MainContent" runat="server">
                     </asp:ContentPlaceHolder>
                 </main>
