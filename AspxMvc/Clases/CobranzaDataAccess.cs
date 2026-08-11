@@ -2674,6 +2674,7 @@ namespace AspxMvc.Clases
             }
 
             RegistrarBitacora("CobranzaAcuerdoPago", idAcuerdo, "CREAR", null, input.Estado + " - " + input.MontoTotal, input.UsuarioRegistro, input.Observacion);
+            SincronizarDocumentos(true);
             return idAcuerdo;
         }
 
