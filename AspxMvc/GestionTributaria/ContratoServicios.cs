@@ -69,9 +69,10 @@ namespace AspxMvc
                     null).Tables[0];
                 if (tabla.Rows.Count > 0)
                 {
-                    estado.Firmado = Convert.ToBoolean(tabla.Rows[0]["ContratoFirmado"]);
                     estado.RutaArchivo = Convert.ToString(tabla.Rows[0]["ContratoArchivoRuta"]);
                     estado.NombreArchivo = Convert.ToString(tabla.Rows[0]["ContratoArchivoNombre"]);
+                    estado.Firmado = Convert.ToBoolean(tabla.Rows[0]["ContratoFirmado"])
+                        && !string.IsNullOrWhiteSpace(estado.RutaArchivo);
                 }
             }
             catch { }

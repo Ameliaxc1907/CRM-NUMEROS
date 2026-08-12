@@ -2,9 +2,26 @@
 IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'ContratoFirmado') IS NULL
 BEGIN
     /* DEFAULT 1 conserva el comportamiento de ventas históricas; las nuevas se marcan en 0 desde la aplicación. */
-    ALTER TABLE dbo.GTCLIENTESSERVICIOS ADD ContratoFirmado BIT NOT NULL
-        CONSTRAINT DF_GTCLIENTESSERVICIOS_ContratoFirmado DEFAULT (1);
+    ALTER TABLE dbo.GTCLIENTESSERVICIOS ADD ContratoFirmado BIT NULL;
+    UPDATE dbo.GTCLIENTESSERVICIOS SET ContratoFirmado = 1 WHERE ContratoFirmado IS NULL;
+    ALTER TABLE dbo.GTCLIENTESSERVICIOS ALTER COLUMN ContratoFirmado BIT NOT NULL;
 END;
+GO
+
+/* Las ventas nuevas, incluidas las convertidas desde cotizaciÃ³n, nacen pendientes. */
+DECLARE @ContratoDefault SYSNAME;
+DECLARE @ContratoSql NVARCHAR(MAX);
+SELECT @ContratoDefault = dc.name
+FROM sys.default_constraints dc
+INNER JOIN sys.columns c ON c.default_object_id = dc.object_id
+WHERE dc.parent_object_id = OBJECT_ID('dbo.GTCLIENTESSERVICIOS')
+  AND c.name = 'ContratoFirmado';
+IF @ContratoDefault IS NOT NULL
+BEGIN
+    SET @ContratoSql = N'ALTER TABLE dbo.GTCLIENTESSERVICIOS DROP CONSTRAINT [' + REPLACE(@ContratoDefault, ']', ']]') + N']';
+    EXEC sp_executesql @ContratoSql;
+END;
+ALTER TABLE dbo.GTCLIENTESSERVICIOS ADD CONSTRAINT DF_GTCLIENTESSERVICIOS_ContratoFirmado DEFAULT (0) FOR ContratoFirmado;
 GO
 
 IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'FechaContratoFirmado') IS NULL

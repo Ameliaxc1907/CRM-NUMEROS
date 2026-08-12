@@ -245,7 +245,9 @@ namespace AspxMvc.Clases
                       RETURN;
 
                   UPDATE documento
-                  SET documento.Activo = CASE WHEN ISNULL(clienteServicio.ContratoFirmado, 0) = 1 THEN 1 ELSE 0 END,
+                  SET documento.Activo = CASE WHEN ISNULL(clienteServicio.ContratoFirmado, 0) = 1
+                                                   AND NULLIF(LTRIM(RTRIM(ISNULL(clienteServicio.ContratoArchivoRuta, ''))), '') IS NOT NULL
+                                              THEN 1 ELSE 0 END,
                       documento.FechaActualizacion = GETDATE()
                   FROM dbo.CobranzaDocumento documento
                   INNER JOIN dbo.GTCLIENTESSERVICIOS clienteServicio

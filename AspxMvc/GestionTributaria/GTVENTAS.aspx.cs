@@ -280,11 +280,11 @@ namespace AspxMvc
             CargaGrid();
             cargarPeriodicidadServ();
             lblIdServicio.Text = string.Empty;
+            ViewState["CotizacionOrigenId"] = idCotizacion;
             cargaServicio(idCotizacion);
             if (v.validaNumInt(lblIdServicio.Text) <= 0)
                 return true;
 
-            ViewState["CotizacionOrigenId"] = idCotizacion;
             lblIdVenta.Text = string.Empty;
             lblPago.Text = string.Empty;
             lblNumProceso.Text = string.Empty;
@@ -1688,7 +1688,10 @@ namespace AspxMvc
 
             pnlRequisitos.Visible = true;
 
-            EstadoContratoServicio estado = ContratoServicioStore.Obtener(idVenta);
+            bool ventaDesdeCotizacion = ObtenerCotizacionOrigenId() > 0;
+            EstadoContratoServicio estado = ventaDesdeCotizacion
+                ? new EstadoContratoServicio()
+                : ContratoServicioStore.Obtener(idVenta);
             rblContratoFirmado.SelectedValue = estado.Firmado ? "SI" : "NO";
             rblContratoFirmado.Enabled = permitirEdicion;
             string parametros = idVenta > 0
