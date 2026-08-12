@@ -1134,6 +1134,14 @@ namespace AspxMvc
         /// </remarks>
         protected global::Telerik.Web.UI.RadGrid rdgRequisitos;
 
+        protected global::System.Web.UI.WebControls.Panel pnlContratoRequerido;
+
+        protected global::System.Web.UI.WebControls.RadioButtonList rblContratoFirmado;
+
+        protected global::System.Web.UI.WebControls.HyperLink lnkDescargarFormatoContrato;
+
+        protected global::System.Web.UI.WebControls.Label lblEstadoContrato;
+
         /// <summary>
         /// Control chkConfirmarRequisitosSociedad.
         /// </summary>

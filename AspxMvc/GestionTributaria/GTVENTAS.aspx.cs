@@ -752,6 +752,7 @@ namespace AspxMvc
         void LimpiarRequisitosServicio()
         {
             pnlRequisitos.Visible = false;
+            pnlContratoRequerido.Visible = false;
             chkRequisitos.Items.Clear();
             rdgRequisitos.DataSource = new string[] { };
             rdgRequisitos.DataBind();
@@ -1690,6 +1691,32 @@ namespace AspxMvc
                 lblIdCliente.Text = "";
             }
         }
+        bool ServicioActualRequiereContrato()
+        {
+            return ddlServicios.SelectedItem != null && ContratoServicios.RequiereContrato(ddlServicios.SelectedItem.Text);
+        }
+
+        void ConfigurarContratoServicio(bool permitirEdicion, int idVenta)
+        {
+            bool requiereContrato = ServicioActualRequiereContrato();
+            pnlContratoRequerido.Visible = requiereContrato;
+            if (!requiereContrato)
+                return;
+
+            pnlRequisitos.Visible = true;
+
+            EstadoContratoServicio estado = ContratoServicioStore.Obtener(idVenta);
+            rblContratoFirmado.SelectedValue = estado.Firmado ? "SI" : "NO";
+            rblContratoFirmado.Enabled = permitirEdicion;
+            string parametros = idVenta > 0
+                ? "venta=" + idVenta
+                : "cliente=" + v.validaNumInt(lblIdCliente.Text) + "&servicio=" + HttpUtility.UrlEncode(ddlServicios.SelectedItem.Text);
+            lnkDescargarFormatoContrato.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoFormato.ashx?" + parametros);
+            lblEstadoContrato.Text = estado.Firmado
+                ? "Contrato firmado. El servicio está habilitado para Cobranza."
+                : "Falta el contrato firmado. El servicio no pasará a Cobranza hasta confirmarlo desde la edición.";
+        }
+
         void grabaRequisitos(int idServicio)
         {
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
@@ -1723,6 +1750,8 @@ namespace AspxMvc
                     db.SaveChanges();
                 }
             }
+            if (ServicioActualRequiereContrato())
+                ContratoServicioStore.MarcarPendiente(idServicio);
         }
         void cargaRequisitos(int idServicio)
         {
@@ -2006,6 +2035,7 @@ namespace AspxMvc
                 AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
                 cargaRequisitos(idVenta);
+                ConfigurarContratoServicio(false, idVenta);
                 lblPago.Text = c.sec.ToString();
 
                 ReglaCotizacion regla = ObtenerReglaCotizacion(servicio);
@@ -2610,7 +2640,7 @@ namespace AspxMvc
                 if (estado != "Espera")
                 {
                     notificarAnalisisFlujoVenta(c.sec, mensajeFlujoAnalisis);
-                    if (ddlCondiciones.SelectedValue == "1")
+                    if (ddlCondiciones.SelectedValue == "1" && !ServicioActualRequiereContrato())
                     {
                         //grabaFlujoEstado(c.sec);
                         int idCobranza = db.Usuario.First(a => a.cobranza == true).usu_secuencial;
@@ -2679,6 +2709,7 @@ namespace AspxMvc
 
             LimpiarCamposServicioActual(false);
             cargaCamposRequisitos();
+            ConfigurarContratoServicio(false, 0);
             cargaFechaEntrega();
             AplicarReglaCotizacionSeleccionada(true);
             actualizarVisibilidadPanelPeriodos();

@@ -577,6 +577,28 @@
     }
 }
 
+.contract-requirement {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid #bfd5ff;
+    border-left: 4px solid #1d4ed8;
+    border-radius: 9px;
+    background: #f5f8ff;
+    color: #123b73;
+}
+
+.contract-requirement-title { font-weight: 800; }
+.contract-requirement-options { margin: 0; }
+.contract-requirement-options input { margin-right: 4px; accent-color: #1d4ed8; }
+.contract-requirement-options label { margin-right: 12px; font-weight: 700; }
+.contract-requirement-download { color: #0d55b7; font-weight: 700; text-decoration: underline; }
+.contract-requirement-upload { max-width: 260px; font-size: 12px; }
+.contract-requirement-status { width: 100%; color: #8a5800; font-size: 12px; font-weight: 700; }
+
 .service-view-pending {
     display: flex;
     width: 100%;

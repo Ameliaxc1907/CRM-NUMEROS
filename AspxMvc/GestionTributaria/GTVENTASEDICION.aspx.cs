@@ -2,6 +2,7 @@ using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.IO;
 using System.Linq;
 using System.Web;
 using System.Web.UI;
@@ -51,6 +52,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (Session["userName"] == null)
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+            Page.Form.Enctype = "multipart/form-data";
             if (Page.IsPostBack != true)
             {
 
@@ -358,6 +360,88 @@ namespace AspxMvc.GestionTributaria
                 lblIdCliente.Text = "";
             }
         }
+        bool ServicioActualRequiereContrato()
+        {
+            return ddlServicios.SelectedItem != null && AspxMvc.ContratoServicios.RequiereContrato(ddlServicios.SelectedItem.Text);
+        }
+
+        void ConfigurarContratoServicio(bool permitirEdicion, int idVenta)
+        {
+            bool requiereContrato = ServicioActualRequiereContrato();
+            pnlContratoRequerido.Visible = requiereContrato;
+            if (!requiereContrato)
+                return;
+
+            pnlRequisitos.Visible = true;
+
+            EstadoContratoServicio estado = AspxMvc.ContratoServicioStore.Obtener(idVenta);
+            rblContratoFirmado.SelectedValue = estado.Firmado ? "SI" : "NO";
+            rblContratoFirmado.Enabled = permitirEdicion;
+            lnkDescargarFormatoContrato.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoFormato.ashx?venta=" + idVenta);
+            hlContratoFirmado.Visible = !string.IsNullOrWhiteSpace(estado.RutaArchivo);
+            hlContratoFirmado.NavigateUrl = ResolveUrl(estado.RutaArchivo);
+            lblEstadoContrato.Text = estado.Firmado
+                ? "Contrato firmado y cargado. El servicio está habilitado para Cobranza."
+                : "Falta el contrato firmado. Cargue el PDF y marque Sí para habilitar Cobranza.";
+        }
+
+        bool ValidarContratoAntesDeGuardar(int idVenta)
+        {
+            if (!ServicioActualRequiereContrato() || rblContratoFirmado.SelectedValue != "SI")
+                return true;
+
+            if (fuContratoFirmado.HasFile)
+            {
+                string extension = Path.GetExtension(fuContratoFirmado.FileName).ToLowerInvariant();
+                if (extension != ".pdf" || fuContratoFirmado.PostedFile.ContentLength <= 0 || fuContratoFirmado.PostedFile.ContentLength > 10485760)
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "contrato", "alert('EL CONTRATO DEBE SER UN PDF VALIDO DE HASTA 10 MB');", true);
+                    return false;
+                }
+                return true;
+            }
+
+            EstadoContratoServicio estado = AspxMvc.ContratoServicioStore.Obtener(idVenta);
+            if (!string.IsNullOrWhiteSpace(estado.RutaArchivo))
+                return true;
+
+            ScriptManager.RegisterClientScriptBlock(this, GetType(), "contrato", "alert('CARGUE EL CONTRATO FIRMADO EN PDF ANTES DE MARCARLO COMO FIRMADO');", true);
+            return false;
+        }
+
+        void GuardarEstadoContrato(int idVenta)
+        {
+            if (!ServicioActualRequiereContrato())
+                return;
+
+            bool firmado = rblContratoFirmado.SelectedValue == "SI";
+            EstadoContratoServicio actual = AspxMvc.ContratoServicioStore.Obtener(idVenta);
+            string ruta = actual.RutaArchivo;
+            string nombre = actual.NombreArchivo;
+            if (fuContratoFirmado.HasFile)
+            {
+                string extension = Path.GetExtension(fuContratoFirmado.FileName).ToLowerInvariant();
+                if (extension != ".pdf" || fuContratoFirmado.PostedFile.ContentLength <= 0 || fuContratoFirmado.PostedFile.ContentLength > 10485760)
+                    throw new InvalidOperationException("EL CONTRATO DEBE SER UN PDF VÁLIDO DE HASTA 10 MB.");
+
+                string carpetaRelativa = "~/archivosContratos/firmados/" + DateTime.Today.ToString("yyyyMM") + "/";
+                string carpetaFisica = Server.MapPath(carpetaRelativa);
+                if (!Directory.Exists(carpetaFisica))
+                    Directory.CreateDirectory(carpetaFisica);
+
+                nombre = "contrato_" + idVenta + "_" + DateTime.Now.ToString("yyyyMMddHHmmssfff") + ".pdf";
+                ruta = carpetaRelativa + nombre;
+                fuContratoFirmado.SaveAs(Path.Combine(carpetaFisica, nombre));
+            }
+
+            AspxMvc.ContratoServicioStore.Guardar(idVenta, firmado, ruta, nombre, v.validaNumInt(Convert.ToString(Session["userId"])));
+            try
+            {
+                new Clases.CobranzaDataAccess().SincronizarDocumentos(true);
+            }
+            catch { }
+        }
+
         void grabaRequisitos(int idServicio)
         {
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
@@ -380,6 +464,7 @@ namespace AspxMvc.GestionTributaria
                     db.SaveChanges();
                 }
             }
+            GuardarEstadoContrato(idServicio);
         }
 
         int obtenerIdRequisito(GridDataItem item)
@@ -567,6 +652,7 @@ namespace AspxMvc.GestionTributaria
                 AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
                 cargaRequisitos(idVenta);
+                ConfigurarContratoServicio(true, idVenta);
                 lblPago.Text = c.sec.ToString();
 
 
@@ -768,6 +854,8 @@ namespace AspxMvc.GestionTributaria
 
             if (!permiteEditarVenta(idVenta))
                 return;
+            if (!ValidarContratoAntesDeGuardar(idVenta))
+                return;
 
             AplicarRestriccionesPagoServicio();
             calculoTotal();
@@ -837,7 +925,7 @@ namespace AspxMvc.GestionTributaria
                 if (estado != "Espera")
                 {
                     notificarAnalisisFlujoVenta(c.sec, mensajeFlujoAnalisis);
-                    if (ddlCondiciones.SelectedValue == "1")
+                    if (ddlCondiciones.SelectedValue == "1" && (!ServicioActualRequiereContrato() || rblContratoFirmado.SelectedValue == "SI"))
                     {
                         //grabaFlujoEstado(c.sec);
                         int idCobranza = db.Usuario.First(a => a.cobranza == true).usu_secuencial;
@@ -864,6 +952,7 @@ namespace AspxMvc.GestionTributaria
             }
             //cargaRequisitos();
             cargaCamposRequisitos();
+            ConfigurarContratoServicio(true, 0);
             cargaFechaEntrega();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -908,6 +997,7 @@ namespace AspxMvc.GestionTributaria
             lblMesInicio.Visible = false;
             txtAnioInicio.Visible = false;
             pnlRequisitos.Visible = false;
+            pnlContratoRequerido.Visible = false;
             lblPeriodo.Visible = false;
             ddlMesInicio.Visible = false;
             lblAnioInicio.Visible = false;
@@ -1495,6 +1585,9 @@ namespace AspxMvc.GestionTributaria
         {
             int idVenta = v.validaNumInt(lblIdVenta.Text);
             if (!permiteEditarVenta(idVenta))
+                return;
+
+            if (!ValidarContratoAntesDeGuardar(idVenta))
                 return;
 
             if (!ValidarVentaAntesDeGuardar())

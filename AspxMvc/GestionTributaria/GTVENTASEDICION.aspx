@@ -424,7 +424,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260728-16" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260812-1" />
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -987,6 +987,17 @@
                                             </Columns>
                                         </MasterTableView>
                                     </telerik:RadGrid>
+                                    <asp:Panel ID="pnlContratoRequerido" runat="server" Visible="False" CssClass="contract-requirement">
+                                        <div class="contract-requirement-title">Contrato firmado</div>
+                                        <asp:RadioButtonList ID="rblContratoFirmado" runat="server" RepeatDirection="Horizontal" CssClass="contract-requirement-options">
+                                            <asp:ListItem Value="SI">Sí</asp:ListItem>
+                                            <asp:ListItem Value="NO" Selected="True">No</asp:ListItem>
+                                        </asp:RadioButtonList>
+                                        <asp:HyperLink ID="lnkDescargarFormatoContrato" runat="server" Target="_blank" CssClass="contract-requirement-download">Descargar formato de contrato (PDF)</asp:HyperLink>
+                                        <asp:FileUpload ID="fuContratoFirmado" runat="server" CssClass="contract-requirement-upload" />
+                                        <asp:HyperLink ID="hlContratoFirmado" runat="server" Target="_blank" Visible="False" CssClass="contract-requirement-download">Ver contrato firmado</asp:HyperLink>
+                                        <asp:Label ID="lblEstadoContrato" runat="server" CssClass="contract-requirement-status"></asp:Label>
+                                    </asp:Panel>
                                     <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                 </div>
                             </asp:Panel>

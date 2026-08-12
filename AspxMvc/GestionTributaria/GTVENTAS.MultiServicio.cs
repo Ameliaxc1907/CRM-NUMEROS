@@ -464,6 +464,12 @@ namespace AspxMvc
 
                     foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                     {
+                        if (ContratoServicios.RequiereContrato(guardado.Key.Servicio))
+                            contexto.Database.ExecuteSqlCommand("UPDATE GTCLIENTESSERVICIOS SET ContratoFirmado = 0 WHERE sec = @sec", new SqlParameter("@sec", guardado.Value.sec));
+                    }
+
+                    foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                    {
                         if (guardado.Key.EsLegal)
                         {
                             GuardarDetalleLegal(
@@ -548,7 +554,7 @@ namespace AspxMvc
 
                     if (estadoAprobado != "Espera")
                     {
-                        if (item.CondicionPago == "1")
+                        if (item.CondicionPago == "1" && !ContratoServicios.RequiereContrato(item.Servicio))
                             mensajeCobranza(idRegistro, "Ingreso de venta pago efectivo, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
                         else if (item.CondicionPago == "2")
                             mensajeCoordinador(idRegistro, "Ingreso de venta pago crédito, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
@@ -582,6 +588,8 @@ namespace AspxMvc
                     ? "1 SERVICIO REGISTRADO"
                     : cantidadGuardada + " SERVICIOS REGISTRADOS";
             }
+            if (guardados.Any(item => ContratoServicios.RequiereContrato(item.Key.Servicio)))
+                mensajeFinal += ". CONTRATO PENDIENTE: descárguelo y confírmelo desde la edición del servicio";
             if (advertencias.Count > 0)
                 mensajeFinal += ". REVISE: " + string.Join(", ", advertencias.Distinct());
             mostrarMensaje(mensajeFinal);

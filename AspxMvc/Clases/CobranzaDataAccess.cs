@@ -202,6 +202,7 @@ namespace AspxMvc.Clases
             {
                 EjecutarNonQuery("EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
                 DesactivarCotizacionesEnCobranza(true);
+                AplicarBloqueoContratosPendientes();
                 RecalcularSaldosPagosCobranza();
                 AplicarEstadosOperativosCobranza();
                 HttpRuntime.Cache.Insert(SyncCacheKey, DateTime.UtcNow.ToString("o"));
@@ -235,6 +236,34 @@ namespace AspxMvc.Clases
 
             if (contexto != null)
                 contexto.Items[CotizacionCleanupRequestKey] = true;
+        }
+
+        private void AplicarBloqueoContratosPendientes()
+        {
+            EjecutarNonQuery(
+                @"IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'ContratoFirmado') IS NULL
+                      RETURN;
+
+                  UPDATE documento
+                  SET documento.Activo = CASE WHEN ISNULL(clienteServicio.ContratoFirmado, 0) = 1 THEN 1 ELSE 0 END,
+                      documento.FechaActualizacion = GETDATE()
+                  FROM dbo.CobranzaDocumento documento
+                  INNER JOIN dbo.GTCLIENTESSERVICIOS clienteServicio
+                      ON clienteServicio.sec = documento.IdOrigen
+                  INNER JOIN dbo.GTSERVICIOS servicio
+                      ON servicio.idServicio = clienteServicio.idServicio
+                  WHERE documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                    AND ISNULL(clienteServicio.estado, '') <> 'ELIMINADO'
+                    AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.estado, '')))) <> 'COTIZACION'
+                    AND UPPER(LTRIM(RTRIM(ISNULL(servicio.descripcion, '')))) COLLATE Latin1_General_100_CI_AI IN
+                    (
+                        'DECLARACION IVA', 'RECLAMO DE RENTA NATURALES', 'RECLAMO DE RENTA EMPRESAS',
+                        'RECLAMO DE IVA NATURALES', 'RECLAMO DE IVA EMPRESAS', 'RECLAMO RENTA NATURALES',
+                        'RECLAMO RENTA EMPRESAS', 'RECLAMO IVA NATURALES', 'RECLAMO IVA EMPRESAS', 'CONTABILIDAD',
+                        'ASESORIA TRIBUTARIA', 'DEMANDA', 'ASESORIA LEGAL', 'CONSULTA LEGAL',
+                        'TRAMITE LEGAL', 'CONTRATOS'
+                    )",
+                null);
         }
 
         private void ProgramarSincronizacionDocumentos()

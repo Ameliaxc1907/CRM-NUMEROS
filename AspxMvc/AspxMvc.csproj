@@ -206,6 +206,7 @@
     <Content Include="GestionTributaria\Archivo.aspx" />
     <Content Include="GestionTributaria\CargaDocumentos.aspx" />
     <Content Include="GestionTributaria\ClientesReporte.aspx" />
+    <Content Include="GestionTributaria\ContratoFormato.ashx" />
     <Content Include="GestionTributaria\Compras.aspx" />
     <Content Include="GestionTributaria\ComprasAnticipos.aspx" />
     <Content Include="GestionTributaria\Cobranza\AcuerdosPago.aspx" />
@@ -240,6 +241,7 @@
     <Content Include="db\20260805_001_xperticia360_atenciones.sql" />
     <Content Include="db\20260805_002_xperticia360_estado.sql" />
     <Content Include="db\20260806_001_foto_perfil_mi_espacio.sql" />
+    <Content Include="db\20260812_001_contratos_servicios.sql" />
     <Content Include="GestionTributaria\GTVENTASEDICION.aspx" />
     <Content Include="GestionTributaria\Ingresos.aspx" />
     <Content Include="GestionTributaria\Inicio.aspx" />
@@ -1633,6 +1635,10 @@
     <Compile Include="GestionTributaria\GTVENTAS.Legal.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ContratoServicios.cs" />
+    <Compile Include="GestionTributaria\ContratoFormato.ashx.cs">
+      <DependentUpon>ContratoFormato.ashx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\AnexoPatrimonialStore.cs" />
     <Compile Include="GestionTributaria\GTVENTAS.aspx.designer.cs">
