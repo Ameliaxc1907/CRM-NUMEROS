@@ -3063,6 +3063,191 @@ namespace AspxMvc
 
             }
         }
+        DateTime SumarDiasHabiles(DateTime fechaInicial, int dias)
+        {
+            DateTime fecha = fechaInicial;
+            int diasSumados = 0;
+            while (diasSumados < dias)
+            {
+                fecha = fecha.AddDays(1);
+                if (fecha.DayOfWeek != DayOfWeek.Saturday && fecha.DayOfWeek != DayOfWeek.Sunday)
+                    diasSumados++;
+            }
+            return fecha;
+        }
+
+        DateTime FechaBaseEntrega()
+        {
+            DateTime fechaVenta = (txtFechaVenta.SelectedDate ?? DateTime.Today).Date;
+            return fechaVenta < DateTime.Today ? DateTime.Today : fechaVenta;
+        }
+
+        bool AplicarFechaEntregaComplementarios(Datos.GTSERVICIOS servicio)
+        {
+            if (servicio == null || NormalizarTextoCotizacion(servicio.linea) != "COMPLEMENTARIOS")
+                return false;
+
+            DateTime fechaBase = FechaBaseEntrega();
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+
+            if (nombre == "FACTURACION ELECTRONICA EMISION FACTURA")
+                txtFechaEntrega.SelectedDate = fechaBase.AddDays(1); // 24 horas
+            else if (nombre == "FACTURACION PREIMPRESA")
+                txtFechaEntrega.SelectedDate = SumarDiasHabiles(fechaBase, 5); // hasta 5 días hábiles
+            else if (nombre == "CAPACITACION")
+                txtFechaEntrega.SelectedDate = SumarDiasHabiles(fechaBase, 7); // hasta 7 días hábiles
+            else if (nombre == "SERVICIO A DOMICILIO")
+                txtFechaEntrega.SelectedDate = SumarDiasHabiles(fechaBase, 2); // hasta 48 horas hábiles
+            else
+                return false;
+
+            return true;
+        }
+
+        bool AplicarFechaEntregaContabilidad(Datos.GTSERVICIOS servicio)
+        {
+            // El texto visible es "Contabilidad", pero el identificador interno de la línea es "CONTABLE".
+            if (servicio == null || NormalizarTextoCotizacion(servicio.linea) != "CONTABLE")
+                return false;
+
+            DateTime fechaBase = FechaBaseEntrega();
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+
+            if (nombre == "ASESORIA CONTABLE")
+                txtFechaEntrega.SelectedDate = SumarDiasHabiles(fechaBase, 2); // hasta 48 horas hábiles
+            else if (nombre == "CONTABILIDAD")
+            {
+                DateTime primerDiaMesSiguiente = new DateTime(fechaBase.Year, fechaBase.Month, 1).AddMonths(1);
+                txtFechaEntrega.SelectedDate = new DateTime(primerDiaMesSiguiente.Year, primerDiaMesSiguiente.Month, 15);
+            }
+            else if (nombre == "IGUALACION CONTABLE")
+                txtFechaEntrega.SelectedDate = SumarDiasHabiles(fechaBase, 30); // hasta 30 días hábiles
+            else
+                return false;
+
+            return true;
+        }
+
+        bool AplicarFechaEntregaLaboral(Datos.GTSERVICIOS servicio)
+        {
+            if (servicio == null || NormalizarTextoCotizacion(servicio.linea) != "LABORAL")
+                return false;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            int diasHabiles = 0;
+
+            if (nombre == "ASESORIA LABORAL" || nombre == "AVISO DE ENTRADA IESS" ||
+                nombre == "AVISO DE SALIDA IESS" || nombre == "ELABORACION ACTA FINIQUITO" ||
+                nombre == "ELABORACION DE CONTRATO TRABAJO" || nombre == "LEGALIZACION DECIMOS CUARTO SUELDO" ||
+                nombre == "LEGALIZACION DECIMOS TERCER SUELDO" || nombre == "NOMINA ROLES" ||
+                nombre == "REGISTRO DE CUENTA BANCARIA" || nombre == "UNICAMENTE PLANILLA IESS" ||
+                nombre == "UNICAMENTE ROLES DE PAGO")
+                diasHabiles = 2; // hasta 48 horas hábiles
+            else if (nombre == "LEGALIZACION ACTA DE FINIQUITO" ||
+                     nombre == "NOMINA PAQUETE BASICO" || nombre == "NOMINA PAQUETE IDEAL" ||
+                     nombre == "NOMINA PAQUETE PREMIUM")
+                diasHabiles = 5; // hasta 5 días hábiles
+            else if (nombre == "LEGALIZACION CONTRATO TRABAJO" || nombre == "OTROS SERVICIOS IESS" ||
+                     nombre == "OTROS SERVICIOS MINISTERIO TRABAJO")
+                diasHabiles = 3; // hasta 72 horas hábiles
+            else
+                return false;
+
+            txtFechaEntrega.SelectedDate = SumarDiasHabiles(FechaBaseEntrega(), diasHabiles);
+            return true;
+        }
+
+        bool AplicarFechaEntregaLegal(Datos.GTSERVICIOS servicio)
+        {
+            string linea = servicio == null ? "" : NormalizarTextoCotizacion(servicio.linea);
+            if (linea != "LEGAL" && linea != "LEGALES")
+                return false;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            int diasHabiles;
+
+            if (nombre == "ASESORIA LEGAL" || nombre == "CONSULTA LEGAL")
+                diasHabiles = 2; // hasta 48 horas hábiles
+            else if (nombre == "CONTRATOS")
+                diasHabiles = 4; // hasta 4 días hábiles
+            else if (nombre == "DEMANDA" || nombre == "TRAMITE LEGAL")
+                diasHabiles = 10; // hasta 10 días hábiles
+            else
+                return false;
+
+            txtFechaEntrega.SelectedDate = SumarDiasHabiles(FechaBaseEntrega(), diasHabiles);
+            return true;
+        }
+
+        bool AplicarFechaEntregaMunicipal(Datos.GTSERVICIOS servicio)
+        {
+            if (servicio == null || NormalizarTextoCotizacion(servicio.linea) != "MUNICIPAL")
+                return false;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            int diasHabiles;
+
+            if (nombre == "ASESORIA MUNICIPAL" || nombre == "OBTENCION CLAVE MUNICIPIO")
+                diasHabiles = 2; // hasta 48 horas hábiles
+            else if (nombre == "BAJA DE OBLIGACIONES MUNICIPALES")
+                diasHabiles = 15;
+            else if (nombre == "LICENCIA LUAE")
+                diasHabiles = 10;
+            else if (nombre == "PATENTE")
+                diasHabiles = 5;
+            else if (nombre == "SOLICITUD DE PRESCRIPCION")
+                diasHabiles = 30;
+            else
+                return false;
+
+            txtFechaEntrega.SelectedDate = SumarDiasHabiles(FechaBaseEntrega(), diasHabiles);
+            return true;
+        }
+
+        bool AplicarFechaEntregaOtros(Datos.GTSERVICIOS servicio)
+        {
+            if (servicio == null || NormalizarTextoCotizacion(servicio.linea) != "OTROS")
+                return false;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            if (nombre != "PAGO DE SERVICIOS A CUENTA DE TERCEROS" && nombre != "REEMBOLSO DE GASTOS")
+                return false;
+
+            txtFechaEntrega.SelectedDate = SumarDiasHabiles(FechaBaseEntrega(), 2);
+            return true;
+        }
+
+        bool AplicarFechaEntregaTributaria(Datos.GTSERVICIOS servicio, Datos.CLIENTES cliente)
+        {
+            if (servicio == null || NormalizarTextoCotizacion(servicio.linea) != "TRIBUTARIA")
+                return false;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            int diasHabiles;
+
+            if (nombre == "ACTUALIZACION RUC" || nombre == "ANEXO GASTOS PERSONALES" ||
+                nombre == "ASESORIA TRIBUTARIA" || nombre == "DECLARACION IVA" ||
+                nombre == "DEVOLUCION IVA DISCAPACITADOS" || nombre == "DEVOLUCION IVA TERCERA EDAD" ||
+                nombre == "FACTURACION ELECTRONICA" || nombre == "FIRMA ELECTRONICA" ||
+                nombre == "OTRAS DECLARACIONES" || nombre == "PROYECCION DE GASTOS" ||
+                nombre == "REPORTE INGRESOS Y EGRESOS")
+                diasHabiles = 2; // hasta 48 horas hábiles
+            else if (nombre == "ANEXO PATRIMONIAL" || nombre == "ANEXO RELACION DEPENDENCIA" ||
+                     nombre == "OTRAS DEVOLUCIONES" || nombre == "RECLAMO DE IVA NATURALES" ||
+                     nombre == "RECLAMO DE RENTA NATURALES")
+                diasHabiles = 5; // hasta 5 días hábiles
+            else if (nombre == "DECLARACION DE HERENCIAS" || nombre == "RECLAMO DE IVA EMPRESAS" ||
+                     nombre == "RECLAMO DE RENTA EMPRESAS")
+                diasHabiles = 10; // hasta 10 días hábiles
+            else if (nombre == "DECLARACION RENTA")
+                diasHabiles = cliente != null && cliente.tipo_cliente == "2" ? 10 : 5;
+            else
+                return false;
+
+            txtFechaEntrega.SelectedDate = SumarDiasHabiles(FechaBaseEntrega(), diasHabiles);
+            return true;
+        }
+
         void cargaFechaEntrega()
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
@@ -3076,6 +3261,20 @@ namespace AspxMvc
                     var cli = db.CLIENTES.Single(a => a.codCliente == idCLi);
                     var serv = db.GTSERVICIOS.Single(a => a.idServicio == idServ);
 
+                    if (AplicarFechaEntregaComplementarios(serv))
+                        return;
+                    if (AplicarFechaEntregaContabilidad(serv))
+                        return;
+                    if (AplicarFechaEntregaLaboral(serv))
+                        return;
+                    if (AplicarFechaEntregaLegal(serv))
+                        return;
+                    if (AplicarFechaEntregaMunicipal(serv))
+                        return;
+                    if (AplicarFechaEntregaOtros(serv))
+                        return;
+                    if (AplicarFechaEntregaTributaria(serv, cli))
+                        return;
 
                     var clienteExiste = db.GTCLIENTESSERVICIOS.Where(a => a.idCliente == idCLi);
                     if (clienteExiste.Count() == 0)
