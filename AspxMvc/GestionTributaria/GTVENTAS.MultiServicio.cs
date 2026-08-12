@@ -529,7 +529,7 @@ namespace AspxMvc
 
                     foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                     {
-                        if (ContratoServicios.RequiereContrato(guardado.Key.Servicio))
+                        if (!esCotizacion && ContratoServicios.RequiereContrato(guardado.Key.Servicio))
                             contexto.Database.ExecuteSqlCommand("UPDATE GTCLIENTESSERVICIOS SET ContratoFirmado = 0 WHERE sec = @sec", new SqlParameter("@sec", guardado.Value.sec));
                     }
 
@@ -663,7 +663,7 @@ namespace AspxMvc
                     ? "1 SERVICIO REGISTRADO"
                     : cantidadGuardada + " SERVICIOS REGISTRADOS";
             }
-            if (guardados.Any(item => ContratoServicios.RequiereContrato(item.Key.Servicio)))
+            if (!esCotizacion && guardados.Any(item => ContratoServicios.RequiereContrato(item.Key.Servicio)))
                 mensajeFinal += ". CONTRATO PENDIENTE: descárguelo y confírmelo desde la edición del servicio";
             if (advertencias.Count > 0)
                 mensajeFinal += ". REVISE: " + string.Join(", ", advertencias.Distinct());

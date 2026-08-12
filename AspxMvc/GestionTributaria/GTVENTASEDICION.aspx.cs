@@ -380,7 +380,19 @@ namespace AspxMvc.GestionTributaria
         }
         bool ServicioActualRequiereContrato()
         {
-            return ddlServicios.SelectedItem != null && AspxMvc.ContratoServicios.RequiereContrato(ddlServicios.SelectedItem.Text);
+            return !EsOperacionActualCotizacion()
+                && ddlServicios.SelectedItem != null
+                && AspxMvc.ContratoServicios.RequiereContrato(ddlServicios.SelectedItem.Text);
+        }
+
+        bool EsOperacionActualCotizacion()
+        {
+            return Convert.ToBoolean(ViewState["EsOperacionCotizacion"] ?? false);
+        }
+
+        bool ContratoFirmadoSeleccionado()
+        {
+            return rblContratoFirmado.SelectedValue == "SI" || fuContratoFirmado.HasFile;
         }
 
         void ConfigurarContratoServicio(bool permitirEdicion, int idVenta)
@@ -405,7 +417,7 @@ namespace AspxMvc.GestionTributaria
 
         bool ValidarContratoAntesDeGuardar(int idVenta)
         {
-            if (!ServicioActualRequiereContrato() || rblContratoFirmado.SelectedValue != "SI")
+            if (!ServicioActualRequiereContrato() || !ContratoFirmadoSeleccionado())
                 return true;
 
             if (fuContratoFirmado.HasFile)
@@ -432,7 +444,7 @@ namespace AspxMvc.GestionTributaria
             if (!ServicioActualRequiereContrato())
                 return;
 
-            bool firmado = rblContratoFirmado.SelectedValue == "SI";
+            bool firmado = ContratoFirmadoSeleccionado();
             EstadoContratoServicio actual = AspxMvc.ContratoServicioStore.Obtener(idVenta);
             string ruta = actual.RutaArchivo;
             string nombre = actual.NombreArchivo;
@@ -531,6 +543,7 @@ namespace AspxMvc.GestionTributaria
             {
                 Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
                 c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
+                ViewState["EsOperacionCotizacion"] = EsCotizacion(c);
                 txtFechaVenta.SelectedDate = c.FechaVenta;
                 txtCotizacion.Text = c.NumCotizacion;
                 lblNumProceso.Text = c.proceso;
@@ -968,7 +981,7 @@ namespace AspxMvc.GestionTributaria
                 if (estado != "Espera")
                 {
                     notificarAnalisisFlujoVenta(c.sec, mensajeFlujoAnalisis);
-                    if (ddlCondiciones.SelectedValue == "1" && (!ServicioActualRequiereContrato() || rblContratoFirmado.SelectedValue == "SI"))
+                    if (ddlCondiciones.SelectedValue == "1" && (!ServicioActualRequiereContrato() || ContratoFirmadoSeleccionado()))
                     {
                         //grabaFlujoEstado(c.sec);
                         int idCobranza = db.Usuario.First(a => a.cobranza == true).usu_secuencial;

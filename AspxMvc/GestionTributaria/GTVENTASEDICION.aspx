@@ -13,6 +13,12 @@
     function filtrarNumeroDecimal(input) {
         input.value = input.value.replace(/[^0-9.,]/g, "");
     }
+
+    function marcarContratoFirmado(input) {
+        if (!input || !input.files || input.files.length === 0) return;
+        var opcionSi = document.querySelector('input[name="<%= rblContratoFirmado.UniqueID %>"][value="SI"]');
+        if (opcionSi) opcionSi.checked = true;
+    }
 </script>
     <style>
         .header-minimalist {
@@ -994,7 +1000,7 @@
                                             <asp:ListItem Value="NO" Selected="True">No</asp:ListItem>
                                         </asp:RadioButtonList>
                                         <asp:HyperLink ID="lnkDescargarFormatoContrato" runat="server" Target="_blank" CssClass="contract-requirement-download">Descargar formato de contrato (PDF)</asp:HyperLink>
-                                        <asp:FileUpload ID="fuContratoFirmado" runat="server" CssClass="contract-requirement-upload" />
+                                        <asp:FileUpload ID="fuContratoFirmado" runat="server" CssClass="contract-requirement-upload" onchange="marcarContratoFirmado(this)" />
                                         <asp:HyperLink ID="hlContratoFirmado" runat="server" Target="_blank" Visible="False" CssClass="contract-requirement-download">Ver contrato firmado</asp:HyperLink>
                                         <asp:Label ID="lblEstadoContrato" runat="server" CssClass="contract-requirement-status"></asp:Label>
                                     </asp:Panel>
@@ -1388,6 +1394,9 @@
             <asp:AsyncPostBackTrigger ControlID="ddlIva" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtAnticipo" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlCondiciones" EventName="SelectedIndexChanged" />
+            <asp:PostBackTrigger ControlID="Button2" />
+            <asp:PostBackTrigger ControlID="Button3" />
+            <asp:PostBackTrigger ControlID="Button4" />
         </Triggers>
     </asp:UpdatePanel>
     <asp:UpdateProgress ID="UpdateProgress1" runat="server">

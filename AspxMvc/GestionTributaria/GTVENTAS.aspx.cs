@@ -1674,7 +1674,9 @@ namespace AspxMvc
         }
         bool ServicioActualRequiereContrato()
         {
-            return ddlServicios.SelectedItem != null && ContratoServicios.RequiereContrato(ddlServicios.SelectedItem.Text);
+            return !EsModoCotizacion()
+                && ddlServicios.SelectedItem != null
+                && ContratoServicios.RequiereContrato(ddlServicios.SelectedItem.Text);
         }
 
         void ConfigurarContratoServicio(bool permitirEdicion, int idVenta)
