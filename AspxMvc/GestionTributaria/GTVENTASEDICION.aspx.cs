@@ -15,6 +15,8 @@ namespace AspxMvc.GestionTributaria
     public partial class GTVENTASEDICION : System.Web.UI.Page
     {
         private const string EstadoPendienteAprobacion = "Pendiente Aprobación";
+        private const string EstadoPendienteCotizacion = "PENDIENTE";
+        private const string EstadoBorradorCotizacion = "BORRADOR";
         private const bool OmitirValidacionesFormularioTemporalmente = true;
         static readonly string[] ServiciosContabilidad = new[]
         {
@@ -30,6 +32,22 @@ namespace AspxMvc.GestionTributaria
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
         int contProceso = 0;
+
+        private static bool EsCotizacion(Datos.GTCLIENTESSERVICIOS registro)
+        {
+            return registro != null && string.Equals(
+                (registro.estado ?? string.Empty).Trim(),
+                "COTIZACION",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool EsCotizacionConvertida(Datos.GTCLIENTESSERVICIOS registro)
+        {
+            return EsCotizacion(registro) && string.Equals(
+                (registro.estadoAprobado ?? string.Empty).Trim(),
+                "CONVERTIDA",
+                StringComparison.OrdinalIgnoreCase);
+        }
 
         bool EsLineaContabilidad()
         {
@@ -717,7 +735,7 @@ namespace AspxMvc.GestionTributaria
                  + " GTSERVICIOTIPO ON GTCLIENTESSERVICIOS.IDSERVICIOTIPO = GTSERVICIOTIPO.idTipoServicio left outer JOIN "
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente left outer JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI' AND NOT (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.ESTADO,'')))) = 'COTIZACION' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'CONVERTIDA') order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
             RadGrid1.DataSource = dt;
             RadGrid1.DataBind();
 
@@ -728,7 +746,7 @@ namespace AspxMvc.GestionTributaria
                  + " GTSERVICIOTIPO ON GTCLIENTESSERVICIOS.IDSERVICIOTIPO = GTSERVICIOTIPO.idTipoServicio left outer JOIN "
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente left outer JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ESTADOAPROBADO = 'APROBADO' order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.ESTADO,'')))) <> 'COTIZACION' AND ESTADOAPROBADO = 'APROBADO' order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
             RadGrid2.DataSource = dt;
             RadGrid2.DataBind();
         }
@@ -864,6 +882,7 @@ namespace AspxMvc.GestionTributaria
             {
                 Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
                 c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
+                bool esCotizacion = EsCotizacion(c);
                 c.fechaRegistro = txtFechaVenta.SelectedDate.Value;
                 c.FechaVenta = txtFechaVenta.SelectedDate;
                 c.NumCotizacion = txtCotizacion.Text;
@@ -886,7 +905,9 @@ namespace AspxMvc.GestionTributaria
                 c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
                 c.aprobacion = "NO AUTORIZADO";
                 lblAprobado.Text = "NO AUTORIZADO";
-                c.estadoAprobado = estado;
+                c.estadoAprobado = esCotizacion
+                    ? (estado == "Espera" ? EstadoBorradorCotizacion : EstadoPendienteCotizacion)
+                    : estado;
                 c.estadoEliminado = "NO";
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
@@ -903,12 +924,19 @@ namespace AspxMvc.GestionTributaria
                 c.lineaServicio = ddlServicioLinea.SelectedValue;
                 int idUser = (int)Session["userId"];
                 c.idUser = idUser;
-                if (lblPagoCoord.Text == "N")
+                if (esCotizacion)
+                {
+                    c.estado = "COTIZACION";
+                    c.estadoProceso = 2;
+                    c.vendido = false;
+                }
+                else if (lblPagoCoord.Text == "N")
                     c.estado = "PROCESADO";
                 else
                     c.estado = "COORDINADORC";
                 c.idUser = idUser;
-                c.estado = "PROCESADO";
+                if (!esCotizacion)
+                    c.estado = "PROCESADO";
                 c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
@@ -916,6 +944,21 @@ namespace AspxMvc.GestionTributaria
                 //db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
                 grabaRequisitos(c.sec);
+
+                if (esCotizacion)
+                {
+                    if (c.estadoAprobado == EstadoPendienteCotizacion)
+                    {
+                        string mensajeCotizacion = "Cotización pendiente de aprobación, Cliente: " +
+                            txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text;
+                        notificarAnalisisFlujoVenta(c.sec, mensajeCotizacion);
+                    }
+                    CargaGrid();
+                    limpiar();
+                    txtNombreC.Entries.Clear();
+                    return;
+                }
+
                 string mensajeFlujoAnalisis = "Venta en flujo, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "";
                 if (estado == "Espera")
                 {
@@ -1606,6 +1649,7 @@ namespace AspxMvc.GestionTributaria
                     ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Seleccione la venta que desea actualizar');", true);
                     return;
                 }
+                bool esCotizacion = EsCotizacion(c);
                 c.FechaVenta = txtFechaVenta.SelectedDate;
                 c.NumCotizacion = txtCotizacion.Text;
 
@@ -1640,8 +1684,22 @@ namespace AspxMvc.GestionTributaria
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
+                if (esCotizacion)
+                {
+                    c.estado = "COTIZACION";
+                    c.estadoAprobado = EstadoPendienteCotizacion;
+                    c.aprobacion = "NO AUTORIZADO";
+                    c.estadoProceso = 2;
+                    c.vendido = false;
+                }
                 db.SaveChanges();
                 grabaRequisitos(c.sec);
+                if (esCotizacion)
+                {
+                    string mensajeCotizacion = "Cotización pendiente de aprobación, Cliente: " +
+                        txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text;
+                    notificarAnalisisFlujoVenta(c.sec, mensajeCotizacion);
+                }
                 CargaGrid();
             }
         }
@@ -1679,9 +1737,23 @@ namespace AspxMvc.GestionTributaria
                 try
                 {
                     c = db.GTCLIENTESSERVICIOS.Single(a => a.sec == idVenta);
-                    c.estadoAprobado = EstadoPendienteAprobacion;
+                    bool esCotizacion = EsCotizacion(c);
+                    c.estadoAprobado = esCotizacion ? EstadoPendienteCotizacion : EstadoPendienteAprobacion;
+                    if (esCotizacion)
+                    {
+                        c.estado = "COTIZACION";
+                        c.aprobacion = "NO AUTORIZADO";
+                        c.estadoProceso = 2;
+                        c.vendido = false;
+                    }
                     db.SaveChanges();
-                    lblEstadoApro.Text = EstadoPendienteAprobacion;
+                    lblEstadoApro.Text = c.estadoAprobado;
+                    if (esCotizacion)
+                    {
+                        string mensajeCotizacion = "Cotización pendiente de aprobación, Cliente: " +
+                            txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text;
+                        notificarAnalisisFlujoVenta(c.sec, mensajeCotizacion);
+                    }
                     CargaGrid();
                 }
                 catch
@@ -1818,6 +1890,27 @@ namespace AspxMvc.GestionTributaria
         }
         bool permiteEditarVenta(int idVenta)
         {
+            if (idVenta <= 0)
+            {
+                mostrarMensaje("SELECCIONE UN REGISTRO PARA EDITARLO");
+                return false;
+            }
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTCLIENTESSERVICIOS registro = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
+                if (registro == null)
+                {
+                    mostrarMensaje("EL REGISTRO SELECCIONADO YA NO EXISTE");
+                    return false;
+                }
+                if (EsCotizacionConvertida(registro))
+                {
+                    mostrarMensaje("LA COTIZACIÓN YA FUE CONVERTIDA. EDITE LA VENTA RESULTANTE");
+                    return false;
+                }
+            }
+
             return true;
         }
         bool ventaConstaEnFlujo(int idVenta)

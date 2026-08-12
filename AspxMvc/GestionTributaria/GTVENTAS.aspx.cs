@@ -1386,27 +1386,8 @@ namespace AspxMvc
             }
             else if (ServicioEs(nombre, "DECLARACION", "IVA"))
             {
-                decimal movimientos = v.validaNum(txtCotParam2.Text);
-                if (ddlCotParam1.SelectedValue != "MENSUAL")
-                {
-                    if (movimientos == 0m)
-                        precio = 10m;
-                    else if (movimientos <= 30m)
-                        precio = 30m;
-                    else if (movimientos <= 100m)
-                        precio = Math.Max(30m, movimientos * 0.8m);
-                    else
-                        precio = Math.Max(30m, movimientos * 0.3m);
-                }
-                else
-                {
-                    if (movimientos == 0m)
-                        precio = 5m;
-                    else if (movimientos < 30m)
-                        precio = 15m;
-                    else
-                        precio = movimientos * 0.5m;
-                }
+                int movimientos = Math.Max(0, v.validaNumInt(txtCotParam2.Text));
+                precio = TarifaDeclaracionIva(movimientos);
             }
             else if (ServicioEs(nombre, "DECLARACION", "RENTA"))
                 precio = ValorCombo(ddlCotParam1) + ValorCombo(ddlCotParam2) + ValorCombo(ddlCotParam3) + ValorCombo(ddlCotParam4)
@@ -2329,7 +2310,8 @@ namespace AspxMvc
                     a.sec != idVentaActual &&
                     a.idCliente == idCliente &&
                     a.idServicio == idServicio &&
-                    a.estado != "ELIMINADO" &&
+                    (a.estado ?? "") != "ELIMINADO" &&
+                    (a.estado ?? "") != "COTIZACION" &&
                     a.periodicidad == idPeriodicidad &&
                     (
                         !usaPeriodo ||

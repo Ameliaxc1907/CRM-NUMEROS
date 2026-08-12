@@ -748,7 +748,7 @@
                                             OnTextChanged="declaracionIva_Changed"
                                             CssClass="input-modern-full declaration-iva-movements-input"
                                             inputmode="numeric" pattern="[0-9]*"></asp:TextBox>
-                                        <span class="service-parameter-help">Cantidad estimada de comprobantes o movimientos de compra y venta.</span>
+                                        <span class="service-parameter-help">Cantidad estimada de comprobantes o movimientos de compra y venta. Este valor determina una sola tarifa por rango; no se multiplica por el precio.</span>
                                     </div>
                                 </div>
                             </asp:Panel>

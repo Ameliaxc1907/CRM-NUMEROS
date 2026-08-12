@@ -292,8 +292,8 @@ namespace AspxMvc
             if (EsPerfilComercial(tipoUsuario) || EsPerfilGlobal(tipoUsuario))
             {
                 cargarVentas();
-                RadGrid1.MasterTableView.GetColumn("ColAprobar").Visible = true;
-                RadGrid1.MasterTableView.GetColumn("ColRechazar").Visible = true;
+                RadGrid1.MasterTableView.GetColumn("ColAprobar").Visible = false;
+                RadGrid1.MasterTableView.GetColumn("ColRechazar").Visible = false;
                 return;
             }
             if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
@@ -519,17 +519,11 @@ namespace AspxMvc
             GridDataItem item = e.Item as GridDataItem;
             int cod = v.validaNumInt(item["COD"].Text);
             sqlMetodos sql = new sqlMetodos();
-            if (e.CommandName == "Eliminar")
+            if (e.CommandName == "Eliminar" || e.CommandName == "Aprobar")
             {
-
-                sql.EjecutarComando("update GTCLIENTESSERVICIOS SET estadoAprobado = 'RECHAZADOVENTA' WHERE SEC = " + cod + "", null);
-                CargaGrid();
-            }
-            if (e.CommandName == "Aprobar")
-            {
-
-                sql.EjecutarComando("update GTCLIENTESSERVICIOS SET estadoAprobado = 'APROBADO' WHERE SEC = " + cod + "", null);
-                CargaGrid();
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "aprobacionSoloAnalisis",
+                    "alert('Las ventas se aprueban o rechazan desde An\\u00e1lisis > Flujo, en la columna APROBACI\\u00d3N.');", true);
+                return;
             }
             if (e.CommandName == "MensajeEmisor")
             {
@@ -1214,6 +1208,7 @@ namespace AspxMvc
                 FROM GTCLIENTESSERVICIOS
                 INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente
                 WHERE GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO'
+                AND estadoAprobado = 'APROBADO'
                 AND FechaVenta >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)
                 AND FechaVenta < DATEADD(MONTH, 1, DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)) " + condProcesos);
             int clientesNuevos = contarSql(@"SELECT COUNT(*)
@@ -1438,6 +1433,7 @@ namespace AspxMvc
                         FROM GTCLIENTESSERVICIOS
                         INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente
                         WHERE GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO'
+                        AND estadoAprobado = 'APROBADO'
                         AND FechaVenta >= DATEFROMPARTS(YEAR(GETDATE()), 1, 1)
                         AND FechaVenta < DATEADD(YEAR, 1, DATEFROMPARTS(YEAR(GETDATE()), 1, 1)) " + cond + @"
                         GROUP BY MONTH(FechaVenta)", null).Tables[0];
@@ -1493,6 +1489,7 @@ namespace AspxMvc
                     INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente
                     LEFT JOIN GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio
                     WHERE GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO'
+                    AND estadoAprobado = 'APROBADO'
                     AND FechaVenta >= DATEADD(MONTH, -6, GETDATE()) " + cond + @"
                     GROUP BY GTSERVICIOS.descripcion
                     ORDER BY COUNT(*) DESC", null).Tables[0];

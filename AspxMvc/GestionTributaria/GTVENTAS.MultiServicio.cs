@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
@@ -66,6 +67,14 @@ namespace AspxMvc
             public List<RequisitoVentaPendiente> Requisitos { get; set; }
         }
 
+        private sealed class VentaDuplicadaException : Exception
+        {
+        }
+
+        private sealed class CotizacionNoDisponibleException : Exception
+        {
+        }
+
         private string ClaveServiciosPendientes
         {
             get
@@ -107,7 +116,8 @@ namespace AspxMvc
 
         private decimal ObtenerBaseImponibleConDescuento()
         {
-            decimal subtotal = (v.validaNum(txtValorSolicitar.Text) * ObtenerCantidadVenta()) + v.validaNum(txtExtra.Text);
+            decimal cantidadFacturable = EsDeclaracionIvaSeleccionada() ? 1m : ObtenerCantidadVenta();
+            decimal subtotal = (v.validaNum(txtValorSolicitar.Text) * cantidadFacturable) + v.validaNum(txtExtra.Text);
             decimal descuento = subtotal * ObtenerDescuentoPorcentaje() / 100m;
             return decimal.Round(Math.Max(0m, subtotal - descuento), 2);
         }
@@ -352,6 +362,52 @@ namespace AspxMvc
                 pnlServiciosPendientes.Visible = false;
         }
 
+        private static string ClaveUnicaVenta(VentaServicioPendiente servicio)
+        {
+            string numero = (servicio.NumCotizacion ?? string.Empty).Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(numero))
+                return servicio.IdCliente + "|" + servicio.IdServicio + "|NUM|" +
+                    servicio.FechaVenta.Year + "|" + numero;
+
+            return servicio.IdCliente + "|" + servicio.IdServicio + "|PERIODO|" +
+                servicio.Periodicidad + "|" + (servicio.Anio ?? string.Empty).Trim() + "|" +
+                (servicio.Mes ?? string.Empty).Trim() + "|" +
+                (servicio.AnioHasta ?? string.Empty).Trim() + "|" +
+                (servicio.MesHasta ?? string.Empty).Trim() + "|" +
+                servicio.FechaVenta.Date.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        }
+
+        private static bool ExisteVentaGuardada(
+            Datos.DB_9AE444_facturacionAvEntities contexto,
+            VentaServicioPendiente servicio)
+        {
+            string numero = (servicio.NumCotizacion ?? string.Empty).Trim().ToUpperInvariant();
+            var ventas = contexto.GTCLIENTESSERVICIOS.Where(a =>
+                a.idCliente == servicio.IdCliente &&
+                a.idServicio == servicio.IdServicio &&
+                (a.estado ?? "") != "ELIMINADO" &&
+                (a.estado ?? "") != "COTIZACION");
+
+            if (!string.IsNullOrEmpty(numero))
+            {
+                DateTime inicioAnio = new DateTime(servicio.FechaVenta.Year, 1, 1);
+                DateTime inicioAnioSiguiente = inicioAnio.AddYears(1);
+                return ventas.Any(a =>
+                    (a.NumCotizacion ?? "").Trim().ToUpper() == numero &&
+                    a.FechaVenta >= inicioAnio && a.FechaVenta < inicioAnioSiguiente);
+            }
+
+            DateTime fechaVenta = servicio.FechaVenta.Date;
+            DateTime fechaSiguiente = fechaVenta.AddDays(1);
+            return ventas.Any(a =>
+                a.periodicidad == servicio.Periodicidad &&
+                (a.anio ?? "") == (servicio.Anio ?? "") &&
+                (a.mes ?? "") == (servicio.Mes ?? "") &&
+                (a.anioHasta ?? "") == (servicio.AnioHasta ?? "") &&
+                (a.mesHasta ?? "") == (servicio.MesHasta ?? "") &&
+                a.FechaVenta >= fechaVenta && a.FechaVenta < fechaSiguiente);
+        }
+
         private void GuardarLoteServicios(string estadoAprobado)
         {
             bool esCotizacion = EsModoCotizacion();
@@ -377,6 +433,12 @@ namespace AspxMvc
                 return;
             }
 
+            if (!esCotizacion && servicios.GroupBy(ClaveUnicaVenta).Any(grupo => grupo.Count() > 1))
+            {
+                mostrarMensaje("EL MISMO SERVICIO EST\u00c1 REPETIDO EN LA VENTA");
+                return;
+            }
+
             int idCliente = servicios[0].IdCliente;
             if (idCliente <= 0 || servicios.Any(item => item.IdCliente != idCliente))
             {
@@ -391,7 +453,7 @@ namespace AspxMvc
             try
             {
                 using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
-                using (var transaccion = contexto.Database.BeginTransaction())
+                using (var transaccion = contexto.Database.BeginTransaction(IsolationLevel.Serializable))
                 {
                     if (idCotizacionOrigen > 0)
                     {
@@ -409,8 +471,11 @@ namespace AspxMvc
                             new SqlParameter("@idCotizacion", idCotizacionOrigen));
 
                         if (cotizacionesActualizadas != 1)
-                            throw new InvalidOperationException("La cotización ya fue convertida o cambió de estado.");
+                            throw new CotizacionNoDisponibleException();
                     }
+
+                    if (!esCotizacion && servicios.Any(item => ExisteVentaGuardada(contexto, item)))
+                        throw new VentaDuplicadaException();
 
                     foreach (VentaServicioPendiente item in servicios)
                     {
@@ -496,6 +561,16 @@ namespace AspxMvc
                     contexto.SaveChanges();
                     transaccion.Commit();
                 }
+            }
+            catch (VentaDuplicadaException)
+            {
+                mostrarMensaje("LA VENTA YA FUE REGISTRADA. NO SE CRE\u00d3 UN DUPLICADO");
+                return;
+            }
+            catch (CotizacionNoDisponibleException)
+            {
+                mostrarMensaje("LA COTIZACI\u00d3N YA FUE CONVERTIDA O CAMBI\u00d3 DE ESTADO");
+                return;
             }
             catch (Exception)
             {

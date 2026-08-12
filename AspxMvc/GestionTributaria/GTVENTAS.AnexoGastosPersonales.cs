@@ -166,6 +166,20 @@ namespace AspxMvc
             return ServicioEs(nombre, "DECLARACION", "IVA");
         }
 
+        private decimal TarifaDeclaracionIva(int movimientos)
+        {
+            movimientos = Math.Max(0, movimientos);
+
+            if (movimientos == 0)
+                return 5m;
+            if (movimientos <= 25)
+                return 15m;
+            if (movimientos <= 100)
+                return 15m + (decimal)Math.Ceiling((movimientos - 25) / 25m) * 5m;
+
+            return 30m + (decimal)Math.Ceiling((movimientos - 100) / 25m) * 10m;
+        }
+
         private void PrepararDeclaracionIva()
         {
             bool esDeclaracionIva = EsDeclaracionIvaSeleccionada();

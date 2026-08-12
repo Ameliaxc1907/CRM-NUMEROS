@@ -148,7 +148,7 @@ namespace AspxMvc.GestionTributaria
 + " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
 + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
 + " WHERE " + FiltroEstadoAprobadoFlujo()
-  + " AND (ISNULL(estadoProceso,0) <> 1 OR (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'COTIZACION' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) LIKE 'PENDIENTE%'))"
+  + " AND (ISNULL(estadoProceso,0) <> 1 OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) LIKE 'PENDIENTE%')"
   + " " + cond + " ORDER BY fechaVenta desc";
 
         }
@@ -248,6 +248,20 @@ namespace AspxMvc.GestionTributaria
                 EsCotizacionPendiente(Convert.ToString(estadoRegistro), Convert.ToString(estadoAprobacion));
         }
 
+        protected bool PuedeGestionarVenta(object estadoRegistro, object estadoAprobacion)
+        {
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            return (tipoUsuario == 4 || tipoUsuario == 10) &&
+                EsVentaPendiente(Convert.ToString(estadoRegistro), Convert.ToString(estadoAprobacion));
+        }
+
+        private bool EsVentaPendiente(string estadoRegistro, string estadoAprobacion)
+        {
+            string registro = (estadoRegistro ?? string.Empty).Trim().ToUpperInvariant();
+            string aprobacion = (estadoAprobacion ?? string.Empty).Trim().ToUpperInvariant();
+            return registro != "COTIZACION" && aprobacion.StartsWith("PENDIENTE");
+        }
+
         private bool EsCotizacionPendiente(string estadoRegistro, string estadoAprobacion)
         {
             string registro = (estadoRegistro ?? string.Empty).Trim().ToUpperInvariant();
@@ -297,6 +311,31 @@ namespace AspxMvc.GestionTributaria
             return "quote-decision-badge";
         }
 
+        protected bool MostrarEstadoAprobacionVenta(object estadoRegistro, object estadoAprobacion)
+        {
+            return !EsRegistroCotizacion(estadoRegistro) &&
+                !PuedeGestionarVenta(estadoRegistro, estadoAprobacion);
+        }
+
+        protected string TextoEstadoAprobacionVenta(object estadoAprobacion)
+        {
+            string estado = Convert.ToString(estadoAprobacion).Trim().ToUpperInvariant();
+            if (estado.StartsWith("PENDIENTE"))
+                return "Pendiente de aprobaci\u00f3n";
+            if (EsVentaAprobada(estado))
+                return "Venta aprobada";
+            if (estado.StartsWith("RECHAZADO"))
+                return "Venta rechazada";
+            return string.IsNullOrEmpty(estado) ? "Sin aprobaci\u00f3n" : estado;
+        }
+
+        private bool EsVentaAprobada(string estadoAprobacion)
+        {
+            string estado = (estadoAprobacion ?? string.Empty).Trim().ToUpperInvariant();
+            return estado == "APROBADO" || estado == "AUTORIZADO" ||
+                   estado == "ACEPTADO" || estado == "ACEPTADA";
+        }
+
         protected void RadGrid1_ItemDataBound(object sender, GridItemEventArgs e)
         {
             if (e.Item is GridDataItem)
@@ -314,18 +353,10 @@ namespace AspxMvc.GestionTributaria
                 RadDatePicker txtFechaObs = (RadDatePicker)item.FindControl("txtFechaObs");
                 RadDatePicker fechaAnalisis = (RadDatePicker)item.FindControl("txtFechaAnalisis");
                 Clases.sqlMetodos sql = new Clases.sqlMetodos();
-                try
-                {
-                    DataTable dtFechaAnalisis = ObtenerPrimeraTabla(sql.EjecutarConsulta("select fechaAnalisis from GTCLIENTESSERVICIOS where sec = " + COD + "", null));
-                    if (dtFechaAnalisis.Rows.Count > 0 && dtFechaAnalisis.Rows[0][0] != DBNull.Value)
-                        fechaAnalisis.SelectedDate = Convert.ToDateTime(dtFechaAnalisis.Rows[0][0].ToString());
-                    else
-                        fechaAnalisis.SelectedDate = null;
-                }
-                catch
-                {
-                    fechaAnalisis.SelectedDate = null;
-                }
+                object fechaAnalisisValor = DataBinder.Eval(item.DataItem, "fechaAnalisis");
+                fechaAnalisis.SelectedDate = fechaAnalisisValor == null || fechaAnalisisValor == DBNull.Value
+                    ? (DateTime?)null
+                    : Convert.ToDateTime(fechaAnalisisValor);
                 Label lblAnioDesde = (Label)item.FindControl("lblAnioDesde");
                 Label lblAnio = (Label)item.FindControl("lblAnio");
                 Label lblMes = (Label)item.FindControl("lblMes");
@@ -416,6 +447,19 @@ namespace AspxMvc.GestionTributaria
                         : "COTIZACIÓN RECHAZADA")
                     : "NO FUE POSIBLE ACTUALIZAR LA COTIZACIÓN";
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "estadoCotizacion", "alert('" + mensaje + "');", true);
+                return;
+            }
+
+            if (e.CommandName == "AprobarVenta" || e.CommandName == "RechazarVenta")
+            {
+                int idVenta = v.validaNumInt(item["COD"].Text);
+                string nuevoEstado = e.CommandName == "AprobarVenta" ? "APROBADO" : "RECHAZADO";
+                bool actualizado = GestionarEstadoVenta(idVenta, nuevoEstado);
+                RadGrid1.Rebind();
+                string mensaje = actualizado
+                    ? (nuevoEstado == "APROBADO" ? "VENTA APROBADA" : "VENTA RECHAZADA")
+                    : "NO FUE POSIBLE ACTUALIZAR LA VENTA";
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "estadoVenta", "alert('" + mensaje + "');", true);
                 return;
             }
             
@@ -604,6 +648,49 @@ namespace AspxMvc.GestionTributaria
                     notificacion.respuestaLeido = true;
                     notificacion.fechaReceptor = DateTime.Now;
                     notificacion.mensajeReceptor = (nuevoEstado == "APROBADO" ? "Cotización aprobada por " : "Cotización rechazada por ") +
+                        nombreUsuario;
+                }
+
+                db.SaveChanges();
+                return true;
+            }
+        }
+
+        private bool GestionarEstadoVenta(int idVenta, string nuevoEstado)
+        {
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            if (tipoUsuario != 4 && tipoUsuario != 10)
+                return false;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
+                if (venta == null || !EsVentaPendiente(venta.estado, venta.estadoAprobado))
+                    return false;
+
+                venta.estadoAprobado = nuevoEstado;
+                venta.aprobacion = nuevoEstado == "APROBADO" ? "AUTORIZADO" : "RECHAZADO";
+                if (nuevoEstado == "APROBADO" && (!venta.estadoProceso.HasValue || venta.estadoProceso.Value == 0 || venta.estadoProceso.Value == 1))
+                    venta.estadoProceso = 2;
+                else if (nuevoEstado == "RECHAZADO")
+                    venta.estadoProceso = 1;
+
+                int idUsuario = Convert.ToInt32(Session["userId"]);
+                string nombreUsuario = db.Usuario
+                    .Where(a => a.usu_secuencial == idUsuario)
+                    .Select(a => a.usu_nombre)
+                    .FirstOrDefault() ?? idUsuario.ToString();
+                List<Datos.GTFLUJOESTADO> notificaciones = db.GTFLUJOESTADO
+                    .Where(a => a.idServicioFlujo == idVenta && a.origen == "VENTAS")
+                    .ToList();
+
+                foreach (Datos.GTFLUJOESTADO notificacion in notificaciones)
+                {
+                    notificacion.estado = "PROCESADO";
+                    notificacion.atendido = true;
+                    notificacion.respuestaLeido = true;
+                    notificacion.fechaReceptor = DateTime.Now;
+                    notificacion.mensajeReceptor = (nuevoEstado == "APROBADO" ? "Venta aprobada por " : "Venta rechazada por ") +
                         nombreUsuario;
                 }
 
@@ -831,8 +918,23 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
+                if (idEstadoProc == 1 && !EsVentaAprobada(p.estadoAprobado))
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "ventaSinAprobacion",
+                        "alert('No se puede finalizar el servicio porque la venta sigue pendiente de aprobaci\\u00f3n. Apru\\u00e9bela primero desde la columna APROBACI\\u00d3N de esta pantalla.');", true);
+                    RadGrid1.Rebind();
+                    return;
+                }
+
                 p.estadoProceso = idEstadoProc;
                 db.SaveChanges();
+            }
+
+            if (idEstadoProc == 1)
+            {
+                RadGrid1.Rebind();
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "servicioFinalizado",
+                    "alert('Servicio finalizado correctamente. Se retir\\u00f3 del flujo activo.');", true);
             }
         }
 

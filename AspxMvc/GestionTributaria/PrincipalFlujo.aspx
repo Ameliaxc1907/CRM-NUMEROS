@@ -624,6 +624,7 @@
                     <span><strong>Finalizado:</strong> cierra el servicio y lo retira del flujo activo.</span>
                 </div>
                 <p class="analysis-state-note"><strong>Importante:</strong> el estado clasifica el avance; la columna Asignación define al responsable. Las cotizaciones no usan estos estados: se gestionan únicamente desde la columna Aprobación.</p>
+                <p class="analysis-state-note"><strong>Flujo correcto de una venta:</strong> primero debe aprobarse desde la columna Aprobaci&oacute;n de esta pantalla; despu&eacute;s An&aacute;lisis gestiona su avance. Finalizado solo cierra el trabajo operativo; las ganancias consideran &uacute;nicamente ventas aprobadas.</p>
             </details>
 
             <div class="main-container-modern">
@@ -742,9 +743,20 @@
                                             <asp:LinkButton ID="btnRechazarCotizacion" runat="server" CssClass="quote-approval-action reject" CommandName="RechazarCotizacion" OnClientClick="return confirm('¿Rechazar esta cotización?');">Rechazar</asp:LinkButton>
                                         </div>
                                     </asp:Panel>
+                                    <asp:Panel ID="pnlAprobacionVenta" runat="server" CssClass="quote-approval-box" Visible='<%# PuedeGestionarVenta(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'>
+                                        <span class="quote-approval-label">Venta pendiente</span>
+                                        <div class="quote-approval-actions">
+                                            <asp:LinkButton ID="btnAprobarVenta" runat="server" CssClass="quote-approval-action approve" CommandName="AprobarVenta" OnClientClick="return confirm('&iquest;Aprobar esta venta?');">Aprobar</asp:LinkButton>
+                                            <asp:LinkButton ID="btnRechazarVenta" runat="server" CssClass="quote-approval-action reject" CommandName="RechazarVenta" OnClientClick="return confirm('&iquest;Rechazar esta venta?');">Rechazar</asp:LinkButton>
+                                        </div>
+                                    </asp:Panel>
                                     <asp:Label ID="lblDecisionCotizacion" runat="server"
                                         Visible='<%# MostrarDecisionCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'
                                         Text='<%# TextoDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'
+                                        CssClass='<%# CssDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'></asp:Label>
+                                    <asp:Label ID="lblEstadoAprobacionVenta" runat="server"
+                                        Visible='<%# MostrarEstadoAprobacionVenta(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'
+                                        Text='<%# TextoEstadoAprobacionVenta(Eval("ESTADOAPROBACION")) %>'
                                         CssClass='<%# CssDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'></asp:Label>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>

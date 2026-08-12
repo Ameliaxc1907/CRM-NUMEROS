@@ -276,11 +276,29 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblMensaje;
 
         /// <summary>
+        /// Control pnlLegalArea.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlLegalArea;
+
+        /// <summary>
+        /// Control ddlLegalArea.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlLegalArea;
+
+        /// <summary>
         /// Control pnlServicioSinVista.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del diseñador al archivo de código subyacente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlServicioSinVista;
 
@@ -289,7 +307,7 @@ namespace AspxMvc
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del diseñador al archivo de código subyacente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblServicioSinVistaTitulo;
 
@@ -298,31 +316,90 @@ namespace AspxMvc
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del diseñador al archivo de código subyacente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblServicioSinVistaDescripcion;
 
-        protected global::System.Web.UI.WebControls.Panel pnlLegalArea;
-
+        /// <summary>
+        /// Control pnlLegal.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlLegal;
 
+        /// <summary>
+        /// Control lblLegalDescripcionServicio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblLegalDescripcionServicio;
 
+        /// <summary>
+        /// Control lblLegalRecargo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblLegalRecargo;
 
-        protected global::System.Web.UI.WebControls.DropDownList ddlLegalArea;
-
+        /// <summary>
+        /// Control ddlLegalPrioridad.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlLegalPrioridad;
 
+        /// <summary>
+        /// Control ddlLegalResponsable.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlLegalResponsable;
 
-        protected global::System.Web.UI.WebControls.Panel pnlLegalOtroAbogado;
-
-        protected global::System.Web.UI.WebControls.TextBox txtLegalOtroAbogado;
-
+        /// <summary>
+        /// Control dtpLegalFecha.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::Telerik.Web.UI.RadDatePicker dtpLegalFecha;
 
+        /// <summary>
+        /// Control ddlLegalTipoCosto.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlLegalTipoCosto;
+
+        /// <summary>
+        /// Control pnlLegalOtroAbogado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlLegalOtroAbogado;
+
+        /// <summary>
+        /// Control txtLegalOtroAbogado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtLegalOtroAbogado;
 
         /// <summary>
         /// Control divDevolucionFechaInicio.
@@ -424,15 +501,6 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Panel pnlCondicionesPago;
 
         /// <summary>
-        /// Control phPeriodoReclamoIvaEmpresas.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.PlaceHolder phPeriodoReclamoIvaEmpresas;
-
-        /// <summary>
         /// Control ddlCondiciones.
         /// </summary>
         /// <remarks>
@@ -460,6 +528,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblPagoCoord;
 
         /// <summary>
+        /// Control phPeriodoReclamoIvaEmpresas.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.PlaceHolder phPeriodoReclamoIvaEmpresas;
+
+        /// <summary>
         /// Control pnlCantidadServicio.
         /// </summary>
         /// <remarks>
@@ -467,33 +544,6 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlCantidadServicio;
-
-        /// <summary>
-        /// Control divProyeccionAnioFiscal.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divProyeccionAnioFiscal;
-
-        /// <summary>
-        /// Control txtProyeccionAnioFiscal.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::Telerik.Web.UI.RadDatePicker txtProyeccionAnioFiscal;
-
-        /// <summary>
-        /// Control pnlAsesoriaUI.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel pnlAsesoriaUI;
 
         /// <summary>
         /// Control pnlCotizacionParametros.
@@ -728,6 +778,33 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtCotParam10;
+
+        /// <summary>
+        /// Control divProyeccionAnioFiscal.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divProyeccionAnioFiscal;
+
+        /// <summary>
+        /// Control txtProyeccionAnioFiscal.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::Telerik.Web.UI.RadDatePicker txtProyeccionAnioFiscal;
+
+        /// <summary>
+        /// Control pnlAsesoriaUI.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlAsesoriaUI;
 
         /// <summary>
         /// Control pnlFacturacionElectronica.
@@ -1145,6 +1222,10 @@ namespace AspxMvc
         /// <summary>
         /// Control chkConfirmarRequisitosSociedad.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.CheckBox chkConfirmarRequisitosSociedad;
 
         /// <summary>

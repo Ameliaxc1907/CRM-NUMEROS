@@ -336,33 +336,26 @@ namespace AspxMvc.GestionTributaria
                 ? "MENSUAL"
                 : rblDeclaracionIvaPeriodicidad.SelectedValue;
             int movimientos = Math.Max(0, v.validaNumInt(txtDeclaracionIvaMovimientos.Text));
-            decimal precio;
-
-            if (periodicidad == "MENSUAL")
-            {
-                if (movimientos == 0)
-                    precio = 5m;
-                else if (movimientos < 30)
-                    precio = 15m;
-                else
-                    precio = movimientos * 0.5m;
-            }
-            else
-            {
-                if (movimientos == 0)
-                    precio = 10m;
-                else if (movimientos <= 30)
-                    precio = 30m;
-                else if (movimientos <= 100)
-                    precio = Math.Max(30m, movimientos * 0.8m);
-                else
-                    precio = Math.Max(30m, movimientos * 0.3m);
-            }
+            decimal precio = TarifaDeclaracionIvaEdicion(movimientos);
 
             txtDeclaracionIvaMovimientos.Text = movimientos.ToString();
             SeleccionarPeriodicidadPersistidaEdicion(periodicidad);
             txtValorSolicitar.Text = precio.ToString("0.##");
             calculoTotal();
+        }
+
+        private decimal TarifaDeclaracionIvaEdicion(int movimientos)
+        {
+            movimientos = Math.Max(0, movimientos);
+
+            if (movimientos == 0)
+                return 5m;
+            if (movimientos <= 25)
+                return 15m;
+            if (movimientos <= 100)
+                return 15m + (decimal)Math.Ceiling((movimientos - 25) / 25m) * 5m;
+
+            return 30m + (decimal)Math.Ceiling((movimientos - 100) / 25m) * 10m;
         }
 
         protected void declaracionIva_Changed(object sender, EventArgs e)

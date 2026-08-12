@@ -1232,7 +1232,7 @@
                                             OnTextChanged="declaracionIva_Changed"
                                             CssClass="input-modern-full declaration-iva-movements-input"
                                             oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)" inputmode="numeric"></asp:TextBox>
-                                        <span class="service-parameter-help">Cantidad estimada de comprobantes o movimientos de compra y venta.</span>
+                                        <span class="service-parameter-help">Cantidad estimada de comprobantes o movimientos de compra y venta. Este valor determina una sola tarifa por rango; no se multiplica por el precio.</span>
                                     </div>
                                 </div>
                             </asp:Panel>

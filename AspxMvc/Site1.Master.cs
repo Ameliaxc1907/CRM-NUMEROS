@@ -76,6 +76,15 @@ namespace AspxMvc
 
                 return;
             }
+
+            if (string.Equals(Request.AppRelativeCurrentExecutionFilePath,
+                "~/GestionTributaria/InicioCoordinador.aspx",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                Response.Redirect("~/GestionTributaria/PrincipalFlujo.aspx");
+                return;
+            }
+
             if (Page.IsPostBack == false)
             {
                 try
