@@ -584,6 +584,11 @@ body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-branch:not(.is-expanded)
     visibility: hidden !important;
 }
 
+/* Administrativo: las etiquetas del menú se muestran en mayúsculas. */
+body.app-body.module-administrativo .custom-side-menu .rmText {
+    text-transform: uppercase !important;
+}
+
 body.app-body.sidebar-v2 .custom-side-menu .sidebar-nav-branch.is-expanded > .sidebar-nav-panel {
     display: block !important;
     visibility: visible !important;
@@ -637,4 +642,17 @@ body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmHovered,
 body.app-body.sidebar-v2 .custom-side-menu .rmItem.rmFocused {
     background: transparent !important;
     background-image: none !important;
+}
+
+/* Forzar el formato del texto que Telerik genera para Administrativo. */
+body.app-body.sidebar-v2 .custom-side-menu .rmText[style*="text-transform"] {
+    text-transform: uppercase !important;
+}
+
+/* Prioridad final: Administrativo usa mayúsculas en todo su panel lateral. */
+body.app-body.sidebar-v2.module-administrativo .app-sidebar-module,
+body.app-body.sidebar-v2.module-administrativo .custom-side-menu .sidebar-nav-link .rmText,
+body.app-body.sidebar-v2.module-administrativo .custom-side-menu .rmLink .rmText,
+body.app-body.sidebar-v2.module-administrativo .custom-side-menu .rmRootLink .rmText {
+    text-transform: uppercase !important;
 }

@@ -3312,6 +3312,7 @@
             font-weight: 780;
             line-height: 1.25;
             letter-spacing: -.015em;
+            text-transform: uppercase !important;
         }
 
         .admin-sidebar-v2 .admin-sidebar-hint {
@@ -3332,7 +3333,7 @@
             font-size: 12px !important;
             font-weight: 800 !important;
             letter-spacing: .02em !important;
-            text-transform: none !important;
+            text-transform: uppercase !important;
         }
 
         .admin-sidebar-v2 .admin-menu-section::after {
@@ -3365,7 +3366,7 @@
             font-weight: 680 !important;
             line-height: 1.3 !important;
             text-align: left !important;
-            text-transform: none !important;
+            text-transform: uppercase !important;
             text-shadow: none !important;
             box-shadow: none !important;
             transform: none !important;
@@ -3495,7 +3496,7 @@
             font-weight: 650 !important;
             line-height: 1.25 !important;
             text-align: left !important;
-            text-transform: none !important;
+            text-transform: uppercase !important;
             text-shadow: none !important;
             box-shadow: none !important;
             appearance: none !important;

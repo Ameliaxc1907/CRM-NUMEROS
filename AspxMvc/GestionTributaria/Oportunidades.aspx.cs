@@ -45,6 +45,12 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["OportunidadActual"] = value; }
         }
 
+        private int ClientePotencialActual
+        {
+            get { return ViewState["ClientePotencialActual"] == null ? 0 : Convert.ToInt32(ViewState["ClientePotencialActual"]); }
+            set { ViewState["ClientePotencialActual"] = value; }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (UsuarioActual <= 0)
@@ -59,7 +65,6 @@ namespace AspxMvc.GestionTributaria
             {
                 CargarServicios();
                 CargarUsuarios();
-                CargarClientes("");
                 CargarOrigenesFiltro();
                 PrepararNuevaOportunidad();
 
@@ -159,7 +164,8 @@ namespace AspxMvc.GestionTributaria
         private void PrepararNuevaOportunidad()
         {
             OportunidadActual = 0;
-            litTituloFormulario.Text = "Nueva oportunidad";
+            ClientePotencialActual = 0;
+            litTituloFormulario.Text = "Nuevo registro CRM";
             lblFechaCreacion.Text = DateTime.Now.ToString("dd/MM/yyyy HH:mm");
             lblResponsable.Text = ObtenerNombreUsuario(UsuarioActual);
             txtFechaActividad.Text = DateTime.Today.ToString("yyyy-MM-dd");
@@ -167,6 +173,9 @@ namespace AspxMvc.GestionTributaria
             hdnClienteId.Value = "";
             lblClienteSeleccionado.Text = "";
             acbCliente.Entries.Clear();
+            txtClientePotencialNombre.Text = "";
+            txtClientePotencialCorreo.Text = "";
+            txtClientePotencialTelefono.Text = "";
             ddlEtapa.SelectedValue = Etapas[0];
             ddlEtapa.Enabled = false;
             btnAvanzar.Visible = false;
@@ -199,9 +208,12 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarOportunidad(int id)
         {
-            DataTable datos = Consultar(@"SELECT o.*, c.nombreRazonSocial, u.usu_nombre, s.descripcion AS Servicio
+            DataTable datos = Consultar(@"SELECT o.*, COALESCE(p.NombreCompleto,c.nombreRazonSocial) AS NombreCliente,
+                    COALESCE(p.Correo,c.correo) AS CorreoCliente, COALESCE(p.Telefono,c.celular) AS TelefonoCliente,
+                    u.usu_nombre, s.descripcion AS Servicio
                 FROM ComercialOportunidad o
                 LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
+                LEFT JOIN ComercialClientePotencial p ON p.Id=o.ClientePotencialId
                 LEFT JOIN Usuario u ON u.usu_secuencial=o.ResponsableUsuarioId
                 LEFT JOIN GTSERVICIOS s ON s.idServicio=o.ServicioPrincipalId
                 WHERE o.Id=@id AND o.Estado='ACTIVA'", new SqlParameter("@id", id));
@@ -209,16 +221,14 @@ namespace AspxMvc.GestionTributaria
 
             DataRow fila = datos.Rows[0];
             OportunidadActual = id;
+            ClientePotencialActual = fila["ClientePotencialId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["ClientePotencialId"]);
             pnlFormulario.Visible = true;
-            litTituloFormulario.Text = "Editar oportunidad #" + id;
+            litTituloFormulario.Text = "Editar registro CRM #" + id;
             lblFechaCreacion.Text = Convert.ToDateTime(fila["FechaCreacion"]).ToString("dd/MM/yyyy HH:mm");
             lblResponsable.Text = Convert.ToString(fila["usu_nombre"]);
-            CargarClientes(Convert.ToString(fila["nombreRazonSocial"]));
-            Seleccionar(ddlCliente, Convert.ToString(fila["ClienteId"]));
-            hdnClienteId.Value = Convert.ToString(fila["ClienteId"]);
-            acbCliente.Entries.Clear();
-            acbCliente.Entries.Add(new AutoCompleteBoxEntry(Convert.ToString(fila["nombreRazonSocial"]), Convert.ToString(fila["ClienteId"])));
-            lblClienteSeleccionado.Text = "Cliente seleccionado: " + Convert.ToString(fila["nombreRazonSocial"]);
+            txtClientePotencialNombre.Text = Convert.ToString(fila["NombreCliente"]);
+            txtClientePotencialCorreo.Text = Convert.ToString(fila["CorreoCliente"]);
+            txtClientePotencialTelefono.Text = Convert.ToString(fila["TelefonoCliente"]);
             Seleccionar(ddlOrigen, Convert.ToString(fila["OrigenContacto"]));
             Seleccionar(ddlServicioPrincipal, Convert.ToString(fila["ServicioPrincipalId"]));
             SeleccionarMultiples(lstServiciosAdicionales, Convert.ToString(fila["ServiciosAdicionales"]));
@@ -255,10 +265,13 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnGuardar_Click(object sender, EventArgs e)
         {
-            int clienteId, servicioId;
-            if (!int.TryParse(hdnClienteId.Value, out clienteId) && !int.TryParse(ddlCliente.SelectedValue, out clienteId) || !int.TryParse(ddlServicioPrincipal.SelectedValue, out servicioId))
+            int servicioId;
+            string nombreCliente = (txtClientePotencialNombre.Text ?? "").Trim();
+            string correoCliente = (txtClientePotencialCorreo.Text ?? "").Trim();
+            string telefonoCliente = (txtClientePotencialTelefono.Text ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(nombreCliente) || string.IsNullOrWhiteSpace(correoCliente) || !EsCorreoValido(correoCliente) || !int.TryParse(ddlServicioPrincipal.SelectedValue, out servicioId))
             {
-                MostrarMensaje("Seleccione un cliente y el servicio principal.", true);
+                MostrarMensaje("Ingrese nombre completo, correo vÃ¡lido y el servicio principal.", true);
                 return;
             }
             decimal valor = Numero(txtValorEstimado.Text);
@@ -280,21 +293,22 @@ namespace AspxMvc.GestionTributaria
                 SqlTransaction transaccion = conexion.BeginTransaction();
                 try
                 {
+                    int clientePotencialId = GuardarClientePotencial(conexion, transaccion, nombreCliente, correoCliente, telefonoCliente);
                     if (oportunidadId == 0)
                     {
                         SqlCommand insertar = CrearComando(conexion, transaccion, @"INSERT INTO ComercialOportunidad
-                            (ClienteId,ResponsableUsuarioId,OrigenContacto,ServicioPrincipalId,ServiciosAdicionales,DescripcionNecesidad,ValorEstimado,Moneda,ProbabilidadCierre,Etapa,FechaEstimadaCierre,Prioridad)
-                            VALUES (@cliente,@usuario,@origen,@servicio,@adicionales,@descripcion,@valor,@moneda,@probabilidad,@etapa,@cierre,@prioridad); SELECT CAST(SCOPE_IDENTITY() AS INT);");
-                        AgregarParametrosOportunidad(insertar, clienteId, servicioId, adicionales, valor, probabilidad, cierre);
+                            (ClienteId,ClientePotencialId,ResponsableUsuarioId,OrigenContacto,ServicioPrincipalId,ServiciosAdicionales,DescripcionNecesidad,ValorEstimado,Moneda,ProbabilidadCierre,Etapa,FechaEstimadaCierre,Prioridad)
+                            VALUES (NULL,@clientePotencial,@usuario,@origen,@servicio,@adicionales,@descripcion,@valor,@moneda,@probabilidad,@etapa,@cierre,@prioridad); SELECT CAST(SCOPE_IDENTITY() AS INT);");
+                        AgregarParametrosOportunidad(insertar, clientePotencialId, servicioId, adicionales, valor, probabilidad, cierre);
                         oportunidadId = Convert.ToInt32(insertar.ExecuteScalar());
                         InsertarHistorial(conexion, transaccion, oportunidadId, null, ddlEtapa.SelectedValue);
                     }
                     else
                     {
-                        SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE ComercialOportunidad SET ClienteId=@cliente,OrigenContacto=@origen,ServicioPrincipalId=@servicio,
+                        SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE ComercialOportunidad SET ClienteId=NULL,ClientePotencialId=@clientePotencial,OrigenContacto=@origen,ServicioPrincipalId=@servicio,
                             ServiciosAdicionales=@adicionales,DescripcionNecesidad=@descripcion,ValorEstimado=@valor,Moneda=@moneda,ProbabilidadCierre=@probabilidad,
                             FechaEstimadaCierre=@cierre,Prioridad=@prioridad,FechaActualizacion=GETDATE() WHERE Id=@id AND Estado='ACTIVA'");
-                        AgregarParametrosOportunidad(actualizar, clienteId, servicioId, adicionales, valor, probabilidad, cierre);
+                        AgregarParametrosOportunidad(actualizar, clientePotencialId, servicioId, adicionales, valor, probabilidad, cierre);
                         actualizar.Parameters.AddWithValue("@id", oportunidadId);
                         actualizar.ExecuteNonQuery();
                     }
@@ -311,9 +325,9 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private void AgregarParametrosOportunidad(SqlCommand comando, int clienteId, int servicioId, string adicionales, decimal valor, decimal probabilidad, DateTime? cierre)
+        private void AgregarParametrosOportunidad(SqlCommand comando, int clientePotencialId, int servicioId, string adicionales, decimal valor, decimal probabilidad, DateTime? cierre)
         {
-            comando.Parameters.AddWithValue("@cliente", clienteId);
+            comando.Parameters.AddWithValue("@clientePotencial", clientePotencialId);
             comando.Parameters.AddWithValue("@usuario", UsuarioActual);
             comando.Parameters.AddWithValue("@origen", ddlOrigen.SelectedValue);
             comando.Parameters.AddWithValue("@servicio", servicioId);
@@ -325,6 +339,36 @@ namespace AspxMvc.GestionTributaria
             comando.Parameters.AddWithValue("@etapa", ddlEtapa.SelectedValue);
             comando.Parameters.AddWithValue("@cierre", cierre.HasValue ? (object)cierre.Value.Date : DBNull.Value);
             comando.Parameters.AddWithValue("@prioridad", ddlPrioridad.SelectedValue);
+        }
+
+        private int GuardarClientePotencial(SqlConnection conexion, SqlTransaction transaccion, string nombre, string correo, string telefono)
+        {
+            int id = ClientePotencialActual;
+            if (id > 0)
+            {
+                SqlCommand actualizar = CrearComando(conexion, transaccion, "UPDATE ComercialClientePotencial SET NombreCompleto=@nombre,Correo=@correo,Telefono=@telefono,FechaActualizacion=GETDATE() WHERE Id=@id");
+                actualizar.Parameters.AddWithValue("@id", id);
+                actualizar.Parameters.AddWithValue("@nombre", nombre);
+                actualizar.Parameters.AddWithValue("@correo", correo);
+                actualizar.Parameters.AddWithValue("@telefono", string.IsNullOrWhiteSpace(telefono) ? (object)DBNull.Value : telefono);
+                actualizar.ExecuteNonQuery();
+                return id;
+            }
+
+            SqlCommand insertar = CrearComando(conexion, transaccion, @"INSERT INTO ComercialClientePotencial
+                (NombreCompleto,Correo,Telefono,UsuarioRegistroId) VALUES (@nombre,@correo,@telefono,@usuario);
+                SELECT CAST(SCOPE_IDENTITY() AS INT);");
+            insertar.Parameters.AddWithValue("@nombre", nombre);
+            insertar.Parameters.AddWithValue("@correo", correo);
+            insertar.Parameters.AddWithValue("@telefono", string.IsNullOrWhiteSpace(telefono) ? (object)DBNull.Value : telefono);
+            insertar.Parameters.AddWithValue("@usuario", UsuarioActual);
+            return Convert.ToInt32(insertar.ExecuteScalar());
+        }
+
+        private static bool EsCorreoValido(string correo)
+        {
+            try { return new System.Net.Mail.MailAddress(correo).Address == correo; }
+            catch { return false; }
         }
 
         private void GuardarActividadSiCorresponde(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId)
@@ -421,16 +465,18 @@ namespace AspxMvc.GestionTributaria
         {
             string filtro = (txtFiltro.Text ?? "").Trim();
             string origen = ddlFiltroOrigen.SelectedValue;
-            DataTable oportunidades = Consultar(@"SELECT o.Id,o.Etapa,o.ValorEstimado,o.Moneda,o.ProbabilidadCierre,o.Prioridad,o.FechaEstimadaCierre,o.OrigenContacto,
-                    c.nombreRazonSocial,s.descripcion AS Servicio,u.usu_nombre
+            DataTable oportunidades = Consultar(@"SELECT o.Id,o.Etapa,o.ValorEstimado,o.Moneda,o.ProbabilidadCierre,o.Prioridad,o.FechaEstimadaCierre,o.FechaCreacion,o.OrigenContacto,
+                    COALESCE(p.NombreCompleto,c.nombreRazonSocial) AS NombreCliente,ISNULL(p.Correo,'') AS Correo,ISNULL(p.Telefono,'') AS Telefono,s.descripcion AS Servicio,u.usu_nombre
                 FROM ComercialOportunidad o
                 LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
+                LEFT JOIN ComercialClientePotencial p ON p.Id=o.ClientePotencialId
                 LEFT JOIN GTSERVICIOS s ON s.idServicio=o.ServicioPrincipalId
                 LEFT JOIN Usuario u ON u.usu_secuencial=o.ResponsableUsuarioId
                 WHERE o.Estado='ACTIVA' AND (@origen='' OR o.OrigenContacto=@origen)
-                  AND (@filtro='' OR c.nombreRazonSocial LIKE @like OR s.descripcion LIKE @like OR u.usu_nombre LIKE @like)
+                  AND (@filtro='' OR COALESCE(p.NombreCompleto,c.nombreRazonSocial) LIKE @like OR s.descripcion LIKE @like OR u.usu_nombre LIKE @like)
                 ORDER BY o.FechaActualizacion DESC", new SqlParameter("@origen", origen), new SqlParameter("@filtro", filtro), new SqlParameter("@like", "%" + filtro + "%"));
             RenderizarMetricas(oportunidades);
+            RenderizarNuevosRegistros(oportunidades);
             RenderizarTablero(oportunidades);
             RenderizarForecast(oportunidades);
             RenderizarOrigenes(oportunidades);
@@ -439,13 +485,58 @@ namespace AspxMvc.GestionTributaria
 
         private void RenderizarMetricas(DataTable datos)
         {
-            decimal total = datos.AsEnumerable().Sum(a => a.Field<decimal>("ValorEstimado"));
-            decimal ponderado = datos.AsEnumerable().Sum(a => a.Field<decimal>("ValorEstimado") * a.Field<decimal>("ProbabilidadCierre") / 100m);
             int ganadas = datos.AsEnumerable().Count(a => Convert.ToString(a["Etapa"]) == "GANADA");
-            litMetricas.Text = Metrica("Oportunidades activas", datos.Rows.Count.ToString()) + Metrica("Valor estimado", "$ " + total.ToString("N2")) + Metrica("Forecast ponderado", "$ " + ponderado.ToString("N2")) + Metrica("Ganadas", ganadas.ToString());
+            int whatsapp = ContarOrigen(datos, "WhatsApp");
+            int instagram = ContarOrigen(datos, "Instagram");
+            int facebook = ContarOrigen(datos, "Facebook");
+            int manuales = datos.AsEnumerable().Count(a => !new[] { "WhatsApp", "Instagram", "Facebook", "TikTok" }.Contains(Convert.ToString(a["OrigenContacto"]), StringComparer.OrdinalIgnoreCase));
+            litMetricas.Text = Metrica("Nuevas oportunidades", datos.Rows.Count.ToString(), "new", "op-source-new")
+                + Metrica("Desde WhatsApp", whatsapp.ToString(), "whatsapp", "op-source-whatsapp")
+                + Metrica("Desde Instagram", instagram.ToString(), "instagram", "op-source-instagram")
+                + Metrica("Desde Facebook", facebook.ToString(), "facebook", "op-source-facebook")
+                + Metrica("Creadas manualmente", manuales.ToString(), "manual", "op-source-manual")
+                + Metrica("Ganadas", ganadas.ToString(), "won", "op-source-won");
         }
 
-        private static string Metrica(string titulo, string valor) { return "<div class='op-metric'><small>" + Encode(titulo) + "</small><strong>" + Encode(valor) + "</strong></div>"; }
+        private static int ContarOrigen(DataTable datos, string origen) { return datos.AsEnumerable().Count(a => string.Equals(Convert.ToString(a["OrigenContacto"]), origen, StringComparison.OrdinalIgnoreCase)); }
+
+        private static string Metrica(string titulo, string valor, string icono, string clase) { return "<div class='op-source-card " + clase + "'><span class='op-source-icon'>" + IconoMetrica(icono) + "</span><div class='op-source-copy'><strong>" + Encode(valor) + "</strong><small>" + Encode(titulo) + "</small></div><em class='op-source-period'>&Uacute;ltimas 24 horas</em><span class='op-source-link'>Ver todas &rsaquo;</span></div>"; }
+
+        private static string IconoMetrica(string icono)
+        {
+            switch (icono)
+            {
+                case "whatsapp": return "<svg viewBox='0 0 24 24'><path d='M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5Z'/><path d='M9 8.5c.3 2.2 2 4 4.2 4.5l1.2-1.2 1.5.7c-.2 1.2-1.2 1.8-2.2 1.5-3.4-1-5.4-3-6.3-6.1-.3-1 .4-2 1.5-2.2l.7 1.5Z'/></svg>";
+                case "instagram": return "<svg viewBox='0 0 24 24'><rect x='4' y='4' width='16' height='16' rx='5'/><circle cx='12' cy='12' r='3.5'/><path d='M17.2 6.8h.01'/></svg>";
+                case "facebook": return "<svg viewBox='0 0 24 24'><path d='M14 20v-8h3l.5-3H14V7.4c0-.9.3-1.4 1.5-1.4H18V3.3c-.5-.1-1.4-.3-2.5-.3-2.5 0-4.2 1.5-4.2 4.3V9H8v3h3.3v8'/></svg>";
+                case "manual": return "<svg viewBox='0 0 24 24'><path d='M6.8 4.8 9.3 7l-1.5 2.2c1 2 2.5 3.5 4.6 4.5l2.1-1.5 2.3 2.5c-.6 1.7-2.3 2.4-3.8 1.8-4.1-1.6-6.8-4.2-8.3-8.2-.6-1.6.1-3 2.1-3.5Z'/></svg>";
+                case "won": return "<svg viewBox='0 0 24 24'><path d='M7 4h10v5a5 5 0 0 1-10 0Z'/><path d='M7 6H4v1a4 4 0 0 0 4 4M17 6h3v1a4 4 0 0 1-4 4M12 14v4M8 21h8M9 18h6'/></svg>";
+                default: return "<svg viewBox='0 0 24 24'><circle cx='9' cy='8' r='3'/><circle cx='17' cy='9' r='2'/><path d='M3.5 20a5.5 5.5 0 0 1 11 0M14 19a4 4 0 0 1 6 0'/></svg>";
+            }
+        }
+
+        private void RenderizarNuevosRegistros(DataTable datos)
+        {
+            StringBuilder html = new StringBuilder("<div class='op-new-leads-head'><h3>Nuevas oportunidades recibidas</h3><span>Registros recientes</span></div><div class='op-new-table-wrap'><table class='op-new-table'><thead><tr><th>Fecha / hora</th><th>Prospecto</th><th>Origen</th><th>Servicio</th><th>Tel&#233;fono</th><th>Correo</th><th>Estado</th><th>Responsable</th><th>Acci&#243;n</th></tr></thead><tbody>");
+            foreach (DataRow fila in datos.AsEnumerable().Take(6))
+            {
+                string fecha = fila["FechaCreacion"] == DBNull.Value ? "Sin fecha" : Convert.ToDateTime(fila["FechaCreacion"]).ToString("dd/MM/yyyy HH:mm");
+                html.Append("<tr><td>").Append(fecha).Append("</td><td>").Append(Encode(Convert.ToString(fila["NombreCliente"]))).Append("</td><td><span class='op-source-tag'>")
+                    .Append(Encode(string.IsNullOrWhiteSpace(Convert.ToString(fila["OrigenContacto"])) ? "Sin origen" : Convert.ToString(fila["OrigenContacto"]))).Append("</span></td><td>")
+                    .Append(Encode(Convert.ToString(fila["Servicio"]))).Append("</td><td>").Append(Encode(Convert.ToString(fila["Telefono"]))).Append("</td><td>")
+                    .Append(Encode(Convert.ToString(fila["Correo"]))).Append("</td><td><span class='op-stage-tag'>").Append(Encode(NombreEtapaActual(Convert.ToString(fila["Etapa"])))).Append("</span></td><td>")
+                    .Append(Encode(Convert.ToString(fila["usu_nombre"]))).Append("</td><td><a class='op-new-view' href='Oportunidades.aspx?vista=crear&amp;id=").Append(fila["Id"]).Append("'>Ver</a></td></tr>");
+            }
+            if (datos.Rows.Count == 0) html.Append("<tr><td colspan='9' class='op-empty'>No hay oportunidades para mostrar.</td></tr>");
+            html.Append("</tbody></table></div>");
+            litNuevosRegistros.Text = html.ToString();
+        }
+
+        private static string NombreEtapaActual(string etapa)
+        {
+            int indice = Array.IndexOf(Etapas, etapa);
+            return indice >= 0 ? NombresEtapa[indice] : etapa;
+        }
 
         private void RenderizarTablero(DataTable datos)
         {
@@ -456,12 +547,12 @@ namespace AspxMvc.GestionTributaria
                 List<DataRow> filas = datos.AsEnumerable().Where(a => Convert.ToString(a["Etapa"]) == etapa).ToList();
                 decimal valor = filas.Sum(a => a.Field<decimal>("ValorEstimado"));
                 html.Append("<section class='op-stage' style='--stage:").Append(ColoresEtapa[i]).Append("'><div class='op-stage-head'><strong>").Append(NombresEtapa[i]).Append("</strong><span>").Append(filas.Count).Append("</span><small>$ ").Append(valor.ToString("N2")).Append("</small></div>");
-                if (filas.Count == 0) html.Append("<div class='op-empty'>Sin oportunidades</div>");
+                if (filas.Count == 0) html.Append("<div class='op-empty'>Sin registros</div>");
                 foreach (DataRow fila in filas)
                 {
                     string fecha = fila["FechaEstimadaCierre"] == DBNull.Value ? "Sin fecha" : Convert.ToDateTime(fila["FechaEstimadaCierre"]).ToString("dd/MM/yyyy");
                     html.Append("<a class='op-card' style='--stage:").Append(ColoresEtapa[i]).Append("' href='Oportunidades.aspx?vista=crear&amp;id=").Append(fila["Id"]).Append("'><h4>")
-                        .Append(Encode(Convert.ToString(fila["nombreRazonSocial"]))).Append("</h4><p>").Append(Encode(Convert.ToString(fila["Servicio"]))).Append("</p><div class='op-card-value'>")
+                        .Append(Encode(Convert.ToString(fila["NombreCliente"]))).Append("</h4><p>").Append(Encode(Convert.ToString(fila["Servicio"]))).Append("</p><div class='op-card-value'>")
                         .Append(Encode(Convert.ToString(fila["Moneda"]))).Append(" ").Append(Convert.ToDecimal(fila["ValorEstimado"]).ToString("N2")).Append("</div><div class='op-card-meta'><span class='op-priority ")
                         .Append(Encode(Convert.ToString(fila["Prioridad"]))).Append("'>").Append(Encode(Convert.ToString(fila["Prioridad"]))).Append("</span><span>").Append(fecha).Append("</span></div></a>");
                 }
@@ -488,7 +579,7 @@ namespace AspxMvc.GestionTributaria
         {
             string[] colores = { "#0e6687", "#16a34a", "#f59e0b", "#7c3aed", "#ef4444", "#64748b" };
             var grupos = datos.AsEnumerable().GroupBy(a => string.IsNullOrWhiteSpace(Convert.ToString(a["OrigenContacto"])) ? "Sin origen" : Convert.ToString(a["OrigenContacto"])).OrderByDescending(a => a.Count()).ToList();
-            if (grupos.Count == 0) { litOrigenGrafico.Text = "<div class='op-empty'>Sin oportunidades registradas.</div>"; return; }
+            if (grupos.Count == 0) { litOrigenGrafico.Text = "<div class='op-empty'>Sin registros CRM.</div>"; return; }
             int total = grupos.Sum(a => a.Count()); int acumulado = 0; List<string> cortes = new List<string>(); StringBuilder lista = new StringBuilder("<ul class='op-origin-list'>");
             for (int i = 0; i < grupos.Count; i++)
             {

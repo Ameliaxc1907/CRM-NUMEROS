@@ -242,6 +242,7 @@
     <Content Include="db\20260805_002_xperticia360_estado.sql" />
     <Content Include="db\20260806_001_foto_perfil_mi_espacio.sql" />
     <Content Include="db\20260812_001_contratos_servicios.sql" />
+    <Content Include="db\20260813_001_comercial_clientes_potenciales.sql" />
     <Content Include="GestionTributaria\GTVENTASEDICION.aspx" />
     <Content Include="GestionTributaria\Ingresos.aspx" />
     <Content Include="GestionTributaria\Inicio.aspx" />

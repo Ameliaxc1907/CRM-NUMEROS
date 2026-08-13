@@ -421,11 +421,14 @@ namespace AspxMvc.GestionTributaria
         void ConfigurarContratoServicio(bool permitirEdicion, int idVenta)
         {
             bool requiereContrato = ServicioActualRequiereContrato();
-            pnlContratoRequerido.Visible = requiereContrato;
+            pnlContratoRequerido.Visible = requiereContrato && !AspxMvc.ContratoServicios.OcultarInterfazContrato(ddlServicios.SelectedItem.Text);
             if (!requiereContrato)
                 return;
 
-            pnlRequisitos.Visible = true;
+            if (AspxMvc.ContratoServicios.OcultarInterfazContrato(ddlServicios.SelectedItem.Text) && rdgRequisitos.Items.Count == 0)
+                pnlRequisitos.Visible = false;
+            else
+                pnlRequisitos.Visible = true;
 
             EstadoContratoServicio estado = AspxMvc.ContratoServicioStore.Obtener(idVenta);
             rblContratoFirmado.SelectedValue = estado.Firmado ? "SI" : "NO";

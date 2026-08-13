@@ -178,7 +178,10 @@ namespace AspxMvc
             }
 
             AgregarItemSiNoExiste(crm.Items, "Dashboard", "~/Principal.aspx");
-            AgregarItemSiNoExiste(crm.Items, "Oportunidades", "~/GestionTributaria/Oportunidades.aspx");
+            RadMenuItem oportunidades = BuscarItemPorTexto(crm.Items, "Oportunidades");
+            if (oportunidades != null)
+                oportunidades.Text = "CRM";
+            AgregarItemSiNoExiste(crm.Items, "CRM", "~/GestionTributaria/Oportunidades.aspx");
             AgregarItemSiNoExiste(crm.Items, "Prospectos", "~/GestionTributaria/Ordenes.aspx");
 
             RadMenuItem clientes = BuscarItemPorTexto(crm.Items, "Clientes");
@@ -234,6 +237,8 @@ namespace AspxMvc
             AgregarItemSiNoExiste(moduloCobranza.Items, "KPIs de cobranza", "~/GestionTributaria/Cobranza/KpisCobranza.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Cierre del dia", "~/GestionTributaria/Cobranza/CierreDia.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Bitacora de cobranza", "~/GestionTributaria/Cobranza/BitacoraCobranza.aspx");
+            foreach (RadMenuItem item in moduloCobranza.Items)
+                item.Text = (item.Text ?? "").ToUpperInvariant();
         }
 
         private void ReubicarRenovacionEnServicioCliente()
@@ -289,6 +294,35 @@ namespace AspxMvc
             EliminarItemPorTexto(RadMenu1.Items, "Nueva Venta");
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
                 EliminarItemPorTexto(RadMenu1.Items, "Pendientes Coordinador");
+            if (ObtenerModuloActual().ToUpperInvariant().Contains("COBRANZA"))
+                ConvertirSubmenuCobranzaAMayusculas();
+            ConvertirMenuAdministrativoAMayusculas();
+        }
+
+        private void ConvertirMenuAdministrativoAMayusculas()
+        {
+            RadMenuItem recursosHumanos = BuscarItemPorTexto(RadMenu1.Items, "Recursos Humanos");
+            if (recursosHumanos != null)
+                ConvertirTextoAMayusculas(recursosHumanos);
+        }
+
+        private static void ConvertirTextoAMayusculas(RadMenuItem item)
+        {
+            item.Text = (item.Text ?? string.Empty).ToUpperInvariant();
+            foreach (RadMenuItem hijo in item.Items)
+                ConvertirTextoAMayusculas(hijo);
+        }
+
+        private void ConvertirSubmenuCobranzaAMayusculas()
+        {
+            RadMenuItem cobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Modulo de Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "M\u00F3dulo de Cobranza");
+            if (cobranza == null) return;
+
+            cobranza.Text = (cobranza.Text ?? string.Empty).ToUpperInvariant();
+            foreach (RadMenuItem item in cobranza.Items)
+                item.Text = (item.Text ?? string.Empty).ToUpperInvariant();
         }
 
         private bool PromoverHijosPorTexto(RadMenuItemCollection items, string texto)

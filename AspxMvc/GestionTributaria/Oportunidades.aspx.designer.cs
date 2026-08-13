@@ -20,6 +20,9 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlOrigen;
         protected global::System.Web.UI.WebControls.Label lblFechaCreacion;
         protected global::System.Web.UI.WebControls.Label lblResponsable;
+        protected global::System.Web.UI.WebControls.TextBox txtClientePotencialNombre;
+        protected global::System.Web.UI.WebControls.TextBox txtClientePotencialCorreo;
+        protected global::System.Web.UI.WebControls.TextBox txtClientePotencialTelefono;
         protected global::Telerik.Web.UI.RadAutoCompleteBox acbCliente;
         protected global::System.Web.UI.WebControls.SqlDataSource SqlClientesOportunidad;
         protected global::System.Web.UI.WebControls.HiddenField hdnClienteId;
@@ -44,6 +47,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnAvanzar;
         protected global::System.Web.UI.WebControls.Button btnGuardar;
         protected global::System.Web.UI.WebControls.Literal litMetricas;
+        protected global::System.Web.UI.WebControls.Literal litNuevosRegistros;
         protected global::System.Web.UI.WebControls.Literal litTablero;
         protected global::System.Web.UI.WebControls.Literal litForecast;
         protected global::System.Web.UI.WebControls.Literal litOrigenGrafico;

@@ -28,9 +28,23 @@ namespace AspxMvc
             "CONTRATOS"
         };
 
+        private static readonly HashSet<string> ServiciosConContratoOculto = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "ASESORIA LEGAL",
+            "CONSULTA LEGAL",
+            "CONTRATOS",
+            "DEMANDA",
+            "TRAMITE LEGAL"
+        };
+
         internal static bool RequiereContrato(string servicio)
         {
             return ServiciosRequeridos.Contains(Normalizar(servicio));
+        }
+
+        internal static bool OcultarInterfazContrato(string servicio)
+        {
+            return ServiciosConContratoOculto.Contains(Normalizar(servicio));
         }
 
         internal static string Normalizar(string valor)

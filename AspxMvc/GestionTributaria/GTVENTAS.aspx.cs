@@ -1680,11 +1680,14 @@ namespace AspxMvc
         void ConfigurarContratoServicio(bool permitirEdicion, int idVenta)
         {
             bool requiereContrato = ServicioActualRequiereContrato();
-            pnlContratoRequerido.Visible = requiereContrato;
+            pnlContratoRequerido.Visible = requiereContrato && !ContratoServicios.OcultarInterfazContrato(ddlServicios.SelectedItem.Text);
             if (!requiereContrato)
                 return;
 
-            pnlRequisitos.Visible = true;
+            if (ContratoServicios.OcultarInterfazContrato(ddlServicios.SelectedItem.Text) && rdgRequisitos.Items.Count == 0)
+                pnlRequisitos.Visible = false;
+            else
+                pnlRequisitos.Visible = true;
 
             bool ventaDesdeCotizacion = ObtenerCotizacionOrigenId() > 0;
             EstadoContratoServicio estado = ventaDesdeCotizacion

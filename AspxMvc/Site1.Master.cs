@@ -192,6 +192,8 @@ namespace AspxMvc
 
             AgregarItemAlGrupoSiNoExiste(cotizaciones, "Nueva cotización", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
             AgregarItemAlGrupoSiNoExiste(cotizaciones, "Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
+            RenombrarItemSiExiste(cotizaciones.Items, "Nueva cotizaci\u00F3n", "NUEVA COTIZACI\u00D3N");
+            RenombrarItemSiExiste(cotizaciones.Items, "Repositorio de cotizaciones", "REPOSITORIO DE COTIZACIONES");
         }
 
         private void CompletarAccesosClientes()
@@ -258,6 +260,8 @@ namespace AspxMvc
             AgregarItemSiNoExiste(moduloCobranza.Items, "KPIs de cobranza", "~/GestionTributaria/Cobranza/KpisCobranza.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Cierre del dia", "~/GestionTributaria/Cobranza/CierreDia.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Bitacora de cobranza", "~/GestionTributaria/Cobranza/BitacoraCobranza.aspx");
+            foreach (RadMenuItem item in moduloCobranza.Items)
+                item.Text = (item.Text ?? "").ToUpperInvariant();
         }
 
         private void ReubicarRenovacionEnServicioCliente()
@@ -329,11 +333,41 @@ namespace AspxMvc
                 AgregarAccesoOportunidades();
                 ConservarSoloMenuComercial();
             }
+
+            if (ObtenerModuloActual().ToUpperInvariant().Contains("COBRANZA"))
+                ConvertirSubmenuCobranzaAMayusculas();
+            ConvertirMenuAdministrativoAMayusculas();
+        }
+
+        private void ConvertirMenuAdministrativoAMayusculas()
+        {
+            RadMenuItem recursosHumanos = BuscarItemPorTexto(RadMenu1.Items, "Recursos Humanos");
+            if (recursosHumanos != null)
+                ConvertirTextoAMayusculas(recursosHumanos);
+        }
+
+        private static void ConvertirTextoAMayusculas(RadMenuItem item)
+        {
+            item.Text = (item.Text ?? string.Empty).ToUpperInvariant();
+            foreach (RadMenuItem hijo in item.Items)
+                ConvertirTextoAMayusculas(hijo);
+        }
+
+        private void ConvertirSubmenuCobranzaAMayusculas()
+        {
+            RadMenuItem cobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "Modulo de Cobranza")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "M\u00F3dulo de Cobranza");
+            if (cobranza == null) return;
+
+            cobranza.Text = (cobranza.Text ?? string.Empty).ToUpperInvariant();
+            foreach (RadMenuItem item in cobranza.Items)
+                item.Text = (item.Text ?? string.Empty).ToUpperInvariant();
         }
 
         private void ConservarSoloMenuComercial()
         {
-            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "OPORTUNIDADES" };
+            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM" };
             for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
             {
                 string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();
@@ -344,9 +378,13 @@ namespace AspxMvc
 
         private void AgregarAccesoOportunidades()
         {
-            const string texto = "Oportunidades";
+            const string texto = "CRM";
             const string urlTablero = "~/GestionTributaria/Oportunidades.aspx";
             const string urlCrear = "~/GestionTributaria/Oportunidades.aspx?vista=crear";
+
+            RadMenuItem anterior = BuscarItemPorTexto(RadMenu1.Items, "Oportunidades");
+            if (anterior != null)
+                anterior.Text = texto;
 
             for (int i = 0; i < RadMenu1.Items.Count; i++)
             {
@@ -354,25 +392,34 @@ namespace AspxMvc
                 if (string.Equals(actual.Text, texto, StringComparison.OrdinalIgnoreCase))
                 {
                     actual.NavigateUrl = string.Empty;
-                    AgregarItemAlGrupoSiNoExiste(actual, "Ver oportunidades", urlTablero);
-                    AgregarItemAlGrupoSiNoExiste(actual, "Crear oportunidad", urlCrear);
+                    RenombrarItemSiExiste(actual.Items, "VER CRM", "VER OPORTUNIDADES");
+                    RenombrarItemSiExiste(actual.Items, "Crear oportunidad", "CREAR OPORTUNIDAD");
+                    AgregarItemAlGrupoSiNoExiste(actual, "VER OPORTUNIDADES", urlTablero);
+                    AgregarItemAlGrupoSiNoExiste(actual, "CREAR OPORTUNIDAD", urlCrear);
                     return;
                 }
 
                 if (string.Equals(actual.Text, "Cotizaciones", StringComparison.OrdinalIgnoreCase))
                 {
                     RadMenuItem oportunidades = new RadMenuItem(texto);
-                    AgregarItemAlGrupoSiNoExiste(oportunidades, "Ver oportunidades", urlTablero);
-                    AgregarItemAlGrupoSiNoExiste(oportunidades, "Crear oportunidad", urlCrear);
+                    AgregarItemAlGrupoSiNoExiste(oportunidades, "VER OPORTUNIDADES", urlTablero);
+                    AgregarItemAlGrupoSiNoExiste(oportunidades, "CREAR OPORTUNIDAD", urlCrear);
                     RadMenu1.Items.Insert(i + 1, oportunidades);
                     return;
                 }
             }
 
             RadMenuItem accesoFinal = new RadMenuItem(texto);
-            AgregarItemAlGrupoSiNoExiste(accesoFinal, "Ver oportunidades", urlTablero);
-            AgregarItemAlGrupoSiNoExiste(accesoFinal, "Crear oportunidad", urlCrear);
+            AgregarItemAlGrupoSiNoExiste(accesoFinal, "VER OPORTUNIDADES", urlTablero);
+            AgregarItemAlGrupoSiNoExiste(accesoFinal, "CREAR OPORTUNIDAD", urlCrear);
             RadMenu1.Items.Add(accesoFinal);
+        }
+
+        private void RenombrarItemSiExiste(RadMenuItemCollection items, string actual, string nuevo)
+        {
+            RadMenuItem item = BuscarItemPorTexto(items, actual);
+            if (item != null)
+                item.Text = nuevo;
         }
 
         private bool PromoverHijosPorTexto(RadMenuItemCollection items, string texto)
