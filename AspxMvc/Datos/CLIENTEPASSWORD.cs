@@ -18,6 +18,7 @@ namespace AspxMvc.Datos
         public Nullable<int> idCliente { get; set; }
         public string Institucion { get; set; }
         public string NombreUsuario { get; set; }
+        public string adicional { get; set; }
         public string Password { get; set; }
     }
 }

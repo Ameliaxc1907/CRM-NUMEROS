@@ -1154,6 +1154,7 @@
                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                     <Columns>
                                         <telerik:GridBoundColumn DataField="PROCESO" HeaderText="FECHA DEL PROCESO" SortExpression="PROCESO" UniqueName="PROCESO"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="NUMCOTIZACION" HeaderText="N.º COTIZACIÓN" SortExpression="NUMCOTIZACION" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" HeaderText="VENDEDOR SERVICIO" SortExpression="VENDEDOR" UniqueName="VENDEDOR"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="fechaVenta" Display="false" HeaderText="FECHA INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" Display="false" HeaderText="DIAS TRANSCURRIDOS" SortExpression="DIASTRANSCURRIDOS" UniqueName="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
@@ -1173,9 +1174,9 @@
                                         <telerik:GridBoundColumn DataField="ESPECIFICACIONES" Display="false" HeaderText="ESPECIFICACIONES DEL CASO" SortExpression="ESPECIFICACIONES" UniqueName="ESPECIFICACIONES"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="OBSERVACION" Display="false" HeaderText="OBSERVACIONES ADICIONALES" SortExpression="OBSERVACION" UniqueName="OBSERVACION"></telerik:GridBoundColumn>
 
-                                        <telerik:GridBoundColumn DataField="serviciotipo" HeaderText="Tipo" SortExpression="serviciotipo" UniqueName="serviciotipo"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="TIPOREGISTRO" HeaderText="Tipo" SortExpression="TIPOREGISTRO" UniqueName="TIPOREGISTRO"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" SortExpression="periodicidad" UniqueName="periodicidad"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="tiempo" HeaderText="Detalle" SortExpression="tiempo" UniqueName="tiempo"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="DETALLEREGISTRO" HeaderText="Detalle" SortExpression="DETALLEREGISTRO" UniqueName="DETALLEREGISTRO"></telerik:GridBoundColumn>
 
                                         <telerik:GridTemplateColumn DataField="ESTADOPROC" Display="false" HeaderText="ESTADO PROCESO" SortExpression="ESTADOPROC" UniqueName="ESTADOPROC">
                                             <ItemTemplate>
@@ -1215,6 +1216,7 @@
                                 <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
                                     <Columns>
                                         <telerik:GridBoundColumn DataField="PROCESO" HeaderText="FECHA DEL PROCESO" UniqueName="PROCESO" SortExpression="PROCESO"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="NUMCOTIZACION" HeaderText="N.º COTIZACIÓN" UniqueName="NUMCOTIZACION" SortExpression="NUMCOTIZACION"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" UniqueName="VENDEDOR" SortExpression="VENDEDOR"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="fechaVenta" Display="false" UniqueName="fechaVenta" SortExpression="fechaVenta"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" Display="false" UniqueName="DIASTRANSCURRIDOS" SortExpression="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
@@ -1234,9 +1236,9 @@
                                         <telerik:GridBoundColumn DataField="ESPECIFICACIONES" Display="false" UniqueName="ESPECIFICACIONES" SortExpression="ESPECIFICACIONES"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="OBSERVACION" Display="false" UniqueName="OBSERVACION" SortExpression="OBSERVACION"></telerik:GridBoundColumn>
 
-                                        <telerik:GridBoundColumn DataField="serviciotipo" HeaderText="Tipo" UniqueName="serviciotipo" SortExpression="serviciotipo"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="TIPOREGISTRO" HeaderText="Tipo" UniqueName="TIPOREGISTRO" SortExpression="TIPOREGISTRO"></telerik:GridBoundColumn>
                                         <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" UniqueName="periodicidad" SortExpression="periodicidad"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="tiempo" HeaderText="Detalle" UniqueName="tiempo" SortExpression="tiempo"></telerik:GridBoundColumn>
+                                        <telerik:GridBoundColumn DataField="DETALLEREGISTRO" HeaderText="Detalle" UniqueName="DETALLEREGISTRO" SortExpression="DETALLEREGISTRO"></telerik:GridBoundColumn>
 
                                         <telerik:GridTemplateColumn DataField="ESTADOPROC" Display="false" HeaderText="ESTADO PROCESO" UniqueName="ESTADOPROC" SortExpression="ESTADOPROC">
                                             <ItemTemplate>

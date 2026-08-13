@@ -108,9 +108,9 @@ namespace AspxMvc
             ConfiguraAutoAgregado(txtEmailSoc, btnCorreo0, txtNombresContactoSoc, txtEmailSoc);
             ConfiguraAutoAgregado(txtTelefonoSoc, btnTelfFijo0, txtNombresContactoSoc, txtTelefonoSoc);
             ConfiguraAutoAgregado(txtMovilSoc, btnTelfMovil0, txtNombresContactoSoc, txtMovilSoc);
-            ConfiguraAutoAgregadoSoloEnter(txtNomInst, ImageButton3, txtNomInst, txtUsuario, txtContrasena);
-            ConfiguraAutoAgregadoSoloEnter(txtUsuario, ImageButton3, txtNomInst, txtUsuario, txtContrasena);
-            ConfiguraAutoAgregadoSoloEnter(txtContrasena, ImageButton3, txtNomInst, txtUsuario, txtContrasena);
+            ConfiguraAutoAgregadoSoloEnter(txtUsuario, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
+            ConfiguraAutoAgregadoSoloEnter(txtAdicional, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
+            ConfiguraAutoAgregadoSoloEnter(txtContrasena, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregado(txtObs, ImageButton5, ddlPeriodicidad, cbxServicios, txtInicioServicio);
         }
 
@@ -183,7 +183,11 @@ namespace AspxMvc
         {
             DataTable dt = ViewState[key] as DataTable;
             if (dt != null)
+            {
+                if (key == PendClavesKey && !dt.Columns.Contains("adicional"))
+                    dt.Columns.Add("adicional", typeof(string));
                 return dt;
+            }
 
             dt = new DataTable();
             if (key == PendCorreosKey)
@@ -206,6 +210,7 @@ namespace AspxMvc
                 dt.Columns.Add("sec", typeof(int));
                 dt.Columns.Add("institucion", typeof(string));
                 dt.Columns.Add("nombreusuario", typeof(string));
+                dt.Columns.Add("adicional", typeof(string));
                 dt.Columns.Add("password", typeof(string));
             }
             if (key == PendContactosKey)
@@ -360,12 +365,14 @@ namespace AspxMvc
                 dt.Rows.Add(row);
             }
 
-            row["institucion"] = txtNomInst.Text.Trim();
+            row["institucion"] = InstitucionSeleccionada();
             row["nombreusuario"] = txtUsuario.Text.Trim();
+            row["adicional"] = txtAdicional.Text.Trim();
             row["password"] = txtContrasena.Text.Trim();
             cargarUsuarios();
             SeleccionarInstitucion("");
             txtUsuario.Text = "";
+            txtAdicional.Text = "";
             txtContrasena.Text = "";
             lblIdClaves.Text = "";
         }
@@ -462,7 +469,7 @@ namespace AspxMvc
 
         void CapturarCamposPendientesAntesGuardar()
         {
-            if (txtNomInst.Text.Trim() != "" && txtUsuario.Text.Trim() != "" && txtContrasena.Text.Trim() != "")
+            if (InstitucionSeleccionada() != "" && txtUsuario.Text.Trim() != "" && txtContrasena.Text.Trim() != "")
                 AgregarClaveMemoria();
 
             if (txtCorreoNat.Text.Trim() != "" && EmailValido(txtCorreoNat.Text))
@@ -579,6 +586,7 @@ namespace AspxMvc
                 }
                 c.Institucion = row["institucion"].ToString();
                 c.NombreUsuario = row["nombreusuario"].ToString();
+                c.adicional = row["adicional"].ToString();
                 c.Password = row["password"].ToString();
                 c.idCliente = idCliente;
             }
@@ -1000,11 +1008,28 @@ namespace AspxMvc
 
         void SeleccionarInstitucion(string institucion)
         {
-            string valor = (institucion ?? "").Trim();
+            string valor = NormalizarInstitucion(institucion);
+            for (int i = ddlInstitucion.Items.Count - 1; i >= 0; i--)
+            {
+                if (ddlInstitucion.Items[i].Value != "" && NormalizarInstitucion(ddlInstitucion.Items[i].Value) == "")
+                    ddlInstitucion.Items.RemoveAt(i);
+            }
             txtNomInst.Text = valor;
             if (ddlInstitucion.Items.FindByValue(valor) == null && valor != "")
                 ddlInstitucion.Items.Add(new ListItem(valor, valor));
             ddlInstitucion.SelectedValue = valor;
+        }
+
+        string InstitucionSeleccionada()
+        {
+            string valor = NormalizarInstitucion(ddlInstitucion.SelectedValue);
+            txtNomInst.Text = valor;
+            return valor;
+        }
+
+        static string NormalizarInstitucion(string institucion)
+        {
+            return HttpUtility.HtmlDecode(institucion ?? "").Replace("\u00A0", " ").Trim();
         }
         void cargaActividades()
         {
@@ -1239,9 +1264,9 @@ namespace AspxMvc
 
         bool ValidaClavesPendientes()
         {
-            if (txtNomInst.Text.Trim() == "" && txtUsuario.Text.Trim() == "" && txtContrasena.Text.Trim() == "")
+            if (InstitucionSeleccionada() == "" && txtUsuario.Text.Trim() == "" && txtContrasena.Text.Trim() == "")
                 return true;
-            if (txtNomInst.Text.Trim() == "" || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
+            if (InstitucionSeleccionada() == "" || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
             {
                 Mensaje("Es necesario llenar los tres campos de claves y contraseñas");
                 return false;
@@ -2055,7 +2080,9 @@ namespace AspxMvc
 
                 txtContrasena.Text = item["password"].Text;
                 txtUsuario.Text = item["nombreusuario"].Text;
-                SeleccionarInstitucion(item["institucion"].Text);
+                string adicional = HttpUtility.HtmlDecode(item["adicional"].Text);
+                txtAdicional.Text = adicional == "\u00A0" ? "" : adicional;
+                SeleccionarInstitucion(HttpUtility.HtmlDecode(item["institucion"].Text));
             }
             if (e.CommandName == "Eliminar")
             {
@@ -2086,14 +2113,15 @@ namespace AspxMvc
             datos.Columns.Add("sec", typeof(int));
             datos.Columns.Add("institucion", typeof(string));
             datos.Columns.Add("nombreusuario", typeof(string));
+            datos.Columns.Add("adicional", typeof(string));
             datos.Columns.Add("password", typeof(string));
             try
             {
                 if (v.validaNumInt(lblIdCliente.Text) > 0)
                 {
-                    DataTable existentes = sql.EjecutarConsulta("select sec, Institucion as institucion, nombreusuario, Password as password from CLIENTEPASSWORD where idCliente = " + lblIdCliente.Text + "", null).Tables[0];
+                    DataTable existentes = sql.EjecutarConsulta("select sec, Institucion as institucion, nombreusuario, adicional, Password as password from CLIENTEPASSWORD where idCliente = " + lblIdCliente.Text + "", null).Tables[0];
                     foreach (DataRow row in existentes.Rows)
-                        datos.Rows.Add(v.validaNumInt(row["sec"].ToString()), row["institucion"].ToString(), row["nombreusuario"].ToString(), row["password"].ToString());
+                        datos.Rows.Add(v.validaNumInt(row["sec"].ToString()), row["institucion"].ToString(), row["nombreusuario"].ToString(), row["adicional"].ToString(), row["password"].ToString());
                 }
             }
             catch
@@ -2101,7 +2129,7 @@ namespace AspxMvc
 
             }
             foreach (DataRow row in TablaPendiente(PendClavesKey).Rows)
-                datos.Rows.Add(v.validaNumInt(row["sec"].ToString()), row["institucion"].ToString(), row["nombreusuario"].ToString(), row["password"].ToString());
+                datos.Rows.Add(v.validaNumInt(row["sec"].ToString()), row["institucion"].ToString(), row["nombreusuario"].ToString(), row["adicional"].ToString(), row["password"].ToString());
             RadGrid2.DataSource = datos;
             RadGrid2.DataBind();
         }
@@ -2702,7 +2730,7 @@ namespace AspxMvc
 
         protected void ImageButton3_Click(object sender, ImageClickEventArgs e)
         {
-            if (txtNomInst.Text.Trim() == "" || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
+            if (InstitucionSeleccionada() == "" || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Es necesario llenar los tres campos con información para registrar la operación.')", true);
                 return;

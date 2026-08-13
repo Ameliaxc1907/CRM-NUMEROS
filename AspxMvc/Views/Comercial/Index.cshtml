@@ -771,8 +771,14 @@
                     'html,body,.app-shell{min-height:0 !important;height:auto !important;}' +
                     '.app-workspace{min-height:0 !important;padding-top:0 !important;padding-bottom:0 !important;}' +
                     '.app-content,.app-main-panel{min-height:0 !important;}' +
-                    'body.app-body.sidebar-v2 .app-sidebar{top:0 !important;height:100vh !important;}' +
-                    'body.app-body.sidebar-v2 .app-sidebar-panel{top:0 !important;min-height:0 !important;height:100% !important;max-height:100vh !important;}' +
+                    '@@media (min-width:981px){' +
+                        'body.app-body.sidebar-v2 .app-sidebar{position:sticky !important;top:0 !important;height:100vh !important;max-height:100vh !important;transform:none !important;transition:none !important;}' +
+                        'body.app-body.sidebar-v2 .app-sidebar-panel{position:static !important;top:0 !important;min-height:0 !important;height:100% !important;max-height:100vh !important;overflow-y:auto !important;}' +
+                    '}' +
+                    '@@media (max-width:980px){' +
+                        'body.app-body.sidebar-v2 .app-sidebar{position:static !important;top:auto !important;height:auto !important;transform:none !important;}' +
+                        'body.app-body.sidebar-v2 .app-sidebar-panel{height:auto !important;max-height:none !important;}' +
+                    '}' +
                     'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger,' +
                     'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct{' +
                         'min-height:34px !important;padding:8px 10px !important;' +
@@ -792,88 +798,17 @@
             } catch (e) { }
         }
 
-        function getIframeContentHeight(doc) {
-            var win = doc.defaultView || window;
-            var scrollTop = win.pageYOffset || doc.documentElement.scrollTop || (doc.body ? doc.body.scrollTop : 0) || 0;
-            var maxBottom = 0;
-            var selectors = [
-                '.admin-shell > *',
-                '.app-main-panel > *:not(.admin-shell)',
-                '.app-content > *:not(.admin-shell)',
-                'main > *'
-            ].join(',');
-            var elements = doc.querySelectorAll(selectors);
-
-            for (var i = 0; i < elements.length; i++) {
-                var element = elements[i];
-                var style = win.getComputedStyle(element);
-                if (style.display === 'none' || style.visibility === 'hidden' || style.position === 'fixed') {
-                    continue;
-                }
-
-                var rect = element.getBoundingClientRect();
-                if (!rect || (rect.width === 0 && rect.height === 0)) {
-                    continue;
-                }
-
-                var marginBottom = parseFloat(style.marginBottom) || 0;
-                maxBottom = Math.max(maxBottom, rect.bottom + scrollTop + marginBottom);
-            }
-
-            if (maxBottom > 0) {
-                return Math.ceil(maxBottom);
-            }
-
-            var bodyHeight = doc.body ? doc.body.scrollHeight : 0;
-            var docHeight = doc.documentElement ? doc.documentElement.scrollHeight : 0;
-            return Math.ceil(Math.max(bodyHeight, docHeight, 0));
-        }
-
-        function bindIframeAutoResize(frame, doc) {
-            var win = doc.defaultView;
-            if (!win || win.__numasAutoResizeBound) {
-                return;
-            }
-
-            win.__numasAutoResizeBound = true;
-            var scheduleResize = function () {
-                window.clearTimeout(frame.__numasResizeTimer);
-                frame.__numasResizeTimer = window.setTimeout(function () {
-                    resizeIframe(frame);
-                }, 60);
-            };
-
-            var mainPanel = doc.querySelector('.app-main-panel') || doc.querySelector('.app-content');
-            if (win.ResizeObserver && mainPanel) {
-                frame.__numasResizeObserver = new win.ResizeObserver(scheduleResize);
-                frame.__numasResizeObserver.observe(mainPanel);
-            }
-
-            if (win.MutationObserver && doc.body) {
-                frame.__numasMutationObserver = new win.MutationObserver(scheduleResize);
-                frame.__numasMutationObserver.observe(doc.body, {
-                    attributes: true,
-                    childList: true,
-                    subtree: true,
-                    attributeFilter: ['class', 'style']
-                });
-            }
-
-            win.addEventListener('resize', scheduleResize);
-        }
-
         function resizeIframe(frame) {
             try {
                 normalizeIframeShell(frame);
-                var doc = frame.contentDocument || frame.contentWindow.document;
-                var nextHeight = getIframeContentHeight(doc);
+                var frameTop = frame.getBoundingClientRect().top;
+                var nextHeight = Math.max(420, window.innerHeight - frameTop - 42);
                 var currentHeight = parseFloat(frame.style.height) || 0;
                 if (Math.abs(currentHeight - nextHeight) > 1) {
                     frame.style.height = nextHeight + 'px';
                 }
-                bindIframeAutoResize(frame, doc);
             } catch (e) {
-                frame.style.height = '0px';
+                frame.style.height = '70vh';
             }
         }
     </script>

@@ -233,7 +233,7 @@
                 </div>
                 <div id="carteraServicios" class="detail-panel">
                     <div class="detail-section-title">Servicios a cobrar</div>
-                    <asp:GridView ID="gvDocumentosCliente" runat="server" AutoGenerateColumns="False" CssClass="mini-grid" EmptyDataText="No hay servicios pendientes." OnRowDataBound="gvDocumentosCliente_RowDataBound"><Columns><asp:BoundField DataField="NumeroDocumento" HeaderText="Servicio" /><asp:BoundField DataField="MontoOriginal" HeaderText="Valor" DataFormatString="{0:C2}" /><asp:BoundField DataField="FechaVencimiento" HeaderText="Vence" DataFormatString="{0:dd/MM/yyyy}" /></Columns></asp:GridView>
+                    <asp:GridView ID="gvDocumentosCliente" runat="server" AutoGenerateColumns="False" CssClass="mini-grid" EmptyDataText="No hay servicios pendientes." OnRowDataBound="gvDocumentosCliente_RowDataBound"><Columns><asp:BoundField DataField="NumeroDocumento" HeaderText="Servicio" /><asp:BoundField DataField="MontoOriginal" HeaderText="Valor" DataFormatString="{0:C2}" /><asp:BoundField DataField="SaldoPendiente" HeaderText="Restante" DataFormatString="{0:C2}" /><asp:BoundField DataField="FechaVencimiento" HeaderText="Vence" DataFormatString="{0:dd/MM/yyyy}" /></Columns></asp:GridView>
                 </div>
                 <div id="carteraHistorial" class="detail-panel">
                     <div class="detail-section-title">Historial de gestiones</div>

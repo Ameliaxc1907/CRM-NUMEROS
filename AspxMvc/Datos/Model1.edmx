@@ -96,6 +96,7 @@
           <Property Name="idCliente" Type="int" />
           <Property Name="Institucion" Type="varchar" MaxLength="150" />
           <Property Name="NombreUsuario" Type="varchar" MaxLength="50" />
+          <Property Name="adicional" Type="varchar" MaxLength="50" />
           <Property Name="Password" Type="varchar" MaxLength="50" />
         </EntityType>
         <EntityType Name="CLIENTES">
@@ -3485,6 +3486,7 @@
           <Property Name="idCliente" Type="Int32" />
           <Property Name="Institucion" Type="String" MaxLength="150" FixedLength="false" Unicode="false" />
           <Property Name="NombreUsuario" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
+          <Property Name="adicional" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
           <Property Name="Password" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
         </EntityType>
         <EntityType Name="CLIENTES">
@@ -6893,6 +6895,7 @@
                 <ScalarProperty Name="idCliente" ColumnName="idCliente" />
                 <ScalarProperty Name="Institucion" ColumnName="Institucion" />
                 <ScalarProperty Name="NombreUsuario" ColumnName="NombreUsuario" />
+                <ScalarProperty Name="adicional" ColumnName="adicional" />
                 <ScalarProperty Name="Password" ColumnName="Password" />
               </MappingFragment>
             </EntityTypeMapping>

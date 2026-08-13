@@ -983,6 +983,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtUsuario;
 
         /// <summary>
+        /// Control txtAdicional.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automÃ¡ticamente.
+        /// Para modificarlo, mueva la declaraciÃ³n del campo del diseÃ±ador al archivo de cÃ³digo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtAdicional;
+
+        /// <summary>
         /// Control ImageButton3.
         /// </summary>
         /// <remarks>

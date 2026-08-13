@@ -256,6 +256,28 @@
             padding: 25px;
         }
 
+        .credentials-form-grid {
+            display: grid;
+            width: 100%;
+            grid-template-columns: minmax(200px, 1.15fr) repeat(3, minmax(160px, 1fr)) 48px;
+            gap: 15px;
+            align-items: flex-end;
+            padding: 25px;
+            box-sizing: border-box;
+        }
+
+        .credentials-form-grid > .form-group {
+            min-width: 0;
+        }
+
+        .credentials-add-action {
+            display: flex;
+            width: 100%;
+            align-items: flex-end;
+            justify-content: flex-end;
+            align-self: end;
+        }
+
         .label-modern {
             display: block;
             font-size: 0.8rem;
@@ -350,8 +372,24 @@
             resize: vertical;
         }
 
+        @media (max-width: 1200px) {
+            .credentials-form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .credentials-add-action {
+                grid-column: 1 / -1;
+                justify-self: end;
+                width: auto;
+            }
+        }
+
         @media (max-width: 850px) {
             .service-grid-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .credentials-form-grid {
                 grid-template-columns: 1fr;
             }
         }
@@ -1337,12 +1375,12 @@
                                     </div>
 
                                     <div style="padding: 20px;">
-                                        <div class="service-grid-layout crm-form-grid" style="grid-template-columns: 1fr 1fr 60px; gap: 15px; align-items: flex-end;">
+                                        <div class="credentials-form-grid">
 
                                             <div class="form-group">
                                                 <label class="label-modern">Institución / Empresa</label>
-                                                <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="90%" style="display:none;"></asp:TextBox>
-                                                <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="90%" onchange="document.getElementById('<%= txtNomInst.ClientID %>').value=this.value;">
+                                                <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="100%" style="display:none;"></asp:TextBox>
+                                                <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="100%" onchange="document.getElementById('<%= txtNomInst.ClientID %>').value=this.value;">
                                                     <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
                                                     <asp:ListItem Value="Servicio de Rentas Internas (SRI)">Servicio de Rentas Internas (SRI)</asp:ListItem>
                                                     <asp:ListItem Value="IESS">IESS</asp:ListItem>
@@ -1355,20 +1393,22 @@
 
                                             <div class="form-group">
                                                 <label class="label-modern">Usuario:</label>
-                                                <asp:TextBox ID="txtUsuario" runat="server" CssClass="input-modern-full" Height="20px" Width="90%"></asp:TextBox>
+                                                <asp:TextBox ID="txtUsuario" runat="server" CssClass="input-modern-full" Height="20px" Width="100%"></asp:TextBox>
                                             </div>
 
-                                            <div class="form-group" style="text-align: center; display: flex; align-items: flex-end; justify-content: center;">
-                                                <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="ImageButton3_Click" Width="30px" CssClass="icon-action-button" AlternateText="Agregar credencial" ToolTip="Agregar credencial" />
+                                            <div class="form-group">
+                                                <label class="label-modern">Adicional:</label>
+                                                <asp:TextBox ID="txtAdicional" runat="server" CssClass="input-modern-full" MaxLength="50" Width="100%"></asp:TextBox>
                                             </div>
 
                                             <div class="form-group">
                                                 <label class="label-modern">Contrasena:</label>
-                                                <asp:TextBox ID="txtContrasena" runat="server" CssClass="input-modern-full" Width="90%"></asp:TextBox>
+                                                <asp:TextBox ID="txtContrasena" runat="server" CssClass="input-modern-full" Width="100%"></asp:TextBox>
                                             </div>
 
-                                            <div></div>
-                                            <div></div>
+                                            <div class="credentials-add-action">
+                                                <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="ImageButton3_Click" CssClass="icon-action-button" AlternateText="Agregar credencial" ToolTip="Agregar credencial" />
+                                            </div>
                                         </div>
 
                                         <div style="text-align: center;">
@@ -1392,7 +1432,10 @@
                                                         <telerik:GridBoundColumn DataField="nombreusuario" FilterControlAltText="Filter nombreusuario column" HeaderText="Nombre de Usuario" SortExpression="nombreusuario" UniqueName="nombreusuario">
                                                         </telerik:GridBoundColumn>
 
-                                                        <telerik:GridBoundColumn DataField="password" FilterControlAltText="Filter password column" HeaderText="Password" SortExpression="password" UniqueName="password">
+                                                        <telerik:GridBoundColumn DataField="adicional" FilterControlAltText="Filter adicional column" HeaderText="Adicional" SortExpression="adicional" UniqueName="adicional">
+                                                        </telerik:GridBoundColumn>
+
+                                                        <telerik:GridBoundColumn DataField="password" FilterControlAltText="Filter password column" HeaderText="Contrasena" SortExpression="password" UniqueName="password">
                                                         </telerik:GridBoundColumn>
 
                                                         <telerik:GridButtonColumn CommandName="Editar" Text="Editar" UniqueName="Editar" ButtonType="ImageButton" ImageUrl="~/imagenes/editar.png">
