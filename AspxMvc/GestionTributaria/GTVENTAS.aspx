@@ -692,12 +692,12 @@
 
                     <div class="form-group col-side">
                         <div class="form-item">
-                            <label class="label-modern">N&uacute;mero de cotizaci&oacute;n:</label>
-                            <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                            <label class="label-modern">N&uacute;mero de cotizaci&oacute;n: *</label>
+                            <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
                         </div>
                         <div class="form-item">
-                            <label class="label-modern">N&uacute;mero del proceso:</label>
-                            <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                            <label class="label-modern">N&uacute;mero del proceso: *</label>
+                            <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
                         </div>
                     </div>
                 </div>

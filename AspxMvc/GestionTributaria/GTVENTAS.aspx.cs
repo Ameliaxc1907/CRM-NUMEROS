@@ -160,8 +160,6 @@ namespace AspxMvc
             lblTituloVenta.Text = esCotizacion ? "Registro de Cotizaciones" : "Registro de Ventas";
             Button2.Text = esCotizacion ? "Guardar borrador" : "Poner en Espera";
             Button4.Text = esCotizacion ? "Enviar para aprobaci\u00f3n" : "Enviar al Flujo";
-            if (esCotizacion && string.IsNullOrWhiteSpace(txtCotizacion.Text))
-                txtCotizacion.Text = "COT-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
         }
 
         void SeleccionarClienteDesdeQuery()
@@ -2353,6 +2351,19 @@ namespace AspxMvc
             if (txtFechaVenta.SelectedDate.Value.Date > DateTime.Today)
             {
                 mostrarMensaje("LA FECHA DE VENTA NO PUEDE SER FUTURA");
+                return false;
+            }
+            txtCotizacion.Text = (txtCotizacion.Text ?? string.Empty).Trim();
+            if (txtCotizacion.Text == string.Empty)
+            {
+                mostrarMensaje("INGRESE EL NÚMERO DE COTIZACIÓN");
+                return false;
+            }
+            asegurarProceso();
+            lblNumProceso.Text = (lblNumProceso.Text ?? string.Empty).Trim();
+            if (lblNumProceso.Text == string.Empty)
+            {
+                mostrarMensaje("INGRESE EL NÚMERO DEL PROCESO");
                 return false;
             }
             if (v.validaNumInt(lblIdVendedor.Text) == 0)

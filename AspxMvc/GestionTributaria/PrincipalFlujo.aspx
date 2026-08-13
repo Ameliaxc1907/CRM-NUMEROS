@@ -732,26 +732,21 @@
                             <telerik:GridBoundColumn DataField="fechaObsAnalisis" Display="false" UniqueName="fechaObsAnalisis"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="ESTADOREGISTRO" Display="false" UniqueName="ESTADOREGISTRO"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="ESTADOAPROBACION" Display="false" UniqueName="ESTADOAPROBACION"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="APROBACIONREGISTRO" Display="false" UniqueName="APROBACIONREGISTRO"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="VENDIDO" Display="false" UniqueName="VENDIDO"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="NUMCOTIZACION" Display="false" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
 
                             <telerik:GridTemplateColumn HeaderText="APROBACIÓN" UniqueName="aprobacionCotizacion">
                                 <ItemTemplate>
-                                    <asp:Panel ID="pnlAprobacionCotizacion" runat="server" CssClass="quote-approval-box" Visible='<%# PuedeGestionarCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'>
+                                    <asp:Panel ID="pnlAprobacionCotizacion" runat="server" CssClass="quote-approval-box" Visible='<%# PuedeGestionarCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION"), Eval("APROBACIONREGISTRO"), Eval("VENDIDO")) %>'>
                                         <span class="quote-approval-label">Cotización pendiente</span>
                                         <div class="quote-approval-actions">
                                             <asp:LinkButton ID="btnAprobarCotizacion" runat="server" CssClass="quote-approval-action approve" CommandName="AprobarCotizacion" OnClientClick="return confirm('¿Aprobar esta cotización?');">Aprobar</asp:LinkButton>
                                             <asp:LinkButton ID="btnRechazarCotizacion" runat="server" CssClass="quote-approval-action reject" CommandName="RechazarCotizacion" OnClientClick="return confirm('¿Rechazar esta cotización?');">Rechazar</asp:LinkButton>
                                         </div>
                                     </asp:Panel>
-                                    <asp:Panel ID="pnlAprobacionVenta" runat="server" CssClass="quote-approval-box" Visible='<%# PuedeGestionarVenta(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'>
-                                        <span class="quote-approval-label">Venta pendiente</span>
-                                        <div class="quote-approval-actions">
-                                            <asp:LinkButton ID="btnAprobarVenta" runat="server" CssClass="quote-approval-action approve" CommandName="AprobarVenta" OnClientClick="return confirm('&iquest;Aprobar esta venta?');">Aprobar</asp:LinkButton>
-                                            <asp:LinkButton ID="btnRechazarVenta" runat="server" CssClass="quote-approval-action reject" CommandName="RechazarVenta" OnClientClick="return confirm('&iquest;Rechazar esta venta?');">Rechazar</asp:LinkButton>
-                                        </div>
-                                    </asp:Panel>
                                     <asp:Label ID="lblDecisionCotizacion" runat="server"
-                                        Visible='<%# MostrarDecisionCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'
+                                        Visible='<%# MostrarDecisionCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION"), Eval("APROBACIONREGISTRO"), Eval("VENDIDO")) %>'
                                         Text='<%# TextoDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'
                                         CssClass='<%# CssDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'></asp:Label>
                                     <asp:Label ID="lblEstadoAprobacionVenta" runat="server"

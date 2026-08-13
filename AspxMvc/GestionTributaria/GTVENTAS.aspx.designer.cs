@@ -1211,14 +1211,6 @@ namespace AspxMvc
         /// </remarks>
         protected global::Telerik.Web.UI.RadGrid rdgRequisitos;
 
-        protected global::System.Web.UI.WebControls.Panel pnlContratoRequerido;
-
-        protected global::System.Web.UI.WebControls.RadioButtonList rblContratoFirmado;
-
-        protected global::System.Web.UI.WebControls.HyperLink lnkDescargarFormatoContrato;
-
-        protected global::System.Web.UI.WebControls.Label lblEstadoContrato;
-
         /// <summary>
         /// Control chkConfirmarRequisitosSociedad.
         /// </summary>
@@ -1227,6 +1219,42 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.CheckBox chkConfirmarRequisitosSociedad;
+
+        /// <summary>
+        /// Control pnlContratoRequerido.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlContratoRequerido;
+
+        /// <summary>
+        /// Control rblContratoFirmado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.RadioButtonList rblContratoFirmado;
+
+        /// <summary>
+        /// Control lnkDescargarFormatoContrato.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HyperLink lnkDescargarFormatoContrato;
+
+        /// <summary>
+        /// Control lblEstadoContrato.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblEstadoContrato;
 
         /// <summary>
         /// Control chkRequisitos.

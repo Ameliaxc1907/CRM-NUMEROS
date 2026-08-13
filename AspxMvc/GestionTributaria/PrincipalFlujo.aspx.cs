@@ -121,6 +121,8 @@ namespace AspxMvc.GestionTributaria
     + " GTCLIENTESSERVICIOS.IdCliente as Id,"
     + " GTCLIENTESSERVICIOS.estado AS ESTADOREGISTRO,"
     + " GTCLIENTESSERVICIOS.estadoAprobado AS ESTADOAPROBACION,"
+    + " GTCLIENTESSERVICIOS.aprobacion AS APROBACIONREGISTRO,"
+    + " ISNULL(GTCLIENTESSERVICIOS.vendido,0) AS VENDIDO,"
     + " GTCLIENTESSERVICIOS.NumCotizacion AS NUMCOTIZACION,"
     + " estadoProceso,"
     + " observacionAnalisis,"
@@ -148,6 +150,12 @@ namespace AspxMvc.GestionTributaria
 + " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
 + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
 + " WHERE " + FiltroEstadoAprobadoFlujo()
+  + " AND (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) <> 'COTIZACION'"
+  + " OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'PENDIENTE')"
+  + " AND NOT (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'COTIZACION'"
+  + " AND (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'CONVERTIDA'"
+  + " OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.aprobacion,'')))) LIKE 'CONVERTIDA%'"
+  + " OR ISNULL(GTCLIENTESSERVICIOS.vendido,0) = 1))"
   + " AND (ISNULL(estadoProceso,0) <> 1 OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) LIKE 'PENDIENTE%')"
   + " " + cond + " ORDER BY fechaVenta desc";
 
@@ -241,18 +249,15 @@ namespace AspxMvc.GestionTributaria
             RadGrid1.Rebind();
         }
 
-        protected bool PuedeGestionarCotizacion(object estadoRegistro, object estadoAprobacion)
+        protected bool PuedeGestionarCotizacion(object estadoRegistro, object estadoAprobacion, object aprobacionRegistro, object vendido)
         {
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
             return (tipoUsuario == 4 || tipoUsuario == 10) &&
-                EsCotizacionPendiente(Convert.ToString(estadoRegistro), Convert.ToString(estadoAprobacion));
-        }
-
-        protected bool PuedeGestionarVenta(object estadoRegistro, object estadoAprobacion)
-        {
-            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
-            return (tipoUsuario == 4 || tipoUsuario == 10) &&
-                EsVentaPendiente(Convert.ToString(estadoRegistro), Convert.ToString(estadoAprobacion));
+                EsCotizacionPendiente(
+                    Convert.ToString(estadoRegistro),
+                    Convert.ToString(estadoAprobacion),
+                    Convert.ToString(aprobacionRegistro),
+                    vendido);
         }
 
         private bool EsVentaPendiente(string estadoRegistro, string estadoAprobacion)
@@ -262,11 +267,14 @@ namespace AspxMvc.GestionTributaria
             return registro != "COTIZACION" && aprobacion.StartsWith("PENDIENTE");
         }
 
-        private bool EsCotizacionPendiente(string estadoRegistro, string estadoAprobacion)
+        private bool EsCotizacionPendiente(string estadoRegistro, string estadoAprobacion, string aprobacionRegistro, object vendido)
         {
             string registro = (estadoRegistro ?? string.Empty).Trim().ToUpperInvariant();
             string aprobacion = (estadoAprobacion ?? string.Empty).Trim().ToUpperInvariant();
-            return registro == "COTIZACION" && aprobacion.StartsWith("PENDIENTE");
+            string decision = (aprobacionRegistro ?? string.Empty).Trim().ToUpperInvariant();
+            bool convertida = Convert.ToBoolean(vendido == DBNull.Value ? false : vendido) ||
+                aprobacion == "CONVERTIDA" || decision.StartsWith("CONVERTIDA");
+            return registro == "COTIZACION" && aprobacion == "PENDIENTE" && !convertida;
         }
 
         protected bool EsRegistroCotizacion(object estadoRegistro)
@@ -277,10 +285,10 @@ namespace AspxMvc.GestionTributaria
                 StringComparison.OrdinalIgnoreCase);
         }
 
-        protected bool MostrarDecisionCotizacion(object estadoRegistro, object estadoAprobacion)
+        protected bool MostrarDecisionCotizacion(object estadoRegistro, object estadoAprobacion, object aprobacionRegistro, object vendido)
         {
             return EsRegistroCotizacion(estadoRegistro) &&
-                !PuedeGestionarCotizacion(estadoRegistro, estadoAprobacion);
+                !PuedeGestionarCotizacion(estadoRegistro, estadoAprobacion, aprobacionRegistro, vendido);
         }
 
         protected string TextoDecisionCotizacion(object estadoAprobacion)
@@ -313,8 +321,7 @@ namespace AspxMvc.GestionTributaria
 
         protected bool MostrarEstadoAprobacionVenta(object estadoRegistro, object estadoAprobacion)
         {
-            return !EsRegistroCotizacion(estadoRegistro) &&
-                !PuedeGestionarVenta(estadoRegistro, estadoAprobacion);
+            return !EsRegistroCotizacion(estadoRegistro);
         }
 
         protected string TextoEstadoAprobacionVenta(object estadoAprobacion)
@@ -610,7 +617,7 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS cotizacion = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idCotizacion);
-                if (cotizacion == null || !EsCotizacionPendiente(cotizacion.estado, cotizacion.estadoAprobado))
+                if (cotizacion == null || !EsCotizacionPendiente(cotizacion.estado, cotizacion.estadoAprobado, cotizacion.aprobacion, cotizacion.vendido))
                     return false;
 
                 List<Datos.GTCLIENTESSERVICIOS> serviciosCotizados = db.GTCLIENTESSERVICIOS
@@ -619,7 +626,7 @@ namespace AspxMvc.GestionTributaria
                                 a.estado == "COTIZACION" &&
                                 a.estadoEliminado != "SI")
                     .ToList()
-                    .Where(a => EsCotizacionPendiente(a.estado, a.estadoAprobado))
+                    .Where(a => EsCotizacionPendiente(a.estado, a.estadoAprobado, a.aprobacion, a.vendido))
                     .ToList();
                 if (serviciosCotizados.Count == 0)
                     return false;

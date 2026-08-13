@@ -30,6 +30,7 @@ namespace AspxMvc
             public string LineaNombre { get; set; }
             public DateTime FechaVenta { get; set; }
             public string NumCotizacion { get; set; }
+            public string Proceso { get; set; }
             public int Cantidad { get; set; }
             public decimal Precio { get; set; }
             public decimal DescuentoPorcentaje { get; set; }
@@ -262,6 +263,7 @@ namespace AspxMvc
                 LineaNombre = ddlServicioLinea.SelectedItem == null ? ddlServicioLinea.SelectedValue : ddlServicioLinea.SelectedItem.Text,
                 FechaVenta = txtFechaVenta.SelectedDate.Value,
                 NumCotizacion = txtCotizacion.Text,
+                Proceso = lblNumProceso.Text,
                 Cantidad = ObtenerCantidadVenta(),
                 Precio = v.validaNum(txtValorSolicitar.Text),
                 DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
@@ -479,16 +481,12 @@ namespace AspxMvc
 
                     foreach (VentaServicioPendiente item in servicios)
                     {
-                        int anioProceso = v.validaNumInt(item.Anio);
-                        if (anioProceso <= 0)
-                            anioProceso = item.FechaVenta.Year;
-
                         Datos.GTCLIENTESSERVICIOS registro = new Datos.GTCLIENTESSERVICIOS
                         {
                             fechaRegistro = item.FechaVenta,
                             FechaVenta = item.FechaVenta,
                             NumCotizacion = item.NumCotizacion,
-                            proceso = obtenerProceso(anioProceso, null),
+                            proceso = item.Proceso,
                             total = item.Total,
                             iva = item.Iva,
                             anticipo = item.Anticipo,

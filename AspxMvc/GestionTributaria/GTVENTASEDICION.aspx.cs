@@ -122,6 +122,8 @@ namespace AspxMvc.GestionTributaria
                     ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('INGRESE FECHA DE LA VENTA');", true);
                     return false;
                 }
+                if (!ValidarNumerosObligatorios())
+                    return false;
                 return true;
             }
 
@@ -140,6 +142,8 @@ namespace AspxMvc.GestionTributaria
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('INGRESE FECHA DE LA VENTA');", true);
                 return false;
             }
+            if (!ValidarNumerosObligatorios())
+                return false;
             if (pnlRequisitos.Visible == true && rdgRequisitos.Items.Count > 0)
             {
                 for (int i = 0; i < rdgRequisitos.Items.Count; i++)
@@ -152,6 +156,25 @@ namespace AspxMvc.GestionTributaria
                         return false;
                     }
                 }
+            }
+
+            return true;
+        }
+
+        private bool ValidarNumerosObligatorios()
+        {
+            txtCotizacion.Text = (txtCotizacion.Text ?? string.Empty).Trim();
+            if (txtCotizacion.Text == string.Empty)
+            {
+                mostrarMensaje("INGRESE EL NÚMERO DE COTIZACIÓN");
+                return false;
+            }
+
+            lblNumProceso.Text = (lblNumProceso.Text ?? string.Empty).Trim();
+            if (lblNumProceso.Text == string.Empty)
+            {
+                mostrarMensaje("INGRESE EL NÚMERO DEL PROCESO");
+                return false;
             }
 
             return true;
@@ -1665,6 +1688,7 @@ namespace AspxMvc.GestionTributaria
                 bool esCotizacion = EsCotizacion(c);
                 c.FechaVenta = txtFechaVenta.SelectedDate;
                 c.NumCotizacion = txtCotizacion.Text;
+                c.proceso = lblNumProceso.Text;
 
                 c.total = v.validaNum(lblTotal.Text);
                 c.iva = v.validaNum(lblValorIva.Text);
