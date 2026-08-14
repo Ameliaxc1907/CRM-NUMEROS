@@ -14,9 +14,10 @@ namespace AspxMvc.Mantenimientos {
         
         protected global::System.Web.UI.UpdatePanel updMain;
         protected global::System.Web.UI.WebControls.Label lblTituloBusqueda;
-        protected global::System.Web.UI.WebControls.TextBox txtIdentificacion;
+        protected global::Telerik.Web.UI.RadAutoCompleteBox txtIdentificacion;
         protected global::System.Web.UI.WebControls.Button btnBuscarCliente;
         protected global::Telerik.Web.UI.RadAutoCompleteBox txtNombreC;
+        protected global::System.Web.UI.WebControls.SqlDataSource SqlDataSourceCedula;
         protected global::System.Web.UI.WebControls.SqlDataSource SqlDataSource1;
         protected global::System.Web.UI.WebControls.Label lblMensajeError;
         protected global::Telerik.Web.UI.RadGrid RadGridClientesBusqueda;

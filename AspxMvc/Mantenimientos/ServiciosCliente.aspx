@@ -34,8 +34,15 @@
 
                     <div class="report-filter-grid crm-form-grid crm-section-body">
                         <div class="form-group commercial-filter-primary crm-field-wide">
-                            <label class="label-modern">Búsqueda rápida:</label>
-                            <asp:TextBox ID="txtIdentificacion" runat="server" CssClass="input-modern-full" placeholder="Nombre, identificación, teléfono, vendedor o ejecutivo"></asp:TextBox>
+                            <label class="label-modern">Búsqueda por cédula/RUC:</label>
+                            <telerik:RadAutoCompleteBox ID="txtIdentificacion" runat="server" EmptyMessage="Escriba la cédula o RUC del cliente..."
+                                InputType="Text" Filter="Contains" Width="100%" DropDownWidth="400"
+                                DataSourceID="SqlDataSourceCedula" DataTextField="numeroIdentificacion" DataValueField="codCliente"
+                                OnClientEntryAdding="commercialSingleClientEntryAdding">
+                            </telerik:RadAutoCompleteBox>
+                            <asp:SqlDataSource ID="SqlDataSourceCedula" runat="server"
+                                ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>"
+                                SelectCommand="SELECT [codCliente], [numeroIdentificacion] FROM [CLIENTES] WHERE [estado] = 'A' AND ISNULL([numeroIdentificacion], '') &lt;&gt; ''"></asp:SqlDataSource>
                         </div>
                         <div class="form-group commercial-filter-primary crm-field-wide">
                             <label class="label-modern">Filtro de búsqueda por nombre:</label>

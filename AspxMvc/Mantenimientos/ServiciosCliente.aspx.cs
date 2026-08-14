@@ -59,33 +59,24 @@ namespace AspxMvc.Mantenimientos
             lblMensajeError.Text = "";
             RadGridClientesBusqueda.Visible = false;
             pnlServicios.Visible = false;
-            string ident = txtIdentificacion.Text.Trim();
             
-            Datos.CLIENTES cliente = null;
+            Datos.CLIENTES cliente = ObtenerClienteSeleccionado(txtIdentificacion) ?? ObtenerClienteSeleccionado(txtNombreC);
 
-            if (txtNombreC.Entries.Count > 0)
+            if (cliente != null)
             {
-                // Search by AutoCompleteBox selection
-                string codClienteStr = txtNombreC.Entries[txtNombreC.Entries.Count - 1].Value;
-                int codCliente;
-                if (int.TryParse(codClienteStr, out codCliente))
-                {
-                    cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == codCliente && c.estado == "A");
-                    if (cliente != null)
-                    {
-                        CargarCliente(cliente.codCliente);
-                    }
-                }
+                CargarCliente(cliente.codCliente);
             }
-            else 
+            else
             {
-                // Fallback to partial text search from both inputs
-                string nombreRaw = txtNombreC.Text.Trim();
-                string searchTerm = !string.IsNullOrEmpty(nombreRaw) ? nombreRaw : ident;
+                string cedula = txtIdentificacion.Text.Trim();
+                string nombre = txtNombreC.Text.Trim();
+                string searchTerm = !string.IsNullOrEmpty(cedula) ? cedula : nombre;
                 
                 if (!string.IsNullOrEmpty(searchTerm))
                 {
-                    var clientesMatches = db.CLIENTES.Where(c => c.estado == "A" && (c.numeroIdentificacion == searchTerm || c.celular == searchTerm || c.telefonoConvencional == searchTerm || c.nombreRazonSocial.Contains(searchTerm))).ToList();
+                    var clientesMatches = !string.IsNullOrEmpty(cedula)
+                        ? db.CLIENTES.Where(c => c.estado == "A" && c.numeroIdentificacion.StartsWith(cedula)).ToList()
+                        : db.CLIENTES.Where(c => c.estado == "A" && c.nombreRazonSocial.Contains(nombre)).ToList();
                     
                     if (clientesMatches.Count == 1)
                     {
@@ -96,7 +87,7 @@ namespace AspxMvc.Mantenimientos
                         RadGridClientesBusqueda.DataSource = clientesMatches;
                         RadGridClientesBusqueda.DataBind();
                         RadGridClientesBusqueda.Visible = true;
-                        lblMensajeError.Text = "Se encontraron múltiples coincidencias. Por favor, seleccione el cliente deseado en la tabla inferior o utilice el 'Filtro de búsqueda por nombre'.";
+                        lblMensajeError.Text = "Se encontraron múltiples coincidencias. Seleccione el cliente deseado en la tabla inferior.";
                         lblMensajeError.ForeColor = System.Drawing.Color.Orange;
                     }
                     else
@@ -109,11 +100,23 @@ namespace AspxMvc.Mantenimientos
                 }
                 else
                 {
-                    lblMensajeError.Text = "Ingrese una identificación, nombre o seleccione en el filtro para buscar.";
+                    lblMensajeError.Text = "Ingrese una cédula/RUC o seleccione un cliente por nombre.";
                     lblMensajeError.ForeColor = System.Drawing.Color.Red;
                     return;
                 }
             }
+        }
+
+        Datos.CLIENTES ObtenerClienteSeleccionado(RadAutoCompleteBox buscador)
+        {
+            if (buscador.Entries.Count == 0)
+                return null;
+
+            int codCliente;
+            string valor = buscador.Entries[buscador.Entries.Count - 1].Value;
+            return int.TryParse(valor, out codCliente)
+                ? db.CLIENTES.FirstOrDefault(c => c.codCliente == codCliente && c.estado == "A")
+                : null;
         }
 
         protected void RadGridClientesBusqueda_ItemCommand(object sender, Telerik.Web.UI.GridCommandEventArgs e)
@@ -137,8 +140,6 @@ namespace AspxMvc.Mantenimientos
             {
                 lblIdCliente.Text = cliente.codCliente.ToString();
                 lblNombreCliente.Text = cliente.nombreRazonSocial != null ? cliente.nombreRazonSocial.Trim() : "";
-                txtIdentificacion.Text = cliente.numeroIdentificacion;
-                
                 pnlServicios.Visible = true;
                 RadGridServicios.Rebind();
             }
