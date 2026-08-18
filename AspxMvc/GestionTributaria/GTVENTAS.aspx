@@ -323,6 +323,60 @@
             color: #1a202c;
         }
 
+        .opportunity-value-reference {
+            grid-column: 1 / -1;
+            background: #eef6ff;
+            border: 1px solid #b8d7f5;
+            border-left: 4px solid #1976d2;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-top: 15px;
+        }
+
+        .opportunity-value-reference strong {
+            color: #0d4777;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .opportunity-value-reference p {
+            color: #4a6478;
+            font-size: 12px;
+            margin: 0 0 12px;
+        }
+
+        .opportunity-value-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(160px, 1fr));
+            gap: 10px;
+        }
+
+        .opportunity-value-metric {
+            background: #fff;
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: #294861;
+            font-size: 12px;
+        }
+
+        .opportunity-value-metric span {
+            display: block;
+            color: #102f49;
+            font-size: 16px;
+            font-weight: 800;
+            margin-top: 3px;
+        }
+
+        .opportunity-value-difference.is-complete span { color: #198754; }
+        .opportunity-value-difference.is-pending span { color: #c06b00; }
+        .opportunity-value-difference.is-over span { color: #c62828; }
+
+        @media (max-width: 760px) {
+            .opportunity-value-metrics {
+                grid-template-columns: 1fr;
+            }
+        }
+
         .requirements-panel {
             background: antiquewhite;
             border-radius: 8px;
@@ -1581,6 +1635,25 @@
                             </asp:Panel>
 
 
+
+                            <asp:Panel ID="pnlValorOportunidad" runat="server" Visible="False" CssClass="opportunity-value-reference" role="note">
+                                <strong>Referencia del valor global de la oportunidad</strong>
+                                <p>Este valor corresponde al conjunto de servicios. Ajuste los precios individuales hasta alcanzar el valor previsto; no se asigna autom&aacute;ticamente a ning&uacute;n servicio.</p>
+                                <div class="opportunity-value-metrics">
+                                    <div class="opportunity-value-metric">
+                                        Valor estimado de la oportunidad
+                                        <asp:Label ID="lblValorEstimadoOportunidad" runat="server"></asp:Label>
+                                    </div>
+                                    <div class="opportunity-value-metric">
+                                        Valor configurado sin IVA
+                                        <asp:Label ID="lblValorConfiguradoOportunidad" runat="server"></asp:Label>
+                                    </div>
+                                    <asp:Panel ID="pnlDiferenciaOportunidad" runat="server" CssClass="opportunity-value-metric opportunity-value-difference">
+                                        Diferencia
+                                        <asp:Label ID="lblDiferenciaOportunidad" runat="server"></asp:Label>
+                                    </asp:Panel>
+                                </div>
+                            </asp:Panel>
 
                             <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
                                 <div class="price-row">

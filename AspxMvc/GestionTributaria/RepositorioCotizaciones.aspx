@@ -40,7 +40,7 @@
         </div>
         <div class="quote-card">
             <div class="quotes-filters">
-                <div><label for="ddlEstado">Estado</label><asp:DropDownList ID="ddlEstado" runat="server"><asp:ListItem Value="">Todos los estados</asp:ListItem><asp:ListItem Value="BORRADOR">Borrador</asp:ListItem><asp:ListItem Value="PENDIENTE">Pendiente</asp:ListItem><asp:ListItem Value="APROBADO">Aceptada</asp:ListItem><asp:ListItem Value="RECHAZADO">Rechazada</asp:ListItem><asp:ListItem Value="CONVERTIDA">Convertida a venta</asp:ListItem></asp:DropDownList></div>
+                <div><label for="ddlEstado">Estado</label><asp:DropDownList ID="ddlEstado" runat="server"><asp:ListItem Value="">Todos los estados</asp:ListItem><asp:ListItem Value="REGISTRADA">Registrada</asp:ListItem><asp:ListItem Value="CONVERTIDA">Convertida a venta</asp:ListItem></asp:DropDownList></div>
                 <div><label for="ddlServicio">Servicio</label><asp:DropDownList ID="ddlServicio" runat="server" /></div>
                 <div><label for="txtDesde">Desde</label><telerik:RadDatePicker ID="txtDesde" runat="server" Width="100%" RenderMode="Lightweight" /></div>
                 <div><label for="txtHasta">Hasta</label><telerik:RadDatePicker ID="txtHasta" runat="server" Width="100%" RenderMode="Lightweight" /></div>
@@ -50,10 +50,7 @@
         </div>
         <div class="quotes-summary">
             <div class="summary-item total"><span class="summary-label">Generadas</span><asp:Label ID="lblTotal" runat="server" CssClass="summary-value" /></div>
-            <div class="summary-item"><span class="summary-label">Borrador</span><asp:Label ID="lblBorrador" runat="server" CssClass="summary-value" /></div>
-            <div class="summary-item pending"><span class="summary-label">Pendientes</span><asp:Label ID="lblPendiente" runat="server" CssClass="summary-value" /></div>
-            <div class="summary-item accepted"><span class="summary-label">Aceptadas</span><asp:Label ID="lblAceptada" runat="server" CssClass="summary-value" /></div>
-            <div class="summary-item rejected"><span class="summary-label">Rechazadas</span><asp:Label ID="lblRechazada" runat="server" CssClass="summary-value" /></div>
+            <div class="summary-item"><span class="summary-label">Disponibles para venta</span><asp:Label ID="lblBorrador" runat="server" CssClass="summary-value" /></div>
             <div class="summary-item converted"><span class="summary-label">Convertidas</span><asp:Label ID="lblConvertida" runat="server" CssClass="summary-value" /></div>
         </div>
         <div class="quotes-layout">
@@ -67,7 +64,7 @@
                         <asp:TemplateField HeaderText="Valor total"><ItemTemplate><%# FormatearValor(Eval("Total")) %></ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="Vendedor" HeaderText="Vendedor" />
                         <asp:BoundField DataField="Fecha" HeaderText="Fecha" />
-                        <asp:TemplateField HeaderText="Acciones"><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" CssClass="detail-action" CommandName="Detalle" CommandArgument='<%# Eval("Id") %>'>Ver</asp:LinkButton><asp:LinkButton ID="btnEnviarAprobacion" runat="server" CssClass="detail-action send-action" CommandName="EnviarAprobacion" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeEnviar(Eval("Estado")) %>' OnClientClick="return confirm('Se enviarán a Análisis todos los servicios incluidos en esta cotización. ¿Desea continuar?');">Enviar a aprobación</asp:LinkButton><asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="detail-action sale-action" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado")) %>' OnClientClick="return confirm('Se abrirá una nueva venta con los datos de esta cotización. ¿Desea continuar?');">Crear venta</asp:LinkButton></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Acciones"><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" CssClass="detail-action" CommandName="Detalle" CommandArgument='<%# Eval("Id") %>'>Ver</asp:LinkButton><asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="detail-action sale-action" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado")) %>' OnClientClick="return confirm('Confirme que el cliente aceptó la cotización. Se abrirá la nueva venta.');">Generar venta</asp:LinkButton></ItemTemplate></asp:TemplateField>
                     </Columns>
                     <PagerStyle CssClass="pager" />
                     <EmptyDataRowStyle CssClass="quotes-empty" />

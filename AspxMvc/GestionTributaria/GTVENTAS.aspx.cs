@@ -2,6 +2,7 @@ using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -14,7 +15,7 @@ namespace AspxMvc
 {
     public partial class GTVENTAS : System.Web.UI.Page
     {
-        private const string EstadoPendienteAprobacion = "Pendiente Aprobaci\u00f3n";
+        private const string EstadoPendienteAprobacion = "PENDIENTE";
         private const string TipoReglaFijo = "FIJO";
         private const string TipoReglaPorcentaje = "PORCENTAJE";
         private const string TipoReglaVariable = "VARIABLE";
@@ -142,7 +143,10 @@ namespace AspxMvc
                 cargaEjecutivo();
                 AplicarModoVenta();
                 if (!CargarCotizacionAprobadaDesdeQuery())
+                {
                     SeleccionarClienteDesdeQuery();
+                    CargarOportunidadDesdeQuery();
+                }
 
             }
         }
@@ -158,8 +162,9 @@ namespace AspxMvc
             bool esCotizacion = EsModoCotizacion();
             lblModoVenta.Text = esCotizacion ? "Modo cotizaci\u00f3n" : "Modo venta";
             lblTituloVenta.Text = esCotizacion ? "Registro de Cotizaciones" : "Registro de Ventas";
-            Button2.Text = esCotizacion ? "Guardar borrador" : "Poner en Espera";
-            Button4.Text = esCotizacion ? "Enviar para aprobaci\u00f3n" : "Enviar al Flujo";
+            Button2.Text = esCotizacion ? "Guardar cotización" : "Guardar incompleta";
+            Button4.Text = esCotizacion ? "Guardar cotización" : "Generar venta";
+            Button2.Visible = !esCotizacion;
         }
 
         void SeleccionarClienteDesdeQuery()
@@ -185,6 +190,250 @@ namespace AspxMvc
             }
         }
 
+        void CargarOportunidadDesdeQuery()
+        {
+            int oportunidadId = v.validaNumInt(Request.QueryString["oportunidadId"]);
+            int idCliente = v.validaNumInt(lblIdCliente.Text);
+            if (oportunidadId <= 0 || idCliente <= 0)
+                return;
+
+            DataTable tabla = new Clases.sqlMetodos().EjecutarConsulta(@"
+                SELECT TOP 1 o.ServicioPrincipalId,o.ServiciosAdicionales,o.ValorEstimado,
+                    o.DescripcionNecesidad,o.Prioridad,o.ResponsableUsuarioId
+                FROM ComercialOportunidad o
+                WHERE o.Id=@oportunidadId AND o.ClienteId=@clienteId
+                    AND o.Etapa='GANADA' AND o.Estado='ACTIVA'",
+                new[]
+                {
+                    new SqlParameter("@oportunidadId", oportunidadId),
+                    new SqlParameter("@clienteId", idCliente)
+                }).Tables[0];
+            if (tabla.Rows.Count == 0)
+                return;
+
+            DataRow oportunidad = tabla.Rows[0];
+            int servicioPrincipalId = v.validaNumInt(Convert.ToString(oportunidad["ServicioPrincipalId"]));
+            decimal valorEstimado = oportunidad["ValorEstimado"] == DBNull.Value
+                ? 0m
+                : Convert.ToDecimal(oportunidad["ValorEstimado"]);
+
+            ViewState["OportunidadDescripcion"] = Convert.ToString(oportunidad["DescripcionNecesidad"]);
+            ViewState["OportunidadPrioridad"] = Convert.ToString(oportunidad["Prioridad"]);
+            ViewState["OportunidadValorEstimado"] = valorEstimado;
+
+            List<int> serviciosAdicionales = ParsearServiciosOportunidad(
+                Convert.ToString(oportunidad["ServiciosAdicionales"]));
+            serviciosAdicionales.RemoveAll(id => id == servicioPrincipalId);
+            GuardarServiciosOportunidadPendientes(serviciosAdicionales);
+
+            int responsableId = v.validaNumInt(Convert.ToString(oportunidad["ResponsableUsuarioId"]));
+            if (responsableId > 0)
+            {
+                Datos.Usuario responsable = db.Usuario.FirstOrDefault(a => a.usu_secuencial == responsableId);
+                if (responsable != null)
+                {
+                    lblIdVendedor.Text = responsable.usu_secuencial.ToString();
+                    lblVendedor.Text = responsable.usu_nombre;
+                }
+            }
+
+            SeleccionarServicioOportunidad(servicioPrincipalId);
+            ActualizarBotonServiciosOportunidad();
+            ActualizarResumenValorOportunidad();
+        }
+
+        private List<int> ParsearServiciosOportunidad(string valores)
+        {
+            List<int> servicios = new List<int>();
+            foreach (string valor in (valores ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int idServicio = v.validaNumInt(valor.Trim());
+                if (idServicio > 0 && !servicios.Contains(idServicio))
+                    servicios.Add(idServicio);
+            }
+            return servicios;
+        }
+
+        private List<int> ObtenerServiciosOportunidadPendientes()
+        {
+            return ParsearServiciosOportunidad(Convert.ToString(ViewState["OportunidadServiciosPendientes"]));
+        }
+
+        private void GuardarServiciosOportunidadPendientes(IEnumerable<int> servicios)
+        {
+            ViewState["OportunidadServiciosPendientes"] = string.Join(",",
+                servicios.Where(id => id > 0).Distinct());
+            ActualizarBotonServiciosOportunidad();
+        }
+
+        private string ResolverLineaServicioOportunidad(string linea)
+        {
+            ListItem coincidencia = ddlServicioLinea.Items.FindByValue(linea);
+            if (coincidencia != null)
+                return coincidencia.Value;
+
+            string normalizada = NormalizarTextoLegal(linea);
+            if (normalizada.StartsWith("LEGAL"))
+                coincidencia = ddlServicioLinea.Items.FindByValue("LEGALES");
+            else if (normalizada.StartsWith("CONTAB"))
+                coincidencia = ddlServicioLinea.Items.FindByValue("CONTABLE");
+
+            if (coincidencia != null)
+                return coincidencia.Value;
+
+            foreach (ListItem item in ddlServicioLinea.Items)
+            {
+                if (NormalizarTextoLegal(item.Value) == normalizada
+                    || NormalizarTextoLegal(item.Text) == normalizada)
+                    return item.Value;
+            }
+            return "";
+        }
+
+        private bool SeleccionarServicioOportunidad(int idServicio)
+        {
+            if (idServicio <= 0)
+                return false;
+
+            Datos.GTSERVICIOS servicio = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == idServicio);
+            if (servicio == null)
+                return false;
+
+            string linea = ResolverLineaServicioOportunidad(servicio.linea);
+            if (string.IsNullOrWhiteSpace(linea))
+                return false;
+
+            ddlServicioLinea.SelectedValue = linea;
+            cargaServicios();
+
+            ListItem itemServicio = ddlServicios.Items.FindByValue(idServicio.ToString());
+            if (itemServicio == null)
+                return false;
+
+            ddlServicios.SelectedValue = idServicio.ToString();
+            cbxServicios_SelectedIndexChanged(ddlServicios, EventArgs.Empty);
+            txtDetalle.Text = Convert.ToString(ViewState["OportunidadDescripcion"]);
+
+            AplicarPrioridadOportunidad();
+            calculoTotal();
+            return true;
+        }
+
+        private void AplicarPrioridadOportunidad()
+        {
+            if (!EsLineaLegalSeleccionada() || ddlLegalPrioridad == null)
+                return;
+
+            string prioridad = NormalizarTextoLegal(Convert.ToString(ViewState["OportunidadPrioridad"]));
+            string prioridadLegal = prioridad.Contains("URGENTE")
+                ? "URGENTE"
+                : prioridad.Contains("ALTA") ? "ALTA" : "NORMAL";
+            if (ddlLegalPrioridad.Items.FindByValue(prioridadLegal) != null)
+            {
+                ddlLegalPrioridad.SelectedValue = prioridadLegal;
+                ddlLegalPrioridad_SelectedIndexChanged(ddlLegalPrioridad, EventArgs.Empty);
+            }
+        }
+
+        private bool SeleccionarSiguienteServicioOportunidad()
+        {
+            List<int> pendientes = ObtenerServiciosOportunidadPendientes();
+            if (pendientes.Count == 0)
+                return false;
+
+            int siguiente = pendientes[0];
+            if (!SeleccionarServicioOportunidad(siguiente))
+                return false;
+
+            pendientes.RemoveAt(0);
+            GuardarServiciosOportunidadPendientes(pendientes);
+            return true;
+        }
+
+        private void ActualizarBotonServiciosOportunidad()
+        {
+            if (btnAgregarOtroServicio == null)
+                return;
+
+            int cantidad = ObtenerServiciosOportunidadPendientes().Count;
+            btnAgregarOtroServicio.Text = cantidad > 0
+                ? "+ Agregar y continuar con " + cantidad + " servicio" + (cantidad == 1 ? "" : "s")
+                : "+ Agregar otro servicio";
+        }
+
+        private decimal ObtenerValorConfiguradoOportunidad()
+        {
+            decimal totalPendiente = ServiciosPendientes.Sum(item =>
+            {
+                decimal cantidad = item.Cantidad > 0 ? item.Cantidad : 1;
+                decimal subtotal = (item.Precio * cantidad) + item.CargoExtra;
+                decimal descuento = Math.Max(0m, Math.Min(100m, item.DescuentoPorcentaje));
+                return decimal.Round(Math.Max(0m, subtotal - (subtotal * descuento / 100m)), 2);
+            });
+
+            decimal servicioActual = v.validaNumInt(ddlServicios.SelectedValue) > 0
+                ? ObtenerBaseImponibleConDescuento()
+                : 0m;
+            return decimal.Round(totalPendiente + servicioActual, 2);
+        }
+
+        private string FormatearMonedaOportunidad(decimal valor)
+        {
+            return "$ " + valor.ToString("N2", CultureInfo.GetCultureInfo("es-EC"));
+        }
+
+        private void ActualizarResumenValorOportunidad()
+        {
+            if (pnlValorOportunidad == null)
+                return;
+
+            decimal estimado = ViewState["OportunidadValorEstimado"] == null
+                ? 0m
+                : Convert.ToDecimal(ViewState["OportunidadValorEstimado"]);
+            pnlValorOportunidad.Visible = estimado > 0m;
+            if (!pnlValorOportunidad.Visible)
+                return;
+
+            decimal configurado = ObtenerValorConfiguradoOportunidad();
+            decimal diferencia = decimal.Round(estimado - configurado, 2);
+            lblValorEstimadoOportunidad.Text = FormatearMonedaOportunidad(estimado);
+            lblValorConfiguradoOportunidad.Text = FormatearMonedaOportunidad(configurado);
+
+            if (Math.Abs(diferencia) < 0.01m)
+            {
+                pnlDiferenciaOportunidad.CssClass = "opportunity-value-metric opportunity-value-difference is-complete";
+                lblDiferenciaOportunidad.Text = "Valor alcanzado";
+            }
+            else if (diferencia > 0m)
+            {
+                pnlDiferenciaOportunidad.CssClass = "opportunity-value-metric opportunity-value-difference is-pending";
+                lblDiferenciaOportunidad.Text = "Faltan " + FormatearMonedaOportunidad(diferencia);
+            }
+            else
+            {
+                pnlDiferenciaOportunidad.CssClass = "opportunity-value-metric opportunity-value-difference is-over";
+                lblDiferenciaOportunidad.Text = "Excede por " + FormatearMonedaOportunidad(Math.Abs(diferencia));
+            }
+        }
+
+        int ObtenerOportunidadOrigenId(int idCliente, int idCotizacionOrigen)
+        {
+            int oportunidadId = v.validaNumInt(Request.QueryString["oportunidadId"]);
+            if (oportunidadId <= 0 && idCotizacionOrigen > 0)
+            {
+                oportunidadId = db.Database.SqlQuery<int?>(
+                    "SELECT OportunidadId FROM GTCLIENTESSERVICIOS WHERE sec=@id",
+                    new SqlParameter("@id", idCotizacionOrigen)).FirstOrDefault().GetValueOrDefault();
+            }
+            if (oportunidadId <= 0)
+                return 0;
+            return db.Database.SqlQuery<int>(@"
+                SELECT COUNT(1) FROM ComercialOportunidad
+                WHERE Id=@id AND ClienteId=@cliente AND Etapa='GANADA' AND Estado='ACTIVA'",
+                new SqlParameter("@id", oportunidadId), new SqlParameter("@cliente", idCliente)).FirstOrDefault() > 0
+                ? oportunidadId : 0;
+        }
+
         int ObtenerCotizacionOrigenId()
         {
             int id = v.validaNumInt(Convert.ToString(ViewState["CotizacionOrigenId"]));
@@ -199,9 +448,8 @@ namespace AspxMvc
                 return false;
 
             string estado = NormalizarTextoCotizacion(cotizacion.estadoAprobado);
-            string aprobacion = NormalizarTextoCotizacion(cotizacion.aprobacion);
-            return estado == "APROBADO" || estado == "ACEPTADO" || estado == "ACEPTADA" ||
-                   aprobacion == "AUTORIZADO" || aprobacion == "APROBADO" || aprobacion == "ACEPTADO";
+            return string.Equals(cotizacion.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase)
+                && estado != "CONVERTIDA" && cotizacion.vendido != true;
         }
 
         bool PuedeUsarCotizacion(Datos.GTCLIENTESSERVICIOS cotizacion)
@@ -260,7 +508,7 @@ namespace AspxMvc
             Datos.GTCLIENTESSERVICIOS cotizacion = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idCotizacion);
             if (!CotizacionEstaAprobada(cotizacion) || !PuedeUsarCotizacion(cotizacion))
             {
-                mostrarMensaje("LA COTIZACION NO ESTA APROBADA, YA FUE CONVERTIDA O NO TIENE PERMISO PARA USARLA");
+                mostrarMensaje("LA COTIZACION YA FUE CONVERTIDA O NO TIENE PERMISO PARA USARLA");
                 return true;
             }
 
@@ -286,12 +534,12 @@ namespace AspxMvc
             lblIdVenta.Text = string.Empty;
             lblPago.Text = string.Empty;
             lblNumProceso.Text = string.Empty;
-            lblModoVenta.Text = "Cotización aprobada";
+            lblModoVenta.Text = "Cotización aceptada por el cliente";
             lblTituloVenta.Text = "Nueva venta desde cotización";
             Button2.Visible = false;
             btnAgregarOtroServicio.Visible = false;
             Button4.Text = "Enviar venta al flujo";
-            lblMensaje.Text = "Cotización " + cotizacion.NumCotizacion + " precargada. Revise los datos y envíe la venta al flujo.";
+            lblMensaje.Text = "Cotización " + cotizacion.NumCotizacion + " precargada. Revise los datos y genere la venta.";
             return true;
         }
         string NormalizarTextoCotizacion(string texto)
@@ -1700,8 +1948,8 @@ namespace AspxMvc
                 : "cliente=" + v.validaNumInt(lblIdCliente.Text) + "&servicio=" + HttpUtility.UrlEncode(ddlServicios.SelectedItem.Text);
             lnkDescargarFormatoContrato.NavigateUrl = ResolveUrl("~/GestionTributaria/ContratoFormato.ashx?" + parametros);
             lblEstadoContrato.Text = estado.Firmado
-                ? "Contrato firmado. El servicio está habilitado para Cobranza."
-                : "Falta el contrato firmado. El servicio no pasará a Cobranza hasta confirmarlo desde la edición.";
+                ? "Contrato firmado y cargado. El servicio está habilitado para Análisis."
+                : "Falta el contrato firmado. El servicio no pasará a Análisis hasta confirmarlo desde la edición.";
         }
 
         void grabaRequisitos(int idServicio)
@@ -2155,6 +2403,7 @@ namespace AspxMvc
             decimal totalBase = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2);
             lblTotal.Text = AplicarRecargoPrioridadLegal(totalBase).ToString();
             lblSaldo.Text = decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2).ToString();
+            ActualizarResumenValorOportunidad();
         }
 
         protected void ddlIva_SelectedIndexChanged(object sender, EventArgs e)
@@ -2216,24 +2465,10 @@ namespace AspxMvc
             lblTotal.Text = AplicarRecargoPrioridadLegal(totalBase).ToString();
             lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
             ActualizarResumenCliente();
-            if (ddlCondiciones.SelectedValue == "1")
-            {
-                lblPagoCoord.Text = "N";
-            }
-            if (ddlCondiciones.SelectedValue == "2")
-            {
-                decimal minimoCredito = v.validaNum(lblTotal.Text) * 0.50m;
-                if (v.validaNum(txtAnticipo.Text) < minimoCredito)
-                {
-                    lblPagoCoord.Text = "S";
-                    lblEstado.Text = "Requiere aprobaci\u00f3n, valor m\u00ednimo a pagar: " + minimoCredito;
-                }
-                else
-                {
-                    lblEstado.Text = "";
-                    lblPagoCoord.Text = "N";
-                }
-            }
+            bool sinAnticipo = v.validaNum(txtAnticipo.Text) <= 0m;
+            lblPagoCoord.Text = sinAnticipo ? "S" : "N";
+            lblEstado.Text = sinAnticipo ? "Pendiente del coordinador comercial por venta sin anticipo" : "";
+            ActualizarResumenValorOportunidad();
 
         }
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
@@ -2549,7 +2784,7 @@ namespace AspxMvc
 
         protected void Button2_Click(object sender, EventArgs e)
         {
-            GuardarLoteServicios(EsModoCotizacion() ? "BORRADOR" : "Espera");
+            GuardarLoteServicios(EsModoCotizacion() ? "REGISTRADA" : VentasFlujoService.EstadoIncompleta);
         }
         void grabaVenta(string estado)
         {
@@ -3811,9 +4046,8 @@ namespace AspxMvc
             }
             if (e.CommandName == "Desaprobar")
             {
-                Clases.sqlMetodos sql = new Clases.sqlMetodos();
-                sql.EjecutarComando("update GTCLIENTESSERVICIOS SET estadoAprobado = 'Pendiente Aprobaci\u00f3n' WHERE SEC = " + lblIdVenta.Text + "", null);
-                CargaGrid();
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "sinAprobacion",
+                    "alert('Las ventas con anticipo no requieren aprobación. Las ventas sin anticipo se gestionan exclusivamente con el coordinador comercial.');", true);
             }
         }
 
@@ -3908,7 +4142,7 @@ namespace AspxMvc
 
         protected void Button4_Click(object sender, EventArgs e)
         {
-            GuardarLoteServicios(EsModoCotizacion() ? "PENDIENTE" : EstadoPendienteAprobacion);
+            GuardarLoteServicios(EsModoCotizacion() ? "REGISTRADA" : EstadoPendienteAprobacion);
         }
 
         protected void txtAnticipo_TextChanged(object sender, EventArgs e)

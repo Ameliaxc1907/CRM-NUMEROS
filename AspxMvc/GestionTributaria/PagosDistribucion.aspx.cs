@@ -347,30 +347,7 @@ namespace AspxMvc.GestionTributaria
 
         void actualizarEstadoServicio(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS servicio, Clases.sqlMetodos sql, int idServicio, decimal pago, int idUser)
         {
-            decimal valorServicio = (servicio.total ?? 0m) - (servicio.anticipo ?? 0m);
-            decimal asignado = db.GTPAGOSERVICIOS
-                .Where(a => a.idServicio == idServicio && (a.estado == null || a.estado != "ELIMINADO"))
-                .Select(a => (decimal?)a.pago)
-                .Sum() ?? 0m;
-
-            if (valorServicio > 0m && asignado >= valorServicio * 0.7m)
-            {
-                bool estabaAprobado = servicio.estadoAprobado == "APROBADO";
-                servicio.estadoAprobado = "APROBADO";
-                servicio.estadoProceso = 2;
-
-                int? receptor = db.Usuario
-                    .Where(a => a.tipoUsuario == 14)
-                    .Select(a => (int?)a.usu_secuencial)
-                    .FirstOrDefault();
-
-                if (!estabaAprobado && receptor.HasValue)
-                    sql.mensaje(idServicio, "Ingreso de pago, flujo aprobado, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + pago, idUser, receptor.Value, "PENDIENTE", "COBRANZA");
-            }
-            else
-            {
-                servicio.estadoAprobado = "Pendiente Aprobación";
-            }
+            VentasFlujoService.ActualizarEstadoPago(idServicio);
         }
         protected void Button2_Click(object sender, EventArgs e)
         {

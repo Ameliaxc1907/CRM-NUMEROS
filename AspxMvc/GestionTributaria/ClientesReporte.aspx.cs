@@ -61,7 +61,7 @@ namespace AspxMvc.GestionTributaria
 
         private DataTable ConsultarClientes()
         {
-            string nombreCliente = (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
+            string nombreCliente = ObtenerNombreClienteBuscado();
             string identificacion = (txtFiltroIdentificacion.Text ?? string.Empty).Trim();
             string estado = ddlFiltroEstado.SelectedValue;
             var filtros = new List<string>();
@@ -144,15 +144,49 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnBuscarNombre_Click(object sender, EventArgs e)
         {
-            RadGrid1.CurrentPageIndex = 0;
-            RadGrid1.Rebind();
+            AplicarFiltros();
         }
 
         protected void btnLimpiarNombre_Click(object sender, EventArgs e)
         {
-            txtBusquedaPrincipal.Text = string.Empty;
+            txtBusquedaPrincipal.Entries.Clear();
             txtFiltroIdentificacion.Text = string.Empty;
             ddlFiltroEstado.SelectedIndex = 0;
+            AplicarFiltros();
+        }
+
+        protected void txtBusquedaPrincipal_DataSourceSelect(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
+        {
+            SqlClientesBusqueda.SelectParameters["filtro"].DefaultValue = CrearPatronBusqueda(e.FilterString);
+        }
+
+        protected void txtBusquedaPrincipal_EntryAdded(object sender, AutoCompleteEntryEventArgs e)
+        {
+            AplicarFiltros();
+        }
+
+        protected void txtBusquedaPrincipal_EntryRemoved(object sender, AutoCompleteEntryEventArgs e)
+        {
+            AplicarFiltros();
+        }
+
+        private string ObtenerNombreClienteBuscado()
+        {
+            if (txtBusquedaPrincipal.Entries.Count > 0)
+                return (txtBusquedaPrincipal.Entries[0].Text ?? string.Empty).Trim();
+
+            return (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
+        }
+
+        private static string CrearPatronBusqueda(string filtro)
+        {
+            string[] terminos = (filtro ?? string.Empty)
+                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return terminos.Length == 0 ? "%" : "%" + string.Join("%", terminos) + "%";
+        }
+
+        private void AplicarFiltros()
+        {
             RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
         }

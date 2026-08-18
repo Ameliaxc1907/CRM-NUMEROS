@@ -33,6 +33,36 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadAjaxPanel RadAjaxPanel1;
 
         /// <summary>
+        /// Control lblFlujoSubtitulo.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFlujoSubtitulo;
+
+        /// <summary>
+        /// Control lblFlujoTitulo.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFlujoTitulo;
+
+        /// <summary>
+        /// Control lblFlujoEstado.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblFlujoEstado;
+
+        /// <summary>
+        /// Control pnlAvisoGestiones.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAvisoGestiones;
+
+        /// <summary>
+        /// Control lblAvisoGestiones.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblAvisoGestiones;
+
+        /// <summary>
+        /// Control filtroEstadoContainer.
+        /// </summary>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl filtroEstadoContainer;
+
+        /// <summary>
         /// Control cbx_opcion.
         /// </summary>
         /// <remarks>
@@ -202,6 +232,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource sqlEstadoProc;
+
+        /// <summary>
+        /// Control sqlEstadoProcFiltro.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.SqlDataSource sqlEstadoProcFiltro;
 
         /// <summary>
         /// Control txtFiltroProceso.

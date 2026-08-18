@@ -15,7 +15,12 @@ namespace AspxMvc.GestionTributaria
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
+            {
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+
+            ConfigurarVistaGestiones();
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
         {
@@ -44,6 +49,67 @@ namespace AspxMvc.GestionTributaria
         {
             return tipoUsuario == 2 || tipoUsuario == 3;
         }
+        string ObtenerBandejaGestionesSolicitada()
+        {
+            string bandeja = Request.QueryString["gestiones"];
+            return (bandeja ?? string.Empty).Trim().ToUpperInvariant();
+        }
+        bool EsModoGestiones()
+        {
+            string bandeja = ObtenerBandejaGestionesSolicitada();
+            return bandeja == "COMERCIAL" || bandeja == "SERVICIO_CLIENTE";
+        }
+        int ObtenerEstadoBandejaGestiones(int tipoUsuario)
+        {
+            string bandeja = ObtenerBandejaGestionesSolicitada();
+            bool global = EsPerfilGlobal(tipoUsuario);
+            if (bandeja == "COMERCIAL" && (global || EsPerfilComercial(tipoUsuario)))
+                return 7;
+            if (bandeja == "SERVICIO_CLIENTE" && (global || tipoUsuario == 5 || tipoUsuario == 8))
+                return 3;
+            return 0;
+        }
+        void ConfigurarVistaGestiones()
+        {
+            bool modoGestiones = EsModoGestiones();
+            RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").Visible = modoGestiones;
+            RadGrid1.MasterTableView.GetColumn("devolucionGestion").HeaderText = modoGestiones
+                ? "GESTIÓN / RESPUESTA"
+                : "DEVOLVER PARA GESTIÓN";
+
+            if (!modoGestiones)
+                return;
+
+            string[] columnasSoloFlujo =
+            {
+                "ejecutivoCuenta", "DIASTRANSCURRIDOS", "IDCLIENTE", "ESTADOPROC",
+                "aprobacionCotizacion", "btnMensaje", "ASIGNACION", "tramiteCol"
+            };
+            foreach (string nombreColumna in columnasSoloFlujo)
+                RadGrid1.MasterTableView.GetColumn(nombreColumna).Display = false;
+
+            RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").HeaderStyle.Width = Unit.Pixel(230);
+            RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").ItemStyle.Width = Unit.Pixel(230);
+            RadGrid1.MasterTableView.GetColumn("devolucionGestion").HeaderStyle.Width = Unit.Pixel(250);
+            RadGrid1.MasterTableView.GetColumn("devolucionGestion").ItemStyle.Width = Unit.Pixel(250);
+            RadGrid1.CssClass += " management-grid";
+
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            int estado = ObtenerEstadoBandejaGestiones(tipoUsuario);
+            bool comercial = estado == 7;
+
+            Page.Title = "Gestiones devueltas";
+            lblFlujoSubtitulo.Text = comercial ? "Gestión Comercial" : "Servicio al Cliente";
+            lblFlujoTitulo.Text = "GESTIONES";
+            lblFlujoEstado.Text = estado > 0 ? "Ventas devueltas por Análisis" : "Bandeja no disponible";
+            pnlAvisoGestiones.Visible = true;
+            lblAvisoGestiones.Text = estado > 0
+                ? "Aquí se muestran únicamente las ventas que Análisis devolvió a "
+                    + (comercial ? "Comercial" : "Servicio al Cliente")
+                    + ". Revise la solicitud, realice la gestión con el cliente, escriba la respuesta y use Retornar a Análisis."
+                : "Su perfil no tiene acceso a esta bandeja de gestiones.";
+            filtroEstadoContainer.Visible = false;
+        }
         string condicionVendedorUsuario(string aliasClientes, string aliasServicio, int idUser)
         {
             return " and (" + aliasClientes + ".idVendedor = " + idUser
@@ -70,9 +136,11 @@ namespace AspxMvc.GestionTributaria
             if (UsuarioPuedeVerTodoEnFlujo(tipoUsuario))
                 return "";
             if (EsPerfilComercial(tipoUsuario))
-                return condicionVendedorUsuario("CLIENTES", "GTCLIENTESSERVICIOS", idUser);
+                return " and (" + condicionVendedorUsuario("CLIENTES", "GTCLIENTESSERVICIOS", idUser).Substring(5)
+                    + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
             if (tipoUsuario == 5 || tipoUsuario == 8)
-                return " and CLIENTES.idEjecutivoCuenta = " + idUser;
+                return " and (CLIENTES.idEjecutivoCuenta = " + idUser
+                    + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
             if (tipoUsuario == 4 || tipoUsuario == 10)
                 return "";
             if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
@@ -126,6 +194,10 @@ namespace AspxMvc.GestionTributaria
     + " GTCLIENTESSERVICIOS.NumCotizacion AS NUMCOTIZACION,"
     + " estadoProceso,"
     + " observacionAnalisis,"
+    + " COALESCE(NULLIF(observacionAnalisis,''),NULLIF((SELECT TOP(1) FE.mensajeEmisor FROM GTFLUJOESTADO FE"
+    + " WHERE FE.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND FE.origen = 'FLUJO'"
+    + " AND FE.estado = 'PENDIENTE' AND ISNULL(FE.atendido,0) = 0 ORDER BY FE.sec DESC),''),"
+    + " 'Sin observación registrada') AS SOLICITUDGESTION,"
     + " fechaObsAnalisis,"
     + " asignacionUsuario,"
     + " asignacionNovedades,"
@@ -149,14 +221,8 @@ namespace AspxMvc.GestionTributaria
 + " INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente"
 + " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
 + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
-+ " WHERE " + FiltroEstadoAprobadoFlujo()
-  + " AND (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) <> 'COTIZACION'"
-  + " OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'PENDIENTE')"
-  + " AND NOT (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'COTIZACION'"
-  + " AND (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'CONVERTIDA'"
-  + " OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.aprobacion,'')))) LIKE 'CONVERTIDA%'"
-  + " OR ISNULL(GTCLIENTESSERVICIOS.vendido,0) = 1))"
-  + " AND (ISNULL(estadoProceso,0) <> 1 OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) LIKE 'PENDIENTE%')"
+ + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
+   + " AND ISNULL(estadoProceso,0) <> 1"
   + " " + cond + " ORDER BY fechaVenta desc";
 
         }
@@ -193,9 +259,20 @@ namespace AspxMvc.GestionTributaria
                 cond += " and GTCLIENTESSERVICIOS.proceso like '%" + txtFiltroProceso.Text.Trim().Replace("'", "''") + "%'";
             }
 
-            if (ddlFiltroEstado.SelectedValue != "0" && !string.IsNullOrEmpty(ddlFiltroEstado.SelectedValue))
+            int estadoGestiones = ObtenerEstadoBandejaGestiones(tipoUsuario);
+            if (EsModoGestiones())
             {
-                cond += " and GTCLIENTESSERVICIOS.estadoProceso = " + v.validaNumInt(ddlFiltroEstado.SelectedValue) + "";
+                cond += estadoGestiones > 0
+                    ? " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoGestiones
+                    : " and 1 = 0";
+            }
+            else
+            {
+                // Mientras Comercial o Servicio al Cliente resuelven una devolución,
+                // la venta sale temporalmente de la bandeja de Análisis.
+                cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) NOT IN (3,7)";
+                if (ddlFiltroEstado.SelectedValue != "0" && !string.IsNullOrEmpty(ddlFiltroEstado.SelectedValue))
+                    cond += " and GTCLIENTESSERVICIOS.estadoProceso = " + v.validaNumInt(ddlFiltroEstado.SelectedValue) + "";
             }
 
             if (ddlFiltroResponsable.SelectedValue != "0" && !string.IsNullOrEmpty(ddlFiltroResponsable.SelectedValue))
@@ -233,6 +310,12 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnLimpiarFiltros_Click(object sender, EventArgs e)
         {
+            if (EsModoGestiones())
+            {
+                Response.Redirect("PrincipalFlujo.aspx?gestiones=" + Server.UrlEncode(ObtenerBandejaGestionesSolicitada()));
+                return;
+            }
+
             if (v.validaNumInt(Request.QueryString["servicio"]) > 0)
             {
                 Response.Redirect("PrincipalFlujo.aspx");
@@ -324,13 +407,34 @@ namespace AspxMvc.GestionTributaria
             return !EsRegistroCotizacion(estadoRegistro);
         }
 
+        protected bool PuedeDevolverDesdeAnalisis()
+        {
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            return tipoUsuario == 4 || tipoUsuario == 10 || UsuarioPuedeVerTodoEnFlujo(tipoUsuario);
+        }
+
+        protected bool PuedeDevolverDesdeAnalisis(object estadoProceso)
+        {
+            int estado = v.validaNumInt(Convert.ToString(estadoProceso));
+            return PuedeDevolverDesdeAnalisis() && estado != 3 && estado != 7;
+        }
+
+        protected bool PuedeRetornarAAnalisis(object estadoProceso)
+        {
+            int estado = v.validaNumInt(Convert.ToString(estadoProceso));
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            if (UsuarioPuedeVerTodoEnFlujo(tipoUsuario))
+                return estado == 3 || estado == 7;
+            return estado == 7 ? EsPerfilComercial(tipoUsuario) : estado == 3 && (tipoUsuario == 5 || tipoUsuario == 8);
+        }
+
         protected string TextoEstadoAprobacionVenta(object estadoAprobacion)
         {
             string estado = Convert.ToString(estadoAprobacion).Trim().ToUpperInvariant();
             if (estado.StartsWith("PENDIENTE"))
-                return "Pendiente de aprobaci\u00f3n";
+                return "Pendiente";
             if (EsVentaAprobada(estado))
-                return "Venta aprobada";
+                return "En gestión";
             if (estado.StartsWith("RECHAZADO"))
                 return "Venta rechazada";
             return string.IsNullOrEmpty(estado) ? "Sin aprobaci\u00f3n" : estado;
@@ -420,6 +524,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     ddlEstadoProc.SelectedValue = "2";
                     ddlEstadoProc.SelectedValue = estadoProceso;
+                    ddlEstadoProc.Enabled = PuedeDevolverDesdeAnalisis(estadoProceso);
                 }
                 catch
                 {
@@ -441,6 +546,33 @@ namespace AspxMvc.GestionTributaria
             GridDataItem item = e.Item as GridDataItem;
             if (item == null)
                 return;
+
+            if (e.CommandName == "DevolverComercial" || e.CommandName == "DevolverServicioCliente" || e.CommandName == "RetornarAnalisis")
+            {
+                int idVenta = v.validaNumInt(item["COD"].Text);
+                TextBox textoGestion = item.FindControl("txtGestionRetorno") as TextBox;
+                string observacion = textoGestion == null ? string.Empty : textoGestion.Text.Trim();
+                int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"]));
+                bool actualizado;
+                if (e.CommandName == "RetornarAnalisis")
+                {
+                    actualizado = PuedeRetornarAAnalisis(item["estadoProceso"].Text)
+                        && VentasFlujoService.RetornarAAnalisis(idVenta, observacion, idUsuario);
+                }
+                else
+                {
+                    actualizado = PuedeDevolverDesdeAnalisis() && VentasFlujoService.DevolverVenta(
+                        idVenta,
+                        e.CommandName == "DevolverComercial" ? "COMERCIAL" : "SERVICIO_CLIENTE",
+                        observacion,
+                        idUsuario);
+                }
+
+                RadGrid1.Rebind();
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "gestionRetorno",
+                    "alert('" + (actualizado ? "GESTIÓN ENVIADA CORRECTAMENTE" : "INGRESE UNA OBSERVACIÓN Y VERIFIQUE SUS PERMISOS") + "');", true);
+                return;
+            }
 
             if (e.CommandName == "AprobarCotizacion" || e.CommandName == "RechazarCotizacion")
             {
@@ -907,41 +1039,44 @@ namespace AspxMvc.GestionTributaria
 
         protected void ddlEstadoProc_SelectedIndexChanged(object sender, EventArgs e)
         {
-            DropDownList ddlcasillaGrid = (DropDownList)sender;
             GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
-            int index = RowNo.RowIndex;
             int idIndex = RowNo.ItemIndex;
             int cod = v.validaNumInt(RadGrid1.Items[idIndex]["COD"].Text);
             int idEstadoProc = v.validaNumInt((RadGrid1.Items[idIndex].FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
-            Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            int usuarioId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            int tipoUsuario = v.validaNumInt(Convert.ToString(Session["tipouser"]));
+
+            if (!(tipoUsuario == 4 || tipoUsuario == 10 || EsPerfilGlobal(tipoUsuario)))
             {
-                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
-                if (string.Equals((p.estado ?? string.Empty).Trim(), "COTIZACION", StringComparison.OrdinalIgnoreCase))
-                {
-                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "estadoCotizacionProtegido",
-                        "alert('El estado operativo no se modifica en una cotización. Use Aprobar o Rechazar en la columna APROBACIÓN.');", true);
-                    RadGrid1.Rebind();
-                    return;
-                }
-
-                if (idEstadoProc == 1 && !EsVentaAprobada(p.estadoAprobado))
-                {
-                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "ventaSinAprobacion",
-                        "alert('No se puede finalizar el servicio porque la venta sigue pendiente de aprobaci\\u00f3n. Apru\\u00e9bela primero desde la columna APROBACI\\u00d3N de esta pantalla.');", true);
-                    RadGrid1.Rebind();
-                    return;
-                }
-
-                p.estadoProceso = idEstadoProc;
-                db.SaveChanges();
+                RadGrid1.Rebind();
+                return;
             }
 
             if (idEstadoProc == 1)
             {
+                if (!VentasFlujoService.FinalizarVenta(cod, usuarioId))
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "errorFinalizar",
+                        "alert('No fue posible finalizar la venta.');", true);
+                }
+
                 RadGrid1.Rebind();
-                ScriptManager.RegisterClientScriptBlock(this, GetType(), "servicioFinalizado",
-                    "alert('Servicio finalizado correctamente. Se retir\\u00f3 del flujo activo.');", true);
+                return;
+            }
+
+            if (idEstadoProc == 3 || idEstadoProc == 7)
+            {
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "usarDevolucion",
+                    "alert('Para devolver la venta use los botones de la columna DEVOLUCIÓN e ingrese una observación.');", true);
+                RadGrid1.Rebind();
+                return;
+            }
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTCLIENTESSERVICIOS p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
+                p.estadoProceso = idEstadoProc;
+                db.SaveChanges();
             }
         }
 

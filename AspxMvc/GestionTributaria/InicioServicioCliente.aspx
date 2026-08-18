@@ -652,6 +652,7 @@
             <div class="sc-card sc-actions-card">
                 <div class="sc-actions-title">Acciones rápidas</div>
                 <div class="sc-quick-actions">
+                    <a class="sc-quick-link" href="<%= ResolveUrl("~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE") %>">Gestiones devueltas</a>
                     <a class="sc-quick-link" href="<%= ResolveUrl("~/GestionTributaria/PrincipalFlujo.aspx") %>">Bandeja de casos</a>
                     <a class="sc-quick-link" href="<%= ResolveUrl("~/GestionTributaria/gtToDo.aspx") %>">Nueva tarea</a>
                     <a class="sc-quick-link" href="<%= ResolveUrl("~/Mantenimientos/Clientes.aspx") %>">Nuevo cliente</a>

@@ -1276,8 +1276,8 @@
                 </div>
                 <div class="actions-footer crm-action-bar" role="group" aria-label="Acciones de actualizaci&oacute;n de la venta">
                     <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
-                    <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Poner en Espera" CssClass="btn-modern btn-wait" />
-                    <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al Flujo" CssClass="btn-modern btn-flow" />
+                            <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Guardar incompleta" CssClass="btn-modern btn-wait" />
+                            <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Guardar y enviar al flujo" CssClass="btn-modern btn-flow" />
                     <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn-modern btn-update" />
                     <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn-modern btn-cancel" />
                 </div>

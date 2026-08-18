@@ -44,7 +44,7 @@ namespace AspxMvc
 
         internal static bool OcultarInterfazContrato(string servicio)
         {
-            return ServiciosConContratoOculto.Contains(Normalizar(servicio));
+            return false;
         }
 
         internal static string Normalizar(string valor)

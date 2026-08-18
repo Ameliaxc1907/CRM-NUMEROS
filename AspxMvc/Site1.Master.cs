@@ -94,6 +94,7 @@ namespace AspxMvc
                     else
                         cargaMenu();
                     CompletarMenuComercial();
+                    CompletarMenuGestiones();
                     CompletarAccesosCotizaciones();
                     CompletarAccesosClientes();
                     CompletarMenuCobranza();
@@ -182,6 +183,28 @@ namespace AspxMvc
             string modulo = ObtenerModuloActual();
             if (!modulo.ToUpperInvariant().Contains("COMERCIAL"))
                 return;
+        }
+
+        private void CompletarMenuGestiones()
+        {
+            string modulo = ObtenerModuloActual().ToUpperInvariant();
+            string bandeja;
+            if (modulo.Contains("COMERCIAL"))
+                bandeja = "COMERCIAL";
+            else if (modulo.Contains("EXPERTICIA"))
+                bandeja = "SERVICIO_CLIENTE";
+            else
+                return;
+
+            RadMenuItem gestiones = BuscarItemPorTexto(RadMenu1.Items, "GESTIONES");
+            if (gestiones == null)
+            {
+                gestiones = new RadMenuItem("GESTIONES");
+                RadMenu1.Items.Add(gestiones);
+            }
+            gestiones.NavigateUrl = string.Empty;
+            AgregarItemAlGrupoSiNoExiste(gestiones, "VENTAS DEVUELTAS",
+                "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=" + bandeja);
         }
 
         private void CompletarAccesosCotizaciones()
@@ -367,7 +390,7 @@ namespace AspxMvc
 
         private void ConservarSoloMenuComercial()
         {
-            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM" };
+            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM", "GESTIONES" };
             for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
             {
                 string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();

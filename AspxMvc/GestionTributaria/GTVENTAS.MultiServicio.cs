@@ -175,9 +175,8 @@ namespace AspxMvc
                     ddlCondiciones.Items.Remove(credito);
                 if (ddlCondiciones.Items.FindByValue("1") != null)
                     ddlCondiciones.SelectedValue = "1";
-                txtAnticipo.Text = "0";
-                txtAnticipo.Enabled = false;
-                pnlAnticipo.Visible = false;
+                txtAnticipo.Enabled = true;
+                pnlAnticipo.Visible = true;
                 lblEstado.Text = "";
                 lblPagoCoord.Text = "N";
             }
@@ -247,9 +246,7 @@ namespace AspxMvc
             }
 
             string condicion = EsServicioPagoInmediato(servicio.descripcion) ? "1" : ddlCondiciones.SelectedValue;
-            decimal anticipo = condicion == "1" && EsServicioPagoInmediato(servicio.descripcion)
-                ? 0m
-                : v.validaNum(txtAnticipo.Text);
+            decimal anticipo = v.validaNum(txtAnticipo.Text);
             decimal total = v.validaNum(lblTotal.Text);
 
             pendiente = new VentaServicioPendiente
@@ -288,7 +285,7 @@ namespace AspxMvc
                 TasaDevolucion = v.validaNum(txtTasa.Text),
                 ValorReclamo = v.validaNum(txtValorReclamo.Text),
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
-                EstadoInterno = condicion == "2" && anticipo < total * .50m ? "COORDINADORC" : "PROCESADO",
+                EstadoInterno = anticipo <= 0m ? "COORDINADORC" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
                 Requisitos = requisitos
             };
@@ -316,7 +313,13 @@ namespace AspxMvc
             hfPatrimonialLoadedFor.Value = "";
             AplicarRestriccionesPagoServicio();
             EnlazarServiciosPendientes();
-            mostrarMensaje("SERVICIO AGREGADO. PUEDE CONFIGURAR EL SIGUIENTE SERVICIO");
+            bool habiaServicioOportunidad = ObtenerServiciosOportunidadPendientes().Count > 0;
+            if (SeleccionarSiguienteServicioOportunidad())
+                mostrarMensaje("SERVICIO AGREGADO. SE PRECARGÓ EL SIGUIENTE SERVICIO DE LA OPORTUNIDAD; COMPLETE LOS DATOS FALTANTES");
+            else if (habiaServicioOportunidad)
+                mostrarMensaje("SERVICIO AGREGADO, PERO NO FUE POSIBLE PRECARGAR EL SIGUIENTE SERVICIO DE LA OPORTUNIDAD");
+            else
+                mostrarMensaje("SERVICIO AGREGADO. PUEDE CONFIGURAR EL SIGUIENTE SERVICIO");
         }
 
         protected void RadGridServiciosPendientes_ItemCommand(object sender, GridCommandEventArgs e)
@@ -355,13 +358,20 @@ namespace AspxMvc
                 ENTREGA = item.FechaEntrega
             }).ToList();
             RadGridServiciosPendientes.DataBind();
+            ActualizarResumenValorOportunidad();
         }
 
         private void LimpiarServiciosPendientes()
         {
             Session.Remove(ClaveServiciosPendientes);
+            ViewState["OportunidadServiciosPendientes"] = null;
+            ViewState["OportunidadDescripcion"] = null;
+            ViewState["OportunidadPrioridad"] = null;
+            ViewState["OportunidadValorEstimado"] = null;
             if (pnlServiciosPendientes != null)
                 pnlServiciosPendientes.Visible = false;
+            if (pnlValorOportunidad != null)
+                pnlValorOportunidad.Visible = false;
         }
 
         private static string ClaveUnicaVenta(VentaServicioPendiente servicio)
@@ -412,6 +422,15 @@ namespace AspxMvc
 
         private void GuardarLoteServicios(string estadoAprobado)
         {
+            int serviciosOportunidadPendientes = ObtenerServiciosOportunidadPendientes().Count;
+            if (serviciosOportunidadPendientes > 0)
+            {
+                mostrarMensaje("AÚN HAY " + serviciosOportunidadPendientes
+                    + " SERVICIO" + (serviciosOportunidadPendientes == 1 ? "" : "S")
+                    + " DE LA OPORTUNIDAD POR CONFIGURAR. USE EL BOTÓN AGREGAR Y CONTINUAR");
+                return;
+            }
+
             bool esCotizacion = EsModoCotizacion();
             int idCotizacionOrigen = esCotizacion ? 0 : ObtenerCotizacionOrigenId();
             if (idCotizacionOrigen > 0 && !CotizacionOrigenDisponibleParaVenta())
@@ -449,6 +468,7 @@ namespace AspxMvc
             }
 
             int idUsuario = (int)Session["userId"];
+            int oportunidadId = ObtenerOportunidadOrigenId(idCliente, idCotizacionOrigen);
             List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>> guardados =
                 new List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>>();
 
@@ -465,10 +485,7 @@ namespace AspxMvc
                                   aprobacion = 'CONVERTIDA A VENTA',
                                   vendido = 1
                               WHERE sec = @idCotizacion
-                                AND (
-                                    UPPER(LTRIM(RTRIM(ISNULL(estadoAprobado,'')))) IN ('APROBADO','ACEPTADO','ACEPTADA')
-                                    OR UPPER(LTRIM(RTRIM(ISNULL(aprobacion,'')))) IN ('AUTORIZADO','APROBADO','ACEPTADO','ACEPTADA')
-                                )
+                                AND UPPER(LTRIM(RTRIM(ISNULL(estado,'')))) = 'COTIZACION'
                                 AND UPPER(LTRIM(RTRIM(ISNULL(estadoAprobado,'')))) <> 'CONVERTIDA'",
                             new SqlParameter("@idCotizacion", idCotizacionOrigen));
 
@@ -498,7 +515,8 @@ namespace AspxMvc
                             idVendedor1 = item.IdVendedor1,
                             idVendedor2 = item.IdVendedor2,
                             porcentajeIva = item.PorcentajeIva,
-                            aprobacion = "NO AUTORIZADO",
+                            aprobacion = esCotizacion ? "NO REQUIERE APROBACION" :
+                                (item.Anticipo <= 0m ? "PENDIENTE COORDINADOR COMERCIAL" : "NO REQUIERE APROBACION"),
                             estadoAprobado = estadoAprobado,
                             estadoEliminado = "NO",
                             valor = item.Precio,
@@ -511,7 +529,11 @@ namespace AspxMvc
                             cargoExtra = item.CargoExtra,
                             lineaServicio = item.LineaServicio,
                             idUser = idUsuario,
-                            estado = esCotizacion ? "COTIZACION" : item.EstadoInterno,
+                            estado = esCotizacion
+                                ? "COTIZACION"
+                                : (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase)
+                                    ? "INCOMPLETA"
+                                    : item.EstadoInterno),
                             periodicidad = item.Periodicidad,
                             idEjecutivoCuenta = item.IdEjecutivoCuenta,
                             TasaDevolucion = item.TasaDevolucion,
@@ -524,6 +546,18 @@ namespace AspxMvc
                     }
 
                     contexto.SaveChanges();
+
+                    foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                    {
+                        contexto.Database.ExecuteSqlCommand(@"
+                            UPDATE GTCLIENTESSERVICIOS
+                               SET OportunidadId=@oportunidad,
+                                   CotizacionOrigenId=@cotizacion
+                             WHERE sec=@sec",
+                            new SqlParameter("@oportunidad", oportunidadId > 0 ? (object)oportunidadId : DBNull.Value),
+                            new SqlParameter("@cotizacion", idCotizacionOrigen > 0 ? (object)idCotizacionOrigen : DBNull.Value),
+                            new SqlParameter("@sec", guardado.Value.sec));
+                    }
 
                     foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                     {
@@ -570,8 +604,9 @@ namespace AspxMvc
                 mostrarMensaje("LA COTIZACI\u00d3N YA FUE CONVERTIDA O CAMBI\u00d3 DE ESTADO");
                 return;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                System.Diagnostics.Trace.TraceError("Error al guardar lote de venta/cotización: {0}", ex);
                 mostrarMensaje("NO FUE POSIBLE GUARDAR TODOS LOS SERVICIOS. NO SE REGISTRÓ NINGUNO");
                 return;
             }
@@ -608,30 +643,15 @@ namespace AspxMvc
                 try
                 {
                     if (esCotizacion)
-                    {
-                        if (string.Equals(estadoAprobado, "PENDIENTE", StringComparison.OrdinalIgnoreCase))
-                        {
-                            string mensajeCotizacion = "Cotización pendiente de aprobación, Cliente: " + item.Cliente +
-                                " valor: " + item.Total.ToString("0.00");
-                            notificarAnalisisFlujoVenta(idRegistro, mensajeCotizacion);
-                        }
                         continue;
-                    }
+
+                    if (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
+                        continue;
 
                     if (item.IdColaboradorSolicitudTasa9 > 0)
                         EnviarSolicitudTasa9(idRegistro, item.IdColaboradorSolicitudTasa9, item.Cliente);
 
-                    string mensaje = (estadoAprobado == "Espera" ? "Venta en espera" : "Venta en flujo") +
-                        ", Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00");
-                    notificarAnalisisFlujoVenta(idRegistro, mensaje);
-
-                    if (estadoAprobado != "Espera")
-                    {
-                        if (item.CondicionPago == "1" && !ContratoServicios.RequiereContrato(item.Servicio))
-                            mensajeCobranza(idRegistro, "Ingreso de venta pago efectivo, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
-                        else if (item.CondicionPago == "2")
-                            mensajeCoordinador(idRegistro, "Ingreso de venta pago crédito, Cliente: " + item.Cliente + " valor: " + item.Saldo.ToString("0.00"));
-                    }
+                    VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario);
                 }
                 catch
                 {
@@ -653,7 +673,7 @@ namespace AspxMvc
             }
             else if (idCotizacionOrigen > 0)
             {
-                mensajeFinal = "VENTA CREADA DESDE LA COTIZACIÓN Y ENVIADA AL FLUJO";
+                mensajeFinal = "VENTA CREADA DESDE LA COTIZACIÓN";
             }
             else
             {

@@ -26,6 +26,7 @@ namespace AspxMvc
     {
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
+        private string urlContinuacionOportunidad;
         private static readonly bool OmitirValidacionesFormularioTemporalmente = true;
         private static readonly string[] OpcionesReferenciaRelacion = new string[]
         {
@@ -92,11 +93,153 @@ namespace AspxMvc
                             cbxTCliente_SelectedIndexChanged(null, null);
                         }
                     }
+
+                    CargarClienteDesdeOportunidad();
                 }
                 catch
                 {
                 }
             }
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            base.OnPreRender(e);
+            if (!string.IsNullOrWhiteSpace(urlContinuacionOportunidad))
+            {
+                ScriptManager.RegisterStartupScript(Page, GetType(), "continuarOportunidad",
+                    "window.location.replace(" + HttpUtility.JavaScriptStringEncode(urlContinuacionOportunidad, true) + ");", true);
+                return;
+            }
+
+            if (!IsPostBack || hdnPasoCliente == null)
+                return;
+
+            string[] partes = (hdnPasoCliente.Value ?? string.Empty).Split('|');
+            string seccion = partes.Length > 0 ? partes[0] : "sec-informacion-general";
+            int paso = partes.Length > 1 ? v.validaNumInt(partes[1]) : 1;
+            if (seccion != "sec-informacion-general" && seccion != "sec-credenciales" && seccion != "sec-servicios")
+            {
+                seccion = "sec-informacion-general";
+                paso = 1;
+            }
+
+            ScriptManager.RegisterStartupScript(this, GetType(), "restaurarPasoCliente",
+                "window.setTimeout(function(){ updateTabs('" + seccion + "'," + paso + "); },0);", true);
+        }
+
+        private int OportunidadOrigenId
+        {
+            get { return v.validaNumInt(Request.QueryString["oportunidadId"]); }
+        }
+
+        private string DestinoOportunidad
+        {
+            get
+            {
+                string destino = (Request.QueryString["destino"] ?? string.Empty).Trim().ToUpperInvariant();
+                return destino == "VENTA" || destino == "COTIZACION" ? destino : string.Empty;
+            }
+        }
+
+        private bool EsClienteDesdeOportunidad()
+        {
+            return OportunidadOrigenId > 0;
+        }
+
+        private void CargarClienteDesdeOportunidad()
+        {
+            int oportunidadId = OportunidadOrigenId;
+            if (oportunidadId <= 0)
+                return;
+
+            string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+            DataTable datos = new DataTable();
+            using (SqlConnection conexion = new SqlConnection(cadena))
+            using (SqlCommand comando = new SqlCommand(@"
+                SELECT o.ClienteId,o.ResponsableUsuarioId,o.OrigenContacto,o.Etapa,
+                       p.NombreCompleto,p.Correo,p.Telefono
+                FROM ComercialOportunidad o
+                INNER JOIN ComercialClientePotencial p ON p.Id=o.ClientePotencialId
+                WHERE o.Id=@id AND o.Estado='ACTIVA'", conexion))
+            using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
+            {
+                comando.Parameters.AddWithValue("@id", oportunidadId);
+                adaptador.Fill(datos);
+            }
+
+            if (datos.Rows.Count == 0 || !string.Equals(Convert.ToString(datos.Rows[0]["Etapa"]), "GANADA", StringComparison.OrdinalIgnoreCase))
+            {
+                Mensaje("La oportunidad no está disponible o todavía no está ganada");
+                return;
+            }
+
+            if (DestinoOportunidad == "VENTA")
+                btnGuardarSuperior.Text = "Guardar y continuar a la venta";
+            else if (DestinoOportunidad == "COTIZACION")
+                btnGuardarSuperior.Text = "Guardar y continuar a la cotización";
+
+            DataRow fila = datos.Rows[0];
+            int clienteId = fila["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(fila["ClienteId"]);
+            if (clienteId > 0)
+            {
+                lblIdCliente.Text = clienteId.ToString();
+                cargaCliente(clienteId);
+            }
+
+            string nombre = Convert.ToString(fila["NombreCompleto"]).Trim();
+            string correo = Convert.ToString(fila["Correo"]).Trim();
+            string telefono = Convert.ToString(fila["Telefono"]).Trim();
+            if (string.IsNullOrWhiteSpace(txtNombre.Text))
+                txtNombre.Text = nombre;
+            if (string.IsNullOrWhiteSpace(txtRazonSocialSoc.Text))
+                txtRazonSocialSoc.Text = nombre;
+            if (string.IsNullOrWhiteSpace(txtCorreoNat.Text))
+                txtCorreoNat.Text = correo;
+            if (string.IsNullOrWhiteSpace(txtMovilNat.Text))
+                txtMovilNat.Text = telefono;
+            if (string.IsNullOrWhiteSpace(txtEmailSoc.Text))
+                txtEmailSoc.Text = correo;
+            if (string.IsNullOrWhiteSpace(txtMovilSoc.Text))
+                txtMovilSoc.Text = telefono;
+            if (string.IsNullOrWhiteSpace(txtNombresContactoSoc.Text))
+                txtNombresContactoSoc.Text = nombre;
+            if (string.IsNullOrWhiteSpace(txtNombre1.Text) && string.IsNullOrWhiteSpace(txtApellidoP.Text))
+                PrecargarNombreNatural(nombre);
+
+            string responsable = Convert.ToString(fila["ResponsableUsuarioId"]);
+            if (cbxVendedor.Items.FindByValue(responsable) != null)
+                cbxVendedor.SelectedValue = responsable;
+
+            string origen = Convert.ToString(fila["OrigenContacto"]);
+            ListItem canal = ddlCanal.Items.Cast<ListItem>().FirstOrDefault(a =>
+                string.Equals(a.Text.Trim(), origen, StringComparison.OrdinalIgnoreCase));
+            if (canal != null)
+                ddlCanal.SelectedValue = canal.Value;
+        }
+
+        private void PrecargarNombreNatural(string nombreCompleto)
+        {
+            string[] partes = (nombreCompleto ?? string.Empty).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (partes.Length == 0)
+                return;
+            if (partes.Length == 1)
+            {
+                txtNombre1.Text = partes[0];
+                return;
+            }
+
+            txtApellidoP.Text = partes[0];
+            if (partes.Length == 2)
+            {
+                txtNombre1.Text = partes[1];
+                return;
+            }
+
+            txtApellidoM.Text = partes[1];
+            txtNombre1.Text = partes[2];
+            if (partes.Length > 3)
+                txtNombre2.Text = string.Join(" ", partes.Skip(3));
         }
 
 
@@ -111,7 +254,7 @@ namespace AspxMvc
             ConfiguraAutoAgregadoSoloEnter(txtUsuario, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtAdicional, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtContrasena, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
-            ConfiguraAutoAgregado(txtObs, ImageButton5, ddlPeriodicidad, cbxServicios, txtInicioServicio);
+            ConfiguraAutoAgregadoSoloEnter(txtObs, ImageButton5, ddlPeriodicidad, cbxServicios, txtInicioServicio);
         }
 
         void ConfiguraAutoAgregado(WebControl control, WebControl boton, params Control[] requeridos)
@@ -344,7 +487,7 @@ namespace AspxMvc
                 lblIdContacto.Text = "";
                 txtNombresContactoSoc.Text = "";
                 txtApellidosContactoSoc.Text = "";
-                ddlCargoSoc.SelectedValue = "";
+                ddlCargoSoc.SelectedIndex    = ddlCargoSoc.Items.Count > 0 ? 0 : -1;
                 txtDireccionSoc.Text = "";
                 txtEmailSoc.Text = "";
                 txtTelefonoSoc.Text = "";
@@ -444,13 +587,14 @@ namespace AspxMvc
                     return true;
             }
 
-            if (v.validaNumInt(lblIdCliente.Text) <= 0)
+            int idCliente = v.validaNumInt(lblIdCliente.Text);
+            if (idCliente <= 0)
                 return false;
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 return db.GTCLIENTEPERIODSERV.Any(a =>
-                    a.idCliente == v.validaNumInt(lblIdCliente.Text)
+                    a.idCliente == idCliente
                     && a.estado == true
                     && a.sec != secActual
                     && a.idServicio == idServicio);
@@ -1310,7 +1454,8 @@ namespace AspxMvc
         Boolean grabarClienteGeneral()
         {
             Datos.validaciones va = new Datos.validaciones();
-            if (!OmitirValidacionesFormularioTemporalmente)
+            bool requiereDatosCompletos = !OmitirValidacionesFormularioTemporalmente || EsClienteDesdeOportunidad();
+            if (requiereDatosCompletos)
             {
                 if (!ValidaGenerales())
                     return false;
@@ -1339,26 +1484,25 @@ namespace AspxMvc
                 if (txtNombre2.Text.Trim() != "")
                     nombre += " " + txtNombre2.Text.Trim();
                 txtNombre.Text = nombre;
-                if (!OmitirValidacionesFormularioTemporalmente && !ValidaPersonaNatural())
+                if (requiereDatosCompletos && !ValidaPersonaNatural())
                     return false;
             }
             if (cbxTCliente.SelectedValue == "2")
             {
                 txtNombre.Text = txtRazonSocialSoc.Text;
-                if (!OmitirValidacionesFormularioTemporalmente && !ValidaSociedad())
+                if (requiereDatosCompletos && !ValidaSociedad())
                     return false;
             }
-            if (!OmitirValidacionesFormularioTemporalmente && !ValidaClavesPendientes())
+            if (requiereDatosCompletos && !ValidaClavesPendientes())
                 return false;
             if (GrabaCliente() == 1)
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Registro Actualizado Con exito');", true);
+                return true;
             }
-            else
-            {
-                ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Error al registrar cliente');", true);
-            }
-            return true;
+
+            ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Error al registrar cliente');", true);
+            return false;
         }
         protected void btnLimpiar_Click(object sender, EventArgs e)
         {
@@ -2750,6 +2894,12 @@ namespace AspxMvc
                 int idClienteCreado = v.validaNumInt(lblIdCliente.Text);
                 if (idClienteCreado > 0)
                 {
+                    if (EsClienteDesdeOportunidad())
+                    {
+                        VincularOportunidadYContinuar(idClienteCreado);
+                        return;
+                    }
+
                     string redirectUrl = "../Mantenimientos/Clientes.aspx";
                     string redirectServicios = "../Mantenimientos/ServiciosCliente.aspx?idCli=" + idClienteCreado;
                     
@@ -2765,6 +2915,64 @@ namespace AspxMvc
                 ddlServicio.SelectedIndex = 0;
                 cargaServicios();
             }
+        }
+
+        private void VincularOportunidadYContinuar(int clienteId)
+        {
+            int oportunidadId = OportunidadOrigenId;
+            string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+            using (SqlConnection conexion = new SqlConnection(cadena))
+            {
+                conexion.Open();
+                SqlTransaction transaccion = conexion.BeginTransaction(IsolationLevel.Serializable);
+                try
+                {
+                    int clienteActual;
+                    string etapa;
+                    using (SqlCommand consultar = new SqlCommand(@"
+                        SELECT ISNULL(ClienteId,0),Etapa
+                        FROM ComercialOportunidad WITH (UPDLOCK,ROWLOCK)
+                        WHERE Id=@id AND Estado='ACTIVA'", conexion, transaccion))
+                    {
+                        consultar.Parameters.AddWithValue("@id", oportunidadId);
+                        using (SqlDataReader lector = consultar.ExecuteReader())
+                        {
+                            if (!lector.Read())
+                                throw new InvalidOperationException("La oportunidad ya no está disponible.");
+                            clienteActual = lector.GetInt32(0);
+                            etapa = Convert.ToString(lector[1]);
+                        }
+                    }
+
+                    if (!string.Equals(etapa, "GANADA", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("La oportunidad ya no se encuentra ganada.");
+                    if (clienteActual > 0 && clienteActual != clienteId)
+                        throw new InvalidOperationException("La oportunidad ya fue vinculada con otro cliente.");
+
+                    using (SqlCommand actualizar = new SqlCommand(@"
+                        UPDATE ComercialOportunidad
+                           SET ClienteId=@cliente,FechaActualizacion=GETDATE()
+                         WHERE Id=@id", conexion, transaccion))
+                    {
+                        actualizar.Parameters.AddWithValue("@cliente", clienteId);
+                        actualizar.Parameters.AddWithValue("@id", oportunidadId);
+                        actualizar.ExecuteNonQuery();
+                    }
+                    transaccion.Commit();
+                }
+                catch (Exception ex)
+                {
+                    transaccion.Rollback();
+                    Mensaje("El cliente se guardó, pero no fue posible continuar: " + ex.Message);
+                    return;
+                }
+            }
+
+            string destino = DestinoOportunidad;
+            urlContinuacionOportunidad = string.IsNullOrWhiteSpace(destino)
+                ? ResolveUrl("~/GestionTributaria/Oportunidades.aspx?vista=crear&id=" + oportunidadId)
+                : ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=" + HttpUtility.UrlEncode(destino)
+                    + "&idCli=" + clienteId + "&oportunidadId=" + oportunidadId);
         }
 
         protected void ImageButton5_Click(object sender, ImageClickEventArgs e)

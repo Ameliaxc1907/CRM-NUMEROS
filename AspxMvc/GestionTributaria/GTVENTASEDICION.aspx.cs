@@ -14,8 +14,8 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class GTVENTASEDICION : System.Web.UI.Page
     {
-        private const string EstadoPendienteAprobacion = "Pendiente Aprobación";
-        private const string EstadoPendienteCotizacion = "PENDIENTE";
+        private const string EstadoPendienteAprobacion = "PENDIENTE";
+        private const string EstadoPendienteCotizacion = "REGISTRADA";
         private const string EstadoBorradorCotizacion = "BORRADOR";
         private const bool OmitirValidacionesFormularioTemporalmente = true;
         static readonly string[] ServiciosContabilidad = new[]
@@ -437,8 +437,8 @@ namespace AspxMvc.GestionTributaria
             hlContratoFirmado.Visible = !string.IsNullOrWhiteSpace(estado.RutaArchivo);
             hlContratoFirmado.NavigateUrl = ResolveUrl(estado.RutaArchivo);
             lblEstadoContrato.Text = estado.Firmado
-                ? "Contrato firmado y cargado. El servicio está habilitado para Cobranza."
-                : "Falta el contrato firmado. Cargue el PDF y marque Sí para habilitar Cobranza.";
+                ? "Contrato firmado y cargado. El servicio está habilitado para Análisis."
+                : "Falta el contrato firmado. Cargue el PDF y marque Sí para enviarlo a Análisis.";
         }
 
         bool ValidarContratoAntesDeGuardar(int idVenta)
@@ -850,23 +850,9 @@ namespace AspxMvc.GestionTributaria
             lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
             lblTotal.Text = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2).ToString();
             lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
-            if (ddlCondiciones.SelectedValue == "2")
-            {
-                lblPagoCoord.Text = "N";
-            }
-            if (ddlCondiciones.SelectedValue == "2")
-            {
-                if (v.validaNum(txtAnticipo.Text) < v.validaNum(lblTotal.Text) * 0.50m)
-                {
-                    lblPagoCoord.Text = "S";
-                    lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + v.validaNum(lblTotal.Text) * 0.50m;
-                }
-                else
-                {
-                    lblEstado.Text = "";
-                    lblPagoCoord.Text = "N";
-                }
-            }
+            bool sinAnticipo = v.validaNum(txtAnticipo.Text) <= 0m;
+            lblPagoCoord.Text = sinAnticipo ? "S" : "N";
+            lblEstado.Text = sinAnticipo ? "Pendiente del coordinador comercial por venta sin anticipo" : "";
 
         }
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
@@ -901,7 +887,7 @@ namespace AspxMvc.GestionTributaria
             if (!ValidarVentaAntesDeGuardar())
                 return;
 
-            grabaVenta("Espera");
+            grabaVenta(AspxMvc.VentasFlujoService.EstadoIncompleta);
 
             // grabaPago();
         }
@@ -942,10 +928,11 @@ namespace AspxMvc.GestionTributaria
                 c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
                 c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
-                c.aprobacion = "NO AUTORIZADO";
-                lblAprobado.Text = "NO AUTORIZADO";
+                c.aprobacion = esCotizacion ? "NO REQUIERE APROBACION" :
+                    (c.anticipo <= 0m ? "PENDIENTE COORDINADOR COMERCIAL" : "NO REQUIERE APROBACION");
+                lblAprobado.Text = c.aprobacion;
                 c.estadoAprobado = esCotizacion
-                    ? (estado == "Espera" ? EstadoBorradorCotizacion : EstadoPendienteCotizacion)
+                    ? EstadoPendienteCotizacion
                     : estado;
                 c.estadoEliminado = "NO";
 
@@ -969,13 +956,11 @@ namespace AspxMvc.GestionTributaria
                     c.estadoProceso = 2;
                     c.vendido = false;
                 }
-                else if (lblPagoCoord.Text == "N")
-                    c.estado = "PROCESADO";
+                else if (string.Equals(estado, AspxMvc.VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
+                    c.estado = "INCOMPLETA";
                 else
-                    c.estado = "COORDINADORC";
+                    c.estado = c.anticipo <= 0m ? "COORDINADORC" : "PROCESADO";
                 c.idUser = idUser;
-                if (!esCotizacion)
-                    c.estado = "PROCESADO";
                 c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
@@ -986,39 +971,14 @@ namespace AspxMvc.GestionTributaria
 
                 if (esCotizacion)
                 {
-                    if (c.estadoAprobado == EstadoPendienteCotizacion)
-                    {
-                        string mensajeCotizacion = "Cotización pendiente de aprobación, Cliente: " +
-                            txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text;
-                        notificarAnalisisFlujoVenta(c.sec, mensajeCotizacion);
-                    }
                     CargaGrid();
                     limpiar();
                     txtNombreC.Entries.Clear();
                     return;
                 }
 
-                string mensajeFlujoAnalisis = "Venta en flujo, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "";
-                if (estado == "Espera")
-                {
-                    mensajeFlujoAnalisis = "Venta en espera, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "";
-                    notificarAnalisisFlujoVenta(c.sec, mensajeFlujoAnalisis);
-                }
-                if (estado != "Espera")
-                {
-                    notificarAnalisisFlujoVenta(c.sec, mensajeFlujoAnalisis);
-                    if (ddlCondiciones.SelectedValue == "1" && (!ServicioActualRequiereContrato() || ContratoFirmadoSeleccionado()))
-                    {
-                        //grabaFlujoEstado(c.sec);
-                        int idCobranza = db.Usuario.First(a => a.cobranza == true).usu_secuencial;
-                        mensajeCobranza(idCobranza, "Ingreso de venta pago efectivo, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "");
-                    }
-                    if (ddlCondiciones.SelectedValue == "2")
-                    {
-                        //grabaFlujoEstadoCredito(c.sec);
-                        mensajeCoordinador(c.sec, "Ingreso de venta pago crédito, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "");
-                    }
-                }
+                if (!string.Equals(estado, AspxMvc.VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
+                    AspxMvc.VentasFlujoService.PrepararVentaNueva(c.sec, idUser);
                 CargaGrid();
                 limpiar();
                 txtNombreC.Entries.Clear();
@@ -1483,10 +1443,9 @@ namespace AspxMvc.GestionTributaria
 
         void calcula50Porc()
         {
-            if (ddlCondiciones.SelectedValue == "2")
-                lblEstado.Text = "Requiere aprobación, valor mínimo a pagar: " + v.validaNum(lblTotal.Text) * 0.50m;
-            else
-                lblEstado.Text = "";
+            bool sinAnticipo = v.validaNum(txtAnticipo.Text) <= 0m;
+            lblPagoCoord.Text = sinAnticipo ? "S" : "N";
+            lblEstado.Text = sinAnticipo ? "Pendiente del coordinador comercial por venta sin anticipo" : "";
         }
 
 
@@ -1655,9 +1614,8 @@ namespace AspxMvc.GestionTributaria
             }
             if (e.CommandName == "Desaprobar")
             {
-                Clases.sqlMetodos sql = new Clases.sqlMetodos();
-                sql.EjecutarComando("update GTCLIENTESSERVICIOS SET estadoAprobado = 'Pendiente Aprobación' WHERE SEC = " + lblIdVenta.Text + "", null);
-                CargaGrid();
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "sinAprobacion",
+                    "alert('Las ventas con anticipo no requieren aprobación. Las ventas sin anticipo se gestionan exclusivamente con el coordinador comercial.');", true);
             }
         }
 
@@ -1728,18 +1686,14 @@ namespace AspxMvc.GestionTributaria
                 {
                     c.estado = "COTIZACION";
                     c.estadoAprobado = EstadoPendienteCotizacion;
-                    c.aprobacion = "NO AUTORIZADO";
+                    c.aprobacion = "NO REQUIERE APROBACION";
                     c.estadoProceso = 2;
                     c.vendido = false;
                 }
                 db.SaveChanges();
                 grabaRequisitos(c.sec);
-                if (esCotizacion)
-                {
-                    string mensajeCotizacion = "Cotización pendiente de aprobación, Cliente: " +
-                        txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text;
-                    notificarAnalisisFlujoVenta(c.sec, mensajeCotizacion);
-                }
+                if (!esCotizacion)
+                    AspxMvc.VentasFlujoService.EnrutarVentaSiLista(c.sec, v.validaNumInt(Convert.ToString(Session["userId"])));
                 CargaGrid();
             }
         }

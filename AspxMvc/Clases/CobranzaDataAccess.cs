@@ -16,6 +16,7 @@ namespace AspxMvc.Clases
         private const string SyncCacheKey = "CobranzaDataAccess.SyncDocumentos.Utc";
         private const string SyncScheduledKey = "CobranzaDataAccess.SyncDocumentos.Programada";
         private const string SyncRequestKey = "CobranzaDataAccess.SyncDocumentos.Request";
+        private const string SyncForcedRequestKey = "CobranzaDataAccess.SyncDocumentos.Forzada.Request";
         private const string CotizacionCleanupRequestKey = "CobranzaDataAccess.CotizacionesLimpias.Request";
         private const string AutoReminderCacheKey = "CobranzaDataAccess.AutoReminder.Utc";
         private const string AutoReminderScheduledKey = "CobranzaDataAccess.AutoReminder.Programada";
@@ -169,12 +170,15 @@ namespace AspxMvc.Clases
             if (!EsquemaCobranzaDisponible())
                 return;
 
+            HttpContext currentContext = HttpContext.Current;
+            if (currentContext != null && currentContext.Items[SyncForcedRequestKey] != null)
+                return;
+
             DesactivarCotizacionesEnCobranza();
 
             if (!ExisteObjeto("dbo.usp_Cobranza_SincronizarDocumentos", "P"))
                 return;
 
-            HttpContext currentContext = HttpContext.Current;
             if (!forzar && currentContext != null && currentContext.Items[SyncRequestKey] != null)
                 return;
 
@@ -203,6 +207,7 @@ namespace AspxMvc.Clases
                 EjecutarNonQuery("EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
                 DesactivarCotizacionesEnCobranza(true);
                 AplicarBloqueoContratosPendientes();
+                AplicarFechaCobranzaVentasFinalizadas();
                 RecalcularSaldosPagosCobranza();
                 AplicarEstadosOperativosCobranza();
                 HttpRuntime.Cache.Insert(SyncCacheKey, DateTime.UtcNow.ToString("o"));
@@ -210,7 +215,37 @@ namespace AspxMvc.Clases
             }
 
             if (currentContext != null)
+            {
                 currentContext.Items[SyncRequestKey] = true;
+                currentContext.Items[SyncForcedRequestKey] = true;
+            }
+        }
+
+        private void AplicarFechaCobranzaVentasFinalizadas()
+        {
+            EjecutarNonQuery(@"
+                IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'FechaLimiteCobroComercial') IS NOT NULL
+                BEGIN
+                    UPDATE documento
+                       SET FechaVencimiento = CAST(COALESCE(
+                               venta.FechaLimiteCobroComercial,
+                               DATEADD(DAY, 10, venta.FechaFinalizacionAnalisis),
+                               venta.FechaEntrega,
+                               venta.FechaVenta,
+                               venta.fechaRegistro) AS date),
+                           FechaActualizacion = GETDATE()
+                    FROM dbo.CobranzaDocumento documento
+                    INNER JOIN dbo.GTCLIENTESSERVICIOS venta
+                            ON documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                           AND documento.IdOrigen = venta.sec
+                    WHERE documento.SaldoPendiente > 0
+                      AND COALESCE(
+                              venta.FechaLimiteCobroComercial,
+                              DATEADD(DAY, 10, venta.FechaFinalizacionAnalisis),
+                              venta.FechaEntrega,
+                              venta.FechaVenta,
+                              venta.fechaRegistro) IS NOT NULL;
+                END", null);
         }
 
         private void DesactivarCotizacionesEnCobranza(bool forzar = false)
@@ -2409,9 +2444,11 @@ namespace AspxMvc.Clases
                         decimal montoPagadoActual = 0m;
                         string estadoActual = string.Empty;
                         string numeroDocumento = string.Empty;
+                        int idVentaOrigen = 0;
 
                         using (SqlCommand command = new SqlCommand(
-                            @"SELECT TOP 1 NumeroDocumento, MontoPagado, SaldoPendiente, EstadoCobranza
+                            @"SELECT TOP 1 NumeroDocumento, MontoPagado, SaldoPendiente, EstadoCobranza,
+                                               CASE WHEN OrigenDocumento = 'GTCLIENTESSERVICIOS' THEN ISNULL(IdOrigen, 0) ELSE 0 END AS IdVentaOrigen
                               FROM dbo.CobranzaDocumento WITH (UPDLOCK, ROWLOCK)
                               WHERE IdDocumentoCartera = @IdDocumentoCartera
                                 AND IdCliente = @IdCliente", connection, transaction))
@@ -2428,6 +2465,7 @@ namespace AspxMvc.Clases
                                 montoPagadoActual = reader["MontoPagado"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["MontoPagado"]);
                                 saldoActual = reader["SaldoPendiente"] == DBNull.Value ? 0m : Convert.ToDecimal(reader["SaldoPendiente"]);
                                 estadoActual = Convert.ToString(reader["EstadoCobranza"]);
+                                idVentaOrigen = Convert.ToInt32(reader["IdVentaOrigen"]);
                             }
                         }
 
@@ -2535,6 +2573,8 @@ namespace AspxMvc.Clases
 
                         transaction.Commit();
                         HttpRuntime.Cache.Remove(SyncCacheKey);
+                        if (idVentaOrigen > 0)
+                            AspxMvc.VentasFlujoService.ActualizarEstadoPago(idVentaOrigen);
                         return idPago;
                     }
                     catch

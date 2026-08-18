@@ -151,7 +151,7 @@
                 <div class="ops-dashboard tw-ops-shell">
                     <div class="ops-header tw-ops-header">
                         <h1>Dashboard de coordinación</h1>
-                        <span>Seguimiento de flujo, aprobaciones y carga por responsable</span>
+                        <span>Seguimiento de flujo y excepciones de ventas sin anticipo</span>
                     </div>
                     <div class="ops-kpis tw-ops-kpis">
                         <div class="ops-kpi tw-ops-kpi">
@@ -162,7 +162,7 @@
                         <div class="ops-kpi tw-ops-kpi">
                             <strong>Casos del filtro</strong>
                             <span><asp:Label ID="lblCoordCasos" runat="server" Text="0"></asp:Label></span>
-                            <small>Aprobación y seguimiento</small>
+                            <small>Excepciones sin anticipo</small>
                         </div>
                         <div class="ops-kpi tw-ops-kpi">
                             <strong>No atendidos</strong>
@@ -263,7 +263,7 @@
                     </telerik:RadGrid>
                     <hr />
                      <div class="col-md-12 ops-section-title tw-ops-section-title">
-                    CASOS PENDIENTES DE APROBACIÓN
+                    VENTAS SIN ANTICIPO PENDIENTES
                 </div>
                     <div class="ops-filter">
                              <asp:DropDownList ID="DropDownList1" runat="server" AutoPostBack="True" OnSelectedIndexChanged="DropDownList1_SelectedIndexChanged">
@@ -273,7 +273,7 @@
                                  <asp:ListItem Value ="4" Text ="Todos atendidos"></asp:ListItem>
                                  <asp:ListItem Value ="5" Text ="Todos no atendidos"></asp:ListItem>
                              </asp:DropDownList></div>
-                    <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" OnNeedDataSource="RadGrid2_NeedDataSource">
+                    <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_FlujoVentas_ItemCommand" OnNeedDataSource="RadGrid2_NeedDataSource">
                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                         <MasterTableView DataKeyNames="COD" AutoGenerateColumns="False">
                             <Columns>
@@ -300,9 +300,9 @@
                                 <telerik:GridTemplateColumn DataField="ESTADOSERV" HeaderText="ESTADO" SortExpression="ESTADOSERV">
                                     <ItemTemplate>
                                         <asp:DropDownList ID="ddlEstadoServicio" runat="server">
-                                            <asp:ListItem Text="Pendiente Aprobación" Value="Pendiente Aprobación"></asp:ListItem>
-                                            <asp:ListItem>APROBADO</asp:ListItem>
-                                            <asp:ListItem>NEGADO</asp:ListItem>
+                                            <asp:ListItem Text="Pendiente" Value="PENDIENTE"></asp:ListItem>
+                                            <asp:ListItem Text="Aprobar excepción" Value="APROBADO"></asp:ListItem>
+                                            <asp:ListItem Text="Rechazar" Value="RECHAZADO"></asp:ListItem>
                                         </asp:DropDownList>
                                     </ItemTemplate>
                                 </telerik:GridTemplateColumn>

@@ -1383,6 +1383,51 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Panel pnlRelacionDependenciaAyuda;
 
         /// <summary>
+        /// Control pnlValorOportunidad.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlValorOportunidad;
+
+        /// <summary>
+        /// Control lblValorEstimadoOportunidad.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblValorEstimadoOportunidad;
+
+        /// <summary>
+        /// Control lblValorConfiguradoOportunidad.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblValorConfiguradoOportunidad;
+
+        /// <summary>
+        /// Control pnlDiferenciaOportunidad.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlDiferenciaOportunidad;
+
+        /// <summary>
+        /// Control lblDiferenciaOportunidad.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblDiferenciaOportunidad;
+
+        /// <summary>
         /// Control lblValorReclamo.
         /// </summary>
         /// <remarks>

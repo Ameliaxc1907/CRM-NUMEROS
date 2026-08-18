@@ -535,6 +535,28 @@
         .analysis-state-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 8px 14px; padding: 12px 14px 8px; font-size: 11px; line-height: 1.35; }
         .analysis-state-grid strong { color: #173c63; }
         .analysis-state-note { margin: 0; padding: 2px 14px 12px; color: #60758b; font-size: 11px; }
+        .management-return-note { max-width: 1200px; margin: 14px auto 0; border: 1px solid #bcd4ef; border-left: 4px solid #1f66b3; border-radius: 9px; padding: 11px 14px; background: #eef6ff; color: #294b70; font-size: 12px; line-height: 1.45; }
+        .management-request { min-width: 220px; white-space: normal; color: #334e68; font-size: 11px; line-height: 1.4; }
+        .management-request-date { display: block; margin-top: 5px; color: #7a8da3; font-size: 10px; font-weight: 700; }
+        .management-grid { min-width: 0 !important; }
+        .management-response-input {
+            display: block;
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 220px;
+            margin-bottom: 7px;
+            border: 1px solid #9eb4c8;
+            background: #fff;
+            resize: vertical;
+        }
+        .management-return-action {
+            display: flex;
+            width: 100%;
+            min-width: 180px;
+            padding: 7px 12px;
+            white-space: nowrap;
+            box-sizing: border-box;
+        }
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -544,11 +566,15 @@
         <div style="height: 30px"></div>
         <div class="header-minimalist">
             <div class="header-content">
-                <span class="header-subtitle">Gestión de Procesos</span>
-                <h1 class="main-title">FLUJO</h1>
-                <div class="status-badge">Monitoreo Activo</div>
+                <asp:Label ID="lblFlujoSubtitulo" runat="server" CssClass="header-subtitle" Text="Gestión de Procesos"></asp:Label>
+                <h1 class="main-title"><asp:Label ID="lblFlujoTitulo" runat="server" Text="FLUJO"></asp:Label></h1>
+                <asp:Label ID="lblFlujoEstado" runat="server" CssClass="status-badge" Text="Monitoreo Activo"></asp:Label>
             </div>
         </div>
+
+        <asp:Panel ID="pnlAvisoGestiones" runat="server" Visible="False" CssClass="management-return-note" role="note">
+            <asp:Label ID="lblAvisoGestiones" runat="server"></asp:Label>
+        </asp:Panel>
 
         <div class="main-container-modern">
             <div class="main-container-modern" style="margin-bottom: 20px; padding: 15px;">
@@ -569,9 +595,9 @@
                         <asp:TextBox ID="txtFiltroProceso" runat="server" CssClass="input-modern-full" placeholder="Ej. 10243"></asp:TextBox>
                     </div>
 
-                    <div class="form-group" style="margin: 0;">
+                    <div id="filtroEstadoContainer" runat="server" class="form-group" style="margin: 0;">
                         <label class="label-modern">Estado de Proceso</label>
-                        <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="input-modern-full" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" AppendDataBoundItems="true">
+                        <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="input-modern-full" DataSourceID="sqlEstadoProcFiltro" DataTextField="descripcion" DataValueField="idEstadoProc" AppendDataBoundItems="true">
                             <asp:ListItem Value="0">-- Todos --</asp:ListItem>
                         </asp:DropDownList>
                     </div>
@@ -623,8 +649,8 @@
                     <span><strong>Pre finalizado:</strong> el trabajo terminó, pero aún necesita una revisión final.</span>
                     <span><strong>Finalizado:</strong> cierra el servicio y lo retira del flujo activo.</span>
                 </div>
-                <p class="analysis-state-note"><strong>Importante:</strong> el estado clasifica el avance; la columna Asignación define al responsable. Las cotizaciones no usan estos estados: se gestionan únicamente desde la columna Aprobación.</p>
-                <p class="analysis-state-note"><strong>Flujo correcto de una venta:</strong> primero debe aprobarse desde la columna Aprobaci&oacute;n de esta pantalla; despu&eacute;s An&aacute;lisis gestiona su avance. Finalizado solo cierra el trabajo operativo; las ganancias consideran &uacute;nicamente ventas aprobadas.</p>
+                <p class="analysis-state-note"><strong>Importante:</strong> aquí solo aparecen ventas listas para gestionar. Las cotizaciones no pasan por Análisis.</p>
+                <p class="analysis-state-note"><strong>Flujo:</strong> Análisis puede devolver el caso con una observación a Comercial o Servicio al Cliente. Al finalizar, Comercial recibe la notificación y comienza su plazo de cobro de 10 días.</p>
             </details>
 
             <div class="main-container-modern">
@@ -640,6 +666,9 @@
                         <PagerStyle Mode="NextPrevAndNumeric" PageButtonCount="5"
                              AlwaysVisible="true"
                              PagerTextFormat="{4} página {0} de {1}, registros {2} al {3} de {5}" />
+                        <NoRecordsTemplate>
+                            <div class="management-return-note">No hay ventas pendientes para gestionar en esta bandeja.</div>
+                        </NoRecordsTemplate>
                         <Columns>
                             <telerik:GridBoundColumn DataField="PROCESO" HeaderText="Nº PROCESO" SortExpression="PROCESO" UniqueName="PROCESO"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" SortExpression="VENDEDOR" UniqueName="VENDEDOR"></telerik:GridBoundColumn>
@@ -709,7 +738,7 @@
                                 <ItemStyle Width="155px" />
                                 <ItemTemplate>
                                     <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoProc_SelectedIndexChanged" CssClass="grid-select flow-control-select" Visible='<%# !EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>'></asp:DropDownList>
-                                    <asp:Label ID="lblEstadoRegistroCotizacion" runat="server" CssClass="quote-process-badge" Text="COTIZACIÓN" Visible='<%# EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>' ToolTip="Use la columna Aprobación; la venta se crea después desde el repositorio."></asp:Label>
+                                    <asp:Label ID="lblEstadoRegistroCotizacion" runat="server" CssClass="quote-process-badge" Text="COTIZACIÓN" Visible='<%# EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>' ToolTip="La venta se crea desde el repositorio cuando el cliente acepta la cotización."></asp:Label>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
@@ -736,21 +765,9 @@
                             <telerik:GridBoundColumn DataField="VENDIDO" Display="false" UniqueName="VENDIDO"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="NUMCOTIZACION" Display="false" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn HeaderText="APROBACIÓN" UniqueName="aprobacionCotizacion">
+                            <telerik:GridTemplateColumn HeaderText="ESTADO VENTA" UniqueName="aprobacionCotizacion">
                                 <ItemTemplate>
-                                    <asp:Panel ID="pnlAprobacionCotizacion" runat="server" CssClass="quote-approval-box" Visible='<%# PuedeGestionarCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION"), Eval("APROBACIONREGISTRO"), Eval("VENDIDO")) %>'>
-                                        <span class="quote-approval-label">Cotización pendiente</span>
-                                        <div class="quote-approval-actions">
-                                            <asp:LinkButton ID="btnAprobarCotizacion" runat="server" CssClass="quote-approval-action approve" CommandName="AprobarCotizacion" OnClientClick="return confirm('¿Aprobar esta cotización?');">Aprobar</asp:LinkButton>
-                                            <asp:LinkButton ID="btnRechazarCotizacion" runat="server" CssClass="quote-approval-action reject" CommandName="RechazarCotizacion" OnClientClick="return confirm('¿Rechazar esta cotización?');">Rechazar</asp:LinkButton>
-                                        </div>
-                                    </asp:Panel>
-                                    <asp:Label ID="lblDecisionCotizacion" runat="server"
-                                        Visible='<%# MostrarDecisionCotizacion(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION"), Eval("APROBACIONREGISTRO"), Eval("VENDIDO")) %>'
-                                        Text='<%# TextoDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'
-                                        CssClass='<%# CssDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'></asp:Label>
                                     <asp:Label ID="lblEstadoAprobacionVenta" runat="server"
-                                        Visible='<%# MostrarEstadoAprobacionVenta(Eval("ESTADOREGISTRO"), Eval("ESTADOAPROBACION")) %>'
                                         Text='<%# TextoEstadoAprobacionVenta(Eval("ESTADOAPROBACION")) %>'
                                         CssClass='<%# CssDecisionCotizacion(Eval("ESTADOAPROBACION")) %>'></asp:Label>
                                 </ItemTemplate>
@@ -769,6 +786,26 @@
                             <telerik:GridTemplateColumn UniqueName="btnMensaje" HeaderText="COMENTARIOS">
                                 <ItemTemplate>
                                     <asp:Button ID="Button1" runat="server" Text="Enviar" CommandName="MensajeEmisor" CssClass="btn-modern btn-primary" Style="padding: 4px 8px;" />
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
+
+                            <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD DE ANÁLISIS" UniqueName="SOLICITUDGESTION">
+                                <ItemTemplate>
+                                    <div class="management-request">
+                                        <%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDGESTION"))) %>
+                                        <span class="management-request-date"><%# Eval("fechaObsAnalisis", "{0:dd/MM/yyyy HH:mm}") %></span>
+                                    </div>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
+
+                            <telerik:GridTemplateColumn HeaderText="GESTIÓN / RESPUESTA" UniqueName="devolucionGestion">
+                                <ItemTemplate>
+                                    <asp:TextBox ID="txtGestionRetorno" runat="server" TextMode="MultiLine" Rows="2" CssClass="grid-select management-response-input" placeholder="Observación o respuesta"></asp:TextBox>
+                                    <div class="quote-approval-actions" runat="server" visible='<%# PuedeDevolverDesdeAnalisis(Eval("estadoProceso")) %>'>
+                                        <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject">Comercial</asp:LinkButton>
+                                        <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject">Servicio cliente</asp:LinkButton>
+                                    </div>
+                                    <asp:LinkButton ID="btnRetornarAnalisis" runat="server" CommandName="RetornarAnalisis" CssClass="quote-approval-action approve management-return-action" Visible='<%# PuedeRetornarAAnalisis(Eval("estadoProceso")) %>'>Retornar a Análisis</asp:LinkButton>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
@@ -933,6 +970,7 @@
         <%-- Script y DataSources se mantienen igual --%>
         <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and tipoUsuario in(10, 4)"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
+        <asp:SqlDataSource ID="sqlEstadoProcFiltro" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] WHERE estado = 'true' AND idEstadoProc NOT IN (1,3,7) ORDER BY idEstadoProc"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlServicios" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idServicio], [descripcion] FROM [GTSERVICIOS] ORDER BY [descripcion]"></asp:SqlDataSource>
 
         <script>

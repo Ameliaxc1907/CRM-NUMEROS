@@ -243,6 +243,7 @@
     <Content Include="db\20260806_001_foto_perfil_mi_espacio.sql" />
     <Content Include="db\20260812_001_contratos_servicios.sql" />
     <Content Include="db\20260813_001_comercial_clientes_potenciales.sql" />
+    <Content Include="db\20260817_001_flujo_ventas_correcto.sql" />
     <Content Include="GestionTributaria\GTVENTASEDICION.aspx" />
     <Content Include="GestionTributaria\Ingresos.aspx" />
     <Content Include="GestionTributaria\Inicio.aspx" />
@@ -1638,6 +1639,7 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\ContratoServicios.cs" />
+    <Compile Include="GestionTributaria\VentasFlujoService.cs" />
     <Compile Include="GestionTributaria\ContratoFormato.ashx.cs">
       <DependentUpon>ContratoFormato.ashx</DependentUpon>
     </Compile>
@@ -1697,6 +1699,9 @@
     </Compile>
     <Compile Include="GestionTributaria\InicioCoordinador.aspx.cs">
       <DependentUpon>InicioCoordinador.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\InicioCoordinador.FlujoVentas.cs">
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\InicioCoordinador.aspx.designer.cs">

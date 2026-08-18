@@ -680,6 +680,10 @@
             }
         }
         function updateTabs(targetId, stepIndex) {
+              var pasoActual = document.getElementById('<%= hdnPasoCliente.ClientID %>');
+              if (pasoActual) {
+                  pasoActual.value = targetId + '|' + stepIndex;
+              }
               var sections = ['sec-informacion-general', 'sec-credenciales', 'sec-servicios'];
               var sectionByTarget = {
                   'sec-informacion-general': 'informacion-general',
@@ -754,6 +758,7 @@
                         <a class="tw-record-link" href="../GestionTributaria/ClientesReporte.aspx">Consultar clientes</a>
                     </div>
                     <div class="crm-stage-flow commercial-stepper crm-stepper" role="list" aria-label="Etapas del registro de cliente">
+                        <asp:HiddenField ID="hdnPasoCliente" runat="server" Value="sec-informacion-general|1" />
                         <div class="crm-stage-item commercial-step is-active" role="listitem" aria-current="step"><strong>1 Selecci&oacute;n</strong><span>Tipo de cliente</span></div>
                         <div class="crm-stage-item commercial-step" role="listitem"><strong>2 Informaci&oacute;n</strong><span>Datos comerciales</span></div>
                         <div class="crm-stage-item commercial-step" role="listitem"><strong>3 Identificaci&oacute;n</strong><span>Persona o sociedad</span></div>
@@ -1485,9 +1490,9 @@
 
                                         <div class="form-group">
                                             <label class="label-modern">Fecha inicio servicio:</label>
-                                            <telerik:RadDatePicker ID="txtInicioServicio" runat="server" AutoPostBack="True" Culture="es-ES" DateInput-DateFormat="dd/MM/yyyy" MinDate="1920-01-01" OnSelectedDateChanged="txtFechaNac_SelectedDateChanged" Width="100%">
+                                            <telerik:RadDatePicker ID="txtInicioServicio" runat="server" AutoPostBack="False" Culture="es-ES" DateInput-DateFormat="dd/MM/yyyy" MinDate="1920-01-01" Width="100%">
                                                 <Calendar Culture="es-ES" EnableWeekends="True" FastNavigationNextText="&amp;lt;&amp;lt;" UseColumnHeadersAsSelectors="False" UseRowHeadersAsSelectors="False"></Calendar>
-                                                <DateInput AutoPostBack="True" DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy" LabelWidth="40%">
+                                                <DateInput AutoPostBack="False" DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy" LabelWidth="40%">
                                                     <EmptyMessageStyle Resize="None" />
                                                     <ReadOnlyStyle Resize="None" />
                                                     <FocusedStyle Resize="None" />

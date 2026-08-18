@@ -179,6 +179,8 @@ namespace AspxMvc.GestionTributaria
             ddlEtapa.SelectedValue = Etapas[0];
             ddlEtapa.Enabled = false;
             btnAvanzar.Visible = false;
+            btnGenerarCotizacion.Visible = false;
+            btnGenerarVenta.Visible = false;
             btnEliminar.Visible = false;
             litActividades.Text = "";
         }
@@ -210,6 +212,10 @@ namespace AspxMvc.GestionTributaria
         {
             DataTable datos = Consultar(@"SELECT o.*, COALESCE(p.NombreCompleto,c.nombreRazonSocial) AS NombreCliente,
                     COALESCE(p.Correo,c.correo) AS CorreoCliente, COALESCE(p.Telefono,c.celular) AS TelefonoCliente,
+                    CASE WHEN c.codCliente IS NOT NULL
+                               AND NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),'') IS NOT NULL
+                               AND NULLIF(LTRIM(RTRIM(c.numeroIdentificacion)),'') IS NOT NULL
+                               AND c.tipo_cliente IN ('1','2') THEN 1 ELSE 0 END AS ClienteCompleto,
                     u.usu_nombre, s.descripcion AS Servicio
                 FROM ComercialOportunidad o
                 LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
@@ -243,7 +249,67 @@ namespace AspxMvc.GestionTributaria
             btnEliminar.Visible = true;
             btnAvanzar.Visible = Array.IndexOf(Etapas, Convert.ToString(fila["Etapa"])) < Etapas.Length - 1;
             btnAvanzar.Text = "Avanzar a " + NombreSiguienteEtapa(Convert.ToString(fila["Etapa"]));
+            bool ganada = string.Equals(Convert.ToString(fila["Etapa"]), "GANADA", StringComparison.OrdinalIgnoreCase);
+            bool clienteCompleto = Convert.ToBoolean(fila["ClienteCompleto"]);
+            btnGenerarCotizacion.Visible = ganada;
+            btnGenerarVenta.Visible = ganada;
+            btnGenerarCotizacion.Text = clienteCompleto ? "Generar cotización" : "Completar cliente para cotización";
+            btnGenerarVenta.Text = clienteCompleto ? "Generar venta" : "Completar cliente para venta";
             CargarActividades(id);
+        }
+
+        protected void btnGenerarCotizacion_Click(object sender, EventArgs e)
+        {
+            RedirigirAGeneracion("COTIZACION");
+        }
+
+        protected void btnGenerarVenta_Click(object sender, EventArgs e)
+        {
+            RedirigirAGeneracion("VENTA");
+        }
+
+        private void RedirigirAGeneracion(string modo)
+        {
+            if (OportunidadActual <= 0)
+                return;
+
+            try
+            {
+                DataTable datos = Consultar(@"
+                    SELECT o.ClienteId,o.Etapa,
+                           CASE WHEN c.codCliente IS NOT NULL
+                                      AND NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),'') IS NOT NULL
+                                      AND NULLIF(LTRIM(RTRIM(c.numeroIdentificacion)),'') IS NOT NULL
+                                      AND c.tipo_cliente IN ('1','2') THEN 1 ELSE 0 END AS ClienteCompleto
+                    FROM ComercialOportunidad o
+                    LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
+                    WHERE o.Id=@id AND o.Estado='ACTIVA'", new SqlParameter("@id", OportunidadActual));
+                if (datos.Rows.Count == 0 || !string.Equals(Convert.ToString(datos.Rows[0]["Etapa"]), "GANADA", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Solo una oportunidad ganada puede generar ventas o cotizaciones.");
+
+                int clienteId = datos.Rows[0]["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(datos.Rows[0]["ClienteId"]);
+                bool clienteCompleto = Convert.ToBoolean(datos.Rows[0]["ClienteCompleto"]);
+                if (!clienteCompleto)
+                {
+                    string completar = "../Mantenimientos/Clientes.aspx?oportunidadId=" + OportunidadActual
+                        + "&destino=" + HttpUtility.UrlEncode(modo);
+                    if (clienteId > 0)
+                        completar += "&nhcl=" + clienteId;
+                    Response.Redirect(completar, false);
+                    Context.ApplicationInstance.CompleteRequest();
+                    return;
+                }
+
+                string url = "GTVENTAS.aspx?modo=" + HttpUtility.UrlEncode(modo)
+                    + "&idCli=" + clienteId
+                    + "&oportunidadId=" + OportunidadActual;
+                Response.Redirect(url, false);
+                Context.ApplicationInstance.CompleteRequest();
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("No fue posible iniciar la " + (modo == "VENTA" ? "venta" : "cotización") + ": " + ex.Message, true);
+            }
         }
 
         private void CargarActividades(int oportunidadId)
@@ -305,7 +371,7 @@ namespace AspxMvc.GestionTributaria
                     }
                     else
                     {
-                        SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE ComercialOportunidad SET ClienteId=NULL,ClientePotencialId=@clientePotencial,OrigenContacto=@origen,ServicioPrincipalId=@servicio,
+                        SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE ComercialOportunidad SET ClientePotencialId=@clientePotencial,OrigenContacto=@origen,ServicioPrincipalId=@servicio,
                             ServiciosAdicionales=@adicionales,DescripcionNecesidad=@descripcion,ValorEstimado=@valor,Moneda=@moneda,ProbabilidadCierre=@probabilidad,
                             FechaEstimadaCierre=@cierre,Prioridad=@prioridad,FechaActualizacion=GETDATE() WHERE Id=@id AND Estado='ACTIVA'");
                         AgregarParametrosOportunidad(actualizar, clientePotencialId, servicioId, adicionales, valor, probabilidad, cierre);

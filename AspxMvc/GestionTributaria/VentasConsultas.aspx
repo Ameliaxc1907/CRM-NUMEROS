@@ -653,6 +653,11 @@
         .report-filters .table-search-input, .report-filter-input { width: 100%; height: 38px; box-sizing: border-box; padding: 0 11px; border: 1px solid #bfd2e5; border-radius: 7px; color: #183653; background: #fff; outline: none; }
         .report-filters .table-search-input { padding-left: 35px; }
         .report-filters .table-search-input:focus, .report-filter-input:focus { border-color: #1d5fd1; box-shadow: 0 0 0 3px rgba(29, 95, 209, .11); }
+        .report-filters .client-search-autocomplete { display: block; width: 100% !important; }
+        .report-filters .table-search-field > i { z-index: 2; }
+        .report-filters .client-search-autocomplete .racTokenList { min-height: 38px; box-sizing: border-box; padding: 2px 10px 2px 31px !important; border: 1px solid #bfd2e5; border-radius: 7px; background: #fff; }
+        .report-filters .client-search-autocomplete .racInput { min-height: 30px !important; height: 30px !important; color: #183653; }
+        .report-filters .client-search-autocomplete:focus-within .racTokenList { border-color: #1d5fd1; box-shadow: 0 0 0 3px rgba(29, 95, 209, .11); }
         .report-filters .table-search-actions { gap: 7px; }
         .report-filters .table-search-button { width: auto; min-width: 0; height: 38px; padding: 0 14px; gap: 6px; font-size: 12px; font-weight: 700; }
         .report-filters .visually-hidden-local { position: static !important; width: auto !important; height: auto !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; clip: auto !important; white-space: nowrap !important; }
@@ -726,7 +731,20 @@
             <label>Cliente</label>
         <div class="table-search-field">
             <i class="fas fa-search" aria-hidden="true"></i>
-            <asp:TextBox ID="txtBusquedaPrincipal" runat="server" CssClass="table-search-input" placeholder="Escriba el nombre o razón social del cliente" />
+            <telerik:RadAutoCompleteBox ID="txtBusquedaPrincipal" runat="server"
+                CssClass="client-search-autocomplete" Width="100%" Culture="es-ES"
+                DataSourceID="SqlClientesBusqueda" DataTextField="nombreRazonSocial" DataValueField="codCliente"
+                EmptyMessage="Escriba el nombre o razón social del cliente" Filter="Contains"
+                MinFilterLength="1" MaxResultCount="20" AllowCustomEntry="True" InputType="Token"
+                AutoPostBack="True" OnDataSourceSelect="txtBusquedaPrincipal_DataSourceSelect"
+                OnEntryAdded="txtBusquedaPrincipal_EntryAdded" OnEntryRemoved="txtBusquedaPrincipal_EntryRemoved" />
+            <asp:SqlDataSource ID="SqlClientesBusqueda" runat="server"
+                ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>"
+                SelectCommand="SELECT TOP 20 codCliente, nombreRazonSocial FROM CLIENTES WHERE nombreRazonSocial LIKE @filtro ORDER BY nombreRazonSocial">
+                <SelectParameters>
+                    <asp:Parameter Name="filtro" Type="String" DefaultValue="%" />
+                </SelectParameters>
+            </asp:SqlDataSource>
         </div>
         </div>
         <div class="report-filter-field">

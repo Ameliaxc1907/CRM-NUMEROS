@@ -118,10 +118,10 @@ namespace AspxMvc.GestionTributaria
         private string ExpresionEstadoCotizacion()
         {
             return @"CASE
-                WHEN UPPER(LTRIM(RTRIM(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'BORRADOR'))))) IN ('ESPERA','GENERADA') THEN 'BORRADOR'
-                WHEN UPPER(LTRIM(RTRIM(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'BORRADOR'))))) IN ('PENDIENTE APROBACION','PENDIENTE APROBACIÓN') THEN 'PENDIENTE'
-                WHEN UPPER(LTRIM(RTRIM(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'BORRADOR'))))) IN ('ACEPTADO','ACEPTADA') THEN 'APROBADO'
-                ELSE UPPER(LTRIM(RTRIM(ISNULL(NULLIF(GTCLIENTESSERVICIOS.estadoAprobado,''), ISNULL(NULLIF(GTCLIENTESSERVICIOS.estado,''),'BORRADOR')))))
+                WHEN ISNULL(GTCLIENTESSERVICIOS.vendido,0)=1
+                  OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,''))))='CONVERTIDA'
+                  OR UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.aprobacion,'')))) LIKE 'CONVERTIDA%' THEN 'CONVERTIDA'
+                ELSE 'REGISTRADA'
             END";
         }
 
@@ -147,11 +147,8 @@ namespace AspxMvc.GestionTributaria
         private void CargarResumen(DataTable cotizaciones)
         {
             lblTotal.Text = cotizaciones.Rows.Count.ToString();
-            lblBorrador.Text = ContarEstado(cotizaciones, "BORRADOR").ToString();
-            lblPendiente.Text = ContarEstado(cotizaciones, "PENDIENTE").ToString();
-            lblAceptada.Text = ContarEstado(cotizaciones, "APROBADO").ToString();
-            lblRechazada.Text = (ContarEstado(cotizaciones, "RECHAZADO") + ContarEstado(cotizaciones, "RECHAZADA")).ToString();
             lblConvertida.Text = ContarEstado(cotizaciones, "CONVERTIDA").ToString();
+            lblBorrador.Text = (cotizaciones.Rows.Count - ContarEstado(cotizaciones, "CONVERTIDA")).ToString();
         }
 
         private int ContarEstado(DataTable cotizaciones, string estado)
@@ -208,7 +205,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     CargarCotizaciones();
                     ClientScript.RegisterStartupScript(GetType(), "cotizacionNoDisponible",
-                        "alert('La cotización ya fue convertida o ya no está aprobada.');", true);
+                        "alert('La cotización ya fue convertida o no está disponible.');", true);
                     return;
                 }
 
@@ -217,108 +214,6 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            if (e.CommandName == "EnviarAprobacion")
-            {
-                if (!CotizacionPuedeEnviarse(id))
-                {
-                    CargarCotizaciones();
-                    ClientScript.RegisterStartupScript(GetType(), "cotizacionNoEnviada",
-                        "alert('La cotización ya no está en borrador o no tiene permiso para enviarla.');", true);
-                    return;
-                }
-
-                int serviciosEnviados = EnviarCotizacionAprobacion(id);
-                CargarCotizaciones();
-                LimpiarDetalle();
-                string mensaje = serviciosEnviados > 0
-                    ? "Cotización enviada a Análisis con " + serviciosEnviados + " servicio(s)."
-                    : "No fue posible enviar la cotización a aprobación.";
-                ClientScript.RegisterStartupScript(GetType(), "cotizacionEnviada",
-                    "alert('" + mensaje.Replace("'", "\\'") + "');", true);
-            }
-        }
-
-        private bool CotizacionPuedeEnviarse(int id)
-        {
-            List<SqlParameter> parametros = new List<SqlParameter>();
-            parametros.Add(new SqlParameter("@id", id));
-            DataTable resultado = Consultar(
-                ConsultaCotizaciones(CondicionPermiso() + " AND GTCLIENTESSERVICIOS.sec = @id"),
-                parametros.ToArray());
-            return resultado.Rows.Count == 1 && PuedeEnviar(resultado.Rows[0]["Estado"]);
-        }
-
-        private int EnviarCotizacionAprobacion(int id)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                Datos.GTCLIENTESSERVICIOS origen = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == id);
-                if (origen == null || string.IsNullOrWhiteSpace(origen.NumCotizacion))
-                    return 0;
-
-                List<Datos.GTCLIENTESSERVICIOS> servicios = db.GTCLIENTESSERVICIOS
-                    .Where(a => a.idCliente == origen.idCliente &&
-                                a.NumCotizacion == origen.NumCotizacion &&
-                                a.estado == "COTIZACION" &&
-                                a.estadoEliminado != "SI")
-                    .ToList()
-                    .Where(a => EsEstadoBorrador(a.estadoAprobado))
-                    .ToList();
-                if (servicios.Count == 0)
-                    return 0;
-
-                List<int> receptores = db.Usuario
-                    .Where(a => (a.tipoUsuario == 4 || a.tipoUsuario == 10) && a.usu_estado == "A")
-                    .Select(a => a.usu_secuencial)
-                    .ToList();
-                int idEmisor = Convert.ToInt32(Session["userId"]);
-                string cliente = db.CLIENTES
-                    .Where(a => a.codCliente == origen.idCliente)
-                    .Select(a => a.nombreRazonSocial)
-                    .FirstOrDefault() ?? "Sin cliente";
-
-                foreach (Datos.GTCLIENTESSERVICIOS servicio in servicios)
-                {
-                    servicio.estadoAprobado = "PENDIENTE";
-                    servicio.aprobacion = "NO AUTORIZADO";
-                    string mensaje = "Cotización pendiente de aprobación, Cliente: " + cliente +
-                        " valor: " + servicio.total.GetValueOrDefault().ToString("0.00");
-
-                    foreach (int idReceptor in receptores)
-                    {
-                        Datos.GTFLUJOESTADO flujo = db.GTFLUJOESTADO.FirstOrDefault(a =>
-                            a.idServicioFlujo == servicio.sec &&
-                            a.idReceptor == idReceptor &&
-                            a.origen == "VENTAS");
-                        if (flujo == null)
-                        {
-                            flujo = new Datos.GTFLUJOESTADO();
-                            db.GTFLUJOESTADO.Add(flujo);
-                        }
-
-                        flujo.mensajeEmisor = mensaje;
-                        flujo.fechaEmisor = DateTime.Today;
-                        flujo.idEstadoProceso = 0;
-                        flujo.idEmisor = idEmisor;
-                        flujo.idReceptor = idReceptor;
-                        flujo.estado = "PENDIENTE";
-                        flujo.idServicioFlujo = servicio.sec;
-                        flujo.origen = "VENTAS";
-                        flujo.respuestaLeido = false;
-                        flujo.EmisorLeido = false;
-                        flujo.atendido = false;
-                    }
-                }
-
-                db.SaveChanges();
-                return servicios.Count;
-            }
-        }
-
-        private bool EsEstadoBorrador(string estado)
-        {
-            string normalizado = (estado ?? string.Empty).Trim().ToUpperInvariant();
-            return normalizado == "BORRADOR" || normalizado == "GENERADA" || normalizado == "ESPERA";
         }
 
         private bool CotizacionPuedeConvertirse(int id)
@@ -372,10 +267,7 @@ namespace AspxMvc.GestionTributaria
         protected string EstadoLegible(object valor)
         {
             string estado = Convert.ToString(valor).Trim();
-            if (string.Equals(estado, "APROBADO", StringComparison.OrdinalIgnoreCase)) return "Aceptada";
-            if (string.Equals(estado, "ACEPTADO", StringComparison.OrdinalIgnoreCase) || string.Equals(estado, "ACEPTADA", StringComparison.OrdinalIgnoreCase)) return "Aceptada";
-            if (string.Equals(estado, "RECHAZADO", StringComparison.OrdinalIgnoreCase)) return "Rechazada";
-            if (string.Equals(estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase)) return "Pendiente";
+            if (string.Equals(estado, "REGISTRADA", StringComparison.OrdinalIgnoreCase)) return "Registrada";
             if (string.Equals(estado, "CONVERTIDA", StringComparison.OrdinalIgnoreCase)) return "Convertida a venta";
             if (string.Equals(estado, "BORRADOR", StringComparison.OrdinalIgnoreCase) || string.Equals(estado, "GENERADA", StringComparison.OrdinalIgnoreCase) || string.Equals(estado, "ESPERA", StringComparison.OrdinalIgnoreCase)) return "Borrador";
             if (string.IsNullOrEmpty(estado)) return "Generada";
@@ -385,10 +277,7 @@ namespace AspxMvc.GestionTributaria
         protected string EstadoCss(object valor)
         {
             string estado = Convert.ToString(valor).ToUpperInvariant();
-            if (estado == "APROBADO") return "state state-accepted";
-            if (estado == "RECHAZADO" || estado == "RECHAZADA") return "state state-rejected";
-            if (estado == "PENDIENTE") return "state state-pending";
-            if (estado == "BORRADOR" || estado == "GENERADA") return "state state-draft";
+            if (estado == "REGISTRADA") return "state state-accepted";
             if (estado == "CONVERTIDA") return "state state-converted";
             return "state";
         }
@@ -396,12 +285,7 @@ namespace AspxMvc.GestionTributaria
         protected bool PuedeConvertir(object valor)
         {
             string estado = Convert.ToString(valor).Trim().ToUpperInvariant();
-            return estado == "APROBADO" || estado == "ACEPTADO" || estado == "ACEPTADA";
-        }
-
-        protected bool PuedeEnviar(object valor)
-        {
-            return EsEstadoBorrador(Convert.ToString(valor));
+            return estado != "CONVERTIDA";
         }
 
         protected string FormatearValor(object valor)

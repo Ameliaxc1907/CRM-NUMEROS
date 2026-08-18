@@ -83,6 +83,7 @@ namespace AspxMvc
                     else
                         cargaMenu();
                     CompletarMenuComercial();
+                    CompletarMenuGestiones();
                     CompletarMenuCobranza();
                     ReubicarRenovacionEnServicioCliente();
                     ConservarSoloModuloCobranza();
@@ -205,6 +206,28 @@ namespace AspxMvc
             }
             AgregarItemSiNoExiste(reportes.Items, "Clientes", "~/GestionTributaria/ClientesReporte.aspx");
             AgregarItemSiNoExiste(reportes.Items, "Ventas", "~/GestionTributaria/VentasConsultas.aspx");
+        }
+
+        private void CompletarMenuGestiones()
+        {
+            string modulo = ObtenerModuloActual().ToUpperInvariant();
+            string bandeja;
+            if (modulo.Contains("COMERCIAL"))
+                bandeja = "COMERCIAL";
+            else if (modulo.Contains("EXPERTICIA"))
+                bandeja = "SERVICIO_CLIENTE";
+            else
+                return;
+
+            RadMenuItem gestiones = BuscarItemPorTexto(RadMenu1.Items, "GESTIONES");
+            if (gestiones == null)
+            {
+                gestiones = new RadMenuItem("GESTIONES");
+                RadMenu1.Items.Add(gestiones);
+            }
+            gestiones.NavigateUrl = string.Empty;
+            AgregarItemSiNoExiste(gestiones.Items, "VENTAS DEVUELTAS",
+                "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=" + bandeja);
         }
 
         private void CompletarMenuCobranza()

@@ -15,6 +15,11 @@ namespace AspxMvc
     {
 
         /// <summary>
+        /// Control hdnPasoCliente.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.HiddenField hdnPasoCliente;
+
+        /// <summary>
         /// Control UpdatePanel1.
         /// </summary>
         /// <remarks>

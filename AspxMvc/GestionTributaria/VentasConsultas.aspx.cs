@@ -36,14 +36,20 @@ namespace AspxMvc.GestionTributaria
         private DataTable consultarVentas()
         {
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            string nombreCliente = (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
+            int idCliente = ObtenerIdClienteSeleccionado();
+            string nombreCliente = ObtenerNombreClienteBuscado();
             string servicio = (txtFiltroServicio.Text ?? string.Empty).Trim();
             DateTime fechaDesde;
             DateTime fechaHasta;
             var filtros = new List<string>();
             var parametros = new List<SqlParameter>();
 
-            if (!string.IsNullOrWhiteSpace(nombreCliente))
+            if (idCliente > 0)
+            {
+                filtros.Add("GTCLIENTESSERVICIOS.idCliente = @idCliente");
+                parametros.Add(new SqlParameter("@idCliente", idCliente));
+            }
+            else if (!string.IsNullOrWhiteSpace(nombreCliente))
             {
                 filtros.Add("CLIENTES.nombreRazonSocial LIKE @nombreCliente");
                 parametros.Add(new SqlParameter("@nombreCliente", "%" + nombreCliente + "%"));
@@ -96,7 +102,7 @@ namespace AspxMvc.GestionTributaria
                 "WHERE ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'ELIMINADO' " +
                 "AND ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'COTIZACION' " +
                 filtrosConsulta +
-                "ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC",
+                " ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC",
                 parametros.Count == 0 ? null : parametros.ToArray());
 
             return resultado != null && resultado.Tables.Count > 0
@@ -129,16 +135,62 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnBuscarNombre_Click(object sender, EventArgs e)
         {
-            RadGrid1.CurrentPageIndex = 0;
-            RadGrid1.Rebind();
+            AplicarFiltros();
         }
 
         protected void btnLimpiarNombre_Click(object sender, EventArgs e)
         {
-            txtBusquedaPrincipal.Text = string.Empty;
+            txtBusquedaPrincipal.Entries.Clear();
             txtFiltroServicio.Text = string.Empty;
             txtFechaDesde.Text = string.Empty;
             txtFechaHasta.Text = string.Empty;
+            AplicarFiltros();
+        }
+
+        protected void txtBusquedaPrincipal_DataSourceSelect(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
+        {
+            SqlClientesBusqueda.SelectParameters["filtro"].DefaultValue = CrearPatronBusqueda(e.FilterString);
+        }
+
+        protected void txtBusquedaPrincipal_EntryAdded(object sender, AutoCompleteEntryEventArgs e)
+        {
+            AplicarFiltros();
+        }
+
+        protected void txtBusquedaPrincipal_EntryRemoved(object sender, AutoCompleteEntryEventArgs e)
+        {
+            AplicarFiltros();
+        }
+
+        private string ObtenerNombreClienteBuscado()
+        {
+            if (txtBusquedaPrincipal.Entries.Count > 0)
+                return (txtBusquedaPrincipal.Entries[0].Text ?? string.Empty).Trim();
+
+            return (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
+        }
+
+        private int ObtenerIdClienteSeleccionado()
+        {
+            int idCliente;
+            if (txtBusquedaPrincipal.Entries.Count > 0 &&
+                int.TryParse(txtBusquedaPrincipal.Entries[0].Value, out idCliente))
+            {
+                return idCliente;
+            }
+
+            return 0;
+        }
+
+        private static string CrearPatronBusqueda(string filtro)
+        {
+            string[] terminos = (filtro ?? string.Empty)
+                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return terminos.Length == 0 ? "%" : "%" + string.Join("%", terminos) + "%";
+        }
+
+        private void AplicarFiltros()
+        {
             RadGrid1.CurrentPageIndex = 0;
             RadGrid1.Rebind();
         }
