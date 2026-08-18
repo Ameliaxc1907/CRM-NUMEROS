@@ -1,0 +1,37 @@
+<telerik:RadGrid ID="rdgRet" runat="server" Culture="es-ES" OnItemCommand="rdgRet_ItemCommand" RenderMode="Lightweight">
+            <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="None">
+                <Columns>
+                    <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idMovimiento" DataType="System.Int32" Display="false" UniqueName="idMovimiento"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idServicio" DataType="System.Int32" Display="false" UniqueName="idServicio"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idCliente" DataType="System.Int32" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idFactura" DataType="System.Int32" Display="false" UniqueName="idFactura"></telerik:GridBoundColumn>
+                    
+                    <telerik:GridBoundColumn DataField="numFactura" HeaderText="Nº Factura" UniqueName="numFactura"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="serieFac" HeaderText="Serie Fac." UniqueName="serieFac"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="ruc" HeaderText="RUC Agent." UniqueName="ruc"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="razonSocial" HeaderText="Razón Social" UniqueName="razonSocial"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="serie" HeaderText="Serie Ret." UniqueName="serie"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="numComprobRetencion" HeaderText="Nº Ret." UniqueName="numComprobRetencion"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="numAutorizacion" HeaderText="Autorización" UniqueName="numAutorizacion"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="fechaEmision" HeaderText="Emisión" UniqueName="fechaEmision"></telerik:GridBoundColumn>
+                    
+                    <telerik:GridBoundColumn DataField="baseRet" HeaderText="Base Rent." UniqueName="baseRet"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="porRete" HeaderText="% Rent." UniqueName="porRete"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="valorRetRenta" HeaderText="Val. Rent." UniqueName="valorRetRenta"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="baseIva" HeaderText="Base IVA" UniqueName="baseIva"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="porRetIva" HeaderText="% IVA" UniqueName="porRetIva"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="valorRetIva" HeaderText="Val. IVA" UniqueName="valorRetIva"></telerik:GridBoundColumn>
+
+                    <telerik:GridBoundColumn DataField="tipoIngresoAsociado" Display="false" UniqueName="tipoIngresoAsociado"></telerik:GridBoundColumn>
+                    <telerik:GridTemplateColumn HeaderText="Tipo Ingreso">
+                        <ItemTemplate>
+                            <asp:DropDownList ID="ddltipoIngresoAsociadoGrid" runat="server" AutoPostBack="True" DataSourceID="SqlTipoFac" DataTextField="descripcion" DataValueField="idActividad" OnSelectedIndexChanged="ddltipoIngresoAsociadoGrid_SelectedIndexChanged" Width="100px"></asp:DropDownList>
+                        </ItemTemplate>
+                    </telerik:GridTemplateColumn>
+
+                    <telerik:GridEditCommandColumn ButtonType="ImageButton" UniqueName="EditCommandColumn" EditImageUrl="~/imagenes/editar.png" UpdateImageUrl="~/imagenes/GRABAR.png" CancelImageUrl="~/imagenes/cancelar.png"></telerik:GridEditCommandColumn>
+                    <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="¿Está seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar"></telerik:GridButtonColumn>
+                </Columns>
+            </MasterTableView>
+        </telerik:RadGrid>

@@ -1,0 +1,91 @@
+<telerik:RadPageView ID="RadPageView2" runat="server">
+                     <div class="main-card-service" style="margin-top: 25px;">
+    <div class="section-header-modern">
+        <h3>RETENCIONES</h3>
+    </div>
+
+    <div class="service-grid-layout">
+        <div class="form-group">
+            <label class="label-modern">Factura Asociada (Serie/NºFac)</label>
+            <div class="flex-row-wrap">
+                <asp:TextBox ID="txtSerieFacRet" runat="server" AutoPostBack="True" CssClass="input-modern" OnTextChanged="txtSerieFacRet_TextChanged" Width="60px" placeholder="Serie"></asp:TextBox>
+                <span style="align-self:center;">/</span>
+                <asp:TextBox ID="txtFacturaAsociadaRet" runat="server" AutoPostBack="True" CssClass="input-modern" OnTextChanged="txtFacturaAsociadaRet_TextChanged" Width="100px" placeholder="Número"></asp:TextBox>
+            </div>
+            <asp:Label ID="lblVerificaFacRet" runat="server" CssClass="text-help" ForeColor="Red"></asp:Label>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">RUC Agente Retención</label>
+            <asp:TextBox ID="txtRucAgenteRet" runat="server" AutoPostBack="True" CssClass="input-modern-full" OnTextChanged="txtRucAgenteRet_TextChanged"></asp:TextBox>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">Serie / No. Compr Retención</label>
+            <div class="flex-row-wrap">
+                <asp:TextBox ID="txtSerieRet" runat="server" CssClass="input-modern" MaxLength="6" Width="60px" placeholder="Serie"></asp:TextBox>
+                <asp:TextBox ID="txtNumCompr" runat="server" CssClass="input-modern" MaxLength="9" Width="100px" placeholder="Número"></asp:TextBox>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">No. Autorización Comp Retención</label>
+            <asp:TextBox ID="txtNumAut" runat="server" CssClass="input-modern-full"></asp:TextBox>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">Fecha de Emisión</label>
+            <telerik:RadDatePicker ID="txtFechaEmi" runat="server" RenderMode="Lightweight" Width="100%">
+                <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput>
+            </telerik:RadDatePicker>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">Razon Social</label>
+            <asp:TextBox ID="txtRazonSocialRet" runat="server" CssClass="input-modern-full"></asp:TextBox>
+        </div>
+
+        <div class="price-summary-card" style="grid-column: span 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; background: #f1f5f9;">
+            <div class="form-group">
+                <label class="label-modern">Base Imponible Renta</label>
+                <asp:TextBox ID="txtBaseImp" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtBaseImp_TextChanged"></asp:TextBox>
+            </div>
+            <div class="form-group">
+                <label class="label-modern">% Retención Renta</label>
+                <asp:TextBox ID="txtPorRetRenta" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtPorRetRenta_TextChanged"></asp:TextBox>
+            </div>
+            <div class="form-group">
+                <label class="label-modern">Valor Retenido</label>
+                <asp:TextBox ID="txtValorRet" runat="server" AutoPostBack="True" CssClass="input-price"></asp:TextBox>
+            </div>
+        </div>
+
+        <div class="price-summary-card" style="grid-column: span 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; background: #f8fafc;">
+            <div class="form-group">
+                <label class="label-modern">Base Imponible IVA</label>
+                <asp:TextBox ID="txtBaseIva" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtBaseIva_TextChanged"></asp:TextBox>
+            </div>
+            <div class="form-group">
+                <label class="label-modern">% Retención IVA</label>
+                <asp:TextBox ID="txtPorRetIva" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtPorRetIva_TextChanged"></asp:TextBox>
+            </div>
+            <div class="form-group">
+                <label class="label-modern">Valor Retenido IVA</label>
+                <asp:TextBox ID="txtValorRetIva" runat="server" CssClass="input-price"></asp:TextBox>
+            </div>
+        </div>
+
+        <div class="form-group" style="grid-column: span 2;">
+            <label class="label-modern">Tipo Ingreso Asociado</label>
+            <asp:DropDownList ID="ddlTipoIngreso" runat="server" CssClass="input-modern-full">
+            </asp:DropDownList>
+        </div>
+    </div>
+
+    <div class="actions-footer">
+        <div class="flex-row-wrap" style="width: 100%; justify-content: center; gap: 20px;">
+            <asp:ImageButton ID="btnGrabaRet" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="btnGrabaRet_Click" Width="25px" ToolTip="Grabar Retención" />
+            <asp:ImageButton ID="ImageButton6" runat="server" ImageUrl="~/imagenes/subir.png" OnClick="ImageButton6_Click" Width="35px" ToolTip="Subir Archivo" />
+        </div>
+    </div>
+<asp:Panel ID="Panel3" runat="server"

@@ -95,7 +95,7 @@ namespace AspxMvc.Clases
                     }
                 }
             }
-            
+
             cmdDato = null;
             return dsResultado;
 
@@ -201,7 +201,7 @@ namespace AspxMvc.Clases
             return ambiente;
         }
 
-    
+
         public int grabaKardex(string tipoMovimiento, int numDocumento, int idProducto, int cantidad, DateTime fecha,
            decimal precio, decimal costo, int saldo, int idSucursal, int idBodega, int idUsuario, string codigoBarras,
            DateTime? fechaCaduca, string obs, string IngresoEgreso, bool vendido, decimal costopromedio, int idProveedor,
@@ -364,7 +364,7 @@ namespace AspxMvc.Clases
 
         }
 
-      
+
         public string devuelveTipoValoracion(int idProd)
         {
             Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
@@ -787,11 +787,11 @@ namespace AspxMvc.Clases
                     return respuesta;
                 }
             }
-            catch 
+            catch
             {
-                return "";         
+                return "";
             }
-           
+
         }
         public void eliminarArchivos(string directorio)
         {
@@ -908,17 +908,17 @@ namespace AspxMvc.Clases
         public int Asignaciones(int idUser)
         {
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            string consulta = "SELECT count(asignacionusuario) from gtClientesServicios where estadoAprobado = 'APROBADO' AND estadoProceso <> 1 and asignacionUsuario = " + idUser ;
+            string consulta = "SELECT count(asignacionusuario) from gtClientesServicios where estadoAprobado = 'APROBADO' AND estadoProceso <> 1 and asignacionUsuario = " + idUser;
             try
             {
                 return v.validaNumInt(sql.EjecutarConsulta(consulta, null).Tables[0].Rows[0][0].ToString());
             }
-            catch 
+            catch
             {
                 return 0;
             }
-            
-            
+
+
         }
         public bool mensaje(int idServicio, string mensaje, int idRemitente, int idReceptor, string estado, string origen)
         {
