@@ -24,6 +24,12 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["ClienteActual"] = value; }
         }
 
+        private string FiltroLineaServicios
+        {
+            get { return Convert.ToString(ViewState["FiltroLineaServicios"]); }
+            set { ViewState["FiltroLineaServicios"] = value ?? String.Empty; }
+        }
+
         private int UsuarioActual
         {
             get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; }
@@ -63,6 +69,9 @@ namespace AspxMvc.GestionTributaria
         {
             ddlTipoAtencion.Items.Clear();
             ddlTipoAtencion.Items.Add(new ListItem("Seleccione un tipo", ""));
+            ddlTipoAtencion.Items.Add(new ListItem("Llamada de seguimiento", "Llamada de seguimiento"));
+            ddlTipoAtencion.Items.Add(new ListItem("Seguimiento de cobranza", "Seguimiento de cobranza"));
+            ddlTipoAtencion.Items.Add(new ListItem("Revisión de servicios activos", "Revisión de servicios activos"));
             ddlTipoAtencion.Items.Add(new ListItem("Consulta / Soporte", "Consulta / Soporte"));
             ddlTipoAtencion.Items.Add(new ListItem("Reporte de Ingresos", "Reporte de Ingresos"));
             ddlTipoAtencion.Items.Add(new ListItem("Línea Tributaria", "Línea Tributaria"));
@@ -98,8 +107,14 @@ namespace AspxMvc.GestionTributaria
         private void MostrarVacio()
         {
             ClienteActual = 0;
+            FiltroLineaServicios = String.Empty;
             pnlClienteInfo.Visible = false;
             pnlResumenCliente.Visible = false;
+            pnlResumenDashboard.Visible = false;
+            pnlServiciosTramitesCliente.Visible = false;
+            pnlCotizacionesCliente.Visible = false;
+            pnlNavegacionCliente.Visible = false;
+            pnlAvisoCliente.Visible = false;
             pnlHistorial.Visible = false;
             pnlAgregarComentario.Visible = false;
             pnlResumen.Visible = false;
@@ -108,6 +123,9 @@ namespace AspxMvc.GestionTributaria
 
         private void MostrarCliente(int clienteId)
         {
+            if (ClienteActual != 0 && ClienteActual != clienteId)
+                FiltroLineaServicios = String.Empty;
+
             if (!TablaAtencionesExiste())
             {
                 MostrarVacio();
@@ -147,9 +165,15 @@ namespace AspxMvc.GestionTributaria
             lblUltimaAtencion.Text = fila["UltimaAtencion"] == DBNull.Value ? "Sin registros" : Convert.ToDateTime(fila["UltimaAtencion"]).ToString("dd MMM yyyy", new CultureInfo("es-EC"));
 
             CargarResumenCliente(clienteId, Convert.ToInt32(fila["TotalAtenciones"]));
+            CargarCotizacionesCliente(clienteId);
 
             pnlClienteInfo.Visible = true;
             pnlResumenCliente.Visible = true;
+            pnlResumenDashboard.Visible = true;
+            pnlServiciosTramitesCliente.Visible = true;
+            pnlCotizacionesCliente.Visible = true;
+            pnlNavegacionCliente.Visible = true;
+            pnlAvisoCliente.Visible = true;
             pnlHistorial.Visible = true;
             pnlAgregarComentario.Visible = true;
             pnlResumen.Visible = true;
@@ -173,29 +197,228 @@ namespace AspxMvc.GestionTributaria
             lblServiciosActivos.Text = Convert.ToString(fila["ServiciosActivos"]);
             lblTramitesProceso.Text = Convert.ToString(fila["TramitesProceso"]);
             lblAtencionesResumen.Text = totalAtenciones.ToString(CultureInfo.InvariantCulture);
+            lblServiciosActivosDashboard.Text = lblServiciosActivos.Text;
+            lblTramitesProcesoDashboard.Text = lblTramitesProceso.Text;
+            lblAtencionesResumenDashboard.Text = lblAtencionesResumen.Text;
             lblTotalFacturado.Text = facturado.ToString("C2", new CultureInfo("es-EC"));
             lblTotalPagado.Text = pagado.ToString("C2", new CultureInfo("es-EC"));
             decimal pendiente = Math.Max(0m, facturado - pagado);
             lblSaldoPendiente.Text = pendiente.ToString("C2", new CultureInfo("es-EC"));
             lblPendienteCobro.Text = pendiente.ToString("C2", new CultureInfo("es-EC"));
+            lblSaldoPendienteDashboard.Text = lblSaldoPendiente.Text;
+            lblTotalFacturadoDashboard.Text = lblTotalFacturado.Text;
+            lblTotalPagadoDashboard.Text = lblTotalPagado.Text;
+            lblPendienteCobroDashboard.Text = lblPendienteCobro.Text;
 
-            DataTable servicios = Consultar(@"SELECT TOP 5 * FROM (
+            DataTable servicios = Consultar(@"SELECT * FROM (
                     SELECT ISNULL(NULLIF(gs.descripcion,''),'Servicio') AS Servicio,
+                        'TRÁMITE' AS Tipo,
+                        COALESCE(NULLIF(NULLIF(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100),gl.descripcion)))),'SIN LINEA'),'SIN LÍNEA'),''), NULLIF(NULLIF(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100),gs.linea)))),'SIN LINEA'),'SIN LÍNEA'),''), CASE
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%LEGAL%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%CONTRATO%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DEMANDA%' THEN 'LEGALES'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%CONTABIL%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%IGUALACION%' THEN 'CONTABILIDAD'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%LABORAL%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%IESS%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%NOMINA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%FINIQUITO%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DECIMOS%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%ROLES%' THEN 'LABORAL'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%MUNICIP%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%LUAE%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%PATENTE%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%PRESCRIPCION%' THEN 'MUNICIPAL'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%CAPACITACION%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%PREIMPRESA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DOMICILIO%' THEN 'COMPLEMENTARIOS'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%IVA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%RUC%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%RENTA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%TRIBUT%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DECLARACION%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%ANEXO%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%HERENCIA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%FIRMA ELECTRONICA%' THEN 'TRIBUTARIA'
+                            ELSE 'OTROS' END) AS Linea,
                         ISNULL(NULLIF(cs.estado,''),'EN PROCESO') AS Estado,
-                        COALESCE(cs.FechaVenta,cs.fechaRegistro) AS Fecha
+                        COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(cs.mes,'') + CASE WHEN ISNULL(cs.anio,'')='' THEN '' ELSE ' ' + cs.anio END)),''),'Sin período') AS Periodo,
+                        ISNULL(ip.descripcion,'Ocasional') AS Periodicidad,
+                        ISNULL(cs.Tarifa,ISNULL(cs.valor,0)) AS Honorarios,
+                        COALESCE(cs.fechaAnalisis,cs.FechaEntrega,cs.FechaVenta,cs.fechaRegistro) AS Fecha,
+                        ISNULL(cs.total,ISNULL(cs.valor,0)) AS Valor,
+                        CASE WHEN ISNULL(cs.total,ISNULL(cs.valor,0)) > ISNULL(cs.anticipo,0) THEN ISNULL(cs.total,ISNULL(cs.valor,0))-ISNULL(cs.anticipo,0) ELSE 0 END AS Saldo,
+                        ISNULL(NULLIF(cs.proceso,''),ISNULL(NULLIF(cs.aprobacion,''),'Pendiente')) AS Resultado,
+                        ISNULL(NULLIF(cs.estadoAprobado,''),'Pendiente') AS EstadoSolicitud
                     FROM GTCLIENTESSERVICIOS cs
                     LEFT JOIN GTSERVICIOS gs ON gs.idServicio=cs.idServicio
+                    LEFT JOIN GTSERVICIOSLINEA gl ON gl.idLinea=gs.linea
+                    LEFT JOIN GTIVAPERIODICIDAD ip ON ip.idPeriodicidad=cs.periodicidad
                     WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
                     UNION ALL
                     SELECT ISNULL(NULLIF(gs.descripcion,''),'Servicio periódico') AS Servicio,
-                        'ACTIVO' AS Estado, COALESCE(ps.fechaInicioServicio,ps.fechaRegistro) AS Fecha
+                        'SERVICIO' AS Tipo,
+                        COALESCE(NULLIF(NULLIF(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100),gl.descripcion)))),'SIN LINEA'),'SIN LÍNEA'),''), NULLIF(NULLIF(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100),gs.linea)))),'SIN LINEA'),'SIN LÍNEA'),''), CASE
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%LEGAL%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%CONTRATO%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DEMANDA%' THEN 'LEGALES'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%CONTABIL%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%IGUALACION%' THEN 'CONTABILIDAD'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%LABORAL%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%IESS%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%NOMINA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%FINIQUITO%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DECIMOS%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%ROLES%' THEN 'LABORAL'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%MUNICIP%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%LUAE%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%PATENTE%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%PRESCRIPCION%' THEN 'MUNICIPAL'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%CAPACITACION%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%PREIMPRESA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DOMICILIO%' THEN 'COMPLEMENTARIOS'
+                            WHEN UPPER(ISNULL(gs.descripcion,'')) LIKE '%IVA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%RUC%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%RENTA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%TRIBUT%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%DECLARACION%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%ANEXO%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%HERENCIA%' OR UPPER(ISNULL(gs.descripcion,'')) LIKE '%FIRMA ELECTRONICA%' THEN 'TRIBUTARIA'
+                            ELSE 'OTROS' END) AS Linea,
+                        'ACTIVO' AS Estado,
+                        COALESCE(CONVERT(varchar(10),ps.fechaInicioServicio,103),'Sin período') AS Periodo,
+                        ISNULL(ip.descripcion,'Periódico') AS Periodicidad,
+                        CAST(0 AS decimal(18,2)) AS Honorarios,
+                        COALESCE(ps.fechaInicioServicio,ps.fechaRegistro) AS Fecha,
+                        CAST(0 AS decimal(18,2)) AS Valor,
+                        CAST(0 AS decimal(18,2)) AS Saldo,
+                        'Activo' AS Resultado,
+                        'Activo' AS EstadoSolicitud
                     FROM GTCLIENTEPERIODSERV ps
                     LEFT JOIN GTSERVICIOS gs ON gs.idServicio=ps.idServicio
+                    LEFT JOIN GTSERVICIOSLINEA gl ON gl.idLinea=gs.linea
+                    LEFT JOIN GTIVAPERIODICIDAD ip ON ip.idPeriodicidad=ps.idPeriodicidad
                     WHERE ps.idCliente=@clienteId AND ps.estado=1
                 ) resumen ORDER BY Fecha DESC", new SqlParameter("@clienteId", clienteId));
-            rptServiciosActivos.DataSource = servicios;
+            DataTable serviciosResumen = servicios.Clone();
+            for (int i = 0; i < servicios.Rows.Count && i < 5; i++) serviciosResumen.ImportRow(servicios.Rows[i]);
+            rptServiciosActivos.DataSource = serviciosResumen;
             rptServiciosActivos.DataBind();
+            rptServiciosResumen.DataSource = serviciosResumen;
+            rptServiciosResumen.DataBind();
+            ConfigurarFiltrosServicios(servicios);
+            DataTable serviciosDetalle = servicios.Clone();
+            foreach (DataRow servicio in servicios.Rows)
+            {
+                if (String.IsNullOrEmpty(FiltroLineaServicios) || String.Equals(NormalizarLineaServicio(servicio["Linea"]), FiltroLineaServicios, StringComparison.OrdinalIgnoreCase))
+                    serviciosDetalle.ImportRow(servicio);
+            }
+            rptServiciosDetalle.DataSource = serviciosDetalle;
+            rptServiciosDetalle.DataBind();
+            lblServiciosDetalleTotal.Text = serviciosDetalle.Rows.Count.ToString(CultureInfo.InvariantCulture);
             lblSinServiciosActivos.Visible = servicios.Rows.Count == 0;
+            lblSinServiciosDetalle.Visible = serviciosDetalle.Rows.Count == 0;
+            CargarAlertasCliente(clienteId, pendiente, servicios);
+        }
+
+        private void CargarCotizacionesCliente(int clienteId)
+        {
+            DataTable cotizaciones = Consultar(@"SELECT
+                    ISNULL(NULLIF(cs.NumCotizacion,''),'Sin número') AS Numero,
+                    COALESCE(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100), gl.descripcion)))),''),
+                             NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100), gs.linea)))),''),
+                             'SIN LÍNEA') AS Linea,
+                    ISNULL(NULLIF(gs.descripcion,''),'Servicio') AS Servicio,
+                    COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(cs.mes,'') + CASE WHEN ISNULL(cs.anio,'')='' THEN '' ELSE ' ' + cs.anio END)),''),'Sin período') AS Periodo,
+                    ISNULL(ip.descripcion,'Ocasional') AS Tipo,
+                    COALESCE(cs.FechaVenta, cs.fechaRegistro) AS Fecha,
+                    ISNULL(cs.total, ISNULL(cs.valor,0)) AS Valor,
+                    ISNULL(NULLIF(cs.estado,''),'COTIZACION') AS Estado,
+                    ISNULL(NULLIF(cs.estadoAprobado,''), ISNULL(NULLIF(cs.aprobacion,''),'Pendiente')) AS Aprobacion
+                FROM GTCLIENTESSERVICIOS cs
+                LEFT JOIN GTSERVICIOS gs ON gs.idServicio=cs.idServicio
+                LEFT JOIN GTSERVICIOSLINEA gl ON gl.idLinea=gs.linea
+                LEFT JOIN GTIVAPERIODICIDAD ip ON ip.idPeriodicidad=cs.periodicidad
+                WHERE cs.idCliente=@clienteId
+                  AND UPPER(LTRIM(RTRIM(ISNULL(cs.estado,''))))='COTIZACION'
+                ORDER BY COALESCE(cs.FechaVenta, cs.fechaRegistro) DESC", new SqlParameter("@clienteId", clienteId));
+
+            rptCotizacionesCliente.DataSource = cotizaciones;
+            rptCotizacionesCliente.DataBind();
+            lblCotizacionesDetalleTotal.Text = cotizaciones.Rows.Count.ToString(CultureInfo.InvariantCulture);
+            lblSinCotizacionesCliente.Visible = cotizaciones.Rows.Count == 0;
+        }
+
+        private void ConfigurarFiltrosServicios(DataTable servicios)
+        {
+            LinkButton[] botones = { lnkFiltroServiciosTodos, lnkFiltroServiciosTributaria, lnkFiltroServiciosLegales, lnkFiltroServiciosContabilidad, lnkFiltroServiciosLaboral, lnkFiltroServiciosMunicipal, lnkFiltroServiciosComplementarios, lnkFiltroServiciosOtros };
+            string[] lineas = { String.Empty, "TRIBUTARIA", "LEGALES", "CONTABILIDAD", "LABORAL", "MUNICIPAL", "COMPLEMENTARIOS", "OTROS" };
+            for (int i = 0; i < botones.Length; i++)
+            {
+                bool existe = i == 0 || servicios.AsEnumerable().Any(r => String.Equals(NormalizarLineaServicio(r["Linea"]), lineas[i], StringComparison.OrdinalIgnoreCase));
+                botones[i].Visible = existe;
+                botones[i].CssClass = "x360-services-filter" + (String.Equals(FiltroLineaServicios, lineas[i], StringComparison.OrdinalIgnoreCase) ? " is-active" : String.Empty);
+            }
+        }
+
+        private static string NormalizarLineaServicio(object valor)
+        {
+            string linea = Convert.ToString(valor).Trim().ToUpperInvariant();
+            if (linea.StartsWith("LEGAL")) return "LEGALES";
+            if (linea.StartsWith("TRIBUT")) return "TRIBUTARIA";
+            if (linea.StartsWith("CONTAB")) return "CONTABILIDAD";
+            if (linea.StartsWith("COMPLEMENT")) return "COMPLEMENTARIOS";
+            return linea;
+        }
+
+        private void CargarAlertasCliente(int clienteId, decimal pendiente, DataTable servicios)
+        {
+            DataTable alertas = new DataTable();
+            alertas.Columns.Add("Clase");
+            alertas.Columns.Add("Icono");
+            alertas.Columns.Add("Titulo");
+            alertas.Columns.Add("Detalle");
+            alertas.Columns.Add("Accion");
+
+            if (pendiente > 0)
+                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-money", "Cobro pendiente por " + pendiente.ToString("C2", new CultureInfo("es-EC")), "El cliente mantiene un saldo pendiente de cobro.", "Ver gestión");
+
+            foreach (DataRow servicio in servicios.Rows)
+            {
+                DateTime fecha;
+                string estado = Convert.ToString(servicio["Estado"]);
+                if (EsEstadoFinal(estado) || !DateTime.TryParse(Convert.ToString(servicio["Fecha"]), out fecha)) continue;
+                int dias = (DateTime.Today - fecha.Date).Days;
+                if (dias < 8) continue;
+                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-clock-o", "Trámite sin actualización", Convert.ToString(servicio["Servicio"]) + " requiere revisión; última actualización hace " + dias + " días.", "Ver trámite");
+                break;
+            }
+
+            CargarAlertasContrato(clienteId, alertas);
+
+            DataTable seguimientos = Consultar(@"SELECT TOP 1 TipoAtencion, FechaAtencion
+                FROM Xperticia360Atencion
+                WHERE ClienteId=@clienteId AND ISNULL(Estado,'EN_SEGUIMIENTO')='EN_SEGUIMIENTO'
+                ORDER BY FechaAtencion ASC", new SqlParameter("@clienteId", clienteId));
+            if (seguimientos.Rows.Count > 0)
+            {
+                DateTime fecha;
+                if (DateTime.TryParse(Convert.ToString(seguimientos.Rows[0]["FechaAtencion"]), out fecha) && (DateTime.Today - fecha.Date).Days >= 3)
+                    AgregarAlerta(alertas, "x360-summary-alert-info", "fa-refresh", "Seguimiento pendiente", Convert.ToString(seguimientos.Rows[0]["TipoAtencion"]) + " requiere una nueva gestión.", "Registrar gestión");
+            }
+
+            rptAlertasCliente.DataSource = alertas;
+            rptAlertasCliente.DataBind();
+            lblSinAlertasCliente.Visible = alertas.Rows.Count == 0;
+        }
+
+        private void CargarAlertasContrato(int clienteId, DataTable alertas)
+        {
+            DataTable columnas = Consultar("SELECT CASE WHEN COL_LENGTH('dbo.GTCLIENTESSERVICIOS','ContratoFirmado') IS NOT NULL AND COL_LENGTH('dbo.GTCLIENTESSERVICIOS','ContratoArchivoRuta') IS NOT NULL THEN 1 ELSE 0 END AS Disponible");
+            if (columnas.Rows.Count == 0 || Convert.ToInt32(columnas.Rows[0]["Disponible"]) == 0) return;
+
+            DataTable contratos = Consultar(@"SELECT ISNULL(gs.descripcion,'Servicio') AS Servicio,
+                    ISNULL(cs.ContratoFirmado,0) AS Firmado,
+                    ISNULL(cs.ContratoArchivoRuta,'') AS Ruta
+                FROM GTCLIENTESSERVICIOS cs
+                LEFT JOIN GTSERVICIOS gs ON gs.idServicio=cs.idServicio
+                WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'",
+                new SqlParameter("@clienteId", clienteId));
+
+            string contratoFirmado = null;
+            foreach (DataRow contrato in contratos.Rows)
+            {
+                string servicio = Convert.ToString(contrato["Servicio"]);
+                if (!AspxMvc.ContratoServicios.RequiereContrato(servicio)) continue;
+                bool firmado = Convert.ToBoolean(contrato["Firmado"]) && !String.IsNullOrWhiteSpace(Convert.ToString(contrato["Ruta"]));
+                if (!firmado)
+                {
+                    AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-file-text-o", "Contrato pendiente de firma", servicio + " requiere cargar el contrato firmado para continuar el proceso.", "Ver trámite");
+                    return;
+                }
+                if (contratoFirmado == null) contratoFirmado = servicio;
+            }
+
+            if (contratoFirmado != null)
+                AgregarAlerta(alertas, "x360-summary-alert-success", "fa-check", "Contrato firmado correctamente", "El contrato de " + contratoFirmado + " está cargado y habilitado para el proceso de cobro.", "Ver trámite");
+        }
+
+        private static bool EsEstadoFinal(string estado)
+        {
+            string valor = (estado ?? String.Empty).ToUpperInvariant();
+            return valor.Contains("FINALIZ") || valor.Contains("PROCESAD") || valor.Contains("CERRAD") || valor.Contains("ELIMINAD");
+        }
+
+        private static void AgregarAlerta(DataTable alertas, string clase, string icono, string titulo, string detalle, string accion)
+        {
+            DataRow alerta = alertas.NewRow();
+            alerta["Clase"] = clase;
+            alerta["Icono"] = icono;
+            alerta["Titulo"] = titulo;
+            alerta["Detalle"] = detalle;
+            alerta["Accion"] = accion;
+            alertas.Rows.Add(alerta);
         }
 
         private void CargarFiltroHistorial()
@@ -249,15 +472,33 @@ namespace AspxMvc.GestionTributaria
             DataTable resumen = ObtenerAtenciones(false);
             gvResumen.DataSource = resumen;
             gvResumen.DataBind();
+            DataTable ultimasGestiones = resumen.Clone();
+            for (int i = 0; i < resumen.Rows.Count && i < 4; i++) ultimasGestiones.ImportRow(resumen.Rows[i]);
+            rptUltimasGestiones.DataSource = ultimasGestiones;
+            rptUltimasGestiones.DataBind();
         }
 
         protected void txtBusquedaCliente_SelectedIndexChanged(object sender, RadComboBoxSelectedIndexChangedEventArgs e)
         {
             int clienteId;
             if (int.TryParse(txtBusquedaCliente.SelectedValue, out clienteId) && clienteId > 0)
+            {
+                FiltroLineaServicios = String.Empty;
                 MostrarCliente(clienteId);
+            }
             else
                 MostrarVacio();
+        }
+
+        protected void lnkFiltroServicios_Click(object sender, EventArgs e)
+        {
+            LinkButton boton = sender as LinkButton;
+            FiltroLineaServicios = boton == null ? String.Empty : boton.CommandArgument;
+            if (ClienteActual > 0)
+            {
+                MostrarCliente(ClienteActual);
+                pnlServiciosTramitesCliente.Attributes["data-x360-open"] = "1";
+            }
         }
 
         protected void ddlFiltroHistorial_SelectedIndexChanged(object sender, EventArgs e)
@@ -398,9 +639,40 @@ namespace AspxMvc.GestionTributaria
             string[] partes = Convert.ToString(valor).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             return String.Concat(partes.Take(2).Select(p => p.Substring(0, 1))).ToUpperInvariant();
         }
-        protected string FormatearFecha(object valor) { return Convert.ToDateTime(valor).ToString("dd MMM yyyy - HH:mm", new CultureInfo("es-EC")); }
+        protected string FormatearFecha(object valor)
+        {
+            DateTime fecha;
+            return DateTime.TryParse(Convert.ToString(valor), out fecha) ? fecha.ToString("dd MMM yyyy - HH:mm", new CultureInfo("es-EC")) : "Sin fecha";
+        }
+        protected string Moneda(object valor)
+        {
+            decimal monto;
+            return Decimal.TryParse(Convert.ToString(valor), out monto) ? monto.ToString("C2", new CultureInfo("es-EC")) : "$0,00";
+        }
         protected string EstadoTexto(object valor) { return String.Equals(Convert.ToString(valor), "RESUELTO", StringComparison.OrdinalIgnoreCase) ? "Resuelto" : "En seguimiento"; }
         protected string ClaseEstado(object valor) { return "x360-status " + (String.Equals(Convert.ToString(valor), "RESUELTO", StringComparison.OrdinalIgnoreCase) ? "x360-status-resuelto" : "x360-status-seguimiento"); }
+        protected string ClaseIconoGestion(object valor)
+        {
+            string tipo = Convert.ToString(valor).ToUpperInvariant();
+            if (tipo.Contains("LLAMADA")) return "x360-gestion-icon-phone";
+            if (tipo.Contains("COBRANZA")) return "x360-gestion-icon-money";
+            if (tipo.Contains("REVIS")) return "x360-gestion-icon-review";
+            if (tipo.Contains("CONSULTA")) return "x360-gestion-icon-help";
+            if (tipo.Contains("REPORTE")) return "x360-gestion-icon-report";
+            if (tipo.Contains("TRIBUT")) return "x360-gestion-icon-tax";
+            return "x360-gestion-icon-other";
+        }
+        protected string SimboloGestion(object valor)
+        {
+            string tipo = Convert.ToString(valor).ToUpperInvariant();
+            if (tipo.Contains("LLAMADA")) return "☎";
+            if (tipo.Contains("COBRANZA")) return "$";
+            if (tipo.Contains("REVIS")) return "⌕";
+            if (tipo.Contains("CONSULTA")) return "?";
+            if (tipo.Contains("REPORTE")) return "▤";
+            if (tipo.Contains("TRIBUT")) return "§";
+            return "•";
+        }
         protected string Atributo(object valor) { return HttpUtility.HtmlAttributeEncode(Convert.ToString(valor)); }
         protected string RutaArchivo(object valor)
         {

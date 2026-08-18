@@ -14,15 +14,51 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlInstruccion;
         protected global::System.Web.UI.WebControls.Panel pnlMensaje;
         protected global::System.Web.UI.WebControls.Panel pnlResumenCliente;
+        protected global::System.Web.UI.WebControls.Panel pnlResumenDashboard;
+        protected global::System.Web.UI.WebControls.Panel pnlServiciosTramitesCliente;
+        protected global::System.Web.UI.WebControls.Panel pnlCotizacionesCliente;
+
+        /// <summary>
+        /// pnlNavegacionCliente control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlNavegacionCliente;
+
+        /// <summary>
+        /// pnlAvisoCliente control.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlAvisoCliente;
         protected global::System.Web.UI.WebControls.Label lblServiciosActivos;
+        protected global::System.Web.UI.WebControls.Label lblServiciosActivosDashboard;
         protected global::System.Web.UI.WebControls.Label lblTramitesProceso;
+        protected global::System.Web.UI.WebControls.Label lblTramitesProcesoDashboard;
         protected global::System.Web.UI.WebControls.Label lblAtencionesResumen;
+        protected global::System.Web.UI.WebControls.Label lblAtencionesResumenDashboard;
         protected global::System.Web.UI.WebControls.Label lblSaldoPendiente;
+        protected global::System.Web.UI.WebControls.Label lblSaldoPendienteDashboard;
         protected global::System.Web.UI.WebControls.Repeater rptServiciosActivos;
+        protected global::System.Web.UI.WebControls.Repeater rptServiciosResumen;
+        protected global::System.Web.UI.WebControls.Repeater rptServiciosDetalle;
+        protected global::System.Web.UI.WebControls.Label lblServiciosDetalleTotal;
+        protected global::System.Web.UI.WebControls.Label lblSinServiciosDetalle;
+        protected global::System.Web.UI.WebControls.Repeater rptCotizacionesCliente;
+        protected global::System.Web.UI.WebControls.Label lblCotizacionesDetalleTotal;
+        protected global::System.Web.UI.WebControls.Label lblSinCotizacionesCliente;
+
+        protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosTodos;
+        protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosTributaria;
+        protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosLegales;
+        protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosContabilidad;
+        protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosLaboral;
+        protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosMunicipal;
+        protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosComplementarios;
+        protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosOtros;
         protected global::System.Web.UI.WebControls.Label lblSinServiciosActivos;
         protected global::System.Web.UI.WebControls.Label lblTotalFacturado;
+        protected global::System.Web.UI.WebControls.Label lblTotalFacturadoDashboard;
         protected global::System.Web.UI.WebControls.Label lblTotalPagado;
+        protected global::System.Web.UI.WebControls.Label lblTotalPagadoDashboard;
         protected global::System.Web.UI.WebControls.Label lblPendienteCobro;
+        protected global::System.Web.UI.WebControls.Label lblPendienteCobroDashboard;
         protected global::System.Web.UI.WebControls.Panel pnlClienteInfo;
         protected global::System.Web.UI.WebControls.Label lblNombreCliente;
         protected global::System.Web.UI.WebControls.Label lblCedulaCliente;
@@ -41,6 +77,9 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlHistorial;
         protected global::System.Web.UI.WebControls.DropDownList ddlFiltroHistorial;
         protected global::System.Web.UI.WebControls.Repeater rptHistorial;
+        protected global::System.Web.UI.WebControls.Repeater rptUltimasGestiones;
+        protected global::System.Web.UI.WebControls.Repeater rptAlertasCliente;
+        protected global::System.Web.UI.WebControls.Label lblSinAlertasCliente;
         protected global::System.Web.UI.WebControls.Label lblSinHistorial;
         protected global::System.Web.UI.WebControls.Panel pnlResumen;
         protected global::System.Web.UI.WebControls.GridView gvResumen;
