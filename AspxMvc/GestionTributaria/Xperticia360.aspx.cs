@@ -9,6 +9,7 @@ using System.Text;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using AspxMvc.Clases;
 using Telerik.Web.UI;
 
 namespace AspxMvc.GestionTributaria
@@ -16,6 +17,7 @@ namespace AspxMvc.GestionTributaria
     public partial class Xperticia360 : Page
     {
         private readonly string connectionString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+        private readonly CobranzaDataAccess cobranzaDataAccess = new CobranzaDataAccess();
         private static readonly string[] ExtensionesPermitidas = { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".jpg", ".jpeg", ".png", ".zip" };
 
         private int ClienteActual
@@ -113,6 +115,7 @@ namespace AspxMvc.GestionTributaria
             pnlResumenDashboard.Visible = false;
             pnlServiciosTramitesCliente.Visible = false;
             pnlCotizacionesCliente.Visible = false;
+            pnlPagosCobranzaCliente.Visible = false;
             pnlNavegacionCliente.Visible = false;
             pnlAvisoCliente.Visible = false;
             pnlHistorial.Visible = false;
@@ -166,12 +169,14 @@ namespace AspxMvc.GestionTributaria
 
             CargarResumenCliente(clienteId, Convert.ToInt32(fila["TotalAtenciones"]));
             CargarCotizacionesCliente(clienteId);
+            CargarPagosCobranzaCliente(clienteId);
 
             pnlClienteInfo.Visible = true;
             pnlResumenCliente.Visible = true;
             pnlResumenDashboard.Visible = true;
             pnlServiciosTramitesCliente.Visible = true;
             pnlCotizacionesCliente.Visible = true;
+            pnlPagosCobranzaCliente.Visible = true;
             pnlNavegacionCliente.Visible = true;
             pnlAvisoCliente.Visible = true;
             pnlHistorial.Visible = true;
@@ -187,8 +192,8 @@ namespace AspxMvc.GestionTributaria
             DataTable indicadores = Consultar(@"SELECT
                 (SELECT COUNT(*) FROM GTCLIENTEPERIODSERV p WHERE p.idCliente=@clienteId AND p.estado=1) AS ServiciosActivos,
                 (SELECT COUNT(*) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO') AS TramitesProceso,
-                ISNULL((SELECT SUM(ISNULL(f.valorTotal,0)) FROM FACTURA f WHERE f.codClientes=@clienteId AND ISNULL(f.estado,'') <> 'ANULADO'),0) AS Facturado,
-                ISNULL((SELECT SUM(ISNULL(a.abono,0)) FROM ABONOS a INNER JOIN FACTURA f ON f.codFactura=a.codFactura WHERE f.codClientes=@clienteId AND ISNULL(a.estado,1)=1),0) AS Pagado",
+                ISNULL((SELECT SUM(ISNULL(s.total,ISNULL(s.valor,0))) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO'),0) AS Facturado,
+                ISNULL((SELECT SUM(ISNULL(s.anticipo,0)) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO'),0) AS Pagado",
                 new SqlParameter("@clienteId", clienteId));
 
             DataRow fila = indicadores.Rows[0];
@@ -228,7 +233,7 @@ namespace AspxMvc.GestionTributaria
                         COALESCE(cs.fechaAnalisis,cs.FechaEntrega,cs.FechaVenta,cs.fechaRegistro) AS Fecha,
                         ISNULL(cs.total,ISNULL(cs.valor,0)) AS Valor,
                         CASE WHEN ISNULL(cs.total,ISNULL(cs.valor,0)) > ISNULL(cs.anticipo,0) THEN ISNULL(cs.total,ISNULL(cs.valor,0))-ISNULL(cs.anticipo,0) ELSE 0 END AS Saldo,
-                        ISNULL(NULLIF(cs.proceso,''),ISNULL(NULLIF(cs.aprobacion,''),'Pendiente')) AS Resultado,
+                        ISNULL(NULLIF(cs.proceso,''),'') AS NumeroProceso,
                         ISNULL(NULLIF(cs.estadoAprobado,''),'Pendiente') AS EstadoSolicitud
                     FROM GTCLIENTESSERVICIOS cs
                     LEFT JOIN GTSERVICIOS gs ON gs.idServicio=cs.idServicio
@@ -253,7 +258,7 @@ namespace AspxMvc.GestionTributaria
                         COALESCE(ps.fechaInicioServicio,ps.fechaRegistro) AS Fecha,
                         CAST(0 AS decimal(18,2)) AS Valor,
                         CAST(0 AS decimal(18,2)) AS Saldo,
-                        'Activo' AS Resultado,
+                        '' AS NumeroProceso,
                         'Activo' AS EstadoSolicitud
                     FROM GTCLIENTEPERIODSERV ps
                     LEFT JOIN GTSERVICIOS gs ON gs.idServicio=ps.idServicio
@@ -308,6 +313,30 @@ namespace AspxMvc.GestionTributaria
             rptCotizacionesCliente.DataBind();
             lblCotizacionesDetalleTotal.Text = cotizaciones.Rows.Count.ToString(CultureInfo.InvariantCulture);
             lblSinCotizacionesCliente.Visible = cotizaciones.Rows.Count == 0;
+        }
+
+        private void CargarPagosCobranzaCliente(int clienteId)
+        {
+            DataTable documentos = cobranzaDataAccess.ObtenerEstadoCuenta(clienteId);
+            decimal totalPendiente = 0m;
+            int vencidos = 0;
+
+            foreach (DataRow documento in documentos.Rows)
+            {
+                decimal saldo;
+                if (Decimal.TryParse(Convert.ToString(documento["SaldoPendiente"]), out saldo)) totalPendiente += saldo;
+
+                int diasMora;
+                if (Int32.TryParse(Convert.ToString(documento["DiasMora"]), out diasMora) && diasMora > 0) vencidos++;
+            }
+
+            rptPagosCobranzaCliente.DataSource = documentos;
+            rptPagosCobranzaCliente.DataBind();
+            lblPagosCobranzaCliente.Text = lblNombreCliente.Text;
+            lblPagosCobranzaTotal.Text = documentos.Rows.Count.ToString(CultureInfo.InvariantCulture);
+            lblPagosCobranzaPendiente.Text = totalPendiente.ToString("C2", new CultureInfo("es-EC"));
+            lblPagosCobranzaVencidos.Text = vencidos.ToString(CultureInfo.InvariantCulture);
+            lblSinPagosCobranzaCliente.Visible = documentos.Rows.Count == 0;
         }
 
         private void ConfigurarFiltrosServicios(DataTable servicios)
