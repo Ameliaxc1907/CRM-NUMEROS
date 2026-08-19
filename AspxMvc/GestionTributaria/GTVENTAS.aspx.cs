@@ -4374,7 +4374,7 @@ namespace AspxMvc
         //            {
         //                graba = true;
         //            }
-        //            p.mensajeEmisor = "Ingreso de venta pago crÃ©dito, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "";
+        //            p.mensajeEmisor = "Ingreso de venta pago crédito, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "";
         //            p.fechaEmisor = fecha;
         //            p.idEstadoProceso = 0;
         //            p.idEmisor = idUser;
@@ -4453,7 +4453,7 @@ namespace AspxMvc
         //    {
         //        graba = true;
         //    }
-        //    p.mensajeEmisor = "Ingreso de venta pago crÃ©dito, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "";
+        //    p.mensajeEmisor = "Ingreso de venta pago crédito, Cliente: " + txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text + "";
         //    p.fechaEmisor = fecha;
         //    p.idEstadoProceso = 0;
         //    p.idEmisor = idUser;

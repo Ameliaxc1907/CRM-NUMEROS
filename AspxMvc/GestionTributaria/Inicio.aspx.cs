@@ -1144,7 +1144,7 @@ namespace AspxMvc.GestionTributaria
                 if (lblIdMovimiento.Text == "")
                     ImageButton1_Click(null, null);
                 else
-                    ltrCompras.Text = @"<iframe width =""100%"" src=compras.aspx></iframe>";
+                    ltrCompras.Text = @"<iframe width =""100%"" src=compras.aspx?v=2></iframe>";
 
             }
             if (RadTabStrip1.SelectedIndex == 3)

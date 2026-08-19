@@ -105,15 +105,6 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadTabStrip RadTabStrip1;
 
         /// <summary>
-        /// btnConsultarSRI control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnConsultarSRI;
-
-        /// <summary>
         /// RadMultiPage2 control.
         /// </summary>
         /// <remarks>
@@ -130,6 +121,33 @@ namespace AspxMvc.GestionTributaria
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::Telerik.Web.UI.RadPageView AnulaciónReimpresión;
+
+        /// <summary>
+        /// btnConsultarSRI control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnConsultarSRI;
+
+        /// <summary>
+        /// btnNuevo control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnNuevo;
+
+        /// <summary>
+        /// pnlFormularioNuevo control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlFormularioNuevo;
 
         /// <summary>
         /// ddlTipoFac control.
@@ -231,15 +249,6 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlCasilla;
 
         /// <summary>
-        /// lblCasilla control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblCasilla;
-
-        /// <summary>
         /// ddlTarifa control.
         /// </summary>
         /// <remarks>
@@ -265,6 +274,24 @@ namespace AspxMvc.GestionTributaria
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtIva;
+
+        /// <summary>
+        /// lblCasilla control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblCasilla;
+
+        /// <summary>
+        /// btnOcultarFormulario control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnOcultarFormulario;
 
         /// <summary>
         /// btnGrabarFac control.
@@ -357,6 +384,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlDirFecha;
 
         /// <summary>
+        /// PanelScrollFactura control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel PanelScrollFactura;
+
+        /// <summary>
         /// rdgFactura control.
         /// </summary>
         /// <remarks>
@@ -418,6 +454,33 @@ namespace AspxMvc.GestionTributaria
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::Telerik.Web.UI.RadPageView RadPageView1;
+
+        /// <summary>
+        /// btnConsultarSRINC control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnConsultarSRINC;
+
+        /// <summary>
+        /// btnNuevoNC control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnNuevoNC;
+
+        /// <summary>
+        /// pnlFormularioNuevoNC control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlFormularioNuevoNC;
 
         /// <summary>
         /// ddlTipoFac0 control.
@@ -573,6 +636,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblErroresNC;
 
         /// <summary>
+        /// btnOcultarFormularioNC control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnOcultarFormularioNC;
+
+        /// <summary>
         /// btnGranaNC control.
         /// </summary>
         /// <remarks>
@@ -598,6 +670,15 @@ namespace AspxMvc.GestionTributaria
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::Telerik.Web.UI.RadButton RadButton2;
+
+        /// <summary>
+        /// PanelScrollNC control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel PanelScrollNC;
 
         /// <summary>
         /// rdgNC control.

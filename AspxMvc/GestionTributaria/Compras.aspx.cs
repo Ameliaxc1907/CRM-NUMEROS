@@ -1,2253 +1,2604 @@
 using System;
-using System.IO;
-using System.Web;
 using System.Collections.Generic;
-using Telerik.Web.UI.Widgets;
-using Telerik.Web.UI;
-using AspxMvc.Clases;
+using System.Data;
+using System.Data.Entity;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Web.UI;
+using System.Web.UI.HtmlControls;
+using System.Web.UI.WebControls;
 using System.Xml;
 using System.Xml.Linq;
-using System.Web.UI.WebControls;
-using System.Linq;
-using System.Web.UI;
-using System.Data;
-using System.Data.SqlClient;
-using System.Globalization;
+using AspxMvc.Clases;
+using AspxMvc.Datos;
+using Newtonsoft.Json;
+using Telerik.Web.UI;
+using Telerik.Web.UI.Calendar;
 
 namespace AspxMvc.GestionTributaria
 {
-    public partial class Compras : System.Web.UI.Page
-    {
-        Clases.valida v = new Clases.valida();
-        string numIdent;
-        void AgregarItemNumericoSiNoExiste(DropDownList combo, string valor, string texto)
-        {
-            if (combo.Items.FindByValue(valor) != null)
-                return;
-
-            combo.Items.Add(new ListItem(texto, valor));
-            List<ListItem> items = combo.Items.Cast<ListItem>().ToList();
-            combo.Items.Clear();
-
-            foreach (ListItem item in items
-                .Where(a => a.Value != "")
-                .OrderBy(a => v.validaNum(a.Value)))
-            {
-                combo.Items.Add(item);
-            }
-        }
-        protected void Page_Load(object sender, EventArgs e)
-        {
-
-            if (Session["userName"] == null)
-                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
-            if (!IsPostBack)
-            {
-                if (Session["idMovimiento"] is null || Session["idMovimiento"].ToString() == "")
-                {
-                    Session["sinId"] = "";
-                    Response.Redirect("Inicio.aspx");
-                    return;
-                }
-                lblIdCli.Text = Session["idCliente"].ToString();
-                int idCli = v.validaNumInt(lblIdCli.Text);
-                int idServicio = v.validaNumInt(Session["idServicio"].ToString());
-                lblIdServicio.Text = Session["idServicio"].ToString();
-                lblIdMovimiento.Text = Session["idMovimiento"].ToString();
-
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    int idMovi = v.validaNumInt(lblIdMovimiento.Text);
-                    Datos.GTINICIAL ini = new Datos.GTINICIAL();
-                    ini = db.GTINICIAL.Single(a => a.sec == idMovi);
-
-                }
-                focos();
-                focoNC();
-                cargaTarifa();
-                cargaCasillas();
-                cargaTipoFac();
-                cargaCliente(idCli);
-                ConfigArchivos();
-                cargaInformacion();
-                cargaTarifaNC();
-                cargaCasillasNC();
-                cargaInformacionNC();
-            }
-        }
-        void focos()
-        {
-            ddlTipoFac.Attributes.Add("onkeydown",
-        "if(event.which || event.keyCode)" +
-        "{if ((event.which == 13) || (event.keyCode == 13)) " +
-        "{document.getElementById('" + txtSerie.ClientID +
-        "').focus();return false;}} else {return true}; ");
-            txtSerie.Attributes.Add("onkeydown",
-       "if(event.which || event.keyCode)" +
-       "{if ((event.which == 13) || (event.keyCode == 13)) " +
-       "{document.getElementById('" + txtNumFac.ClientID +
-       "').focus();return false;}} else {return true}; ");
-            txtNumFac.Attributes.Add("onkeydown",
-     "if(event.which || event.keyCode)" +
-     "{if ((event.which == 13) || (event.keyCode == 13)) " +
-     "{document.getElementById('" + txtFechaEmi0.ClientID +
-     "').focus();return false;}} else {return true}; ");
-            txtFechaEmi0.Attributes.Add("onkeydown",
-  "if(event.which || event.keyCode)" +
-  "{if ((event.which == 13) || (event.keyCode == 13)) " +
-  "{document.getElementById('" + txtRuc.ClientID +
-  "').focus();return false;}} else {return true}; ");
-            txtRuc.Attributes.Add("onkeydown",
-  "if(event.which || event.keyCode)" +
-  "{if ((event.which == 13) || (event.keyCode == 13)) " +
-  "{document.getElementById('" + txtRazonSocial.ClientID +
-  "').focus();return false;}} else {return true}; ");
-            txtRazonSocial.Attributes.Add("onkeydown",
-  "if(event.which || event.keyCode)" +
-  "{if ((event.which == 13) || (event.keyCode == 13)) " +
-  "{document.getElementById('" + txtConcepto.ClientID +
-  "').focus();return false;}} else {return true}; ");
-            txtConcepto.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + ddlCasilla.ClientID +
-"').focus();return false;}} else {return true}; ");
-            lstConcepto.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + ddlCasilla.ClientID +
-"').focus();return false;}} else {return true}; ");
-            ddlCasilla.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + ddlTarifa.ClientID +
-"').focus();return false;}} else {return true}; ");
-            ddlTarifa.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + txtBase.ClientID +
-"').focus();return false;}} else {return true}; ");
-            txtBase.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + txtIva.ClientID +
-"').focus();return false;}} else {return true}; ");
-            txtIva.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + btnGrabarFac.ClientID +
-"').focus();return false;}} else {return true}; ");
-          
-        }
-        void focoNC()
-        {
-            txtSerieNC.Attributes.Add("onkeydown",
-       "if(event.which || event.keyCode)" +
-       "{if ((event.which == 13) || (event.keyCode == 13)) " +
-       "{document.getElementById('" + txtNumFacNC.ClientID +
-       "').focus();return false;}} else {return true}; ");
-            txtNumFacNC.Attributes.Add("onkeydown",
-     "if(event.which || event.keyCode)" +
-     "{if ((event.which == 13) || (event.keyCode == 13)) " +
-     "{document.getElementById('" + txtFechaNC.ClientID +
-     "').focus();return false;}} else {return true}; ");
-            txtFechaNC.Attributes.Add("onkeydown",
-  "if(event.which || event.keyCode)" +
-  "{if ((event.which == 13) || (event.keyCode == 13)) " +
-  "{document.getElementById('" + txtNumIdenNC.ClientID +
-  "').focus();return false;}} else {return true}; ");
-            txtNumIdenNC.Attributes.Add("onkeydown",
-  "if(event.which || event.keyCode)" +
-  "{if ((event.which == 13) || (event.keyCode == 13)) " +
-  "{document.getElementById('" + txtRazonNC.ClientID +
-  "').focus();return false;}} else {return true}; ");
-            txtRazonNC.Attributes.Add("onkeydown",
-  "if(event.which || event.keyCode)" +
-  "{if ((event.which == 13) || (event.keyCode == 13)) " +
-  "{document.getElementById('" + txtConceptoNC.ClientID +
-  "').focus();return false;}} else {return true}; ");
-            txtConceptoNC.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + txtSerieFacNC.ClientID +
-"').focus();return false;}} else {return true}; ");
-            lstConcepto.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + txtSerieFacNC.ClientID +
-"').focus();return false;}} else {return true}; ");
-            txtSerieFacNC.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + txtNumFacNC.ClientID +
-"').focus();return false;}} else {return true}; ");
-            txtNumFacNC.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + ddlCasillaNC.ClientID +
-"').focus();return false;}} else {return true}; ");
-            ddlCasillaNC.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + ddlTarifaNC.ClientID +
-"').focus();return false;}} else {return true}; ");
-            ddlTarifaNC.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + txtBaseNC.ClientID +
-"').focus();return false;}} else {return true}; ");
-            txtBaseNC.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + txtIvaNC.ClientID +
-"').focus();return false;}} else {return true}; ");
-            txtIvaNC.Attributes.Add("onkeydown",
-"if(event.which || event.keyCode)" +
-"{if ((event.which == 13) || (event.keyCode == 13)) " +
-"{document.getElementById('" + btnGranaNC.ClientID +
-"').focus();return false;}} else {return true}; ");
-        }
-        void ConfigArchivos()
-        {
-            string[] url = new string[] { "/GestionTributaria/archivosXml/" + Session["userName"].ToString() };
-            string path = Server.MapPath("archivosXml/" + Session["userName"].ToString());
-            if (Directory.Exists(path) == false)
-            {
-                Directory.CreateDirectory(path);
-            }
-
-
-            RadFileExplorer1.InitialPath = Page.ResolveUrl("/GestionTributaria/archivosXml/" + Session["userName"].ToString());
-            RadFileExplorer1.Configuration.ViewPaths = url;
-            RadFileExplorer1.Configuration.UploadPaths = url;
-            RadFileExplorer1.Configuration.DeletePaths = url;
-            RadFileExplorer1.AllowPaging = true;
-
-            RadFileExplorer2.InitialPath = Page.ResolveUrl("/GestionTributaria/archivosXml/" + Session["userName"].ToString());
-            RadFileExplorer2.Configuration.ViewPaths = url;
-            RadFileExplorer2.Configuration.UploadPaths = url;
-            RadFileExplorer2.Configuration.DeletePaths = url;
-            RadFileExplorer2.AllowPaging = true;
-        }
-        void cargaCliente(int idCli)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                Datos.CLIENTES c = new Datos.CLIENTES();
-                c = db.CLIENTES.Single(a => a.codCliente == idCli);
-                lblNombre.Text = c.nombreRazonSocial;
-            }
-
-        }
-        void cargaTipoFac()
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                ddlTipoFac.DataTextField = "descripcion";
-                ddlTipoFac.DataValueField = "idActividad";
-                ddlTipoFac.DataSource = db.GTACTIVIDADESPARAM.Where(a => a.tipo == "C" || a.tipo == "T" || a.tipo == "I").ToList().OrderBy(a => a.descripcion);
-                ddlTipoFac.DataBind();
-                ddlTipoFac.Items.Insert(0, "Seleccione tipo");
-
-                ddlTipoFac0.DataTextField = "descripcion";
-                ddlTipoFac0.DataValueField = "idActividad";
-                ddlTipoFac0.DataSource = db.GTACTIVIDADESPARAM.Where(a => a.tipo == "C" || a.tipo == "T" || a.tipo == "I").ToList().OrderBy(a => a.descripcion);
-                ddlTipoFac0.DataBind();
-                ddlTipoFac0.Items.Insert(0, "Seleccione tipo");
-            }
-        }
-        void cargaTarifa()
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                ddlTarifa.DataTextField = "descripcion";
-                ddlTarifa.DataValueField = "valor";
-                ddlTarifa.DataSource = db.PORCENTAJEIVA.Where(b => b.estadoTributario == "A").ToList().OrderBy(a => a.Valor);
-                ddlTarifa.DataBind();
-                AgregarItemNumericoSiNoExiste(ddlTarifa, "5", "5%");
-                AgregarItemNumericoSiNoExiste(ddlTarifa, "8", "8%");
-            }
-        }
-        void cargaCasillas()
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                ddlCasilla.DataTextField = "idCasilla";
-                ddlCasilla.DataValueField = "idCasilla";
-                ddlCasilla.DataSource = db.GTCASILLAS.Where(b => b.compras == true).ToList().OrderBy(a => a.idCasilla);
-                ddlCasilla.DataBind();
-                AgregarItemNumericoSiNoExiste(ddlCasilla, "530", "530");
-                ddlCasilla.Items.Insert(0, "Seleccione casilla");
-                if (ddlCasilla.SelectedIndex != 0)
-                {
-                    string idCasilla = ddlCasilla.SelectedValue;
-                    lblCasilla.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                }
-                else
-                    lblCasilla.Text = "";
-            }
-        }
-        protected void btnGrabarFac_Click(object sender, ImageClickEventArgs e)
-        {
-            if (v.validaNumInt(lblIdIngreso.Text) == 0)
-            {
-                if (validaSerieFactura() == 1)
-                {
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Factura ya fue registrada');", true);
-                    return;
-                }
-            }
-            if (txtSerie.Text.Trim() == "")
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie');", true);
-                return;
-            }
-            if (txtNumFac.Text.Trim() == "")
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº factura');", true);
-                return;
-            }
-            if (txtFechaEmi0.SelectedDate == null)
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión');", true);
-                return;
-            }
-            if (txtRuc.Text.Trim() == "")
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificación');", true);
-                return;
-            }
-            grabarRegistro("registro");
-            ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Registro exitoso');", true);
-            cargaInformacion();
-            limpiar();
-            lblErrores.Text = "";
-            lblErroresNC.Text = "";
-        }
-        void cargaInformacion()
-        {
-            sqlMetodos sql = new sqlMetodos();
-            DataTable dt;
-            string orderBy = "order by numDocumento";
-            if (chkOrdenarRuc.Checked && chkOrdenarFecha.Checked)
-            {
-                orderBy = "order by CASE WHEN TRY_CAST(identificacionComprador AS decimal(18,0)) IS NULL THEN 1 ELSE 0 END ASC, TRY_CAST(identificacionComprador AS decimal(18,0)) " + ddlDirRuc.SelectedValue + ", fechaEmision " + ddlDirFecha.SelectedValue;
-            }
-            else if (chkOrdenarRuc.Checked)
-            {
-                orderBy = "order by CASE WHEN TRY_CAST(identificacionComprador AS decimal(18,0)) IS NULL THEN 1 ELSE 0 END ASC, TRY_CAST(identificacionComprador AS decimal(18,0)) " + ddlDirRuc.SelectedValue;
-            }
-            else if (chkOrdenarFecha.Checked)
-            {
-                orderBy = "order by fechaEmision " + ddlDirFecha.SelectedValue;
-            }
-
-            dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente, tipoFacturacion," +
-                "serie, numFactura, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorAlIva," +
-                "ventasCredIva, valorIva, anulados, ivaDevuelto,numDocumento,identificacionComprador from GTCOMPRAS where " +
-                "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' and tipo = 'IVA' " + orderBy, null).Tables[0];
-            rdgFactura.DataSource = dt;
-            rdgFactura.DataBind();
-            for (int i = 0; i < rdgFactura.Items.Count; i++)
-            {
-                string lblIdTipoFactura = rdgFactura.Items[i]["tipoFacturacion"].Text;
-                string lblIdCasilla = rdgFactura.Items[i]["casilla"].Text;
-                string lblIdTarifa = rdgFactura.Items[i]["tarifa"].Text;
-
-                Label lblCasillaGrid = (Label)rdgFactura.Items[i].FindControl("lblCasillaGrid");
-                LinkButton txtconceptoGrid = (LinkButton)rdgFactura.Items[i].FindControl("txtconceptoGrid");
-                DropDownList ddlTipoFacturacionGrid = (DropDownList)rdgFactura.Items[i].FindControl("ddlTipoFacturacionGrid");
-
-                ddlTipoFacturacionGrid.Items.Insert(0, "Seleccione tipo");
-                try
-                {
-                    ddlTipoFacturacionGrid.SelectedValue = lblIdTipoFactura;
-                }
-                catch
-                {
-
-                }
-                DropDownList ddlcasillaGrid = (DropDownList)rdgFactura.Items[i].FindControl("ddlcasillaGrid");
-                ddlcasillaGrid.Items.Insert(0, "Seleccione casilla");
-                try
-                {
-                    ddlcasillaGrid.SelectedValue = lblIdCasilla;
-                    if (ddlcasillaGrid.SelectedIndex != 0)
-                    {
-                        string idCasilla = ddlcasillaGrid.SelectedValue;
-                        using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                        {
-                            lblCasillaGrid.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                        }
-                    }
-                    else
-                        lblCasillaGrid.Text = "";
-                }
-                catch
-                {
-
-                }
-                if (txtconceptoGrid.Text == "Sin registros")
-                {
-                    rdgFactura.Items[i].BackColor = System.Drawing.Color.LightPink;
-                }
-                else
-                {
-                    if (ddlTipoFacturacionGrid.SelectedIndex == 0)
-                    {
-                        rdgFactura.Items[i].BackColor = System.Drawing.Color.LightBlue;
-                    }
-                    else
-                    {
-                        if (ddlcasillaGrid.SelectedIndex == 0)
-                        {
-                            rdgFactura.Items[i].BackColor = System.Drawing.Color.LightBlue;
-                        }
-                        else
-                        {
-                            rdgFactura.Items[i].BackColor = System.Drawing.Color.White;
-                        }
-                    }
-                }
-            }
-        }
-        void revisaFaltantes()
-        {
-            sqlMetodos sql = new sqlMetodos();
-            DataTable dt;
-            dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente, tipoFacturacion," +
-                "serie, numFactura, fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorAlIva," +
-                "ventasCredIva, valorIva, anulados, ivaDevuelto,numDocumento from GTCOMPRAS where " +
-                "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento", null).Tables[0];
-            rdgFactura.DataSource = dt;
-            rdgFactura.DataBind();
-            for (int i = 0; i < rdgFactura.Items.Count; i++)
-            {
-                int numDoc = v.validaNumInt(rdgFactura.Items[i]["numDocumento"].Text);
-                Label txtSerieGrid = (Label)rdgFactura.Items[i].FindControl("txtSerieGrid");
-                if (i < rdgFactura.Items.Count - 1)
-                {
-                    int diferencia = v.validaNumInt(rdgFactura.Items[i + 1]["numDocumento"].Text) - numDoc;
-                    if (diferencia > 1)
-                    {
-                        for (int j = numDoc + 1; j <= numDoc + diferencia - 1; j++)
-                        {
-                            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                            {
-                                Datos.GTCOMPRAS ing = new Datos.GTCOMPRAS();
-                                ing.numDocumento = j;
-                                ing.numFactura = numFac(j.ToString());
-                                ing.serie = txtSerieGrid.Text;
-                                ing.concepto = "Sin registros";
-                                ing.estado = true;
-                                ing.idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
-                                ing.idCliente = v.validaNumInt(lblIdCli.Text);
-                                ing.idServicio = v.validaNumInt(lblIdServicio.Text);
-                                ing.idUserIngreso = v.validaNumInt(Session["userId"].ToString());
-                                ing.anulados = false;
-                                ing.tipo = "IVA";
-                                db.GTCOMPRAS.Add(ing);
-                                db.SaveChanges();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        public string numFac(string numFac)
-        {
-            int cont = numFac.Length;
-            if (numFac.Length < 9)
-            {
-                for (int i = 0; i < 9 - cont; i++)
-                {
-                    numFac = "0" + numFac;
-                }
-            }
-            return numFac;
-        }
-        public int validaSerieFactura()
-        {
-            Datos.GTCOMPRAS f = new Datos.GTCOMPRAS();
-            string numFac = txtNumFac.Text;
-            int cont = numFac.Length;
-            if (numFac.Length < 9)
-            {
-                for (int i = 0; i < 9 - cont; i++)
-                {
-                    numFac = "0" + numFac;
-                }
-            }
-            try
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    string ruc = txtRuc.Text;
-                    string serie = txtSerie.Text;
-                    int tarifa = v.validaNumInt(ddlTarifa.SelectedValue);
-                    f = db.GTCOMPRAS.Single(a => a.numFactura == numFac && a.serie == serie && a.ruc == ruc && a.tarifa == tarifa && a.estado == true);
-                    return 1;
-                }
-            }
-            catch (Exception)
-            {
-                return 0;
-                throw;
-            }
-
-        }
-        void grabarRegistro(string tipo)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                int idServicio = v.validaNumInt(Session["idServicio"].ToString());
-                int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
-                Datos.GTCOMPRAS c = new Datos.GTCOMPRAS();
-                Boolean graba = false;
-                string serie = txtSerie.Text;
-                string nFac = numFac(txtNumFac.Text);
-                string numId = txtRuc.Text;
-                int tarifa = v.validaNumInt(ddlTarifa.SelectedValue);
-                int idIngreso = v.validaNumInt(lblIdIngreso.Text);
-                try
-                {
-                    //c = db.GTCOMPRAS.Single(a => a.serie == serie && a.numFactura == nFac && a.ruc == numId && a.tarifa == tarifa && a.estado == true);
-                    c = db.GTCOMPRAS.Single(a => a.sec == idIngreso);
-                    if (tipo == "xml")
-                    {
-                        graba = true;
-                        //return;
-                    }
-                }
-                catch
-                {
-                    graba = true;
-                }
-                if (tipo != "xml")
-                {
-                    if (ddlCasilla.SelectedIndex != 0)
-                        c.casilla = ddlCasilla.SelectedValue;
-                    else
-                        c.casilla = "";
-                    if (ddlTipoFac.SelectedIndex != 0)
-                        c.tipoFacturacion = v.validaNumInt(ddlTipoFac.SelectedValue);
-
-                }
-                c.concepto = txtConcepto.Text;
-                c.@base = v.validaNum(txtBase.Text);
-                c.fechaEmision = txtFechaEmi0.SelectedDate;
-                c.idCliente = v.validaNumInt(lblIdCli.Text);
-                c.numFactura = nFac;
-                c.ruc = txtRuc.Text;
-                c.tarifa = v.validaNumInt(ddlTarifa.SelectedValue);
-                c.valorAlIva = v.validaNum(txtIva.Text);
-                c.idMovimiento = idMovimiento;
-                c.razonSocial = txtRazonSocial.Text;
-                c.idServicio = v.validaNumInt(lblIdServicio.Text);
-                c.serie = txtSerie.Text;
-                c.numDocumento = v.validaNumInt(txtNumFac.Text);
-                c.idUserIngreso = v.validaNumInt(Session["userId"].ToString());
-                c.identificacionComprador = numIdent;
-                if (graba == true)
-                {
-                    c.tipo = "IVA";
-                    c.estado = true;
-                    db.GTCOMPRAS.Add(c);
-                }
-                db.SaveChanges();
-                lblIdIngreso.Text = c.sec.ToString();
-                for (int i = 0; i < lstConcepto.Items.Count; i++)
-                {
-                    Datos.GTCOMPRASDETALLE det = new Datos.GTCOMPRASDETALLE();
-                    det.detalle = lstConcepto.Items[i].Value;
-                    det.idFactura = c.sec;
-                    db.GTCOMPRASDETALLE.Add(det);
-                }
-                db.SaveChanges();
-            }
-        }
-
-        protected void ImageButton5_Click(object sender, ImageClickEventArgs e)
-        {
-            lblErrores.Text = "";
-            lblErroresNC.Text = "";
-            sqlMetodos sql = new sqlMetodos();
-            sql.eliminarArchivos(Server.MapPath("archivosXml/" + Session["userName"].ToString()));
-            string script = "function f(){$find(\"" + RadWindow1.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
-            ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
-
-        }
-
-        protected void btnEjecutar_Click(object sender, EventArgs e)
-        {
-            DirectoryInfo di = new DirectoryInfo(Server.MapPath(@"archivosXml\" + Session["userName"].ToString()));
-
-            foreach (var fi in di.GetFiles())
-            {
-
-                //leer archivo y hacerlo datatab
-                cargaArchivos(fi.FullName);
-
-            }
-            string path = Server.MapPath("archivosXml/" + Session["userName"].ToString());
-            DirectoryInfo directory = new DirectoryInfo(path);
-            foreach (FileInfo file in directory.EnumerateFiles())
-            {
-                file.Delete();
-            }
-            cargaInformacion();
-            limpiar();
-        }
-        public void cargaArchivos(string path)
-        {
-            var sql = new sqlMetodos();
-            var listaDetalle = new List<DetalleFacturaCompraObj>();
-            var listaProd = new List<DetalleFacturaCompraObj>();
-            var doc = new XmlDocument();
-            string fullName = path;
-            try
-            {
-                doc.Load(fullName);
-            }
-            catch
-            {
-
-            }
-
-            try
-            {
-                listaDetalle = cargarObjeto(doc, fullName);
-            }
-
-            catch (Exception ex)
-            {
-                string err = ex.Message;
-            }
-            return;
-        }
-        
-        public List<DetalleFacturaCompraObj> cargarObjeto(XmlDocument d, string nombreArchivo)
-        {
-
-            var myCI = new CultureInfo("en-US", false);
-            //DataSet dsdatos;
-            sqlMetodos sql = new sqlMetodos();
-            //string consulta = "";
-            var listaDetalle = new List<DetalleFacturaCompraObj>();
-            try
-            {
-                var xdoc = new XmlDocument();
-              
-                try
-                {
-                    XmlNodeList xmlRootNode = d.GetElementsByTagName("comprobante");
-                    string Sxml = xmlRootNode.Item(0).InnerText;
-                    if (Sxml.Contains("factura") == false)
-                    {
-                        lblErrores.Text += "Xml no corresponde a una factura.<br>";
-                        return null;
-
-                    }
-                    xdoc.LoadXml(Sxml);
-                }
-                catch
-                {
-                    cargarObjetoFormato2(d, nombreArchivo);
-                    return null;
-                }
-                XmlNodeList NodeAut = d.GetElementsByTagName("numeroAutorizacion");
-                //txtAutorizacion.Text = NodeAut[0].InnerXml;
-                XmlNode rucNode = xdoc.SelectSingleNode("//ruc");
-                txtRuc.Text = rucNode.InnerText;
-                //string txtRuc = rucNode.InnerText;
-                XmlNode razonSocial = xdoc.SelectSingleNode("//razonSocial");
-                txtRazonSocial.Text = Server.HtmlDecode(razonSocial.InnerXml);
-                //string txtRazon = razonSocial.InnerXml;
-                string txtNomComercial;
-                try
-                {
-                    XmlNode nombreComercial = xdoc.SelectSingleNode("//nombreComercial");
-                    txtNomComercial = nombreComercial.InnerText;
-                }
-                catch
-                {
-                    txtNomComercial = "-";
-                }
-
-                XmlNode fechaEmision = xdoc.SelectSingleNode("//fechaEmision");
-                string codDocumento = "";
-                try
-                {
-                    XmlNode codDoc = xdoc.SelectSingleNode("//codDoc");
-                    codDocumento = codDoc.InnerXml;
-                }
-                catch
-                {
-
-                }
-                try
-                {
-                    //txtFechaFactura.SelectedDate = Convert.ToDateTime(Convert.ToDateTime(fechaEmision.InnerXml).ToString("dd/MM/yyyy"));
-                    var fechaArr = fechaEmision.InnerText.Split('/');
-                    var fechaEmision1 = new DateTime(v.validaNumInt(fechaArr[2]), v.validaNumInt(fechaArr[1]), v.validaNumInt(fechaArr[0]));
-                    txtFechaEmi0.SelectedDate = Convert.ToDateTime(fechaEmision1);
-                }
-                catch
-                {
-
-                }
-
-                XmlNode establecimiento = xdoc.SelectSingleNode("//estab");
-                XmlNode puntoEmision = xdoc.SelectSingleNode("//ptoEmi");
-                txtSerie.Text = establecimiento.InnerXml + puntoEmision.InnerXml;
-                XmlNode dirMatriz = xdoc.SelectSingleNode("//dirMatriz");
-                //txtDireccion.Text = dirMatriz.InnerXml;
-                string txtDir = dirMatriz.InnerText;
-                XmlNode nodeSec = xdoc.SelectSingleNode("//secuencial");
-                txtNumFac.Text = nodeSec.InnerText;
-                XmlNode numIden = xdoc.SelectSingleNode("//identificacionComprador");
-                numIdent = numIden.InnerText;
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    try
-                    {
-                       
-                        string ruc = txtRuc.Text;
-                        int idCli = v.validaNumInt(lblIdCli.Text);
-                        string cedula = db.CLIENTES.Single(a => a.codCliente == idCli).numeroIdentificacion;
-                        if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
-
-                        {
-                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " emitida por " + txtRazonSocial.Text + "  no pertenece al ruc del cliente asignado en el sistema, por lo tanto no se registró.<br>";
-                            return null;
-                        }
-                        string serie = txtSerie.Text;
-                        string numFac = txtNumFac.Text;
-                        var ing = db.GTCOMPRAS.Where(a => a.serie == serie && a.numFactura == numFac && a.ruc == ruc && a.estado == true);
-                        if (ing.ToList().Count > 0)
-                        {
-                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " emitida por " + txtRazonSocial.Text + " ya se encuantra registrada.<br>";
-                            return null;
-                        }
-                    }
-                    catch
-                    {
-
-                    }
-
-
-                }
-
-
-                XmlNode totalSinImpuestos = xdoc.SelectSingleNode("//totalSinImpuestos");
-                //txtBase.Text = totalSinImpuestos.InnerText;
-                XmlNode totalDescuento = xdoc.SelectSingleNode("//totalDescuento");
-                //txtTDescuento.Text = totalDescuento.InnerText;
-                XmlNode iva = xdoc.SelectSingleNode("//valor");
-                //txtIva.Text = iva.InnerText;
-                XmlNode importeTotal = xdoc.SelectSingleNode("//importeTotal");
-                //txtVTotal.Text = importeTotal.InnerText;
-                XmlNode nodeInfoDetalles = xdoc.SelectSingleNode("//detalles");
-                decimal sumaIVA = 0m;
-
-                XmlNode nodeImpuestos = xdoc.SelectSingleNode("//totalConImpuestos");
-                decimal baseIVA = 0m;
-                int cont = 0;
-                foreach (XmlNode n in nodeInfoDetalles.ChildNodes)
-                {
-                    var det = new DetalleFacturaCompraObj();
-                    det.Codigoprincipal = n["codigoPrincipal"].InnerText;
-                    det.Descripcion = Server.HtmlDecode(n["descripcion"].InnerText);
-                    det.Cantidad = n["cantidad"].InnerText;
-                    det.PrecioUnitario = n["precioUnitario"].InnerText;
-                    det.Descuento = n["descuento"].InnerText;
-                    det.PrecioTotalSinImpuesto = n["precioTotalSinImpuesto"].InnerText;
-                    det.BaseImponible = n["impuestos"]["impuesto"]["baseImponible"].InnerText;
-                    det.Valor = n["impuestos"]["impuesto"]["valor"].InnerText;
-                    det.Tarifa = n["impuestos"]["impuesto"]["tarifa"].InnerText;
-                    listaDetalle.Add(det);
-
-                    if (cont == 0)
-                        txtConcepto.Text = det.Descripcion;
-                    cont += 1;
-                }
-                lstConcepto.DataTextField = "Descripcion";
-                lstConcepto.DataValueField = "Descripcion";
-                lstConcepto.DataSource = listaDetalle;
-                lstConcepto.DataBind();
-                foreach (XmlNode n in nodeImpuestos.ChildNodes)
-                {
-
-                    if (n["codigoPorcentaje"].InnerText.ToString() == "2" || n["codigoPorcentaje"].InnerText.ToString() == "4" || n["codigoPorcentaje"].InnerText.ToString() == "5" || n["codigoPorcentaje"].InnerText.ToString() == "8" || n["codigoPorcentaje"].InnerText.ToString() == "3610" || n["codigoPorcentaje"].InnerText.ToString() == "10")
-                    {
-
-                        sumaIVA = v.validaNum(n["valor"].InnerText.ToString());
-                        baseIVA = v.validaNum(n["baseImponible"].InnerText.ToString());
-                        txtBase.Text = baseIVA.ToString();
-                        txtIva.Text = sumaIVA.ToString();
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "2")
-                        {
-                            ddlTarifa.SelectedValue = "12";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "4")
-                        {
-                            ddlTarifa.SelectedValue = "15";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "5")
-                        {
-                            ddlTarifa.SelectedValue = "5";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "8")
-                        {
-                            ddlTarifa.SelectedValue = "8";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "3610")
-                        {
-                            ddlTarifa.SelectedValue = "20";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "10")
-                        {
-                            ddlTarifa.SelectedValue = "13";
-                        }
-                        grabarRegistro("xml");
-
-                    }
-
-                    if (n["codigoPorcentaje"].InnerText.ToString() == "0")
-                    {
-                        txtIva.Text = "0";
-                        ddlTarifa.SelectedValue = "0";
-                        txtBase.Text = n["baseImponible"].InnerText.ToString();
-                        grabarRegistro("xml");
-
-                    }
-
-                }
-                limpiar();
-
-            }
-
-            catch (Exception ex)
-            {
-                var e = ex;
-            }
-            return listaDetalle;
-        }
-        public List<DetalleFacturaCompraObj> cargarObjetoFormato2(XmlDocument d, string nombreArchivo)
-        {
-
-            var myCI = new CultureInfo("en-US", false);
-            //DataSet dsdatos;
-            sqlMetodos sql = new sqlMetodos();
-            //string consulta = "";
-            var listaDetalle = new List<DetalleFacturaCompraObj>();
-            XDocument FacturaXML = ConvertXmlDocXdoc.ToXDocument(d);
-            try
-            {
-                var xdoc = new XmlDocument();
-                try
-                {
-
-                    if (FacturaXML.ToString().Contains("factura") == false)
-                    {
-                        lblErrores.Text += "Xml no corresponde a una factura.<br>";
-                        return null;
-
-                    }
-
-                }
-                catch
-                {
-                    lblErrores.Text += "Formato Incorrecto.<br>";
-                    return null;
-                }
-                string numeroAutorizacion = (from item in FacturaXML.Descendants("numeroAutorizacion")
-                                             select item.Value).FirstOrDefault();
-
-
-                txtRuc.Text = (from item in FacturaXML.Descendants("ruc")
-                               select item.Value).FirstOrDefault();
-                txtRazonSocial.Text = (from item in FacturaXML.Descendants("razonSocial")
-                                       select item.Value).FirstOrDefault();
-                string fechaEmision = (from item in FacturaXML.Descendants("fechaEmision")
-                                       select item.Value).FirstOrDefault();
-                string codDocumento = "";
-                try
-                {
-                    XmlNode codDoc = xdoc.SelectSingleNode("//codDoc");
-                    codDocumento = codDoc.InnerXml;
-                }
-                catch
-                {
-
-                }
-                try
-                {
-                    var fechaArr = fechaEmision.Split('/');
-                    var fechaEmision1 = new DateTime(v.validaNumInt(fechaArr[2]), v.validaNumInt(fechaArr[1]), v.validaNumInt(fechaArr[0]));
-                    txtFechaEmi0.SelectedDate = Convert.ToDateTime(fechaEmision1);
-                }
-                catch
-                {
-
-                }
-
-                string establecimiento = (from item in FacturaXML.Descendants("estab")
-                                          select item.Value).FirstOrDefault();
-                string puntoEmision = (from item in FacturaXML.Descendants("ptoEmi")
-                                       select item.Value).FirstOrDefault();
-                txtSerie.Text = establecimiento + puntoEmision;
-                string dirMatriz = (from item in FacturaXML.Descendants("dirMatriz")
-                                    select item.Value).FirstOrDefault();
-                string txtDir = dirMatriz;
-                string nodeSec = (from item in FacturaXML.Descendants("secuencial")
-                                  select item.Value).FirstOrDefault();
-                txtNumFac.Text = nodeSec;
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    try
-                    {
-                         numIdent = (from item in FacturaXML.Descendants("identificacionComprador")
-                                           select item.Value).FirstOrDefault();
-                        int idCli = v.validaNumInt(lblIdCli.Text);
-                        string cedula = db.CLIENTES.Single(a => a.codCliente == idCli).numeroIdentificacion;
-                        if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
-
-                        {
-
-                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
-                            return null;
-                        }
-                        string serie = txtSerie.Text;
-                        string numFac = txtNumFac.Text;
-                        var ing = db.GTINGRESOS.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
-                        if (ing.ToList().Count > 0)
-                        {
-                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " ya se encuantra registrada.<br>";
-                            return null;
-                        }
-                    }
-                    catch
-                    {
-
-                    }
-
-
-                }
-                string identificacionComprador = (from item in FacturaXML.Descendants("identificacionComprador")
-                                                  select item.Value).FirstOrDefault();
-                string totalSinImpuestos = (from item in FacturaXML.Descendants("totalSinImpuestos")
-                                            select item.Value).FirstOrDefault();
-                string totalDescuento = (from item in FacturaXML.Descendants("totalDescuento")
-                                         select item.Value).FirstOrDefault();
-                string iva = (from item in FacturaXML.Descendants("valor")
-                              select item.Value).FirstOrDefault();
-                string importeTotal = (from item in FacturaXML.Descendants("importeTotal")
-                                       select item.Value).FirstOrDefault();
-                //string nodeInfoDetalles = (from item in FacturaXML.Descendants("detalles")
-                //                                  select item.Value).FirstOrDefault();
-                decimal sumaIVA = 0m;
-                //string nodeImpuestos = (from item in FacturaXML.Descendants("totalConImpuestos")
-                //                           select item.Value).FirstOrDefault();
-                decimal baseIVA = 0m;
-                int cont = 0;
-
-                XmlNode nodeInfoDetalles = d.SelectSingleNode("//detalles");
-                string consulta = "";
-                DataTable dt;
-                foreach (XmlNode n in nodeInfoDetalles.ChildNodes)
-                {
-                    var det = new DetalleFacturaCompraObj();
-                    det.Codigoprincipal = n["codigoPrincipal"].InnerText;
-                    det.Descripcion = Server.HtmlDecode(n["descripcion"].InnerText);
-                    det.Cantidad = n["cantidad"].InnerText;
-                    det.PrecioUnitario = n["precioUnitario"].InnerText;
-                    det.Descuento = n["descuento"].InnerText;
-                    det.PrecioTotalSinImpuesto = n["precioTotalSinImpuesto"].InnerText;
-                    det.BaseImponible = n["impuestos"]["impuesto"]["baseImponible"].InnerText;
-                    det.Valor = n["impuestos"]["impuesto"]["valor"].InnerText;
-                    det.Tarifa = n["impuestos"]["impuesto"]["tarifa"].InnerText;
-                    listaDetalle.Add(det);
-
-                    if (cont == 0)
-                        txtConcepto.Text = det.Descripcion;
-                    cont += 1;
-                }
-                lstConcepto.DataTextField = "Descripcion";
-                lstConcepto.DataValueField = "Descripcion";
-                lstConcepto.DataSource = listaDetalle;
-                lstConcepto.DataBind();
-                XmlNode nodeImpuestos = d.SelectSingleNode("//totalConImpuestos");
-                foreach (XmlNode n in nodeImpuestos.ChildNodes)
-                {
-
-                    if (n["codigoPorcentaje"].InnerText.ToString() == "2" || n["codigoPorcentaje"].InnerText.ToString() == "4" || n["codigoPorcentaje"].InnerText.ToString() == "5" || n["codigoPorcentaje"].InnerText.ToString() == "8")
-                    {
-
-                        sumaIVA = v.validaNum(n["valor"].InnerText.ToString());
-                        baseIVA = v.validaNum(n["baseImponible"].InnerText.ToString());
-                        txtBase.Text = baseIVA.ToString();
-                        txtIva.Text = sumaIVA.ToString();
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "2")
-                        {
-                            ddlTarifa.SelectedValue = "12";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "4")
-                        {
-                            ddlTarifa.SelectedValue = "15";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "5")
-                        {
-                            ddlTarifa.SelectedValue = "5";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "8")
-                        {
-                            ddlTarifa.SelectedValue = "8";
-                        }
-                        grabarRegistro("xml");
-
-                    }
-
-                    if (n["codigoPorcentaje"].InnerText.ToString() == "0")
-                    {
-                        txtIva.Text = "0";
-                        ddlTarifa.SelectedValue = "0";
-                        txtBase.Text = n["baseImponible"].InnerText.ToString();
-                        grabarRegistro("xml");
-
-                    }
-
-                }
-                limpiar();
-            }
-
-            catch (Exception ex)
-            {
-                var e = ex;
-            }
-            return listaDetalle;
-        }
-        void limpiar()
-        {
-           
-            txtBase.Text = "";
-            txtBaseNC.Text = "";         
-            txtConcepto.Text = "";
-            txtConceptoAct.Text = "";
-            txtConceptoNC.Text = "";           
-            txtNumFac.Text = "";
-            txtNumFacNC.Text = "";
-            txtNumIdenNC.Text = "";         
-            txtIva.Text = "";          
-            lblIdIngreso.Text = "";
-            txtRazonSocial.Text = "";
-            txtRazonNC.Text = "";          
-            txtSerie.Text = "";
-            txtSerieFacNC.Text = "";        
-           txtFechaEmi0.SelectedDate = null;
-            txtFechaNC.SelectedDate = null;
-            txtRuc.Text = "";
-            txtNumIdenNC.Text = "";
-           txtNumNC.Text = "";
-            txtIvaNC.Text = "";           
-            lstConcepto.Items.Clear();
-            lstConceptoAct.Items.Clear();
-            lstConceptoNC.Items.Clear();
-            ddlCasilla.SelectedIndex = 0;
-            txtSerieNC.Text = "";
-            lblVerificaFac.Text = "";
-            lblMensajeTipoAct.Text = "";
-            lblValidaFecha .Text ="";
-            lblCasilla.Text = "";
-            lblCasillaNC.Text = "";
-        
-        }
-        protected void ddlTipoFacturacionGrid_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            DropDownList ddlTipoFacturacionGrid = (DropDownList)sender;
-            GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
-            int index = RowNo.RowIndex;
-            int idIndex = RowNo.ItemIndex;
-            int id = v.validaNumInt(rdgFactura.Items[idIndex]["sec"].Text);
-            DropDownList ddlcasillaGrid = (DropDownList)rdgFactura.Items[idIndex].FindControl("ddlcasillaGrid");
-
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                int idActividad = v.validaNumInt(ddlTipoFacturacionGrid.SelectedValue);
-                Datos.GTCOMPRAS ing = new Datos.GTCOMPRAS();
-                ing = db.GTCOMPRAS.Single(a => a.sec == id);
-                ing.tipoFacturacion = idActividad;
-                db.SaveChanges();
-            }
-            if (ddlcasillaGrid.SelectedIndex != 0 && ddlTipoFacturacionGrid.SelectedIndex != 0)
-            {
-                rdgFactura.Items[idIndex].BackColor = System.Drawing.Color.White;
-            }
-        }
-        protected void ddlcasillaGrid_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            DropDownList ddlcasillaGrid = (DropDownList)sender;
-            GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
-            int index = RowNo.RowIndex;
-            int idIndex = RowNo.ItemIndex;
-            int id = v.validaNumInt(rdgFactura.Items[idIndex]["sec"].Text);
-            DropDownList ddlTipoFacturacionGrid = (DropDownList)rdgFactura.Items[idIndex].FindControl("ddlTipoFacturacionGrid");
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                Label lblCasillaGrid = (Label)rdgFactura.Items[idIndex].FindControl("lblCasillaGrid");
-                string idCasilla = ddlcasillaGrid.SelectedValue;
-                try
-                {
-                    lblCasillaGrid.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                }
-                catch
-                {
-                    lblCasillaGrid.Text = "";
-                }
-                Datos.GTCOMPRAS ing = new Datos.GTCOMPRAS();
-                ing = db.GTCOMPRAS.Single(a => a.sec == id);
-                if (ddlcasillaGrid.SelectedIndex != 0)
-                {
-                    ing.casilla = idCasilla;
-                }
-                else
-                    ing.casilla = "";
-                db.SaveChanges();
-            }
-            if (ddlcasillaGrid.SelectedIndex != 0 && ddlTipoFacturacionGrid.SelectedIndex != 0)
-            {
-                rdgFactura.Items[idIndex].BackColor = System.Drawing.Color.White;
-            }
-        }
-        protected void rdgFactura_ItemCommand(object sender, GridCommandEventArgs e)
-        {
-            if(e.CommandName == "Sort")
-            {
-                return;
-            }
-            sqlMetodos sql = new sqlMetodos();
-            GridDataItem item = e.Item as GridDataItem;
-            lblIdIngreso.Text = item["sec"].Text;
-            int idSec = v.validaNumInt(lblIdIngreso.Text);
-            if (e.CommandName == "concepto")
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    lstConceptoAct.DataValueField = "detalle";
-                    lstConceptoAct.DataTextField = "detalle";
-                    lstConceptoAct.DataSource = db.GTCOMPRASDETALLE.Where(a => a.idFactura == idSec).ToList().OrderBy(b => b.detalle);
-                    lstConceptoAct.DataBind();
-                }
-                string script = "function f(){$find(\"" + RadWindow2.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
-                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
-            }
-            if (e.CommandName == "Eliminar")
-            {
-                sql.EjecutarConsulta("update GTCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec + "", null);
-                cargaInformacion();
-            }
-            if (e.CommandName == "Editar")
-            {
-                ddlTipoFac.SelectedValue = ((DropDownList)rdgFactura.Items[e.Item.ItemIndex].FindControl("ddlTipoFacturacionGrid")).SelectedValue;
-                try
-                {
-                    ddlCasilla.SelectedValue = ((DropDownList)rdgFactura.Items[e.Item.ItemIndex].FindControl("ddlcasillaGrid")).SelectedValue;
-                    lblCasilla.Text = Server.HtmlDecode(((Label)rdgFactura.Items[e.Item.ItemIndex].FindControl("lblCasillaGrid")).Text);
-                }
-                catch
-                {
-
-
-                }
-
-                ddlTarifa.SelectedValue = item["tarifa"].Text;
-                txtSerie.Text = Server.HtmlDecode(((Label)rdgFactura.Items[e.Item.ItemIndex].FindControl("txtSerieGrid")).Text);
-                txtNumFac.Text = Server.HtmlDecode(((Label)rdgFactura.Items[e.Item.ItemIndex].FindControl("txtnumFacturaGrid")).Text);
-                try
-                {
-                    txtFechaEmi0.SelectedDate = Convert.ToDateTime(item["fechaEmision"].Text);
-                }
-                catch
-                {
-
-
-                }
-
-                txtRuc.Text = Server.HtmlDecode(((Label)rdgFactura.Items[e.Item.ItemIndex].FindControl("txtRucGrid")).Text);
-                txtRazonSocial.Text = Server.HtmlDecode(((Label)rdgFactura.Items[e.Item.ItemIndex].FindControl("txtRazonSocialGrid")).Text);
-                txtConcepto.Text = Server.HtmlDecode(((LinkButton)rdgFactura.Items[e.Item.ItemIndex].FindControl("txtconceptoGrid")).Text);
-                txtBase.Text = Server.HtmlDecode(((Label)rdgFactura.Items[e.Item.ItemIndex].FindControl("txtBaseGrid")).Text);
-                txtIva.Text = Server.HtmlDecode(((Label)rdgFactura.Items[e.Item.ItemIndex].FindControl("txtValorAlIvaGrid")).Text);
-                rdgFactura.Items[e.Item.ItemIndex].BackColor = System.Drawing.Color.White;
-            }
-        }
-        protected void lstConceptoAct_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            txtConceptoAct.Text = lstConceptoAct.SelectedValue;
-            string script = "function f(){$find(\"" + RadWindow2.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
-            ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
-        }
-        protected void btnActualizar_Click2(object sender, EventArgs e)
-        {
-            sqlMetodos sql = new sqlMetodos();
-            int idFac = v.validaNumInt(lblIdIngreso.Text);
-            sql.EjecutarConsulta("update GTCOMPRAS set concepto = '" + txtConceptoAct.Text + "' where sec = " + idFac + "", null);
-            cargaInformacion();
-        }
-
-        protected void ImageButton1_Click(object sender, ImageClickEventArgs e)
-        {
-            Response.Redirect("DeclaracionIva.aspx");
-        }
-
-        protected void RadButton1_Click(object sender, EventArgs e)
-        {
-            revisaFaltantes();
-        }
-        void cargaTarifaNC()
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                ddlTarifaNC.DataTextField = "descripcion";
-                ddlTarifaNC.DataValueField = "valor";
-                ddlTarifaNC.DataSource = db.PORCENTAJEIVA.Where(b => b.estadoTributario == "A").ToList().OrderBy(a => a.Valor);
-                ddlTarifaNC.DataBind();
-                AgregarItemNumericoSiNoExiste(ddlTarifaNC, "5", "5%");
-                AgregarItemNumericoSiNoExiste(ddlTarifaNC, "8", "8%");
-            }
-        }
-        void cargaCasillasNC()
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                ddlCasillaNC.DataTextField = "idCasilla";
-                ddlCasillaNC.DataValueField = "idCasilla";
-                ddlCasillaNC.DataSource = db.GTCASILLAS.Where(b => b.notasCredCompras == true).ToList().OrderBy(a => a.idCasilla);
-                ddlCasillaNC.DataBind();
-                ddlCasillaNC.Items.Insert(0, "Seleccione casilla");
-                if (ddlCasillaNC.SelectedIndex != 0)
-                {
-                    string idCasilla = ddlCasillaNC.SelectedValue;
-                    lblCasilla.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                }
-                else
-                    lblCasilla.Text = "";
-            }
-        }
-        protected void ddlCasillaNC_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                string idCasilla = ddlCasillaNC.SelectedValue;
-                lblCasillaNC.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-            }
-        }
-        protected void btnGranaNC_Click(object sender, ImageClickEventArgs e)
-        {
-            if (v.validaNumInt(lblIdIngreso.Text) == 0)
-            {
-                if (validaSerieNC() == 1)
-                {
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Nota de Crédito ya fue registrada');", true);
-                    return;
-                }
-            }
-            if (txtSerieNC.Text.Trim() == "")
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie NC');", true);
-                return;
-            }
-            if (txtNumFacNC.Text.Trim() == "")
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº NC');", true);
-                return;
-            }
-            if (txtFechaNC.SelectedDate == null)
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión NC');", true);
-                return;
-            }
-            if (txtNumIdenNC.Text.Trim() == "")
-            {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificación NC');", true);
-                return;
-            }
-            grabarRegistroNC("registro");
-            ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Registro exitoso');", true);
-            cargaInformacionNC();
-            limpiar();
-            lblErrores.Text = "";
-            lblErroresNC.Text = "";
-        }
-        void validaExisteFac()
-        {
-            if (txtSerieFacNC.Text.Trim() != "" && txtNumFacNC.Text.Trim() != "" && txtNumIdenNC.Text != "")
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    string serie = txtSerieFacNC.Text;
-                    string numFactura = numFac(txtNumFacNC.Text);
-                    string numIden = txtNumIdenNC.Text;
-                    var facExiste = db.GTCOMPRAS.Where(a => a.serie == serie && a.numFactura == numFactura && a.ruc == numIden);
-                    if (facExiste.Count() > 0)
-                    {
-                        foreach (var a in facExiste)
-                        {
-                            try
-                            {
-                                string casilla = db.GTCASILLAS.Single(b => b.idCasilla == a.casilla).casillaAsociada;
-                                ddlCasillaNC.SelectedValue = casilla;
-                                txtRazonNC.Text = a.razonSocial;
-                                lblVerificaFac.Text = "";
-                                break;
-                            }
-                            catch
-                            {
-
-                                break;
-                            }
-
-                        }
-                    }
-                    else
-                    {
-                        lblVerificaFac.Text = "<br>Factura no está registrada";
-                        ddlCasillaNC.SelectedIndex = 0;
-                    }
-
-                }
-            }
-        }
-        void cargaInformacionNC()
-        {
-            sqlMetodos sql = new sqlMetodos();
-            DataTable dt;
-            dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente,tipoFacturacion," +
-                "serie, numNotaCred, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base," +
-                " valorIva, numDocumento,numfactura,serieFac from GTNOTASCREDITOCOMPRAS where " +
-                "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento", null).Tables[0];
-            rdgNC.DataSource = dt;
-            rdgNC.DataBind();
-            for (int i = 0; i < rdgNC.Items.Count; i++)
-            {
-
-                string lblIdCasilla = rdgNC.Items[i]["casilla"].Text;
-                string lblIdTarifa = rdgNC.Items[i]["tarifa"].Text;
-                Label lblCasillaGrid = (Label)rdgNC.Items[i].FindControl("lblCasillaGridNC");
-                LinkButton txtconceptoGrid = (LinkButton)rdgNC.Items[i].FindControl("txtconceptoGridNC");
-
-                DropDownList ddlTipoFacturacionGrid = (DropDownList)rdgNC.Items[i].FindControl("ddlTipoFacturacionGrid");
-                string lblIdTipoFactura = rdgNC.Items[i]["tipoFacturacion"].Text;
-                ddlTipoFacturacionGrid.Items.Insert(0, "Seleccione tipo");
-                try
-                {
-                    ddlTipoFacturacionGrid.SelectedValue = lblIdTipoFactura;
-                }
-                catch
-                {
-
-                }
-
-                DropDownList ddlcasillaGrid = (DropDownList)rdgNC.Items[i].FindControl("ddlcasillaGridNC");
-                ddlcasillaGrid.Items.Insert(0, "Seleccione casilla");
-                try
-                {
-                    ddlcasillaGrid.SelectedValue = lblIdCasilla;
-                    if (ddlcasillaGrid.SelectedIndex != 0)
-                    {
-                        string idCasilla = ddlcasillaGrid.SelectedValue;
-                        using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                        {
-                            lblCasillaGrid.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                        }
-                    }
-                    else
-                        lblCasillaGrid.Text = "";
-                }
-                catch
-                {
-
-                }
-                if (txtconceptoGrid.Text == "Sin registros")
-                {
-                    rdgNC.Items[i].BackColor = System.Drawing.Color.LightPink;
-                }
-
-
-                if (ddlcasillaGrid.SelectedIndex == 0)
-                {
-                    rdgNC.Items[i].BackColor = System.Drawing.Color.LightBlue;
-                }
-                else
-                {
-                    rdgNC.Items[i].BackColor = System.Drawing.Color.White;
-                }
-
-
-            }
-        }
-        void grabarRegistroNC(string tipo)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                int idServicio = v.validaNumInt(Session["idServicio"].ToString());
-                int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
-                Datos.GTNOTASCREDITOCOMPRAS c = new Datos.GTNOTASCREDITOCOMPRAS();
-                Boolean graba = false;
-                string serie = txtSerieNC.Text;
-                string nNC = numFac(txtNumNC.Text);
-                string numId = txtNumIdenNC.Text;
-                int tarifa = v.validaNumInt(ddlTarifaNC.SelectedValue);
-                int idIngreso = v.validaNumInt(lblIdIngreso.Text);
-                try
-                {
-                    //c = db.GTNOTASCREDITOCOMPRAS.Single(a => a.serie == serie && a.numNotaCred == nNC && a.ruc == numId && a.tarifa == tarifa && a.estado == true);
-                    c = db.GTNOTASCREDITOCOMPRAS.Single(a => a.sec == idIngreso);
-                    if (tipo == "xml")
-                    {
-                        graba = true;
-                    }
-                }
-                catch
-                {
-                    graba = true;
-                }
-                if (tipo != "xml")
-                {
-                    if (ddlCasillaNC.SelectedIndex != 0)
-                        c.casilla = ddlCasillaNC.SelectedValue;
-                    else
-                        c.casilla = "";
-                }
-                if (ddlTipoFac0.SelectedIndex != 0)
-                    c.tipoFacturacion = v.validaNumInt(ddlTipoFac0.SelectedValue);
-                c.concepto = txtConceptoNC.Text;
-                c.@base = v.validaNum(txtBaseNC.Text);
-                c.fechaEmision = txtFechaNC.SelectedDate;
-                c.idCliente = v.validaNumInt(lblIdCli.Text);
-                c.numNotaCred = nNC;
-                c.ruc = txtNumIdenNC.Text;
-                c.tarifa = v.validaNumInt(ddlTarifaNC.SelectedValue);
-                c.valorIva = v.validaNum(txtIvaNC.Text);
-                c.idMovimiento = idMovimiento;
-                c.razonSocial = txtRazonNC.Text;
-                c.idServicio = v.validaNumInt(lblIdServicio.Text);
-                c.serie = txtSerieNC.Text;
-                c.numFactura = numFac(txtNumFacNC.Text);
-                c.serieFac = txtSerieFacNC.Text;
-                c.numDocumento = v.validaNumInt(txtNumNC.Text);
-                c.idUserIngreso = v.validaNumInt(Session["userId"].ToString());
-                if (graba == true)
-                {
-                    c.estado = true;
-                    db.GTNOTASCREDITOCOMPRAS.Add(c);
-                }
-                db.SaveChanges();
-                for (int i = 0; i < lstConceptoNC.Items.Count; i++)
-                {
-                    Datos.GTNOTASCREDITOCOMPRASDETALLES det = new Datos.GTNOTASCREDITOCOMPRASDETALLES();
-                    det.detalle = lstConceptoNC.Items[i].Value;
-                    det.idNC = c.sec;
-                    db.GTNOTASCREDITOCOMPRASDETALLES.Add(det);
-                }
-                db.SaveChanges();
-            }
-        }
-        public int validaSerieNC()
-        {
-            Datos.GTNOTASCREDITOCOMPRAS f = new Datos.GTNOTASCREDITOCOMPRAS();
-            string numFac = txtNumNC.Text;
-            int cont = numFac.Length;
-            if (numFac.Length < 9)
-            {
-                for (int i = 0; i < 9 - cont; i++)
-                {
-                    numFac = "0" + numFac;
-                }
-            }
-            try
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    string ruc = txtNumIdenNC.Text;
-                    string serie = txtSerieNC.Text;
-                    int tarifa = v.validaNumInt(ddlTarifaNC.SelectedValue);
-                    f = db.GTNOTASCREDITOCOMPRAS.Single(a => a.numNotaCred == numFac && a.serie == serie && a.ruc == ruc && a.tarifa == tarifa && a.estado == true);
-                    return 1;
-                }
-            }
-            catch (Exception)
-            {
-                return 0;
-                throw;
-            }
-
-        }
-        protected void rdgNC_ItemCommand(object sender, GridCommandEventArgs e)
-        {
-            sqlMetodos sql = new sqlMetodos();
-            GridDataItem item = e.Item as GridDataItem;
-            lblIdIngreso.Text = item["sec"].Text;
-            int idSec = v.validaNumInt(lblIdIngreso.Text);
-            if (e.CommandName == "concepto")
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    lstConceptoAct.DataValueField = "detalle";
-                    lstConceptoAct.DataTextField = "detalle";
-                    lstConceptoAct.DataSource = db.GTNOTASCREDITOCOMPRASDETALLES.Where(a => a.idNC == idSec).ToList().OrderBy(b => b.detalle);
-                    lstConceptoAct.DataBind();
-                }
-                string script = "function f(){$find(\"" + RadWindow2.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
-                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
-            }
-            if (e.CommandName == "Eliminar")
-            {
-                sql.EjecutarConsulta("update GTNOTASCREDITOCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec + "", null);
-                cargaInformacionNC();
-            }
-            if (e.CommandName == "Editar")
-            {
-                ddlTipoFac0.SelectedValue = ((DropDownList)rdgNC.Items[e.Item.ItemIndex].FindControl("ddlTipoFacturacionGrid")).SelectedValue;
-                try
-                {
-                    ddlCasillaNC.SelectedValue = ((DropDownList)rdgNC.Items[e.Item.ItemIndex].FindControl("ddlcasillaGridNC")).SelectedValue;
-                    lblCasillaNC.Text = Server.HtmlDecode(((Label)rdgNC.Items[e.Item.ItemIndex].FindControl("lblCasillaGridNC")).Text);
-                }
-                catch
-                {
-
-
-                }
-                try
-                {
-                    ddlTarifaNC.SelectedValue = item["tarifa"].Text;
-                }
-                catch 
-                {
-
-                }
-                
-                txtSerieNC.Text = Server.HtmlDecode(((Label)rdgNC.Items[e.Item.ItemIndex].FindControl("txtSerieGridNC")).Text);
-                txtNumNC.Text = Server.HtmlDecode(((Label)rdgNC.Items[e.Item.ItemIndex].FindControl("txtnumCredGridNC")).Text);
-
-                txtSerieFacNC.Text = Server.HtmlDecode(item["serieFac"].Text);
-                txtNumFacNC.Text = Server.HtmlDecode(item["numFactura"].Text);
-                try
-                {
-                    txtFechaNC.SelectedDate = Convert.ToDateTime(item["fechaEmision"].Text);
-                }
-                catch
-                {
-
-
-                }
-
-                txtNumIdenNC.Text = Server.HtmlDecode(((Label)rdgNC.Items[e.Item.ItemIndex].FindControl("txtRucGridNC")).Text);
-                txtRazonNC.Text = Server.HtmlDecode(((Label)rdgNC.Items[e.Item.ItemIndex].FindControl("txtRazonSocialGridNC")).Text);
-                txtConceptoNC.Text = Server.HtmlDecode(((LinkButton)rdgNC.Items[e.Item.ItemIndex].FindControl("txtconceptoGridNC")).Text);
-                txtBaseNC.Text = Server.HtmlDecode(((Label)rdgNC.Items[e.Item.ItemIndex].FindControl("txtBaseGridNC")).Text);
-                txtIvaNC.Text = Server.HtmlDecode(((Label)rdgNC.Items[e.Item.ItemIndex].FindControl("txtValorAlIvaGridNC")).Text);
-                rdgNC.Items[e.Item.ItemIndex].BackColor = System.Drawing.Color.White;
-            }
-        }
-        protected void ddlTarifaNC_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            calculoIvaNC();
-        }
-        void calculoIvaNC()
-        {
-            txtIvaNC.Text = decimal.Round((v.validaNum(txtBaseNC.Text) * v.validaNum(ddlTarifaNC.SelectedValue) / 100), 2).ToString();
-        }
-        protected void txtBaseNC_TextChanged(object sender, EventArgs e)
-        {
-            calculoIvaNC();
-        }
-        protected void ddlcasillaGridNC_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            DropDownList ddlcasillaGrid = (DropDownList)sender;
-
-            GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
-            int index = RowNo.RowIndex;
-            int idIndex = RowNo.ItemIndex;
-            int id = v.validaNumInt(rdgNC.Items[idIndex]["sec"].Text);
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                Label lblCasillaGrid = (Label)rdgNC.Items[idIndex].FindControl("lblCasillaGridNC");
-                string idCasilla = ddlcasillaGrid.SelectedValue;
-                try
-                {
-                    lblCasillaGrid.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                }
-                catch
-                {
-                    lblCasillaGrid.Text = "";
-                }
-
-                Datos.GTNOTASCREDITOCOMPRAS ing = new Datos.GTNOTASCREDITOCOMPRAS();
-                ing = db.GTNOTASCREDITOCOMPRAS.Single(a => a.sec == id);
-                if (ddlcasillaGrid.SelectedIndex != 0)
-                {
-                    ing.casilla = idCasilla;
-                }
-                else
-                    ing.casilla = "";
-                db.SaveChanges();
-            }
-            if (ddlcasillaGrid.SelectedIndex != 0)
-            {
-                rdgNC.Items[idIndex].BackColor = System.Drawing.Color.White;
-            }
-            else
-                rdgNC.Items[idIndex].BackColor = System.Drawing.Color.LightBlue;
-        }
-        protected void txtNumFacNC_TextChanged(object sender, EventArgs e)
-        {
-            validaExisteFac();
-        }
-
-        protected void txtSerieFacNC_TextChanged(object sender, EventArgs e)
-        {
-            validaExisteFac();
-        }
-        protected void RadButton2_Click(object sender, EventArgs e)
-        {
-            revisaFaltantesNC();
-        }
-        void revisaFaltantesNC()
-        {
-            sqlMetodos sql = new sqlMetodos();
-            DataTable dt;
-            dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente," +
-                "serie,numNotaCred, numFactura, fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base," +
-                "valorIva,numDocumento from gtNotasCreditoCompras where " +
-                "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento", null).Tables[0];
-            rdgNC.DataSource = dt;
-            rdgNC.DataBind();
-            for (int i = 0; i < rdgNC.Items.Count; i++)
-            {
-                int numDoc = v.validaNumInt(rdgNC.Items[i]["numDocumento"].Text);
-                Label txtSerieGrid = (Label)rdgNC.Items[i].FindControl("txtSerieGrid");
-                if (i < rdgNC.Items.Count - 1)
-                {
-                    int diferencia = v.validaNumInt(rdgNC.Items[i + 1]["numDocumento"].Text) - numDoc;
-                    if (diferencia > 1)
-                    {
-                        for (int j = numDoc + 1; j <= numDoc + diferencia - 1; j++)
-                        {
-                            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                            {
-                                Datos.GTNOTASCREDITOCOMPRAS ing = new Datos.GTNOTASCREDITOCOMPRAS();
-                                ing.numDocumento = j;
-                                ing.numFactura = numFac(j.ToString());
-                                ing.serie = txtSerieGrid.Text;
-                                ing.concepto = "Sin registros";
-                                ing.estado = true;
-                                ing.idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
-                                ing.idCliente = v.validaNumInt(lblIdCli.Text);
-                                ing.idServicio = v.validaNumInt(lblIdServicio.Text);
-                                ing.idUserIngreso = v.validaNumInt(Session["userId"].ToString());
-                                db.GTNOTASCREDITOCOMPRAS.Add(ing);
-                                db.SaveChanges();
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        protected void txtNumIdenNC_TextChanged(object sender, EventArgs e)
-        {
-            validaExisteFac();
-
-            if (txtRazonNC.Text.Trim() != "")
-            {
-                string numIden = txtNumIdenNC.Text;
-                try
-                {
-                    using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                    {
-                        txtRazonNC.Text = db.GTNOTASCREDITO.Where(a => a.ruc == numIden).Last().razonSocial;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    string error = ex.Message;
-                }
-                if (txtRazonNC.Text == "" && txtNumIdenNC.Text.Length == 13)
-                {
-                    Clases.DatosPersonaSri d = new DatosPersonaSri();
-                    Clases.CConsultaSri r = new Clases.CConsultaSri();
-                    d = r.GetRucSri(txtNumIdenNC.Text);
-                    txtRazonNC.Text = d.razonSocial;
-                }
-            }
-        }
-
-        protected void ImageButton8_Click(object sender, ImageClickEventArgs e)
-        {
-            Response.Redirect("Ingresos.aspx");
-        }
-
-        protected void ddlTarifa_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            calculoIva();
-        }
-        void calculoIva()
-        {
-            txtIva.Text = decimal.Round((v.validaNum(txtBase.Text) * v.validaNum(ddlTarifa.SelectedValue) / 100), 2).ToString();
-        }
-
-        protected void txtBase_TextChanged(object sender, EventArgs e)
-        {
-            calculoIva();
-        }
-
-        protected void ddlCasilla_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                string idCasilla = ddlCasilla.SelectedValue;
-                lblCasilla.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                ddlTarifa.Focus();
-            }
-        }
-
-        protected void txtRuc_TextChanged(object sender, EventArgs e)
-        {
-            validaExisteFac();
-            string numIden = txtRuc.Text;
-            try
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    txtRazonSocial.Text = db.GTINGRESOS.Where(a => a.ruc == numIden).Last().razonSocial;
-                }
-            }
-            catch
-            {
-
-            }
-            if (txtRazonSocial.Text == "" && txtRuc.Text.Length == 13)
-            {
-                Clases.DatosPersonaSri d = new DatosPersonaSri();
-                Clases.CConsultaSri r = new Clases.CConsultaSri();
-                d = r.GetRucSri(txtRuc.Text);
-                txtRazonSocial.Text = d.razonSocial;
-            }
-        }
-
-        protected void btnEjecutarNC_Click(object sender, EventArgs e)
-        {
-            DirectoryInfo di = new DirectoryInfo(Server.MapPath(@"archivosXml\" + Session["userName"].ToString()));
-
-            foreach (var fi in di.GetFiles())
-            {
-
-                //leer archivo y hacerlo datatab
-                cargaArchivosNC(fi.FullName);
-
-            }
-            string path = Server.MapPath("archivosXml/" + Session["userName"].ToString());
-            DirectoryInfo directory = new DirectoryInfo(path);
-            foreach (FileInfo file in directory.EnumerateFiles())
-            {
-                file.Delete();
-            }
-            cargaInformacionNC();
-            limpiar();
-        }
-        public void cargaArchivosNC(string path)
-        {
-            var sql = new sqlMetodos();
-            var listaDetalle = new List<DetalleFacturaCompraObj>();
-            var listaProd = new List<DetalleFacturaCompraObj>();
-            var doc = new XmlDocument();
-            string fullName = path;
-            try
-            {
-                doc.Load(fullName);
-            }
-            catch
-            {
-
-            }
-
-            try
-            {
-                listaDetalle = cargarObjetoNC(doc, fullName);
-            }
-
-            catch (Exception ex)
-            {
-                string err = ex.Message;
-            }
-            return;
-        }
-        public List<DetalleFacturaCompraObj> cargarObjetoNC(XmlDocument d, string nombreArchivo)
-        {
-
-            var myCI = new CultureInfo("en-US", false);
-            //DataSet dsdatos;
-            sqlMetodos sql = new sqlMetodos();
-            //string consulta = "";
-            var listaDetalle = new List<DetalleFacturaCompraObj>();
-            try
-            {
-                var xdoc = new XmlDocument();
-
-               
-                try
-                {
-                    XmlNodeList xmlRootNode = d.GetElementsByTagName("comprobante");
-                    string Sxml = xmlRootNode.Item(0).InnerText;
-                    if (Sxml.Contains("notaCredito") == false)
-                    {
-                        lblErroresNC.Text += "Xml no corresponde a una Nota de Crédito.<br>";
-                        return null;
-
-                    }
-                    xdoc.LoadXml(Sxml);
-                }
-                catch
-                {
-                    lblErrores.Text += "Formato Incorrecto.<br>";
-                    return null;
-                }
-                XmlNodeList NodeAut = d.GetElementsByTagName("numeroAutorizacion");
-                XmlNode rucNode = xdoc.SelectSingleNode("//ruc");
-                txtNumIdenNC.Text = rucNode.InnerText;
-                XmlNode razonSocial = xdoc.SelectSingleNode("//razonSocial");
-                txtRazonNC.Text = Server.HtmlDecode(razonSocial.InnerXml);
-                XmlNode fechaEmision = xdoc.SelectSingleNode("//fechaEmision");
-                string codDocumento = "";
-                try
-                {
-                    XmlNode codDoc = xdoc.SelectSingleNode("//codDoc");
-                    codDocumento = codDoc.InnerXml;
-                }
-                catch
-                {
-
-                }
-                try
-                {
-                    var fechaArr = fechaEmision.InnerText.Split('/');
-                    var fechaEmision1 = new DateTime(v.validaNumInt(fechaArr[2]), v.validaNumInt(fechaArr[1]), v.validaNumInt(fechaArr[0]));
-                    txtFechaNC.SelectedDate = Convert.ToDateTime(fechaEmision1);
-                }
-                catch
-                {
-
-                }
-
-                XmlNode establecimiento = xdoc.SelectSingleNode("//estab");
-                XmlNode puntoEmision = xdoc.SelectSingleNode("//ptoEmi");
-                txtSerieNC.Text = establecimiento.InnerXml + puntoEmision.InnerXml;
-                XmlNode dirMatriz = xdoc.SelectSingleNode("//dirMatriz");
-                string txtDirNC = dirMatriz.InnerText;
-                XmlNode nodeSec = xdoc.SelectSingleNode("//secuencial");
-                txtNumNC.Text = nodeSec.InnerText;
-                XmlNode txtSFNC = xdoc.SelectSingleNode("//numDocModificado");
-                txtSerieFacNC.Text = txtSFNC.InnerText.Substring(0, 3) + txtSFNC.InnerText.Substring(4, 3);
-                txtNumFacNC.Text = txtSFNC.InnerText.Substring(8, 9);
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    try
-                    {
-                        XmlNode numIden = xdoc.SelectSingleNode("//identificacionComprador");
-                         numIdent = numIden.InnerText;
-                        int idCli = v.validaNumInt(lblIdCli.Text);
-                        string cedula = db.CLIENTES.Single(a => a.codCliente == idCli).numeroIdentificacion;
-                        if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
-
-                        {
-                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
-                            return null;
-                        }
-                        string serie = txtSerieNC.Text;
-                        string numFac = txtNumNC.Text;
-                        var ing = db.GTNOTASCREDITOCOMPRAS.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
-                        if (ing.ToList().Count > 0)
-                        {
-                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
-                            return null;
-                        }
-                    }
-                    catch
-                    {
-
-                    }
-
-
-                }
-
-                XmlNode nodeInfoDetalles = xdoc.SelectSingleNode("//detalles");
-                decimal sumaIVA = 0m;
-
-                XmlNode nodeImpuestos = xdoc.SelectSingleNode("//totalConImpuestos");
-                decimal baseIVA = 0m;
-                int cont = 0;
-                foreach (XmlNode n in nodeInfoDetalles.ChildNodes)
-                {
-                    var det = new DetalleFacturaCompraObj();
-                    det.Codigoprincipal = n["codigoInterno"].InnerText;
-                    det.Descripcion = Server.HtmlDecode(n["descripcion"].InnerText);
-                    det.Cantidad = n["cantidad"].InnerText;
-                    det.PrecioUnitario = n["precioUnitario"].InnerText;
-                    det.Descuento = n["descuento"].InnerText;
-                    det.PrecioTotalSinImpuesto = n["precioTotalSinImpuesto"].InnerText;
-                    det.BaseImponible = n["impuestos"]["impuesto"]["baseImponible"].InnerText;
-                    det.Valor = n["impuestos"]["impuesto"]["valor"].InnerText;
-                    det.Tarifa = n["impuestos"]["impuesto"]["tarifa"].InnerText;
-                    listaDetalle.Add(det);
-
-                    if (cont == 0)
-                        txtConceptoNC.Text = det.Descripcion;
-                    cont += 1;
-                }
-                lstConceptoNC.DataTextField = "Descripcion";
-                lstConceptoNC.DataValueField = "Descripcion";
-                lstConceptoNC.DataSource = listaDetalle;
-                lstConceptoNC.DataBind();
-                foreach (XmlNode n in nodeImpuestos.ChildNodes)
-                {
-
-                    if (n["codigoPorcentaje"].InnerText.ToString() == "2" || n["codigoPorcentaje"].InnerText.ToString() == "4" || n["codigoPorcentaje"].InnerText.ToString() == "5" || n["codigoPorcentaje"].InnerText.ToString() == "8")
-                    {
-
-                        sumaIVA = v.validaNum(n["valor"].InnerText.ToString());
-                        baseIVA = v.validaNum(n["baseImponible"].InnerText.ToString());
-                        txtBaseNC.Text = baseIVA.ToString();
-                        txtIvaNC.Text = sumaIVA.ToString();
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "2")
-                        {
-                            ddlTarifaNC.SelectedValue = "12";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "4")
-                        {
-                            ddlTarifaNC.SelectedValue = "15";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "5")
-                        {
-                            ddlTarifaNC.SelectedValue = "5";
-                        }
-                        if (n["codigoPorcentaje"].InnerText.ToString() == "8")
-                        {
-                            ddlTarifaNC.SelectedValue = "8";
-                        }
-                        grabarRegistroNC("xml");
-
-                    }
-
-                    if (n["codigoPorcentaje"].InnerText.ToString() == "0")
-                    {
-                        txtIvaNC.Text = "0";
-                        ddlTarifaNC.SelectedValue = "0";
-                        txtBaseNC.Text = n["baseImponible"].InnerText.ToString();
-                        grabarRegistroNC("xml");
-
-                    }
-
-                }
-                limpiar();
-
-            }
-
-            catch (Exception ex)
-            {
-                var e = ex;
-            }
-            return listaDetalle;
-        }
-
-        protected void ImageButton2_Click(object sender, ImageClickEventArgs e)
-        {
-            lblErrores.Text = "";
-            lblErroresNC.Text = "";
-            sqlMetodos sql = new sqlMetodos();
-            sql.eliminarArchivos(Server.MapPath("archivosXml/" + Session["userName"].ToString()));
-            string script = "function f(){$find(\"" + RadWindow3.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
-            ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
-        }
-        protected void ddlTipoFacturacionGrid0_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            DropDownList ddlTipoFacturacionGrid = (DropDownList)sender;
-            GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
-            int index = RowNo.RowIndex;
-            int idIndex = RowNo.ItemIndex;
-            int id = v.validaNumInt(rdgNC.Items[idIndex]["sec"].Text);
-            DropDownList ddlcasillaGrid = (DropDownList)rdgNC.Items[idIndex].FindControl("ddlcasillaGridNC");
-
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                int idActividad = v.validaNumInt(ddlTipoFacturacionGrid.SelectedValue);
-                Datos.GTNOTASCREDITOCOMPRAS ing = new Datos.GTNOTASCREDITOCOMPRAS();
-                ing = db.GTNOTASCREDITOCOMPRAS.Single(a => a.sec == id);
-                ing.tipoFacturacion = idActividad;
-                db.SaveChanges();
-            }
-            try
-            {
-                if (ddlcasillaGrid.SelectedIndex != 0 && ddlTipoFacturacionGrid.SelectedIndex != 0)
-                {
-                    rdgNC.Items[idIndex].BackColor = System.Drawing.Color.White;
-                }
-                else
-                    rdgNC.Items[idIndex].BackColor = System.Drawing.Color.LightBlue;
-            }
-            catch
-            {
-
-            }
-
-        }
-
-        protected void ddlTipoFac_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            if (ddlTipoFac.SelectedIndex != 0)
-                verificaActividadEgresos();
-            else
-            {
-                lblMensajeTipoAct.Text = "";
-            }
-        }
-        void verificaActividadEgresos()
-        {
-            try
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    int idMov = v.validaNumInt(lblIdMovimiento.Text);
-                    var Ini = db.GTINICIAL.Single(a => a.sec == idMov);
-                    Clases.sqlMetodos sql = new Clases.sqlMetodos();
-                
-                    if (ddlTipoFac.SelectedValue != Ini.actividad && ddlTipoFac.SelectedValue != Ini.actividad2)
-                    {
-                        lblMensajeTipoAct.Text = "Tipo de actividad seleccionada es diferente a las registradas";
-                      
-                    }
-                    else
-                    {
-                        lblMensajeTipoAct.Text = "";
-                    }
-                  
-                }
-
-            }
-            catch
-            {
-
-            }
-
-
-        }
-
-        protected void txtFechaEmi0_SelectedDateChanged(object sender, Telerik.Web.UI.Calendar.SelectedDateChangedEventArgs e)
-        {
-            try
-            {
-                lblValidaFecha.Text = "";
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    int idMov = v.validaNumInt(lblIdMovimiento.Text);
-                    var Ini = db.GTINICIAL.Single(a => a.sec == idMov);
-                    Clases.sqlMetodos sql = new Clases.sqlMetodos();
-
-                    if (Ini.desdeMesNum > 0 && Ini.desdeMesNum < 13)
-                    {
-                        if (Convert.ToDateTime(txtFechaEmi0.SelectedDate).Month != Ini.desdeMesNum)
-                            lblValidaFecha.Text = "Error, mes debe ser " + sql.DevuelveMes(v.validaNumInt(Ini.desdeMesNum.ToString())) + "";
-
-                    }
-                    else
-                    {
-                        if (Ini.desdeMesNum == 13)
-                        {
-                            if (Convert.ToDateTime(txtFechaEmi0.SelectedDate).Month > 6)
-                                lblValidaFecha.Text = "Semestre equivocado, fecha debe pertenecer al primer semestre";
-                        }
-                        if (Ini.desdeMesNum == 14)
-                        {
-                            if (Convert.ToDateTime(txtFechaEmi0.SelectedDate).Month < 7)
-                                lblValidaFecha.Text = "Semestre equivocado, fecha debe pertenecer al segundo semestre";
-                        }
-                    }
-
-
-
-
-                }
-            }
-            catch
-            {
-
-            }
-        }
-
-        protected void rdgFactura_SortCommand(object sender, GridSortCommandEventArgs e)
-        {
-            cargaInformacion();
-        }
-
-        protected void chkOrdenar_CheckedChanged(object sender, EventArgs e)
-        {
-            cargaInformacion();
-        }
-
-        protected void btnEliminarCompras_Click(object sender, EventArgs e)
-        {
-
-            for (int i = 0;i<rdgFactura.Items.Count; i++)
-            {
-                sqlMetodos sql = new sqlMetodos();
-                CheckBox chkEliminar = (CheckBox)rdgFactura.Items[i].FindControl("chkEliminar");
-                int idSec = v.validaNumInt(rdgFactura.Items[i]["sec"].Text);
-                if (chkEliminar.Checked== true)
-                {
-                    sql.EjecutarConsulta("update GTCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec + "", null);                  
-                }
-            }
-            cargaInformacion();
-        }
-
-        protected void chkSeleccionar_CheckedChanged(object sender, EventArgs e)
-        {
-            for (int i = 0; i < rdgFactura.Items.Count; i++)
-            {
-                sqlMetodos sql = new sqlMetodos();
-                CheckBox chkEliminar = (CheckBox)rdgFactura.Items[i].FindControl("chkEliminar");
-                if (chkSeleccionar .Checked == true)
-                    chkEliminar.Checked = true;
-                else
-                    chkEliminar.Checked = false;
-            }
-        }
-
-        protected void btnConsultarSRI_Click(object sender, EventArgs e)
-        {
-            lblErrores.Text = "";
-            lblErroresNC.Text = "";
-
-            try
-            {
-                int idCli = v.validaNumInt(lblIdCli.Text);
-                int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
-
-                if (idCli <= 0 || idMovimiento <= 0)
-                {
-                    lblErrores.Text = "Error: ID de cliente o movimiento no válido.";
-                    return;
-                }
-
-                string usuario = "";
-                string password = "";
-                int anio = 0;
-                int mes = 0;
-
-                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    // Buscar credenciales SRI
-                    var cp = db.CLIENTEPASSWORD.FirstOrDefault(a => a.idCliente == idCli && a.Institucion.Contains("SRI"));
-                    if (cp == null)
-                    {
-                        lblErrores.Text = "No se encontraron credenciales SRI para el cliente.";
-                        return;
-                    }
-                    usuario = cp.NombreUsuario;
-                    password = cp.Password;
-
-                    // Buscar año y mes
-                    var ini = db.GTINICIAL.FirstOrDefault(a => a.sec == idMovimiento);
-                    if (ini == null)
-                    {
-                        lblErrores.Text = "No se encontró el registro inicial de movimiento.";
-                        return;
-                    }
-                    anio = ini.anio ?? 0;
-                    mes = ini.desdeMesNum ?? 0;
-                }
-
-                if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(password))
-                {
-                    lblErrores.Text = "Error: El usuario o clave de SRI están vacíos.";
-                    return;
-                }
-
-                if (anio <= 0 || mes <= 0 || mes > 12)
-                {
-                    lblErrores.Text = "Error: Mes o Año del movimiento no válidos.";
-                    return;
-                }
-
-                // Invocamos la API de Compras y de Notas de Crédito con dia = 0 (para todo el mes) y sin campo adicional
-                ProcesarComprobantesDesdeApi(usuario, password, anio, mes, 1); // 1 = Factura
-                //ProcesarComprobantesDesdeApi(usuario, password, anio, mes, 3); // 3 = Nota de Crédito
-
-                cargaInformacion();
-                //cargaInformacionNC();
-                limpiar();
-            }
-            catch (Exception ex)
-            {
-                lblErrores.Text = "Error al consultar SRI: " + ex.Message;
-            }
-        }
-
-        private void ProcesarComprobantesDesdeApi(string usuario, string password, int anio, int mes, int comprobante)
-        {
-            try
-            {
-                Server.ScriptTimeout = 3600; // 1 hora
-                // dia = 0 para obtener todos los comprobantes del mes en una sola petición
-                string url = string.Format("http://68.178.204.190:8081/api/consultacomprobantes2/consultar?usuario={0}&password={1}&dia=0&anio={2}&mes={3}&comprobante={4}&xmlpdf=true",
-                    Uri.EscapeDataString(usuario),
-                    Uri.EscapeDataString(password),
-                    anio, mes, comprobante);
-
-                var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
-                request.Timeout = 3600000; // 1 hora
-                request.ReadWriteTimeout = 3600000; // 1 hora
-                request.Method = "GET";
-
-                using (var response = (System.Net.HttpWebResponse)request.GetResponse())
-                using (var stream = response.GetResponseStream())
-                using (var reader = new System.IO.StreamReader(stream))
-                {
-                    string body = reader.ReadToEnd();
-                    if (!string.IsNullOrWhiteSpace(body))
-                    {
-                        var dto = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(body);
-                        var lista = dto.listaComprobantes ?? dto.ListaComprobantes;
-                        if (lista != null)
-                        {
-                            foreach (var item in lista)
-                            {
-                                string xmlLink = (string)(item.xmlLink ?? item.XmlLink);
-                                if (!string.IsNullOrWhiteSpace(xmlLink) && File.Exists(xmlLink))
-                                {
-                                    if (comprobante == 1)
-                                    {
-                                        cargaArchivos(xmlLink);
-                                    }
-                                    else if (comprobante == 3)
-                                    {
-                                        cargaArchivosNC(xmlLink);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                lblErrores.Text += "Error consultando tipo " + comprobante + ": " + ex.Message + "<br>";
-            }
-        }
-    }
+	public partial class Compras : System.Web.UI.Page
+	{
+		private valida v = new valida();
+
+		private string numIdent;
+
+		private void AgregarItemNumericoSiNoExiste(DropDownList combo, string valor, string texto)
+		{
+			if (combo.Items.FindByValue(valor) != null)
+			{
+				return;
+			}
+			combo.Items.Add(new ListItem(texto, valor));
+			List<ListItem> source = combo.Items.Cast<ListItem>().ToList();
+			combo.Items.Clear();
+			foreach (ListItem item in from a in source
+				where a.Value != ""
+				orderby v.validaNum(a.Value)
+				select a)
+			{
+				combo.Items.Add(item);
+			}
+		}
+
+		protected void Page_Load(object sender, EventArgs e)
+		{
+			if (Session["userName"] == null)
+			{
+				base.Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+			}
+			if (base.IsPostBack)
+			{
+				return;
+			}
+			if (Session["idMovimiento"] == null || Session["idMovimiento"].ToString() == "")
+			{
+				Session["sinId"] = "";
+				base.Response.Redirect("Inicio.aspx");
+				return;
+			}
+			lblIdCli.Text = Session["idCliente"].ToString();
+			int idCli = v.validaNumInt(lblIdCli.Text);
+			int num = v.validaNumInt(Session["idServicio"].ToString());
+			lblIdServicio.Text = Session["idServicio"].ToString();
+			lblIdMovimiento.Text = Session["idMovimiento"].ToString();
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				int idMovi = v.validaNumInt(lblIdMovimiento.Text);
+				GTINICIAL gTINICIAL = new GTINICIAL();
+				gTINICIAL = ((IQueryable<GTINICIAL>)dB_9AE444_facturacionAvEntities.GTINICIAL).Single((GTINICIAL a) => a.sec == idMovi);
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+			focos();
+			focoNC();
+			cargaTarifa();
+			cargaCasillas();
+			cargaTipoFac();
+			cargaCliente(idCli);
+			ConfigArchivos();
+			cargaInformacion();
+			cargaTarifaNC();
+			cargaCasillasNC();
+			cargaInformacionNC();
+		}
+
+		private void focos()
+		{
+			ddlTipoFac.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtSerie.ClientID + "').focus();return false;}} else {return true}; ");
+			txtSerie.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtNumFac.ClientID + "').focus();return false;}} else {return true}; ");
+			txtNumFac.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + ((Control)(object)txtFechaEmi0).ClientID + "').focus();return false;}} else {return true}; ");
+			((WebControl)(object)txtFechaEmi0).Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtRuc.ClientID + "').focus();return false;}} else {return true}; ");
+			txtRuc.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtRazonSocial.ClientID + "').focus();return false;}} else {return true}; ");
+			txtRazonSocial.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtConcepto.ClientID + "').focus();return false;}} else {return true}; ");
+			txtConcepto.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + ddlCasilla.ClientID + "').focus();return false;}} else {return true}; ");
+			lstConcepto.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + ddlCasilla.ClientID + "').focus();return false;}} else {return true}; ");
+			ddlCasilla.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + ddlTarifa.ClientID + "').focus();return false;}} else {return true}; ");
+			ddlTarifa.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtBase.ClientID + "').focus();return false;}} else {return true}; ");
+			txtBase.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtIva.ClientID + "').focus();return false;}} else {return true}; ");
+			txtIva.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + btnGrabarFac.ClientID + "').focus();return false;}} else {return true}; ");
+		}
+
+		private void focoNC()
+		{
+			txtSerieNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtNumFacNC.ClientID + "').focus();return false;}} else {return true}; ");
+			txtNumFacNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + ((Control)(object)txtFechaNC).ClientID + "').focus();return false;}} else {return true}; ");
+			((WebControl)(object)txtFechaNC).Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtNumIdenNC.ClientID + "').focus();return false;}} else {return true}; ");
+			txtNumIdenNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtRazonNC.ClientID + "').focus();return false;}} else {return true}; ");
+			txtRazonNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtConceptoNC.ClientID + "').focus();return false;}} else {return true}; ");
+			txtConceptoNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtSerieFacNC.ClientID + "').focus();return false;}} else {return true}; ");
+			lstConcepto.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtSerieFacNC.ClientID + "').focus();return false;}} else {return true}; ");
+			txtSerieFacNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtNumFacNC.ClientID + "').focus();return false;}} else {return true}; ");
+			txtNumFacNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + ddlCasillaNC.ClientID + "').focus();return false;}} else {return true}; ");
+			ddlCasillaNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + ddlTarifaNC.ClientID + "').focus();return false;}} else {return true}; ");
+			ddlTarifaNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtBaseNC.ClientID + "').focus();return false;}} else {return true}; ");
+			txtBaseNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + txtIvaNC.ClientID + "').focus();return false;}} else {return true}; ");
+			txtIvaNC.Attributes.Add("onkeydown", "if(event.which || event.keyCode){if ((event.which == 13) || (event.keyCode == 13)) {document.getElementById('" + btnGranaNC.ClientID + "').focus();return false;}} else {return true}; ");
+		}
+
+		private void ConfigArchivos()
+		{
+			string[] array = new string[1] { "/GestionTributaria/archivosXml/" + Session["userName"].ToString() };
+			string path = base.Server.MapPath("archivosXml/" + Session["userName"].ToString());
+			if (!Directory.Exists(path))
+			{
+				Directory.CreateDirectory(path);
+			}
+			RadFileExplorer1.InitialPath = Page.ResolveUrl("/GestionTributaria/archivosXml/" + Session["userName"].ToString());
+			RadFileExplorer1.Configuration.ViewPaths = array;
+			RadFileExplorer1.Configuration.UploadPaths = array;
+			RadFileExplorer1.Configuration.DeletePaths = array;
+			RadFileExplorer1.AllowPaging = true;
+			RadFileExplorer2.InitialPath = Page.ResolveUrl("/GestionTributaria/archivosXml/" + Session["userName"].ToString());
+			RadFileExplorer2.Configuration.ViewPaths = array;
+			RadFileExplorer2.Configuration.UploadPaths = array;
+			RadFileExplorer2.Configuration.DeletePaths = array;
+			RadFileExplorer2.AllowPaging = true;
+		}
+
+		private void cargaCliente(int idCli)
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				CLIENTES cLIENTES = new CLIENTES();
+				cLIENTES = ((IQueryable<CLIENTES>)dB_9AE444_facturacionAvEntities.CLIENTES).Single((CLIENTES a) => a.codCliente == idCli);
+				lblNombre.Text = cLIENTES.nombreRazonSocial;
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		private void cargaTipoFac()
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				ddlTipoFac.DataTextField = "descripcion";
+				ddlTipoFac.DataValueField = "idActividad";
+				ddlTipoFac.DataSource = from a in ((IQueryable<GTACTIVIDADESPARAM>)dB_9AE444_facturacionAvEntities.GTACTIVIDADESPARAM).Where((GTACTIVIDADESPARAM a) => a.tipo == "C" || a.tipo == "T" || a.tipo == "I").ToList()
+					orderby a.descripcion
+					select a;
+				ddlTipoFac.DataBind();
+				ddlTipoFac.Items.Insert(0, "Seleccione tipo");
+				ddlTipoFac0.DataTextField = "descripcion";
+				ddlTipoFac0.DataValueField = "idActividad";
+				ddlTipoFac0.DataSource = from a in ((IQueryable<GTACTIVIDADESPARAM>)dB_9AE444_facturacionAvEntities.GTACTIVIDADESPARAM).Where((GTACTIVIDADESPARAM a) => a.tipo == "C" || a.tipo == "T" || a.tipo == "I").ToList()
+					orderby a.descripcion
+					select a;
+				ddlTipoFac0.DataBind();
+				ddlTipoFac0.Items.Insert(0, "Seleccione tipo");
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		private void cargaTarifa()
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				ddlTarifa.DataTextField = "descripcion";
+				ddlTarifa.DataValueField = "valor";
+				ddlTarifa.DataSource = from a in ((IQueryable<PORCENTAJEIVA>)dB_9AE444_facturacionAvEntities.PORCENTAJEIVA).Where((PORCENTAJEIVA b) => b.estadoTributario == "A").ToList()
+					orderby a.Valor
+					select a;
+				ddlTarifa.DataBind();
+				AgregarItemNumericoSiNoExiste(ddlTarifa, "5", "5%");
+				AgregarItemNumericoSiNoExiste(ddlTarifa, "8", "8%");
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		private void cargaCasillas()
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				ddlCasilla.DataTextField = "idCasilla";
+				ddlCasilla.DataValueField = "idCasilla";
+				ddlCasilla.DataSource = from a in ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Where((GTCASILLAS b) => b.compras == (bool?)true).ToList()
+					orderby a.idCasilla
+					select a;
+				ddlCasilla.DataBind();
+				AgregarItemNumericoSiNoExiste(ddlCasilla, "530", "530");
+				ddlCasilla.Items.Insert(0, "Seleccione casilla");
+				if (ddlCasilla.SelectedIndex != 0)
+				{
+					string idCasilla = ddlCasilla.SelectedValue;
+					lblCasilla.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
+				}
+				else
+				{
+					lblCasilla.Text = "";
+				}
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		protected void btnGrabarFac_Click(object sender, ImageClickEventArgs e)
+		{
+			if (v.validaNumInt(lblIdIngreso.Text) == 0 && validaSerieFactura() == 1)
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Factura ya fue registrada');", addScriptTags: true);
+				return;
+			}
+			if (txtSerie.Text.Trim() == "")
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie');", addScriptTags: true);
+				return;
+			}
+			if (txtNumFac.Text.Trim() == "")
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº factura');", addScriptTags: true);
+				return;
+			}
+			if (!txtFechaEmi0.SelectedDate.HasValue)
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión');", addScriptTags: true);
+				return;
+			}
+			if (txtRuc.Text.Trim() == "")
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificación');", addScriptTags: true);
+				return;
+			}
+			grabarRegistro("registro");
+			ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Registro exitoso');", addScriptTags: true);
+			cargaInformacion();
+			limpiar();
+			lblErrores.Text = "";
+			lblErroresNC.Text = "";
+		}
+
+		private void cargaInformacion()
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			string text = "order by numDocumento";
+			if (chkOrdenarRuc.Checked && chkOrdenarFecha.Checked)
+			{
+				text = "order by CASE WHEN TRY_CAST(identificacionComprador AS decimal(18,0)) IS NULL THEN 1 ELSE 0 END ASC, TRY_CAST(identificacionComprador AS decimal(18,0)) " + ddlDirRuc.SelectedValue + ", fechaEmision " + ddlDirFecha.SelectedValue;
+			}
+			else if (chkOrdenarRuc.Checked)
+			{
+				text = "order by CASE WHEN TRY_CAST(identificacionComprador AS decimal(18,0)) IS NULL THEN 1 ELSE 0 END ASC, TRY_CAST(identificacionComprador AS decimal(18,0)) " + ddlDirRuc.SelectedValue;
+			}
+			else if (chkOrdenarFecha.Checked)
+			{
+				text = "order by fechaEmision " + ddlDirFecha.SelectedValue;
+			}
+			DataTable dataSource = sqlMetodos2.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente, tipoFacturacion,serie, numFactura, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorAlIva,ventasCredIva, valorIva, anulados, ivaDevuelto,numDocumento,identificacionComprador from GTCOMPRAS where idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' and tipo = 'IVA' " + text, null).Tables[0];
+			((BaseDataBoundControl)(object)rdgFactura).DataSource = dataSource;
+			((Control)(object)rdgFactura).DataBind();
+			
+		}
+
+		private void revisaFaltantes()
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			DataTable dataSource = sqlMetodos2.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente, tipoFacturacion,serie, numFactura, fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorAlIva,ventasCredIva, valorIva, anulados, ivaDevuelto,numDocumento from GTCOMPRAS where idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento", null).Tables[0];
+			((BaseDataBoundControl)(object)rdgFactura).DataSource = dataSource;
+			((Control)(object)rdgFactura).DataBind();
+			for (int i = 0; i < ((GridItemCollection)rdgFactura.Items).Count; i++)
+			{
+				int num = v.validaNumInt(((GridEditableItem)rdgFactura.Items[i])["numDocumento"].Text);
+				Label label = (Label)((Control)(object)rdgFactura.Items[i]).FindControl("txtSerieGrid");
+				if (i >= ((GridItemCollection)rdgFactura.Items).Count - 1)
+				{
+					continue;
+				}
+				int num2 = v.validaNumInt(((GridEditableItem)rdgFactura.Items[i + 1])["numDocumento"].Text) - num;
+				if (num2 <= 1)
+				{
+					continue;
+				}
+				for (int j = num + 1; j <= num + num2 - 1; j++)
+				{
+					DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+					try
+					{
+						GTCOMPRAS gTCOMPRAS = new GTCOMPRAS();
+						gTCOMPRAS.numDocumento = j;
+						gTCOMPRAS.numFactura = numFac(j.ToString());
+						gTCOMPRAS.serie = label.Text;
+						gTCOMPRAS.concepto = "Sin registros";
+						gTCOMPRAS.estado = true;
+						gTCOMPRAS.idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
+						gTCOMPRAS.idCliente = v.validaNumInt(lblIdCli.Text);
+						gTCOMPRAS.idServicio = v.validaNumInt(lblIdServicio.Text);
+						gTCOMPRAS.idUserIngreso = v.validaNumInt(Session["userId"].ToString());
+						gTCOMPRAS.anulados = false;
+						gTCOMPRAS.tipo = "IVA";
+						dB_9AE444_facturacionAvEntities.GTCOMPRAS.Add(gTCOMPRAS);
+						((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+					}
+					finally
+					{
+						((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+					}
+				}
+			}
+		}
+
+		public string numFac(string numFac)
+		{
+			int length = numFac.Length;
+			if (numFac.Length < 9)
+			{
+				for (int i = 0; i < 9 - length; i++)
+				{
+					numFac = "0" + numFac;
+				}
+			}
+			return numFac;
+		}
+
+		public int validaSerieFactura()
+		{
+			GTCOMPRAS gTCOMPRAS = new GTCOMPRAS();
+			string numFac = txtNumFac.Text;
+			int length = numFac.Length;
+			if (numFac.Length < 9)
+			{
+				for (int i = 0; i < 9 - length; i++)
+				{
+					numFac = "0" + numFac;
+				}
+			}
+			try
+			{
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					string ruc = txtRuc.Text;
+					string serie = txtSerie.Text;
+					int tarifa = v.validaNumInt(ddlTarifa.SelectedValue);
+					gTCOMPRAS = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).Single((GTCOMPRAS a) => a.numFactura == numFac && a.serie == serie && a.ruc == ruc && a.tarifa == (int?)tarifa && a.estado == (bool?)true);
+					return 1;
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+			}
+			catch (Exception)
+			{
+				return 0;
+			}
+		}
+
+		private void grabarRegistro(string tipo)
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				int num = v.validaNumInt(Session["idServicio"].ToString());
+				int value = v.validaNumInt(lblIdMovimiento.Text);
+				GTCOMPRAS gTCOMPRAS = new GTCOMPRAS();
+				bool flag = false;
+				string text = txtSerie.Text;
+				string numFactura = numFac(txtNumFac.Text);
+				string text2 = txtRuc.Text;
+				int num2 = v.validaNumInt(ddlTarifa.SelectedValue);
+				int idIngreso = v.validaNumInt(lblIdIngreso.Text);
+				try
+				{
+					gTCOMPRAS = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).Single((GTCOMPRAS a) => a.sec == idIngreso);
+					if (tipo == "xml")
+					{
+						flag = true;
+					}
+				}
+				catch
+				{
+					flag = true;
+				}
+				if (tipo != "xml")
+				{
+					if (ddlCasilla.SelectedIndex != 0)
+					{
+						gTCOMPRAS.casilla = ddlCasilla.SelectedValue;
+					}
+					else
+					{
+						gTCOMPRAS.casilla = "";
+					}
+					if (ddlTipoFac.SelectedIndex != 0)
+					{
+						gTCOMPRAS.tipoFacturacion = v.validaNumInt(ddlTipoFac.SelectedValue);
+					}
+				}
+				gTCOMPRAS.concepto = txtConcepto.Text;
+				gTCOMPRAS.@base = v.validaNum(txtBase.Text);
+				gTCOMPRAS.fechaEmision = txtFechaEmi0.SelectedDate;
+				gTCOMPRAS.idCliente = v.validaNumInt(lblIdCli.Text);
+				gTCOMPRAS.numFactura = numFactura;
+				gTCOMPRAS.ruc = txtRuc.Text;
+				gTCOMPRAS.tarifa = v.validaNumInt(ddlTarifa.SelectedValue);
+				gTCOMPRAS.valorAlIva = v.validaNum(txtIva.Text);
+				gTCOMPRAS.idMovimiento = value;
+				gTCOMPRAS.razonSocial = txtRazonSocial.Text;
+				gTCOMPRAS.idServicio = v.validaNumInt(lblIdServicio.Text);
+				gTCOMPRAS.serie = txtSerie.Text;
+				gTCOMPRAS.numDocumento = v.validaNumInt(txtNumFac.Text);
+				gTCOMPRAS.idUserIngreso = v.validaNumInt(Session["userId"].ToString());
+				gTCOMPRAS.identificacionComprador = numIdent;
+				if (flag)
+				{
+					gTCOMPRAS.tipo = "IVA";
+					gTCOMPRAS.estado = true;
+					dB_9AE444_facturacionAvEntities.GTCOMPRAS.Add(gTCOMPRAS);
+				}
+				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+				lblIdIngreso.Text = gTCOMPRAS.sec.ToString();
+				for (int num3 = 0; num3 < lstConcepto.Items.Count; num3++)
+				{
+					GTCOMPRASDETALLE gTCOMPRASDETALLE = new GTCOMPRASDETALLE();
+					gTCOMPRASDETALLE.detalle = lstConcepto.Items[num3].Value;
+					gTCOMPRASDETALLE.idFactura = gTCOMPRAS.sec;
+					dB_9AE444_facturacionAvEntities.GTCOMPRASDETALLE.Add(gTCOMPRASDETALLE);
+				}
+				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		protected void ImageButton5_Click(object sender, ImageClickEventArgs e)
+		{
+			lblErrores.Text = "";
+			lblErroresNC.Text = "";
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			sqlMetodos2.eliminarArchivos(base.Server.MapPath("archivosXml/" + Session["userName"].ToString()));
+			string script = "function f(){$find(\"" + ((Control)(object)RadWindow1).ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
+			ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, addScriptTags: true);
+		}
+
+		protected void btnEjecutar_Click(object sender, EventArgs e)
+		{
+			DirectoryInfo directoryInfo = new DirectoryInfo(base.Server.MapPath("archivosXml\\" + Session["userName"].ToString()));
+			FileInfo[] files = directoryInfo.GetFiles();
+			foreach (FileInfo fileInfo in files)
+			{
+				cargaArchivos(fileInfo.FullName);
+			}
+			string path = base.Server.MapPath("archivosXml/" + Session["userName"].ToString());
+			DirectoryInfo directoryInfo2 = new DirectoryInfo(path);
+			foreach (FileInfo item in directoryInfo2.EnumerateFiles())
+			{
+				item.Delete();
+			}
+			cargaInformacion();
+			limpiar();
+		}
+
+		public void cargaArchivos(string path)
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			List<DetalleFacturaCompraObj> list = new List<DetalleFacturaCompraObj>();
+			List<DetalleFacturaCompraObj> list2 = new List<DetalleFacturaCompraObj>();
+			XmlDocument xmlDocument = new XmlDocument();
+			try
+			{
+				xmlDocument.Load(path);
+			}
+			catch
+			{
+			}
+			try
+			{
+				list = cargarObjeto(xmlDocument, path);
+			}
+			catch (Exception ex)
+			{
+				string message = ex.Message;
+			}
+		}
+
+		public List<DetalleFacturaCompraObj> cargarObjeto(XmlDocument d, string nombreArchivo)
+		{
+			CultureInfo cultureInfo = new CultureInfo("en-US", useUserOverride: false);
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			List<DetalleFacturaCompraObj> list = new List<DetalleFacturaCompraObj>();
+			try
+			{
+				XmlDocument xmlDocument = new XmlDocument();
+				try
+				{
+					XmlNodeList elementsByTagName = d.GetElementsByTagName("comprobante");
+					string innerText = elementsByTagName.Item(0).InnerText;
+					if (!innerText.Contains("factura"))
+					{
+						lblErrores.Text += "Xml no corresponde a una factura.<br>";
+						return null;
+					}
+					xmlDocument.LoadXml(innerText);
+				}
+				catch
+				{
+					cargarObjetoFormato2(d, nombreArchivo);
+					return null;
+				}
+				XmlNodeList elementsByTagName2 = d.GetElementsByTagName("numeroAutorizacion");
+				XmlNode xmlNode = xmlDocument.SelectSingleNode("//ruc");
+				txtRuc.Text = xmlNode.InnerText;
+				XmlNode xmlNode2 = xmlDocument.SelectSingleNode("//razonSocial");
+				txtRazonSocial.Text = base.Server.HtmlDecode(xmlNode2.InnerXml);
+				try
+				{
+					XmlNode xmlNode3 = xmlDocument.SelectSingleNode("//nombreComercial");
+					string innerText2 = xmlNode3.InnerText;
+				}
+				catch
+				{
+					string innerText2 = "-";
+				}
+				XmlNode xmlNode4 = xmlDocument.SelectSingleNode("//fechaEmision");
+				string text = "";
+				try
+				{
+					XmlNode xmlNode5 = xmlDocument.SelectSingleNode("//codDoc");
+					text = xmlNode5.InnerXml;
+				}
+				catch
+				{
+				}
+				try
+				{
+					string[] array = xmlNode4.InnerText.Split('/');
+					DateTime value = new DateTime(v.validaNumInt(array[2]), v.validaNumInt(array[1]), v.validaNumInt(array[0]));
+					txtFechaEmi0.SelectedDate = Convert.ToDateTime(value);
+				}
+				catch
+				{
+				}
+				XmlNode xmlNode6 = xmlDocument.SelectSingleNode("//estab");
+				XmlNode xmlNode7 = xmlDocument.SelectSingleNode("//ptoEmi");
+				txtSerie.Text = xmlNode6.InnerXml + xmlNode7.InnerXml;
+				XmlNode xmlNode8 = xmlDocument.SelectSingleNode("//dirMatriz");
+				string innerText3 = xmlNode8.InnerText;
+				XmlNode xmlNode9 = xmlDocument.SelectSingleNode("//secuencial");
+				txtNumFac.Text = xmlNode9.InnerText;
+				XmlNode xmlNode10 = xmlDocument.SelectSingleNode("//identificacionComprador");
+				numIdent = xmlNode10.InnerText;
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					string ruc = txtRuc.Text;
+					int idCli = v.validaNumInt(lblIdCli.Text);
+					string numeroIdentificacion = ((IQueryable<CLIENTES>)dB_9AE444_facturacionAvEntities.CLIENTES).Single((CLIENTES a) => a.codCliente == idCli).numeroIdentificacion;
+					if (numeroIdentificacion.Substring(0, 10) != numIdent.Substring(0, 10))
+					{
+						Label label = lblErrores;
+						label.Text = label.Text + "Factura Nº " + txtSerie.Text + txtNumFac.Text + " emitida por " + txtRazonSocial.Text + "  no pertenece al ruc del cliente asignado en el sistema, por lo tanto no se registró.<br>";
+						return null;
+					}
+					string serie = txtSerie.Text;
+					string numFac = txtNumFac.Text;
+					IQueryable<GTCOMPRAS> source = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).Where((GTCOMPRAS a) => a.serie == serie && a.numFactura == numFac && a.ruc == ruc && a.estado == (bool?)true);
+					if (source.ToList().Count > 0)
+					{
+						Label label = lblErrores;
+						label.Text = label.Text + "Factura Nº " + txtSerie.Text + txtNumFac.Text + " emitida por " + txtRazonSocial.Text + " ya se encuantra registrada.<br>";
+						return null;
+					}
+				}
+				catch
+				{
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+				XmlNode xmlNode11 = xmlDocument.SelectSingleNode("//totalSinImpuestos");
+				XmlNode xmlNode12 = xmlDocument.SelectSingleNode("//totalDescuento");
+				XmlNode xmlNode13 = xmlDocument.SelectSingleNode("//valor");
+				XmlNode xmlNode14 = xmlDocument.SelectSingleNode("//importeTotal");
+				XmlNode xmlNode15 = xmlDocument.SelectSingleNode("//detalles");
+				decimal num = 0m;
+				XmlNode xmlNode16 = xmlDocument.SelectSingleNode("//totalConImpuestos");
+				decimal num2 = 0m;
+				int num3 = 0;
+				foreach (XmlNode childNode in xmlNode15.ChildNodes)
+				{
+					DetalleFacturaCompraObj detalleFacturaCompraObj = new DetalleFacturaCompraObj();
+					detalleFacturaCompraObj.Codigoprincipal = childNode["codigoPrincipal"].InnerText;
+					detalleFacturaCompraObj.Descripcion = base.Server.HtmlDecode(childNode["descripcion"].InnerText);
+					detalleFacturaCompraObj.Cantidad = childNode["cantidad"].InnerText;
+					detalleFacturaCompraObj.PrecioUnitario = childNode["precioUnitario"].InnerText;
+					detalleFacturaCompraObj.Descuento = childNode["descuento"].InnerText;
+					detalleFacturaCompraObj.PrecioTotalSinImpuesto = childNode["precioTotalSinImpuesto"].InnerText;
+					detalleFacturaCompraObj.BaseImponible = childNode["impuestos"]["impuesto"]["baseImponible"].InnerText;
+					detalleFacturaCompraObj.Valor = childNode["impuestos"]["impuesto"]["valor"].InnerText;
+					detalleFacturaCompraObj.Tarifa = childNode["impuestos"]["impuesto"]["tarifa"].InnerText;
+					list.Add(detalleFacturaCompraObj);
+					if (num3 == 0)
+					{
+						txtConcepto.Text = detalleFacturaCompraObj.Descripcion;
+					}
+					num3++;
+				}
+				lstConcepto.DataTextField = "Descripcion";
+				lstConcepto.DataValueField = "Descripcion";
+				lstConcepto.DataSource = list;
+				lstConcepto.DataBind();
+				foreach (XmlNode childNode2 in xmlNode16.ChildNodes)
+				{
+					if (childNode2["codigoPorcentaje"].InnerText.ToString() == "2" || childNode2["codigoPorcentaje"].InnerText.ToString() == "4" || childNode2["codigoPorcentaje"].InnerText.ToString() == "5" || childNode2["codigoPorcentaje"].InnerText.ToString() == "8" || childNode2["codigoPorcentaje"].InnerText.ToString() == "3610" || childNode2["codigoPorcentaje"].InnerText.ToString() == "10")
+					{
+						num = v.validaNum(childNode2["valor"].InnerText.ToString());
+						num2 = v.validaNum(childNode2["baseImponible"].InnerText.ToString());
+						txtBase.Text = num2.ToString();
+						txtIva.Text = num.ToString();
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "2")
+						{
+							ddlTarifa.SelectedValue = "12";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "4")
+						{
+							ddlTarifa.SelectedValue = "15";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "5")
+						{
+							ddlTarifa.SelectedValue = "5";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "8")
+						{
+							ddlTarifa.SelectedValue = "8";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "3610")
+						{
+							ddlTarifa.SelectedValue = "20";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "10")
+						{
+							ddlTarifa.SelectedValue = "13";
+						}
+						grabarRegistro("xml");
+					}
+					if (childNode2["codigoPorcentaje"].InnerText.ToString() == "0")
+					{
+						txtIva.Text = "0";
+						ddlTarifa.SelectedValue = "0";
+						txtBase.Text = childNode2["baseImponible"].InnerText.ToString();
+						grabarRegistro("xml");
+					}
+				}
+				limpiar();
+			}
+			catch (Exception ex)
+			{
+				Exception ex2 = ex;
+			}
+			return list;
+		}
+
+		public List<DetalleFacturaCompraObj> cargarObjetoFormato2(XmlDocument d, string nombreArchivo)
+		{
+			CultureInfo cultureInfo = new CultureInfo("en-US", useUserOverride: false);
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			List<DetalleFacturaCompraObj> list = new List<DetalleFacturaCompraObj>();
+			XDocument xDocument = d.ToXDocument();
+			try
+			{
+				XmlDocument xmlDocument = new XmlDocument();
+				try
+				{
+					if (!xDocument.ToString().Contains("factura"))
+					{
+						lblErrores.Text += "Xml no corresponde a una factura.<br>";
+						return null;
+					}
+				}
+				catch
+				{
+					lblErrores.Text += "Formato Incorrecto.<br>";
+					return null;
+				}
+				string text = (from item in xDocument.Descendants("numeroAutorizacion")
+					select item.Value).FirstOrDefault();
+				txtRuc.Text = (from item in xDocument.Descendants("ruc")
+					select item.Value).FirstOrDefault();
+				txtRazonSocial.Text = (from item in xDocument.Descendants("razonSocial")
+					select item.Value).FirstOrDefault();
+				string text2 = (from item in xDocument.Descendants("fechaEmision")
+					select item.Value).FirstOrDefault();
+				string text3 = "";
+				try
+				{
+					XmlNode xmlNode = xmlDocument.SelectSingleNode("//codDoc");
+					text3 = xmlNode.InnerXml;
+				}
+				catch
+				{
+				}
+				try
+				{
+					string[] array = text2.Split('/');
+					DateTime value = new DateTime(v.validaNumInt(array[2]), v.validaNumInt(array[1]), v.validaNumInt(array[0]));
+					txtFechaEmi0.SelectedDate = Convert.ToDateTime(value);
+				}
+				catch
+				{
+				}
+				string text4 = (from item in xDocument.Descendants("estab")
+					select item.Value).FirstOrDefault();
+				string text5 = (from item in xDocument.Descendants("ptoEmi")
+					select item.Value).FirstOrDefault();
+				txtSerie.Text = text4 + text5;
+				string text6 = (from item in xDocument.Descendants("dirMatriz")
+					select item.Value).FirstOrDefault();
+				string text7 = text6;
+				string text8 = (from item in xDocument.Descendants("secuencial")
+					select item.Value).FirstOrDefault();
+				txtNumFac.Text = text8;
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					string text9 = (from item in xDocument.Descendants("identificacionComprador")
+						select item.Value).FirstOrDefault();
+					numIdent = text9;
+					int idCli = v.validaNumInt(lblIdCli.Text);
+					string numeroIdentificacion = ((IQueryable<CLIENTES>)dB_9AE444_facturacionAvEntities.CLIENTES).Single((CLIENTES a) => a.codCliente == idCli).numeroIdentificacion;
+					if (numeroIdentificacion.Substring(0, 10) != text9.Substring(0, 10))
+					{
+						Label label = lblErrores;
+						label.Text = label.Text + "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
+						return null;
+					}
+					string serie = txtSerie.Text;
+					string numFac = txtNumFac.Text;
+					string ruc = txtRuc.Text;
+
+                    IQueryable<GTCOMPRAS> source = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).Where((GTCOMPRAS a) => a.serie == serie && a.numFactura == numFac && a.ruc == ruc && a.estado == (bool?)true);
+					if (source.ToList().Count > 0)
+					{
+						Label label = lblErrores;
+						label.Text = label.Text + "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + " ya se encuentra registrada.<br>";
+						return null;
+					}
+				}
+				catch
+				{
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+				//string text10 = (from item in xDocument.Descendants("identificacionComprador")
+				//	select item.Value).FirstOrDefault();
+				string text11 = (from item in xDocument.Descendants("totalSinImpuestos")
+					select item.Value).FirstOrDefault();
+				string text12 = (from item in xDocument.Descendants("totalDescuento")
+					select item.Value).FirstOrDefault();
+				string text13 = (from item in xDocument.Descendants("valor")
+					select item.Value).FirstOrDefault();
+				string text14 = (from item in xDocument.Descendants("importeTotal")
+					select item.Value).FirstOrDefault();
+				decimal num = 0m;
+				decimal num2 = 0m;
+				int num3 = 0;
+				XmlNode xmlNode2 = d.SelectSingleNode("//detalles");
+				string text15 = "";
+				foreach (XmlNode childNode in xmlNode2.ChildNodes)
+				{
+					DetalleFacturaCompraObj detalleFacturaCompraObj = new DetalleFacturaCompraObj();
+					detalleFacturaCompraObj.Codigoprincipal = childNode["codigoPrincipal"].InnerText;
+					detalleFacturaCompraObj.Descripcion = base.Server.HtmlDecode(childNode["descripcion"].InnerText);
+					detalleFacturaCompraObj.Cantidad = childNode["cantidad"].InnerText;
+					detalleFacturaCompraObj.PrecioUnitario = childNode["precioUnitario"].InnerText;
+					detalleFacturaCompraObj.Descuento = childNode["descuento"].InnerText;
+					detalleFacturaCompraObj.PrecioTotalSinImpuesto = childNode["precioTotalSinImpuesto"].InnerText;
+					detalleFacturaCompraObj.BaseImponible = childNode["impuestos"]["impuesto"]["baseImponible"].InnerText;
+					detalleFacturaCompraObj.Valor = childNode["impuestos"]["impuesto"]["valor"].InnerText;
+					detalleFacturaCompraObj.Tarifa = childNode["impuestos"]["impuesto"]["tarifa"].InnerText;
+					list.Add(detalleFacturaCompraObj);
+					if (num3 == 0)
+					{
+						txtConcepto.Text = detalleFacturaCompraObj.Descripcion;
+					}
+					num3++;
+				}
+				lstConcepto.DataTextField = "Descripcion";
+				lstConcepto.DataValueField = "Descripcion";
+				lstConcepto.DataSource = list;
+				lstConcepto.DataBind();
+				XmlNode xmlNode4 = d.SelectSingleNode("//totalConImpuestos");
+				foreach (XmlNode childNode2 in xmlNode4.ChildNodes)
+				{
+					if (childNode2["codigoPorcentaje"].InnerText.ToString() == "2" || childNode2["codigoPorcentaje"].InnerText.ToString() == "4" || childNode2["codigoPorcentaje"].InnerText.ToString() == "5" || childNode2["codigoPorcentaje"].InnerText.ToString() == "8")
+					{
+						num = v.validaNum(childNode2["valor"].InnerText.ToString());
+						num2 = v.validaNum(childNode2["baseImponible"].InnerText.ToString());
+						txtBase.Text = num2.ToString();
+						txtIva.Text = num.ToString();
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "2")
+						{
+							ddlTarifa.SelectedValue = "12";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "4")
+						{
+							ddlTarifa.SelectedValue = "15";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "5")
+						{
+							ddlTarifa.SelectedValue = "5";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "8")
+						{
+							ddlTarifa.SelectedValue = "8";
+						}
+						grabarRegistro("xml");
+					}
+					if (childNode2["codigoPorcentaje"].InnerText.ToString() == "0")
+					{
+						txtIva.Text = "0";
+						ddlTarifa.SelectedValue = "0";
+						txtBase.Text = childNode2["baseImponible"].InnerText.ToString();
+						grabarRegistro("xml");
+					}
+				}
+				limpiar();
+			}
+			catch (Exception ex)
+			{
+				Exception ex2 = ex;
+			}
+			return list;
+		}
+
+		private void limpiar()
+		{
+			txtBase.Text = "";
+			txtBaseNC.Text = "";
+			txtConcepto.Text = "";
+			txtConceptoAct.Text = "";
+			txtConceptoNC.Text = "";
+			txtNumFac.Text = "";
+			txtNumFacNC.Text = "";
+			txtNumIdenNC.Text = "";
+			txtIva.Text = "";
+			lblIdIngreso.Text = "";
+			txtRazonSocial.Text = "";
+			txtRazonNC.Text = "";
+			txtSerie.Text = "";
+			txtSerieFacNC.Text = "";
+			txtFechaEmi0.SelectedDate = null;
+			txtFechaNC.SelectedDate = null;
+			txtRuc.Text = "";
+			txtNumIdenNC.Text = "";
+			txtNumNC.Text = "";
+			txtIvaNC.Text = "";
+			lstConcepto.Items.Clear();
+			lstConceptoAct.Items.Clear();
+			lstConceptoNC.Items.Clear();
+			ddlCasilla.SelectedIndex = 0;
+			txtSerieNC.Text = "";
+			lblVerificaFac.Text = "";
+			lblMensajeTipoAct.Text = "";
+			lblValidaFecha.Text = "";
+			lblCasilla.Text = "";
+			lblCasillaNC.Text = "";
+		}
+
+		protected void ddlTipoFacturacionGrid_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			DropDownList dropDownList = (DropDownList)sender;
+			Control parent = (sender as DropDownList).Parent.Parent;
+			GridDataItem val = (GridDataItem)(object)((parent is GridDataItem) ? parent : null);
+			int rowIndex = ((GridItem)val).RowIndex;
+			int itemIndex = ((GridItem)val).ItemIndex;
+			int id = v.validaNumInt(((GridEditableItem)rdgFactura.Items[itemIndex]).GetDataKeyValue("sec").ToString());
+			DropDownList dropDownList2 = (DropDownList)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("ddlcasillaGrid") ?? (DropDownList)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("ddlcasillaGridEdit");
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				int value = v.validaNumInt(dropDownList.SelectedValue);
+				GTCOMPRAS gTCOMPRAS = new GTCOMPRAS();
+				gTCOMPRAS = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).Single((GTCOMPRAS a) => a.sec == id);
+				gTCOMPRAS.tipoFacturacion = value;
+				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+			if (dropDownList2 != null && dropDownList != null && dropDownList2.SelectedIndex != 0 && dropDownList.SelectedIndex != 0)
+			{
+				((WebControl)(object)rdgFactura.Items[itemIndex]).BackColor = Color.White;
+			}
+		}
+
+		protected void ddlcasillaGrid_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			DropDownList dropDownList = (DropDownList)sender;
+			Control parent = (sender as DropDownList).Parent.Parent;
+			GridDataItem val = (GridDataItem)(object)((parent is GridDataItem) ? parent : null);
+			int rowIndex = ((GridItem)val).RowIndex;
+			int itemIndex = ((GridItem)val).ItemIndex;
+			int id = v.validaNumInt(((GridEditableItem)rdgFactura.Items[itemIndex]).GetDataKeyValue("sec").ToString());
+			DropDownList dropDownList2 = (DropDownList)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("ddlTipoFacturacionGrid") ?? (DropDownList)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("ddlTipoFacturacionGridEdit");
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				Label label = (Label)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("lblCasillaGrid") ?? (Label)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("lblCasillaGridEdit");
+				string idCasilla = dropDownList.SelectedValue;
+				try
+				{
+					if (label != null) label.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
+				}
+				catch
+				{
+					if (label != null) label.Text = "";
+				}
+				GTCOMPRAS gTCOMPRAS = new GTCOMPRAS();
+				gTCOMPRAS = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).Single((GTCOMPRAS a) => a.sec == id);
+				if (dropDownList.SelectedIndex != 0)
+				{
+					gTCOMPRAS.casilla = idCasilla;
+				}
+				else
+				{
+					gTCOMPRAS.casilla = "";
+				}
+				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+			if (dropDownList.SelectedIndex != 0 && dropDownList2.SelectedIndex != 0)
+			{
+				((WebControl)(object)rdgFactura.Items[itemIndex]).BackColor = Color.White;
+			}
+		}
+
+		protected void rdgFactura_ItemCommand(object sender, GridCommandEventArgs e)
+		{
+			if (((CommandEventArgs)(object)e).CommandName == "Sort")
+			{
+				return;
+			}
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			GridItem item = e.Item;
+			GridDataItem val = (GridDataItem)(object)((item is GridDataItem) ? item : null);
+			if (val == null) return;
+			lblIdIngreso.Text = ((GridEditableItem)val).GetDataKeyValue("sec").ToString();
+			int idSec = v.validaNumInt(lblIdIngreso.Text);
+			if (((CommandEventArgs)(object)e).CommandName == "concepto")
+			{
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					lstConceptoAct.DataValueField = "detalle";
+					lstConceptoAct.DataTextField = "detalle";
+					lstConceptoAct.DataSource = from b in ((IQueryable<GTCOMPRASDETALLE>)dB_9AE444_facturacionAvEntities.GTCOMPRASDETALLE).Where((GTCOMPRASDETALLE a) => a.idFactura == (int?)idSec).ToList()
+						orderby b.detalle
+						select b;
+					lstConceptoAct.DataBind();
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+				string script = "function f(){$find(\"" + ((Control)(object)RadWindow2).ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
+				ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, addScriptTags: true);
+			}
+			if (((CommandEventArgs)(object)e).CommandName == "Eliminar")
+			{
+				sqlMetodos2.EjecutarConsulta("update GTCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec, null);
+				cargaInformacion();
+			}
+			if (((CommandEventArgs)(object)e).CommandName == "Editar")
+			{
+				ddlTipoFac.SelectedValue = ((DropDownList)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("ddlTipoFacturacionGrid")).SelectedValue;
+				try
+				{
+					ddlCasilla.SelectedValue = ((DropDownList)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("ddlcasillaGrid")).SelectedValue;
+					lblCasilla.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("lblCasillaGrid")).Text);
+				}
+				catch
+				{
+				}
+				ddlTarifa.SelectedValue = ((GridEditableItem)val)["tarifa"].Text;
+				txtSerie.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("txtSerieGrid")).Text);
+				txtNumFac.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("txtnumFacturaGrid")).Text);
+				try
+				{
+					txtFechaEmi0.SelectedDate = Convert.ToDateTime(((GridEditableItem)val)["fechaEmision"].Text);
+				}
+				catch
+				{
+				}
+				txtRuc.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("txtRucGrid")).Text);
+				txtRazonSocial.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("txtRazonSocialGrid")).Text);
+				txtConcepto.Text = base.Server.HtmlDecode(((LinkButton)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("txtconceptoGrid")).Text);
+				txtBase.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("txtBaseGrid")).Text);
+				txtIva.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgFactura.Items[e.Item.ItemIndex]).FindControl("txtValorAlIvaGrid")).Text);
+				((WebControl)(object)rdgFactura.Items[e.Item.ItemIndex]).BackColor = Color.White;
+			}
+		}
+
+		protected void lstConceptoAct_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			txtConceptoAct.Text = lstConceptoAct.SelectedValue;
+			string script = "function f(){$find(\"" + ((Control)(object)RadWindow2).ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
+			ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, addScriptTags: true);
+		}
+
+		protected void btnActualizar_Click2(object sender, EventArgs e)
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			int num = v.validaNumInt(lblIdIngreso.Text);
+			sqlMetodos2.EjecutarConsulta("update GTCOMPRAS set concepto = '" + txtConceptoAct.Text + "' where sec = " + num, null);
+			cargaInformacion();
+		}
+
+		protected void ImageButton1_Click(object sender, ImageClickEventArgs e)
+		{
+			base.Response.Redirect("DeclaracionIva.aspx");
+		}
+
+		protected void RadButton1_Click(object sender, EventArgs e)
+		{
+			revisaFaltantes();
+		}
+
+		private void cargaTarifaNC()
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				ddlTarifaNC.DataTextField = "descripcion";
+				ddlTarifaNC.DataValueField = "valor";
+				ddlTarifaNC.DataSource = from a in ((IQueryable<PORCENTAJEIVA>)dB_9AE444_facturacionAvEntities.PORCENTAJEIVA).Where((PORCENTAJEIVA b) => b.estadoTributario == "A").ToList()
+					orderby a.Valor
+					select a;
+				ddlTarifaNC.DataBind();
+				AgregarItemNumericoSiNoExiste(ddlTarifaNC, "5", "5%");
+				AgregarItemNumericoSiNoExiste(ddlTarifaNC, "8", "8%");
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		private void cargaCasillasNC()
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				ddlCasillaNC.DataTextField = "idCasilla";
+				ddlCasillaNC.DataValueField = "idCasilla";
+				ddlCasillaNC.DataSource = from a in ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Where((GTCASILLAS b) => b.notasCredCompras == (bool?)true).ToList()
+					orderby a.idCasilla
+					select a;
+				ddlCasillaNC.DataBind();
+				ddlCasillaNC.Items.Insert(0, "Seleccione casilla");
+				if (ddlCasillaNC.SelectedIndex != 0)
+				{
+					string idCasilla = ddlCasillaNC.SelectedValue;
+					lblCasilla.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
+				}
+				else
+				{
+					lblCasilla.Text = "";
+				}
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		protected void ddlCasillaNC_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				string idCasilla = ddlCasillaNC.SelectedValue;
+				lblCasillaNC.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		protected void btnGranaNC_Click(object sender, ImageClickEventArgs e)
+		{
+			if (v.validaNumInt(lblIdIngreso.Text) == 0 && validaSerieNC() == 1)
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Nota de Crédito ya fue registrada');", addScriptTags: true);
+				return;
+			}
+			if (txtSerieNC.Text.Trim() == "")
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie NC');", addScriptTags: true);
+				return;
+			}
+			if (txtNumFacNC.Text.Trim() == "")
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº NC');", addScriptTags: true);
+				return;
+			}
+			if (!txtFechaNC.SelectedDate.HasValue)
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión NC');", addScriptTags: true);
+				return;
+			}
+			if (txtNumIdenNC.Text.Trim() == "")
+			{
+				ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificación NC');", addScriptTags: true);
+				return;
+			}
+			grabarRegistroNC("registro");
+			ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Registro exitoso');", addScriptTags: true);
+			cargaInformacionNC();
+			limpiar();
+			lblErrores.Text = "";
+			lblErroresNC.Text = "";
+		}
+
+		private void validaExisteFac()
+		{
+			if (!(txtSerieFacNC.Text.Trim() != "") || !(txtNumFacNC.Text.Trim() != "") || !(txtNumIdenNC.Text != ""))
+			{
+				return;
+			}
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				string serie = txtSerieFacNC.Text;
+				string numFactura = numFac(txtNumFacNC.Text);
+				string numIden = txtNumIdenNC.Text;
+				IQueryable<GTCOMPRAS> queryable = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).Where((GTCOMPRAS gTCOMPRAS) => gTCOMPRAS.serie == serie && gTCOMPRAS.numFactura == numFactura && gTCOMPRAS.ruc == numIden);
+				if (queryable.Count() > 0)
+				{
+					using (IEnumerator<GTCOMPRAS> enumerator = queryable.GetEnumerator())
+					{
+						if (enumerator.MoveNext())
+						{
+							GTCOMPRAS a = enumerator.Current;
+							try
+							{
+								string casillaAsociada = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS b) => b.idCasilla == a.casilla).casillaAsociada;
+								ddlCasillaNC.SelectedValue = casillaAsociada;
+								txtRazonNC.Text = a.razonSocial;
+								lblVerificaFac.Text = "";
+								return;
+							}
+							catch
+							{
+								return;
+							}
+						}
+						return;
+					}
+				}
+				lblVerificaFac.Text = "<br>Factura no está registrada";
+				ddlCasillaNC.SelectedIndex = 0;
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		private void cargaInformacionNC()
+		{
+			rdgNC.Rebind();
+		}
+
+		protected void rdgNC_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+		{
+			try
+			{
+				sqlMetodos sqlMetodos2 = new sqlMetodos();
+				DataTable dataSource = sqlMetodos2.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente,tipoFacturacion,serie, numNotaCred, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorIva, numDocumento,numfactura,serieFac from GTNOTASCREDITOCOMPRAS where idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento", null).Tables[0];
+				((BaseDataBoundControl)(object)rdgNC).DataSource = dataSource;
+			}
+			catch (Exception)
+			{
+			}
+		}
+
+		private void grabarRegistroNC(string tipo)
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				int num = v.validaNumInt(Session["idServicio"].ToString());
+				int value = v.validaNumInt(lblIdMovimiento.Text);
+				GTNOTASCREDITOCOMPRAS gTNOTASCREDITOCOMPRAS = new GTNOTASCREDITOCOMPRAS();
+				bool flag = false;
+				string text = txtSerieNC.Text;
+				string numNotaCred = numFac(txtNumNC.Text);
+				string text2 = txtNumIdenNC.Text;
+				int num2 = v.validaNumInt(ddlTarifaNC.SelectedValue);
+				int idIngreso = v.validaNumInt(lblIdIngreso.Text);
+				try
+				{
+					gTNOTASCREDITOCOMPRAS = ((IQueryable<GTNOTASCREDITOCOMPRAS>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS).Single((GTNOTASCREDITOCOMPRAS a) => a.sec == idIngreso);
+					if (tipo == "xml")
+					{
+						flag = true;
+					}
+				}
+				catch
+				{
+					flag = true;
+				}
+				if (tipo != "xml")
+				{
+					if (ddlCasillaNC.SelectedIndex != 0)
+					{
+						gTNOTASCREDITOCOMPRAS.casilla = ddlCasillaNC.SelectedValue;
+					}
+					else
+					{
+						gTNOTASCREDITOCOMPRAS.casilla = "";
+					}
+				}
+				if (ddlTipoFac0.SelectedIndex != 0)
+				{
+					gTNOTASCREDITOCOMPRAS.tipoFacturacion = v.validaNumInt(ddlTipoFac0.SelectedValue);
+				}
+				gTNOTASCREDITOCOMPRAS.concepto = txtConceptoNC.Text;
+				gTNOTASCREDITOCOMPRAS.@base = v.validaNum(txtBaseNC.Text);
+				gTNOTASCREDITOCOMPRAS.fechaEmision = txtFechaNC.SelectedDate;
+				gTNOTASCREDITOCOMPRAS.idCliente = v.validaNumInt(lblIdCli.Text);
+				gTNOTASCREDITOCOMPRAS.numNotaCred = numNotaCred;
+				gTNOTASCREDITOCOMPRAS.ruc = txtNumIdenNC.Text;
+				gTNOTASCREDITOCOMPRAS.tarifa = v.validaNumInt(ddlTarifaNC.SelectedValue);
+				gTNOTASCREDITOCOMPRAS.valorIva = v.validaNum(txtIvaNC.Text);
+				gTNOTASCREDITOCOMPRAS.idMovimiento = value;
+				gTNOTASCREDITOCOMPRAS.razonSocial = txtRazonNC.Text;
+				gTNOTASCREDITOCOMPRAS.idServicio = v.validaNumInt(lblIdServicio.Text);
+				gTNOTASCREDITOCOMPRAS.serie = txtSerieNC.Text;
+				gTNOTASCREDITOCOMPRAS.numFactura = numFac(txtNumFacNC.Text);
+				gTNOTASCREDITOCOMPRAS.serieFac = txtSerieFacNC.Text;
+				gTNOTASCREDITOCOMPRAS.numDocumento = v.validaNumInt(txtNumNC.Text);
+				gTNOTASCREDITOCOMPRAS.idUserIngreso = v.validaNumInt(Session["userId"].ToString());
+				if (flag)
+				{
+					gTNOTASCREDITOCOMPRAS.estado = true;
+					dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS.Add(gTNOTASCREDITOCOMPRAS);
+				}
+				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+				
+				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		public int validaSerieNC()
+		{
+			GTNOTASCREDITOCOMPRAS gTNOTASCREDITOCOMPRAS = new GTNOTASCREDITOCOMPRAS();
+			string numFac = txtNumNC.Text;
+			int length = numFac.Length;
+			if (numFac.Length < 9)
+			{
+				for (int i = 0; i < 9 - length; i++)
+				{
+					numFac = "0" + numFac;
+				}
+			}
+			try
+			{
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					string ruc = txtNumIdenNC.Text;
+					string serie = txtSerieNC.Text;
+					int tarifa = v.validaNumInt(ddlTarifaNC.SelectedValue);
+					gTNOTASCREDITOCOMPRAS = ((IQueryable<GTNOTASCREDITOCOMPRAS>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS).Single((GTNOTASCREDITOCOMPRAS a) => a.numNotaCred == numFac && a.serie == serie && a.ruc == ruc && a.tarifa == (int?)tarifa && a.estado == (bool?)true);
+					return 1;
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+			}
+			catch (Exception)
+			{
+				return 0;
+			}
+		}
+
+		protected void rdgNC_ItemCommand(object sender, GridCommandEventArgs e)
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			GridItem item = e.Item;
+			GridDataItem val = (GridDataItem)(object)((item is GridDataItem) ? item : null);
+			if (val == null) return;
+			lblIdIngreso.Text = ((GridEditableItem)val).GetDataKeyValue("sec").ToString();
+			int idSec = v.validaNumInt(lblIdIngreso.Text);
+			if (((CommandEventArgs)(object)e).CommandName == "concepto")
+			{
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					lstConceptoAct.DataValueField = "detalle";
+					lstConceptoAct.DataTextField = "detalle";
+					lstConceptoAct.DataSource = from b in ((IQueryable<GTNOTASCREDITOCOMPRASDETALLES>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRASDETALLES).Where((GTNOTASCREDITOCOMPRASDETALLES a) => a.idNC == (int?)idSec).ToList()
+						orderby b.detalle
+						select b;
+					lstConceptoAct.DataBind();
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+				string script = "function f(){$find(\"" + ((Control)(object)RadWindow2).ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
+				ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, addScriptTags: true);
+			}
+			if (((CommandEventArgs)(object)e).CommandName == "Eliminar")
+			{
+				sqlMetodos2.EjecutarConsulta("update GTNOTASCREDITOCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + idSec, null);
+				cargaInformacionNC();
+			}
+			if (((CommandEventArgs)(object)e).CommandName == "Editar")
+			{
+				ddlTipoFac0.SelectedValue = ((DropDownList)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("ddlTipoFacturacionGrid")).SelectedValue;
+				try
+				{
+					ddlCasillaNC.SelectedValue = ((DropDownList)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("ddlcasillaGridNC")).SelectedValue;
+					lblCasillaNC.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("lblCasillaGridNC")).Text);
+				}
+				catch
+				{
+				}
+				try
+				{
+					ddlTarifaNC.SelectedValue = ((GridEditableItem)val)["tarifa"].Text;
+				}
+				catch
+				{
+				}
+				txtSerieNC.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("txtSerieGridNC")).Text);
+				txtNumNC.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("txtnumCredGridNC")).Text);
+				txtSerieFacNC.Text = base.Server.HtmlDecode(((GridEditableItem)val)["serieFac"].Text);
+				txtNumFacNC.Text = base.Server.HtmlDecode(((GridEditableItem)val)["numFactura"].Text);
+				try
+				{
+					txtFechaNC.SelectedDate = Convert.ToDateTime(((GridEditableItem)val)["fechaEmision"].Text);
+				}
+				catch
+				{
+				}
+				txtNumIdenNC.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("txtRucGridNC")).Text);
+				txtRazonNC.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("txtRazonSocialGridNC")).Text);
+				txtConceptoNC.Text = base.Server.HtmlDecode(((LinkButton)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("txtconceptoGridNC")).Text);
+				txtBaseNC.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("txtBaseGridNC")).Text);
+				txtIvaNC.Text = base.Server.HtmlDecode(((Label)((Control)(object)rdgNC.Items[e.Item.ItemIndex]).FindControl("txtValorAlIvaGridNC")).Text);
+				((WebControl)(object)rdgNC.Items[e.Item.ItemIndex]).BackColor = Color.White;
+			}
+		}
+
+		protected void ddlTarifaNC_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			calculoIvaNC();
+		}
+
+		private void calculoIvaNC()
+		{
+			txtIvaNC.Text = decimal.Round(v.validaNum(txtBaseNC.Text) * v.validaNum(ddlTarifaNC.SelectedValue) / 100m, 2).ToString();
+		}
+
+		protected void txtBaseNC_TextChanged(object sender, EventArgs e)
+		{
+			calculoIvaNC();
+		}
+
+		protected void ddlcasillaGridNC_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			DropDownList dropDownList = (DropDownList)sender;
+			Control parent = (sender as DropDownList).Parent.Parent;
+			GridDataItem val = (GridDataItem)(object)((parent is GridDataItem) ? parent : null);
+			int rowIndex = ((GridItem)val).RowIndex;
+			int itemIndex = ((GridItem)val).ItemIndex;
+			int id = v.validaNumInt(((GridEditableItem)rdgNC.Items[itemIndex]).GetDataKeyValue("sec").ToString());
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				Label label = (Label)((Control)(object)rdgNC.Items[itemIndex]).FindControl("lblCasillaGridNC") ?? (Label)((Control)(object)rdgNC.Items[itemIndex]).FindControl("lblCasillaGridEditNC");
+				string idCasilla = dropDownList.SelectedValue;
+				try
+				{
+					if (label != null) label.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
+				}
+				catch
+				{
+					if (label != null) label.Text = "";
+				}
+				GTNOTASCREDITOCOMPRAS gTNOTASCREDITOCOMPRAS = new GTNOTASCREDITOCOMPRAS();
+				gTNOTASCREDITOCOMPRAS = ((IQueryable<GTNOTASCREDITOCOMPRAS>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS).Single((GTNOTASCREDITOCOMPRAS a) => a.sec == id);
+				if (dropDownList.SelectedIndex != 0)
+				{
+					gTNOTASCREDITOCOMPRAS.casilla = idCasilla;
+				}
+				else
+				{
+					gTNOTASCREDITOCOMPRAS.casilla = "";
+				}
+				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+			if (dropDownList.SelectedIndex != 0)
+			{
+				((WebControl)(object)rdgNC.Items[itemIndex]).BackColor = Color.White;
+			}
+			else
+			{
+				((WebControl)(object)rdgNC.Items[itemIndex]).BackColor = Color.LightBlue;
+			}
+		}
+
+		protected void txtNumFacNC_TextChanged(object sender, EventArgs e)
+		{
+			validaExisteFac();
+		}
+
+		protected void txtSerieFacNC_TextChanged(object sender, EventArgs e)
+		{
+			validaExisteFac();
+		}
+
+		protected void RadButton2_Click(object sender, EventArgs e)
+		{
+			revisaFaltantesNC();
+		}
+
+		private void revisaFaltantesNC()
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			DataTable dataSource = sqlMetodos2.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente,serie,numNotaCred, numFactura, fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base,valorIva,numDocumento from gtNotasCreditoCompras where idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento", null).Tables[0];
+			((BaseDataBoundControl)(object)rdgNC).DataSource = dataSource;
+			((Control)(object)rdgNC).DataBind();
+			for (int i = 0; i < ((GridItemCollection)rdgNC.Items).Count; i++)
+			{
+				int num = v.validaNumInt(((GridEditableItem)rdgNC.Items[i])["numDocumento"].Text);
+				Label label = (Label)((Control)(object)rdgNC.Items[i]).FindControl("txtSerieGrid");
+				if (i >= ((GridItemCollection)rdgNC.Items).Count - 1)
+				{
+					continue;
+				}
+				int num2 = v.validaNumInt(((GridEditableItem)rdgNC.Items[i + 1])["numDocumento"].Text) - num;
+				if (num2 <= 1)
+				{
+					continue;
+				}
+				for (int j = num + 1; j <= num + num2 - 1; j++)
+				{
+					DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+					try
+					{
+						GTNOTASCREDITOCOMPRAS gTNOTASCREDITOCOMPRAS = new GTNOTASCREDITOCOMPRAS();
+						gTNOTASCREDITOCOMPRAS.numDocumento = j;
+						gTNOTASCREDITOCOMPRAS.numFactura = numFac(j.ToString());
+						gTNOTASCREDITOCOMPRAS.serie = label.Text;
+						gTNOTASCREDITOCOMPRAS.concepto = "Sin registros";
+						gTNOTASCREDITOCOMPRAS.estado = true;
+						gTNOTASCREDITOCOMPRAS.idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
+						gTNOTASCREDITOCOMPRAS.idCliente = v.validaNumInt(lblIdCli.Text);
+						gTNOTASCREDITOCOMPRAS.idServicio = v.validaNumInt(lblIdServicio.Text);
+						gTNOTASCREDITOCOMPRAS.idUserIngreso = v.validaNumInt(Session["userId"].ToString());
+						dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS.Add(gTNOTASCREDITOCOMPRAS);
+						((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+					}
+					finally
+					{
+						((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+					}
+				}
+			}
+		}
+
+		protected void txtNumIdenNC_TextChanged(object sender, EventArgs e)
+		{
+			validaExisteFac();
+			if (!(txtRazonNC.Text.Trim() != ""))
+			{
+				return;
+			}
+			string numIden = txtNumIdenNC.Text;
+			try
+			{
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					txtRazonNC.Text = ((IQueryable<GTNOTASCREDITO>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITO).Where((GTNOTASCREDITO a) => a.ruc == numIden).Last().razonSocial;
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+			}
+			catch (Exception ex)
+			{
+				string message = ex.Message;
+			}
+			if (txtRazonNC.Text == "" && txtNumIdenNC.Text.Length == 13)
+			{
+				DatosPersonaSri datosPersonaSri = new DatosPersonaSri();
+				CConsultaSri cConsultaSri = new CConsultaSri();
+				datosPersonaSri = cConsultaSri.GetRucSri(txtNumIdenNC.Text);
+				txtRazonNC.Text = datosPersonaSri.razonSocial;
+			}
+		}
+
+		protected void ImageButton8_Click(object sender, ImageClickEventArgs e)
+		{
+			base.Response.Redirect("Ingresos.aspx");
+		}
+
+		protected void ddlTarifa_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			calculoIva();
+		}
+
+		private void calculoIva()
+		{
+			txtIva.Text = decimal.Round(v.validaNum(txtBase.Text) * v.validaNum(ddlTarifa.SelectedValue) / 100m, 2).ToString();
+		}
+
+		protected void txtBase_TextChanged(object sender, EventArgs e)
+		{
+			calculoIva();
+		}
+
+		protected void ddlCasilla_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				string idCasilla = ddlCasilla.SelectedValue;
+				lblCasilla.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
+				ddlTarifa.Focus();
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+		}
+
+		protected void txtRuc_TextChanged(object sender, EventArgs e)
+		{
+			validaExisteFac();
+			string numIden = txtRuc.Text;
+			try
+			{
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					txtRazonSocial.Text = ((IQueryable<GTINGRESOS>)dB_9AE444_facturacionAvEntities.GTINGRESOS).Where((GTINGRESOS a) => a.ruc == numIden).Last().razonSocial;
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+			}
+			catch
+			{
+			}
+			if (txtRazonSocial.Text == "" && txtRuc.Text.Length == 13)
+			{
+				DatosPersonaSri datosPersonaSri = new DatosPersonaSri();
+				CConsultaSri cConsultaSri = new CConsultaSri();
+				datosPersonaSri = cConsultaSri.GetRucSri(txtRuc.Text);
+				txtRazonSocial.Text = datosPersonaSri.razonSocial;
+			}
+		}
+
+		protected void btnEjecutarNC_Click(object sender, EventArgs e)
+		{
+			DirectoryInfo directoryInfo = new DirectoryInfo(base.Server.MapPath("archivosXml\\" + Session["userName"].ToString()));
+			FileInfo[] files = directoryInfo.GetFiles();
+			foreach (FileInfo fileInfo in files)
+			{
+				cargaArchivosNC(fileInfo.FullName);
+			}
+			string path = base.Server.MapPath("archivosXml/" + Session["userName"].ToString());
+			DirectoryInfo directoryInfo2 = new DirectoryInfo(path);
+			foreach (FileInfo item in directoryInfo2.EnumerateFiles())
+			{
+				item.Delete();
+			}
+			cargaInformacionNC();
+			limpiar();
+		}
+
+		public void cargaArchivosNC(string path)
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			List<DetalleFacturaCompraObj> list = new List<DetalleFacturaCompraObj>();
+			List<DetalleFacturaCompraObj> list2 = new List<DetalleFacturaCompraObj>();
+			XmlDocument xmlDocument = new XmlDocument();
+			try
+			{
+				xmlDocument.Load(path);
+			}
+			catch
+			{
+			}
+			try
+			{
+				list = cargarObjetoNC(xmlDocument, path);
+			}
+			catch (Exception ex)
+			{
+				string message = ex.Message;
+			}
+		}
+
+		public List<DetalleFacturaCompraObj> cargarObjetoNC(XmlDocument d, string nombreArchivo)
+		{
+			CultureInfo cultureInfo = new CultureInfo("en-US", useUserOverride: false);
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			List<DetalleFacturaCompraObj> list = new List<DetalleFacturaCompraObj>();
+			try
+			{
+				XmlDocument xmlDocument = new XmlDocument();
+				try
+				{
+					XmlNodeList elementsByTagName = d.GetElementsByTagName("comprobante");
+					string innerText = elementsByTagName.Item(0).InnerText;
+					if (!innerText.Contains("notaCredito"))
+					{
+						lblErroresNC.Text += "Xml no corresponde a una Nota de Crédito.<br>";
+						return null;
+					}
+					xmlDocument.LoadXml(innerText);
+				}
+				catch
+				{
+					lblErrores.Text += "Formato Incorrecto.<br>";
+					return null;
+				}
+				XmlNodeList elementsByTagName2 = d.GetElementsByTagName("numeroAutorizacion");
+				XmlNode xmlNode = xmlDocument.SelectSingleNode("//ruc");
+				txtNumIdenNC.Text = xmlNode.InnerText;
+				XmlNode xmlNode2 = xmlDocument.SelectSingleNode("//razonSocial");
+				txtRazonNC.Text = base.Server.HtmlDecode(xmlNode2.InnerXml);
+				XmlNode xmlNode3 = xmlDocument.SelectSingleNode("//fechaEmision");
+				string text = "";
+				try
+				{
+					XmlNode xmlNode4 = xmlDocument.SelectSingleNode("//codDoc");
+					text = xmlNode4.InnerXml;
+				}
+				catch
+				{
+				}
+				try
+				{
+					string[] array = xmlNode3.InnerText.Split('/');
+					DateTime value = new DateTime(v.validaNumInt(array[2]), v.validaNumInt(array[1]), v.validaNumInt(array[0]));
+					txtFechaNC.SelectedDate = Convert.ToDateTime(value);
+				}
+				catch
+				{
+				}
+				XmlNode xmlNode5 = xmlDocument.SelectSingleNode("//estab");
+				XmlNode xmlNode6 = xmlDocument.SelectSingleNode("//ptoEmi");
+				txtSerieNC.Text = xmlNode5.InnerXml + xmlNode6.InnerXml;
+				XmlNode xmlNode7 = xmlDocument.SelectSingleNode("//dirMatriz");
+				string innerText2 = xmlNode7.InnerText;
+				XmlNode xmlNode8 = xmlDocument.SelectSingleNode("//secuencial");
+				txtNumNC.Text = xmlNode8.InnerText;
+				XmlNode xmlNode9 = xmlDocument.SelectSingleNode("//numDocModificado");
+				txtSerieFacNC.Text = xmlNode9.InnerText.Substring(0, 3) + xmlNode9.InnerText.Substring(4, 3);
+				txtNumFacNC.Text = xmlNode9.InnerText.Substring(8, 9);
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					XmlNode xmlNode10 = xmlDocument.SelectSingleNode("//identificacionComprador");
+					string innerText3 = xmlNode10.InnerText;
+					int idCli = v.validaNumInt(lblIdCli.Text);
+					string numeroIdentificacion = ((IQueryable<CLIENTES>)dB_9AE444_facturacionAvEntities.CLIENTES).Single((CLIENTES a) => a.codCliente == idCli).numeroIdentificacion;
+					if (numeroIdentificacion.Substring(0, 10) != innerText3.Substring(0, 10))
+					{
+						Label label = lblErroresNC;
+						label.Text = label.Text + "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
+						return null;
+					}
+					string serie = txtSerieNC.Text;
+					string numFac = txtNumNC.Text;
+					IQueryable<GTNOTASCREDITOCOMPRAS> source = ((IQueryable<GTNOTASCREDITOCOMPRAS>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS).Where((GTNOTASCREDITOCOMPRAS a) => a.serie == serie && a.numFactura == numFac && a.idCliente == (int?)idCli && a.estado == (bool?)true);
+					if (source.ToList().Count > 0)
+					{
+						Label label = lblErroresNC;
+						label.Text = label.Text + "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
+						return null;
+					}
+				}
+				catch
+				{
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+				XmlNode xmlNode11 = xmlDocument.SelectSingleNode("//detalles");
+				decimal num = 0m;
+				XmlNode xmlNode12 = xmlDocument.SelectSingleNode("//totalConImpuestos");
+				decimal num2 = 0m;
+				int num3 = 0;
+				foreach (XmlNode childNode in xmlNode11.ChildNodes)
+				{
+					DetalleFacturaCompraObj detalleFacturaCompraObj = new DetalleFacturaCompraObj();
+					detalleFacturaCompraObj.Codigoprincipal = childNode["codigoInterno"].InnerText;
+					detalleFacturaCompraObj.Descripcion = base.Server.HtmlDecode(childNode["descripcion"].InnerText);
+					detalleFacturaCompraObj.Cantidad = childNode["cantidad"].InnerText;
+					detalleFacturaCompraObj.PrecioUnitario = childNode["precioUnitario"].InnerText;
+					detalleFacturaCompraObj.Descuento = childNode["descuento"].InnerText;
+					detalleFacturaCompraObj.PrecioTotalSinImpuesto = childNode["precioTotalSinImpuesto"].InnerText;
+					detalleFacturaCompraObj.BaseImponible = childNode["impuestos"]["impuesto"]["baseImponible"].InnerText;
+					detalleFacturaCompraObj.Valor = childNode["impuestos"]["impuesto"]["valor"].InnerText;
+					detalleFacturaCompraObj.Tarifa = childNode["impuestos"]["impuesto"]["tarifa"].InnerText;
+					list.Add(detalleFacturaCompraObj);
+					if (num3 == 0)
+					{
+						txtConceptoNC.Text = detalleFacturaCompraObj.Descripcion;
+					}
+					num3++;
+				}
+				lstConceptoNC.DataTextField = "Descripcion";
+				lstConceptoNC.DataValueField = "Descripcion";
+				lstConceptoNC.DataSource = list;
+				lstConceptoNC.DataBind();
+				foreach (XmlNode childNode2 in xmlNode12.ChildNodes)
+				{
+					if (childNode2["codigoPorcentaje"].InnerText.ToString() == "2" || childNode2["codigoPorcentaje"].InnerText.ToString() == "4" || childNode2["codigoPorcentaje"].InnerText.ToString() == "5" || childNode2["codigoPorcentaje"].InnerText.ToString() == "8")
+					{
+						num = v.validaNum(childNode2["valor"].InnerText.ToString());
+						num2 = v.validaNum(childNode2["baseImponible"].InnerText.ToString());
+						txtBaseNC.Text = num2.ToString();
+						txtIvaNC.Text = num.ToString();
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "2")
+						{
+							ddlTarifaNC.SelectedValue = "12";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "4")
+						{
+							ddlTarifaNC.SelectedValue = "15";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "5")
+						{
+							ddlTarifaNC.SelectedValue = "5";
+						}
+						if (childNode2["codigoPorcentaje"].InnerText.ToString() == "8")
+						{
+							ddlTarifaNC.SelectedValue = "8";
+						}
+						grabarRegistroNC("xml");
+					}
+					if (childNode2["codigoPorcentaje"].InnerText.ToString() == "0")
+					{
+						txtIvaNC.Text = "0";
+						ddlTarifaNC.SelectedValue = "0";
+						txtBaseNC.Text = childNode2["baseImponible"].InnerText.ToString();
+						grabarRegistroNC("xml");
+					}
+				}
+				limpiar();
+			}
+			catch (Exception ex)
+			{
+				Exception ex2 = ex;
+			}
+			return list;
+		}
+
+		protected void ImageButton2_Click(object sender, ImageClickEventArgs e)
+		{
+			lblErrores.Text = "";
+			lblErroresNC.Text = "";
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			sqlMetodos2.eliminarArchivos(base.Server.MapPath("archivosXml/" + Session["userName"].ToString()));
+			string script = "function f(){$find(\"" + ((Control)(object)RadWindow3).ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
+			ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, addScriptTags: true);
+		}
+
+		protected void ddlTipoFacturacionGrid0_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			DropDownList dropDownList = (DropDownList)sender;
+			Control parent = (sender as DropDownList).Parent.Parent;
+			GridDataItem val = (GridDataItem)(object)((parent is GridDataItem) ? parent : null);
+			int rowIndex = ((GridItem)val).RowIndex;
+			int itemIndex = ((GridItem)val).ItemIndex;
+			int id = v.validaNumInt(((GridEditableItem)rdgNC.Items[itemIndex]).GetDataKeyValue("sec").ToString());
+			DropDownList dropDownList2 = (DropDownList)((Control)(object)rdgNC.Items[itemIndex]).FindControl("ddlcasillaGridNC") ?? (DropDownList)((Control)(object)rdgNC.Items[itemIndex]).FindControl("ddlcasillaGridEditNC");
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				int value = v.validaNumInt(dropDownList.SelectedValue);
+				GTNOTASCREDITOCOMPRAS gTNOTASCREDITOCOMPRAS = new GTNOTASCREDITOCOMPRAS();
+				gTNOTASCREDITOCOMPRAS = ((IQueryable<GTNOTASCREDITOCOMPRAS>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS).Single((GTNOTASCREDITOCOMPRAS a) => a.sec == id);
+				gTNOTASCREDITOCOMPRAS.tipoFacturacion = value;
+				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+			try
+			{
+				if (dropDownList2 != null && dropDownList != null && dropDownList2.SelectedIndex != 0 && dropDownList.SelectedIndex != 0)
+				{
+					((WebControl)(object)rdgNC.Items[itemIndex]).BackColor = Color.White;
+				}
+				else
+				{
+					((WebControl)(object)rdgNC.Items[itemIndex]).BackColor = Color.LightBlue;
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		protected void ddlTipoFac_SelectedIndexChanged(object sender, EventArgs e)
+		{
+			if (ddlTipoFac.SelectedIndex != 0)
+			{
+				verificaActividadEgresos();
+			}
+			else
+			{
+				lblMensajeTipoAct.Text = "";
+			}
+		}
+
+		private void verificaActividadEgresos()
+		{
+			try
+			{
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					int idMov = v.validaNumInt(lblIdMovimiento.Text);
+					GTINICIAL gTINICIAL = ((IQueryable<GTINICIAL>)dB_9AE444_facturacionAvEntities.GTINICIAL).Single((GTINICIAL a) => a.sec == idMov);
+					sqlMetodos sqlMetodos2 = new sqlMetodos();
+					if (ddlTipoFac.SelectedValue != gTINICIAL.actividad && ddlTipoFac.SelectedValue != gTINICIAL.actividad2)
+					{
+						lblMensajeTipoAct.Text = "Tipo de actividad seleccionada es diferente a las registradas";
+					}
+					else
+					{
+						lblMensajeTipoAct.Text = "";
+					}
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		protected void txtFechaEmi0_SelectedDateChanged(object sender, SelectedDateChangedEventArgs e)
+		{
+			try
+			{
+				lblValidaFecha.Text = "";
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					int idMov = v.validaNumInt(lblIdMovimiento.Text);
+					GTINICIAL gTINICIAL = ((IQueryable<GTINICIAL>)dB_9AE444_facturacionAvEntities.GTINICIAL).Single((GTINICIAL a) => a.sec == idMov);
+					sqlMetodos sqlMetodos2 = new sqlMetodos();
+					if (gTINICIAL.desdeMesNum > 0 && gTINICIAL.desdeMesNum < 13)
+					{
+						if (Convert.ToDateTime(txtFechaEmi0.SelectedDate).Month != gTINICIAL.desdeMesNum)
+						{
+							lblValidaFecha.Text = "Error, mes debe ser " + sqlMetodos2.DevuelveMes(v.validaNumInt(gTINICIAL.desdeMesNum.ToString()));
+						}
+						return;
+					}
+					if (gTINICIAL.desdeMesNum == 13 && Convert.ToDateTime(txtFechaEmi0.SelectedDate).Month > 6)
+					{
+						lblValidaFecha.Text = "Semestre equivocado, fecha debe pertenecer al primer semestre";
+					}
+					if (gTINICIAL.desdeMesNum == 14 && Convert.ToDateTime(txtFechaEmi0.SelectedDate).Month < 7)
+					{
+						lblValidaFecha.Text = "Semestre equivocado, fecha debe pertenecer al segundo semestre";
+					}
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+			}
+			catch
+			{
+			}
+		}
+
+		protected void rdgFactura_SortCommand(object sender, GridSortCommandEventArgs e)
+		{
+			cargaInformacion();
+		}
+
+		protected void chkOrdenar_CheckedChanged(object sender, EventArgs e)
+		{
+			cargaInformacion();
+		}
+
+		protected void btnEliminarCompras_Click(object sender, EventArgs e)
+		{
+			for (int i = 0; i < ((GridItemCollection)rdgFactura.Items).Count; i++)
+			{
+				sqlMetodos sqlMetodos2 = new sqlMetodos();
+				CheckBox checkBox = (CheckBox)((Control)(object)rdgFactura.Items[i]).FindControl("chkEliminar");
+				int num = v.validaNumInt(((GridEditableItem)rdgFactura.Items[i]).GetDataKeyValue("sec").ToString());
+				if (checkBox.Checked)
+				{
+					sqlMetodos2.EjecutarConsulta("update GTCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + num, null);
+				}
+			}
+			cargaInformacion();
+		}
+
+		protected void chkSeleccionar_CheckedChanged(object sender, EventArgs e)
+		{
+			for (int i = 0; i < ((GridItemCollection)rdgFactura.Items).Count; i++)
+			{
+				sqlMetodos sqlMetodos2 = new sqlMetodos();
+				CheckBox checkBox = (CheckBox)((Control)(object)rdgFactura.Items[i]).FindControl("chkEliminar");
+				if (chkSeleccionar.Checked)
+				{
+					checkBox.Checked = true;
+				}
+				else
+				{
+					checkBox.Checked = false;
+				}
+			}
+		}
+
+		protected void btnConsultarSRI_Click(object sender, EventArgs e)
+		{
+			lblErrores.Text = "";
+			lblErroresNC.Text = "";
+			try
+			{
+				int idCli = v.validaNumInt(lblIdCli.Text);
+				int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
+				if (idCli <= 0 || idMovimiento <= 0)
+				{
+					lblErrores.Text = "Error: ID de cliente o movimiento no válido.";
+					return;
+				}
+				string text = "";
+				string text2 = "";
+				string adicional = "";
+				int num = 0;
+				int num2 = 0;
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					CLIENTEPASSWORD cLIENTEPASSWORD = ((IQueryable<CLIENTEPASSWORD>)dB_9AE444_facturacionAvEntities.CLIENTEPASSWORD).FirstOrDefault((CLIENTEPASSWORD a) => a.idCliente == (int?)idCli && a.Institucion.Contains("SRI"));
+					if (cLIENTEPASSWORD == null)
+					{
+						lblErrores.Text = "No se encontraron credenciales SRI para el cliente.";
+						return;
+					}
+					text = cLIENTEPASSWORD.NombreUsuario;
+					text2 = cLIENTEPASSWORD.Password;
+					adicional = cLIENTEPASSWORD.adicional;
+					GTINICIAL gTINICIAL = ((IQueryable<GTINICIAL>)dB_9AE444_facturacionAvEntities.GTINICIAL).FirstOrDefault((GTINICIAL a) => a.sec == idMovimiento);
+					if (gTINICIAL == null)
+					{
+						lblErrores.Text = "No se encontró el registro inicial de movimiento.";
+						return;
+					}
+					num = gTINICIAL.anio.GetValueOrDefault();
+					num2 = gTINICIAL.desdeMesNum.GetValueOrDefault();
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+				if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(text2))
+				{
+					lblErrores.Text = "Error: El usuario o clave de SRI están vacíos.";
+					return;
+				}
+				int num3 = num2;
+				int num4 = num2;
+				switch (num2)
+				{
+				case 13:
+					num3 = 1;
+					num4 = 6;
+					break;
+				case 14:
+					num3 = 7;
+					num4 = 12;
+					break;
+				default:
+					lblErrores.Text = "Error: Mes del movimiento no válido.";
+					return;
+				case 1:
+				case 2:
+				case 3:
+				case 4:
+				case 5:
+				case 6:
+				case 7:
+				case 8:
+				case 9:
+				case 10:
+				case 11:
+				case 12:
+					break;
+				}
+				if (num <= 0)
+				{
+					lblErrores.Text = "Error: Año del movimiento no válido.";
+					return;
+				}
+				ProcesarComprobantesDesdeApi(text, text2, num, num3, num4, 1, adicional);
+				cargaInformacion();
+				limpiar();
+			}
+			catch (Exception ex)
+			{
+				lblErrores.Text = "Error al consultar SRI: " + ex.Message;
+			}
+		}
+
+		protected void btnConsultarSRINC_Click(object sender, EventArgs e)
+		{
+			lblErrores.Text = "";
+			try
+			{
+				int idCli = v.validaNumInt(lblIdCli.Text);
+				int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
+				if (idCli <= 0 || idMovimiento <= 0)
+				{
+					lblErrores.Text = "Error: ID de cliente o movimiento no válido.";
+					return;
+				}
+				string text = "";
+				string text2 = "";
+				string adicional = "";
+				int num = 0;
+				int num2 = 0;
+				DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+				try
+				{
+					CLIENTEPASSWORD cLIENTEPASSWORD = ((IQueryable<CLIENTEPASSWORD>)dB_9AE444_facturacionAvEntities.CLIENTEPASSWORD).FirstOrDefault((CLIENTEPASSWORD a) => a.idCliente == (int?)idCli && a.Institucion.Contains("SRI"));
+					if (cLIENTEPASSWORD == null)
+					{
+						lblErrores.Text = "No se encontraron credenciales SRI para el cliente.";
+						return;
+					}
+					text = cLIENTEPASSWORD.NombreUsuario;
+					text2 = cLIENTEPASSWORD.Password;
+					adicional = cLIENTEPASSWORD.adicional;
+					GTINICIAL gTINICIAL = ((IQueryable<GTINICIAL>)dB_9AE444_facturacionAvEntities.GTINICIAL).FirstOrDefault((GTINICIAL a) => a.sec == idMovimiento);
+					if (gTINICIAL == null)
+					{
+						lblErrores.Text = "No se encontró el registro inicial de movimiento.";
+						return;
+					}
+					num = gTINICIAL.anio.GetValueOrDefault();
+					num2 = gTINICIAL.desdeMesNum.GetValueOrDefault();
+				}
+				finally
+				{
+					((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				}
+				if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(text2))
+				{
+					lblErrores.Text = "Error: El usuario o clave de SRI están vacíos.";
+					return;
+				}
+				int num3 = num2;
+				int num4 = num2;
+				switch (num2)
+				{
+				case 13:
+					num3 = 1;
+					num4 = 6;
+					break;
+				case 14:
+					num3 = 7;
+					num4 = 12;
+					break;
+				default:
+					lblErrores.Text = "Error: Mes del movimiento no válido.";
+					return;
+				case 1:
+				case 2:
+				case 3:
+				case 4:
+				case 5:
+				case 6:
+				case 7:
+				case 8:
+				case 9:
+				case 10:
+				case 11:
+				case 12:
+					break;
+				}
+				if (num <= 0)
+				{
+					lblErrores.Text = "Error: Año del movimiento no válido.";
+					return;
+				}
+				ProcesarComprobantesDesdeApi(text, text2, num, num3, num4, 3, adicional);
+				cargaInformacionNC();
+				limpiar();
+			}
+			catch (Exception ex)
+			{
+				lblErrores.Text = "Error al consultar SRI (N.C.): " + ex.Message;
+			}
+		}
+
+		private void ProcesarComprobantesDesdeApi(string usuario, string password, int anio, int mesDesde, int mesHasta, int comprobante, string adicional)
+		{
+			try
+			{
+				base.Server.ScriptTimeout = 3600;
+				string requestUriString = "http://68.178.204.190:8081/api/consultacomprobantes2/consultar";
+				HttpWebRequest httpWebRequest = (HttpWebRequest)WebRequest.Create(requestUriString);
+				httpWebRequest.Timeout = 3600000;
+				httpWebRequest.ReadWriteTimeout = 3600000;
+				httpWebRequest.Method = "POST";
+				httpWebRequest.ContentType = "application/json";
+				if (adicional == null)
+				{
+					adicional = "";
+				}
+				var periodos = new System.Collections.Generic.List<object>();
+				for (int m = mesDesde; m <= mesHasta; m++)
+				{
+					periodos.Add(new { Anio = anio.ToString(), Mes = m });
+				}
+				var anon = new
+				{
+					Usuario = usuario,
+					UsuarioAdicional = adicional,
+					Password = password,
+					Dia = 0,
+					Anio = anio.ToString(),
+					Mes = mesDesde,
+					Comprobante = comprobante,
+					XMLpdf = true,
+					Periodos = periodos
+				};
+				string s = JsonConvert.SerializeObject((object)anon);
+				byte[] bytes = Encoding.UTF8.GetBytes(s);
+				httpWebRequest.ContentLength = bytes.Length;
+				using (Stream stream = httpWebRequest.GetRequestStream())
+				{
+					stream.Write(bytes, 0, bytes.Length);
+				}
+				using (HttpWebResponse httpWebResponse = (HttpWebResponse)httpWebRequest.GetResponse())
+				{
+					using (Stream stream2 = httpWebResponse.GetResponseStream())
+					{
+						using (StreamReader streamReader = new StreamReader(stream2))
+						{
+							string text = streamReader.ReadToEnd();
+							if (string.IsNullOrWhiteSpace(text))
+							{
+								return;
+							}
+							dynamic val = JsonConvert.DeserializeObject<object>(text);
+							dynamic val2 = val.listaComprobantes ?? val.ListaComprobantes;
+							if (!((val2 != null) ? true : false))
+							{
+								return;
+							}
+							foreach (dynamic item in val2)
+							{
+								string text2 = (string)(item.xmlLink ?? item.XmlLink);
+								string text3 = text2;
+								if (!string.IsNullOrWhiteSpace(text2) && File.Exists(text2))
+								{
+									switch (comprobante)
+									{
+									case 1:
+										cargaArchivos(text2);
+										break;
+									case 3:
+										cargaArchivosNC(text2);
+										break;
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+			catch (Exception ex)
+			{
+				Label label = lblErrores;
+				label.Text = label.Text + "Error consultando tipo " + comprobante + ": " + ex.Message + "<br>";
+			}
+		}
+
+		protected void rdgFactura_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+		{
+			try
+			{
+				sqlMetodos sqlMetodos2 = new sqlMetodos();
+				string text = "order by numDocumento";
+				if (chkOrdenarRuc.Checked && chkOrdenarFecha.Checked)
+				{
+					text = "order by CASE WHEN TRY_CAST(identificacionComprador AS decimal(18,0)) IS NULL THEN 1 ELSE 0 END ASC, TRY_CAST(identificacionComprador AS decimal(18,0)) " + ddlDirRuc.SelectedValue + ", fechaEmision " + ddlDirFecha.SelectedValue;
+				}
+				else if (chkOrdenarRuc.Checked)
+				{
+					text = "order by CASE WHEN TRY_CAST(identificacionComprador AS decimal(18,0)) IS NULL THEN 1 ELSE 0 END ASC, TRY_CAST(identificacionComprador AS decimal(18,0)) " + ddlDirRuc.SelectedValue;
+				}
+				else if (chkOrdenarFecha.Checked)
+				{
+					text = "order by fechaEmision " + ddlDirFecha.SelectedValue;
+				}
+				DataTable dataSource = sqlMetodos2.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente, tipoFacturacion,serie, numFactura, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorAlIva,ventasCredIva, valorIva, anulados, ivaDevuelto,numDocumento,identificacionComprador from GTCOMPRAS where idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' and tipo = 'IVA' " + text, null).Tables[0];
+				((BaseDataBoundControl)(object)rdgFactura).DataSource = dataSource;
+			}
+			catch
+			{
+			}
+		}
+
+		protected void btnNuevo_Click(object sender, EventArgs e)
+		{
+			lblIdIngreso.Text = "";
+			txtSerie.Text = "";
+			txtNumFac.Text = "";
+			txtRuc.Text = "";
+			txtRazonSocial.Text = "";
+			txtConcepto.Text = "";
+			txtBase.Text = "";
+			txtIva.Text = "";
+			pnlFormularioNuevo.Visible = true;
+		}
+
+		protected void rdgFactura_UpdateCommand(object source, GridCommandEventArgs e)
+		{
+			GridItem item = e.Item;
+			GridEditableItem val = (GridEditableItem)(object)((item is GridEditableItem) ? item : null);
+			if (val == null)
+			{
+				return;
+			}
+			int idSec = v.validaNumInt(val.GetDataKeyValue("sec").ToString());
+			TextBox textBox = ((Control)(object)val).FindControl("txtSerieGridEdit") as TextBox;
+			TextBox textBox2 = ((Control)(object)val).FindControl("txtnumFacturaGridEdit") as TextBox;
+			TextBox textBox3 = ((Control)(object)val).FindControl("txtRucGridEdit") as TextBox;
+			TextBox textBox4 = ((Control)(object)val).FindControl("txtRazonSocialGridEdit") as TextBox;
+			TextBox textBox5 = ((Control)(object)val).FindControl("txtconceptoGridEdit") as TextBox;
+			TextBox textBox6 = ((Control)(object)val).FindControl("txtBaseGridEdit") as TextBox;
+			TextBox textBox7 = ((Control)(object)val).FindControl("txtValorAlIvaGridEdit") as TextBox;
+			DropDownList dropDownList = ((Control)(object)val).FindControl("ddlcasillaGridEdit") as DropDownList;
+			DropDownList dropDownList2 = ((Control)(object)val).FindControl("ddlTipoFacturacionGrid") as DropDownList;
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				GTCOMPRAS gTCOMPRAS = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).SingleOrDefault((GTCOMPRAS a) => a.sec == idSec);
+				if (gTCOMPRAS != null)
+				{
+					if (textBox != null)
+					{
+						gTCOMPRAS.serie = textBox.Text;
+					}
+					if (textBox2 != null)
+					{
+						gTCOMPRAS.numFactura = numFac(textBox2.Text);
+						gTCOMPRAS.numDocumento = v.validaNumInt(textBox2.Text);
+					}
+					if (textBox3 != null)
+					{
+						gTCOMPRAS.ruc = textBox3.Text;
+					}
+					if (textBox4 != null)
+					{
+						gTCOMPRAS.razonSocial = textBox4.Text;
+					}
+					if (textBox5 != null)
+					{
+						gTCOMPRAS.concepto = textBox5.Text;
+					}
+					if (textBox6 != null)
+					{
+						gTCOMPRAS.@base = v.validaNum(textBox6.Text);
+					}
+					if (textBox7 != null)
+					{
+						gTCOMPRAS.valorAlIva = v.validaNum(textBox7.Text);
+					}
+					if (dropDownList != null && dropDownList.SelectedIndex >= 0)
+					{
+						gTCOMPRAS.casilla = dropDownList.SelectedValue;
+					}
+					if (dropDownList2 != null && dropDownList2.SelectedIndex >= 0)
+					{
+						gTCOMPRAS.tipoFacturacion = v.validaNumInt(dropDownList2.SelectedValue);
+					}
+					((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+				}
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+			cargaInformacion();
+		}
+
+		protected void rdgFactura_DeleteCommand(object source, GridCommandEventArgs e)
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			GridItem item = e.Item;
+			GridDataItem val = (GridDataItem)(object)((item is GridDataItem) ? item : null);
+			int num = v.validaNumInt(((GridEditableItem)val).GetDataKeyValue("sec").ToString());
+			sqlMetodos2.EjecutarConsulta("update GTCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + num, null);
+			cargaInformacion();
+		}
+
+		protected void rdgFactura_ItemDataBound(object sender, GridItemEventArgs e)
+		{
+			if (e.Item is GridDataItem)
+			{
+				GridDataItem dataItem = (GridDataItem)e.Item;
+				if (!(dataItem.DataItem is System.Data.DataRowView dataRowView)) return;
+
+				string idCasilla = dataRowView["casilla"].ToString();
+				string idTipoFactura = dataRowView["tipoFacturacion"].ToString();
+				string concepto = dataRowView["concepto"].ToString();
+
+				if (e.Item.IsInEditMode)
+				{
+					DropDownList ddlcasillaGridEdit = (DropDownList)dataItem.FindControl("ddlcasillaGridEdit");
+					if (ddlcasillaGridEdit != null)
+					{
+						try { ddlcasillaGridEdit.SelectedValue = idCasilla; } catch { }
+					}
+				}
+				else
+				{
+					Label label = (Label)dataItem.FindControl("lblCasillaGrid");
+					if (label != null && !string.IsNullOrEmpty(idCasilla))
+					{
+						using (DB_9AE444_facturacionAvEntities db = new DB_9AE444_facturacionAvEntities())
+						{
+							try
+							{
+								label.Text = db.GTCASILLAS.FirstOrDefault(a => a.idCasilla == idCasilla)?.descripcion ?? "";
+							}
+							catch { label.Text = ""; }
+						}
+					}
+				}
+
+				DropDownList ddlTipoFacturacionGrid = (DropDownList)dataItem.FindControl("ddlTipoFacturacionGrid");
+				if (ddlTipoFacturacionGrid != null)
+				{
+					try { ddlTipoFacturacionGrid.SelectedValue = idTipoFactura; } catch { }
+				}
+
+				DropDownList ddlcasillaGrid = (DropDownList)dataItem.FindControl("ddlcasillaGrid");
+				if (ddlcasillaGrid != null)
+				{
+					try { ddlcasillaGrid.SelectedValue = idCasilla; } catch { }
+				}
+
+				// Set BackColor logic
+				if (concepto == "Sin registros")
+				{
+					dataItem.BackColor = System.Drawing.Color.LightPink;
+				}
+				else if ((ddlTipoFacturacionGrid != null && ddlTipoFacturacionGrid.SelectedIndex <= 0) || (ddlcasillaGrid != null && ddlcasillaGrid.SelectedIndex <= 0))
+				{
+					dataItem.BackColor = System.Drawing.Color.LightBlue;
+				}
+				else
+				{
+					dataItem.BackColor = System.Drawing.Color.White;
+				}
+			}
+		}
+
+		protected void rdgNC_UpdateCommand(object source, GridCommandEventArgs e)
+		{
+			GridItem item = e.Item;
+			GridEditableItem val = (GridEditableItem)(object)((item is GridEditableItem) ? item : null);
+			if (val == null)
+			{
+				return;
+			}
+			int idSec = v.validaNumInt(val.GetDataKeyValue("sec").ToString());
+			TextBox textBox = ((Control)(object)val).FindControl("txtSerieGridEditNC") as TextBox;
+			TextBox textBox2 = ((Control)(object)val).FindControl("txtnumCredGridEditNC") as TextBox;
+			TextBox textBox3 = ((Control)(object)val).FindControl("txtRucGridEditNC") as TextBox;
+			TextBox textBox4 = ((Control)(object)val).FindControl("txtRazonSocialGridEditNC") as TextBox;
+			TextBox textBox5 = ((Control)(object)val).FindControl("txtconceptoGridEditNC") as TextBox;
+			TextBox textBox6 = ((Control)(object)val).FindControl("txtBaseGridEditNC") as TextBox;
+			TextBox textBox7 = ((Control)(object)val).FindControl("txtValorAlIvaGridEditNC") as TextBox;
+			DropDownList dropDownList = ((Control)(object)val).FindControl("ddlcasillaGridEditNC") as DropDownList;
+			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
+			try
+			{
+				GTNOTASCREDITOCOMPRAS gTNOTASCREDITOCOMPRAS = ((IQueryable<GTNOTASCREDITOCOMPRAS>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS).SingleOrDefault((GTNOTASCREDITOCOMPRAS a) => a.sec == idSec);
+				if (gTNOTASCREDITOCOMPRAS != null)
+				{
+					if (textBox != null)
+					{
+						gTNOTASCREDITOCOMPRAS.serie = textBox.Text;
+					}
+					if (textBox2 != null)
+					{
+						gTNOTASCREDITOCOMPRAS.numNotaCred = numFac(textBox2.Text);
+						gTNOTASCREDITOCOMPRAS.numDocumento = v.validaNumInt(textBox2.Text);
+					}
+					if (textBox3 != null)
+					{
+						gTNOTASCREDITOCOMPRAS.ruc = textBox3.Text;
+					}
+					if (textBox4 != null)
+					{
+						gTNOTASCREDITOCOMPRAS.razonSocial = textBox4.Text;
+					}
+					if (textBox5 != null)
+					{
+						gTNOTASCREDITOCOMPRAS.concepto = textBox5.Text;
+					}
+					if (textBox6 != null)
+					{
+						gTNOTASCREDITOCOMPRAS.@base = v.validaNum(textBox6.Text);
+					}
+					if (textBox7 != null)
+					{
+						gTNOTASCREDITOCOMPRAS.valorIva = v.validaNum(textBox7.Text);
+					}
+					if (dropDownList != null && dropDownList.SelectedIndex >= 0)
+					{
+						gTNOTASCREDITOCOMPRAS.casilla = dropDownList.SelectedValue;
+					}
+					((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
+				}
+			}
+			finally
+			{
+				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+			}
+			cargaInformacionNC();
+		}
+
+		protected void rdgNC_DeleteCommand(object source, GridCommandEventArgs e)
+		{
+			sqlMetodos sqlMetodos2 = new sqlMetodos();
+			GridItem item = e.Item;
+			GridDataItem val = (GridDataItem)(object)((item is GridDataItem) ? item : null);
+			int num = v.validaNumInt(((GridEditableItem)val).GetDataKeyValue("sec").ToString());
+			sqlMetodos2.EjecutarConsulta("update GTNOTASCREDITOCOMPRAS set estado='false', idUserElimina = " + v.validaNumInt(Session["userId"].ToString()) + " where sec = " + num, null);
+			cargaInformacionNC();
+		}
+
+		protected void rdgNC_ItemDataBound(object sender, GridItemEventArgs e)
+		{
+			if (e.Item is GridDataItem)
+			{
+				GridDataItem dataItem = (GridDataItem)e.Item;
+				if (!(dataItem.DataItem is System.Data.DataRowView dataRowView)) return;
+
+				string idCasilla = dataRowView["casilla"].ToString();
+				string idTipoFactura = dataRowView["tipoFacturacion"].ToString();
+				string concepto = dataRowView["concepto"].ToString();
+
+				if (e.Item.IsInEditMode)
+				{
+					DropDownList ddlcasillaGridEditNC = (DropDownList)dataItem.FindControl("ddlcasillaGridEditNC");
+					if (ddlcasillaGridEditNC != null)
+					{
+						try { ddlcasillaGridEditNC.SelectedValue = idCasilla; } catch { }
+					}
+				}
+				else
+				{
+					Label label = (Label)dataItem.FindControl("lblCasillaGridNC");
+					if (label != null && !string.IsNullOrEmpty(idCasilla))
+					{
+						using (DB_9AE444_facturacionAvEntities db = new DB_9AE444_facturacionAvEntities())
+						{
+							try
+							{
+								label.Text = db.GTCASILLAS.FirstOrDefault(a => a.idCasilla == idCasilla)?.descripcion ?? "";
+							}
+							catch { label.Text = ""; }
+						}
+					}
+				}
+
+				DropDownList ddlTipoFacturacionGrid = (DropDownList)dataItem.FindControl("ddlTipoFacturacionGrid");
+				if (ddlTipoFacturacionGrid != null)
+				{
+					try { ddlTipoFacturacionGrid.SelectedValue = idTipoFactura; } catch { }
+				}
+
+				DropDownList ddlcasillaGridNC = (DropDownList)dataItem.FindControl("ddlcasillaGridNC");
+				if (ddlcasillaGridNC != null)
+				{
+					try { ddlcasillaGridNC.SelectedValue = idCasilla; } catch { }
+				}
+
+				// Set BackColor logic
+				if (concepto == "Sin registros")
+				{
+					dataItem.BackColor = System.Drawing.Color.LightPink;
+				}
+				else if ((ddlTipoFacturacionGrid != null && ddlTipoFacturacionGrid.SelectedIndex <= 0) || (ddlcasillaGridNC != null && ddlcasillaGridNC.SelectedIndex <= 0))
+				{
+					dataItem.BackColor = System.Drawing.Color.LightBlue;
+				}
+				else
+				{
+					dataItem.BackColor = System.Drawing.Color.White;
+				}
+			}
+		}
+
+		protected void btnOcultarFormulario_Click(object sender, EventArgs e)
+		{
+			pnlFormularioNuevo.Visible = false;
+			cargaInformacion();
+		}
+
+		protected void btnOcultarFormularioNC_Click(object sender, EventArgs e)
+		{
+			pnlFormularioNuevoNC.Visible = false;
+			cargaInformacionNC();
+		}
+
+		protected void btnNuevoNC_Click(object sender, EventArgs e)
+		{
+			lblIdIngreso.Text = "";
+			txtSerieNC.Text = "";
+			txtNumNC.Text = "";
+			txtNumIdenNC.Text = "";
+			txtRazonNC.Text = "";
+			txtConceptoNC.Text = "";
+			txtBaseNC.Text = "";
+			txtIvaNC.Text = "";
+			pnlFormularioNuevoNC.Visible = true;
+		}
+
+		}
 }
-
-
-
-

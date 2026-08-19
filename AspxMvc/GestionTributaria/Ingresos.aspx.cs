@@ -809,7 +809,38 @@ namespace AspxMvc.GestionTributaria
             }
 
         }
-        protected void btnGrabarFac_Click(object sender, ImageClickEventArgs e)
+                protected void btnMostrarFormularioNC_Click(object sender, EventArgs e)
+        {
+            limpiar();
+            lblCasillaNC.Text = "";
+            lblErroresNC.Text = "";
+            lblIdIngreso.Text = "0";
+            pnlFormularioNuevoNC.Visible = true;
+            cargaInformacionNC();
+        }
+
+        protected void btnOcultarFormularioNC_Click(object sender, EventArgs e)
+        {
+            pnlFormularioNuevoNC.Visible = false;
+            limpiar();
+            cargaInformacionNC();
+        }
+
+        protected void btnMostrarFormularioRet_Click(object sender, EventArgs e)
+        {
+            limpiar();
+            lblIdIngreso.Text = "0";
+            pnlFormularioNuevoRet.Visible = true;
+            cargaInformacionRet();
+        }
+
+        protected void btnOcultarFormularioRet_Click(object sender, EventArgs e)
+        {
+            pnlFormularioNuevoRet.Visible = false;
+            limpiar();
+            cargaInformacionRet();
+        }
+		protected void btnGrabarFac_Click(object sender, ImageClickEventArgs e)
         {
             if (v.validaNumInt(lblIdIngreso.Text) == 0)
             {
@@ -1050,14 +1081,36 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                if (anio <= 0 || mes <= 0 || mes > 12)
+                int mesInicial = mes;
+                int mesFinal = mes;
+
+                if (mes == 13)
                 {
-                    lblErrores.Text = "Error: Mes o Año del movimiento no válidos.";
+                    mesInicial = 1;
+                    mesFinal = 6;
+                }
+                else if (mes == 14)
+                {
+                    mesInicial = 7;
+                    mesFinal = 12;
+                }
+                else if (mes <= 0 || mes > 12)
+                {
+                    lblErrores.Text = "Error: Mes del movimiento no válido.";
+                    return;
+                }
+
+                if (anio <= 0)
+                {
+                    lblErrores.Text = "Error: Año del movimiento no válido.";
                     return;
                 }
 
                 // Invocamos la API del Scraper para Facturas Emitidas
-                ProcesarComprobantesEmitidosDesdeApi(usuario, password, anio, mes);
+                for (int m = mesInicial; m <= mesFinal; m++)
+                {
+                    ProcesarComprobantesEmitidosDesdeApi(usuario, password, anio, m);
+                }
 
                 cargaInformacion();
                 limpiar();
@@ -1065,6 +1118,168 @@ namespace AspxMvc.GestionTributaria
             catch (Exception ex)
             {
                 lblErrores.Text = "Error al consultar SRI: " + ex.Message;
+            }
+        }
+
+        protected void btnConsultarSRIRet_Click(object sender, EventArgs e)
+        {
+            lblErrores.Text = "";
+
+            try
+            {
+                int idCli = v.validaNumInt(lblIdCli.Text);
+                int idMovimiento = v.validaNumInt(lblIdMovimiento.Text);
+
+                if (idCli <= 0 || idMovimiento <= 0)
+                {
+                    lblErrores.Text = "Error: ID de cliente o movimiento no válido.";
+                    return;
+                }
+
+                string usuario = "";
+                string password = "";
+                string adicional = "";
+                int anio = 0;
+                int mes = 0;
+
+                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var cp = System.Linq.Queryable.FirstOrDefault(db.CLIENTEPASSWORD, a => a.idCliente == idCli && a.Institucion.Contains("SRI"));
+                    if (cp == null)
+                    {
+                        lblErrores.Text = "No se encontraron credenciales SRI para el cliente.";
+                        return;
+                    }
+                    usuario = cp.NombreUsuario;
+                    password = cp.Password;
+                    adicional = cp.adicional;
+
+                    var ini = System.Linq.Queryable.FirstOrDefault(db.GTINICIAL, a => a.sec == idMovimiento);
+                    if (ini == null)
+                    {
+                        lblErrores.Text = "No se encontró el registro inicial de movimiento.";
+                        return;
+                    }
+                    anio = ini.anio ?? 0;
+                    mes = ini.desdeMesNum ?? 0;
+                }
+
+                if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(password))
+                {
+                    lblErrores.Text = "Error: El usuario o clave de SRI están vacíos.";
+                    return;
+                }
+
+                int mesInicial = mes;
+                int mesFinal = mes;
+
+                if (mes == 13)
+                {
+                    mesInicial = 1;
+                    mesFinal = 6;
+                }
+                else if (mes == 14)
+                {
+                    mesInicial = 7;
+                    mesFinal = 12;
+                }
+                else if (mes <= 0 || mes > 12)
+                {
+                    lblErrores.Text = "Error: Mes del movimiento no válido.";
+                    return;
+                }
+
+                if (anio <= 0)
+                {
+                    lblErrores.Text = "Error: Año del movimiento no válido.";
+                    return;
+                }
+
+                ProcesarComprobantesDesdeApi(usuario, password, anio, mesInicial, mesFinal, 6, adicional); // 6 = Retención
+
+                cargaInformacionRet();
+            }
+            catch (Exception ex)
+            {
+                lblErrores.Text = "Error al consultar SRI (Ret): " + ex.Message;
+            }
+        }
+
+        private void ProcesarComprobantesDesdeApi(string usuario, string password, int anio, int mesDesde, int mesHasta, int comprobante, string adicional)
+        {
+            try
+            {
+                Server.ScriptTimeout = 3600;
+                string url = "http://68.178.204.190:8081/api/consultacomprobantes2/consultar";
+                var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
+                request.Timeout = 3600000; // 1 hora
+                request.ReadWriteTimeout = 3600000; // 1 hora
+                request.Method = "POST";
+                request.ContentType = "application/json";
+                if (adicional == null)
+                    adicional = "";
+
+                var periodos = new System.Collections.Generic.List<object>();
+                for (int m = mesDesde; m <= mesHasta; m++)
+                {
+                    periodos.Add(new { Anio = anio.ToString(), Mes = m });
+                }
+
+                var postData = new
+                {
+                    Usuario = usuario,
+                    UsuarioAdicional = adicional,
+                    Password = password,
+                    Dia = 0,
+                    Anio = anio.ToString(),
+                    Mes = mesDesde,
+                    Comprobante = comprobante,
+                    XMLpdf = true,
+                    Periodos = periodos
+                };
+                string json = Newtonsoft.Json.JsonConvert.SerializeObject(postData);
+                byte[] data = System.Text.Encoding.UTF8.GetBytes(json);
+                request.ContentLength = data.Length;
+
+                using (var requestStream = request.GetRequestStream())
+                {
+                    requestStream.Write(data, 0, data.Length);
+                }
+
+                using (var response = (System.Net.HttpWebResponse)request.GetResponse())
+                using (var stream = response.GetResponseStream())
+                using (var reader = new System.IO.StreamReader(stream))
+                {
+                    string body = reader.ReadToEnd();
+                    if (!string.IsNullOrWhiteSpace(body))
+                    {
+                        var dto = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(body);
+                        string mensaje = dto.mensaje;
+                        if (!string.IsNullOrEmpty(mensaje) && !mensaje.StartsWith("Proceso completo"))
+                        {
+                            lblErrores.Text += "Error consultando tipo " + comprobante + ": " + mensaje + "<br>";
+                            return;
+                        }
+
+                        var lista = dto.listaComprobantes ?? dto.ListaComprobantes;
+                        if (lista != null)
+                        {
+                            foreach (var item in lista)
+                            {
+                                string xmlLink = (string)(item.xmlLink ?? item.XmlLink);
+                                if (!string.IsNullOrEmpty(xmlLink) && File.Exists(xmlLink))
+                                {
+                                    if (comprobante == 6)
+                                        cargaArchivosRet(xmlLink);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                lblErrores.Text += "Error consultando tipo " + comprobante + ": " + ex.Message + "<br>";
             }
         }
 
@@ -1108,24 +1323,23 @@ namespace AspxMvc.GestionTributaria
                 string monthStr = string.Format("{0}_{1}", anio, mes);
                 string xmlDir = System.IO.Path.Combine(@"C:\sistemas\SRI_Descargas", usuario, anio.ToString(), monthStr, "FACTURAS_EMITIDAS", "XML");
 
-                //string targetFolder = Server.MapPath("archivosXml/" + Session["userName"].ToString());
-                //if (!System.IO.Directory.Exists(targetFolder))
-                //{
-                //    System.IO.Directory.CreateDirectory(targetFolder);
-                //}
+                string targetFolder = Server.MapPath("archivosXml/" + Session["userName"].ToString());
+                if (!System.IO.Directory.Exists(targetFolder))
+                {
+                    System.IO.Directory.CreateDirectory(targetFolder);
+                }
 
-                //if (System.IO.Directory.Exists(xmlDir))
-                //{
-                //    string[] xmlFiles = System.IO.Directory.GetFiles(xmlDir, "*.xml", System.IO.SearchOption.AllDirectories);
-                //    foreach (string file in xmlFiles)
-                //    {
-                //        string destFile = System.IO.Path.Combine(targetFolder, System.IO.Path.GetFileName(file));
-                //        System.IO.File.Copy(file, destFile, true);
-                //    }
-                //}
+                if (System.IO.Directory.Exists(xmlDir))
+                {
+                    string[] xmlFiles = System.IO.Directory.GetFiles(xmlDir, "*.xml", System.IO.SearchOption.AllDirectories);
+                    foreach (string file in xmlFiles)
+                    {
+                        string destFile = System.IO.Path.Combine(targetFolder, System.IO.Path.GetFileName(file));
+                        System.IO.File.Copy(file, destFile, true);
+                    }
+                }
 
                 // Cargar e insertar en base de datos
-                string targetFolder = xmlDir;
                 DirectoryInfo di = new DirectoryInfo(targetFolder);
                 foreach (var fi in di.GetFiles("*.xml"))
                 {
@@ -1585,6 +1799,7 @@ namespace AspxMvc.GestionTributaria
             }
             sqlMetodos sql = new sqlMetodos();
             GridDataItem item = e.Item as GridDataItem;
+            if (item == null) return;
             lblIdIngreso.Text = item["sec"].Text;
             int idSec = v.validaNumInt(lblIdIngreso.Text);
             if (e.CommandName == "concepto")
@@ -2217,76 +2432,19 @@ namespace AspxMvc.GestionTributaria
                 }
             }
         }
-        void cargaInformacionNC()
+        protected void rdgNC_NeedDataSource(object sender, Telerik.Web.UI.GridNeedDataSourceEventArgs e)
         {
             sqlMetodos sql = new sqlMetodos();
-            DataTable dt;
-            dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente,tipoFacturacion, " +
+            rdgNC.DataSource = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente,tipoFacturacion, " +
                 "serie, numNotaCred, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base," +
                 " valorIva, numDocumento,numfactura,serieFac from gtNotasCredito where " +
                 "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento", null).Tables[0];
-            rdgNC.DataSource = dt;
-            rdgNC.DataBind();
-            for (int i = 0; i < rdgNC.Items.Count; i++)
-            {
-
-                string lblIdCasilla = rdgNC.Items[i]["casilla"].Text;
-                string lblIdTarifa = rdgNC.Items[i]["tarifa"].Text;
-                Label lblCasillaGrid = (Label)rdgNC.Items[i].FindControl("lblCasillaGridNC");
-                LinkButton txtconceptoGrid = (LinkButton)rdgNC.Items[i].FindControl("txtconceptoGridNC");
-
-
-                DropDownList ddlcasillaGrid = (DropDownList)rdgNC.Items[i].FindControl("ddlcasillaGridNC");
-                ddlcasillaGrid.Items.Insert(0, "Seleccione casilla");
-
-                DropDownList ddlTipoFacturacionGrid = (DropDownList)rdgNC.Items[i].FindControl("ddlTipoFacturacionGrid");
-                string lblIdTipoFactura = rdgNC.Items[i]["tipoFacturacion"].Text;
-                ddlTipoFacturacionGrid.Items.Insert(0, "Seleccione tipo");
-                try
-                {
-                    ddlTipoFacturacionGrid.SelectedValue = lblIdTipoFactura;
-                }
-                catch
-                {
-
-                }
-                try
-                {
-                    ddlcasillaGrid.SelectedValue = lblIdCasilla;
-                    if (ddlcasillaGrid.SelectedIndex != 0)
-                    {
-                        string idCasilla = ddlcasillaGrid.SelectedValue;
-                        using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-                        {
-                            var casObj = db.GTCASILLAS.FirstOrDefault(a => a.idCasilla == idCasilla); if (casObj != null) { lblCasillaGrid.Text = casObj.descripcion; ddlcasillaGrid.ToolTip = "Casilla " + idCasilla + ": " + casObj.descripcion; }
-                        }
-                    }
-                    else
-                        lblCasillaGrid.Text = "";
-                }
-                catch
-                {
-
-                }
-                if (txtconceptoGrid.Text == "Sin registros")
-                {
-                    rdgNC.Items[i].BackColor = System.Drawing.Color.LightPink;
-                }
-
-
-                if (ddlcasillaGrid.SelectedIndex == 0)
-                {
-                    rdgNC.Items[i].BackColor = System.Drawing.Color.LightBlue;
-                }
-                else
-                {
-                    rdgNC.Items[i].BackColor = System.Drawing.Color.White;
-                }
-
-
-            }
         }
-        void grabarRegistroNC(string tipo)
+
+        void cargaInformacionNC()
+        {
+            rdgNC.Rebind();
+        }void grabarRegistroNC(string tipo)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -2384,10 +2542,134 @@ namespace AspxMvc.GestionTributaria
             }
 
         }
-        protected void rdgNC_ItemCommand(object sender, GridCommandEventArgs e)
+                protected void txtBaseGridEditNC_TextChanged(object sender, EventArgs e)
+        {
+            System.Web.UI.Control ctrl = (System.Web.UI.Control)sender;
+            Telerik.Web.UI.GridEditableItem item = ctrl.NamingContainer as Telerik.Web.UI.GridEditableItem;
+            if (item != null)
+            {
+                System.Web.UI.WebControls.TextBox txtBaseEdit = (System.Web.UI.WebControls.TextBox)item.FindControl("txtBaseGridEditNC");
+                System.Web.UI.WebControls.TextBox txtIva = (System.Web.UI.WebControls.TextBox)item.FindControl("txtValorIvaGridEditNC");
+                System.Web.UI.WebControls.DropDownList ddlTarifa = (System.Web.UI.WebControls.DropDownList)item.FindControl("ddlTarifaGridEditNC");
+                
+                if (txtBaseEdit != null && txtBaseEdit.Text.Trim() != "")
+                {
+                    decimal baseImp = v.validaNum(txtBaseEdit.Text);
+                    decimal tarifa = 0;
+                    if (ddlTarifa != null) tarifa = v.validaNum(ddlTarifa.SelectedValue);
+                    
+                    if (tarifa > 0 && txtIva != null)
+                    {
+                        decimal ivaValue = decimal.Round(baseImp * tarifa / 100, 2);
+                        txtIva.Text = ivaValue.ToString();
+                    }
+                    else if (txtIva != null)
+                    {
+                        txtIva.Text = "0.00";
+                    }
+                }
+            }
+        }
+
+        protected void rdgNC_ItemDataBound(object sender, Telerik.Web.UI.GridItemEventArgs e)
+        {
+            if (e.Item is Telerik.Web.UI.GridEditableItem && e.Item.IsInEditMode)
+            {
+                Telerik.Web.UI.GridEditableItem editItem = (Telerik.Web.UI.GridEditableItem)e.Item;
+                System.Web.UI.WebControls.DropDownList ddlTarifaGridEditNC = (System.Web.UI.WebControls.DropDownList)editItem.FindControl("ddlTarifaGridEditNC");
+                if (ddlTarifaGridEditNC != null)
+                {
+                    using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        ddlTarifaGridEditNC.DataTextField = "descripcion";
+                        ddlTarifaGridEditNC.DataValueField = "Valor";
+                        ddlTarifaGridEditNC.DataSource = db.PORCENTAJEIVA.Where(a => a.estadoTributario == "A").ToList().OrderBy(a => a.Valor);
+                        ddlTarifaGridEditNC.DataBind();
+                        try { ddlTarifaGridEditNC.SelectedValue = DataBinder.Eval(editItem.DataItem, "tarifa").ToString(); } catch { }
+                    }
+                }
+            }
+        
+            if (e.Item is Telerik.Web.UI.GridDataItem && !e.Item.IsInEditMode)
+            {
+                Telerik.Web.UI.GridDataItem dataItem = (Telerik.Web.UI.GridDataItem)e.Item;
+                try {
+                    string lblIdCasilla = DataBinder.Eval(dataItem.DataItem, "casilla")?.ToString();
+                    string lblIdTarifa = DataBinder.Eval(dataItem.DataItem, "tarifa")?.ToString();
+                    string lblIdTipoFactura = DataBinder.Eval(dataItem.DataItem, "tipoFacturacion")?.ToString();
+                    System.Web.UI.WebControls.Label lblCasillaGrid = (System.Web.UI.WebControls.Label)dataItem.FindControl("lblCasillaGridNC");
+                    System.Web.UI.WebControls.LinkButton txtconceptoGrid = (System.Web.UI.WebControls.LinkButton)dataItem.FindControl("txtconceptoGridNC");
+                    System.Web.UI.WebControls.DropDownList ddlcasillaGrid = (System.Web.UI.WebControls.DropDownList)dataItem.FindControl("ddlcasillaGridNC");
+                    System.Web.UI.WebControls.DropDownList ddlTipoFacturacionGrid = (System.Web.UI.WebControls.DropDownList)dataItem.FindControl("ddlTipoFacturacionGrid");
+                    
+                    if (ddlcasillaGrid != null && ddlcasillaGrid.Items.Count > 0 && ddlcasillaGrid.Items[0].Text != "Seleccione casilla")
+                        ddlcasillaGrid.Items.Insert(0, "Seleccione casilla");
+                    if (ddlTipoFacturacionGrid != null && ddlTipoFacturacionGrid.Items.Count > 0 && ddlTipoFacturacionGrid.Items[0].Text != "Seleccione tipo")
+                        ddlTipoFacturacionGrid.Items.Insert(0, "Seleccione tipo");
+
+                    try { if(ddlTipoFacturacionGrid != null) ddlTipoFacturacionGrid.SelectedValue = lblIdTipoFactura; } catch { }
+                    
+                    try
+                    {
+                        if(ddlcasillaGrid != null) {
+                            ddlcasillaGrid.SelectedValue = lblIdCasilla;
+                            if (ddlcasillaGrid.SelectedIndex != 0)
+                            {
+                                string idCasilla = ddlcasillaGrid.SelectedValue;
+                                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                                {
+                                    var casObj = db.GTCASILLAS.FirstOrDefault(a => a.idCasilla == idCasilla); 
+                                    if (casObj != null) { lblCasillaGrid.Text = casObj.descripcion; ddlcasillaGrid.ToolTip = "Casilla " + idCasilla + ": " + casObj.descripcion; }
+                                }
+                            }
+                            else lblCasillaGrid.Text = "";
+                        }
+                    }
+                    catch { }
+
+                    if (txtconceptoGrid != null && txtconceptoGrid.Text == "Sin registros")
+                        dataItem.BackColor = System.Drawing.Color.LightPink;
+                    else if (ddlcasillaGrid != null && ddlcasillaGrid.SelectedIndex == 0)
+                        dataItem.BackColor = System.Drawing.Color.LightBlue;
+                    else
+                        dataItem.BackColor = System.Drawing.Color.White;
+                } catch { }
+            }
+        }protected void rdgNC_UpdateCommand(object source, Telerik.Web.UI.GridCommandEventArgs e)
+        {
+            Telerik.Web.UI.GridEditableItem item = e.Item as Telerik.Web.UI.GridEditableItem;
+            if (item != null)
+            {
+                int idSec = v.validaNumInt(item.GetDataKeyValue("sec").ToString());
+                System.Web.UI.WebControls.TextBox txtBaseEdit = item.FindControl("txtBaseGridEditNC") as System.Web.UI.WebControls.TextBox;
+                System.Web.UI.WebControls.TextBox txtIvaEdit = item.FindControl("txtValorIvaGridEditNC") as System.Web.UI.WebControls.TextBox;
+                System.Web.UI.WebControls.DropDownList ddlTarifaEdit = item.FindControl("ddlTarifaGridEditNC") as System.Web.UI.WebControls.DropDownList;
+                System.Web.UI.WebControls.TextBox txtRucEdit = item.FindControl("txtEdit_ruc") as System.Web.UI.WebControls.TextBox;
+                
+                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    Datos.GTNOTASCREDITO c = db.GTNOTASCREDITO.SingleOrDefault(a => a.sec == idSec);
+                    if (c != null)
+                    {
+                        if (txtBaseEdit != null) c.@base = v.validaNum(txtBaseEdit.Text);
+                        if (txtIvaEdit != null) c.valorIva = v.validaNum(txtIvaEdit.Text);
+                        if (ddlTarifaEdit != null) c.tarifa = v.validaNumInt(ddlTarifaEdit.SelectedValue);
+                        if (txtRucEdit != null) c.ruc = txtRucEdit.Text;
+                        
+                        db.SaveChanges();
+                    }
+                }
+            }
+        }
+
+        protected void rdgNC_CancelCommand(object source, Telerik.Web.UI.GridCommandEventArgs e)
+        {
+        }
+		protected void rdgNC_ItemCommand(object sender, GridCommandEventArgs e)
         {
             sqlMetodos sql = new sqlMetodos();
             GridDataItem item = e.Item as GridDataItem;
+            if (item == null) return;
             lblIdIngreso.Text = item["sec"].Text;
             int idSec = v.validaNumInt(lblIdIngreso.Text);
             if (e.CommandName == "concepto")
@@ -2510,28 +2792,28 @@ namespace AspxMvc.GestionTributaria
             {
                 if (validaSerieRet() == 1)
                 {
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retenci�n ya fue registrada');", true);
+                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retención ya fue registrada');", true);
                     return;
                 }
             }
             if (txtSerieRet.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie retenci�n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie retención');", true);
                 return;
             }
             if (txtNumCompr.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese N� retenci�n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº retención');", true);
                 return;
             }
             if (txtFechaEmi.SelectedDate == null)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisi�n retenci�n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión retención');", true);
                 return;
             }
             if (txtRucAgenteRet.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese N� de identificaci�n retenci�n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificaci�n retenci�n');", true);
                 return;
             }
             lblErrores.Text = "";
@@ -2687,39 +2969,42 @@ namespace AspxMvc.GestionTributaria
                 }
             }
         }
-        void cargaInformacionRet()
+        protected void rdgRet_NeedDataSource(object sender, Telerik.Web.UI.GridNeedDataSourceEventArgs e)
         {
-            //revisaFaltantesRet();
             sqlMetodos sql = new sqlMetodos();
-            DataTable dt;
-            dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente," +
+            rdgRet.DataSource = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente," +
                 "serie,numComprobRetencion, numFactura, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, baseRet, porRete, valorRetRenta, baseIva," +
                 "porRetIva,valorRetIva,tipoIngresoAsociado,numAutorizacion,serieFac from gtingresoRete where " +
                 "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' and tipo = 'IVA' order by numDocumento", null).Tables[0];
-            rdgRet.DataSource = dt;
-            rdgRet.DataBind();
-            for (int i = 0; i < rdgRet.Items.Count; i++)
-            {
-                string lbltipoIngresoAsociado = rdgRet.Items[i]["tipoIngresoAsociado"].Text;
-                DropDownList ddltipoIngresoAsociadoGrid = (DropDownList)rdgRet.Items[i].FindControl("ddltipoIngresoAsociadoGrid");
-                ddltipoIngresoAsociadoGrid.Items.Insert(0, "Seleccione tipo");
-                try
-                {
-                    ddltipoIngresoAsociadoGrid.SelectedValue = lbltipoIngresoAsociado;
-                }
-                catch
-                {
-
-                }
-                if (ddltipoIngresoAsociadoGrid.SelectedIndex == 0)
-                {
-                    rdgRet.Items[i].BackColor = System.Drawing.Color.LightBlue;
-                }
-
-            }
         }
 
-        protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventArgs e)
+        void cargaInformacionRet()
+        {
+            rdgRet.Rebind();
+        }
+
+        protected void rdgRet_ItemDataBound(object sender, Telerik.Web.UI.GridItemEventArgs e)
+        {
+            if (e.Item is Telerik.Web.UI.GridDataItem && !e.Item.IsInEditMode)
+            {
+                Telerik.Web.UI.GridDataItem dataItem = (Telerik.Web.UI.GridDataItem)e.Item;
+                try {
+                    string lbltipoIngresoAsociado = DataBinder.Eval(dataItem.DataItem, "tipoIngresoAsociado")?.ToString();
+                    System.Web.UI.WebControls.DropDownList ddltipoIngresoAsociadoGrid = (System.Web.UI.WebControls.DropDownList)dataItem.FindControl("ddltipoIngresoAsociadoGrid");
+                    if (ddltipoIngresoAsociadoGrid != null) {
+                        if (ddltipoIngresoAsociadoGrid.Items.Count > 0 && ddltipoIngresoAsociadoGrid.Items[0].Text != "Seleccione tipo")
+                            ddltipoIngresoAsociadoGrid.Items.Insert(0, "Seleccione tipo");
+                        try { ddltipoIngresoAsociadoGrid.SelectedValue = lbltipoIngresoAsociado; } catch { }
+                        
+                        if (ddltipoIngresoAsociadoGrid.SelectedIndex == 0)
+                        {
+                            dataItem.BackColor = System.Drawing.Color.LightBlue;
+                        }
+                    }
+                } catch { }
+            }
+        }
+protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventArgs e)
         {
             cargaInformacion();
         }
@@ -3071,7 +3356,7 @@ namespace AspxMvc.GestionTributaria
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresNC.Text += "Nota Cr�dito N� " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registr�.<br>";
+                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registro.<br>";
                             return null;
                         }
                         string serie = txtSerieNC.Text;
@@ -3079,7 +3364,7 @@ namespace AspxMvc.GestionTributaria
                         var ing = db.GTNOTASCREDITO.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErroresNC.Text += "Nota Cr�dito N� " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
+                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
                             return null;
                         }
                     }
@@ -3233,14 +3518,25 @@ namespace AspxMvc.GestionTributaria
                 {
 
                     XmlNodeList xmlRootNode = d.GetElementsByTagName("comprobante");
-                    string Sxml = xmlRootNode.Item(0).InnerText;
-                    if (Sxml.Contains("comprobanteRetencion") == false)
+                    if (xmlRootNode.Count > 0)
                     {
-                        lblErroresRet.Text += "Xml no corresponde a retenci�n.<br>";
-                        return;
-
+                        string Sxml = xmlRootNode.Item(0).InnerText;
+                        if (Sxml.Contains("comprobanteRetencion") == false)
+                        {
+                            lblErroresRet.Text += "Xml no corresponde a retención.<br>";
+                            return;
+                        }
+                        xdoc.LoadXml(Sxml);
                     }
-                    xdoc.LoadXml(Sxml);
+                    else if (d.DocumentElement != null && d.DocumentElement.Name == "comprobanteRetencion")
+                    {
+                        xdoc = d;
+                    }
+                    else
+                    {
+                        lblErroresRet.Text += "Xml no corresponde a retención.<br>";
+                        return;
+                    }
                 }
                 catch
                 {
@@ -3248,7 +3544,16 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
                 XmlNodeList NodeAut = d.GetElementsByTagName("numeroAutorizacion");
-                txtNumAut.Text = NodeAut.Item(0).InnerText;
+                if (NodeAut.Count > 0)
+                {
+                    txtNumAut.Text = NodeAut.Item(0).InnerText;
+                }
+                else
+                {
+                    XmlNode NodeClave = xdoc.SelectSingleNode("//claveAcceso");
+                    if (NodeClave != null)
+                        txtNumAut.Text = NodeClave.InnerText;
+                }
                 XmlNode rucNode = xdoc.SelectSingleNode("//ruc");
                 txtRucAgenteRet.Text = rucNode.InnerText;
                 try
@@ -3304,15 +3609,16 @@ namespace AspxMvc.GestionTributaria
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresRet.Text += "Retencion N� " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registr�.<br>";
+                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registro.<br>";
                             return;
                         }
                         string serie = txtSerieRet.Text;
                         string numFac = txtNumCompr.Text;
-                        var ing = db.GTINGRESORETE.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
+                        string ruc = txtRucAgenteRet.Text;
+                        var ing = db.GTINGRESORETE.Where(a => a.serie == serie && a.numComprobRetencion == numFac && a.ruc == ruc && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErroresRet.Text += "Retencion N� " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
+                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonNC.Text + " ya se encuentra registrada.<br>";
                             return;
                         }
                     }
@@ -3323,21 +3629,29 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 XmlNode nodeInfoDetalles = xdoc.SelectSingleNode("//retenciones");
+                if (nodeInfoDetalles == null)
+                    nodeInfoDetalles = xdoc.SelectSingleNode("//impuestos");
+
                 int cont = 0;
-                foreach (XmlNode n in nodeInfoDetalles.ChildNodes)
+                if (nodeInfoDetalles != null)
                 {
-                    var det = new ret();
-                    det.codigo = n["codigo"].InnerText;
-                    det.codigoRetencion = Server.HtmlDecode(n["codigoRetencion"].InnerText);
-                    det.baseImponible = n["baseImponible"].InnerText;
-                    det.porcentajeRetener = n["porcentajeRetener"].InnerText;
-                    det.valorRetenido = n["valorRetenido"].InnerText;
-                    if (v.validaNumInt(det.codigoRetencion) < 11)
+                    foreach (XmlNode n in nodeInfoDetalles.ChildNodes)
                     {
-                        det.tipo = "IVA";
+                        if (n.Name == "#text") continue; // Ignorar nodos de texto vacíos si los hay
+                        
+                        var det = new ret();
+                        det.codigo = n["codigo"] != null ? n["codigo"].InnerText : "";
+                        det.codigoRetencion = n["codigoRetencion"] != null ? Server.HtmlDecode(n["codigoRetencion"].InnerText) : "";
+                        det.baseImponible = n["baseImponible"] != null ? n["baseImponible"].InnerText : "0";
+                        det.porcentajeRetener = n["porcentajeRetener"] != null ? n["porcentajeRetener"].InnerText : "0";
+                        det.valorRetenido = n["valorRetenido"] != null ? n["valorRetenido"].InnerText : "0";
+                        if (v.validaNumInt(det.codigoRetencion) < 11)
+                        {
+                            det.tipo = "IVA";
+                        }
+                        listaRet.Add(det);
+                        cont += 1;
                     }
-                    listaRet.Add(det);
-                    cont += 1;
                 }
                 if (listaRet.Count == 1)
                 {
@@ -3497,7 +3811,48 @@ namespace AspxMvc.GestionTributaria
 
         }
 
-        protected void rdgRet_ItemCommand(object sender, GridCommandEventArgs e)
+                protected void rdgRet_UpdateCommand(object source, Telerik.Web.UI.GridCommandEventArgs e)
+        {
+            Telerik.Web.UI.GridEditableItem item = e.Item as Telerik.Web.UI.GridEditableItem;
+            if (item != null)
+            {
+                int idSec = v.validaNumInt(item.GetDataKeyValue("sec").ToString());
+                
+                System.Web.UI.WebControls.TextBox txtBaseRetEdit = item["baseRet"].Controls[0] as System.Web.UI.WebControls.TextBox;
+                System.Web.UI.WebControls.TextBox txtPorReteEdit = item["porRete"].Controls[0] as System.Web.UI.WebControls.TextBox;
+                System.Web.UI.WebControls.TextBox txtValorRetRentaEdit = item["valorRetRenta"].Controls[0] as System.Web.UI.WebControls.TextBox;
+                
+                System.Web.UI.WebControls.TextBox txtBaseIvaEdit = item["baseIva"].Controls[0] as System.Web.UI.WebControls.TextBox;
+                System.Web.UI.WebControls.TextBox txtPorRetIvaEdit = item["porRetIva"].Controls[0] as System.Web.UI.WebControls.TextBox;
+                System.Web.UI.WebControls.TextBox txtValorRetIvaEdit = item["valorRetIva"].Controls[0] as System.Web.UI.WebControls.TextBox;
+                
+                System.Web.UI.WebControls.DropDownList ddltipoIngresoEdit = item.FindControl("ddltipoIngresoAsociadoGrid") as System.Web.UI.WebControls.DropDownList;
+                
+                using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    Datos.GTINGRESORETE c = db.GTINGRESORETE.SingleOrDefault(a => a.sec == idSec);
+                    if (c != null)
+                    {
+                        if (txtBaseRetEdit != null) c.baseRet = v.validaNum(txtBaseRetEdit.Text);
+                        if (txtPorReteEdit != null) c.porRete = v.validaNum(txtPorReteEdit.Text);
+                        if (txtValorRetRentaEdit != null) c.valorRetRenta = v.validaNum(txtValorRetRentaEdit.Text);
+                        
+                        if (txtBaseIvaEdit != null) c.baseIva = v.validaNum(txtBaseIvaEdit.Text);
+                        if (txtPorRetIvaEdit != null) c.porRetIva = v.validaNum(txtPorRetIvaEdit.Text);
+                        if (txtValorRetIvaEdit != null) c.valorRetIva = v.validaNum(txtValorRetIvaEdit.Text);
+                        
+                        if (ddltipoIngresoEdit != null) c.tipoIngresoAsociado = v.validaNumInt(ddltipoIngresoEdit.SelectedValue);
+                        
+                        db.SaveChanges();
+                    }
+                }
+            }
+        }
+
+        protected void rdgRet_CancelCommand(object source, Telerik.Web.UI.GridCommandEventArgs e)
+        {
+        }
+		protected void rdgRet_ItemCommand(object sender, GridCommandEventArgs e)
         {
             if (e.CommandName == "Page" || e.CommandName == "ChangePageSize" || e.CommandName == "Edit" || e.CommandName == "Update" || e.CommandName == "Cancel")
             {
@@ -3505,6 +3860,7 @@ namespace AspxMvc.GestionTributaria
             }
             sqlMetodos sql = new sqlMetodos();
             GridDataItem item = e.Item as GridDataItem;
+            if (item == null) return;
             int idSec = v.validaNumInt(item["sec"].Text);
             lblIdIngreso.Text = idSec.ToString();
             if (e.CommandName == "Eliminar")

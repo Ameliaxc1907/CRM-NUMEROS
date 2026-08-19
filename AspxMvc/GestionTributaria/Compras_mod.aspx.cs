@@ -1706,15 +1706,37 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                // dia = 0 para obtener todos los comprobantes del mes en una sola petición
-                string url = string.Format("http://68.178.204.190:8081/api/consultacomprobantes2/consultar?usuario={0}&password={1}&dia=0&anio={2}&mes={3}&comprobante={4}&xmlpdf=true",
-                    Uri.EscapeDataString(usuario),
-                    Uri.EscapeDataString(password),
-                    anio, mes, comprobante);
+                string url = "http://68.178.204.190:8081/api/consultacomprobantes2/consultar";
 
                 var request = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
                 request.Timeout = 300000; // 5 minutos
-                request.Method = "GET";
+                request.ReadWriteTimeout = 300000;
+                request.Method = "POST";
+                request.ContentType = "application/json";
+
+                var periodos = new System.Collections.Generic.List<object>();
+                periodos.Add(new { Anio = anio.ToString(), Mes = mes });
+
+                var postData = new
+                {
+                    Usuario = usuario,
+                    UsuarioAdicional = "",
+                    Password = password,
+                    Dia = 0,
+                    Anio = anio.ToString(),
+                    Mes = mes,
+                    Comprobante = comprobante,
+                    XMLpdf = true,
+                    Periodos = periodos
+                };
+                string json = Newtonsoft.Json.JsonConvert.SerializeObject(postData);
+                byte[] data = System.Text.Encoding.UTF8.GetBytes(json);
+                request.ContentLength = data.Length;
+
+                using (var requestStream = request.GetRequestStream())
+                {
+                    requestStream.Write(data, 0, data.Length);
+                }
 
                 using (var response = (System.Net.HttpWebResponse)request.GetResponse())
                 using (var stream = response.GetResponseStream())
