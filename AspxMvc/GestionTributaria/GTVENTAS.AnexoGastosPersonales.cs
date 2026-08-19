@@ -462,9 +462,12 @@ namespace AspxMvc
             bool esRenta = EsDeclaracionRentaSeleccionada();
             bool esDeclaracion = esIva || esRenta;
 
-            txtFechaEntrega.Enabled = !esDeclaracion;
+            // La fecha calculada para declaraciones es una sugerencia; debe poder ajustarse manualmente.
+            txtFechaEntrega.Enabled = true;
+            txtFechaEntrega.DateInput.ReadOnly = false;
+            txtFechaEntrega.DateInput.Attributes.Remove("readonly");
             txtFechaEntrega.ToolTip = esDeclaracion
-                ? "Fecha máxima calculada según el noveno dígito de la identificación del cliente."
+                ? "Fecha sugerida según el noveno dígito de la identificación del cliente."
                 : string.Empty;
 
             if (!esDeclaracion)

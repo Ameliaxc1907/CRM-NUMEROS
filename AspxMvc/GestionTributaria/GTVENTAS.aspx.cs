@@ -1922,6 +1922,9 @@ namespace AspxMvc
         {
             return !EsModoCotizacion()
                 && ddlServicios.SelectedItem != null
+                && !ContratoServicios.EstaTemporalmenteDesactivado(
+                    ddlServicioLinea.SelectedValue,
+                    ddlServicios.SelectedItem.Text)
                 && ContratoServicios.RequiereContrato(ddlServicios.SelectedItem.Text);
         }
 
@@ -2592,12 +2595,6 @@ namespace AspxMvc
                 return false;
             }
             txtCotizacion.Text = (txtCotizacion.Text ?? string.Empty).Trim();
-            if (txtCotizacion.Text == string.Empty)
-            {
-                mostrarMensaje("INGRESE EL NÚMERO DE COTIZACIÓN");
-                return false;
-            }
-            asegurarProceso();
             lblNumProceso.Text = (lblNumProceso.Text ?? string.Empty).Trim();
             if (lblNumProceso.Text == string.Empty)
             {
@@ -2793,7 +2790,6 @@ namespace AspxMvc
                 return;
             AplicarRestriccionesPagoServicio();
             calculoTotal();
-            asegurarProceso();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS c = new Datos.GTCLIENTESSERVICIOS();
@@ -3243,7 +3239,6 @@ namespace AspxMvc
                 if (pnlNominaPremiumInfo != null)
                     pnlNominaPremiumInfo.Visible = (srvNombre == "NOMINA PAQUETE PREMIUM");
                 
-                asegurarProceso();
                 var r = db.GTSERVICIOSAREAS.Where(a => a.idServicio == idServicio && a.tipo == "requisito");
                 int tamano = r.Count();
                 List<requisitoLista> lr = new List<requisitoLista>();
@@ -3489,6 +3484,11 @@ namespace AspxMvc
             if (servicio == null || NormalizarTextoCotizacion(servicio.linea) != "TRIBUTARIA")
                 return false;
 
+            // La fecha sugerida se calcula automáticamente, pero el usuario puede ajustarla.
+            txtFechaEntrega.Enabled = true;
+            txtFechaEntrega.DateInput.ReadOnly = false;
+            txtFechaEntrega.DateInput.Attributes.Remove("readonly");
+
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
             int diasHabiles;
 
@@ -3685,7 +3685,6 @@ namespace AspxMvc
                     return;
                 }
             }
-            asegurarProceso();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Boolean grabar = false;
@@ -3965,7 +3964,6 @@ namespace AspxMvc
                         idVenta = v.validaNumInt(sql.EjecutarConsulta("select sec from GTCLIENTESSERVICIOS where idCliente = " + idCli + " order by anio desc, mes desc", null).Tables[0].Rows[0][0].ToString());
                     cantidadVenta = ObtenerCantidadVentaGuardada(idVenta);
 
-                    numProceso(fecha.Year, fecha.Month);
                     using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
                     {
 

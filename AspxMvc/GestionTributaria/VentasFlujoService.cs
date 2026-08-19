@@ -10,6 +10,8 @@ namespace AspxMvc
         internal const string EstadoPendiente = "PENDIENTE";
         internal const string EstadoIncompleta = "INCOMPLETA";
         internal const string EstadoPagada = "PAGADA";
+        // Temporal: las ventas sin anticipo continúan directamente a Análisis.
+        private static readonly bool EnviarSinAnticipoDirectoAnalisis = true;
 
         internal static int ObtenerCoordinadorComercial(Datos.DB_9AE444_facturacionAvEntities db)
         {
@@ -40,16 +42,27 @@ namespace AspxMvc
 
                 if (venta.anticipo.GetValueOrDefault() <= 0m)
                 {
-                    venta.estado = "COORDINADORC";
-                    venta.estadoAprobado = EstadoIncompleta;
-                    venta.aprobacion = "PENDIENTE COORDINADOR COMERCIAL";
+                    venta.estado = "PENDIENTE";
+                    venta.estadoAprobado = EstadoPendiente;
+                    venta.aprobacion = "PENDIENTE ANALISIS";
                     db.SaveChanges();
-                    NotificarCoordinador(db, venta, idEmisor);
-                    return;
+
+                    if (!EnviarSinAnticipoDirectoAnalisis)
+                    {
+                        venta.estado = "COORDINADORC";
+                        venta.estadoAprobado = EstadoIncompleta;
+                        venta.aprobacion = "PENDIENTE COORDINADOR COMERCIAL";
+                        db.SaveChanges();
+                        NotificarCoordinador(db, venta, idEmisor);
+                        return;
+                    }
                 }
 
-                venta.aprobacion = "NO REQUIERE APROBACION";
-                db.SaveChanges();
+                if (venta.anticipo.GetValueOrDefault() > 0m)
+                {
+                    venta.aprobacion = "NO REQUIERE APROBACION";
+                    db.SaveChanges();
+                }
             }
 
             EnrutarVentaSiLista(idVenta, idEmisor);
@@ -64,14 +77,18 @@ namespace AspxMvc
                     return false;
 
                 bool sinAnticipo = venta.anticipo.GetValueOrDefault() <= 0m;
-                if (sinAnticipo && !Normalizar(venta.aprobacion).StartsWith("AUTORIZADO"))
+                if (sinAnticipo
+                    && !EnviarSinAnticipoDirectoAnalisis
+                    && !Normalizar(venta.aprobacion).StartsWith("AUTORIZADO"))
                     return false;
 
                 bool yaEnAnalisis = string.Equals(venta.estado, "PROCESADO", StringComparison.OrdinalIgnoreCase)
                     && venta.estadoProceso != 3 && venta.estadoProceso != 7;
 
                 Datos.GTSERVICIOS servicio = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == venta.idServicio);
-                bool requiereContrato = servicio != null && ContratoServicios.RequiereContrato(servicio.descripcion);
+                bool requiereContrato = servicio != null
+                    && ContratoServicios.RequiereContrato(servicio.descripcion)
+                    && !ContratoServicios.EstaTemporalmenteDesactivado(venta.lineaServicio, servicio.descripcion);
                 if (requiereContrato && !ContratoServicioStore.Obtener(idVenta).Firmado)
                 {
                     venta.estado = sinAnticipo ? "COORDINADORC" : "CONTRATO_PENDIENTE";
