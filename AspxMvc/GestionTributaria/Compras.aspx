@@ -408,7 +408,7 @@
 <body>
     <div style="font-family: Calibri">
         <form id="form1" runat="server">
-            <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
+            <telerik:RadScriptManager ID="RadScriptManager1" runat="server" AsyncPostBackTimeout="3600">
                 <Scripts>
                     <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
                     <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQuery.js" />
