@@ -376,6 +376,10 @@ namespace AspxMvc
 
         private static string ClaveUnicaVenta(VentaServicioPendiente servicio)
         {
+            string proceso = (servicio.Proceso ?? string.Empty).Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(proceso))
+                return servicio.IdCliente + "|" + servicio.IdServicio + "|PROCESO|" + proceso;
+
             string numero = (servicio.NumCotizacion ?? string.Empty).Trim().ToUpperInvariant();
             if (!string.IsNullOrEmpty(numero))
                 return servicio.IdCliente + "|" + servicio.IdServicio + "|NUM|" +
@@ -393,12 +397,16 @@ namespace AspxMvc
             Datos.DB_9AE444_facturacionAvEntities contexto,
             VentaServicioPendiente servicio)
         {
+            string proceso = (servicio.Proceso ?? string.Empty).Trim().ToUpperInvariant();
             string numero = (servicio.NumCotizacion ?? string.Empty).Trim().ToUpperInvariant();
             var ventas = contexto.GTCLIENTESSERVICIOS.Where(a =>
                 a.idCliente == servicio.IdCliente &&
                 a.idServicio == servicio.IdServicio &&
                 (a.estado ?? "") != "ELIMINADO" &&
                 (a.estado ?? "") != "COTIZACION");
+
+            if (!string.IsNullOrEmpty(proceso))
+                return ventas.Any(a => (a.proceso ?? "").Trim().ToUpper() == proceso);
 
             if (!string.IsNullOrEmpty(numero))
             {

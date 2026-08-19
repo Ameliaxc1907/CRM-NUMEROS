@@ -225,7 +225,7 @@ BEGIN
             s.sec AS IdOrigen,
             ISNULL(s.idCliente, 0) AS IdCliente,
             'GTCLIENTESSERVICIOS' AS OrigenDocumento,
-            ISNULL(NULLIF(s.NumCotizacion, ''), CONCAT('SERV-', s.sec)) AS NumeroDocumento,
+            COALESCE(NULLIF(LTRIM(RTRIM(s.proceso)), ''), CONCAT('VENTA-', s.sec)) AS NumeroDocumento,
             CAST(ISNULL(s.fechaVenta, s.fechaRegistro) AS DATE) AS FechaEmision,
             CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE) AS FechaVencimiento,
             ISNULL(s.total, 0) AS MontoOriginal,
@@ -249,6 +249,7 @@ BEGIN
         FROM dbo.GTCLIENTESSERVICIOS s
         WHERE ISNULL(s.estado, '') <> 'ELIMINADO'
           AND UPPER(LTRIM(RTRIM(ISNULL(s.estado, '')))) <> 'COTIZACION'
+          AND ISNULL(s.estadoProceso, 0) = 1
     )
     MERGE dbo.CobranzaDocumento AS destino
     USING Fuente AS origen
@@ -263,6 +264,7 @@ BEGIN
             destino.MontoOriginal = origen.MontoOriginal,
             destino.MontoPagado = origen.MontoPagado,
             destino.SaldoPendiente = origen.SaldoPendiente,
+            destino.Activo = 1,
             destino.ResponsableCobranzaId = COALESCE(destino.ResponsableCobranzaId, origen.ResponsableCobranzaId),
             destino.EstadoCobranza =
                 CASE

@@ -207,6 +207,8 @@ namespace AspxMvc.Clases
                 EjecutarNonQuery("EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
                 DesactivarCotizacionesEnCobranza(true);
                 AplicarBloqueoContratosPendientes();
+                AplicarIdentificadorProcesoVentas();
+                AplicarDisponibilidadVentasFinalizadas();
                 AplicarFechaCobranzaVentasFinalizadas();
                 RecalcularSaldosPagosCobranza();
                 AplicarEstadosOperativosCobranza();
@@ -246,6 +248,38 @@ namespace AspxMvc.Clases
                               venta.FechaVenta,
                               venta.fechaRegistro) IS NOT NULL;
                 END", null);
+        }
+
+        private void AplicarIdentificadorProcesoVentas()
+        {
+            EjecutarNonQuery(@"
+                UPDATE documento
+                   SET documento.NumeroDocumento = COALESCE(
+                           NULLIF(LTRIM(RTRIM(venta.proceso)), ''),
+                           CONCAT('VENTA-', venta.sec)),
+                       documento.FechaActualizacion = GETDATE()
+                FROM dbo.CobranzaDocumento documento
+                INNER JOIN dbo.GTCLIENTESSERVICIOS venta
+                        ON documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                       AND documento.IdOrigen = venta.sec
+                WHERE UPPER(LTRIM(RTRIM(ISNULL(venta.estado, '')))) <> 'COTIZACION'
+                  AND ISNULL(venta.estado, '') <> 'ELIMINADO';", null);
+        }
+
+        private void AplicarDisponibilidadVentasFinalizadas()
+        {
+            EjecutarNonQuery(@"
+                UPDATE documento
+                   SET documento.Activo = CASE
+                           WHEN ISNULL(venta.estadoProceso, 0) = 1
+                            AND UPPER(LTRIM(RTRIM(ISNULL(venta.estado, '')))) <> 'COTIZACION'
+                            AND ISNULL(venta.estado, '') <> 'ELIMINADO'
+                               THEN 1 ELSE 0 END,
+                       documento.FechaActualizacion = GETDATE()
+                FROM dbo.CobranzaDocumento documento
+                INNER JOIN dbo.GTCLIENTESSERVICIOS venta
+                        ON documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                       AND documento.IdOrigen = venta.sec;", null);
         }
 
         private void DesactivarCotizacionesEnCobranza(bool forzar = false)
@@ -646,7 +680,7 @@ namespace AspxMvc.Clases
             {
                 documentos = EjecutarTabla(
                     @"SELECT clienteServicio.sec AS IdDocumentoCartera,
-                        ISNULL(NULLIF(clienteServicio.NumCotizacion, ''), CONCAT('SERV-', clienteServicio.sec)) AS NumeroDocumento,
+                        COALESCE(NULLIF(LTRIM(RTRIM(clienteServicio.proceso)), ''), CONCAT('VENTA-', clienteServicio.sec)) AS NumeroDocumento,
                         CAST(NULL AS DATETIME) AS FechaVencimiento,
                         CAST(ISNULL(clienteServicio.total, 0) AS DECIMAL(18, 2)) AS MontoOriginal,
                         CAST(ISNULL(clienteServicio.total, 0) - ISNULL(clienteServicio.anticipo, 0) AS DECIMAL(18, 2)) AS SaldoPendiente,
@@ -702,11 +736,18 @@ namespace AspxMvc.Clases
             }
         }
 
-        public DataTable ObtenerDocumentosPendientesPago(int idCliente)
+        public DataTable ObtenerDocumentosPendientesPago(int idCliente, bool soloPlazoComercial = false)
         {
             if (EsquemaCobranzaDisponible())
             {
                 SincronizarDocumentos(true);
+                string filtroPlazoComercial = soloPlazoComercial
+                    ? @" AND ISNULL(clienteServicio.estadoProceso, 0) = 1
+                        AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
+                        AND CAST(GETDATE() AS date) <= CAST(COALESCE(
+                                clienteServicio.FechaLimiteCobroComercial,
+                                DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis)) AS date)"
+                    : string.Empty;
                 return EjecutarTabla(
                     @"SELECT documento.IdDocumentoCartera, documento.NumeroDocumento, documento.FechaVencimiento, documento.MontoOriginal, documento.SaldoPendiente, documento.EstadoCobranza,
                              ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio
@@ -717,14 +758,22 @@ namespace AspxMvc.Clases
                       WHERE documento.Activo = 1
                         AND documento.SaldoPendiente > 0
                         AND (@IdCliente = 0 OR documento.IdCliente = @IdCliente)
+                      " + filtroPlazoComercial + @"
                       ORDER BY documento.FechaVencimiento, documento.NumeroDocumento",
                     CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
 
+            string filtroFallbackComercial = soloPlazoComercial
+                ? @" AND ISNULL(clienteServicio.estadoProceso, 0) = 1
+                    AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
+                    AND CAST(GETDATE() AS date) <= CAST(COALESCE(
+                            clienteServicio.FechaLimiteCobroComercial,
+                            DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis)) AS date)"
+                : string.Empty;
             return EjecutarTabla(
                 @"SELECT
                     clienteServicio.sec AS IdDocumentoCartera,
-                    ISNULL(NULLIF(clienteServicio.NumCotizacion, ''), CONCAT('SERV-', clienteServicio.sec)) AS NumeroDocumento,
+                    COALESCE(NULLIF(LTRIM(RTRIM(clienteServicio.proceso)), ''), CONCAT('VENTA-', clienteServicio.sec)) AS NumeroDocumento,
                     CAST(ISNULL(clienteServicio.total, 0) AS DECIMAL(18, 2)) AS MontoOriginal,
                     CAST(ISNULL(clienteServicio.total, 0) - ISNULL(clienteServicio.anticipo, 0) AS DECIMAL(18, 2)) AS SaldoPendiente,
                     ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio
@@ -732,6 +781,9 @@ namespace AspxMvc.Clases
                   LEFT JOIN GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
                   WHERE (@IdCliente = 0 OR clienteServicio.idCliente = @IdCliente)
                     AND ISNULL(clienteServicio.estado, '') <> 'ELIMINADO'
+                    AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.estado, '')))) <> 'COTIZACION'
+                    AND ISNULL(clienteServicio.total, 0) - ISNULL(clienteServicio.anticipo, 0) > 0
+                  " + filtroFallbackComercial + @"
                   ORDER BY clienteServicio.sec DESC",
                 CrearParametros(new SqlParameter("@IdCliente", idCliente)));
         }
@@ -826,7 +878,7 @@ namespace AspxMvc.Clases
                     c.correo,
                     s.sec AS IdOrigen,
                     'GTCLIENTESSERVICIOS' AS OrigenDocumento,
-                    ISNULL(NULLIF(s.NumCotizacion, ''), CONCAT('SERV-', s.sec)) AS NumeroDocumento,
+                    COALESCE(NULLIF(LTRIM(RTRIM(s.proceso)), ''), CONCAT('VENTA-', s.sec)) AS NumeroDocumento,
                     CAST(ISNULL(s.fechaVenta, s.fechaRegistro) AS DATE) AS FechaEmision,
                     CAST(ISNULL(s.fechaEntrega, s.fechaVenta) AS DATE) AS FechaVencimiento,
                     ISNULL(s.total, 0) AS MontoOriginal,

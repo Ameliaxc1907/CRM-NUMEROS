@@ -62,22 +62,59 @@ namespace AspxMvc.Controllers
             DateTime inicioMesAnterior = inicioMes.AddMonths(-1);
 
             const string dashboardSql = @"
-                ;WITH Ingresos AS
+                ;WITH MovimientosIngresos AS
+                (
+                    SELECT
+                        FechaMovimiento = CAST(P.FechaPago AS DATETIME),
+                        Monto = CAST(ISNULL(P.MontoPagado, 0) AS DECIMAL(18, 2))
+                    FROM dbo.CobranzaPago P
+                    WHERE ISNULL(P.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                      AND P.FechaPago >= @InicioMesAnterior
+                      AND P.FechaPago < @InicioProximoMes
+
+                    UNION ALL
+
+                    SELECT
+                        FechaMovimiento = CAST(P.fecha AS DATETIME),
+                        Monto = CAST(ISNULL(P.valor, 0) AS DECIMAL(18, 2))
+                    FROM dbo.GTPAGOS P
+                    WHERE ISNULL(P.estado, '') <> 'ELIMINADO'
+                      AND P.fecha >= @InicioMesAnterior
+                      AND P.fecha < @InicioProximoMes
+
+                    UNION ALL
+
+                    SELECT
+                        FechaMovimiento = CAST(COALESCE(S.FechaVenta, S.fechaRegistro) AS DATETIME),
+                        Monto = CAST(ISNULL(S.anticipo, 0) AS DECIMAL(18, 2))
+                    FROM dbo.GTCLIENTESSERVICIOS S
+                    WHERE ISNULL(S.anticipo, 0) > 0
+                      AND ISNULL(S.estado, '') NOT IN ('COTIZACION', 'ELIMINADO')
+                      AND ISNULL(S.estadoEliminado, '') <> 'SI'
+                      AND COALESCE(S.FechaVenta, S.fechaRegistro) >= @InicioMesAnterior
+                      AND COALESCE(S.FechaVenta, S.fechaRegistro) < @InicioProximoMes
+                      AND NOT EXISTS
+                      (
+                          SELECT 1
+                          FROM dbo.GTPAGOS PA
+                          WHERE PA.idClienteServicio = S.sec
+                            AND UPPER(ISNULL(PA.origen, '')) = 'ANTICIPO'
+                            AND ISNULL(PA.estado, '') <> 'ELIMINADO'
+                      )
+                ),
+                Ingresos AS
                 (
                     SELECT
                         IngresosMes = COALESCE(SUM(CASE
-                            WHEN fechaEmision >= @InicioMes AND fechaEmision < @InicioProximoMes
-                            THEN ISNULL([base], 0) ELSE 0 END), 0),
+                            WHEN FechaMovimiento >= @InicioMes AND FechaMovimiento < @InicioProximoMes
+                            THEN Monto ELSE 0 END), 0),
                         IngresosMesAnterior = COALESCE(SUM(CASE
-                            WHEN fechaEmision >= @InicioMesAnterior AND fechaEmision < @InicioMes
-                            THEN ISNULL([base], 0) ELSE 0 END), 0),
-                        IngresosEmitidos = COALESCE(SUM(CASE
-                            WHEN fechaEmision >= @InicioMes AND fechaEmision < @InicioProximoMes
+                            WHEN FechaMovimiento >= @InicioMesAnterior AND FechaMovimiento < @InicioMes
+                            THEN Monto ELSE 0 END), 0),
+                        IngresosAuditados = COALESCE(SUM(CASE
+                            WHEN FechaMovimiento >= @InicioMes AND FechaMovimiento < @InicioProximoMes
                             THEN 1 ELSE 0 END), 0)
-                    FROM dbo.GTINGRESOS
-                    WHERE estado = 1
-                      AND fechaEmision >= @InicioMesAnterior
-                      AND fechaEmision < @InicioProximoMes
+                    FROM MovimientosIngresos
                 ),
                 Compras AS
                 (
@@ -173,7 +210,7 @@ namespace AspxMvc.Controllers
                     Usuario = (SELECT TOP (1) usu_nombre FROM dbo.Usuario WHERE usu_secuencial = @UsuarioId),
                     I.IngresosMes,
                     I.IngresosMesAnterior,
-                    I.IngresosEmitidos,
+                    I.IngresosAuditados,
                     C.GastosMes,
                     C.GastosMesAnterior,
                     CL.ClientesActivos,
@@ -248,7 +285,7 @@ namespace AspxMvc.Controllers
                     ViewBag.ComercialEstado = cotizacionesPendientes.ToString("N0") + " ventas/cotizaciones pendientes";
                     ViewBag.ExperticiaEstado = serviciosAsignados.ToString("N0") + " servicios asignados";
                     ViewBag.AnalisisEstado = analisisPendientes.ToString("N0") + " análisis por resolver";
-                    ViewBag.ContableEstado = Convert.ToInt32(reader["IngresosEmitidos"]).ToString("N0") + " ingresos emitidos";
+                    ViewBag.ContableEstado = Convert.ToInt32(reader["IngresosAuditados"]).ToString("N0") + " cobros auditados este mes";
                     ViewBag.AdministrativoEstado = tareasPendientes.ToString("N0") + " tareas activas";
                     ViewBag.LegalEstado = cotizacionesPendientes.ToString("N0") + " gestiones por aprobar";
                     ViewBag.CobranzaEstado = cobranzasPendientes.ToString("N0") + " cuentas con saldo";
