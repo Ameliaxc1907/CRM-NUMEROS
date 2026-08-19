@@ -45,23 +45,7 @@ namespace AspxMvc.Controllers
             }
 
             // 2. Pasar el ID de Usuario a la vista a través del ViewBag
-            string usuario;
-            using (var conexion = new SqlConnection(ConnString))
-            using (var comando = new SqlCommand("SELECT usu_nombre FROM Usuario WHERE usu_secuencial = @UsuarioId", conexion))
-            {
-                comando.Parameters.Add("@UsuarioId", System.Data.SqlDbType.Int).Value = currentUserId;
-                conexion.Open();
-                usuario = Convert.ToString(comando.ExecuteScalar());
-            }
-
-            if (string.IsNullOrWhiteSpace(usuario))
-                usuario = Convert.ToString(Session["userName"]);
-
-            if (string.IsNullOrWhiteSpace(usuario))
-                usuario = "Usuario";
-
             ViewBag.CurrentUserId = currentUserId;
-            ViewBag.Usuario = usuario;
             ViewBag.MiEspacioPendientes = 0;
             try
             {
@@ -77,86 +61,239 @@ namespace AspxMvc.Controllers
             DateTime inicioProximoMes = inicioMes.AddMonths(1);
             DateTime inicioMesAnterior = inicioMes.AddMonths(-1);
 
-            using (var db = new DB_9AE444_facturacionAvEntities())
+            const string dashboardSql = @"
+                ;WITH MovimientosIngresos AS
+                (
+                    SELECT
+                        FechaMovimiento = CAST(P.FechaPago AS DATETIME),
+                        Monto = CAST(ISNULL(P.MontoPagado, 0) AS DECIMAL(18, 2))
+                    FROM dbo.CobranzaPago P
+                    WHERE ISNULL(P.Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')
+                      AND P.FechaPago >= @InicioMesAnterior
+                      AND P.FechaPago < @InicioProximoMes
+
+                    UNION ALL
+
+                    SELECT
+                        FechaMovimiento = CAST(P.fecha AS DATETIME),
+                        Monto = CAST(ISNULL(P.valor, 0) AS DECIMAL(18, 2))
+                    FROM dbo.GTPAGOS P
+                    WHERE ISNULL(P.estado, '') <> 'ELIMINADO'
+                      AND P.fecha >= @InicioMesAnterior
+                      AND P.fecha < @InicioProximoMes
+
+                    UNION ALL
+
+                    SELECT
+                        FechaMovimiento = CAST(COALESCE(S.FechaVenta, S.fechaRegistro) AS DATETIME),
+                        Monto = CAST(ISNULL(S.anticipo, 0) AS DECIMAL(18, 2))
+                    FROM dbo.GTCLIENTESSERVICIOS S
+                    WHERE ISNULL(S.anticipo, 0) > 0
+                      AND ISNULL(S.estado, '') NOT IN ('COTIZACION', 'ELIMINADO')
+                      AND ISNULL(S.estadoEliminado, '') <> 'SI'
+                      AND COALESCE(S.FechaVenta, S.fechaRegistro) >= @InicioMesAnterior
+                      AND COALESCE(S.FechaVenta, S.fechaRegistro) < @InicioProximoMes
+                      AND NOT EXISTS
+                      (
+                          SELECT 1
+                          FROM dbo.GTPAGOS PA
+                          WHERE PA.idClienteServicio = S.sec
+                            AND UPPER(ISNULL(PA.origen, '')) = 'ANTICIPO'
+                            AND ISNULL(PA.estado, '') <> 'ELIMINADO'
+                      )
+                ),
+                Ingresos AS
+                (
+                    SELECT
+                        IngresosMes = COALESCE(SUM(CASE
+                            WHEN FechaMovimiento >= @InicioMes AND FechaMovimiento < @InicioProximoMes
+                            THEN Monto ELSE 0 END), 0),
+                        IngresosMesAnterior = COALESCE(SUM(CASE
+                            WHEN FechaMovimiento >= @InicioMesAnterior AND FechaMovimiento < @InicioMes
+                            THEN Monto ELSE 0 END), 0),
+                        IngresosAuditados = COALESCE(SUM(CASE
+                            WHEN FechaMovimiento >= @InicioMes AND FechaMovimiento < @InicioProximoMes
+                            THEN 1 ELSE 0 END), 0)
+                    FROM MovimientosIngresos
+                ),
+                Compras AS
+                (
+                    SELECT
+                        GastosMes = COALESCE(SUM(CASE
+                            WHEN fechaEmision >= @InicioMes AND fechaEmision < @InicioProximoMes
+                            THEN ISNULL([base], 0) ELSE 0 END), 0),
+                        GastosMesAnterior = COALESCE(SUM(CASE
+                            WHEN fechaEmision >= @InicioMesAnterior AND fechaEmision < @InicioMes
+                            THEN ISNULL([base], 0) ELSE 0 END), 0)
+                    FROM dbo.GTCOMPRAS
+                    WHERE estado = 1
+                      AND fechaEmision >= @InicioMesAnterior
+                      AND fechaEmision < @InicioProximoMes
+                ),
+                Clientes AS
+                (
+                    SELECT
+                        ClientesActivos = COUNT(1),
+                        ClientesMesAnterior = COALESCE(SUM(CASE
+                            WHEN fechaIngreso < @InicioMes THEN 1 ELSE 0 END), 0)
+                    FROM dbo.CLIENTES
+                    WHERE estado = 'A'
+                ),
+                ServiciosActivos AS
+                (
+                    SELECT
+                        sec,
+                        Total = ISNULL(total, 0),
+                        estadoAprobado,
+                        asignacionUsuario,
+                        fechaAnalisis
+                    FROM dbo.GTCLIENTESSERVICIOS
+                    WHERE ISNULL(estado, '') <> 'ELIMINADO'
+                      AND ISNULL(estadoEliminado, '') <> 'SI'
+                ),
+                Pagos AS
+                (
+                    SELECT
+                        P.idClienteServicio,
+                        Pagado = SUM(ISNULL(P.valor, 0))
+                    FROM dbo.GTPAGOS P
+                    INNER JOIN ServiciosActivos S ON S.sec = P.idClienteServicio
+                    WHERE P.estado = 'true'
+                      AND P.idClienteServicio IS NOT NULL
+                    GROUP BY P.idClienteServicio
+                ),
+                Servicios AS
+                (
+                    SELECT
+                        CuentasPorCobrar = COALESCE(SUM(CASE
+                            WHEN S.Total - ISNULL(P.Pagado, 0) > 0
+                            THEN S.Total - ISNULL(P.Pagado, 0) ELSE 0 END), 0),
+                        CobranzasPendientes = COALESCE(SUM(CASE
+                            WHEN S.Total - ISNULL(P.Pagado, 0) > 0 THEN 1 ELSE 0 END), 0),
+                        CotizacionesPendientes = COALESCE(SUM(CASE
+                            WHEN ISNULL(S.estadoAprobado, '') <> 'APROBADO' THEN 1 ELSE 0 END), 0),
+                        AnalisisPendientes = COALESCE(SUM(CASE
+                            WHEN S.estadoAprobado = 'APROBADO' AND S.fechaAnalisis IS NULL THEN 1 ELSE 0 END), 0),
+                        ServiciosAsignados = COALESCE(SUM(CASE
+                            WHEN S.asignacionUsuario = @UsuarioId THEN 1 ELSE 0 END), 0)
+                    FROM ServiciosActivos S
+                    LEFT JOIN Pagos P ON P.idClienteServicio = S.sec
+                ),
+                Tareas AS
+                (
+                    SELECT
+                        TareasPendientes = COUNT(1),
+                        TareasHoy = COALESCE(SUM(CASE
+                            WHEN tar_inicio >= @InicioMes THEN 1 ELSE 0 END), 0)
+                    FROM dbo.Tarea
+                    WHERE usu_asignado = @UsuarioId
+                      AND ISNULL(tar_estado, N'') <> N'Finalizado'
+                      AND ISNULL(tar_estado, N'') <> N'Completada'
+                ),
+                Usuarios AS
+                (
+                    SELECT
+                        UsuariosActivos = COUNT(1),
+                        CobradoresActivos = COALESCE(SUM(CASE
+                            WHEN cobranza = 1 THEN 1 ELSE 0 END), 0)
+                    FROM dbo.Usuario
+                    WHERE usu_estado = 'A'
+                ),
+                MensajesPendientes AS
+                (
+                    SELECT Total = COUNT(1)
+                    FROM dbo.Mensajes
+                    WHERE DestinatarioID = @UsuarioId
+                      AND Leido = 0
+                )
+                SELECT
+                    Usuario = (SELECT TOP (1) usu_nombre FROM dbo.Usuario WHERE usu_secuencial = @UsuarioId),
+                    I.IngresosMes,
+                    I.IngresosMesAnterior,
+                    I.IngresosAuditados,
+                    C.GastosMes,
+                    C.GastosMesAnterior,
+                    CL.ClientesActivos,
+                    CL.ClientesMesAnterior,
+                    S.CuentasPorCobrar,
+                    S.CobranzasPendientes,
+                    S.CotizacionesPendientes,
+                    S.AnalisisPendientes,
+                    S.ServiciosAsignados,
+                    T.TareasPendientes,
+                    T.TareasHoy,
+                    U.UsuariosActivos,
+                    U.CobradoresActivos,
+                    M.Total AS MensajesPendientes
+                FROM Ingresos I
+                CROSS JOIN Compras C
+                CROSS JOIN Clientes CL
+                CROSS JOIN Servicios S
+                CROSS JOIN Tareas T
+                CROSS JOIN Usuarios U
+                CROSS JOIN MensajesPendientes M;";
+
+            using (var conexion = new SqlConnection(ConnString))
+            using (var comando = new SqlCommand(dashboardSql, conexion))
             {
-                decimal ingresosMes = db.GTINGRESOS
-                    .Where(a => a.estado == true && a.fechaEmision >= inicioMes && a.fechaEmision < inicioProximoMes)
-                    .Select(a => a.@base ?? 0m)
-                    .DefaultIfEmpty(0m)
-                    .Sum();
+                comando.Parameters.Add("@UsuarioId", System.Data.SqlDbType.Int).Value = currentUserId;
+                comando.Parameters.Add("@InicioMes", System.Data.SqlDbType.DateTime).Value = inicioMes;
+                comando.Parameters.Add("@InicioProximoMes", System.Data.SqlDbType.DateTime).Value = inicioProximoMes;
+                comando.Parameters.Add("@InicioMesAnterior", System.Data.SqlDbType.DateTime).Value = inicioMesAnterior;
 
-                decimal ingresosMesAnterior = db.GTINGRESOS
-                    .Where(a => a.estado == true && a.fechaEmision >= inicioMesAnterior && a.fechaEmision < inicioMes)
-                    .Select(a => a.@base ?? 0m)
-                    .DefaultIfEmpty(0m)
-                    .Sum();
-
-                decimal gastosMes = db.GTCOMPRAS
-                    .Where(a => a.estado == true && a.fechaEmision >= inicioMes && a.fechaEmision < inicioProximoMes)
-                    .Select(a => a.@base ?? 0m)
-                    .DefaultIfEmpty(0m)
-                    .Sum();
-
-                decimal gastosMesAnterior = db.GTCOMPRAS
-                    .Where(a => a.estado == true && a.fechaEmision >= inicioMesAnterior && a.fechaEmision < inicioMes)
-                    .Select(a => a.@base ?? 0m)
-                    .DefaultIfEmpty(0m)
-                    .Sum();
-
-                int clientesActivos = db.CLIENTES.Count(a => a.estado == "A");
-                int clientesMesAnterior = db.CLIENTES.Count(a => a.estado == "A" && a.fechaIngreso < inicioMes);
-
-                var serviciosActivos = db.GTCLIENTESSERVICIOS
-                    .Where(a => a.estado != "ELIMINADO" && a.estadoEliminado != "SI")
-                    .Select(a => new { a.sec, Total = a.total ?? 0m, a.estadoAprobado, a.asignacionUsuario, a.fechaAnalisis, a.vendido })
-                    .ToList();
-
-                var pagosActivos = db.GTPAGOS
-                    .Where(a => a.estado == "true" && a.idClienteServicio != null)
-                    .GroupBy(a => a.idClienteServicio.Value)
-                    .ToDictionary(a => a.Key, a => a.Sum(x => x.valor ?? 0m));
-
-                decimal cuentasPorCobrar = serviciosActivos.Sum(servicio =>
+                conexion.Open();
+                using (var reader = comando.ExecuteReader(System.Data.CommandBehavior.SingleRow))
                 {
-                    decimal pagado = pagosActivos.ContainsKey(servicio.sec) ? pagosActivos[servicio.sec] : 0m;
-                    decimal saldo = servicio.Total - pagado;
-                    return saldo > 0 ? saldo : 0m;
-                });
+                    if (!reader.Read())
+                        throw new InvalidOperationException("No fue posible obtener los indicadores del inicio.");
 
-                int tareasPendientes = db.Tarea.Count(a => a.usu_asignado == currentUserId && a.tar_estado != "Finalizado" && a.tar_estado != "Completada");
-                int tareasHoy = db.Tarea.Count(a => a.usu_asignado == currentUserId && a.tar_inicio >= inicioMes && a.tar_estado != "Finalizado" && a.tar_estado != "Completada");
-                int cotizacionesPendientes = serviciosActivos.Count(a => (a.estadoAprobado ?? "") != "APROBADO");
-                int analisisPendientes = serviciosActivos.Count(a => a.estadoAprobado == "APROBADO" && a.fechaAnalisis == null);
-                int serviciosAsignados = serviciosActivos.Count(a => a.asignacionUsuario == currentUserId);
-                int cobranzasPendientes = serviciosActivos.Count(a =>
-                {
-                    decimal pagado = pagosActivos.ContainsKey(a.sec) ? pagosActivos[a.sec] : 0m;
-                    return (a.Total - pagado) > 0;
-                });
-                int usuariosActivos = db.Usuario.Count(a => a.usu_estado == "A");
-                int cobradoresActivos = db.Usuario.Count(a => a.usu_estado == "A" && a.cobranza == true);
+                    string usuario = Convert.ToString(reader["Usuario"]);
+                    if (string.IsNullOrWhiteSpace(usuario))
+                        usuario = Convert.ToString(Session["userName"]);
+                    if (string.IsNullOrWhiteSpace(usuario))
+                        usuario = "Usuario";
 
-                ViewBag.IngresosMes = FormatoMoneda(ingresosMes);
-                ViewBag.IngresosMesMeta = FormatoCambio(ingresosMes, ingresosMesAnterior, "mes anterior");
-                ViewBag.GastosMes = FormatoMoneda(gastosMes);
-                ViewBag.GastosMesMeta = FormatoCambio(gastosMes, gastosMesAnterior, "mes anterior");
-                ViewBag.ClientesActivos = clientesActivos.ToString("N0");
-                ViewBag.ClientesActivosMeta = (clientesActivos - clientesMesAnterior).ToString("+#,0;-#,0;0") + " este mes";
-                ViewBag.CuentasPorCobrar = FormatoMoneda(cuentasPorCobrar);
-                ViewBag.CuentasPorCobrarMeta = cobranzasPendientes.ToString("N0") + " servicios con saldo";
-                ViewBag.TareasPendientes = tareasPendientes.ToString("N0");
-                ViewBag.TareasPendientesMeta = tareasHoy.ToString("N0") + " registradas este mes";
+                    decimal ingresosMes = Convert.ToDecimal(reader["IngresosMes"]);
+                    decimal ingresosMesAnterior = Convert.ToDecimal(reader["IngresosMesAnterior"]);
+                    decimal gastosMes = Convert.ToDecimal(reader["GastosMes"]);
+                    decimal gastosMesAnterior = Convert.ToDecimal(reader["GastosMesAnterior"]);
+                    int clientesActivos = Convert.ToInt32(reader["ClientesActivos"]);
+                    int clientesMesAnterior = Convert.ToInt32(reader["ClientesMesAnterior"]);
+                    decimal cuentasPorCobrar = Convert.ToDecimal(reader["CuentasPorCobrar"]);
+                    int cobranzasPendientes = Convert.ToInt32(reader["CobranzasPendientes"]);
+                    int tareasPendientes = Convert.ToInt32(reader["TareasPendientes"]);
+                    int tareasHoy = Convert.ToInt32(reader["TareasHoy"]);
+                    int cotizacionesPendientes = Convert.ToInt32(reader["CotizacionesPendientes"]);
+                    int analisisPendientes = Convert.ToInt32(reader["AnalisisPendientes"]);
+                    int serviciosAsignados = Convert.ToInt32(reader["ServiciosAsignados"]);
+                    int usuariosActivos = Convert.ToInt32(reader["UsuariosActivos"]);
+                    int cobradoresActivos = Convert.ToInt32(reader["CobradoresActivos"]);
 
-                ViewBag.ComercialEstado = cotizacionesPendientes.ToString("N0") + " ventas/cotizaciones pendientes";
-                ViewBag.ExperticiaEstado = serviciosAsignados.ToString("N0") + " servicios asignados";
-                ViewBag.AnalisisEstado = analisisPendientes.ToString("N0") + " análisis por resolver";
-                ViewBag.ContableEstado = db.GTINGRESOS.Count(a => a.estado == true && a.fechaEmision >= inicioMes && a.fechaEmision < inicioProximoMes).ToString("N0") + " ingresos emitidos";
-                ViewBag.AdministrativoEstado = tareasPendientes.ToString("N0") + " tareas activas";
-                ViewBag.LegalEstado = cotizacionesPendientes.ToString("N0") + " gestiones por aprobar";
-                ViewBag.CobranzaEstado = cobranzasPendientes.ToString("N0") + " cuentas con saldo";
-                ViewBag.EmpresaEstado = usuariosActivos.ToString("N0") + " usuarios activos / " + cobradoresActivos.ToString("N0") + " cobranza";
-                ViewBag.FechaDashboard = hoy.ToString("dd 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-ES"));
+                    ViewBag.Usuario = usuario;
+                    ViewBag.MessageCount = Convert.ToInt32(reader["MensajesPendientes"]);
+                    ViewBag.IngresosMes = FormatoMoneda(ingresosMes);
+                    ViewBag.IngresosMesMeta = FormatoCambio(ingresosMes, ingresosMesAnterior, "mes anterior");
+                    ViewBag.GastosMes = FormatoMoneda(gastosMes);
+                    ViewBag.GastosMesMeta = FormatoCambio(gastosMes, gastosMesAnterior, "mes anterior");
+                    ViewBag.ClientesActivos = clientesActivos.ToString("N0");
+                    ViewBag.ClientesActivosMeta = (clientesActivos - clientesMesAnterior).ToString("+#,0;-#,0;0") + " este mes";
+                    ViewBag.CuentasPorCobrar = FormatoMoneda(cuentasPorCobrar);
+                    ViewBag.CuentasPorCobrarMeta = cobranzasPendientes.ToString("N0") + " servicios con saldo";
+                    ViewBag.TareasPendientes = tareasPendientes.ToString("N0");
+                    ViewBag.TareasPendientesMeta = tareasHoy.ToString("N0") + " registradas este mes";
+
+                    ViewBag.ComercialEstado = cotizacionesPendientes.ToString("N0") + " ventas/cotizaciones pendientes";
+                    ViewBag.ExperticiaEstado = serviciosAsignados.ToString("N0") + " servicios asignados";
+                    ViewBag.AnalisisEstado = analisisPendientes.ToString("N0") + " análisis por resolver";
+                    ViewBag.ContableEstado = Convert.ToInt32(reader["IngresosAuditados"]).ToString("N0") + " cobros auditados este mes";
+                    ViewBag.AdministrativoEstado = tareasPendientes.ToString("N0") + " tareas activas";
+                    ViewBag.LegalEstado = cotizacionesPendientes.ToString("N0") + " gestiones por aprobar";
+                    ViewBag.CobranzaEstado = cobranzasPendientes.ToString("N0") + " cuentas con saldo";
+                    ViewBag.EmpresaEstado = usuariosActivos.ToString("N0") + " usuarios activos / " + cobradoresActivos.ToString("N0") + " cobranza";
+                }
             }
+
+            ViewBag.FechaDashboard = hoy.ToString("dd 'de' MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-ES"));
             return View();
         }
         [HttpPost]
@@ -193,7 +330,7 @@ namespace AspxMvc.Controllers
                 using (var conn = new SqlConnection(ConnString))
                 using (var cmd = new SqlCommand(sql, conn))
                 {
-                    cmd.Parameters.AddWithValue("@UserId", currentUserId);
+                    cmd.Parameters.Add("@UserId", System.Data.SqlDbType.Int).Value = currentUserId;
                     conn.Open();
                     int count = (int)cmd.ExecuteScalar();
                     return Json(count); // Retorna el conteo como un JSON simple
@@ -209,12 +346,25 @@ namespace AspxMvc.Controllers
         public JsonResult SearchUsers(string term)
         {
             var users = new List<UsuarioBusqueda>();
-            string sql = "SELECT usu_secuencial, usu_nombre FROM Usuario WHERE usu_nombre LIKE @searchTerm";
+            if (string.IsNullOrWhiteSpace(term))
+                return Json(users, JsonRequestBehavior.AllowGet);
+
+            const string sql = @"
+                SELECT TOP (20) usu_secuencial, usu_nombre
+                FROM dbo.Usuario
+                WHERE usu_nombre LIKE @searchTerm
+                ORDER BY
+                    CASE WHEN usu_nombre LIKE @startsWith THEN 0 ELSE 1 END,
+                    usu_nombre;";
 
             using (var conn = new SqlConnection(ConnString))
             using (var cmd = new SqlCommand(sql, conn))
             {
-                cmd.Parameters.AddWithValue("@searchTerm", "%" + term + "%");
+                string normalizedTerm = term.Trim();
+                if (normalizedTerm.Length > 80)
+                    normalizedTerm = normalizedTerm.Substring(0, 80);
+                cmd.Parameters.Add("@searchTerm", System.Data.SqlDbType.VarChar, 82).Value = "%" + normalizedTerm + "%";
+                cmd.Parameters.Add("@startsWith", System.Data.SqlDbType.VarChar, 81).Value = normalizedTerm + "%";
                 conn.Open();
                 using (var reader = cmd.ExecuteReader())
                 {
@@ -236,39 +386,60 @@ namespace AspxMvc.Controllers
         {
             var response = new MensajesResponse { Messages = new List<MensajeData>(), TotalCount = 0 };
 
-            if (Session[SessionKey] == null) return Json(response);
-            int currentUserId = Convert.ToInt32(Session[SessionKey]);
+            int currentUserId;
+            if (Session[SessionKey] == null || !int.TryParse(Convert.ToString(Session[SessionKey]), out currentUserId))
+                return Json(response);
 
-            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            const string sql = @"
+                SELECT COUNT(1)
+                FROM dbo.Mensajes
+                WHERE DestinatarioID = @UsuarioId
+                  AND Leido = 0;
+
+                SELECT TOP (@Limit)
+                    M.MensajeID,
+                    M.RemitenteID,
+                    U.usu_nombre,
+                    M.Mensaje,
+                    M.FechaEnvio
+                FROM dbo.Mensajes M
+                INNER JOIN dbo.Usuario U ON U.usu_secuencial = M.RemitenteID
+                WHERE M.DestinatarioID = @UsuarioId
+                  AND M.Leido = 0
+                ORDER BY M.MensajeID DESC;";
+
+            using (var conn = new SqlConnection(ConnString))
+            using (var cmd = new SqlCommand(sql, conn))
             {
-                // Obtenemos el conteo total de no leídos
-                response.TotalCount = db.Mensajes.Count(m => m.DestinatarioID == currentUserId && m.Leido == false);
+                cmd.Parameters.Add("@UsuarioId", System.Data.SqlDbType.Int).Value = currentUserId;
+                cmd.Parameters.Add("@Limit", System.Data.SqlDbType.Int).Value = Math.Max(0, Math.Min(limit, 50));
+                conn.Open();
 
-                // Obtenemos los últimos mensajes incluyendo el nombre del remitente
-                // Optimizamos la consulta para evitar el Single() dentro del loop (N+1 problem)
-                var query = (from m in db.Mensajes
-                             join u in db.Usuario on m.RemitenteID equals u.usu_secuencial
-                             where m.DestinatarioID == currentUserId && m.Leido == false
-                             orderby m.MensajeID descending
-                             select new
-                             {
-                                 m.MensajeID,
-                                 m.RemitenteID,
-                                 u.usu_nombre,
-                                 m.Mensaje,
-                                 m.FechaEnvio
-                             }).Take(limit).ToList();
-
-                foreach (var item in query)
+                using (var reader = cmd.ExecuteReader())
                 {
-                    response.Messages.Add(new MensajeData
+                    if (reader.Read())
+                        response.TotalCount = reader.GetInt32(0);
+
+                    if (reader.NextResult())
                     {
-                        MessageId = item.MensajeID,
-                        SenderId = item.RemitenteID,
-                        SenderName = item.usu_nombre,
-                        Message = item.Mensaje,
-                        Date = item.FechaEnvio.ToString("dd/MM/yyyy HH:mm")
-                    });
+                        int mensajeIdOrdinal = reader.GetOrdinal("MensajeID");
+                        int remitenteIdOrdinal = reader.GetOrdinal("RemitenteID");
+                        int nombreOrdinal = reader.GetOrdinal("usu_nombre");
+                        int mensajeOrdinal = reader.GetOrdinal("Mensaje");
+                        int fechaOrdinal = reader.GetOrdinal("FechaEnvio");
+
+                        while (reader.Read())
+                        {
+                            response.Messages.Add(new MensajeData
+                            {
+                                MessageId = reader.GetInt32(mensajeIdOrdinal),
+                                SenderId = reader.GetInt32(remitenteIdOrdinal),
+                                SenderName = reader.IsDBNull(nombreOrdinal) ? string.Empty : reader.GetString(nombreOrdinal),
+                                Message = reader.IsDBNull(mensajeOrdinal) ? string.Empty : reader.GetString(mensajeOrdinal),
+                                Date = reader.GetDateTime(fechaOrdinal).ToString("dd/MM/yyyy HH:mm")
+                            });
+                        }
+                    }
                 }
             }
             return Json(response);
@@ -296,9 +467,20 @@ namespace AspxMvc.Controllers
 
             // 2. Procesar Multi-Receptor (Convertir "1,2,3" en lista de int)
             var ids = recipientIds.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
-                                 .Select(id => int.Parse(id.Trim()))
+                                 .Select(id =>
+                                 {
+                                     int recipientId;
+                                     return int.TryParse(id.Trim(), out recipientId) && recipientId > 0
+                                         ? (int?)recipientId
+                                         : null;
+                                 })
+                                 .Where(id => id.HasValue)
+                                 .Select(id => id.Value)
                                  .Distinct()
                                  .ToList();
+
+            if (ids.Count == 0)
+                return Json("Error: No hay destinatarios válidos.");
 
             try
             {
@@ -310,28 +492,30 @@ namespace AspxMvc.Controllers
                     {
                         try
                         {
-                            string sql = @"
+                            const string sql = @"
                                 INSERT INTO Mensajes (RemitenteID, DestinatarioID, Mensaje, FechaEnvio, Leido, MensajePadreID)
                                 VALUES (@SenderId, @RecipientId, @Msg, GETDATE(), 0, @ParentId)";
 
-                            foreach (int rId in ids)
+                            using (var cmd = new SqlCommand(sql, conn, trans))
                             {
-                                using (var cmd = new SqlCommand(sql, conn, trans))
+                                cmd.Parameters.Add("@SenderId", System.Data.SqlDbType.Int).Value = currentUserId;
+                                var recipientParameter = cmd.Parameters.Add("@RecipientId", System.Data.SqlDbType.Int);
+                                cmd.Parameters.Add("@Msg", System.Data.SqlDbType.NVarChar, -1).Value = messageText;
+                                cmd.Parameters.Add("@ParentId", System.Data.SqlDbType.Int).Value = (object)parentMessageId ?? DBNull.Value;
+
+                                foreach (int recipientId in ids)
                                 {
-                                    cmd.Parameters.AddWithValue("@SenderId", currentUserId);
-                                    cmd.Parameters.AddWithValue("@RecipientId", rId);
-                                    cmd.Parameters.AddWithValue("@Msg", messageText);
-                                    cmd.Parameters.AddWithValue("@ParentId", (object)parentMessageId ?? DBNull.Value);
+                                    recipientParameter.Value = recipientId;
                                     cmd.ExecuteNonQuery();
                                 }
                             }
                             trans.Commit();
                             return Json("Mensaje enviado correctamente a " + ids.Count + " destinatario(s).");
                         }
-                        catch (Exception ex)
+                        catch
                         {
                             trans.Rollback();
-                            throw ex;
+                            throw;
                         }
                     }
                 }
@@ -353,22 +537,21 @@ namespace AspxMvc.Controllers
             }
             int currentUserId = (int)Session["userId"];
 
-            // 2. Lógica de conteo (usando Entity Framework o similar).
-            // Asumimos que "TuTablaDeAlertas" mapea tu estructura de datos.
             try
             {
-                using (var db = new Datos.DB_9AE444_facturacionAvEntities()) // Reemplaza por tu DbContext
+                const string sql = @"
+                    SELECT COALESCE(SUM(
+                        CASE WHEN idEmisor = @UsuarioId AND EmisorLeido = 0 AND mensajeReceptor IS NOT NULL THEN 1 ELSE 0 END
+                        + CASE WHEN idReceptor = @UsuarioId AND respuestaLeido = 0 THEN 1 ELSE 0 END
+                    ), 0)
+                    FROM dbo.GTFLUJOESTADO;";
+
+                using (var conn = new SqlConnection(ConnString))
+                using (var cmd = new SqlCommand(sql, conn))
                 {
-
-                    //int pendingAlertsCount = db.GTFLUJOESTADO
-                    //                           .Count(a => a.idReceptor == currentUserId && a.estado == "PENDIENTE");
-                    var fe = db.GTFLUJOESTADO.Count(a => a.idEmisor == currentUserId && a.EmisorLeido == false && a.mensajeReceptor != null);
-
-                    int pendingAlertRespuesta = db.GTFLUJOESTADO
-                                               .Count(a => a.idReceptor == currentUserId && a.respuestaLeido == false);//&& a.estado == "PROCESADO"
-
-                    //pendingAlertsCount
-                    return Json(fe + pendingAlertRespuesta);
+                    cmd.Parameters.Add("@UsuarioId", System.Data.SqlDbType.Int).Value = currentUserId;
+                    conn.Open();
+                    return Json(Convert.ToInt32(cmd.ExecuteScalar()));
                 }
             }
             catch (Exception ex)

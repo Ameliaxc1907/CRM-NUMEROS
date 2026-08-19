@@ -179,7 +179,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private void CargarDocumentos()
         {
             int idCliente = ResolverClienteSeleccionado();
-            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(idCliente);
+            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(idCliente, EsCobroComercial());
             if (!documentos.Columns.Contains("Descripcion"))
                 documentos.Columns.Add("Descripcion");
 
@@ -228,7 +228,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
 
             DataRow documentoSeleccionado = null;
-            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(ResolverClienteSeleccionado());
+            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(ResolverClienteSeleccionado(), EsCobroComercial());
             foreach (DataRow documento in documentos.Rows)
             {
                 if (Convert.ToInt32(documento["IdDocumentoCartera"]) == idDocumento)
@@ -316,7 +316,19 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private bool UsuarioPuedeRegistrarPago()
         {
-            return CobranzaAuthorization.PuedeGestionar(Session);
+            if (CobranzaAuthorization.PuedeGestionar(Session))
+                return true;
+
+            int tipoUsuario = LeerEntero(Session["tipouser"]);
+            return (tipoUsuario == 2 || tipoUsuario == 3)
+                && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool EsCobroComercial()
+        {
+            int tipoUsuario = LeerEntero(Session["tipouser"]);
+            return (tipoUsuario == 2 || tipoUsuario == 3)
+                && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
         }
 
         private void ConfigurarAutocompleteClientes()

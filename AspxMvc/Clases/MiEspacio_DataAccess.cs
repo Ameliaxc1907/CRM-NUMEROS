@@ -2,11 +2,14 @@ using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Web;
 
 namespace AspxMvc.Clases
 {
     public static class MiEspacio_DataAccess
     {
+        private const string CacheEventos = "MiEspacio:Eventos";
+
         private static string GetConnectionString()
         {
             const string principal = "TFacturacionConnectionString1";
@@ -35,9 +38,36 @@ namespace AspxMvc.Clases
             return resultado;
         }
 
+        private static DataTable ConsultarConCache(string clave, string query, int minutos)
+        {
+            DataTable almacenada = HttpRuntime.Cache[clave] as DataTable;
+            if (almacenada != null)
+                return almacenada.Copy();
+
+            DataTable resultado = Consultar(query);
+            HttpRuntime.Cache.Insert(
+                clave,
+                resultado.Copy(),
+                null,
+                DateTime.UtcNow.AddMinutes(minutos),
+                System.Web.Caching.Cache.NoSlidingExpiration);
+            return resultado;
+        }
+
         public static DataTable ObtenerFichaPersonal(int usuarioId)
         {
             const string query = @"
+                DECLARE @FotoRuta NVARCHAR(700) = NULL;
+                DECLARE @FotoFecha DATETIME = NULL;
+
+                IF OBJECT_ID('dbo.MiEspacio_FotoPerfil', 'U') IS NOT NULL
+                BEGIN
+                    SELECT @FotoRuta = RutaInterna,
+                           @FotoFecha = FechaActualizacion
+                    FROM MiEspacio_FotoPerfil
+                    WHERE UsuarioId = @UsuarioId;
+                END;
+
                 SELECT
                     U.usu_secuencial AS UsuarioId,
                     U.tipoUsuario AS TipoUsuarioId,
@@ -57,7 +87,9 @@ namespace AspxMvc.Clases
                     F.Curso1, F.Curso1Anio,
                     F.Curso2, F.Curso2Anio,
                     F.Curso3, F.Curso3Anio,
-                    F.Curso4, F.Curso4Anio
+                    F.Curso4, F.Curso4Anio,
+                    @FotoRuta AS RutaInterna,
+                    @FotoFecha AS FotoFechaActualizacion
                 FROM Usuario U
                 LEFT JOIN USUARIOTIPO T ON T.idTipoUsuario = U.tipoUsuario
                 LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
@@ -296,7 +328,7 @@ namespace AspxMvc.Clases
                     ORDER BY Fecha, IdEvento
                 END";
 
-            return Consultar(query);
+            return ConsultarConCache(CacheEventos, query, 1);
         }
 
         public static void RegistrarSolicitud(

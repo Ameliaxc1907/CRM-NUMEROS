@@ -8,6 +8,8 @@ namespace AspxMvc
 {
     internal static class ContratoServicios
     {
+        // Temporal: reactivar la validación cambiando esta bandera a false.
+        internal const bool DesactivarContratoTributariaTemporalmente = true;
         private static readonly HashSet<string> ServiciosRequeridos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "DECLARACION IVA",
@@ -40,6 +42,13 @@ namespace AspxMvc
         internal static bool RequiereContrato(string servicio)
         {
             return ServiciosRequeridos.Contains(Normalizar(servicio));
+        }
+
+        internal static bool EstaTemporalmenteDesactivado(string lineaServicio, string servicio)
+        {
+            return DesactivarContratoTributariaTemporalmente
+                && Normalizar(lineaServicio) == "TRIBUTARIA"
+                && RequiereContrato(servicio);
         }
 
         internal static bool OcultarInterfazContrato(string servicio)

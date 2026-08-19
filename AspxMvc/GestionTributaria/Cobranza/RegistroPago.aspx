@@ -49,7 +49,7 @@
                     <div class="cob-help">Escriba una parte del nombre y seleccione una sugerencia.</div>
                 </div>
                 <div class="cob-full">
-                    <label class="cob-label" for="<%= ddlDocumento.ClientID %>">Documento</label>
+                    <label class="cob-label" for="<%= ddlDocumento.ClientID %>">Venta / número de proceso</label>
                     <asp:DropDownList ID="ddlDocumento" runat="server" CssClass="cob-input" AutoPostBack="true" OnSelectedIndexChanged="ddlDocumento_SelectedIndexChanged"></asp:DropDownList>
                 </div>
                 <div class="cob-half">
@@ -95,7 +95,7 @@
             <div class="cob-card-head"><div><h2 class="cob-card-title">Resumen del documento</h2><p class="cob-card-subtitle">Consulta rápidamente el estado antes de registrar un pago.</p></div><span class="cob-card-tag">Cartera</span></div>
             <div class="cob-detail-grid">
                 <div class="cob-detail-item"><strong>Cliente</strong><span><asp:Label ID="lblCliente" runat="server" Text="-"></asp:Label></span></div>
-                <div class="cob-detail-item"><strong>Documento</strong><span><asp:Label ID="lblDocumento" runat="server" Text="-"></asp:Label></span></div>
+                <div class="cob-detail-item"><strong>N.º proceso</strong><span><asp:Label ID="lblDocumento" runat="server" Text="-"></asp:Label></span></div>
                 <div class="cob-detail-item"><strong>Saldo total</strong><span><asp:Label ID="lblMontoOriginal" runat="server" Text="0.00"></asp:Label></span></div>
                 <div class="cob-detail-item"><strong>Saldo pendiente</strong><span><asp:Label ID="lblSaldoPendiente" runat="server" Text="0.00"></asp:Label></span></div>
                 <div class="cob-detail-item"><strong>Estado</strong><span><asp:Label ID="lblEstadoDocumento" runat="server" Text="-"></asp:Label></span></div>

@@ -285,7 +285,7 @@ namespace AspxMvc
                 TasaDevolucion = v.validaNum(txtTasa.Text),
                 ValorReclamo = v.validaNum(txtValorReclamo.Text),
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
-                EstadoInterno = anticipo <= 0m ? "COORDINADORC" : "PROCESADO",
+                EstadoInterno = anticipo <= 0m ? "PENDIENTE" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
                 Requisitos = requisitos
             };
@@ -376,6 +376,10 @@ namespace AspxMvc
 
         private static string ClaveUnicaVenta(VentaServicioPendiente servicio)
         {
+            string proceso = (servicio.Proceso ?? string.Empty).Trim().ToUpperInvariant();
+            if (!string.IsNullOrEmpty(proceso))
+                return servicio.IdCliente + "|" + servicio.IdServicio + "|PROCESO|" + proceso;
+
             string numero = (servicio.NumCotizacion ?? string.Empty).Trim().ToUpperInvariant();
             if (!string.IsNullOrEmpty(numero))
                 return servicio.IdCliente + "|" + servicio.IdServicio + "|NUM|" +
@@ -393,12 +397,16 @@ namespace AspxMvc
             Datos.DB_9AE444_facturacionAvEntities contexto,
             VentaServicioPendiente servicio)
         {
+            string proceso = (servicio.Proceso ?? string.Empty).Trim().ToUpperInvariant();
             string numero = (servicio.NumCotizacion ?? string.Empty).Trim().ToUpperInvariant();
             var ventas = contexto.GTCLIENTESSERVICIOS.Where(a =>
                 a.idCliente == servicio.IdCliente &&
                 a.idServicio == servicio.IdServicio &&
                 (a.estado ?? "") != "ELIMINADO" &&
                 (a.estado ?? "") != "COTIZACION");
+
+            if (!string.IsNullOrEmpty(proceso))
+                return ventas.Any(a => (a.proceso ?? "").Trim().ToUpper() == proceso);
 
             if (!string.IsNullOrEmpty(numero))
             {
@@ -418,6 +426,22 @@ namespace AspxMvc
                 (a.anioHasta ?? "") == (servicio.AnioHasta ?? "") &&
                 (a.mesHasta ?? "") == (servicio.MesHasta ?? "") &&
                 a.FechaVenta >= fechaVenta && a.FechaVenta < fechaSiguiente);
+        }
+
+        private static bool TieneColumnasVinculoOrigen(Datos.DB_9AE444_facturacionAvEntities contexto)
+        {
+            try
+            {
+                int? disponibles = contexto.Database.SqlQuery<int?>(
+                    "SELECT CASE WHEN COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'OportunidadId') IS NOT NULL " +
+                    "AND COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'CotizacionOrigenId') IS NOT NULL THEN 1 ELSE 0 END")
+                    .FirstOrDefault();
+                return disponibles.GetValueOrDefault() == 1;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private void GuardarLoteServicios(string estadoAprobado)
@@ -477,6 +501,10 @@ namespace AspxMvc
                 using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
                 using (var transaccion = contexto.Database.BeginTransaction(IsolationLevel.Serializable))
                 {
+                    // Los vínculos CRM/cotización son complementarios. Algunos respaldos locales
+                    // aún no incluyen estas columnas, por lo que no deben impedir guardar la venta.
+                    bool puedeVincularOrigen = TieneColumnasVinculoOrigen(contexto);
+
                     if (idCotizacionOrigen > 0)
                     {
                         int cotizacionesActualizadas = contexto.Database.ExecuteSqlCommand(
@@ -516,7 +544,7 @@ namespace AspxMvc
                             idVendedor2 = item.IdVendedor2,
                             porcentajeIva = item.PorcentajeIva,
                             aprobacion = esCotizacion ? "NO REQUIERE APROBACION" :
-                                (item.Anticipo <= 0m ? "PENDIENTE COORDINADOR COMERCIAL" : "NO REQUIERE APROBACION"),
+                                (item.Anticipo <= 0m ? "PENDIENTE ANALISIS" : "NO REQUIERE APROBACION"),
                             estadoAprobado = estadoAprobado,
                             estadoEliminado = "NO",
                             valor = item.Precio,
@@ -547,21 +575,26 @@ namespace AspxMvc
 
                     contexto.SaveChanges();
 
-                    foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                    if (puedeVincularOrigen)
                     {
-                        contexto.Database.ExecuteSqlCommand(@"
-                            UPDATE GTCLIENTESSERVICIOS
-                               SET OportunidadId=@oportunidad,
-                                   CotizacionOrigenId=@cotizacion
-                             WHERE sec=@sec",
-                            new SqlParameter("@oportunidad", oportunidadId > 0 ? (object)oportunidadId : DBNull.Value),
-                            new SqlParameter("@cotizacion", idCotizacionOrigen > 0 ? (object)idCotizacionOrigen : DBNull.Value),
-                            new SqlParameter("@sec", guardado.Value.sec));
+                        foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                        {
+                            contexto.Database.ExecuteSqlCommand(@"
+                                UPDATE GTCLIENTESSERVICIOS
+                                   SET OportunidadId=@oportunidad,
+                                       CotizacionOrigenId=@cotizacion
+                                 WHERE sec=@sec",
+                                new SqlParameter("@oportunidad", oportunidadId > 0 ? (object)oportunidadId : DBNull.Value),
+                                new SqlParameter("@cotizacion", idCotizacionOrigen > 0 ? (object)idCotizacionOrigen : DBNull.Value),
+                                new SqlParameter("@sec", guardado.Value.sec));
+                        }
                     }
 
                     foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                     {
-                        if (!esCotizacion && ContratoServicios.RequiereContrato(guardado.Key.Servicio))
+                        if (!esCotizacion
+                            && ContratoServicios.RequiereContrato(guardado.Key.Servicio)
+                            && !ContratoServicios.EstaTemporalmenteDesactivado(guardado.Key.LineaServicio, guardado.Key.Servicio))
                             contexto.Database.ExecuteSqlCommand("UPDATE GTCLIENTESSERVICIOS SET ContratoFirmado = 0 WHERE sec = @sec", new SqlParameter("@sec", guardado.Value.sec));
                     }
 
@@ -681,7 +714,9 @@ namespace AspxMvc
                     ? "1 SERVICIO REGISTRADO"
                     : cantidadGuardada + " SERVICIOS REGISTRADOS";
             }
-            if (!esCotizacion && guardados.Any(item => ContratoServicios.RequiereContrato(item.Key.Servicio)))
+            if (!esCotizacion && guardados.Any(item =>
+                ContratoServicios.RequiereContrato(item.Key.Servicio)
+                && !ContratoServicios.EstaTemporalmenteDesactivado(item.Key.LineaServicio, item.Key.Servicio)))
                 mensajeFinal += ". CONTRATO PENDIENTE: descárguelo y confírmelo desde la edición del servicio";
             if (advertencias.Count > 0)
                 mensajeFinal += ". REVISE: " + string.Join(", ", advertencias.Distinct());

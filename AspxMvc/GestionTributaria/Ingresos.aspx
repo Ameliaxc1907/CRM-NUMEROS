@@ -851,10 +851,10 @@
                                 </div>
 
                                 <%-- DataSources --%>
-                                <asp:SqlDataSource ID="SqlTipoFac" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idActividad], [descripcion] FROM [GTACTIVIDADESPARAM] where estado = 'true' and tipo in('I','T') order by descripcion"></asp:SqlDataSource>
-                                <asp:SqlDataSource ID="sqlTarifa" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [valor], [descripcion] FROM [PORCENTAJEIVA] where estadoTributario = 'A' ORDER BY valor"></asp:SqlDataSource>
+                                <asp:SqlDataSource ID="SqlTipoFac" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idActividad], [descripcion] FROM [GTACTIVIDADESPARAM] where estado = 'true' and tipo in('I','T') order by descripcion"></asp:SqlDataSource>
+                                <asp:SqlDataSource ID="sqlTarifa" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [valor], [descripcion] FROM [PORCENTAJEIVA] where estadoTributario = 'A' ORDER BY valor"></asp:SqlDataSource>
                                 <asp:Label ID="lblErrores" runat="server" ForeColor="red"></asp:Label>
-                                <asp:SqlDataSource ID="SqlCasilla" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idCasilla] FROM [GTCASILLAS] where ventas = 'true' ORDER BY idCasilla"></asp:SqlDataSource>
+                                <asp:SqlDataSource ID="SqlCasilla" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idCasilla] FROM [GTCASILLAS] where ventas = 'true' ORDER BY idCasilla"></asp:SqlDataSource>
                             </div>
                         </asp:Panel>
                     </telerik:RadPageView>
@@ -1060,7 +1060,7 @@
                                     </telerik:RadGrid>
                                 </div>
                             </asp:Panel>
-                            <asp:SqlDataSource ID="SqlDataSource3" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idCasilla] FROM [GTCASILLAS] where notasCredVentas = 'true' ORDER BY idCasilla"></asp:SqlDataSource>
+                            <asp:SqlDataSource ID="SqlDataSource3" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idCasilla] FROM [GTCASILLAS] where notasCredVentas = 'true' ORDER BY idCasilla"></asp:SqlDataSource>
                         </div>
                     </telerik:RadPageView>
                     <telerik:RadPageView ID="RadPageView2" runat="server">
@@ -1209,7 +1209,7 @@
                                     </telerik:RadGrid>
                                 </div>
                             </asp:Panel>
-                            <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idTipoIngresoAsociado],descripcion FROM [GTTIPOINGRESOASOCIADOPARAM] where estado = 'true' ORDER BY descripcion"></asp:SqlDataSource>
+                            <asp:SqlDataSource ID="SqlDataSource1" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idTipoIngresoAsociado],descripcion FROM [GTTIPOINGRESOASOCIADOPARAM] where estado = 'true' ORDER BY descripcion"></asp:SqlDataSource>
                             <asp:Label ID="lblErroresRet" runat="server" ForeColor="Red" Style="padding: 10px; display: block; text-align: center;"></asp:Label>
                         </div>
                     </telerik:RadPageView>

@@ -285,7 +285,7 @@ namespace AspxMvc.GestionTributaria
         private void CargarCotizacionesCliente(int clienteId)
         {
             DataTable cotizaciones = Consultar(@"SELECT
-                    ISNULL(NULLIF(cs.NumCotizacion,''),'Sin número') AS Numero,
+                    COALESCE(NULLIF(LTRIM(RTRIM(cs.proceso)),''), NULLIF(LTRIM(RTRIM(cs.NumCotizacion)),''), 'Sin número') AS Numero,
                     COALESCE(NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100), gl.descripcion)))),''),
                              NULLIF(UPPER(LTRIM(RTRIM(CONVERT(varchar(100), gs.linea)))),''),
                              'SIN LÍNEA') AS Linea,
