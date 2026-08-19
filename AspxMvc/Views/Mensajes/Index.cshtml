@@ -9,6 +9,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@ViewBag.Title</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://code.jquery.com">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
 
@@ -235,7 +238,7 @@
     </footer>
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
 
     <script>
         let selectedRecipients = [];
@@ -337,11 +340,29 @@
             const $pager = $('#paginationContainer').empty();
             if (total <= 1) return;
 
-            for (let i = 1; i <= total; i++) {
+            const maxVisiblePages = 7;
+            let firstVisible = Math.max(1, current - Math.floor(maxVisiblePages / 2));
+            let lastVisible = Math.min(total, firstVisible + maxVisiblePages - 1);
+            firstVisible = Math.max(1, lastVisible - maxVisiblePages + 1);
+
+            function appendPage(pageNumber) {
+                const i = pageNumber;
                 const btnClass = (i === current) ? 'background:#004080; color:white;' : 'background:#eee;';
                 const $btn = $(`<button class="tab-button" style="${btnClass} padding:5px 10px; margin:2px; border-radius:4px;">${i}</button>`);
                 $btn.click(() => loadMessages(folder, i));
                 $pager.append($btn);
+            }
+
+            if (firstVisible > 1) {
+                appendPage(1);
+                if (firstVisible > 2) $pager.append('<span aria-hidden="true">…</span>');
+            }
+
+            for (let i = firstVisible; i <= lastVisible; i++) appendPage(i);
+
+            if (lastVisible < total) {
+                if (lastVisible < total - 1) $pager.append('<span aria-hidden="true">…</span>');
+                appendPage(total);
             }
         }
 

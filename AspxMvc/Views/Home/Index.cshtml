@@ -4,6 +4,9 @@
     var gastosMeta = Convert.ToString(ViewBag.GastosMesMeta ?? string.Empty);
     var ingresosClase = ingresosMeta.TrimStart().StartsWith("-") ? "trend-negative" : "trend-positive";
     var gastosClase = gastosMeta.TrimStart().StartsWith("-") ? "trend-positive" : "trend-negative";
+    var messageCount = Convert.ToInt32(ViewBag.MessageCount ?? 0);
+    var messageBadgeStyle = messageCount > 0 ? "display:grid;" : "display:none;";
+    var messageBadgeText = messageCount > 99 ? "99+" : messageCount.ToString();
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -767,59 +770,6 @@
             border: 0;
         }
 
-        .toast-alert {
-            position: fixed;
-            z-index: 1200;
-            right: 22px;
-            bottom: 22px;
-            display: none;
-            width: min(360px, calc(100vw - 32px));
-            overflow: hidden;
-            border: 1px solid #f1c6ca;
-            border-radius: 16px;
-            background: #fff;
-            box-shadow: 0 22px 55px rgba(28, 53, 82, .2);
-        }
-
-        .toast-header,
-        .toast-footer {
-            display: flex;
-            padding: 12px 15px;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            background: #fff5f5;
-        }
-
-        .toast-body {
-            padding: 15px;
-        }
-
-        .toast-footer {
-            justify-content: flex-end;
-            border-top: 1px solid #f4dadd;
-            background: #fff;
-        }
-
-        .toast-footer select,
-        .toast-footer button {
-            min-height: 34px;
-            padding: 0 10px;
-            border: 1px solid #d5e1ec;
-            border-radius: 9px;
-            background: #fff;
-            color: #35516d;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .toast-footer .btn-view-task {
-            border-color: var(--home-blue);
-            background: var(--home-blue);
-            color: #fff;
-        }
-
         .ui-autocomplete {
             z-index: 2200 !important;
             overflow: hidden;
@@ -985,7 +935,7 @@
                 </button>
                 <button id="btnMensajes" type="button" class="toolbar-action" title="Mensajes" aria-label="Abrir mensajes">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
-                    <span id="message-count" class="notification-badge">0</span>
+                    <span id="message-count" class="notification-badge" style="@messageBadgeStyle">@messageBadgeText</span>
                 </button>
                 <a href="@Url.Action("Index", "Comercial")" class="toolbar-action module" data-modulo="CONFIG" title="Configuración" aria-label="Abrir configuración">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.06.06-2.78 2.78-.06-.06A1.8 1.8 0 0 0 15 19.4a1.8 1.8 0 0 0-1.09 1.65V21H10v-.09A1.8 1.8 0 0 0 9 19.4a1.8 1.8 0 0 0-1.98.36l-.06.06-2.78-2.78.06-.06A1.8 1.8 0 0 0 4.6 15a1.8 1.8 0 0 0-1.65-1.09H3V10h.09A1.8 1.8 0 0 0 4.6 9 1.8 1.8 0 0 0 4.24 7l-.06-.06 2.78-2.78.06.06A1.8 1.8 0 0 0 9 4.6a1.8 1.8 0 0 0 1.09-1.65V3H14v.09A1.8 1.8 0 0 0 15 4.6a1.8 1.8 0 0 0 1.98-.36l.06-.06 2.78 2.78-.06.06A1.8 1.8 0 0 0 19.4 9a1.8 1.8 0 0 0 1.65 1.09H21V14h-.09A1.8 1.8 0 0 0 19.4 15Z" /></svg>
@@ -1206,36 +1156,13 @@
         </div>
     </div>
 
-    <div id="taskToast" class="toast-alert" role="alert" aria-live="assertive">
-        <div class="toast-header">
-            <strong>Tarea pendiente</strong>
-            <button type="button" class="modal-close" onclick="$('#taskToast').fadeOut(180)" aria-label="Cerrar">&times;</button>
-        </div>
-        <div class="toast-body">
-            <div id="toastTaskTitle" style="font-weight:700;"></div>
-            <div id="toastTaskTime" style="margin-top:5px;color:#6b7f94;font-size:12px;"></div>
-        </div>
-        <div class="toast-footer">
-            <select id="snoozeTime" aria-label="Tiempo para posponer">
-                <option value="5">5 minutos</option>
-                <option value="15">15 minutos</option>
-                <option value="30">30 minutos</option>
-                <option value="60">1 hora</option>
-            </select>
-            <button type="button" onclick="posponerAlerta()">Posponer</button>
-            <button type="button" class="btn-view-task" onclick="verTarea()">Ver tarea</button>
-        </div>
-    </div>
-
-    <audio id="alertSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="none"></audio>
-
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
     <script>
-        const CURRENT_USER_ID = '@ViewBag.CurrentUserId';
         let selectedRecipients = [];
         let parentMessageToReply = null;
-        let currentAlertTask = null;
+        let messagePollTimer = null;
+        let messageCountRequest = null;
 
         $(function () {
             $('#year').text(new Date().getFullYear());
@@ -1305,18 +1232,34 @@
 
             $('#btnEnviarMensaje').on('click', enviarMensajeChat);
 
-            verificarMensajesPendientes();
-            verificarAlertasTareas();
-            window.setInterval(verificarMensajesPendientes, 60000);
-            window.setInterval(verificarAlertasTareas, 60000);
+            programarVerificacionMensajes();
+            $(document).on('visibilitychange.homeMessages', function () {
+                if (document.hidden) {
+                    window.clearTimeout(messagePollTimer);
+                    messagePollTimer = null;
+                    return;
+                }
+
+                verificarMensajesPendientes();
+            });
         });
 
-        function escapeHtml(value) {
-            return $('<div>').text(value == null ? '' : value).html();
+        function programarVerificacionMensajes() {
+            window.clearTimeout(messagePollTimer);
+            messagePollTimer = null;
+
+            if (!document.hidden) {
+                messagePollTimer = window.setTimeout(verificarMensajesPendientes, 60000);
+            }
         }
 
         function verificarMensajesPendientes() {
-            $.post('@Url.Action("GetMessageCount", "Home")', function (count) {
+            if (document.hidden || messageCountRequest) {
+                programarVerificacionMensajes();
+                return;
+            }
+
+            messageCountRequest = $.post('@Url.Action("GetMessageCount", "Home")', function (count) {
                 const total = parseInt(count, 10) || 0;
                 const $badge = $('#message-count');
                 if (total > 0) {
@@ -1324,6 +1267,9 @@
                 } else {
                     $badge.hide();
                 }
+            }).always(function () {
+                messageCountRequest = null;
+                programarVerificacionMensajes();
             });
         }
 
@@ -1446,44 +1392,6 @@
             });
         }
 
-        function verificarAlertasTareas() {
-            if ($('#taskToast').is(':visible')) {
-                return;
-            }
-
-            $.post('@Url.Action("GetAlertasPendientes", "Home")', function (task) {
-                if (task && task.id) {
-                    currentAlertTask = task;
-                    $('#toastTaskTitle').text(task.asunto || 'Tarea pendiente');
-                    $('#toastTaskTime').text(task.hora ? 'Inicia: ' + task.hora : '');
-                    $('#taskToast').fadeIn(220);
-                    const audio = document.getElementById('alertSound');
-                    if (audio) {
-                        audio.play().catch(function () { });
-                    }
-                }
-            });
-        }
-
-        function posponerAlerta() {
-            if (!currentAlertTask) {
-                return;
-            }
-
-            $.post('@Url.Action("GuardarPosponer", "Home")', {
-                id: currentAlertTask.id,
-                minutos: parseInt($('#snoozeTime').val(), 10)
-            }, function (response) {
-                if (response && response.success) {
-                    $('#taskToast').fadeOut(180);
-                }
-            });
-        }
-
-        function verTarea() {
-            $('#taskToast').fadeOut(160);
-            $('#btnTodo').trigger('click');
-        }
     </script>
 </body>
 </html>

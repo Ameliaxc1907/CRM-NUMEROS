@@ -2,11 +2,17 @@ using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Web;
 
 namespace AspxMvc.Clases
 {
     public static class ConfigurarEspacio_DataAccess
     {
+        private const string CacheEstructura = "ConfigurarEspacio:EstructuraDisponible";
+        private const string CacheColaboradores = "ConfigurarEspacio:Colaboradores";
+        private const string CachePerfiles = "ConfigurarEspacio:Perfiles";
+        private const string CacheAreas = "ConfigurarEspacio:Areas";
+
         private static string GetConnectionString()
         {
             const string principal = "TFacturacionConnectionString1";
@@ -35,8 +41,28 @@ namespace AspxMvc.Clases
             return resultado;
         }
 
+        private static DataTable ConsultarConCache(string clave, string query, int minutos)
+        {
+            DataTable almacenada = HttpRuntime.Cache[clave] as DataTable;
+            if (almacenada != null)
+                return almacenada.Copy();
+
+            DataTable resultado = Consultar(query);
+            HttpRuntime.Cache.Insert(
+                clave,
+                resultado.Copy(),
+                null,
+                DateTime.UtcNow.AddMinutes(minutos),
+                System.Web.Caching.Cache.NoSlidingExpiration);
+            return resultado;
+        }
+
         public static bool EstructuraDisponible()
         {
+            object almacenado = HttpRuntime.Cache[CacheEstructura];
+            if (almacenado is bool)
+                return (bool)almacenado;
+
             const string query = @"
                 SELECT CASE
                     WHEN OBJECT_ID('dbo.MiEspacio_Contenido', 'U') IS NOT NULL
@@ -51,7 +77,14 @@ namespace AspxMvc.Clases
             using (SqlCommand comando = new SqlCommand(query, conexion))
             {
                 conexion.Open();
-                return Convert.ToInt32(comando.ExecuteScalar()) == 1;
+                bool disponible = Convert.ToInt32(comando.ExecuteScalar()) == 1;
+                HttpRuntime.Cache.Insert(
+                    CacheEstructura,
+                    disponible,
+                    null,
+                    DateTime.UtcNow.AddMinutes(5),
+                    System.Web.Caching.Cache.NoSlidingExpiration);
+                return disponible;
             }
         }
 
@@ -70,7 +103,7 @@ namespace AspxMvc.Clases
                 LEFT JOIN Administrativo_FichaPersonal F ON F.UsuarioId = U.usu_secuencial
                 ORDER BY Nombre";
 
-            return Consultar(query);
+            return ConsultarConCache(CacheColaboradores, query, 1);
         }
 
         public static bool ColaboradorExiste(int usuarioId)
@@ -97,7 +130,7 @@ namespace AspxMvc.Clases
                 WHERE NULLIF(LTRIM(RTRIM(descripcion)), '') IS NOT NULL
                 ORDER BY descripcion";
 
-            return Consultar(query);
+            return ConsultarConCache(CachePerfiles, query, 2);
         }
 
         public static DataTable ObtenerAreas()
@@ -108,10 +141,92 @@ namespace AspxMvc.Clases
                 WHERE NULLIF(LTRIM(RTRIM(Area)), '') IS NOT NULL
                 ORDER BY Area";
 
-            return Consultar(query);
+            return ConsultarConCache(CacheAreas, query, 2);
         }
 
-        public static DataTable ObtenerContenidos(string tipo, int? usuarioId)
+        public static DataTable ObtenerTotales(string tipo, int? usuarioId)
+        {
+            const string query = @"
+                ;WITH ContenidosFiltrados AS
+                (
+                    SELECT C.IdContenido, ISNULL(C.Activo, 0) AS Activo
+                    FROM MiEspacio_Contenido C
+                    WHERE (@Tipo = '' OR C.TipoContenido = @Tipo)
+                      AND
+                      (
+                          @UsuarioId IS NULL
+                          OR C.UsuarioId = @UsuarioId
+                          OR EXISTS
+                          (
+                              SELECT 1
+                              FROM Usuario UF
+                              LEFT JOIN Administrativo_FichaPersonal FF ON FF.UsuarioId = UF.usu_secuencial
+                              WHERE UF.usu_secuencial = @UsuarioId
+                                AND C.UsuarioId IS NULL
+                                AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = UF.tipoUsuario)
+                                AND
+                                (
+                                    NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                                    OR LTRIM(RTRIM(C.Area)) = LTRIM(RTRIM(ISNULL(FF.Area, '')))
+                                )
+                          )
+                      )
+                )
+                SELECT
+                    (SELECT COUNT(1) FROM ContenidosFiltrados WHERE Activo = 1) AS ContenidosActivos,
+                    (SELECT COUNT(1) FROM ContenidosFiltrados WHERE Activo = 0) AS ContenidosArchivados,
+                    (
+                        SELECT COUNT(1)
+                        FROM Administrativo_Vacaciones V
+                        WHERE (@UsuarioId IS NULL OR V.UsuarioId = @UsuarioId)
+                          AND ISNULL(V.EstadoSolicitud, 'APROBADA') = 'PENDIENTE'
+                    ) AS VacacionesPendientes,
+                    (
+                        SELECT COUNT(1)
+                        FROM Asistencia_Novedades N
+                        WHERE N.Origen = 'MI_ESPACIO'
+                          AND (@UsuarioId IS NULL OR N.UsuarioId = @UsuarioId)
+                          AND ISNULL(N.Estado, 'PENDIENTE') = 'PENDIENTE'
+                          AND (@Tipo = '' OR N.TipoNovedad = @Tipo)
+                    ) AS SolicitudesPendientes,
+                    (
+                        SELECT COUNT(1)
+                        FROM MiEspacio_Contenido C
+                        INNER JOIN Usuario U
+                            ON C.UsuarioId = U.usu_secuencial
+                            OR
+                            (
+                                C.UsuarioId IS NULL
+                                AND (C.TipoUsuarioId IS NULL OR C.TipoUsuarioId = U.tipoUsuario)
+                                AND
+                                (
+                                    NULLIF(LTRIM(RTRIM(C.Area)), '') IS NULL
+                                    OR EXISTS
+                                    (
+                                        SELECT 1
+                                        FROM Administrativo_FichaPersonal F
+                                        WHERE F.UsuarioId = U.usu_secuencial
+                                          AND LTRIM(RTRIM(ISNULL(F.Area, ''))) = LTRIM(RTRIM(C.Area))
+                                    )
+                                )
+                            )
+                        LEFT JOIN MiEspacio_Progreso P
+                            ON P.ContenidoId = C.IdContenido
+                           AND P.UsuarioId = U.usu_secuencial
+                        WHERE C.Activo = 1
+                          AND C.TipoSeguimiento <> 'NINGUNO'
+                          AND (@UsuarioId IS NULL OR U.usu_secuencial = @UsuarioId)
+                          AND (@Tipo = '' OR C.TipoContenido = @Tipo)
+                          AND ISNULL(P.Estado, 'PENDIENTE') IN ('PENDIENTE', 'EN_PROGRESO', 'PENDIENTE_REVISION')
+                    ) AS CumplimientosPendientes";
+
+            return Consultar(
+                query,
+                new SqlParameter("@Tipo", SqlDbType.NVarChar, 80) { Value = (tipo ?? string.Empty).Trim().ToUpperInvariant() },
+                new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = (object)usuarioId ?? DBNull.Value });
+        }
+
+        public static DataTable ObtenerContenidos(string tipo, int? usuarioId, string estadoContenido)
         {
             const string query = @"
                 SELECT TOP 250
@@ -192,6 +307,12 @@ namespace AspxMvc.Clases
                 WHERE (@Tipo = '' OR C.TipoContenido = @Tipo)
                   AND
                   (
+                      @EstadoContenido = 'TODOS'
+                      OR (@EstadoContenido = 'ACTIVOS' AND C.Activo = 1)
+                      OR (@EstadoContenido = 'ARCHIVADOS' AND C.Activo = 0)
+                  )
+                  AND
+                  (
                       @UsuarioId IS NULL
                       OR C.UsuarioId = @UsuarioId
                       OR EXISTS
@@ -214,7 +335,8 @@ namespace AspxMvc.Clases
             return Consultar(
                 query,
                 new SqlParameter("@Tipo", SqlDbType.NVarChar, 30) { Value = (tipo ?? string.Empty).Trim().ToUpperInvariant() },
-                new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = (object)usuarioId ?? DBNull.Value });
+                new SqlParameter("@UsuarioId", SqlDbType.Int) { Value = (object)usuarioId ?? DBNull.Value },
+                new SqlParameter("@EstadoContenido", SqlDbType.NVarChar, 12) { Value = (estadoContenido ?? "ACTIVOS").Trim().ToUpperInvariant() });
         }
 
         public static int GuardarContenido(

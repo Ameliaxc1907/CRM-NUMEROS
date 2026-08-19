@@ -58,8 +58,12 @@ namespace AspxMvc.Controllers
                     return HttpNotFound();
 
                 string rutaCompleta = ResolverRutaFotoPerfil(rutaInterna);
-                Response.Cache.SetCacheability(HttpCacheability.NoCache);
-                Response.Cache.SetNoStore();
+                Response.Cache.SetCacheability(HttpCacheability.Private);
+                Response.Cache.SetMaxAge(TimeSpan.FromDays(30));
+                Response.Cache.SetExpires(DateTime.UtcNow.AddDays(30));
+                Response.Cache.SetValidUntilExpires(true);
+                Response.Cache.VaryByParams["u"] = true;
+                Response.Cache.VaryByParams["v"] = true;
                 return File(rutaCompleta, "image/jpeg");
             }
             catch (FileNotFoundException)
@@ -366,13 +370,8 @@ namespace AspxMvc.Controllers
             modelo.FechaIngreso = FechaNullable(fila, "FechaIngreso");
             modelo.Antiguedad = FormatearAntiguedad(modelo.FechaIngreso);
 
-            DataTable fotoPerfil = MiEspacio_DataAccess.ObtenerFotoPerfil(usuarioId);
-            if (fotoPerfil.Rows.Count > 0)
-            {
-                modelo.TieneFotoPerfil = !string.IsNullOrWhiteSpace(
-                    Texto(fotoPerfil.Rows[0], "RutaInterna", string.Empty));
-                modelo.FotoPerfilActualizada = FechaNullable(fotoPerfil.Rows[0], "FechaActualizacion");
-            }
+            modelo.TieneFotoPerfil = !string.IsNullOrWhiteSpace(Texto(fila, "RutaInterna", string.Empty));
+            modelo.FotoPerfilActualizada = FechaNullable(fila, "FotoFechaActualizacion");
 
             CargarVacaciones(modelo, MiEspacio_DataAccess.ObtenerVacaciones(usuarioId));
             CargarSolicitudes(modelo, MiEspacio_DataAccess.ObtenerSolicitudes(usuarioId));

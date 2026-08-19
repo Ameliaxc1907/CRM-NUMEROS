@@ -27,6 +27,28 @@ namespace AspxMvc.GestionTributaria
 
 		private string numIdent;
 
+		private Dictionary<string, string> descripcionesCasillas;
+
+		private sealed class ActividadCatalogo
+		{
+			public int idActividad { get; set; }
+			public string descripcion { get; set; }
+		}
+
+		private sealed class TarifaCatalogo
+		{
+			public string descripcion { get; set; }
+			public string valor { get; set; }
+		}
+
+		private sealed class CasillaCatalogo
+		{
+			public string idCasilla { get; set; }
+			public string descripcion { get; set; }
+			public bool? compras { get; set; }
+			public bool? notasCredCompras { get; set; }
+		}
+
 		private void AgregarItemNumericoSiNoExiste(DropDownList combo, string valor, string texto)
 		{
 			if (combo.Items.FindByValue(valor) != null)
@@ -66,27 +88,48 @@ namespace AspxMvc.GestionTributaria
 			int num = v.validaNumInt(Session["idServicio"].ToString());
 			lblIdServicio.Text = Session["idServicio"].ToString();
 			lblIdMovimiento.Text = Session["idMovimiento"].ToString();
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
+			using (DB_9AE444_facturacionAvEntities db = new DB_9AE444_facturacionAvEntities())
 			{
 				int idMovi = v.validaNumInt(lblIdMovimiento.Text);
-				GTINICIAL gTINICIAL = new GTINICIAL();
-				gTINICIAL = ((IQueryable<GTINICIAL>)dB_9AE444_facturacionAvEntities.GTINICIAL).Single((GTINICIAL a) => a.sec == idMovi);
-			}
-			finally
-			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				db.GTINICIAL.AsNoTracking().Where(a => a.sec == idMovi).Select(a => a.sec).Single();
+
+				List<TarifaCatalogo> tarifas = db.PORCENTAJEIVA.AsNoTracking()
+					.Where(a => a.estadoTributario == "A")
+					.OrderBy(a => a.Valor)
+					.Select(a => new TarifaCatalogo { descripcion = a.descripcion, valor = a.Valor })
+					.ToList();
+				List<ActividadCatalogo> actividades = db.GTACTIVIDADESPARAM.AsNoTracking()
+					.Where(a => a.tipo == "C" || a.tipo == "T" || a.tipo == "I")
+					.OrderBy(a => a.descripcion)
+					.Select(a => new ActividadCatalogo { idActividad = a.idActividad, descripcion = a.descripcion })
+					.ToList();
+				List<CasillaCatalogo> casillas = db.GTCASILLAS.AsNoTracking()
+					.OrderBy(a => a.idCasilla)
+					.Select(a => new CasillaCatalogo
+					{
+						idCasilla = a.idCasilla,
+						descripcion = a.descripcion,
+						compras = a.compras,
+						notasCredCompras = a.notasCredCompras
+					})
+					.ToList();
+
+				descripcionesCasillas = casillas
+					.Where(a => !string.IsNullOrEmpty(a.idCasilla))
+					.GroupBy(a => a.idCasilla)
+					.ToDictionary(a => a.Key, a => a.Select(b => b.descripcion).FirstOrDefault() ?? "");
+
+				cargaTarifa(tarifas);
+				cargaCasillas(casillas);
+				cargaTipoFac(actividades);
+				cargaCliente(db, idCli);
+				cargaTarifaNC(tarifas);
+				cargaCasillasNC(casillas);
 			}
 			focos();
 			focoNC();
-			cargaTarifa();
-			cargaCasillas();
-			cargaTipoFac();
-			cargaCliente(idCli);
 			ConfigArchivos();
 			cargaInformacion();
-			cargaTarifaNC();
-			cargaCasillasNC();
 			cargaInformacionNC();
 		}
 
@@ -143,93 +186,53 @@ namespace AspxMvc.GestionTributaria
 			RadFileExplorer2.AllowPaging = true;
 		}
 
-		private void cargaCliente(int idCli)
+		private void cargaCliente(DB_9AE444_facturacionAvEntities db, int idCli)
 		{
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
-			{
-				CLIENTES cLIENTES = new CLIENTES();
-				cLIENTES = ((IQueryable<CLIENTES>)dB_9AE444_facturacionAvEntities.CLIENTES).Single((CLIENTES a) => a.codCliente == idCli);
-				lblNombre.Text = cLIENTES.nombreRazonSocial;
-			}
-			finally
-			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
-			}
+			lblNombre.Text = db.CLIENTES.AsNoTracking()
+				.Where(a => a.codCliente == idCli)
+				.Select(a => a.nombreRazonSocial)
+				.Single();
 		}
 
-		private void cargaTipoFac()
+		private void cargaTipoFac(IEnumerable<ActividadCatalogo> actividades)
 		{
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
-			{
-				ddlTipoFac.DataTextField = "descripcion";
-				ddlTipoFac.DataValueField = "idActividad";
-				ddlTipoFac.DataSource = from a in ((IQueryable<GTACTIVIDADESPARAM>)dB_9AE444_facturacionAvEntities.GTACTIVIDADESPARAM).Where((GTACTIVIDADESPARAM a) => a.tipo == "C" || a.tipo == "T" || a.tipo == "I").ToList()
-					orderby a.descripcion
-					select a;
-				ddlTipoFac.DataBind();
-				ddlTipoFac.Items.Insert(0, "Seleccione tipo");
-				ddlTipoFac0.DataTextField = "descripcion";
-				ddlTipoFac0.DataValueField = "idActividad";
-				ddlTipoFac0.DataSource = from a in ((IQueryable<GTACTIVIDADESPARAM>)dB_9AE444_facturacionAvEntities.GTACTIVIDADESPARAM).Where((GTACTIVIDADESPARAM a) => a.tipo == "C" || a.tipo == "T" || a.tipo == "I").ToList()
-					orderby a.descripcion
-					select a;
-				ddlTipoFac0.DataBind();
-				ddlTipoFac0.Items.Insert(0, "Seleccione tipo");
-			}
-			finally
-			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
-			}
+			ddlTipoFac.DataTextField = "descripcion";
+			ddlTipoFac.DataValueField = "idActividad";
+			ddlTipoFac.DataSource = actividades;
+			ddlTipoFac.DataBind();
+			ddlTipoFac.Items.Insert(0, "Seleccione tipo");
+			ddlTipoFac0.DataTextField = "descripcion";
+			ddlTipoFac0.DataValueField = "idActividad";
+			ddlTipoFac0.DataSource = actividades;
+			ddlTipoFac0.DataBind();
+			ddlTipoFac0.Items.Insert(0, "Seleccione tipo");
 		}
 
-		private void cargaTarifa()
+		private void cargaTarifa(IEnumerable<TarifaCatalogo> tarifas)
 		{
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
-			{
-				ddlTarifa.DataTextField = "descripcion";
-				ddlTarifa.DataValueField = "valor";
-				ddlTarifa.DataSource = from a in ((IQueryable<PORCENTAJEIVA>)dB_9AE444_facturacionAvEntities.PORCENTAJEIVA).Where((PORCENTAJEIVA b) => b.estadoTributario == "A").ToList()
-					orderby a.Valor
-					select a;
-				ddlTarifa.DataBind();
-				AgregarItemNumericoSiNoExiste(ddlTarifa, "5", "5%");
-				AgregarItemNumericoSiNoExiste(ddlTarifa, "8", "8%");
-			}
-			finally
-			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
-			}
+			ddlTarifa.DataTextField = "descripcion";
+			ddlTarifa.DataValueField = "valor";
+			ddlTarifa.DataSource = tarifas;
+			ddlTarifa.DataBind();
+			AgregarItemNumericoSiNoExiste(ddlTarifa, "5", "5%");
+			AgregarItemNumericoSiNoExiste(ddlTarifa, "8", "8%");
 		}
 
-		private void cargaCasillas()
+		private void cargaCasillas(IEnumerable<CasillaCatalogo> casillas)
 		{
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
+			ddlCasilla.DataTextField = "idCasilla";
+			ddlCasilla.DataValueField = "idCasilla";
+			ddlCasilla.DataSource = casillas.Where(a => a.compras == true).OrderBy(a => a.idCasilla);
+			ddlCasilla.DataBind();
+			AgregarItemNumericoSiNoExiste(ddlCasilla, "530", "530");
+			ddlCasilla.Items.Insert(0, "Seleccione casilla");
+			if (ddlCasilla.SelectedIndex != 0)
 			{
-				ddlCasilla.DataTextField = "idCasilla";
-				ddlCasilla.DataValueField = "idCasilla";
-				ddlCasilla.DataSource = from a in ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Where((GTCASILLAS b) => b.compras == (bool?)true).ToList()
-					orderby a.idCasilla
-					select a;
-				ddlCasilla.DataBind();
-				AgregarItemNumericoSiNoExiste(ddlCasilla, "530", "530");
-				ddlCasilla.Items.Insert(0, "Seleccione casilla");
-				if (ddlCasilla.SelectedIndex != 0)
-				{
-					string idCasilla = ddlCasilla.SelectedValue;
-					lblCasilla.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
-				}
-				else
-				{
-					lblCasilla.Text = "";
-				}
+				lblCasilla.Text = obtenerDescripcionCasilla(ddlCasilla.SelectedValue);
 			}
-			finally
+			else
 			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				lblCasilla.Text = "";
 			}
 		}
 
@@ -1063,52 +1066,55 @@ namespace AspxMvc.GestionTributaria
 			revisaFaltantes();
 		}
 
-		private void cargaTarifaNC()
+		private void cargaTarifaNC(IEnumerable<TarifaCatalogo> tarifas)
 		{
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
+			ddlTarifaNC.DataTextField = "descripcion";
+			ddlTarifaNC.DataValueField = "valor";
+			ddlTarifaNC.DataSource = tarifas;
+			ddlTarifaNC.DataBind();
+			AgregarItemNumericoSiNoExiste(ddlTarifaNC, "5", "5%");
+			AgregarItemNumericoSiNoExiste(ddlTarifaNC, "8", "8%");
+		}
+
+		private void cargaCasillasNC(IEnumerable<CasillaCatalogo> casillas)
+		{
+			ddlCasillaNC.DataTextField = "idCasilla";
+			ddlCasillaNC.DataValueField = "idCasilla";
+			ddlCasillaNC.DataSource = casillas.Where(a => a.notasCredCompras == true).OrderBy(a => a.idCasilla);
+			ddlCasillaNC.DataBind();
+			ddlCasillaNC.Items.Insert(0, "Seleccione casilla");
+			if (ddlCasillaNC.SelectedIndex != 0)
 			{
-				ddlTarifaNC.DataTextField = "descripcion";
-				ddlTarifaNC.DataValueField = "valor";
-				ddlTarifaNC.DataSource = from a in ((IQueryable<PORCENTAJEIVA>)dB_9AE444_facturacionAvEntities.PORCENTAJEIVA).Where((PORCENTAJEIVA b) => b.estadoTributario == "A").ToList()
-					orderby a.Valor
-					select a;
-				ddlTarifaNC.DataBind();
-				AgregarItemNumericoSiNoExiste(ddlTarifaNC, "5", "5%");
-				AgregarItemNumericoSiNoExiste(ddlTarifaNC, "8", "8%");
+				lblCasilla.Text = obtenerDescripcionCasilla(ddlCasillaNC.SelectedValue);
 			}
-			finally
+			else
 			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
+				lblCasilla.Text = "";
 			}
 		}
 
-		private void cargaCasillasNC()
+		private string obtenerDescripcionCasilla(string idCasilla)
 		{
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
+			if (string.IsNullOrEmpty(idCasilla))
 			{
-				ddlCasillaNC.DataTextField = "idCasilla";
-				ddlCasillaNC.DataValueField = "idCasilla";
-				ddlCasillaNC.DataSource = from a in ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Where((GTCASILLAS b) => b.notasCredCompras == (bool?)true).ToList()
-					orderby a.idCasilla
-					select a;
-				ddlCasillaNC.DataBind();
-				ddlCasillaNC.Items.Insert(0, "Seleccione casilla");
-				if (ddlCasillaNC.SelectedIndex != 0)
+				return "";
+			}
+
+			if (descripcionesCasillas == null)
+			{
+				using (DB_9AE444_facturacionAvEntities db = new DB_9AE444_facturacionAvEntities())
 				{
-					string idCasilla = ddlCasillaNC.SelectedValue;
-					lblCasilla.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
-				}
-				else
-				{
-					lblCasilla.Text = "";
+					descripcionesCasillas = db.GTCASILLAS.AsNoTracking()
+						.Where(a => a.idCasilla != null)
+						.Select(a => new { a.idCasilla, a.descripcion })
+						.ToList()
+						.GroupBy(a => a.idCasilla)
+						.ToDictionary(a => a.Key, a => a.Select(b => b.descripcion).FirstOrDefault() ?? "");
 				}
 			}
-			finally
-			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
-			}
+
+			string descripcion;
+			return descripcionesCasillas.TryGetValue(idCasilla, out descripcion) ? descripcion : "";
 		}
 
 		protected void ddlCasillaNC_SelectedIndexChanged(object sender, EventArgs e)
@@ -2397,14 +2403,7 @@ namespace AspxMvc.GestionTributaria
 					Label label = (Label)dataItem.FindControl("lblCasillaGrid");
 					if (label != null && !string.IsNullOrEmpty(idCasilla))
 					{
-						using (DB_9AE444_facturacionAvEntities db = new DB_9AE444_facturacionAvEntities())
-						{
-							try
-							{
-								label.Text = db.GTCASILLAS.FirstOrDefault(a => a.idCasilla == idCasilla)?.descripcion ?? "";
-							}
-							catch { label.Text = ""; }
-						}
+						label.Text = obtenerDescripcionCasilla(idCasilla);
 					}
 				}
 
@@ -2536,14 +2535,7 @@ namespace AspxMvc.GestionTributaria
 					Label label = (Label)dataItem.FindControl("lblCasillaGridNC");
 					if (label != null && !string.IsNullOrEmpty(idCasilla))
 					{
-						using (DB_9AE444_facturacionAvEntities db = new DB_9AE444_facturacionAvEntities())
-						{
-							try
-							{
-								label.Text = db.GTCASILLAS.FirstOrDefault(a => a.idCasilla == idCasilla)?.descripcion ?? "";
-							}
-							catch { label.Text = ""; }
-						}
+						label.Text = obtenerDescripcionCasilla(idCasilla);
 					}
 				}
 

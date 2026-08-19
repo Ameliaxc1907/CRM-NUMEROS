@@ -594,7 +594,7 @@
                             <span>@Model.Iniciales</span>
                             @if (Model.TieneFotoPerfil)
                             {
-                                <img src="@Url.Action("FotoPerfil", "MiEspacio", new { v = Model.FotoPerfilActualizada.HasValue ? Model.FotoPerfilActualizada.Value.Ticks : 0 })" alt="Foto de perfil de @Model.NombreCompleto" />
+                                <img src="@Url.Action("FotoPerfil", "MiEspacio", new { u = Model.UsuarioId, v = Model.FotoPerfilActualizada.HasValue ? Model.FotoPerfilActualizada.Value.Ticks : 0 })" alt="Foto de perfil de @Model.NombreCompleto" />
                             }
                         </div>
                         @using (Html.BeginForm("ActualizarFotoPerfil", "MiEspacio", FormMethod.Post, new { enctype = "multipart/form-data" }))

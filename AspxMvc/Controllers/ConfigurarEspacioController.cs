@@ -72,38 +72,29 @@ namespace AspxMvc.Controllers
                 if (!disponible)
                     return View(modelo);
 
-                CargarCatalogos(modelo);
-                CargarContenido(modelo, ConfigurarEspacio_DataAccess.ObtenerContenidos(modelo.FiltroTipo, usuarioId));
-                CargarVacaciones(modelo, ConfigurarEspacio_DataAccess.ObtenerVacaciones(usuarioId, modelo.FiltroEstado));
-                CargarSolicitudes(modelo, ConfigurarEspacio_DataAccess.ObtenerSolicitudes(usuarioId, modelo.FiltroEstado, modelo.FiltroTipo));
-                CargarCumplimientos(modelo, ConfigurarEspacio_DataAccess.ObtenerCumplimientos(usuarioId, modelo.FiltroEstado, modelo.FiltroTipo));
+                CargarCatalogos(modelo, modelo.SeccionActiva == "contenidos");
+                CargarTotales(modelo, ConfigurarEspacio_DataAccess.ObtenerTotales(modelo.FiltroTipo, usuarioId));
 
-                modelo.TotalContenidosActivos = modelo.Contenidos.Count(item => item.Activo);
-                modelo.TotalContenidosArchivados = modelo.Contenidos.Count(item => !item.Activo);
-                if (modelo.FiltroContenidoEstado == "ACTIVOS")
+                switch (modelo.SeccionActiva)
                 {
-                    for (int indice = modelo.Contenidos.Count - 1; indice >= 0; indice--)
-                    {
-                        if (!modelo.Contenidos[indice].Activo)
-                            modelo.Contenidos.RemoveAt(indice);
-                    }
+                    case "vacaciones":
+                        CargarVacaciones(modelo, ConfigurarEspacio_DataAccess.ObtenerVacaciones(usuarioId, modelo.FiltroEstado));
+                        break;
+                    case "solicitudes":
+                        CargarSolicitudes(modelo, ConfigurarEspacio_DataAccess.ObtenerSolicitudes(usuarioId, modelo.FiltroEstado, modelo.FiltroTipo));
+                        break;
+                    case "cumplimiento":
+                        CargarCumplimientos(modelo, ConfigurarEspacio_DataAccess.ObtenerCumplimientos(usuarioId, modelo.FiltroEstado, modelo.FiltroTipo));
+                        break;
+                    default:
+                        CargarContenido(
+                            modelo,
+                            ConfigurarEspacio_DataAccess.ObtenerContenidos(
+                                modelo.FiltroTipo,
+                                usuarioId,
+                                modelo.FiltroContenidoEstado));
+                        break;
                 }
-                else if (modelo.FiltroContenidoEstado == "ARCHIVADOS")
-                {
-                    for (int indice = modelo.Contenidos.Count - 1; indice >= 0; indice--)
-                    {
-                        if (modelo.Contenidos[indice].Activo)
-                            modelo.Contenidos.RemoveAt(indice);
-                    }
-                }
-                modelo.TotalVacacionesPendientes = modelo.Vacaciones.Count(
-                    item => string.Equals(item.Estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase));
-                modelo.TotalSolicitudesPendientes = modelo.Solicitudes.Count(
-                    item => string.Equals(item.Estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase));
-                modelo.TotalCumplimientosPendientes = modelo.Cumplimientos.Count(
-                    item => string.Equals(item.Estado, "PENDIENTE", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(item.Estado, "EN_PROGRESO", StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(item.Estado, "PENDIENTE_REVISION", StringComparison.OrdinalIgnoreCase));
 
                 return View(modelo);
             }
@@ -448,7 +439,7 @@ namespace AspxMvc.Controllers
             return autorizado ? null : RedirectToAction("Index", "Home");
         }
 
-        private static void CargarCatalogos(ConfigurarEspacioViewModel modelo)
+        private static void CargarCatalogos(ConfigurarEspacioViewModel modelo, bool incluirCatalogosContenido)
         {
             foreach (DataRow fila in ConfigurarEspacio_DataAccess.ObtenerColaboradores().Rows)
             {
@@ -459,6 +450,9 @@ namespace AspxMvc.Controllers
                     Detalle = Texto(fila, "Detalle", string.Empty)
                 });
             }
+
+            if (!incluirCatalogosContenido)
+                return;
 
             foreach (DataRow fila in ConfigurarEspacio_DataAccess.ObtenerPerfiles().Rows)
             {
@@ -475,6 +469,19 @@ namespace AspxMvc.Controllers
                 if (!string.IsNullOrWhiteSpace(area))
                     modelo.Areas.Add(area);
             }
+        }
+
+        private static void CargarTotales(ConfigurarEspacioViewModel modelo, DataTable tabla)
+        {
+            if (tabla.Rows.Count == 0)
+                return;
+
+            DataRow fila = tabla.Rows[0];
+            modelo.TotalContenidosActivos = Entero(fila, "ContenidosActivos");
+            modelo.TotalContenidosArchivados = Entero(fila, "ContenidosArchivados");
+            modelo.TotalVacacionesPendientes = Entero(fila, "VacacionesPendientes");
+            modelo.TotalSolicitudesPendientes = Entero(fila, "SolicitudesPendientes");
+            modelo.TotalCumplimientosPendientes = Entero(fila, "CumplimientosPendientes");
         }
 
         private static void CargarContenido(ConfigurarEspacioViewModel modelo, DataTable tabla)
