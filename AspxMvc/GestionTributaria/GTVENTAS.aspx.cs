@@ -2470,7 +2470,15 @@ namespace AspxMvc
             ActualizarResumenCliente();
             bool sinAnticipo = v.validaNum(txtAnticipo.Text) <= 0m;
             lblPagoCoord.Text = sinAnticipo ? "S" : "N";
-            lblEstado.Text = sinAnticipo ? "Pendiente del coordinador comercial por venta sin anticipo" : "";
+            string lineaServicio = ddlServicioLinea.SelectedItem == null
+                ? ddlServicioLinea.SelectedValue
+                : ddlServicioLinea.SelectedItem.Text;
+            string servicio = ddlServicios.SelectedItem == null ? string.Empty : ddlServicios.SelectedItem.Text;
+            bool contratoTributariaTemporalmenteDesactivado =
+                ContratoServicios.EstaTemporalmenteDesactivado(lineaServicio, servicio);
+            lblEstado.Text = sinAnticipo && !contratoTributariaTemporalmenteDesactivado
+                ? "Pendiente del coordinador comercial por venta sin anticipo"
+                : "";
             ActualizarResumenValorOportunidad();
 
         }

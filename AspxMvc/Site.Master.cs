@@ -228,6 +228,9 @@ namespace AspxMvc
             gestiones.NavigateUrl = string.Empty;
             AgregarItemSiNoExiste(gestiones.Items, "VENTAS DEVUELTAS",
                 "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=" + bandeja);
+            if (modulo.Contains("COMERCIAL"))
+                AgregarItemSiNoExiste(gestiones.Items, "REGISTRO DE PAGOS",
+                    "~/GestionTributaria/Cobranza/RegistroPago.aspx");
         }
 
         private void CompletarMenuCobranza()

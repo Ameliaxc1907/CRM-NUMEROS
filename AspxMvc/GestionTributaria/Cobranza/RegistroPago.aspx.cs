@@ -316,7 +316,12 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
         private bool UsuarioPuedeRegistrarPago()
         {
-            return CobranzaAuthorization.PuedeGestionar(Session);
+            if (CobranzaAuthorization.PuedeGestionar(Session))
+                return true;
+
+            int tipoUsuario = LeerEntero(Session["tipouser"]);
+            return (tipoUsuario == 2 || tipoUsuario == 3)
+                && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
         }
 
         private void ConfigurarAutocompleteClientes()
