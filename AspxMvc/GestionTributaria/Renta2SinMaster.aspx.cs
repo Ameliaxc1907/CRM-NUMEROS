@@ -1,4 +1,4 @@
-ï»¿using AspxMvc.Clases;
+using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -751,7 +751,7 @@ namespace AspxMvc.GestionTributaria
             string union = " select sec, idMovimiento, idServicio, idCliente, tipoFacturacion," +
                 "serie, numFactura, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorAlIva," +
                 "ventasCredIva, valorIva, anulados, ivaDevuelto,numDocumento,tipo from gtingresos where " +
-                "idCliente = " + lblIdCli.Text + " and estado = 'true' and year(fechaEmision) = " + lblAnio.Text + " and month(fechaEmision) = " + ddlMesInicio.SelectedValue + " order by fechaEmision ";//and tipo = 'IVA'aumentar el aÃ±o a mostrar
+                "idCliente = " + lblIdCli.Text + " and estado = 'true' and year(fechaEmision) = " + lblAnio.Text + " and month(fechaEmision) = " + ddlMesInicio.SelectedValue + " order by fechaEmision ";//and tipo = 'IVA'aumentar el año a mostrar
             dt = sql.EjecutarConsulta(union, null).Tables[0];
 
             //dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente, tipoFacturacion," +
@@ -1129,7 +1129,7 @@ namespace AspxMvc.GestionTributaria
             }
             if (txtNumFac.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese NÂº factura');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº factura');", true);
                 return;
             }
             grabarRegistro("registro");
@@ -1443,7 +1443,7 @@ namespace AspxMvc.GestionTributaria
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErrores.Text += "Factura NÂº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registrÃ³.<br>";
+                            lblErrores.Text += "Factura Nº " + txtSerie.Text + txtNumFac.Text + " del cliente " + txtRazonSocial.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
                             return null;
                         }
 
@@ -1842,7 +1842,7 @@ namespace AspxMvc.GestionTributaria
             }
             if (validaSerieNC() == 1)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Nota de CrÃ©dito ya fue registrada');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Nota de Crédito ya fue registrada');", true);
                 return;
             }
             if (txtSerieCompra.Text.Trim() == "")
@@ -1852,7 +1852,7 @@ namespace AspxMvc.GestionTributaria
             }
             if (txtNumCompra.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese NÂº NC');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº NC');", true);
                 return;
             }
             grabarRegistroCompra("registro");
@@ -1945,7 +1945,7 @@ namespace AspxMvc.GestionTributaria
                     }
                     else
                     {
-                        lblVerificaFac.Text = "<br>Factura no estÃ¡ registrada";
+                        lblVerificaFac.Text = "<br>Factura no está registrada";
                         ddlCasillaCompra.SelectedIndex = 0;
                     }
                 }
@@ -1983,7 +1983,7 @@ namespace AspxMvc.GestionTributaria
                     }
                     else
                     {
-                        lblVerificaFacRet.Text = "Factura no estÃ¡ registrada";
+                        lblVerificaFacRet.Text = "Factura no está registrada";
                     }
                 }
             }
@@ -1999,7 +1999,7 @@ namespace AspxMvc.GestionTributaria
             string union = " select sec, idMovimiento, idServicio, idCliente, tipoFacturacion," +
             "serie, numFactura, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorAlIva," +
             "ventasCredIva, valorIva, anulados, ivaDevuelto,numDocumento,tipo from GTCOMPRAS where " +
-            "idCliente = " + lblIdCli.Text + " and estado = 'true' and year(fechaEmision) = " + lblAnio.Text + " and month(fechaEmision) = " + ddlMesCompra.SelectedValue + " order by fechaEmision";// and tipo = 'IVA' aumentar el aÃ±o a mostrar
+            "idCliente = " + lblIdCli.Text + " and estado = 'true' and year(fechaEmision) = " + lblAnio.Text + " and month(fechaEmision) = " + ddlMesCompra.SelectedValue + " order by fechaEmision";// and tipo = 'IVA' aumentar el año a mostrar
             dt = sql.EjecutarConsulta(union, null).Tables[0];
             //dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente, tipoFacturacion," +
             //  "serie, numFactura, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base, valorAlIva," +
@@ -2315,27 +2315,27 @@ namespace AspxMvc.GestionTributaria
             }
             if (validaSerieRet() == 1)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('RetenciÃ³n ya fue registrada');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retención ya fue registrada');", true);
                 return;
             }
             if (txtSerieRet.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie retenciÃ³n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie retención');", true);
                 return;
             }
             if (txtNumCompr.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese NÂº retenciÃ³n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº retención');", true);
                 return;
             }
             if (txtFechaRet.SelectedDate == null)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisiÃ³n retenciÃ³n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión retención');", true);
                 return;
             }
             if (txtRucAgenteRet.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese NÂº de identificaciÃ³n retenciÃ³n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificación retención');", true);
                 return;
             }
             grabarRegistroRet("registro");
@@ -2535,7 +2535,7 @@ namespace AspxMvc.GestionTributaria
             string union = "  select sec, idMovimiento, idServicio, idCliente," +
            "serie,numComprobRetencion, numFactura, fechaEmision, ruc, razonSocial, baseRet, porRete, valorRetRenta, baseIva," +
            "porRetIva,valorRetIva,tipoIngresoAsociado,numAutorizacion,tipo,serieFac from gtingresoRete where " +
-           "idCliente = " + lblIdCli.Text + " and estado = 'true' and year(fechaEmision) = " + lblAnio.Text + " and month(fechaEmision) = " + ddlMesRet.SelectedValue + " order by fechaEmision ";//union and tipo = 'IVA' aumentar el aÃ±o a mostrar
+           "idCliente = " + lblIdCli.Text + " and estado = 'true' and year(fechaEmision) = " + lblAnio.Text + " and month(fechaEmision) = " + ddlMesRet.SelectedValue + " order by fechaEmision ";//union and tipo = 'IVA' aumentar el año a mostrar
             dt = sql.EjecutarConsulta(union, null).Tables[0];
 
             //dt = sql.EjecutarConsulta("select sec, idMovimiento, idServicio, idCliente," +
@@ -2867,7 +2867,7 @@ namespace AspxMvc.GestionTributaria
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresNC.Text += "Nota CrÃ©dito NÂº " + txtSerieCompra.Text + txtNumCompra.Text + " del cliente " + txtRazonCompra.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registrÃ³.<br>";
+                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieCompra.Text + txtNumCompra.Text + " del cliente " + txtRazonCompra.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
                             return null;
                         }
 
@@ -3069,7 +3069,7 @@ namespace AspxMvc.GestionTributaria
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresRet.Text += "Retencion NÂº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registrÃ³.<br>";
+                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registró.<br>";
                         }
                     }
                     catch
@@ -3619,7 +3619,7 @@ namespace AspxMvc.GestionTributaria
             //{
             //    if (SoloValores.Checked == false && InfMensual.Checked == false)
             //    {
-            //        ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Seleccione una opciÃ³n en agregar informaciÃ³n');", true);
+            //        ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Seleccione una opción en agregar información');", true);
             //        return;
             //    }
 
@@ -3646,7 +3646,7 @@ namespace AspxMvc.GestionTributaria
             //{
             //    if (rdbMensualRet.Checked == false && rdbValoresRet.Checked == false)
             //    {
-            //        ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Seleccione una opciÃ³n en agregar informaciÃ³n');", true);
+            //        ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Seleccione una opción en agregar información');", true);
             //        return;
             //    }
 
@@ -4245,7 +4245,7 @@ namespace AspxMvc.GestionTributaria
             //{
             //    if (rdbMensualRet.Checked == false && rdbValoresRet.Checked == false)
             //    {
-            //        ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Seleccione una opciÃ³n en agregar informaciÃ³n');", true);
+            //        ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Seleccione una opción en agregar información');", true);
             //        return;
             //    }
 
@@ -4372,3 +4372,4 @@ namespace AspxMvc.GestionTributaria
         }
     }
 }
+

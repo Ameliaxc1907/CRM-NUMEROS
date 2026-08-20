@@ -1675,13 +1675,19 @@ namespace AspxMvc.GestionTributaria
 				try
 				{
 					XmlNodeList elementsByTagName = d.GetElementsByTagName("comprobante");
-					string innerText = elementsByTagName.Item(0).InnerText;
-					if (!innerText.Contains("notaCredito"))
+					if (elementsByTagName.Count > 0 && elementsByTagName.Item(0).InnerText.Contains("notaCredito"))
+					{
+						xmlDocument.LoadXml(elementsByTagName.Item(0).InnerText);
+					}
+					else if (d.DocumentElement != null && d.DocumentElement.Name == "notaCredito")
+					{
+						xmlDocument = d;
+					}
+					else
 					{
 						lblErroresNC.Text += "Xml no corresponde a una Nota de Crédito.<br>";
 						return null;
 					}
-					xmlDocument.LoadXml(innerText);
 				}
 				catch
 				{
