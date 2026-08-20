@@ -17,6 +17,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlResumenDashboard;
         protected global::System.Web.UI.WebControls.Panel pnlServiciosTramitesCliente;
         protected global::System.Web.UI.WebControls.Panel pnlCotizacionesCliente;
+        protected global::System.Web.UI.WebControls.Panel pnlPagosCobranzaCliente;
 
         /// <summary>
         /// pnlNavegacionCliente control.
@@ -43,6 +44,12 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Repeater rptCotizacionesCliente;
         protected global::System.Web.UI.WebControls.Label lblCotizacionesDetalleTotal;
         protected global::System.Web.UI.WebControls.Label lblSinCotizacionesCliente;
+        protected global::System.Web.UI.WebControls.Repeater rptPagosCobranzaCliente;
+        protected global::System.Web.UI.WebControls.Label lblPagosCobranzaCliente;
+        protected global::System.Web.UI.WebControls.Label lblPagosCobranzaTotal;
+        protected global::System.Web.UI.WebControls.Label lblPagosCobranzaPendiente;
+        protected global::System.Web.UI.WebControls.Label lblPagosCobranzaVencidos;
+        protected global::System.Web.UI.WebControls.Label lblSinPagosCobranzaCliente;
 
         protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosTodos;
         protected global::System.Web.UI.WebControls.LinkButton lnkFiltroServiciosTributaria;
