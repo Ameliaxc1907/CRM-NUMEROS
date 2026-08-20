@@ -750,42 +750,78 @@
                 }
     </style>
     <script>
+        function syncIframeSidebar(frame, doc) {
+            var root = doc && doc.documentElement;
+            var body = doc && doc.body;
+            if (!root || !body) {
+                return;
+            }
+
+            var isDesktop = frame.contentWindow && frame.contentWindow.innerWidth > 980;
+            var isAnalysis = body.classList.contains('module-analisis') && body.classList.contains('embedded-shell');
+            if (!isDesktop || !isAnalysis) {
+                root.style.removeProperty('--numas-sidebar-left');
+                return;
+            }
+
+            var workspace = doc.querySelector('.app-workspace');
+            if (!workspace) {
+                return;
+            }
+
+            var workspaceRect = workspace.getBoundingClientRect();
+            root.style.setProperty('--numas-sidebar-left', Math.max(0, Math.round(workspaceRect.left)) + 'px');
+        }
+
         function normalizeIframeShell(frame) {
             try {
                 var doc = frame.contentDocument || frame.contentWindow.document;
-                if (!doc || !doc.head || doc.getElementById('numas-embedded-shell')) {
+                if (!doc || !doc.head) {
                     return;
                 }
-                var style = doc.createElement('style');
-                style.id = 'numas-embedded-shell';
-                style.textContent = '.app-topbar{display:none !important;}' +
-                    'html,body,.app-shell{min-height:0 !important;height:auto !important;}' +
-                    '.app-workspace{min-height:0 !important;padding-top:0 !important;padding-bottom:0 !important;align-items:flex-start !important;overflow:visible !important;}' +
-                    '.app-content,.app-main-panel{min-height:0 !important;}' +
-                    '@@media (min-width:981px){' +
-                        'body.app-body.sidebar-v2 .app-sidebar{position:sticky !important;top:0 !important;align-self:flex-start !important;height:100vh !important;max-height:100vh !important;transform:none !important;transition:none !important;}' +
-                        'body.app-body.sidebar-v2 .app-sidebar-panel{position:sticky !important;top:0 !important;min-height:0 !important;height:100% !important;max-height:100vh !important;overflow-y:auto !important;overscroll-behavior:contain !important;}' +
-                    '}' +
-                    '@@media (max-width:980px){' +
-                        'body.app-body.sidebar-v2 .app-sidebar{position:static !important;top:auto !important;height:auto !important;transform:none !important;}' +
-                        'body.app-body.sidebar-v2 .app-sidebar-panel{height:auto !important;max-height:none !important;}' +
-                    '}' +
-                    'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger,' +
-                    'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct{' +
-                        'min-height:34px !important;padding:8px 10px !important;' +
-                        'border:1px solid rgba(255,255,255,.08) !important;border-radius:10px !important;' +
-                        'background:rgba(255,255,255,.08) !important;color:rgba(255,255,255,.92) !important;' +
-                        'font-size:11px !important;font-weight:700 !important;' +
-                        'text-transform:uppercase !important;text-shadow:none !important;' +
-                        'box-shadow:none !important;transform:none !important;}' +
-                    'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger:hover,' +
-                    'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct:hover,' +
-                    'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger.active,' +
-                    'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct.active{' +
-                        'border-color:rgba(255,255,255,.2) !important;' +
-                        'background:rgba(255,255,255,.16) !important;color:#fff !important;' +
-                        'box-shadow:none !important;transform:none !important;}';
-                doc.head.appendChild(style);
+
+                var style = doc.getElementById('numas-embedded-shell');
+                if (!style) {
+                    style = doc.createElement('style');
+                    style.id = 'numas-embedded-shell';
+                    style.textContent = '.app-topbar{display:none !important;}' +
+                        'html,body,.app-shell{min-height:0 !important;height:auto !important;}' +
+                        'body.app-body{overflow-x:clip !important;overflow-y:visible !important;}' +
+                        '.app-shell,.app-workspace{overflow-y:visible !important;}' +
+                        '.app-workspace{min-height:0 !important;padding-top:0 !important;padding-bottom:0 !important;align-items:flex-start !important;}' +
+                        '.app-content,.app-main-panel{min-height:0 !important;}' +
+                        '@@media (min-width:981px){' +
+                            'body.app-body.sidebar-v2 .app-sidebar{position:sticky !important;top:0 !important;align-self:flex-start !important;height:100vh !important;max-height:100vh !important;transform:none !important;transition:none !important;}' +
+                            'body.app-body.sidebar-v2 .app-sidebar-panel{position:static !important;top:0 !important;min-height:0 !important;height:100% !important;max-height:100vh !important;overflow-y:auto !important;overscroll-behavior:contain !important;}' +
+                            'body.app-body.sidebar-v2.module-analisis.embedded-shell .app-workspace{position:relative !important;grid-template-columns:var(--sidebar-width,286px) minmax(0,1fr) !important;}' +
+                            'body.app-body.sidebar-v2.module-analisis.embedded-shell .app-sidebar{position:fixed !important;left:var(--numas-sidebar-left,17px) !important;right:auto !important;top:0 !important;bottom:auto !important;width:var(--sidebar-width,286px) !important;min-width:var(--sidebar-width,286px) !important;height:100vh !important;max-height:100vh !important;z-index:60 !important;}' +
+                            'body.app-body.sidebar-v2.module-analisis.embedded-shell .app-sidebar-panel{position:static !important;width:100% !important;height:100vh !important;max-height:100vh !important;overflow-y:auto !important;}' +
+                            'body.app-body.sidebar-v2.module-analisis.embedded-shell .app-content{grid-column:2 !important;min-width:0 !important;width:100% !important;max-width:none !important;margin:0 !important;}' +
+                        '}' +
+                        '@@media (max-width:980px){' +
+                            'body.app-body.sidebar-v2 .app-sidebar{position:static !important;left:auto !important;top:auto !important;height:auto !important;transform:none !important;}' +
+                            'body.app-body.sidebar-v2 .app-sidebar-panel{height:auto !important;max-height:none !important;}' +
+                            'body.app-body.sidebar-v2 .app-content{grid-column:auto !important;}' +
+                        '}' +
+                        'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger,' +
+                        'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct{' +
+                            'min-height:34px !important;padding:8px 10px !important;' +
+                            'border:1px solid rgba(255,255,255,.08) !important;border-radius:10px !important;' +
+                            'background:rgba(255,255,255,.08) !important;color:rgba(255,255,255,.92) !important;' +
+                            'font-size:11px !important;font-weight:700 !important;' +
+                            'text-transform:uppercase !important;text-shadow:none !important;' +
+                            'box-shadow:none !important;transform:none !important;}' +
+                        'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger:hover,' +
+                        'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct:hover,' +
+                        'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-trigger.active,' +
+                        'body.rrhh-fullwidth-page .app-content .admin-modules .admin-menu-items button.module-direct.active{' +
+                            'border-color:rgba(255,255,255,.2) !important;' +
+                            'background:rgba(255,255,255,.16) !important;color:#fff !important;' +
+                            'box-shadow:none !important;transform:none !important;}';
+                    doc.head.appendChild(style);
+                }
+
+                syncIframeSidebar(frame, doc);
             } catch (e) { }
         }
 
