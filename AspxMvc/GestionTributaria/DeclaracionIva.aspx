@@ -33,7 +33,7 @@
             height: 18px;
         }
     </style>
-    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-3" />
 </head>
 <body class="flow-embedded-page flow-declaration-page">
     <div style="font-family: Calibri">
@@ -41,7 +41,6 @@
             <div class="flow-stage-header">
             <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8l3 3v15H5V3h3Z"/><path d="m9 14 2 2 4-5M9 8h6"/></svg></span>
             <div class="flow-stage-copy">
-                <span class="flow-kicker">Paso 4 de 5</span>
                 <h1>Resumen y envío</h1>
                 <p>Revise las casillas calculadas, complete ajustes y confirme la declaración antes de presentarla.</p>
             </div>

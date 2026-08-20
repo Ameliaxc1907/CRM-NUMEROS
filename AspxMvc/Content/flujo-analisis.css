@@ -1592,3 +1592,61 @@ html body.flow-embedded-page .modern-radgrid input[src*="delete"] {
     }
 }
 
+
+
+/* Ajuste 2026-08-20: etapas compactas, sin contador visual */
+html body.flow-embedded-page .flow-stage-header,
+html body.flow-report-page .flow-stage-header {
+    gap: 10px !important;
+    margin-bottom: 10px !important;
+    padding: 11px 14px !important;
+    min-height: 0 !important;
+}
+
+html body.flow-embedded-page .flow-stage-header .flow-kicker,
+html body.flow-report-page .flow-stage-header .flow-kicker {
+    display: none !important;
+    margin: 0 !important;
+}
+
+html body.flow-embedded-page .flow-stage-header .flow-stage-icon,
+html body.flow-report-page .flow-stage-header .flow-stage-icon {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9px !important;
+}
+
+html body.flow-embedded-page .flow-stage-header .flow-stage-icon svg,
+html body.flow-report-page .flow-stage-header .flow-stage-icon svg {
+    width: 18px !important;
+    height: 18px !important;
+}
+
+html body.flow-embedded-page .flow-stage-header h1,
+html body.flow-embedded-page .flow-stage-header h2,
+html body.flow-report-page .flow-stage-header h1,
+html body.flow-report-page .flow-stage-header h2 {
+    font-size: 17px !important;
+    line-height: 1.15 !important;
+}
+
+html body.flow-embedded-page .flow-stage-header p,
+html body.flow-report-page .flow-stage-header p {
+    margin-top: 2px !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+}
+
+html body.flow-embedded-page .flow-stage-header .flow-stage-badge,
+html body.flow-report-page .flow-stage-header .flow-stage-badge {
+    padding: 5px 9px !important;
+    font-size: 9.5px !important;
+}
+
+@media (max-width: 760px) {
+    html body.flow-embedded-page .flow-stage-header,
+    html body.flow-report-page .flow-stage-header {
+        gap: 8px !important;
+        padding: 10px 12px !important;
+    }
+}

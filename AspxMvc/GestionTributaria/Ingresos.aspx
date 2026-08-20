@@ -458,14 +458,13 @@
             }
         }
     </script>
-    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-2" />
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-3" />
 </head>
 <body class="flow-embedded-page flow-sales-page">
     <form id="form1" runat="server">
         <div class="flow-stage-header">
             <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M3 19h18"/><path d="m16 7 3-3 2 2"/></svg></span>
             <div class="flow-stage-copy">
-                <span class="flow-kicker">Paso 2 de 5</span>
                 <h1>Información de ventas</h1>
                 <p>Registre y revise comprobantes emitidos, notas de crédito y retenciones del período.</p>
             </div>

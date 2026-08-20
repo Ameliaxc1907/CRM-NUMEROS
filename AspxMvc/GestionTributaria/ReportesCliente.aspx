@@ -6,14 +6,13 @@
 <head runat="server">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
     <title>Reportes | Declaración de IVA</title>
-    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-3" />
 </head>
 <body class="flow-report-page">
     <form id="form1" runat="server">
         <div class="flow-stage-header">
             <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/></svg></span>
             <div class="flow-stage-copy">
-                <span class="flow-kicker">Paso 5 de 5</span>
                 <h1>Reportes de la declaración</h1>
                 <p>Consulte resultados por categoría y genere los respaldos necesarios para el cliente.</p>
             </div>

@@ -402,7 +402,7 @@
             }
         }
     </script>
-    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-2" />
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-3" />
 </head>
 
 
@@ -412,7 +412,6 @@
         <div class="flow-stage-header">
             <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 9V5a3 3 0 0 1 6 0v4"/></svg></span>
             <div class="flow-stage-copy">
-                <span class="flow-kicker">Paso 3 de 5</span>
                 <h1>Información de compras</h1>
                 <p>Centralice compras, notas de crédito y documentos recibidos desde el SRI.</p>
             </div>
