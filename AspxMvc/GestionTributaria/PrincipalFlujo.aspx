@@ -675,7 +675,7 @@
                             <telerik:GridBoundColumn DataField="ejecutivoCuenta" HeaderText="EJECUTIVO" SortExpression="ejecutivoCuenta" UniqueName="ejecutivoCuenta"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="fechaVenta" HeaderText="INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="ENTREGA MÁX." SortExpression="fechaEntrega" UniqueName="fechaEntrega"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" HeaderText="D. TRANS" SortExpression="DIASTRANSCURRIDOS" UniqueName="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" HeaderText="D. TRANS" SortExpression="DIASTRANSCURRIDOS" UniqueName="DIASTRANSCURRIDOS" Display="false"></telerik:GridBoundColumn>
 
                             <telerik:GridTemplateColumn DataField="FECHAANALISIS" HeaderText="FECHA ANALISIS" Display="false" UniqueName="FECHAANALISIS">
                                 <ItemTemplate>
@@ -686,7 +686,7 @@
                             </telerik:GridTemplateColumn>
 
                             <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="IDCLIENTE" HeaderText="COD" UniqueName="IDCLIENTE"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="IDCLIENTE" HeaderText="COD" UniqueName="IDCLIENTE" Display="false"></telerik:GridBoundColumn>
 
                             <telerik:GridTemplateColumn DataField="CLIENTE" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE">
                                 <ItemTemplate>
@@ -783,7 +783,7 @@
                             <telerik:GridBoundColumn DataField="MENSAJERECEPTOR" HeaderText="RESPUESTA" UniqueName="MENSAJERECEPTOR" Display="false"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="fechaMensajeReceptor" HeaderText="F. RECP." UniqueName="fechaMensajeReceptor" Display="false"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn UniqueName="btnMensaje" HeaderText="COMENTARIOS">
+                            <telerik:GridTemplateColumn UniqueName="btnMensaje" HeaderText="COMENTARIOS" Display="false">
                                 <ItemTemplate>
                                     <asp:Button ID="Button1" runat="server" Text="Enviar" CommandName="MensajeEmisor" CssClass="btn-modern btn-primary" Style="padding: 4px 8px;" />
                                 </ItemTemplate>
