@@ -245,6 +245,7 @@
     <Content Include="db\20260813_001_comercial_clientes_potenciales.sql" />
     <Content Include="db\20260817_001_flujo_ventas_correcto.sql" />
     <Content Include="db\20260819_001_cobranza_numero_proceso.sql" />
+    <Content Include="db\20260819_002_cobranza_documentos_con_saldo.sql" />
     <Content Include="GestionTributaria\GTVENTASEDICION.aspx" />
     <Content Include="GestionTributaria\Ingresos.aspx" />
     <Content Include="GestionTributaria\Inicio.aspx" />

@@ -206,11 +206,11 @@ namespace AspxMvc.Clases
             {
                 EjecutarNonQuery("EXEC dbo.usp_Cobranza_SincronizarDocumentos", null);
                 DesactivarCotizacionesEnCobranza(true);
-                AplicarBloqueoContratosPendientes();
                 AplicarIdentificadorProcesoVentas();
-                AplicarDisponibilidadVentasFinalizadas();
                 AplicarFechaCobranzaVentasFinalizadas();
                 RecalcularSaldosPagosCobranza();
+                AplicarDisponibilidadVentasFinalizadas();
+                AplicarBloqueoContratosPendientes();
                 AplicarEstadosOperativosCobranza();
                 HttpRuntime.Cache.Insert(SyncCacheKey, DateTime.UtcNow.ToString("o"));
                 HttpRuntime.Cache.Remove(SyncScheduledKey);
@@ -271,9 +271,24 @@ namespace AspxMvc.Clases
             EjecutarNonQuery(@"
                 UPDATE documento
                    SET documento.Activo = CASE
-                           WHEN ISNULL(venta.estadoProceso, 0) = 1
+                           WHEN documento.SaldoPendiente > 0
                             AND UPPER(LTRIM(RTRIM(ISNULL(venta.estado, '')))) <> 'COTIZACION'
                             AND ISNULL(venta.estado, '') <> 'ELIMINADO'
+                            AND
+                            (
+                                ISNULL(venta.estadoProceso, 0) = 1
+                                OR EXISTS
+                                (
+                                    SELECT 1
+                                    FROM dbo.CobranzaAcuerdoPago acuerdo
+                                    INNER JOIN dbo.CobranzaAcuerdoPagoCuota cuota
+                                            ON cuota.IdAcuerdo = acuerdo.IdAcuerdo
+                                    WHERE acuerdo.IdDocumentoCartera = documento.IdDocumentoCartera
+                                      AND acuerdo.Activo = 1
+                                      AND acuerdo.Estado IN ('ACTIVO', 'INCUMPLIDO')
+                                      AND ISNULL(cuota.PagoRecibido, 0) < ISNULL(cuota.MontoCuota, 0)
+                                )
+                            )
                                THEN 1 ELSE 0 END,
                        documento.FechaActualizacion = GETDATE()
                 FROM dbo.CobranzaDocumento documento
@@ -309,12 +324,17 @@ namespace AspxMvc.Clases
 
         private void AplicarBloqueoContratosPendientes()
         {
+            string filtroContratoTemporal = AspxMvc.ContratoServicios.DesactivarContratoTributariaTemporalmente
+                ? @" AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.lineaServicio, '')))) COLLATE Latin1_General_100_CI_AI <> 'TRIBUTARIA'"
+                : string.Empty;
+
             EjecutarNonQuery(
                 @"IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'ContratoFirmado') IS NULL
                       RETURN;
 
                   UPDATE documento
-                  SET documento.Activo = CASE WHEN ISNULL(clienteServicio.ContratoFirmado, 0) = 1
+                  SET documento.Activo = CASE WHEN documento.SaldoPendiente > 0
+                                                   AND ISNULL(clienteServicio.ContratoFirmado, 0) = 1
                                                    AND NULLIF(LTRIM(RTRIM(ISNULL(clienteServicio.ContratoArchivoRuta, ''))), '') IS NOT NULL
                                               THEN 1 ELSE 0 END,
                       documento.FechaActualizacion = GETDATE()
@@ -333,7 +353,7 @@ namespace AspxMvc.Clases
                         'RECLAMO RENTA EMPRESAS', 'RECLAMO IVA NATURALES', 'RECLAMO IVA EMPRESAS', 'CONTABILIDAD',
                         'ASESORIA TRIBUTARIA', 'DEMANDA', 'ASESORIA LEGAL', 'CONSULTA LEGAL',
                         'TRAMITE LEGAL', 'CONTRATOS'
-                    )",
+                    )" + filtroContratoTemporal,
                 null);
         }
 
@@ -673,6 +693,8 @@ namespace AspxMvc.Clases
                       LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
                       WHERE documento.Activo = 1
                         AND documento.IdCliente = @IdCliente
+                        AND documento.SaldoPendiente > 0
+                        AND ISNULL(documento.EstadoCobranza, '') <> 'COBRADO_TOTAL'
                       ORDER BY documento.FechaVencimiento, documento.NumeroDocumento",
                     CrearParametros(new SqlParameter("@IdCliente", idCliente)));
             }
