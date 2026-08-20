@@ -359,7 +359,7 @@
         }
 
         .btn-flow {
-            background: #38a169;
+            background: #5f99cf;
             color: white;
         }
 
@@ -458,7 +458,7 @@
             }
         }
     </script>
-    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-2" />
 </head>
 <body class="flow-embedded-page flow-sales-page">
     <form id="form1" runat="server">
@@ -541,18 +541,18 @@
                                     <div>
                                         <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">Ventas y comprobantes
                                             <asp:Label ID="lblNombre" runat="server"></asp:Label></h3>
-                                        <p style="margin: 2px 0 0 0; font-size: 0.85rem; color: white">Registre sus facturas de venta.</p>
+                                        <p class="flow-section-copy">Registre sus facturas de venta.</p>
                                     </div>
                                 </div>
                                 <div style="display: flex; gap: 10px; align-items: center;">
-                                    <div style="display: inline-flex; align-items: center; background: #f0fdf4; border: 1px solid #16a34a; border-radius: 6px; padding: 4px 12px; cursor: pointer;">
+                                    <div class="flow-soft-action">
                                         <span class="flow-inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M5 14v6h14v-6"/></svg></span>
-                                        <asp:LinkButton ID="lnkSubirExcel" runat="server" OnClick="lnkSubirExcel_Click" Style="color: #16a34a; font-weight: 600; font-size: 0.875rem; text-decoration: none;">Importar archivos xml</asp:LinkButton>
+                                        <asp:LinkButton ID="lnkSubirExcel" runat="server" OnClick="lnkSubirExcel_Click" CssClass="flow-action-link">Importar archivos XML</asp:LinkButton>
                                         <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/subir.png" OnClick="ImageButton3_Click" Width="0px" Height="0px" Style="display: none;" />
                                     </div>
-                                    <div style="display: inline-flex; align-items: center; background: #eff6ff; border: 1px solid #2563eb; border-radius: 6px; padding: 4px 12px; cursor: pointer;">
+                                    <div class="flow-soft-action">
                                         <span class="flow-inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h18L12 3 3 9Z"/><path d="M5 10v8m4-8v8m6-8v8m4-8v8M3 21h18"/></svg></span>
-                                        <asp:LinkButton ID="btnConsultarSRI" runat="server" OnClick="btnConsultarSRI_Click" Style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none;">Consultar SRI</asp:LinkButton>
+                                        <asp:LinkButton ID="btnConsultarSRI" runat="server" OnClick="btnConsultarSRI_Click" CssClass="flow-action-link">Consultar SRI</asp:LinkButton>
                                     </div>
                                     <asp:Button ID="btnMostrarFormulario" runat="server" Text="Registrar ingreso" OnClick="btnMostrarFormulario_Click"
                                         Style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
@@ -659,7 +659,17 @@
                             <%--ScrollBars="Auto" Height="500px"--%>
                             <div class="summary-container-modern">
                                 <div class="modern-grid-wrapper">
-                                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 15px; padding: 10px; background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; flex-wrap: wrap;">
+                                    <div class="flow-grid-heading">
+                                        <div class="flow-grid-heading-main">
+                                            <span class="flow-grid-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 10h16M9 10v9M15 10v9"/></svg></span>
+                                            <div>
+                                                <strong>Comprobantes del período</strong>
+                                                <small>Ordene, filtre y revise cada registro antes de continuar.</small>
+                                            </div>
+                                        </div>
+                                        <span class="flow-grid-hint">Edición disponible desde Acciones</span>
+                                    </div>
+                                    <div class="flow-grid-toolbar">
                                         <span class="label-modern" style="font-weight: bold; color: #475569; margin-bottom: 0;">Ordenar por:</span>
                                         <div style="display: flex; align-items: center; gap: 5px;">
                                             <asp:CheckBox ID="chkOrdenarRuc" runat="server" AutoPostBack="true" OnCheckedChanged="chkOrdenar_CheckedChanged" Text=" RUC" Checked="true" CssClass="label-modern" />
@@ -678,7 +688,7 @@
 
                                         <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; gap: 10px;">
                                             <span class="label-modern" style="margin-bottom: 0;">Filtros:</span>
-                                            <div class="flex-row-wrap" style="background: white; padding: 5px 15px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                                            <div class="flex-row-wrap flow-filter-pills">
                                                 <asp:RadioButton ID="chkTodas" runat="server" AutoPostBack="True" Checked="True" GroupName="1" OnCheckedChanged="chkTodas_CheckedChanged" Text="Todas" />
                                                 <%--   <asp:RadioButton ID="chkSinRegistro" runat="server" AutoPostBack="True" GroupName="1" OnCheckedChanged="chkSinRegistro_CheckedChanged" Text="Sin Registro" />--%>
                                                 <asp:RadioButton ID="chkRevisados" runat="server" AutoPostBack="True" GroupName="1" OnCheckedChanged="chkRevisados_CheckedChanged" Text="Revisadas" />
@@ -703,6 +713,15 @@
 
                                         <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
+                                                    <NoRecordsTemplate>
+                                                        <div class="flow-empty-state">
+                                                            <span class="flow-empty-state-icon" aria-hidden="true">
+                                                                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M8 12h8m-8 4h5"/></svg>
+                                                            </span>
+                                                            <strong>Aún no hay registros en esta sección</strong>
+                                                            <span>Use las acciones superiores para registrar o importar información del período.</span>
+                                                        </div>
+                                                    </NoRecordsTemplate>
                                             <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
                                             <Columns>
                                                 <%-- Hidden Keys --%>
@@ -966,6 +985,15 @@
                                         OnUpdateCommand="rdgNC_UpdateCommand" OnCancelCommand="rdgNC_CancelCommand" OnItemDataBound="rdgNC_ItemDataBound" CssClass="modern-radgrid" Font-Size="Small">
                                         <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
+                                                    <NoRecordsTemplate>
+                                                        <div class="flow-empty-state">
+                                                            <span class="flow-empty-state-icon" aria-hidden="true">
+                                                                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M8 12h8m-8 4h5"/></svg>
+                                                            </span>
+                                                            <strong>Aún no hay registros en esta sección</strong>
+                                                            <span>Use las acciones superiores para registrar o importar información del período.</span>
+                                                        </div>
+                                                    </NoRecordsTemplate>
                                             <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
                                             <Columns>
                                                 <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
@@ -1084,7 +1112,7 @@
                                     </div>
                                 </div>
                                 <div style="display: flex; gap: 10px; align-items: center;">
-                                    <div style="display: inline-flex; align-items: center; background: #eff6ff; border: 1px solid #2563eb; border-radius: 6px; padding: 4px 12px; cursor: pointer;">
+                                    <div class="flow-soft-action">
                                         <span class="flow-inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h18L12 3 3 9Z"/><path d="M5 10v8m4-8v8m6-8v8m4-8v8M3 21h18"/></svg></span>
                                         <asp:LinkButton ID="btnConsultarSRIRet" runat="server" OnClick="btnConsultarSRIRet_Click" Style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none;">Consultar SRI (Retenciones)</asp:LinkButton>
                                     </div>
@@ -1181,6 +1209,15 @@
                                     <telerik:RadGrid ID="rdgRet" runat="server" OnNeedDataSource="rdgRet_NeedDataSource" OnItemDataBound="rdgRet_ItemDataBound" Culture="es-ES" OnItemCommand="rdgRet_ItemCommand" RenderMode="Lightweight" OnUpdateCommand="rdgRet_UpdateCommand" OnCancelCommand="rdgRet_CancelCommand" CssClass="modern-radgrid" Font-Size="Small">
                                         <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
+                                                    <NoRecordsTemplate>
+                                                        <div class="flow-empty-state">
+                                                            <span class="flow-empty-state-icon" aria-hidden="true">
+                                                                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M8 12h8m-8 4h5"/></svg>
+                                                            </span>
+                                                            <strong>Aún no hay registros en esta sección</strong>
+                                                            <span>Use las acciones superiores para registrar o importar información del período.</span>
+                                                        </div>
+                                                    </NoRecordsTemplate>
                                             <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
                                             <Columns>
                                                 <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>

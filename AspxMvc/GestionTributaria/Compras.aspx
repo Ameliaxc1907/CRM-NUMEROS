@@ -402,7 +402,7 @@
             }
         }
     </script>
-    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-2" />
 </head>
 
 
@@ -547,7 +547,17 @@
                                     </div>
                                 </asp:Panel>
                                 <div class="tw-erp-grid-wrap">
-                                    <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 15px; padding: 10px; background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; flex-wrap: wrap;">
+                                    <div class="flow-grid-heading">
+                                        <div class="flow-grid-heading-main">
+                                            <span class="flow-grid-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 11H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
+                                            <div>
+                                                <strong>Documentos recibidos</strong>
+                                                <small>Revise comprador, concepto, casilla y valores tributarios.</small>
+                                            </div>
+                                        </div>
+                                        <span class="flow-grid-hint">Seleccione una fila para editarla</span>
+                                    </div>
+                                    <div class="flow-grid-toolbar">
                                         <asp:CheckBox ID="chkSeleccionar" runat="server" AutoPostBack="true" OnCheckedChanged="chkSeleccionar_CheckedChanged" Text=" Seleccionar todos los registros" CssClass="label-modern" Style="margin-right: auto;" />
                                         <span class="label-modern" style="font-weight: bold; color: #475569;">Ordenar por:</span>
                                         <div style="display: flex; align-items: center; gap: 5px;">
@@ -571,6 +581,15 @@
                                         <GroupingSettings CollapseAllTooltip="Colapsar todos" />
                                         <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
+                                                    <NoRecordsTemplate>
+                                                        <div class="flow-empty-state">
+                                                            <span class="flow-empty-state-icon" aria-hidden="true">
+                                                                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M8 12h8m-8 4h5"/></svg>
+                                                            </span>
+                                                            <strong>No hay compras registradas en esta sección</strong>
+                                                            <span>Consulte el SRI o use Registrar compra para comenzar.</span>
+                                                        </div>
+                                                    </NoRecordsTemplate>
                                             <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
                                             <Columns>
                                                 <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
@@ -805,6 +824,15 @@
                                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                         <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
+                                                    <NoRecordsTemplate>
+                                                        <div class="flow-empty-state">
+                                                            <span class="flow-empty-state-icon" aria-hidden="true">
+                                                                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M8 12h8m-8 4h5"/></svg>
+                                                            </span>
+                                                            <strong>No hay compras registradas en esta sección</strong>
+                                                            <span>Consulte el SRI o use Registrar compra para comenzar.</span>
+                                                        </div>
+                                                    </NoRecordsTemplate>
                                             <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
                                             <Columns>
                                                 <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>

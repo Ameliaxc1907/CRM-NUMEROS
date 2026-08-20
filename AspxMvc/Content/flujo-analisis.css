@@ -1117,3 +1117,478 @@ body.flow-report-content iframe {
         flex: 0 0 145px;
     }
 }
+
+/* Ajuste visual 2026-08-20: paleta azul suave y grids de alta legibilidad */
+html body .flow-analysis-shell .flow-toolbar button.btn-help-link {
+    min-height: 38px !important;
+    padding: 9px 15px !important;
+    border: 1px solid #bfd8f1 !important;
+    border-radius: 10px !important;
+    background: linear-gradient(180deg, #f4f9ff 0%, #e4f1ff 100%) !important;
+    color: #155c9e !important;
+    box-shadow: 0 5px 14px rgba(30, 102, 167, .10) !important;
+}
+
+html body .flow-analysis-shell .flow-toolbar button.btn-help-link:hover {
+    border-color: #8ebce5 !important;
+    background: #d9ebff !important;
+    color: #0c4f8c !important;
+}
+
+html body .flow-analysis-shell .step-wizard-container button.analysis-step {
+    border: 1px solid #d4e3f1 !important;
+    background: linear-gradient(180deg, #f9fcff 0%, #edf6ff 100%) !important;
+    color: #4c6882 !important;
+    box-shadow: none !important;
+}
+
+html body .flow-analysis-shell .step-wizard-container button.analysis-step:hover {
+    border-color: #9fc6e8 !important;
+    background: #e6f2ff !important;
+}
+
+html body .flow-analysis-shell .step-wizard-container button.analysis-step.is-active {
+    border-color: #78aee0 !important;
+    background: linear-gradient(135deg, #e6f2ff 0%, #d5eaff 100%) !important;
+    box-shadow: inset 0 -3px 0 #377fc0, 0 7px 18px rgba(35, 103, 164, .12) !important;
+}
+
+html body .flow-analysis-shell .step-wizard-container .analysis-step-number {
+    border-color: #c5d9ec !important;
+    background: #f8fbff !important;
+    color: #54728e !important;
+}
+
+html body .flow-analysis-shell .step-wizard-container .analysis-step.is-active .analysis-step-number {
+    border-color: #4b8bc5 !important;
+    background: #4b8bc5 !important;
+    color: #ffffff !important;
+}
+
+html body .flow-analysis-shell .step-wizard-container .analysis-step-title {
+    color: #24425f !important;
+}
+
+html body .flow-analysis-shell .step-wizard-container .analysis-step.is-active .analysis-step-title {
+    color: #0d568f !important;
+}
+
+html body .flow-analysis-shell .step-wizard-container .analysis-step-subtitle {
+    color: #6a8197 !important;
+}
+
+/* Pestañas internas */
+html body.flow-embedded-page .RadTabStrip {
+    display: block;
+    overflow: hidden;
+    margin: 0 0 14px !important;
+    padding: 7px !important;
+    border: 1px solid #cfdfed !important;
+    border-radius: 13px !important;
+    background: #eaf3fc !important;
+    box-shadow: 0 5px 16px rgba(25, 72, 112, .07);
+}
+
+html body.flow-embedded-page .RadTabStrip .rtsUL {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+html body.flow-embedded-page .RadTabStrip .rtsLI,
+html body.flow-embedded-page .RadTabStrip .rtsLink {
+    width: auto !important;
+}
+
+html body.flow-embedded-page .RadTabStrip .rtsLink {
+    min-height: 40px !important;
+    padding: 10px 16px !important;
+    border: 1px solid transparent !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: #49657e !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: .02em;
+}
+
+html body.flow-embedded-page .RadTabStrip .rtsSelected .rtsLink {
+    border-color: #9ec4e6 !important;
+    background: #ffffff !important;
+    color: #0d5b9d !important;
+    box-shadow: 0 4px 12px rgba(26, 83, 132, .10) !important;
+}
+
+.flow-section-copy {
+    margin: 3px 0 0 !important;
+    color: #667d92 !important;
+    font-size: 11.5px !important;
+    line-height: 1.35;
+}
+
+.flow-soft-action {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 38px;
+    padding: 7px 12px !important;
+    border: 1px solid #a9cbea !important;
+    border-radius: 9px !important;
+    background: #edf6ff !important;
+    color: #155f9f !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+
+.flow-soft-action:hover {
+    border-color: #77addc !important;
+    background: #dceeff !important;
+}
+
+.flow-action-link {
+    color: #155f9f !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    text-decoration: none !important;
+}
+
+html body.flow-embedded-page input.btn-flow,
+html body.flow-embedded-page .btn-flow,
+html body.flow-embedded-page input.btn-primary,
+html body.flow-embedded-page .btn-primary {
+    border-color: #5f99cf !important;
+    background: #5f99cf !important;
+    color: #ffffff !important;
+}
+
+html body.flow-embedded-page input[type="submit"],
+html body.flow-embedded-page input[type="button"] {
+    border-color: #5c96cc !important;
+    background: #5c96cc !important;
+    color: #ffffff !important;
+}
+
+html body.flow-embedded-page input[type="submit"]:hover,
+html body.flow-embedded-page input[type="button"]:hover {
+    border-color: #3f7fb9 !important;
+    background: #3f7fb9 !important;
+}
+
+/* Herramientas superiores del grid */
+.flow-grid-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 10px;
+    padding: 4px 3px;
+}
+
+.flow-grid-heading-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.flow-grid-heading-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #e3f0fd;
+    color: #216daF;
+}
+
+.flow-grid-heading-icon svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.flow-grid-heading strong,
+.flow-grid-heading small {
+    display: block;
+}
+
+.flow-grid-heading strong {
+    color: #1c3853;
+    font-size: 13px;
+    font-weight: 850;
+}
+
+.flow-grid-heading small {
+    margin-top: 2px;
+    color: #71869a;
+    font-size: 10.5px;
+}
+
+.flow-grid-hint {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    border: 1px solid #c5daed;
+    border-radius: 999px;
+    background: #eff7ff;
+    color: #376e9d;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.flow-grid-toolbar {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center !important;
+    gap: 10px 14px !important;
+    margin: 0 0 12px !important;
+    padding: 12px 14px !important;
+    border: 1px solid #cddfed !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, #f8fbff 0%, #edf6ff 100%) !important;
+    box-shadow: inset 3px 0 0 #72a9d8;
+}
+
+.flow-grid-toolbar > span:first-of-type {
+    color: #274863 !important;
+    font-size: 10.5px !important;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.flow-grid-toolbar input[type="checkbox"],
+.flow-grid-toolbar input[type="radio"],
+.modern-radgrid input[type="checkbox"],
+.modern-radgrid input[type="radio"] {
+    width: 15px;
+    height: 15px;
+    margin: 0 4px 0 0;
+    accent-color: #3d82c1;
+    vertical-align: -2px;
+}
+
+.flow-grid-toolbar .grid-select {
+    min-width: 112px;
+    min-height: 34px !important;
+    padding: 5px 9px !important;
+    border-color: #b9cee1 !important;
+    background-color: #ffffff !important;
+    color: #244560 !important;
+    font-weight: 700;
+}
+
+.flow-filter-pills {
+    display: inline-flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px !important;
+    border: 1px solid #cfe0ef !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+}
+
+/* Grid Telerik convertido en una superficie visual jerarquizada */
+html body.flow-embedded-page .modern-grid-wrapper,
+html body.flow-embedded-page .tw-erp-grid-wrap {
+    overflow: visible !important;
+    padding: 15px !important;
+    border: 1px solid #cbddeb !important;
+    border-radius: 15px !important;
+    background: #ffffff !important;
+    box-shadow: 0 12px 28px rgba(28, 73, 112, .08) !important;
+}
+
+html body.flow-embedded-page .modern-radgrid.RadGrid,
+html body.flow-embedded-page .RadGrid.modern-radgrid {
+    overflow: hidden !important;
+    border: 1px solid #c7dbea !important;
+    border-radius: 13px !important;
+    background: #eef5fb !important;
+    box-shadow: 0 8px 22px rgba(24, 64, 101, .09) !important;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgMasterTable {
+    border-collapse: separate !important;
+    border-spacing: 0 6px !important;
+    background: #eef5fb !important;
+    font-family: "Segoe UI", Inter, Arial, sans-serif !important;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgHeader,
+html body.flow-embedded-page .modern-radgrid thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 50px !important;
+    padding: 11px 9px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #aac8e2 !important;
+    background: linear-gradient(180deg, #e4f1fd 0%, #d5e8f9 100%) !important;
+    color: #173d60 !important;
+    font-size: 9.5px !important;
+    font-weight: 900 !important;
+    letter-spacing: .045em !important;
+    line-height: 1.25 !important;
+    text-transform: uppercase !important;
+    white-space: normal !important;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgHeader a {
+    color: #173d60 !important;
+    font-weight: 900 !important;
+    text-decoration: none !important;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgRow td,
+html body.flow-embedded-page .modern-radgrid .rgAltRow td,
+html body.flow-embedded-page .modern-radgrid .rgEditRow td {
+    height: 54px !important;
+    padding: 10px 9px !important;
+    border-top: 1px solid #dfe9f2 !important;
+    border-bottom: 1px solid #dfe9f2 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    background: #ffffff !important;
+    color: #28445d !important;
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+    vertical-align: middle !important;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgAltRow td {
+    background: #f8fbfe !important;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgRow td:first-child,
+html body.flow-embedded-page .modern-radgrid .rgAltRow td:first-child,
+html body.flow-embedded-page .modern-radgrid .rgEditRow td:first-child {
+    border-left: 1px solid #dfe9f2 !important;
+    border-radius: 10px 0 0 10px;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgRow td:last-child,
+html body.flow-embedded-page .modern-radgrid .rgAltRow td:last-child,
+html body.flow-embedded-page .modern-radgrid .rgEditRow td:last-child {
+    border-right: 1px solid #dfe9f2 !important;
+    border-radius: 0 10px 10px 0;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgRow:hover td,
+html body.flow-embedded-page .modern-radgrid .rgAltRow:hover td {
+    border-color: #b9d3ea !important;
+    background: #eaf4ff !important;
+    color: #173a58 !important;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgCommandRow td,
+html body.flow-embedded-page .modern-radgrid .rgCommandCell {
+    min-height: 44px !important;
+    padding: 9px 12px !important;
+    border: 0 !important;
+    background: #ffffff !important;
+}
+
+html body.flow-embedded-page .modern-radgrid .rgPager td {
+    padding: 10px 12px !important;
+    border: 0 !important;
+    background: #ffffff !important;
+    color: #48657e !important;
+}
+
+html body.flow-embedded-page .modern-radgrid select,
+html body.flow-embedded-page .modern-radgrid input[type="text"] {
+    min-height: 34px !important;
+    border-color: #b8cfe3 !important;
+    border-radius: 9px !important;
+    background: #ffffff !important;
+    color: #23435e !important;
+    font-size: 10.5px !important;
+}
+
+html body.flow-embedded-page .modern-radgrid img,
+html body.flow-embedded-page .modern-radgrid input[type="image"] {
+    width: 20px !important;
+    height: 20px !important;
+    margin: 2px 4px !important;
+    padding: 2px !important;
+    border-radius: 6px;
+    object-fit: contain;
+    transition: transform .16s ease, background-color .16s ease;
+}
+
+html body.flow-embedded-page .modern-radgrid img:hover,
+html body.flow-embedded-page .modern-radgrid input[type="image"]:hover {
+    background: #dcecff !important;
+    transform: scale(1.08);
+}
+
+html body.flow-embedded-page .modern-radgrid img[src*="delete"],
+html body.flow-embedded-page .modern-radgrid input[src*="delete"] {
+    filter: grayscale(1) sepia(1) saturate(5) hue-rotate(170deg) brightness(.78);
+}
+
+.flow-empty-state {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    min-height: 185px;
+    padding: 38px 20px;
+    color: #6d8296;
+    text-align: center;
+}
+
+.flow-empty-state-icon {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    margin-bottom: 3px;
+    border: 1px solid #bdd6ed;
+    border-radius: 15px;
+    background: #e8f3ff;
+    color: #367bb7;
+}
+
+.flow-empty-state-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.flow-empty-state strong {
+    color: #25435d;
+    font-size: 13px;
+    font-weight: 850;
+}
+
+.flow-empty-state span:last-child {
+    max-width: 430px;
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+    .flow-grid-heading,
+    .flow-grid-toolbar {
+        align-items: stretch !important;
+        flex-direction: column;
+    }
+
+    .flow-grid-hint {
+        align-self: flex-start;
+    }
+
+    html body.flow-embedded-page .modern-grid-wrapper,
+    html body.flow-embedded-page .tw-erp-grid-wrap {
+        padding: 10px !important;
+    }
+}
+
