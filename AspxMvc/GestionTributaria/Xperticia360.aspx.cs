@@ -191,9 +191,9 @@ namespace AspxMvc.GestionTributaria
         {
             DataTable indicadores = Consultar(@"SELECT
                 (SELECT COUNT(*) FROM GTCLIENTEPERIODSERV p WHERE p.idCliente=@clienteId AND p.estado=1) AS ServiciosActivos,
-                (SELECT COUNT(*) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO') AS TramitesProceso,
-                ISNULL((SELECT SUM(ISNULL(s.total,ISNULL(s.valor,0))) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO'),0) AS Facturado,
-                ISNULL((SELECT SUM(ISNULL(s.anticipo,0)) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO'),0) AS Pagado",
+                (SELECT COUNT(*) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,'')))) <> 'COTIZACION') AS TramitesProceso,
+                ISNULL((SELECT SUM(ISNULL(s.total,ISNULL(s.valor,0))) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,'')))) <> 'COTIZACION'),0) AS Facturado,
+                ISNULL((SELECT SUM((CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(s.estadoAprobado,'')))) IN ('APROBADO','PAGADA') AND UPPER(LTRIM(RTRIM(ISNULL(s.aprobacion,'')))) <> 'PENDIENTE ANALISIS' THEN ISNULL(s.total,ISNULL(s.valor,0)) ELSE 0 END) + ISNULL(s.anticipo,0)) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,'')))) <> 'COTIZACION'),0) AS Pagado",
                 new SqlParameter("@clienteId", clienteId));
 
             DataRow fila = indicadores.Rows[0];
@@ -240,6 +240,7 @@ namespace AspxMvc.GestionTributaria
                     LEFT JOIN GTSERVICIOSLINEA gl ON gl.idLinea=gs.linea
                     LEFT JOIN GTIVAPERIODICIDAD ip ON ip.idPeriodicidad=cs.periodicidad
                     WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
+                      AND UPPER(LTRIM(RTRIM(ISNULL(cs.estado,'')))) <> 'COTIZACION'
                     UNION ALL
                     SELECT ISNULL(NULLIF(gs.descripcion,''),'Servicio periódico') AS Servicio,
                         'SERVICIO' AS Tipo,
@@ -369,9 +370,10 @@ namespace AspxMvc.GestionTributaria
             alertas.Columns.Add("Titulo");
             alertas.Columns.Add("Detalle");
             alertas.Columns.Add("Accion");
+            alertas.Columns.Add("TipoGestion");
 
             if (pendiente > 0)
-                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-money", "Cobro pendiente por " + pendiente.ToString("C2", new CultureInfo("es-EC")), "El cliente mantiene un saldo pendiente de cobro.", "Ver gestión");
+                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-money", "Cobro pendiente por " + pendiente.ToString("C2", new CultureInfo("es-EC")), "El cliente mantiene un saldo pendiente de cobro.", "Ver gestión", "Seguimiento de cobranza");
 
             foreach (DataRow servicio in servicios.Rows)
             {
@@ -380,7 +382,7 @@ namespace AspxMvc.GestionTributaria
                 if (EsEstadoFinal(estado) || !DateTime.TryParse(Convert.ToString(servicio["Fecha"]), out fecha)) continue;
                 int dias = (DateTime.Today - fecha.Date).Days;
                 if (dias < 8) continue;
-                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-clock-o", "Trámite sin actualización", Convert.ToString(servicio["Servicio"]) + " requiere revisión; última actualización hace " + dias + " días.", "Ver trámite");
+                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-clock-o", "Trámite sin actualización", Convert.ToString(servicio["Servicio"]) + " requiere revisión; última actualización hace " + dias + " días.", "Ver trámite", "Revisión de servicios activos");
                 break;
             }
 
@@ -394,7 +396,7 @@ namespace AspxMvc.GestionTributaria
             {
                 DateTime fecha;
                 if (DateTime.TryParse(Convert.ToString(seguimientos.Rows[0]["FechaAtencion"]), out fecha) && (DateTime.Today - fecha.Date).Days >= 3)
-                    AgregarAlerta(alertas, "x360-summary-alert-info", "fa-refresh", "Seguimiento pendiente", Convert.ToString(seguimientos.Rows[0]["TipoAtencion"]) + " requiere una nueva gestión.", "Registrar gestión");
+                    AgregarAlerta(alertas, "x360-summary-alert-info", "fa-refresh", "Seguimiento pendiente", Convert.ToString(seguimientos.Rows[0]["TipoAtencion"]) + " requiere una nueva gestión.", "Registrar gestión", "Llamada de seguimiento");
             }
 
             rptAlertasCliente.DataSource = alertas;
@@ -423,14 +425,14 @@ namespace AspxMvc.GestionTributaria
                 bool firmado = Convert.ToBoolean(contrato["Firmado"]) && !String.IsNullOrWhiteSpace(Convert.ToString(contrato["Ruta"]));
                 if (!firmado)
                 {
-                    AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-file-text-o", "Contrato pendiente de firma", servicio + " requiere cargar el contrato firmado para continuar el proceso.", "Ver trámite");
+                    AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-file-text-o", "Contrato pendiente de firma", servicio + " requiere cargar el contrato firmado para continuar el proceso.", "Ver trámite", "Revisión de servicios activos");
                     return;
                 }
                 if (contratoFirmado == null) contratoFirmado = servicio;
             }
 
             if (contratoFirmado != null)
-                AgregarAlerta(alertas, "x360-summary-alert-success", "fa-check", "Contrato firmado correctamente", "El contrato de " + contratoFirmado + " está cargado y habilitado para el proceso de cobro.", "Ver trámite");
+                AgregarAlerta(alertas, "x360-summary-alert-success", "fa-check", "Contrato firmado correctamente", "El contrato de " + contratoFirmado + " está cargado y habilitado para el proceso de cobro.", "Ver trámite", "Revisión de servicios activos");
         }
 
         private static bool EsEstadoFinal(string estado)
@@ -439,7 +441,7 @@ namespace AspxMvc.GestionTributaria
             return valor.Contains("FINALIZ") || valor.Contains("PROCESAD") || valor.Contains("CERRAD") || valor.Contains("ELIMINAD");
         }
 
-        private static void AgregarAlerta(DataTable alertas, string clase, string icono, string titulo, string detalle, string accion)
+        private static void AgregarAlerta(DataTable alertas, string clase, string icono, string titulo, string detalle, string accion, string tipoGestion)
         {
             DataRow alerta = alertas.NewRow();
             alerta["Clase"] = clase;
@@ -447,6 +449,7 @@ namespace AspxMvc.GestionTributaria
             alerta["Titulo"] = titulo;
             alerta["Detalle"] = detalle;
             alerta["Accion"] = accion;
+            alerta["TipoGestion"] = tipoGestion;
             alertas.Rows.Add(alerta);
         }
 

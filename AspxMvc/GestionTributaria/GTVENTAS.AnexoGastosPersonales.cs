@@ -462,85 +462,16 @@ namespace AspxMvc
             bool esRenta = EsDeclaracionRentaSeleccionada();
             bool esDeclaracion = esIva || esRenta;
 
-            // La fecha calculada para declaraciones es una sugerencia; debe poder ajustarse manualmente.
             txtFechaEntrega.Enabled = true;
             txtFechaEntrega.DateInput.ReadOnly = false;
             txtFechaEntrega.DateInput.Attributes.Remove("readonly");
-            txtFechaEntrega.ToolTip = esDeclaracion
-                ? "Fecha sugerida según el noveno dígito de la identificación del cliente."
-                : string.Empty;
-
-            if (!esDeclaracion)
-                return;
-
-            int idCliente = v.validaNumInt(lblIdCliente.Text);
-            if (idCliente <= 0 && txtNombreC.Entries.Count > 0)
-                idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
-            if (idCliente <= 0)
+            if (esDeclaracion)
             {
-                txtFechaEntrega.Enabled = true;
-                return;
+                txtFechaEntrega.SelectedDate = null;
+                txtFechaEntrega.ToolTip = "Ingrese manualmente la fecha de entrega.";
             }
-
-            try
-            {
-                using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
-                {
-                    Datos.CLIENTES cliente = contexto.CLIENTES.SingleOrDefault(item => item.codCliente == idCliente);
-                    if (cliente == null)
-                    {
-                        txtFechaEntrega.Enabled = true;
-                        return;
-                    }
-
-                    string identificacion = new string((cliente.numeroIdentificacion ?? string.Empty)
-                        .Where(char.IsDigit)
-                        .ToArray());
-                    if (identificacion.Length < 9)
-                    {
-                        txtFechaEntrega.Enabled = true;
-                        return;
-                    }
-
-                    int dia = DiaDeclaracionPorNovenoDigito(identificacion[8]);
-                    int anio;
-                    int mes;
-
-                    if (esIva)
-                    {
-                        anio = v.validaNumInt(txtAnioInicio.SelectedValue);
-                        mes = ObtenerMesDeclaracionSeleccionado();
-                        if (txtFechaVenta.SelectedDate != null)
-                        {
-                            if (anio <= 0)
-                                anio = txtFechaVenta.SelectedDate.Value.Year;
-                            if (mes <= 0)
-                                mes = txtFechaVenta.SelectedDate.Value.Month;
-                        }
-                    }
-                    else
-                    {
-                        int anioFiscal = v.validaNumInt(txtAnioInicio.SelectedValue);
-                        if (anioFiscal <= 0 && txtFechaVenta.SelectedDate != null)
-                            anioFiscal = txtFechaVenta.SelectedDate.Value.Year;
-
-                        anio = anioFiscal > 0 ? anioFiscal + 1 : DateTime.Today.Year + 1;
-                        mes = 3;
-
-                        int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                        Datos.GTSERVICIOS servicio = contexto.GTSERVICIOS.SingleOrDefault(item => item.idServicio == idServicio);
-                        if (servicio != null && servicio.mesEntrega.HasValue && servicio.mesEntrega.Value >= 1 && servicio.mesEntrega.Value <= 12)
-                            mes = servicio.mesEntrega.Value;
-                    }
-
-                    if (anio > 0 && mes >= 1 && mes <= 12)
-                        txtFechaEntrega.SelectedDate = new DateTime(anio, mes, dia);
-                }
-            }
-            catch
-            {
-                txtFechaEntrega.Enabled = true;
-            }
+            else
+                txtFechaEntrega.ToolTip = string.Empty;
         }
 
         private int DiaDeclaracionPorNovenoDigito(char digito)
