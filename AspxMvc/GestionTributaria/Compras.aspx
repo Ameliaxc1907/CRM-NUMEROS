@@ -5,7 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Login Factura</title>
+    <title>Información de compras | Declaración de IVA</title>
     <meta name="description" content="" />
     <meta name="viewport" content="width=device-width" />
   <%--  <link href="../Content/tailwind.generated.css?v=20260601" rel="stylesheet" />--%>
@@ -402,12 +402,22 @@
             }
         }
     </script>
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
 </head>
 
 
-<body>
+<body class="flow-embedded-page flow-purchases-page">
     <div style="font-family: Calibri">
         <form id="form1" runat="server">
+        <div class="flow-stage-header">
+            <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 9V5a3 3 0 0 1 6 0v4"/></svg></span>
+            <div class="flow-stage-copy">
+                <span class="flow-kicker">Paso 3 de 5</span>
+                <h1>Información de compras</h1>
+                <p>Centralice compras, notas de crédito y documentos recibidos desde el SRI.</p>
+            </div>
+            <span class="flow-stage-badge">Declaración de IVA</span>
+        </div>
             <telerik:RadScriptManager ID="RadScriptManager1" runat="server" AsyncPostBackTimeout="3600">
                 <Scripts>
                     <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
@@ -454,11 +464,12 @@
                             <div class="main-card-service" style="margin-bottom: 20px;">
                                 <div class="section-header-modern" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 20px;">
                                     <div style="display: flex; align-items: center; gap: 12px;">
-                                        <h3 style="margin: 0; color: white; font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">Compras Reportadas</h3>
+                                        <span class="card-icon-modern" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 9V5a3 3 0 0 1 6 0v4"/></svg></span>
+                                        <h3 style="margin: 0; color: white; font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">Compras registradas</h3>
                                     </div>
                                     <div style="display: flex; gap: 10px; align-items: center;">
                                         <asp:Button ID="btnConsultarSRI" runat="server" Text="Consultar SRI" OnClick="btnConsultarSRI_Click" CssClass="btn-modern btn-primary" />
-                                        <asp:Button ID="btnNuevo" runat="server" Text="Nueva Compra" OnClick="btnNuevo_Click" CssClass="btn-modern btn-flow" />
+                                        <asp:Button ID="btnNuevo" runat="server" Text="Registrar compra" OnClick="btnNuevo_Click" CssClass="btn-modern btn-flow" />
                                     </div>
                                 </div>
                                 <asp:Panel ID="pnlFormularioNuevo" runat="server" Visible="false" Style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px;">
@@ -698,11 +709,12 @@
                             <div class="main-card-service" style="margin-bottom: 20px;">
                                 <div class="section-header-modern" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 20px;">
                                     <div style="display: flex; align-items: center; gap: 12px;">
-                                        <h3 style="margin: 0; color: white; font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">Notas de Crédito Recibidas</h3>
+                                        <span class="card-icon-modern" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6Z"/><path d="M14 3v4h4M14 13H9m0 0 2-2m-2 2 2 2"/></svg></span>
+                                        <h3 style="margin: 0; color: white; font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">Notas de crédito recibidas</h3>
                                     </div>
                                     <div style="display: flex; gap: 10px; align-items: center;">
-                                        <asp:Button ID="btnConsultarSRINC" runat="server" Text="Consultar SRI (N.C.)" OnClick="btnConsultarSRINC_Click" CssClass="btn-modern btn-primary" />
-                                        <asp:Button ID="btnNuevoNC" runat="server" Text="Nueva N.C." OnClick="btnNuevoNC_Click" CssClass="btn-modern btn-flow" />
+                                        <asp:Button ID="btnConsultarSRINC" runat="server" Text="Consultar notas en SRI" OnClick="btnConsultarSRINC_Click" CssClass="btn-modern btn-primary" />
+                                        <asp:Button ID="btnNuevoNC" runat="server" Text="Registrar nota de crédito" OnClick="btnNuevoNC_Click" CssClass="btn-modern btn-flow" />
                                     </div>
                                 </div>
 
@@ -900,7 +912,7 @@
                                                 </telerik:GridTemplateColumn>
 
                                                 <telerik:GridEditCommandColumn ButtonType="ImageButton" UniqueName="EditCommandColumn" EditImageUrl="~/imagenes/editar.png" UpdateImageUrl="~/imagenes/guardar.png" CancelImageUrl="~/imagenes/cancelar.png"></telerik:GridEditCommandColumn>
-                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Delete" ConfirmText="Est seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Delete"></telerik:GridButtonColumn>
+                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Delete" ConfirmText="¿Está seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Delete"></telerik:GridButtonColumn>
                                             </Columns>
 
                                         </MasterTableView>

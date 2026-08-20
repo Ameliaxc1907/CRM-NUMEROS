@@ -6,7 +6,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title></title>
+    <title>Reporte de renta | Declaración de IVA</title>
     <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.2.2/pdf.js"></script>
     <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.2.2/pdf.worker.js"></script>
     <style type="text/css">
@@ -17,8 +17,9 @@
             color: white;
         }
     </style>
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
 </head>
-<body>
+<body class="flow-report-page flow-report-content">
     <form id="form1" runat="server">
          <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
             <Scripts>
@@ -34,7 +35,7 @@
          <table style="width:100%;text-align:center;margin:0 auto">
                         <tr>
                             <td style="background-color: #143a52; height: 50px;">
-                                <h3 class="auto-style3">RENTA</h3>
+                                <h3 class="auto-style3">Reporte de renta</h3>
                             </td>
                         </tr>
                     </table>

@@ -5,7 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>Login Factura</title>
+    <title>Resumen y envío | Declaración de IVA</title>
     <meta name="description" content="" />
     <meta name="viewport" content="width=device-width" />
 
@@ -33,10 +33,20 @@
             height: 18px;
         }
     </style>
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
 </head>
-<body>
+<body class="flow-embedded-page flow-declaration-page">
     <div style="font-family: Calibri">
         <form id="form1" runat="server">
+            <div class="flow-stage-header">
+            <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8l3 3v15H5V3h3Z"/><path d="m9 14 2 2 4-5M9 8h6"/></svg></span>
+            <div class="flow-stage-copy">
+                <span class="flow-kicker">Paso 4 de 5</span>
+                <h1>Resumen y envío</h1>
+                <p>Revise las casillas calculadas, complete ajustes y confirme la declaración antes de presentarla.</p>
+            </div>
+            <span class="flow-stage-badge">Declaración de IVA</span>
+        </div>
             <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
 
                 <Scripts>
@@ -60,7 +70,7 @@
                 <table border="0" cellspacing="0" style="margin: 0 auto; width: 90%">
 
                     <tr>
-                        <td align="left" bgcolor="#FFFFFF" height="18" valign="bottom"><b><font color="#2F0DBF" face="Calibri">2011 DECLARACION DE IVA</font></b></td>
+                        <td align="left" bgcolor="#FFFFFF" height="18" valign="bottom"><b><font color="#2F0DBF" face="Calibri">DECLARACIÓN DE IVA · RESUMEN DEL PERÍODO</font></b></td>
 
 
                         <td align="left" bgcolor="#FFFFFF" valign="bottom"><font color="#000000">Mes:

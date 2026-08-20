@@ -5,7 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta charset="utf-8" />
-    <title>IVA</title>
+    <title>Información de ventas | Declaración de IVA</title>
     <meta name="description" content="" />
     <meta name="viewport" content="width=device-width" />
 
@@ -458,9 +458,19 @@
             }
         }
     </script>
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
 </head>
-<body>
+<body class="flow-embedded-page flow-sales-page">
     <form id="form1" runat="server">
+        <div class="flow-stage-header">
+            <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M3 19h18"/><path d="m16 7 3-3 2 2"/></svg></span>
+            <div class="flow-stage-copy">
+                <span class="flow-kicker">Paso 2 de 5</span>
+                <h1>Información de ventas</h1>
+                <p>Registre y revise comprobantes emitidos, notas de crédito y retenciones del período.</p>
+            </div>
+            <span class="flow-stage-badge">Declaración de IVA</span>
+        </div>
         <telerik:RadScriptManager ID="RadScriptManager1" runat="server" AsyncPostBackTimeout="3600">
             <Scripts>
                 <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
@@ -511,11 +521,11 @@
                     <telerik:RadTabStrip ID="RadTabStrip1" runat="server" CausesValidation="False" MultiPageID="RadMultiPage2" RenderMode="Lightweight" SelectedIndex="1" Skin="Windows7">
                         <Tabs>
 
-                            <telerik:RadTab Selected="True" Text="INGRESOS" Width="200px">
+                            <telerik:RadTab Selected="True" Text="Ventas y comprobantes" Width="200px">
                             </telerik:RadTab>
                             <telerik:RadTab Text="NOTAS DE CREDITO" Width="200px">
                             </telerik:RadTab>
-                            <telerik:RadTab Text="RETENCIONES" Width="200px">
+                            <telerik:RadTab Text="Retenciones recibidas" Width="200px">
                             </telerik:RadTab>
                         </Tabs>
                     </telerik:RadTabStrip>
@@ -527,24 +537,24 @@
                         <div class="main-card-service" style="margin-bottom: 20px;">
                             <div class="section-header-modern" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 20px;">
                                 <div style="display: flex; align-items: center; gap: 12px;">
-                                    <span class="card-icon-modern" style="font-size: 1.3rem;">📈</span>
+                                    <span class="card-icon-modern" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M3 19h18"/><path d="m16 7 3-3 2 2"/></svg></span>
                                     <div>
-                                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">INGRESOS
+                                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">Ventas y comprobantes
                                             <asp:Label ID="lblNombre" runat="server"></asp:Label></h3>
                                         <p style="margin: 2px 0 0 0; font-size: 0.85rem; color: white">Registre sus facturas de venta.</p>
                                     </div>
                                 </div>
                                 <div style="display: flex; gap: 10px; align-items: center;">
                                     <div style="display: inline-flex; align-items: center; background: #f0fdf4; border: 1px solid #16a34a; border-radius: 6px; padding: 4px 12px; cursor: pointer;">
-                                        <span style="color: #16a34a; font-weight: 700; margin-right: 5px;">📥📄</span>
+                                        <span class="flow-inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M5 14v6h14v-6"/></svg></span>
                                         <asp:LinkButton ID="lnkSubirExcel" runat="server" OnClick="lnkSubirExcel_Click" Style="color: #16a34a; font-weight: 600; font-size: 0.875rem; text-decoration: none;">Importar archivos xml</asp:LinkButton>
                                         <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/subir.png" OnClick="ImageButton3_Click" Width="0px" Height="0px" Style="display: none;" />
                                     </div>
                                     <div style="display: inline-flex; align-items: center; background: #eff6ff; border: 1px solid #2563eb; border-radius: 6px; padding: 4px 12px; cursor: pointer;">
-                                        <span style="color: #2563eb; font-weight: 700; margin-right: 5px;">🏛️📄</span>
+                                        <span class="flow-inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h18L12 3 3 9Z"/><path d="M5 10v8m4-8v8m6-8v8m4-8v8M3 21h18"/></svg></span>
                                         <asp:LinkButton ID="btnConsultarSRI" runat="server" OnClick="btnConsultarSRI_Click" Style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none;">Consultar SRI</asp:LinkButton>
                                     </div>
-                                    <asp:Button ID="btnMostrarFormulario" runat="server" Text="+ Nuevo ingreso" OnClick="btnMostrarFormulario_Click"
+                                    <asp:Button ID="btnMostrarFormulario" runat="server" Text="Registrar ingreso" OnClick="btnMostrarFormulario_Click"
                                         Style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
                                     <telerik:RadButton ID="RadButton1" runat="server" ButtonType="SkinnedButton" Skin="Silk"
                                         ConfirmSettings-ConfirmText="EstÃ¡ seguro de registrar facturas faltantes?"
@@ -842,7 +852,7 @@
                                                     EditImageUrl="~/imagenes/editar.png" UpdateImageUrl="~/imagenes/GRABAR.png" CancelImageUrl="~/imagenes/retorno.png"
                                                     HeaderText="Acciones" EditText="Editar" UpdateText="Guardar" CancelText="Cancelar">
                                                 </telerik:GridEditCommandColumn>
-                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="EstÃ¡ seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar" HeaderText="">
+                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="¿Está seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar" HeaderText="">
                                                 </telerik:GridButtonColumn>
                                             </Columns>
                                         </MasterTableView>
@@ -862,14 +872,14 @@
                         <div class="main-card-service" style="margin-top: 25px;">
                             <div class="section-header-modern" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 20px;">
                                 <div style="display: flex; align-items: center; gap: 12px;">
-                                    <span class="card-icon-modern" style="font-size: 1.3rem;">📄↩</span>
+                                    <span class="card-icon-modern" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6Z"/><path d="M14 3v4h4M14 13H9m0 0 2-2m-2 2 2 2"/></svg></span>
                                     <div>
-                                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">NOTAS DE CRÉDITO</h3>
+                                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">Notas de crédito emitidas</h3>
                                         <p style="margin: 2px 0 0 0; font-size: 0.85rem; color: white">Registre sus notas de crédito.</p>
                                     </div>
                                 </div>
                                 <div style="display: flex; gap: 10px; align-items: center;">
-                                    <asp:Button ID="btnMostrarFormularioNC" runat="server" Text="+ Nueva Nota de Crédito" OnClick="btnMostrarFormularioNC_Click"
+                                    <asp:Button ID="btnMostrarFormularioNC" runat="server" Text="Registrar nota de crédito" OnClick="btnMostrarFormularioNC_Click"
                                         Style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
                                 </div>
                             </div>
@@ -1067,18 +1077,18 @@
                         <div class="main-card-service" style="margin-top: 25px;">
                             <div class="section-header-modern" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 20px;">
                                 <div style="display: flex; align-items: center; gap: 12px;">
-                                    <span class="card-icon-modern" style="font-size: 1.3rem;">🧾 %</span>
+                                    <span class="card-icon-modern" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z"/><path d="m9 14 6-6M9 9h.01M15 13h.01"/></svg></span>
                                     <div>
-                                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">RETENCIONES</h3>
+                                        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">Retenciones recibidas</h3>
                                         <p style="margin: 2px 0 0 0; font-size: 0.85rem; color: white">Registre sus retenciones.</p>
                                     </div>
                                 </div>
                                 <div style="display: flex; gap: 10px; align-items: center;">
                                     <div style="display: inline-flex; align-items: center; background: #eff6ff; border: 1px solid #2563eb; border-radius: 6px; padding: 4px 12px; cursor: pointer;">
-                                        <span style="color: #2563eb; font-weight: 700; margin-right: 5px;">🏛️📄</span>
+                                        <span class="flow-inline-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9h18L12 3 3 9Z"/><path d="M5 10v8m4-8v8m6-8v8m4-8v8M3 21h18"/></svg></span>
                                         <asp:LinkButton ID="btnConsultarSRIRet" runat="server" OnClick="btnConsultarSRIRet_Click" Style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none;">Consultar SRI (Retenciones)</asp:LinkButton>
                                     </div>
-                                    <asp:Button ID="btnMostrarFormularioRet" runat="server" Text="+ Nueva Retención" OnClick="btnMostrarFormularioRet_Click"
+                                    <asp:Button ID="btnMostrarFormularioRet" runat="server" Text="Registrar retención" OnClick="btnMostrarFormularioRet_Click"
                                         Style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
                                 </div>
                             </div>
@@ -1203,7 +1213,7 @@
                                                 </telerik:GridTemplateColumn>
 
                                                 <telerik:GridEditCommandColumn ButtonType="ImageButton" UniqueName="EditCommandColumn" EditImageUrl="~/imagenes/editar.png" UpdateImageUrl="~/imagenes/GRABAR.png" CancelImageUrl="~/imagenes/cancelar.png"></telerik:GridEditCommandColumn>
-                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Â¿EstÃ¡ seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar"></telerik:GridButtonColumn>
+                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Â¿¿Está seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar"></telerik:GridButtonColumn>
                                             </Columns>
                                         </MasterTableView>
                                     </telerik:RadGrid>

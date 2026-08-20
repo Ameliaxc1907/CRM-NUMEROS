@@ -1,0 +1,1119 @@
+/* Flujo de Análisis · Declaración de IVA
+   Capa visual compartida para las cinco etapas. No modifica reglas de negocio. */
+:root {
+    --fa-navy: #0b2b52;
+    --fa-navy-2: #123f70;
+    --fa-blue: #0d65c2;
+    --fa-blue-strong: #074f9c;
+    --fa-blue-soft: #eaf3ff;
+    --fa-sky: #f4f8fd;
+    --fa-gold: #d69b2d;
+    --fa-gold-soft: #fff7e7;
+    --fa-ink: #13283d;
+    --fa-muted: #61758a;
+    --fa-border: #d9e4ef;
+    --fa-border-strong: #bfd0e1;
+    --fa-white: #ffffff;
+    --fa-danger: #c43d4d;
+    --fa-shadow: 0 12px 32px rgba(24, 61, 96, .09);
+    --fa-shadow-soft: 0 5px 18px rgba(24, 61, 96, .07);
+    --fa-radius: 16px;
+    --fa-radius-sm: 10px;
+}
+
+.flow-analysis-shell,
+body.flow-embedded-page,
+body.flow-report-page {
+    color: var(--fa-ink);
+    font-family: "Segoe UI", Inter, Arial, sans-serif !important;
+}
+
+.flow-analysis-shell *,
+body.flow-embedded-page *,
+body.flow-report-page * {
+    box-sizing: border-box;
+}
+
+.flow-analysis-shell {
+    width: 100%;
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 16px 22px 30px;
+}
+
+.flow-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+}
+
+.flow-breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    color: var(--fa-muted);
+    font-size: 13px;
+}
+
+.flow-breadcrumbs strong {
+    color: var(--fa-ink);
+    font-weight: 700;
+}
+
+.flow-breadcrumbs .flow-separator {
+    color: #9bacc0;
+}
+
+.flow-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.flow-toolbar .btn-help-link {
+    min-height: 36px;
+    padding: 8px 13px !important;
+    border: 1px solid var(--fa-border) !important;
+    border-radius: 9px !important;
+    background: var(--fa-white) !important;
+    color: var(--fa-navy) !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+}
+
+.flow-toolbar .btn-help-link:hover {
+    border-color: #9ab6d2 !important;
+    background: var(--fa-blue-soft) !important;
+    color: var(--fa-blue-strong) !important;
+}
+
+.flow-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 22px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    padding: 22px 24px;
+    border: 1px solid var(--fa-border);
+    border-radius: var(--fa-radius);
+    background:
+        radial-gradient(circle at 92% 0%, rgba(13, 101, 194, .10), transparent 34%),
+        linear-gradient(135deg, #ffffff 0%, #f6faff 100%);
+    box-shadow: var(--fa-shadow-soft);
+}
+
+.flow-hero::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: linear-gradient(180deg, var(--fa-blue), var(--fa-gold));
+    content: "";
+}
+
+.flow-hero-copy {
+    min-width: 0;
+}
+
+.flow-kicker {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--fa-blue-strong);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+}
+
+.flow-title {
+    margin: 0 !important;
+    color: var(--fa-ink) !important;
+    font-size: clamp(25px, 2.2vw, 34px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -.03em;
+    line-height: 1.12;
+    text-transform: none !important;
+}
+
+.flow-hero p {
+    max-width: 760px;
+    margin: 7px 0 0;
+    color: var(--fa-muted);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.flow-status-chip,
+.flow-card-status,
+.flow-stage-badge {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    padding: 6px 10px;
+    border: 1px solid #c9ddf3;
+    border-radius: 999px;
+    background: var(--fa-blue-soft);
+    color: var(--fa-blue-strong);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .03em;
+}
+
+.flow-status-chip::before,
+.flow-card-status::before {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--fa-blue);
+    box-shadow: 0 0 0 3px rgba(13, 101, 194, .10);
+    content: "";
+}
+
+.flow-analysis-shell .step-wizard-container {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(155px, 1fr));
+    gap: 8px;
+    overflow-x: auto;
+    margin: 0 0 20px !important;
+    padding: 8px !important;
+    border: 1px solid var(--fa-border) !important;
+    border-radius: var(--fa-radius) !important;
+    background: var(--fa-white) !important;
+    box-shadow: var(--fa-shadow-soft) !important;
+    scrollbar-width: thin;
+}
+
+.analysis-step {
+    appearance: none;
+    position: relative;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    min-width: 155px;
+    min-height: 66px;
+    padding: 11px 12px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--fa-muted);
+    cursor: pointer;
+    text-align: left;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.analysis-step:hover {
+    border-color: var(--fa-border);
+    background: #f7faff;
+    transform: translateY(-1px);
+}
+
+.analysis-step.is-active {
+    border-color: #b9d6f4;
+    background: var(--fa-blue-soft);
+    color: var(--fa-blue-strong);
+    box-shadow: inset 0 -2px 0 var(--fa-blue);
+}
+
+.analysis-step-number {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--fa-border);
+    border-radius: 11px;
+    background: #f5f8fb;
+    color: var(--fa-muted);
+}
+
+.analysis-step-number svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.analysis-step.is-active .analysis-step-number {
+    border-color: var(--fa-blue);
+    background: var(--fa-blue);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(13, 101, 194, .22);
+}
+
+.analysis-step-copy {
+    display: block;
+    min-width: 0;
+}
+
+.analysis-step-title,
+.analysis-step-subtitle {
+    display: block;
+}
+
+.analysis-step-title {
+    color: var(--fa-ink);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.analysis-step.is-active .analysis-step-title {
+    color: var(--fa-blue-strong);
+}
+
+.analysis-step-subtitle {
+    overflow: hidden;
+    margin-top: 3px;
+    color: var(--fa-muted);
+    font-size: 10.5px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.flow-analysis-shell .section-tabs-wrap {
+    height: 0;
+    margin: 0 !important;
+}
+
+.flow-analysis-shell .iframe-scroll-container {
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.flow-analysis-shell .innerMultiPage,
+.flow-analysis-shell .inicio-page-view,
+.flow-analysis-shell .fixed-page-height {
+    width: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.flow-analysis-shell .fixed-page-height {
+    min-height: 900px !important;
+    height: auto !important;
+}
+
+.flow-analysis-shell iframe {
+    display: block;
+    width: 100% !important;
+    min-height: 980px;
+    border: 0;
+    border-radius: var(--fa-radius);
+    background: var(--fa-sky);
+}
+
+.flow-analysis-shell .main-container-modern {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.flow-card,
+.flow-analysis-shell .main-card-service {
+    overflow: hidden;
+    margin: 0 0 18px !important;
+    border: 1px solid var(--fa-border) !important;
+    border-radius: var(--fa-radius) !important;
+    background: var(--fa-white) !important;
+    box-shadow: var(--fa-shadow-soft) !important;
+}
+
+.flow-card-header {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 17px 20px;
+    border-bottom: 1px solid var(--fa-border);
+    background: linear-gradient(180deg, #fff 0%, #f8fbfe 100%);
+}
+
+.flow-card-icon,
+.flow-stage-icon {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--fa-blue-soft);
+    color: var(--fa-blue);
+}
+
+.flow-card-icon svg,
+.flow-stage-icon svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.flow-card-heading {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.flow-card-heading small {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--fa-blue-strong);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .10em;
+    text-transform: uppercase;
+}
+
+.flow-card-heading h2,
+.flow-card-heading h3 {
+    margin: 0 !important;
+    color: var(--fa-ink) !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    line-height: 1.25;
+    text-transform: none !important;
+}
+
+.flow-card-heading p {
+    margin: 4px 0 0;
+    color: var(--fa-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.flow-info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    padding: 20px;
+}
+
+.flow-info-field {
+    min-width: 0;
+    padding: 13px 14px;
+    border: 1px solid #e4ebf3;
+    border-radius: var(--fa-radius-sm);
+    background: #fbfdff;
+}
+
+.flow-info-field.is-wide {
+    grid-column: span 2;
+}
+
+.flow-field-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--fa-muted);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+}
+
+.flow-field-value {
+    display: block;
+    overflow-wrap: anywhere;
+    color: var(--fa-ink);
+    font-size: 13px;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.flow-field-value input[type="text"],
+.flow-field-value select {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+.flow-financial-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 20px;
+}
+
+.flow-balance-card {
+    padding: 17px;
+    border: 1px solid var(--fa-border);
+    border-radius: 12px;
+    background: #fbfdff;
+}
+
+.flow-balance-card.is-primary {
+    border-top: 3px solid var(--fa-blue);
+}
+
+.flow-balance-card.is-secondary {
+    border-top: 3px solid var(--fa-gold);
+    background: #fffdf8;
+}
+
+.flow-balance-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: var(--fa-ink);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.flow-balance-title small {
+    color: var(--fa-muted);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.flow-balance-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(110px, 165px);
+    align-items: center;
+    gap: 12px;
+    min-height: 43px;
+    padding: 7px 0;
+    border-top: 1px solid #e8eef5;
+}
+
+.flow-balance-row:first-of-type {
+    border-top: 0;
+}
+
+.flow-balance-row label {
+    margin: 0;
+    color: #41566b;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.35;
+}
+
+.flow-money-input {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid var(--fa-border-strong);
+    border-radius: 9px;
+    background: #fff;
+}
+
+.flow-money-input > span {
+    display: grid;
+    place-items: center;
+    height: 36px;
+    background: #f3f7fb;
+    color: var(--fa-muted);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.flow-money-input input {
+    width: 100% !important;
+    height: 36px !important;
+    padding: 7px 9px !important;
+    border: 0 !important;
+    background: #fff !important;
+    text-align: right !important;
+}
+
+.flow-save-panel {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 15px 18px;
+    border: 1px solid var(--fa-border);
+    border-radius: 12px;
+    background: #f8fbfe;
+}
+
+.flow-save-panel strong,
+.flow-save-panel span {
+    display: block;
+}
+
+.flow-save-panel strong {
+    color: var(--fa-ink);
+    font-size: 12px;
+}
+
+.flow-save-panel span {
+    margin-top: 2px;
+    color: var(--fa-muted);
+    font-size: 10.5px;
+}
+
+.flow-save-panel input[type="image"] {
+    width: 38px !important;
+    height: 38px !important;
+    padding: 8px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: var(--fa-blue) !important;
+    box-shadow: 0 7px 16px rgba(13, 101, 194, .20);
+    object-fit: contain;
+}
+
+/* Encabezados de las etapas cargadas dentro del flujo */
+body.flow-embedded-page,
+body.flow-report-page {
+    min-height: 100%;
+    margin: 0;
+    padding: 16px 18px 30px;
+    background: var(--fa-sky) !important;
+}
+
+body.flow-embedded-page form,
+body.flow-report-page form {
+    width: 100%;
+    max-width: 1480px;
+    margin: 0 auto;
+}
+
+.flow-stage-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 auto 16px;
+    padding: 16px 18px;
+    border: 1px solid var(--fa-border);
+    border-radius: 14px;
+    background: var(--fa-white);
+    box-shadow: var(--fa-shadow-soft);
+}
+
+.flow-stage-header .flow-stage-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.flow-stage-header h1,
+.flow-stage-header h2 {
+    margin: 0 !important;
+    color: var(--fa-ink) !important;
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    line-height: 1.2;
+    text-transform: none !important;
+}
+
+.flow-stage-header p {
+    margin: 4px 0 0;
+    color: var(--fa-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+body.flow-embedded-page .header-minimalist {
+    display: none !important;
+}
+
+body.flow-embedded-page .main-container-modern,
+body.flow-embedded-page .summary-container-modern {
+    width: 100% !important;
+    max-width: 1480px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.flow-embedded-page .main-card-service,
+body.flow-embedded-page .sri-card {
+    overflow: hidden;
+    margin: 0 0 16px !important;
+    border: 1px solid var(--fa-border) !important;
+    border-radius: 14px !important;
+    background: var(--fa-white) !important;
+    box-shadow: var(--fa-shadow-soft) !important;
+}
+
+body.flow-embedded-page .section-header-modern {
+    min-height: 58px;
+    padding: 14px 17px !important;
+    border-bottom: 1px solid var(--fa-border) !important;
+    background: linear-gradient(180deg, #ffffff 0%, #f6faff 100%) !important;
+    color: var(--fa-ink) !important;
+}
+
+body.flow-embedded-page .section-header-modern h3 {
+    margin: 0 !important;
+    color: var(--fa-ink) !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+
+body.flow-embedded-page .card-icon-modern svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.flow-inline-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    margin-right: 5px;
+    border-radius: 7px;
+    background: var(--fa-blue-soft);
+    color: var(--fa-blue);
+    vertical-align: middle;
+}
+
+.flow-inline-icon svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+body.flow-embedded-page .card-icon-modern {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--fa-blue-soft) !important;
+    color: var(--fa-blue) !important;
+    font-size: 15px !important;
+}
+
+body.flow-embedded-page .form-group {
+    margin-bottom: 13px !important;
+}
+
+body.flow-embedded-page .label-modern,
+body.flow-embedded-page label {
+    color: #40576d !important;
+    font-size: 11.5px !important;
+    font-weight: 750 !important;
+}
+
+body.flow-embedded-page input[type="text"],
+body.flow-embedded-page input[type="password"],
+body.flow-embedded-page input[type="number"],
+body.flow-embedded-page input[type="email"],
+body.flow-embedded-page select,
+body.flow-embedded-page textarea,
+body.flow-report-page input[type="text"],
+body.flow-report-page input[type="email"],
+body.flow-report-page select,
+body.flow-report-page textarea {
+    max-width: 100%;
+    min-height: 38px;
+    padding: 7px 10px !important;
+    border: 1px solid var(--fa-border-strong) !important;
+    border-radius: 9px !important;
+    outline: none;
+    background: #fff !important;
+    color: var(--fa-ink) !important;
+    font-family: inherit !important;
+    font-size: 12px !important;
+    box-shadow: none !important;
+    transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+body.flow-embedded-page textarea,
+body.flow-report-page textarea {
+    min-height: 88px;
+    resize: vertical;
+}
+
+body.flow-embedded-page input:focus,
+body.flow-embedded-page select:focus,
+body.flow-embedded-page textarea:focus,
+body.flow-report-page input:focus,
+body.flow-report-page select:focus,
+body.flow-report-page textarea:focus {
+    border-color: var(--fa-blue) !important;
+    box-shadow: 0 0 0 3px rgba(13, 101, 194, .11) !important;
+}
+
+body.flow-embedded-page input:disabled,
+body.flow-embedded-page select:disabled,
+body.flow-report-page input:disabled {
+    background: #f1f5f9 !important;
+    color: #697c90 !important;
+    opacity: 1;
+}
+
+body.flow-embedded-page input[type="submit"],
+body.flow-embedded-page input[type="button"],
+body.flow-report-page input[type="submit"],
+body.flow-report-page input[type="button"] {
+    min-height: 38px;
+    padding: 8px 14px !important;
+    border: 1px solid var(--fa-blue) !important;
+    border-radius: 9px !important;
+    background: var(--fa-blue) !important;
+    color: #fff !important;
+    font-family: inherit !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 5px 13px rgba(13, 101, 194, .16);
+    cursor: pointer;
+}
+
+body.flow-embedded-page input[type="submit"]:hover,
+body.flow-embedded-page input[type="button"]:hover,
+body.flow-report-page input[type="submit"]:hover {
+    border-color: var(--fa-blue-strong) !important;
+    background: var(--fa-blue-strong) !important;
+}
+
+body.flow-embedded-page .btn-modern-danger {
+    border-color: #d96c78 !important;
+    background: #fff !important;
+    color: var(--fa-danger) !important;
+    box-shadow: none !important;
+}
+
+body.flow-embedded-page .requirements-panel,
+body.flow-embedded-page .price-summary-card,
+body.flow-embedded-page .demo-container {
+    border: 1px solid var(--fa-border) !important;
+    border-radius: 11px !important;
+    background: #f9fbfd !important;
+    box-shadow: none !important;
+}
+
+body.flow-embedded-page .modern-grid-wrapper,
+body.flow-embedded-page .RadGrid {
+    overflow: auto;
+    border: 1px solid var(--fa-border) !important;
+    border-radius: 11px !important;
+    background: #fff !important;
+}
+
+body.flow-embedded-page .RadGrid table,
+body.flow-embedded-page .modern-radgrid table {
+    width: 100% !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    font-family: inherit !important;
+}
+
+body.flow-embedded-page .RadGrid th,
+body.flow-embedded-page .modern-radgrid th {
+    padding: 10px 9px !important;
+    border-color: var(--fa-border) !important;
+    background: #edf4fb !important;
+    color: var(--fa-navy) !important;
+    font-size: 10px !important;
+    font-weight: 850 !important;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+}
+
+body.flow-embedded-page .RadGrid td,
+body.flow-embedded-page .modern-radgrid td {
+    padding: 9px !important;
+    border-color: #e7edf4 !important;
+    background: #fff !important;
+    color: #263d53 !important;
+    font-size: 11px !important;
+}
+
+body.flow-embedded-page .RadGrid tr:nth-child(even) td {
+    background: #f9fbfd !important;
+}
+
+/* Resumen y envío: modernización no destructiva del formulario tributario */
+body.flow-declaration-page {
+    overflow-x: auto;
+}
+
+body.flow-declaration-page form {
+    min-width: 980px;
+}
+
+body.flow-declaration-page form > div[style*="font-family"] {
+    font-family: inherit !important;
+}
+
+body.flow-declaration-page font {
+    color: inherit !important;
+    font-family: inherit !important;
+    font-size: 11px !important;
+}
+
+body.flow-declaration-page table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    color: var(--fa-ink);
+}
+
+body.flow-declaration-page table[style*="width: 90%"] {
+    overflow: hidden;
+    width: calc(100% - 2px) !important;
+    margin: 0 auto 20px !important;
+    border: 1px solid var(--fa-border) !important;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--fa-shadow-soft);
+}
+
+body.flow-declaration-page td {
+    height: auto !important;
+    padding: 7px 9px !important;
+    border-color: #e5edf5 !important;
+    color: #32495f !important;
+    font-family: inherit !important;
+    font-size: 11px !important;
+    line-height: 1.3;
+}
+
+body.flow-declaration-page td[bgcolor="#0070C0"],
+body.flow-declaration-page td[style*="background-color: #143a52"] {
+    border-color: var(--fa-navy-2) !important;
+    background: var(--fa-navy-2) !important;
+    color: #fff !important;
+}
+
+body.flow-declaration-page td[bgcolor="#B4C7E7"] {
+    border-color: #c7daf0 !important;
+    background: var(--fa-blue-soft) !important;
+    color: var(--fa-blue-strong) !important;
+    font-weight: 800;
+}
+
+body.flow-declaration-page td[bgcolor="#FFFF00"] {
+    background: var(--fa-gold-soft) !important;
+    color: #78520e !important;
+}
+
+body.flow-declaration-page .controlPersonalizado,
+body.flow-declaration-page input[type="text"],
+body.flow-declaration-page select {
+    min-height: 34px;
+    padding: 6px 8px !important;
+    border: 1px solid var(--fa-border-strong) !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    color: var(--fa-ink) !important;
+    font-family: inherit !important;
+    font-size: 11px !important;
+    box-shadow: none !important;
+}
+
+/* Reportes */
+body.flow-report-page {
+    padding-bottom: 18px;
+}
+
+.flow-report-page .flow-stage-header {
+    max-width: 1480px;
+}
+
+.flow-report-tabs {
+    display: block;
+    margin: 0 auto 14px !important;
+    padding: 7px !important;
+    border: 1px solid var(--fa-border) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    box-shadow: var(--fa-shadow-soft);
+}
+
+.flow-report-tabs .rtsUL {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(115px, 1fr));
+    gap: 6px;
+    width: 100% !important;
+}
+
+.flow-report-tabs .rtsLI,
+.flow-report-tabs .rtsLink {
+    width: 100% !important;
+}
+
+.flow-report-tabs .rtsLink {
+    min-height: 42px !important;
+    padding: 10px 12px !important;
+    border: 1px solid transparent !important;
+    border-radius: 9px !important;
+    background: transparent !important;
+    color: var(--fa-muted) !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    text-align: center;
+}
+
+.flow-report-tabs .rtsSelected .rtsLink {
+    border-color: #bdd8f4 !important;
+    background: var(--fa-blue-soft) !important;
+    color: var(--fa-blue-strong) !important;
+}
+
+body.flow-report-page .innerMultiPage {
+    overflow: hidden;
+    border: 1px solid var(--fa-border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: var(--fa-shadow-soft);
+}
+
+body.flow-report-content {
+    padding: 12px 14px 24px;
+}
+
+body.flow-report-content form > table:first-of-type {
+    overflow: hidden;
+    width: 100% !important;
+    margin: 0 auto 12px !important;
+    border-radius: 11px;
+}
+
+body.flow-report-content form > table:first-of-type td {
+    height: auto !important;
+    padding: 13px 16px !important;
+    border: 0 !important;
+    background: linear-gradient(135deg, var(--fa-navy), var(--fa-navy-2)) !important;
+}
+
+body.flow-report-content form > table:first-of-type h3,
+body.flow-report-content form > table:first-of-type strong {
+    margin: 0 !important;
+    color: #fff !important;
+    font-family: inherit !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    letter-spacing: .03em;
+    text-transform: none;
+}
+
+body.flow-report-content form > table:nth-of-type(2) {
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 14px;
+    border: 1px solid var(--fa-border);
+    border-radius: 11px;
+    background: #fff;
+}
+
+body.flow-report-content form > table:nth-of-type(2) td {
+    padding: 7px 8px !important;
+    color: #40576d !important;
+    font-size: 11.5px !important;
+    font-weight: 650;
+}
+
+body.flow-report-content table {
+    font-family: inherit !important;
+}
+
+body.flow-report-content .RadPicker,
+body.flow-report-content .RadInput {
+    max-width: 100% !important;
+}
+
+body.flow-report-content img {
+    max-width: 100%;
+}
+
+body.flow-report-content object,
+body.flow-report-content embed,
+body.flow-report-content iframe {
+    max-width: 100%;
+    border: 0;
+    border-radius: 10px;
+}
+
+@media (max-width: 1100px) {
+    .flow-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .flow-report-tabs .rtsUL {
+        grid-template-columns: repeat(3, minmax(130px, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .flow-analysis-shell {
+        padding: 12px 10px 24px;
+    }
+
+    .flow-toolbar,
+    .flow-hero,
+    .flow-stage-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .flow-toolbar-actions {
+        width: 100%;
+    }
+
+    .flow-toolbar .btn-help-link {
+        flex: 1 1 auto;
+    }
+
+    .flow-analysis-shell .step-wizard-container {
+        grid-template-columns: repeat(5, minmax(170px, 1fr));
+    }
+
+    .flow-info-grid,
+    .flow-financial-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .flow-info-field.is-wide {
+        grid-column: auto;
+    }
+
+    .flow-card-status,
+    .flow-stage-badge {
+        align-self: flex-start;
+    }
+
+    .flow-save-panel {
+        justify-content: flex-start;
+    }
+
+    body.flow-embedded-page,
+    body.flow-report-page {
+        padding: 10px 8px 22px;
+    }
+
+    .flow-report-tabs .rtsUL {
+        display: flex !important;
+        overflow-x: auto;
+    }
+
+    .flow-report-tabs .rtsLI {
+        flex: 0 0 145px;
+    }
+}

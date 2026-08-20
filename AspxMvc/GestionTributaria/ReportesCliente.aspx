@@ -5,10 +5,20 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title></title>
+    <title>Reportes | Declaración de IVA</title>
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
 </head>
-<body>
+<body class="flow-report-page">
     <form id="form1" runat="server">
+        <div class="flow-stage-header">
+            <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/></svg></span>
+            <div class="flow-stage-copy">
+                <span class="flow-kicker">Paso 5 de 5</span>
+                <h1>Reportes de la declaración</h1>
+                <p>Consulte resultados por categoría y genere los respaldos necesarios para el cliente.</p>
+            </div>
+            <span class="flow-stage-badge">Consulta y exportación</span>
+        </div>
          <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
             <Scripts>
                 <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
@@ -16,14 +26,14 @@
                 <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQueryInclude.js" />
             </Scripts>
         </telerik:RadScriptManager>         
-        <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="paginas" Skin="Windows7" CausesValidation="False" SelectedIndex="5">
+        <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="paginas" Skin="Bootstrap" CausesValidation="False" SelectedIndex="5" CssClass="flow-report-tabs">
         <Tabs>
-            <telerik:RadTab Text="INGRESOS" Width="200px" Height="30px"></telerik:RadTab>
-            <telerik:RadTab Text="EGRESOS" Width="200px" Height="30px"></telerik:RadTab>
-            <telerik:RadTab Text="RETENCIONES" Width="200px" Height="30px"></telerik:RadTab>
-            <telerik:RadTab Text="RESUMEN IVA" Width="200px" Height="30px"></telerik:RadTab>
-            <telerik:RadTab Text="RENTA" Width="200px" Height="30px"></telerik:RadTab>
-             <telerik:RadTab Text="CONSOLIDADO" Width="200px" Height="30px" Selected="True"></telerik:RadTab>
+            <telerik:RadTab Text="Ventas"></telerik:RadTab>
+            <telerik:RadTab Text="Compras"></telerik:RadTab>
+            <telerik:RadTab Text="Retenciones"></telerik:RadTab>
+            <telerik:RadTab Text="Resumen IVA"></telerik:RadTab>
+            <telerik:RadTab Text="Renta"></telerik:RadTab>
+             <telerik:RadTab Text="Consolidado" Selected="True"></telerik:RadTab>
         </Tabs>
     </telerik:RadTabStrip>
     <telerik:RadMultiPage runat="server" ID="paginas" CssClass="innerMultiPage" SelectedIndex="5">

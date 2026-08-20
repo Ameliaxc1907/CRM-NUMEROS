@@ -1059,74 +1059,83 @@
             }
         }
     </style>
+    <link href="../Content/flujo-analisis.css?v=20260820" rel="stylesheet" />
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <div style="height: 12px"></div>
-    <div class="medical-container">
+    <div class="medical-container flow-analysis-shell">
 
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 20px;">
-            <div style="font-size: 0.85rem; color: #64748b;">
-                Declaraciones &nbsp;&gt;&nbsp; <asp:Label ID="lblServicio" runat="server"></asp:Label> &nbsp;&gt;&nbsp; <span style="color: #0f172a; font-weight: 500;">Nueva declaración</span>
+        <div class="flow-toolbar">
+            <div class="flow-breadcrumbs" aria-label="Ruta de navegación">
+                <span>Análisis</span>
+                <span class="flow-separator">/</span>
+                <span>Declaraciones</span>
+                <span class="flow-separator">/</span>
+                <strong><asp:Label ID="lblServicio" runat="server"></asp:Label></strong>
             </div>
-            <div style="display: flex; gap: 10px;">
+            <div class="flow-toolbar-actions">
                 <button type="button" class="btn-help-link">Centro de ayuda</button>
-                <button type="button" class="btn-help-link">Historial de declaraciones</button>
+                <button type="button" class="btn-help-link">Historial</button>
             </div>
         </div>
 
-        <header class="header-minimalist" style="margin-bottom: 20px; border: none; box-shadow: none; background: transparent; padding: 0; text-align: left; align-items: flex-start; margin-left: 0;">
-            <div style="text-align: left;">
-                <h1 style="font-size: 1.85rem; font-weight: 700; color: #0f172a; margin: 0 0 4px 0;"><asp:Label ID="lblServicio_Header" runat="server"></asp:Label></h1>
-                <p style="color: #64748b; font-size: 0.95rem; margin: 0;">Complete la información inicial para comenzar su declaración.</p>
+        <header class="flow-hero">
+            <div class="flow-hero-copy">
+                <span class="flow-kicker">Gestión tributaria · Flujo de análisis</span>
+                <h1 class="flow-title"><asp:Label ID="lblServicio_Header" runat="server"></asp:Label></h1>
+                <p>Organice la información del cliente, revise comprobantes y valide el resultado antes de presentar la declaración.</p>
             </div>
+            <span class="flow-status-chip">Proceso en preparación</span>
         </header>
 
-        <!-- Custom HTML Wizard Steps selection bar linked to client-side API -->
-        <div class="step-wizard-container">
-            <div class="wizard-step" onclick="selectTab(0);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 0 ? "" : "opacity: 0.6;" %>">
-                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 0 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 0 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">1</span>
-                <div style="display: flex; flex-direction: column;">
-                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 0 ? "#3182ce" : "#4a5568" %>;">Información inicial</span>
-                    <span style="font-size: 0.75rem; color: #718096;">Datos básicos e iniciales</span>
-                </div>
-            </div>
-            <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
-            
-            <div class="wizard-step" onclick="selectTab(1);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 1 ? "" : "opacity: 0.6;" %>">
-                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 1 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 1 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">2</span>
-                <div style="display: flex; flex-direction: column;">
-                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 1 ? "#3182ce" : "#4a5568" %>;">Información de ventas</span>
-                    <span style="font-size: 0.75rem; color: #718096;">Ventas y comprobantes</span>
-                </div>
-            </div>
-            <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
-            
-            <div class="wizard-step" onclick="selectTab(2);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 2 ? "" : "opacity: 0.6;" %>">
-                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 2 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 2 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">3</span>
-                <div style="display: flex; flex-direction: column;">
-                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 2 ? "#3182ce" : "#4a5568" %>;">Información de compras</span>
-                    <span style="font-size: 0.75rem; color: #718096;">Compras y retenciones</span>
-                </div>
-            </div>
-            <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
-            
-            <div class="wizard-step" onclick="selectTab(3);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 3 ? "" : "opacity: 0.6;" %>">
-                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 3 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 3 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">4</span>
-                <div style="display: flex; flex-direction: column;">
-                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 3 ? "#3182ce" : "#4a5568" %>;">Resumen y envío</span>
-                    <span style="font-size: 0.75rem; color: #718096;">Validación y envío</span>
-                </div>
-            </div>
-            <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
-            
-            <div class="wizard-step" onclick="selectTab(4);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 4 ? "" : "opacity: 0.6;" %>">
-                <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 4 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 4 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">5</span>
-                <div style="display: flex; flex-direction: column;">
-                    <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 4 ? "#3182ce" : "#4a5568" %>;">Reportes</span>
-                    <span style="font-size: 0.75rem; color: #718096;">Resúmenes y reportes</span>
-                </div>
-            </div>
-        </div>
+        <!-- Navegación principal del proceso -->
+        <nav class="step-wizard-container" aria-label="Etapas de la declaración de IVA">
+            <button type="button" class="analysis-step <%= RadTabStrip1.SelectedIndex == 0 ? "is-active" : "" %>" onclick="selectTab(0);">
+                <span class="analysis-step-number" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 17V7l6-3 6 3v10"/><path d="M9 10h6M9 14h6"/></svg>
+                </span>
+                <span class="analysis-step-copy">
+                    <span class="analysis-step-title">Información inicial</span>
+                    <span class="analysis-step-subtitle">Cliente y parámetros</span>
+                </span>
+            </button>
+            <button type="button" class="analysis-step <%= RadTabStrip1.SelectedIndex == 1 ? "is-active" : "" %>" onclick="selectTab(1);">
+                <span class="analysis-step-number" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M3 19h18"/><path d="m16 7 3-3 2 2"/></svg>
+                </span>
+                <span class="analysis-step-copy">
+                    <span class="analysis-step-title">Información de ventas</span>
+                    <span class="analysis-step-subtitle">Comprobantes emitidos</span>
+                </span>
+            </button>
+            <button type="button" class="analysis-step <%= RadTabStrip1.SelectedIndex == 2 ? "is-active" : "" %>" onclick="selectTab(2);">
+                <span class="analysis-step-number" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 9V5a3 3 0 0 1 6 0v4"/></svg>
+                </span>
+                <span class="analysis-step-copy">
+                    <span class="analysis-step-title">Información de compras</span>
+                    <span class="analysis-step-subtitle">Documentos recibidos</span>
+                </span>
+            </button>
+            <button type="button" class="analysis-step <%= RadTabStrip1.SelectedIndex == 3 ? "is-active" : "" %>" onclick="selectTab(3);">
+                <span class="analysis-step-number" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M8 3h8l3 3v15H5V3h3Z"/><path d="m9 14 2 2 4-5M9 8h6"/></svg>
+                </span>
+                <span class="analysis-step-copy">
+                    <span class="analysis-step-title">Resumen y envío</span>
+                    <span class="analysis-step-subtitle">Validación de IVA</span>
+                </span>
+            </button>
+            <button type="button" class="analysis-step <%= RadTabStrip1.SelectedIndex == 4 ? "is-active" : "" %>" onclick="selectTab(4);">
+                <span class="analysis-step-number" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/></svg>
+                </span>
+                <span class="analysis-step-copy">
+                    <span class="analysis-step-title">Reportes</span>
+                    <span class="analysis-step-subtitle">Consulta y exportación</span>
+                </span>
+            </button>
+        </nav>
 
         <div class="section-tabs-wrap">
             <div style="position: absolute; left: -9999px; top: -9999px;"><telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1"
@@ -1151,114 +1160,117 @@
                             <div class="main-container-modern">
                                 
 
-                                                                <div class="main-card-service">
-                                    <div class="section-header-modern">
-                                        <div style="display: flex; align-items: center; gap: 10px;">
-                                            <span class="card-icon-modern" style="font-size: 1.25rem;">👤</span>
-                                            <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">Datos del Cliente</h3>
+                                <section class="flow-card">
+                                    <header class="flow-card-header">
+                                        <span class="flow-card-icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 17V7l6-3 6 3v10"/><path d="M9 10h6M9 14h6"/></svg>
+                                        </span>
+                                        <div class="flow-card-heading">
+                                            <small>Identificación</small>
+                                            <h2>Datos del cliente</h2>
+                                            <p>Información asociada al servicio y al período de esta declaración.</p>
+                                        </div>
+                                        <span class="flow-card-status">Datos cargados</span>
+                                    </header>
+                                    <div class="flow-info-grid">
+                                        <div class="flow-info-field is-wide">
+                                            <span class="flow-field-label">Cliente o razón social</span>
+                                            <span class="flow-field-value"><asp:Label ID="lblNombre" runat="server"></asp:Label></span>
+                                        </div>
+                                        <div class="flow-info-field">
+                                            <span class="flow-field-label">RUC / identificación</span>
+                                            <span class="flow-field-value"><asp:Label ID="lblRuc" runat="server"></asp:Label></span>
+                                        </div>
+                                        <div class="flow-info-field">
+                                            <span class="flow-field-label">Periodicidad</span>
+                                            <span class="flow-field-value"><asp:Label ID="lblPeriodicidadText" runat="server"></asp:Label></span>
+                                        </div>
+                                        <div class="flow-info-field">
+                                            <span class="flow-field-label">Clase</span>
+                                            <span class="flow-field-value"><asp:TextBox ID="txtClase" runat="server" CssClass="input-modern"></asp:TextBox></span>
+                                        </div>
+                                        <div class="flow-info-field">
+                                            <span class="flow-field-label">Tipo de declaración</span>
+                                            <span class="flow-field-value"><asp:TextBox ID="txtTipoDeclaracion" runat="server" CssClass="input-modern"></asp:TextBox></span>
+                                        </div>
+                                        <div class="flow-info-field">
+                                            <span class="flow-field-label">Mes de declaración</span>
+                                            <span class="flow-field-value"><asp:TextBox ID="txtMesDeclaracion" runat="server" CssClass="input-modern" Enabled="False"></asp:TextBox></span>
+                                        </div>
+                                        <div class="flow-info-field">
+                                            <span class="flow-field-label">Año</span>
+                                            <span class="flow-field-value"><asp:TextBox ID="txtAnioDeclaracion" runat="server" CssClass="input-modern" Enabled="False"></asp:TextBox></span>
+                                        </div>
+                                        <div class="flow-info-field is-wide">
+                                            <span class="flow-field-label">Actividades del RUC</span>
+                                            <span class="flow-field-value"><asp:Label ID="lblActividadesRuc" runat="server"></asp:Label></span>
+                                        </div>
+                                        <div class="flow-info-field is-wide">
+                                            <span class="flow-field-label">Actividad empresarial</span>
+                                            <span class="flow-field-value"><asp:Label ID="lblActEmpresarial" runat="server"></asp:Label></span>
                                         </div>
                                     </div>
+                                </section>
 
-                                    <div class="client-info-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 25px 35px;">
-                                        <!-- Column 1 -->
-                                        <div style="display: flex; flex-direction: column; gap: 14px;">
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Cliente</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem; text-transform: uppercase;"><asp:Label ID="lblNombre" runat="server"></asp:Label></span>
-                                            </div>
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">RUC</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:Label ID="lblRuc" runat="server"></asp:Label></span>
-                                            </div>
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Clase</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtClase" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;"></asp:TextBox></span>
-                                            </div>
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Tipo declaración</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtTipoDeclaracion" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;"></asp:TextBox></span>
-                                            </div>
+                                <section class="flow-card">
+                                    <header class="flow-card-header">
+                                        <span class="flow-card-icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M3 19h18"/><path d="m16 7 3-3 2 2"/></svg>
+                                        </span>
+                                        <div class="flow-card-heading">
+                                            <small>Saldos de apertura</small>
+                                            <h2>Información inicial</h2>
+                                            <p>Registre los valores previos que afectan el cálculo del período.</p>
                                         </div>
-
-                                        <!-- Column 2 -->
-                                        <div style="display: flex; flex-direction: column; gap: 14px;">
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Periodicidad</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:Label ID="lblPeriodicidadText" runat="server"></asp:Label></span>
+                                    </header>
+                                    <div class="flow-financial-grid">
+                                        <article class="flow-balance-card is-primary">
+                                            <div class="flow-balance-title">
+                                                <span>Crédito tributario inicial</span>
+                                                <small>Valores disponibles</small>
                                             </div>
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Mes de declaración</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtMesDeclaracion" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;" Enabled="False"></asp:TextBox></span>
+                                            <div class="flow-balance-row">
+                                                <label for="<%= txtCompras.ClientID %>">Crédito por compras</label>
+                                                <span class="flow-money-input"><span>$</span><asp:TextBox ID="txtCompras" runat="server" CssClass="input-price"></asp:TextBox></span>
                                             </div>
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Año</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtAnioDeclaracion" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;" Enabled="False"></asp:TextBox></span>
+                                            <div class="flow-balance-row">
+                                                <label for="<%= txtRebaja.ClientID %>">Retenciones acumuladas</label>
+                                                <span class="flow-money-input"><span>$</span><asp:TextBox ID="txtRebaja" runat="server" CssClass="input-price"></asp:TextBox></span>
                                             </div>
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Actividades RUC</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:Label ID="lblActividadesRuc" runat="server"></asp:Label></span>
+                                            <div class="flow-balance-row">
+                                                <label for="<%= txtIva.ClientID %>">Ventas a crédito por pagar este mes</label>
+                                                <span class="flow-money-input"><span>$</span><asp:TextBox ID="txtIva" runat="server" CssClass="input-price"></asp:TextBox></span>
                                             </div>
-                                            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
-                                                <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Act. Empresarial</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:Label ID="lblActEmpresarial" runat="server"></asp:Label></span>
+                                        </article>
+                                        <article class="flow-balance-card is-secondary">
+                                            <div class="flow-balance-title">
+                                                <span>Pagos y obligaciones previas</span>
+                                                <small>Si corresponde</small>
                                             </div>
-                                        </div>
+                                            <div class="flow-balance-row">
+                                                <label for="<%= txtInteres.ClientID %>">Interés</label>
+                                                <span class="flow-money-input"><span>$</span><asp:TextBox ID="txtInteres" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                            <div class="flow-balance-row">
+                                                <label for="<%= txtImpuesto.ClientID %>">Impuesto</label>
+                                                <span class="flow-money-input"><span>$</span><asp:TextBox ID="txtImpuesto" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                            <div class="flow-balance-row">
+                                                <label for="<%= txtMulta.ClientID %>">Multa</label>
+                                                <span class="flow-money-input"><span>$</span><asp:TextBox ID="txtMulta" runat="server" CssClass="input-price"></asp:TextBox></span>
+                                            </div>
+                                            <div class="flow-balance-row">
+                                                <label for="<%= ddlMesesCredito.ClientID %>">Meses con ventas a crédito</label>
+                                                <asp:DropDownList ID="ddlMesesCredito" runat="server" CssClass="input-modern-mid">
+                                                    <asp:ListItem Value="0">No aplica</asp:ListItem>
+                                                    <asp:ListItem Value="1">1 mes</asp:ListItem>
+                                                    <asp:ListItem Value="2">2 meses</asp:ListItem>
+                                                    <asp:ListItem Value="3">3 meses</asp:ListItem>
+                                                </asp:DropDownList>
+                                            </div>
+                                        </article>
                                     </div>
-                                </div> <!-- Closes Card 1 (DATOS DEL CLIENTE) -->
-
-                                                                    <div class="main-card-service">
-                                    <div class="section-header-modern">
-                                        <div style="display: flex; align-items: center; gap: 10px;">
-                                            <span class="card-icon-modern" style="font-size: 1.25rem;">📊</span>
-                                            <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f172a; text-transform: uppercase;">Información Inicial</h3>
-                                        </div>
-                                    </div>
-
-                                    <div class="service-grid-layout" style="padding-bottom: 40px;">
-                                        <!-- Left Column: Crédito tributario inicial (Título) -->
-                                        <div class="price-summary-card" style="border-left-color: #3182ce;">
-                                            <label class="label-modern" style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 12px;">Crédito tributario inicial</label>
-                                            <div class="price-row" style="margin-bottom: 10px;">
-                                                <span style="font-weight: 550; color: #4a5568;">Compras:</span>
-                                                <span>$<asp:TextBox ID="txtCompras" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                            <div class="price-row" style="margin-bottom: 10px;">
-                                                <span style="font-weight: 550; color: #4a5568;">Retenciones:</span>
-                                                <span>$<asp:TextBox ID="txtRebaja" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                            <div class="price-row">
-                                                <span style="font-weight: 550; color: #4a5568;">Ventas a crédito a pagar este mes:</span>
-                                                <span>$<asp:TextBox ID="txtIva" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                        </div>
-
-                                        <!-- Right Column: Pago previo -->
-                                        <div class="price-summary-card" style="border-left-color: #38a169;">
-                                            <label class="label-modern" style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 12px;">Pago previo</label>
-                                            <div class="price-row" style="margin-bottom: 10px;">
-                                                <span style="font-weight: 550; color: #4a5568;">Interés:</span>
-                                                <span>$<asp:TextBox ID="txtInteres" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                            <div class="price-row" style="margin-bottom: 10px;">
-                                                <span style="font-weight: 550; color: #4a5568;">Impuesto:</span>
-                                                <span>$<asp:TextBox ID="txtImpuesto" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                            <div class="price-row" style="margin-bottom: 10px;">
-                                                <span style="font-weight: 550; color: #4a5568;">Multa:</span>
-                                                <span>$<asp:TextBox ID="txtMulta" runat="server" CssClass="input-price"></asp:TextBox></span>
-                                            </div>
-                                            <div class="price-row">
-                                                <span style="font-weight: 550; color: #4a5568;">Tiene ventas a crédito este mes?:</span>
-                                                <span><asp:DropDownList ID="ddlMesesCredito" runat="server" CssClass="input-modern-mid">
-                                                    <asp:ListItem Value="0">0</asp:ListItem>
-                                                    <asp:ListItem Value="1">1</asp:ListItem>
-                                                    <asp:ListItem Value="2">2</asp:ListItem>
-                                                    <asp:ListItem Value="3">3</asp:ListItem>
-                                                </asp:DropDownList></span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div> <!-- Closes Card 2 (INFORMACIÓN INICIAL) -->
+                                </section>
 
                                 <!-- Contenedor oculto para preservar los controles originales del formulario y evitar romper la compilación o el code-behind -->
                                 <div style="display: none;">
@@ -1832,13 +1844,13 @@
                             </div>
                         </ProgressTemplate>
                     </asp:UpdateProgress>
-                    <table style="width: 100%">
-                        <tr>
-                            <td style="text-align: center">
-                                <asp:ImageButton ID="ImageButton1" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton1_Click" Width="45px" />
-                            </td>
-                        </tr>
-                    </table>
+                    <div class="flow-save-panel">
+                        <div>
+                            <strong>Guardar información inicial</strong>
+                            <span>Conserve estos valores antes de continuar con ventas y compras.</span>
+                        </div>
+                        <asp:ImageButton ID="ImageButton1" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton1_Click" Width="45px" ToolTip="Guardar información inicial" />
+                    </div>
                 </telerik:RadPageView>
 
                 <telerik:RadPageView runat="server" ID="VENTAS" CssClass="fixed-page-height">

@@ -5,7 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title></title>
+    <title>Consolidado mensual | Declaración de IVA</title>
       <link href='http://fonts.googleapis.com/css?family=Open+Sans:300italic,400italic,600italic,700italic,800italic,400,300,600,700,800' rel='stylesheet' type='text/css' />
 
     <link rel="stylesheet" href="../css/bootstrap.css" />
@@ -32,8 +32,9 @@
 
         </style>
     <script src="../js/vendor/modernizr-2.6.1-respond-1.1.0.min.js"></script>
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
 </head>
-<body>
+<body class="flow-report-page flow-report-content">
     <form id="form1" runat="server">
         <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
             <Scripts>
@@ -45,7 +46,7 @@
         <div>
               <table style="width: 98%; margin: 0 auto;">
                     <tr>
-                        <td colspan="5" style="background-color: #4B6D80; color: white; text-align: center; height: 40px"><strong>RESUMEN CONSOLIDADO DE VENTAS Y COMPRAS MENSUAL
+                        <td colspan="5" style="background-color: #4B6D80; color: white; text-align: center; height: 40px"><strong>Consolidado mensual de ventas y compras
                          
                         </strong></td>
                         </tr>

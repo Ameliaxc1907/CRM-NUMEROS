@@ -6,7 +6,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head runat="server">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <title></title>
+    <title>Resumen de IVA | Declaración de IVA</title>
     <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.2.2/pdf.js"></script>
     <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.2.2/pdf.worker.js"></script>
     <style type="text/css">
@@ -41,8 +41,9 @@ select {
     box-shadow: none !important;
   }
     </style>
+    <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820" />
 </head>
-<body>
+<body class="flow-report-page flow-report-content">
     <form id="form1" runat="server">
          <telerik:RadScriptManager ID="RadScriptManager1" runat="server">
             <Scripts>
@@ -58,7 +59,7 @@ select {
          <table style="width:100%;text-align:center;margin:0 auto">
                         <tr>
                             <td style="background-color: #143a52; height: 50px;">
-                                <h3 class="auto-style3">RESUMEN IVA</h3>
+                                <h3 class="auto-style3">Resumen de IVA</h3>
                             </td>
                         </tr>
                     </table>
