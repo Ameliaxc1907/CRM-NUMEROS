@@ -2656,7 +2656,33 @@ namespace AspxMvc.GestionTributaria
         }
         void grabaClaves()
         {
-            AgregarClaveMemoria();
+            int idCliente = v.validaNumInt(lblIdCliente.Text);
+            int sec = v.validaNumInt(lblIdClaves.Text);
+            Datos.CLIENTEPASSWORD clave = sec > 0
+                ? db.CLIENTEPASSWORD.FirstOrDefault(a => a.sec == sec && a.idCliente == idCliente)
+                : null;
+
+            if (clave == null)
+            {
+                clave = new Datos.CLIENTEPASSWORD();
+                db.CLIENTEPASSWORD.Add(clave);
+            }
+
+            string password = txtContrasena.Text.Trim();
+            if (password == "" && sec > 0)
+                password = clave.Password;
+
+            clave.Institucion = InstitucionSeleccionada();
+            clave.NombreUsuario = txtUsuario.Text.Trim();
+            clave.adicional = txtAdicional.Text.Trim();
+            clave.Password = password;
+            clave.idCliente = idCliente;
+            db.SaveChanges();
+
+            if (sec != 0)
+                QuitarPendiente(PendClavesKey, sec);
+            LimpiarCamposClaves();
+            cargarUsuarios();
         }
         protected void ImageButton4_Click(object sender, ImageClickEventArgs e)
         {
