@@ -1470,6 +1470,14 @@
                 parentMessageToReply = null;
                 $('#messageText').attr('placeholder', 'Escribe un mensaje...');
             }
+            window.abrirBandejaConMensaje = function (destinatarioId, destinatarioNombre, mensaje) {
+                resetMessageForm();
+                var id = parseInt(destinatarioId, 10) || 0;
+                if (id > 0) addRecipient(id, destinatarioNombre || 'Responsable asignado');
+                $('#messageText').val(mensaje || '').focus();
+                $('#modalMensajes').fadeIn(200);
+                cargarListaMensajes(5);
+            };
             function prepareReply(sId, sName, mId) {
                 $.post('<%= ResolveUrl("~/Mensajes/MarkAsRead") %>', { messageId: mId });
                 resetMessageForm();

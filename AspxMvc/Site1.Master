@@ -374,6 +374,7 @@
         .cob-master-cierre-alert { display:none;position:fixed;inset:0;z-index:20000;align-items:flex-start;justify-content:center;padding:112px 20px 20px;background:rgba(8,25,76,.48);backdrop-filter:blur(4px);font-family:Arial,sans-serif; }.cob-master-cierre-alert.is-visible { display:flex; }
         .cob-master-cierre-dialog { width:min(510px,100%);overflow:hidden;border:2px solid #1237e8;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(5,20,70,.35);animation:cobCierreEntrada .25s ease-out; }.cob-master-cierre-alert-head { display:flex;align-items:center;gap:12px;padding:18px;border-bottom:1px solid #dce5ff;background:linear-gradient(120deg,#f9fbff,#edf2ff);color:#102f80; }.cob-master-cierre-alert-icon { width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#fff1cf;color:#b36b00;font-size:24px;font-weight:900;box-shadow:inset 0 0 0 1px #ffe09a; }.cob-master-cierre-alert-title { display:flex;flex:1;flex-direction:column;gap:3px; }.cob-master-cierre-alert-head strong { font-size:17px;letter-spacing:-.2px;color:#0d2d7c; }.cob-master-cierre-alert-type { color:#a56200;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.07em; }.cob-master-cierre-alert-time { padding:5px 8px;border:1px solid #cad7ff;border-radius:99px;background:#fff;color:#1237a5;font-size:10px;font-weight:900;white-space:nowrap; }.cob-master-cierre-alert-body { padding:20px;background:#fff;color:#314d89;font-size:14px;line-height:1.55; }.cob-master-cierre-alert-body p { margin:0 0 17px; }.cob-master-cierre-alert-actions { display:grid;grid-template-columns:1fr 1fr;gap:10px; }.cob-master-cierre-alert-link,.cob-master-cierre-alert-dismiss { display:flex;align-items:center;justify-content:center;min-height:43px;border-radius:10px;font-size:13px;font-weight:900;text-decoration:none !important;cursor:pointer; }.cob-master-cierre-alert-link { background:#1237e8;color:#fff !important;box-shadow:0 6px 13px rgba(18,55,232,.22); }.cob-master-cierre-alert-link:hover { background:#0b2ca9;color:#fff !important; }.cob-master-cierre-alert-dismiss { border:1px solid #bfcdf4;background:#fff;color:#274a99; }.cob-master-cierre-alert-dismiss:hover { background:#f1f5ff; }
         @keyframes cobCierreEntrada { from { opacity:0;transform:translateY(16px) scale(.98); } to { opacity:1;transform:translateY(0) scale(1); } } @media(max-width:520px) { .cob-master-cierre-alert { padding:82px 14px 14px; }.cob-master-cierre-alert-actions { grid-template-columns:1fr; }.cob-master-cierre-alert-time { display:none; } }
+        .x360-message-modal{display:none;position:fixed;inset:0;z-index:25000;align-items:center;justify-content:center;padding:24px;background:rgba(10,28,69,.5);backdrop-filter:blur(4px)}.x360-message-modal.is-open{display:flex}.x360-message-dialog{width:min(620px,100%);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 26px 70px rgba(8,24,64,.35)}.x360-message-head{display:flex;align-items:center;justify-content:space-between;padding:22px 28px;border-bottom:1px solid #e4ebfa;background:#f8faff}.x360-message-head h3{margin:0;color:#073457;font-size:22px}.x360-message-close{border:0;background:transparent;color:#62758f;font-size:28px;line-height:1;cursor:pointer}.x360-message-body{padding:24px 28px}.x360-message-empty{margin:0 0 20px;text-align:center;color:#6d7f99;font-size:16px}.x360-message-label{display:block;margin-bottom:7px;color:#556b88;font-size:12px;font-weight:800;text-align:center}.x360-message-recipient,.x360-message-text{box-sizing:border-box;width:100%;border:1px solid #c8d7ec;border-radius:10px;background:#fff;color:#173b5d;font:inherit}.x360-message-recipient{display:flex;align-items:center;min-height:54px;padding:8px 10px;background:#f8fbff;font-weight:700}.x360-message-recipient-tag{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:7px;background:#eaf1ff;color:#123eb5;font-weight:800}.x360-message-recipient-empty{color:#a13a3a;font-weight:700}.x360-message-text{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;height:132px!important;min-height:132px;padding:14px;resize:vertical}.x360-message-footer{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding-top:16px;border-top:1px solid #e5ecf6}.x360-message-all{color:#0f6f93;font-weight:800;text-decoration:none}.x360-message-send{border:0;border-radius:10px;background:#0f6f93;color:#fff;padding:12px 25px;font-weight:800;cursor:pointer;box-shadow:0 8px 18px rgba(15,111,147,.22)}.x360-message-send:hover{background:#095b7b}.x360-message-send:disabled{opacity:.65;cursor:wait}
     </style>
     <script type="text/javascript">
         function cobranzaSyncAutocomplete(inputId, hiddenId, listId) {
@@ -495,9 +496,70 @@
             </div>
         </div>
 
+        <div id="x360MessageModal" class="x360-message-modal" role="dialog" aria-modal="true" aria-labelledby="x360MessageTitle">
+            <div class="x360-message-dialog">
+                <div class="x360-message-head"><h3 id="x360MessageTitle">Bandeja de Entrada</h3><button type="button" class="x360-message-close" aria-label="Cerrar" onclick="cerrarBandejaInformarCobranza()">&times;</button></div>
+                <div class="x360-message-body">
+                    <p class="x360-message-empty">No hay mensajes nuevos</p>
+                    <label class="x360-message-label" for="x360MessageRecipient">PARA:</label>
+                    <div id="x360MessageRecipient" class="x360-message-recipient"></div>
+                    <textarea id="x360MessageText" class="x360-message-text" placeholder="Escribe un mensaje..." aria-label="Mensaje" style="margin-top:16px"></textarea>
+                    <div class="x360-message-footer"><a class="x360-message-all" href="<%= ResolveUrl("~/Mensajes/Index") %>">Ver todos los mensajes</a><button id="x360MessageSend" type="button" class="x360-message-send">Enviar</button></div>
+                </div>
+            </div>
+        </div>
+
       
      
     </form>
+    <script type="text/javascript">
+        (function () {
+            var recipientId = 0;
+            function byId(id) { return document.getElementById(id); }
+            window.cerrarBandejaInformarCobranza = function () {
+                var modal = byId('x360MessageModal');
+                if (modal) modal.className = 'x360-message-modal';
+            };
+            window.abrirBandejaConMensaje = function (id, nombre, mensaje) {
+                recipientId = parseInt(id, 10) || 0;
+                var recipient = byId('x360MessageRecipient');
+                var text = byId('x360MessageText');
+                var modal = byId('x360MessageModal');
+                if (!modal || !recipient || !text) return;
+                recipient.innerHTML = '';
+                var tag = document.createElement('span');
+                tag.className = recipientId ? 'x360-message-recipient-tag' : 'x360-message-recipient-empty';
+                tag.textContent = nombre || (recipientId ? 'Responsable asignado' : 'No se encontró un responsable asignado');
+                recipient.appendChild(tag);
+                text.value = mensaje || '';
+                modal.className = 'x360-message-modal is-open';
+                window.setTimeout(function () { text.focus(); }, 0);
+            };
+            byId('x360MessageSend').addEventListener('click', function () {
+                var button = this;
+                var text = byId('x360MessageText').value.trim();
+                if (!recipientId) { alert('No se encontró el responsable asignado para este servicio.'); return; }
+                if (!text) { alert('Escriba el mensaje antes de enviarlo.'); return; }
+                button.disabled = true;
+                var body = 'recipientIds=' + encodeURIComponent(recipientId) + '&messageText=' + encodeURIComponent(text);
+                var request = new XMLHttpRequest();
+                request.open('POST', '<%= ResolveUrl("~/Home/SaveMessage") %>', true);
+                request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded; charset=UTF-8');
+                request.onreadystatechange = function () {
+                    if (request.readyState !== 4) return;
+                    button.disabled = false;
+                    if (request.status >= 200 && request.status < 300 && request.responseText.indexOf('Error') < 0) {
+                        alert('Mensaje enviado correctamente.');
+                        cerrarBandejaInformarCobranza();
+                    } else alert('No fue posible enviar el mensaje. Inténtelo nuevamente.');
+                };
+                request.send(body);
+            });
+            byId('x360MessageModal').addEventListener('click', function (event) {
+                if (event.target === this) cerrarBandejaInformarCobranza();
+            });
+        }());
+    </script>
     <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260722-v2") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>

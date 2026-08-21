@@ -605,14 +605,6 @@ namespace AspxMvc.Clases
 
         public DataTable ObtenerClientesCobranza(string filtroCliente)
         {
-            if (VistaCobranzaDisponible())
-            {
-                SincronizarDocumentos();
-                return EjecutarTabla(
-                    "SELECT DISTINCT IdCliente, Cliente FROM dbo.vw_CobranzaCartera WHERE (@FiltroCliente = '' OR Cliente LIKE @FiltroCliente) ORDER BY Cliente",
-                    CrearParametros(new SqlParameter("@FiltroCliente", "%" + (filtroCliente ?? string.Empty).Trim() + "%")));
-            }
-
             return EjecutarTabla(
                 "SELECT codCliente AS IdCliente, nombreRazonSocial AS Cliente FROM CLIENTES WHERE estado = 'A' AND (@FiltroCliente = '' OR nombreRazonSocial LIKE @FiltroCliente) ORDER BY nombreRazonSocial",
                 CrearParametros(new SqlParameter("@FiltroCliente", "%" + (filtroCliente ?? string.Empty).Trim() + "%")));
@@ -623,20 +615,9 @@ namespace AspxMvc.Clases
             if (idCliente <= 0)
                 return string.Empty;
 
-            DataTable table;
-            if (VistaCobranzaDisponible())
-            {
-                SincronizarDocumentos();
-                table = EjecutarTabla(
-                    "SELECT TOP 1 Cliente FROM dbo.vw_CobranzaCartera WHERE IdCliente = @IdCliente",
-                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
-            }
-            else
-            {
-                table = EjecutarTabla(
-                    "SELECT TOP 1 nombreRazonSocial AS Cliente FROM CLIENTES WHERE codCliente = @IdCliente",
-                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
-            }
+            DataTable table = EjecutarTabla(
+                "SELECT TOP 1 nombreRazonSocial AS Cliente FROM CLIENTES WHERE codCliente = @IdCliente AND estado = 'A'",
+                CrearParametros(new SqlParameter("@IdCliente", idCliente)));
 
             return table.Rows.Count > 0 ? Convert.ToString(table.Rows[0]["Cliente"]) : string.Empty;
         }
@@ -647,27 +628,12 @@ namespace AspxMvc.Clases
             if (string.IsNullOrWhiteSpace(texto))
                 return 0;
 
-            DataTable table;
-            if (VistaCobranzaDisponible())
-            {
-                SincronizarDocumentos();
-                table = EjecutarTabla(
-                    @"SELECT TOP 2 IdCliente
-                      FROM dbo.vw_CobranzaCartera
-                      WHERE Cliente = @Cliente
-                      GROUP BY IdCliente
-                      ORDER BY IdCliente",
-                    CrearParametros(new SqlParameter("@Cliente", texto)));
-            }
-            else
-            {
-                table = EjecutarTabla(
-                    @"SELECT TOP 2 codCliente AS IdCliente
-                      FROM CLIENTES
-                      WHERE nombreRazonSocial = @Cliente
-                      ORDER BY codCliente",
-                    CrearParametros(new SqlParameter("@Cliente", texto)));
-            }
+            DataTable table = EjecutarTabla(
+                @"SELECT TOP 2 codCliente AS IdCliente
+                  FROM CLIENTES
+                  WHERE nombreRazonSocial = @Cliente AND estado = 'A'
+                  ORDER BY codCliente",
+                CrearParametros(new SqlParameter("@Cliente", texto)));
 
             if (table.Rows.Count == 1)
                 return Convert.ToInt32(table.Rows[0]["IdCliente"]);

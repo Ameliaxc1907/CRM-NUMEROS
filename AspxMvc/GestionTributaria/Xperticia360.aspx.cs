@@ -26,6 +26,11 @@ namespace AspxMvc.GestionTributaria
             set { ViewState["ClienteActual"] = value; }
         }
 
+        protected int ClienteActualId
+        {
+            get { return ClienteActual; }
+        }
+
         private string FiltroLineaServicios
         {
             get { return Convert.ToString(ViewState["FiltroLineaServicios"]); }
@@ -234,11 +239,16 @@ namespace AspxMvc.GestionTributaria
                         ISNULL(cs.total,ISNULL(cs.valor,0)) AS Valor,
                         CASE WHEN ISNULL(cs.total,ISNULL(cs.valor,0)) > ISNULL(cs.anticipo,0) THEN ISNULL(cs.total,ISNULL(cs.valor,0))-ISNULL(cs.anticipo,0) ELSE 0 END AS Saldo,
                         ISNULL(NULLIF(cs.proceso,''),'') AS NumeroProceso,
-                        ISNULL(NULLIF(cs.estadoAprobado,''),'Pendiente') AS EstadoSolicitud
+                        ISNULL(NULLIF(cs.estadoAprobado,''),'Pendiente') AS EstadoSolicitud,
+                        COALESCE(NULLIF(vendedorCliente.idUsuario,0), NULLIF(usuarioCliente.usu_secuencial,0), NULLIF(clienteActual.idVendedor,0), 0) AS VendedorId,
+                        COALESCE(NULLIF(usuarioCliente.usu_nombre,''), NULLIF(vendedorCliente.nombre,''),'') AS VendedorNombre
                     FROM GTCLIENTESSERVICIOS cs
                     LEFT JOIN GTSERVICIOS gs ON gs.idServicio=cs.idServicio
                     LEFT JOIN GTSERVICIOSLINEA gl ON gl.idLinea=gs.linea
                     LEFT JOIN GTIVAPERIODICIDAD ip ON ip.idPeriodicidad=cs.periodicidad
+                    LEFT JOIN CLIENTES clienteActual ON clienteActual.codCliente=cs.idCliente
+                    LEFT JOIN VENDEDOR vendedorCliente ON clienteActual.idVendedor=vendedorCliente.sec OR clienteActual.idVendedor=vendedorCliente.idUsuario
+                    LEFT JOIN Usuario usuarioCliente ON usuarioCliente.usu_secuencial=ISNULL(vendedorCliente.idUsuario,clienteActual.idVendedor)
                     WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
                       AND UPPER(LTRIM(RTRIM(ISNULL(cs.estado,'')))) <> 'COTIZACION'
                     UNION ALL
@@ -260,11 +270,16 @@ namespace AspxMvc.GestionTributaria
                         CAST(0 AS decimal(18,2)) AS Valor,
                         CAST(0 AS decimal(18,2)) AS Saldo,
                         '' AS NumeroProceso,
-                        'Activo' AS EstadoSolicitud
+                        'Activo' AS EstadoSolicitud,
+                        COALESCE(NULLIF(vendedorCliente.idUsuario,0), NULLIF(usuarioCliente.usu_secuencial,0), NULLIF(clienteActual.idVendedor,0), 0) AS VendedorId,
+                        COALESCE(NULLIF(usuarioCliente.usu_nombre,''), NULLIF(vendedorCliente.nombre,''),'') AS VendedorNombre
                     FROM GTCLIENTEPERIODSERV ps
                     LEFT JOIN GTSERVICIOS gs ON gs.idServicio=ps.idServicio
                     LEFT JOIN GTSERVICIOSLINEA gl ON gl.idLinea=gs.linea
                     LEFT JOIN GTIVAPERIODICIDAD ip ON ip.idPeriodicidad=ps.idPeriodicidad
+                    LEFT JOIN CLIENTES clienteActual ON clienteActual.codCliente=ps.idCliente
+                    LEFT JOIN VENDEDOR vendedorCliente ON clienteActual.idVendedor=vendedorCliente.sec OR clienteActual.idVendedor=vendedorCliente.idUsuario
+                    LEFT JOIN Usuario usuarioCliente ON usuarioCliente.usu_secuencial=ISNULL(vendedorCliente.idUsuario,clienteActual.idVendedor)
                     WHERE ps.idCliente=@clienteId AND ps.estado=1
                 ) resumen ORDER BY Fecha DESC", new SqlParameter("@clienteId", clienteId));
             DataTable serviciosResumen = servicios.Clone();
@@ -371,9 +386,13 @@ namespace AspxMvc.GestionTributaria
             alertas.Columns.Add("Detalle");
             alertas.Columns.Add("Accion");
             alertas.Columns.Add("TipoGestion");
+            alertas.Columns.Add("ClienteId", typeof(int));
+            alertas.Columns.Add("VendedorId", typeof(int));
+            alertas.Columns.Add("VendedorNombre");
+            alertas.Columns.Add("Mensaje");
 
             if (pendiente > 0)
-                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-money", "Cobro pendiente por " + pendiente.ToString("C2", new CultureInfo("es-EC")), "El cliente mantiene un saldo pendiente de cobro.", "Ver gestión", "Seguimiento de cobranza");
+                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-money", "Cobro pendiente por " + pendiente.ToString("C2", new CultureInfo("es-EC")), "El cliente mantiene un saldo pendiente de cobro.", "Ver gestión", "Seguimiento de cobranza", "registro-pagos", clienteId);
 
             foreach (DataRow servicio in servicios.Rows)
             {
@@ -382,11 +401,18 @@ namespace AspxMvc.GestionTributaria
                 if (EsEstadoFinal(estado) || !DateTime.TryParse(Convert.ToString(servicio["Fecha"]), out fecha)) continue;
                 int dias = (DateTime.Today - fecha.Date).Days;
                 if (dias < 8) continue;
-                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-clock-o", "Trámite sin actualización", Convert.ToString(servicio["Servicio"]) + " requiere revisión; última actualización hace " + dias + " días.", "Ver trámite", "Revisión de servicios activos");
+                string nombreServicio = Convert.ToString(servicio["Servicio"]);
+                int vendedorId;
+                Int32.TryParse(Convert.ToString(servicio["VendedorId"]), out vendedorId);
+                string vendedorNombre = Convert.ToString(servicio["VendedorNombre"]);
+                string mensaje = "Por favor, verifique el estado del trámite " + nombreServicio + " del cliente " + lblNombreCliente.Text + ".";
+                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-clock-o", "Trámite sin actualización", nombreServicio + " requiere revisión; última actualización hace " + dias + " días.", "Informar a cobranza", "Revisión de servicios activos", "informar-cobranza", clienteId, vendedorId, vendedorNombre, mensaje);
                 break;
             }
 
-            CargarAlertasContrato(clienteId, alertas);
+            // Temporalmente desactivada: se conserva la lógica para reactivarla cuando sea aprobada.
+            const bool alertasContratoHabilitadas = false;
+            if (alertasContratoHabilitadas) CargarAlertasContrato(clienteId, alertas);
 
             DataTable seguimientos = Consultar(@"SELECT TOP 1 TipoAtencion, FechaAtencion
                 FROM Xperticia360Atencion
@@ -441,8 +467,13 @@ namespace AspxMvc.GestionTributaria
             return valor.Contains("FINALIZ") || valor.Contains("PROCESAD") || valor.Contains("CERRAD") || valor.Contains("ELIMINAD");
         }
 
-        private static void AgregarAlerta(DataTable alertas, string clase, string icono, string titulo, string detalle, string accion, string tipoGestion)
+        private static void AgregarAlerta(DataTable alertas, string clase, string icono, string titulo, string detalle, string accion, string tipoGestion, string destino = "", int clienteId = 0, int vendedorId = 0, string vendedorNombre = "", string mensaje = "")
         {
+            if (!alertas.Columns.Contains("Destino")) alertas.Columns.Add("Destino");
+            if (!alertas.Columns.Contains("ClienteId")) alertas.Columns.Add("ClienteId", typeof(int));
+            if (!alertas.Columns.Contains("VendedorId")) alertas.Columns.Add("VendedorId", typeof(int));
+            if (!alertas.Columns.Contains("VendedorNombre")) alertas.Columns.Add("VendedorNombre");
+            if (!alertas.Columns.Contains("Mensaje")) alertas.Columns.Add("Mensaje");
             DataRow alerta = alertas.NewRow();
             alerta["Clase"] = clase;
             alerta["Icono"] = icono;
@@ -450,6 +481,11 @@ namespace AspxMvc.GestionTributaria
             alerta["Detalle"] = detalle;
             alerta["Accion"] = accion;
             alerta["TipoGestion"] = tipoGestion;
+            alerta["Destino"] = destino;
+            alerta["ClienteId"] = clienteId;
+            alerta["VendedorId"] = vendedorId;
+            alerta["VendedorNombre"] = vendedorNombre;
+            alerta["Mensaje"] = mensaje;
             alertas.Rows.Add(alerta);
         }
 
@@ -666,6 +702,7 @@ namespace AspxMvc.GestionTributaria
         }
 
         protected string Encode(object valor) { return HttpUtility.HtmlEncode(Convert.ToString(valor)); }
+        protected string JavaScript(object valor) { return HttpUtility.JavaScriptStringEncode(Convert.ToString(valor)); }
         protected string Iniciales(object valor)
         {
             string[] partes = Convert.ToString(valor).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
