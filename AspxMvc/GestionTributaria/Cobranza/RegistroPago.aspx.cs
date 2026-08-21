@@ -206,6 +206,23 @@ namespace AspxMvc.GestionTributaria.Cobranza
             int idDoc = LeerEntero(Request.QueryString["idDoc"]);
             if (idDoc > 0 && ddlDocumento.Items.FindByValue(idDoc.ToString()) != null)
                 ddlDocumento.SelectedValue = idDoc.ToString();
+            else
+            {
+                string numeroProceso = Convert.ToString(Request.QueryString["proceso"]).Trim();
+                if (!String.IsNullOrWhiteSpace(numeroProceso))
+                {
+                    foreach (DataRow documento in documentos.Rows)
+                    {
+                        if (!String.Equals(Convert.ToString(documento["NumeroDocumento"]).Trim(), numeroProceso, StringComparison.OrdinalIgnoreCase))
+                            continue;
+
+                        string idDocumento = Convert.ToString(documento["IdDocumentoCartera"]);
+                        if (ddlDocumento.Items.FindByValue(idDocumento) != null)
+                            ddlDocumento.SelectedValue = idDocumento;
+                        break;
+                    }
+                }
+            }
         }
 
         private void CargarDetalleDocumento()

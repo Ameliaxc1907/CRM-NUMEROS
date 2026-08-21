@@ -264,7 +264,7 @@
             var gestionTab = document.querySelector('[data-x360-section="gestiones"]');
             if (gestionTab) navegarSeccionCliente(gestionTab, 'gestiones');
         }
-        function abrirAlertaCliente(tipoGestion, destino, clienteId, vendedorId, vendedorNombre, mensaje) {
+        function abrirAlertaCliente(tipoGestion, destino, clienteId, vendedorId, vendedorNombre, mensaje, numeroProceso) {
             if (destino === 'informar-cobranza') {
                 if (typeof window.abrirBandejaConMensaje === 'function') {
                     window.abrirBandejaConMensaje(vendedorId, vendedorNombre, mensaje);
@@ -274,7 +274,10 @@
             if (destino === 'registro-pagos') {
                 clienteId = parseInt(clienteId, 10) || <%= ClienteActualId %>;
                 if (clienteId > 0) {
-                    window.location.href = '<%= ResolveUrl("~/GestionTributaria/Cobranza/RegistroPago.aspx") %>?idCli=' + encodeURIComponent(clienteId);
+                    var url = '<%= ResolveUrl("~/GestionTributaria/Cobranza/RegistroPago.aspx") %>?idCli=' + encodeURIComponent(clienteId);
+                    if (!numeroProceso) numeroProceso = '<%= JavaScript(ProcesoCobroAlerta) %>';
+                    if (numeroProceso) url += '&proceso=' + encodeURIComponent(numeroProceso);
+                    window.location.href = url;
                     return;
                 }
             }

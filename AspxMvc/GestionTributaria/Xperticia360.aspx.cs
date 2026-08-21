@@ -31,6 +31,8 @@ namespace AspxMvc.GestionTributaria
             get { return ClienteActual; }
         }
 
+        protected string ProcesoCobroAlerta { get; set; }
+
         private string FiltroLineaServicios
         {
             get { return Convert.ToString(ViewState["FiltroLineaServicios"]); }
@@ -379,6 +381,7 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarAlertasCliente(int clienteId, decimal pendiente, DataTable servicios)
         {
+            ProcesoCobroAlerta = String.Empty;
             DataTable alertas = new DataTable();
             alertas.Columns.Add("Clase");
             alertas.Columns.Add("Icono");
@@ -390,9 +393,26 @@ namespace AspxMvc.GestionTributaria
             alertas.Columns.Add("VendedorId", typeof(int));
             alertas.Columns.Add("VendedorNombre");
             alertas.Columns.Add("Mensaje");
+            alertas.Columns.Add("NumeroProceso");
 
             if (pendiente > 0)
-                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-money", "Cobro pendiente por " + pendiente.ToString("C2", new CultureInfo("es-EC")), "El cliente mantiene un saldo pendiente de cobro.", "Ver gestión", "Seguimiento de cobranza", "registro-pagos", clienteId);
+            {
+                string numeroProceso = String.Empty;
+                foreach (DataRow servicio in servicios.Rows)
+                {
+                    decimal saldoServicio;
+                    if (!Decimal.TryParse(Convert.ToString(servicio["Saldo"]), out saldoServicio) || saldoServicio <= 0)
+                        continue;
+
+                    numeroProceso = Convert.ToString(servicio["NumeroProceso"]).Trim();
+                    if (!String.IsNullOrWhiteSpace(numeroProceso))
+                        break;
+                }
+
+                ProcesoCobroAlerta = numeroProceso;
+
+                AgregarAlerta(alertas, "x360-summary-alert-warning", "fa-money", "Cobro pendiente por " + pendiente.ToString("C2", new CultureInfo("es-EC")), "El cliente mantiene un saldo pendiente de cobro.", "Ver gestión", "Seguimiento de cobranza", "registro-pagos", clienteId, 0, String.Empty, String.Empty, numeroProceso);
+            }
 
             foreach (DataRow servicio in servicios.Rows)
             {
@@ -467,13 +487,14 @@ namespace AspxMvc.GestionTributaria
             return valor.Contains("FINALIZ") || valor.Contains("PROCESAD") || valor.Contains("CERRAD") || valor.Contains("ELIMINAD");
         }
 
-        private static void AgregarAlerta(DataTable alertas, string clase, string icono, string titulo, string detalle, string accion, string tipoGestion, string destino = "", int clienteId = 0, int vendedorId = 0, string vendedorNombre = "", string mensaje = "")
+        private static void AgregarAlerta(DataTable alertas, string clase, string icono, string titulo, string detalle, string accion, string tipoGestion, string destino = "", int clienteId = 0, int vendedorId = 0, string vendedorNombre = "", string mensaje = "", string numeroProceso = "")
         {
             if (!alertas.Columns.Contains("Destino")) alertas.Columns.Add("Destino");
             if (!alertas.Columns.Contains("ClienteId")) alertas.Columns.Add("ClienteId", typeof(int));
             if (!alertas.Columns.Contains("VendedorId")) alertas.Columns.Add("VendedorId", typeof(int));
             if (!alertas.Columns.Contains("VendedorNombre")) alertas.Columns.Add("VendedorNombre");
             if (!alertas.Columns.Contains("Mensaje")) alertas.Columns.Add("Mensaje");
+            if (!alertas.Columns.Contains("NumeroProceso")) alertas.Columns.Add("NumeroProceso");
             DataRow alerta = alertas.NewRow();
             alerta["Clase"] = clase;
             alerta["Icono"] = icono;
@@ -486,6 +507,7 @@ namespace AspxMvc.GestionTributaria
             alerta["VendedorId"] = vendedorId;
             alerta["VendedorNombre"] = vendedorNombre;
             alerta["Mensaje"] = mensaje;
+            alerta["NumeroProceso"] = numeroProceso;
             alertas.Rows.Add(alerta);
         }
 
