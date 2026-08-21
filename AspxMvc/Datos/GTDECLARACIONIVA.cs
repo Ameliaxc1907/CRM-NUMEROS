@@ -58,5 +58,6 @@ namespace AspxMvc.Datos
         public Nullable<decimal> c904 { get; set; }
         public Nullable<int> numPeriodos { get; set; }
         public Nullable<decimal> c485 { get; set; }
+        public Nullable<decimal> c625 { get; set; }
     }
 }

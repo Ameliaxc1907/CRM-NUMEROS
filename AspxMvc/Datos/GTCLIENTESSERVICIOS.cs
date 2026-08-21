@@ -14,6 +14,12 @@ namespace AspxMvc.Datos
     
     public partial class GTCLIENTESSERVICIOS
     {
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
+        public GTCLIENTESSERVICIOS()
+        {
+            this.GTCLIENTESSERVICIOS1 = new HashSet<GTCLIENTESSERVICIOS>();
+        }
+    
         public int sec { get; set; }
         public Nullable<int> idCliente { get; set; }
         public Nullable<int> idServicio { get; set; }
@@ -70,5 +76,21 @@ namespace AspxMvc.Datos
         public Nullable<decimal> valorReclamo { get; set; }
         public Nullable<bool> vendido { get; set; }
         public int cantidad { get; set; }
+        public bool ContratoFirmado { get; set; }
+        public Nullable<System.DateTime> FechaContratoFirmado { get; set; }
+        public string ContratoArchivoRuta { get; set; }
+        public string ContratoArchivoNombre { get; set; }
+        public Nullable<System.DateTime> FechaContratoCarga { get; set; }
+        public Nullable<int> UsuarioContratoCarga { get; set; }
+        public Nullable<int> OportunidadId { get; set; }
+        public Nullable<int> CotizacionOrigenId { get; set; }
+        public Nullable<System.DateTime> FechaFinalizacionAnalisis { get; set; }
+        public Nullable<System.DateTime> FechaLimiteCobroComercial { get; set; }
+        public string EstadoPago { get; set; }
+        public Nullable<System.DateTime> FechaPagoTotal { get; set; }
+    
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
+        public virtual ICollection<GTCLIENTESSERVICIOS> GTCLIENTESSERVICIOS1 { get; set; }
+        public virtual GTCLIENTESSERVICIOS GTCLIENTESSERVICIOS2 { get; set; }
     }
 }

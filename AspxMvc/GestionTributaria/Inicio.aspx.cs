@@ -470,6 +470,7 @@ namespace AspxMvc.GestionTributaria
                     txtCredRentaUnico.Text = c.enagenación.ToString();
                     lblIdMovimiento.Text = c.sec.ToString();
                     txtRebaja.Text = c.rebaja.ToString();
+                    txtPrescipcion.Text = c.c625.ToString();
                     try
                     {
                         ddlActividad1.SelectedValue = c.actividad;
@@ -993,6 +994,7 @@ namespace AspxMvc.GestionTributaria
                 c.desdeMesNum = v.validaNumInt(ddlMesInicio.SelectedValue);
                 c.hastaMesNum = v.validaNumInt(ddlMesFinal.SelectedValue);
                 c.rebaja = v.validaNum(txtRebaja.Text);
+                c.c625 = v.validaNum(txtPrescipcion.Text);
                 c.chkVentas = CheckBox1.Checked;
                 c.chkPorc = CheckBox2.Checked;
                 if (CheckBox1.Checked == true)

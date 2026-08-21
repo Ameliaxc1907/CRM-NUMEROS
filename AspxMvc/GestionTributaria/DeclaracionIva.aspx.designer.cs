@@ -1185,6 +1185,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label c624;
 
         /// <summary>
+        /// Control c625.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label c625;
+
+        /// <summary>
         /// Control c620.
         /// </summary>
         /// <remarks>

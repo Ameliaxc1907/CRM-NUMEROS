@@ -96,8 +96,8 @@
           <Property Name="idCliente" Type="int" />
           <Property Name="Institucion" Type="varchar" MaxLength="150" />
           <Property Name="NombreUsuario" Type="varchar" MaxLength="50" />
-          <Property Name="adicional" Type="varchar" MaxLength="50" />
           <Property Name="Password" Type="varchar" MaxLength="50" />
+          <Property Name="adicional" Type="varchar" MaxLength="50" />
         </EntityType>
         <EntityType Name="CLIENTES">
           <Key>
@@ -1201,6 +1201,18 @@
           <Property Name="valorReclamo" Type="decimal" Precision="18" Scale="2" />
           <Property Name="vendido" Type="bit" />
           <Property Name="cantidad" Type="int" Nullable="false" />
+          <Property Name="ContratoFirmado" Type="bit" Nullable="false" />
+          <Property Name="FechaContratoFirmado" Type="datetime" />
+          <Property Name="ContratoArchivoRuta" Type="nvarchar" MaxLength="500" />
+          <Property Name="ContratoArchivoNombre" Type="nvarchar" MaxLength="255" />
+          <Property Name="FechaContratoCarga" Type="datetime" />
+          <Property Name="UsuarioContratoCarga" Type="int" />
+          <Property Name="OportunidadId" Type="int" />
+          <Property Name="CotizacionOrigenId" Type="int" />
+          <Property Name="FechaFinalizacionAnalisis" Type="datetime" />
+          <Property Name="FechaLimiteCobroComercial" Type="datetime" />
+          <Property Name="EstadoPago" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="FechaPagoTotal" Type="datetime" />
         </EntityType>
         <EntityType Name="GTCOMPRAS">
           <Key>
@@ -1313,6 +1325,7 @@
           <Property Name="c904" Type="decimal" Precision="18" Scale="2" />
           <Property Name="numPeriodos" Type="int" />
           <Property Name="c485" Type="decimal" Precision="18" Scale="2" />
+          <Property Name="c625" Type="decimal" Precision="18" Scale="2" />
         </EntityType>
         <EntityType Name="GTDECLARACIONTIPO">
           <Key>
@@ -1758,6 +1771,7 @@
           <Property Name="numCajas" Type="int" />
           <Property Name="CertificadoBMP" Type="varchar" MaxLength="50" />
           <Property Name="numMesesCredito" Type="int" />
+          <Property Name="c625" Type="decimal" Precision="18" Scale="2" />
         </EntityType>
         <EntityType Name="GTINICIALANIOSANTERIORES">
           <Key>
@@ -3176,6 +3190,18 @@
             </Dependent>
           </ReferentialConstraint>
         </Association>
+        <Association Name="FK_GTCLIENTESSERVICIOS_CotizacionOrigen">
+          <End Role="GTCLIENTESSERVICIOS" Type="Self.GTCLIENTESSERVICIOS" Multiplicity="0..1" />
+          <End Role="GTCLIENTESSERVICIOS1" Type="Self.GTCLIENTESSERVICIOS" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="GTCLIENTESSERVICIOS">
+              <PropertyRef Name="sec" />
+            </Principal>
+            <Dependent Role="GTCLIENTESSERVICIOS1">
+              <PropertyRef Name="CotizacionOrigenId" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
         <Association Name="FK_Tarea_Usuario">
           <End Role="Usuario" Type="Self.Usuario" Multiplicity="0..1" />
           <End Role="Tarea" Type="Self.Tarea" Multiplicity="*" />
@@ -3385,6 +3411,10 @@
           <AssociationSet Name="FK_FACTURA_EMISOR" Association="Self.FK_FACTURA_EMISOR">
             <End Role="EMISOR" EntitySet="EMISOR" />
             <End Role="FACTURA" EntitySet="FACTURA" />
+          </AssociationSet>
+          <AssociationSet Name="FK_GTCLIENTESSERVICIOS_CotizacionOrigen" Association="Self.FK_GTCLIENTESSERVICIOS_CotizacionOrigen">
+            <End Role="GTCLIENTESSERVICIOS" EntitySet="GTCLIENTESSERVICIOS" />
+            <End Role="GTCLIENTESSERVICIOS1" EntitySet="GTCLIENTESSERVICIOS" />
           </AssociationSet>
           <AssociationSet Name="FK_Tarea_Usuario" Association="Self.FK_Tarea_Usuario">
             <End Role="Usuario" EntitySet="Usuario" />
@@ -4619,6 +4649,7 @@
           <Property Name="c904" Type="Decimal" Precision="18" Scale="2" />
           <Property Name="numPeriodos" Type="Int32" />
           <Property Name="c485" Type="Decimal" Precision="18" Scale="2" />
+          <Property Name="c625" Type="Decimal" Precision="18" Scale="2" />
         </EntityType>
         <EntityType Name="GTDECLARACIONTIPO">
           <Key>
@@ -5064,6 +5095,7 @@
           <Property Name="numCajas" Type="Int32" />
           <Property Name="CertificadoBMP" Type="String" MaxLength="50" FixedLength="false" Unicode="false" />
           <Property Name="numMesesCredito" Type="Int32" />
+          <Property Name="c625" Type="Decimal" Precision="18" Scale="2" />
         </EntityType>
         <EntityType Name="GTINICIALANIOSANTERIORES">
           <Key>
@@ -6637,6 +6669,10 @@
             <End Role="Usuario" EntitySet="Usuario" />
             <End Role="Tarea" EntitySet="Tarea" />
           </AssociationSet>
+          <AssociationSet Name="FK_GTCLIENTESSERVICIOS_CotizacionOrigen" Association="numerosacesoresModel.FK_GTCLIENTESSERVICIOS_CotizacionOrigen">
+            <End Role="GTCLIENTESSERVICIOS" EntitySet="GTCLIENTESSERVICIOS" />
+            <End Role="GTCLIENTESSERVICIOS1" EntitySet="GTCLIENTESSERVICIOS" />
+          </AssociationSet>
         </EntityContainer>
         <EntityType Name="PERFILES">
           <Key>
@@ -6764,6 +6800,20 @@
           <Property Name="valorReclamo" Type="Decimal" Precision="18" Scale="2" />
           <Property Name="vendido" Type="Boolean" />
           <Property Name="cantidad" Type="Int32" Nullable="false" />
+          <Property Name="ContratoFirmado" Type="Boolean" Nullable="false" />
+          <Property Name="FechaContratoFirmado" Type="DateTime" Precision="3" />
+          <Property Name="ContratoArchivoRuta" Type="String" MaxLength="500" FixedLength="false" Unicode="true" />
+          <Property Name="ContratoArchivoNombre" Type="String" MaxLength="255" FixedLength="false" Unicode="true" />
+          <Property Name="FechaContratoCarga" Type="DateTime" Precision="3" />
+          <Property Name="UsuarioContratoCarga" Type="Int32" />
+          <Property Name="OportunidadId" Type="Int32" />
+          <Property Name="CotizacionOrigenId" Type="Int32" />
+          <Property Name="FechaFinalizacionAnalisis" Type="DateTime" Precision="3" />
+          <Property Name="FechaLimiteCobroComercial" Type="DateTime" Precision="3" />
+          <Property Name="EstadoPago" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="FechaPagoTotal" Type="DateTime" Precision="3" />
+          <NavigationProperty Name="GTCLIENTESSERVICIOS1" Relationship="numerosacesoresModel.FK_GTCLIENTESSERVICIOS_CotizacionOrigen" FromRole="GTCLIENTESSERVICIOS" ToRole="GTCLIENTESSERVICIOS1" />
+          <NavigationProperty Name="GTCLIENTESSERVICIOS2" Relationship="numerosacesoresModel.FK_GTCLIENTESSERVICIOS_CotizacionOrigen" FromRole="GTCLIENTESSERVICIOS1" ToRole="GTCLIENTESSERVICIOS" />
         </EntityType>
         <EntityType Name="Tarea">
           <Key>
@@ -6790,6 +6840,18 @@
             </Principal>
             <Dependent Role="Tarea">
               <PropertyRef Name="usu_secuencial" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <Association Name="FK_GTCLIENTESSERVICIOS_CotizacionOrigen">
+          <End Type="numerosacesoresModel.GTCLIENTESSERVICIOS" Role="GTCLIENTESSERVICIOS" Multiplicity="0..1" />
+          <End Type="numerosacesoresModel.GTCLIENTESSERVICIOS" Role="GTCLIENTESSERVICIOS1" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="GTCLIENTESSERVICIOS">
+              <PropertyRef Name="sec" />
+            </Principal>
+            <Dependent Role="GTCLIENTESSERVICIOS1">
+              <PropertyRef Name="CotizacionOrigenId" />
             </Dependent>
           </ReferentialConstraint>
         </Association>
@@ -8034,6 +8096,7 @@
           <EntitySetMapping Name="GTDECLARACIONIVA">
             <EntityTypeMapping TypeName="numerosacesoresModel.GTDECLARACIONIVA">
               <MappingFragment StoreEntitySet="GTDECLARACIONIVA">
+                <ScalarProperty Name="c625" ColumnName="c625" />
                 <ScalarProperty Name="sec" ColumnName="sec" />
                 <ScalarProperty Name="idServicio" ColumnName="idServicio" />
                 <ScalarProperty Name="idInicial" ColumnName="idInicial" />
@@ -8482,6 +8545,7 @@
           <EntitySetMapping Name="GTINICIAL">
             <EntityTypeMapping TypeName="numerosacesoresModel.GTINICIAL">
               <MappingFragment StoreEntitySet="GTINICIAL">
+                <ScalarProperty Name="c625" ColumnName="c625" />
                 <ScalarProperty Name="sec" ColumnName="sec" />
                 <ScalarProperty Name="idServicio" ColumnName="idServicio" />
                 <ScalarProperty Name="idCli" ColumnName="idCli" />
@@ -10012,6 +10076,18 @@
           <EntitySetMapping Name="GTCLIENTESSERVICIOS">
             <EntityTypeMapping TypeName="numerosacesoresModel.GTCLIENTESSERVICIOS">
               <MappingFragment StoreEntitySet="GTCLIENTESSERVICIOS">
+                <ScalarProperty Name="FechaPagoTotal" ColumnName="FechaPagoTotal" />
+                <ScalarProperty Name="EstadoPago" ColumnName="EstadoPago" />
+                <ScalarProperty Name="FechaLimiteCobroComercial" ColumnName="FechaLimiteCobroComercial" />
+                <ScalarProperty Name="FechaFinalizacionAnalisis" ColumnName="FechaFinalizacionAnalisis" />
+                <ScalarProperty Name="CotizacionOrigenId" ColumnName="CotizacionOrigenId" />
+                <ScalarProperty Name="OportunidadId" ColumnName="OportunidadId" />
+                <ScalarProperty Name="UsuarioContratoCarga" ColumnName="UsuarioContratoCarga" />
+                <ScalarProperty Name="FechaContratoCarga" ColumnName="FechaContratoCarga" />
+                <ScalarProperty Name="ContratoArchivoNombre" ColumnName="ContratoArchivoNombre" />
+                <ScalarProperty Name="ContratoArchivoRuta" ColumnName="ContratoArchivoRuta" />
+                <ScalarProperty Name="FechaContratoFirmado" ColumnName="FechaContratoFirmado" />
+                <ScalarProperty Name="ContratoFirmado" ColumnName="ContratoFirmado" />
                 <ScalarProperty Name="cantidad" ColumnName="cantidad" />
                 <ScalarProperty Name="vendido" ColumnName="vendido" />
                 <ScalarProperty Name="valorReclamo" ColumnName="valorReclamo" />

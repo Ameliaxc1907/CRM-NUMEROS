@@ -24,9 +24,9 @@
             text-decoration: none !important;
         }
 
-        .wizard-step:hover {
-            opacity: 1 !important;
-        }
+            .wizard-step:hover {
+                opacity: 1 !important;
+            }
 
         .btn-help-link {
             background: transparent;
@@ -40,11 +40,11 @@
             transition: all 0.2s ease;
         }
 
-        .btn-help-link:hover {
-            background: #f7fafc;
-            border-color: #a0aec0;
-            color: #2d3748;
-        }
+            .btn-help-link:hover {
+                background: #f7fafc;
+                border-color: #a0aec0;
+                color: #2d3748;
+            }
     </style>
     <script type="text/javascript">
         function selectTab(index) {
@@ -276,23 +276,23 @@
             font-size: 0.76rem;
         }
 
-        .sri-table th,
-        .sri-table td {
-            padding: 8px 8px;
-            border-bottom: 1px solid #e5edf4;
-            text-align: left;
-            vertical-align: top;
-            white-space: normal;
-            overflow-wrap: anywhere;
-            word-break: break-word;
-        }
+            .sri-table th,
+            .sri-table td {
+                padding: 8px 8px;
+                border-bottom: 1px solid #e5edf4;
+                text-align: left;
+                vertical-align: top;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                word-break: break-word;
+            }
 
-        .sri-table th {
-            background: #f8fbfd;
-            color: #355064;
-            font-size: 0.72rem;
-            text-transform: uppercase;
-        }
+            .sri-table th {
+                background: #f8fbfd;
+                color: #355064;
+                font-size: 0.72rem;
+                text-transform: uppercase;
+            }
 
         .sri-table {
             width: 100%;
@@ -301,11 +301,11 @@
             table-layout: fixed;
         }
 
-        .sri-table > tbody > tr > td {
-            width: 100% !important;
-            padding: 0;
-            border-bottom: none;
-        }
+            .sri-table > tbody > tr > td {
+                width: 100% !important;
+                padding: 0;
+                border-bottom: none;
+            }
 
         .sri-cell-stack {
             display: flex;
@@ -334,10 +334,10 @@
             gap: 12px;
         }
 
-        .sri-cell-inline .sri-cell-value {
-            text-align: right;
-            min-width: 70px;
-        }
+            .sri-cell-inline .sri-cell-value {
+                text-align: right;
+                min-width: 70px;
+            }
 
         .sri-doc-card {
             border: 1px solid #d7e4ec;
@@ -399,9 +399,9 @@
             text-align: center;
         }
 
-        .sri-doc-head-cell:last-child {
-            border-right: none;
-        }
+            .sri-doc-head-cell:last-child {
+                border-right: none;
+            }
 
         .sri-doc-value-cell {
             padding: 10px 6px;
@@ -417,24 +417,24 @@
             min-height: 52px;
         }
 
-        .sri-doc-value-cell:last-child {
-            border-right: none;
-        }
+            .sri-doc-value-cell:last-child {
+                border-right: none;
+            }
 
-        .sri-doc-value-cell.align-left {
-            justify-content: flex-start;
-            text-align: left;
-        }
+            .sri-doc-value-cell.align-left {
+                justify-content: flex-start;
+                text-align: left;
+            }
 
-        .sri-doc-value-cell.money {
-            justify-content: flex-end;
-            text-align: right;
-            font-weight: 400;
-        }
+            .sri-doc-value-cell.money {
+                justify-content: flex-end;
+                text-align: right;
+                font-weight: 400;
+            }
 
-        .sri-doc-value-cell.selector {
-            background: #f2faed;
-        }
+            .sri-doc-value-cell.selector {
+                background: #f2faed;
+            }
 
         .sri-doc-line {
             display: grid;
@@ -808,57 +808,57 @@
         }
 
 
-        .section-top-tabs .rtsLevel,
-        .section-top-tabs .rtsUL {
-            width: 100% !important;
-            background: transparent !important;
-            border: 0 !important;
-        }
+            .section-top-tabs .rtsLevel,
+            .section-top-tabs .rtsUL {
+                width: 100% !important;
+                background: transparent !important;
+                border: 0 !important;
+            }
 
-        .section-top-tabs .rtsUL {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            gap: 8px !important;
-        }
+            .section-top-tabs .rtsUL {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+            }
 
-        .section-top-tabs .rtsLI {
-            flex: 0 1 150px !important;
-            margin: 0 !important;
-        }
+            .section-top-tabs .rtsLI {
+                flex: 0 1 150px !important;
+                margin: 0 !important;
+            }
 
-        .section-top-tabs .rtsLink {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            width: 100% !important;
-            min-height: 40px !important;
-            margin: 0 !important;
-            border: 1px solid #d6e3ec !important;
-            border-radius: 7px !important;
-            background: #f7fafc !important;
-            color: #334155 !important;
-            box-shadow: none !important;
-            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-        }
+            .section-top-tabs .rtsLink {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                width: 100% !important;
+                min-height: 40px !important;
+                margin: 0 !important;
+                border: 1px solid #d6e3ec !important;
+                border-radius: 7px !important;
+                background: #f7fafc !important;
+                color: #334155 !important;
+                box-shadow: none !important;
+                transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+            }
 
-        .section-top-tabs .rtsTxt {
-            display: block !important;
-            padding: 0 12px !important;
-            color: inherit !important;
-            font-size: 12px !important;
-            font-weight: 850 !important;
-            letter-spacing: 0;
-            text-align: center;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
+            .section-top-tabs .rtsTxt {
+                display: block !important;
+                padding: 0 12px !important;
+                color: inherit !important;
+                font-size: 12px !important;
+                font-weight: 850 !important;
+                letter-spacing: 0;
+                text-align: center;
+                text-transform: uppercase;
+                white-space: nowrap;
+            }
 
-        .section-top-tabs .rtsSelected .rtsLink,
-        .section-top-tabs .rtsLink:hover {
-            border-color: #125b7c !important;
-            background: #125b7c !important;
-            color: #ffffff !important;
-        }
+            .section-top-tabs .rtsSelected .rtsLink,
+            .section-top-tabs .rtsLink:hover {
+                border-color: #125b7c !important;
+                background: #125b7c !important;
+                color: #ffffff !important;
+            }
         /* ====== MULTIPAGE (DERECHA) ====== */
         .innerMultiPage {
             flex-grow: 1 !important;
@@ -972,30 +972,30 @@
             border-left: 5px solid #125b7c;
         }
 
-        .dashboard-kpi strong {
-            display: block;
-            color: #607282;
-            font-size: 11px;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0;
-            margin-bottom: 8px;
-        }
+            .dashboard-kpi strong {
+                display: block;
+                color: #607282;
+                font-size: 11px;
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0;
+                margin-bottom: 8px;
+            }
 
-        .dashboard-kpi span {
-            display: block;
-            color: #102a43;
-            font-size: 28px;
-            font-weight: 850;
-            line-height: 1.1;
-        }
+            .dashboard-kpi span {
+                display: block;
+                color: #102a43;
+                font-size: 28px;
+                font-weight: 850;
+                line-height: 1.1;
+            }
 
-        .dashboard-kpi small {
-            display: block;
-            color: #71869a;
-            margin-top: 8px;
-            font-size: 12px;
-        }
+            .dashboard-kpi small {
+                display: block;
+                color: #71869a;
+                margin-top: 8px;
+                font-size: 12px;
+            }
 
         .dashboard-grid {
             display: grid;
@@ -1012,13 +1012,13 @@
             box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
         }
 
-        .dashboard-panel h4 {
-            margin: 0 0 12px;
-            color: #18364a;
-            font-size: 15px;
-            font-weight: 850;
-            letter-spacing: 0;
-        }
+            .dashboard-panel h4 {
+                margin: 0 0 12px;
+                color: #18364a;
+                font-size: 15px;
+                font-weight: 850;
+                letter-spacing: 0;
+            }
 
         .movement-table-wrap {
             margin-top: 18px;
@@ -1030,28 +1030,28 @@
             border-collapse: collapse;
         }
 
-        .movement-table th,
-        .movement-table td {
-            padding: 9px 10px;
-            border-bottom: 1px solid #edf2f7;
-            text-align: center;
-            white-space: nowrap;
-        }
+            .movement-table th,
+            .movement-table td {
+                padding: 9px 10px;
+                border-bottom: 1px solid #edf2f7;
+                text-align: center;
+                white-space: nowrap;
+            }
 
-        .movement-table th:first-child,
-        .movement-table td:first-child {
-            text-align: left;
-            font-weight: 800;
-            color: #334155;
-            background: #f8fafc;
-        }
+                .movement-table th:first-child,
+                .movement-table td:first-child {
+                    text-align: left;
+                    font-weight: 800;
+                    color: #334155;
+                    background: #f8fafc;
+                }
 
-        .movement-table tr:first-child td,
-        .movement-table tr:first-child th {
-            background: #f1f6f9;
-            color: #18364a;
-            font-weight: 850;
-        }
+            .movement-table tr:first-child td,
+            .movement-table tr:first-child th {
+                background: #f1f6f9;
+                color: #18364a;
+                font-weight: 850;
+            }
 
         @media (max-width: 980px) {
             .dashboard-grid {
@@ -1138,18 +1138,20 @@
         </nav>
 
         <div class="section-tabs-wrap">
-            <div style="position: absolute; left: -9999px; top: -9999px;"><telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1"
-                MultiPageID="paginas" Skin="Bootstrap" SelectedIndex="0"
-                CausesValidation="False" OnTabClick="RadTabStrip1_TabClick1"
-                Orientation="HorizontalTop" Width="100%" CssClass="section-top-tabs">
-                <Tabs>
-                    <telerik:RadTab Text="INICIO" Width="150px" Height="40px" Selected="true"></telerik:RadTab>
-                    <telerik:RadTab Text="VENTAS" Width="150px" Height="40px"></telerik:RadTab>
-                    <telerik:RadTab Text="COMPRAS" Width="150px" Height="40px"></telerik:RadTab>
-                    <telerik:RadTab Text="DECLARACIÓN" Width="150px" Height="40px"></telerik:RadTab>
-                    <telerik:RadTab Text="REPORTES" Width="150px" Height="40px"></telerik:RadTab>
-                </Tabs>
-            </telerik:RadTabStrip></div>
+            <div style="position: absolute; left: -9999px; top: -9999px;">
+                <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1"
+                    MultiPageID="paginas" Skin="Bootstrap" SelectedIndex="0"
+                    CausesValidation="False" OnTabClick="RadTabStrip1_TabClick1"
+                    Orientation="HorizontalTop" Width="100%" CssClass="section-top-tabs">
+                    <Tabs>
+                        <telerik:RadTab Text="INICIO" Width="150px" Height="40px" Selected="true"></telerik:RadTab>
+                        <telerik:RadTab Text="VENTAS" Width="150px" Height="40px"></telerik:RadTab>
+                        <telerik:RadTab Text="COMPRAS" Width="150px" Height="40px"></telerik:RadTab>
+                        <telerik:RadTab Text="DECLARACIÓN" Width="150px" Height="40px"></telerik:RadTab>
+                        <telerik:RadTab Text="REPORTES" Width="150px" Height="40px"></telerik:RadTab>
+                    </Tabs>
+                </telerik:RadTabStrip>
+            </div>
         </div>
         <div class="iframe-scroll-container">
             <telerik:RadMultiPage runat="server" ID="paginas" CssClass="innerMultiPage" SelectedIndex="0">
@@ -1158,7 +1160,7 @@
                     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
                         <ContentTemplate>
                             <div class="main-container-modern">
-                                
+
 
                                 <section class="flow-card">
                                     <header class="flow-card-header">
@@ -1274,65 +1276,67 @@
 
                                 <!-- Contenedor oculto para preservar los controles originales del formulario y evitar romper la compilación o el code-behind -->
                                 <div style="display: none;">
-                                    
-                                        <div>
-                                            <div class="form-group">
-                                                <label class="label-modern">Tipo</label>
-                                                <asp:DropDownList ID="ddlTipo" runat="server" CssClass="input-modern-full">
-                                                    <asp:ListItem>MANEJO</asp:ListItem>
-                                                    <asp:ListItem>GENERAL</asp:ListItem>
-                                                    <asp:ListItem>NUEVO</asp:ListItem>
-                                                </asp:DropDownList>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="label-modern">Declaración / Régimen</label>
-                                                <asp:DropDownList ID="ddlDeclaracion" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                                                <asp:DropDownList ID="ddlRegimen" runat="server" Visible="False" CssClass="input-modern-full" Style="margin-top: 5px;"></asp:DropDownList>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="label-modern">Periodicidad</label>
-                                                <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlPeriodicidad_SelectedIndexChanged" CssClass="input-modern-full">
-                                                </asp:DropDownList>
-                                            </div>
-                                        </div>
 
-                                        <div>
-                                            <div class="form-group">
-                                                <label class="label-modern">Tipo Actividad 1</label>
-                                                <asp:DropDownList ID="ddlActividad1" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlActividad1_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
-                                            </div>
-                                            <div class="form-group">
-                                                <label class="label-modern">Tipo Actividad 2</label>
-                                                <asp:DropDownList ID="ddlActividad2" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlActividad2_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
-                                                <asp:Label ID="lblMensajeTipoAct" runat="server" ForeColor="Red"></asp:Label>
-                                            </div>
-                                            <div class="form-group">
-                                                <asp:Label ID="lblTipoPeriodicidad" runat="server" Text="Mes / Semestre" CssClass="label-modern" Visible="False"></asp:Label>
-                                                <asp:DropDownList ID="ddlMes" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlMes_SelectedIndexChanged" Visible="False" CssClass="input-modern-full">
-                                                    <asp:ListItem Value="0">AGREGAR MES</asp:ListItem>
-                                                    <asp:ListItem Value="1">ENERO</asp:ListItem>
-                                                    <asp:ListItem Value="2">FEBRERO</asp:ListItem>
-                                                    <asp:ListItem Value="3">MARZO</asp:ListItem>
-                                                    <asp:ListItem Value="4">ABRIL</asp:ListItem>
-                                                    <asp:ListItem Value="5">MAYO</asp:ListItem>
-                                                    <asp:ListItem Value="6">JUNIO</asp:ListItem>
-                                                    <asp:ListItem Value="7">JULIO</asp:ListItem>
-                                                    <asp:ListItem Value="8">AGOSTO</asp:ListItem>
-                                                    <asp:ListItem Value="9">SEPTIEMBRE</asp:ListItem>
-                                                    <asp:ListItem Value="10">OCTUBRE</asp:ListItem>
-                                                    <asp:ListItem Value="11">NOVIEMBRE</asp:ListItem>
-                                                    <asp:ListItem Value="12">DICIEMBRE</asp:ListItem>
-                                                </asp:DropDownList>
-                                                <asp:DropDownList ID="ddlSemestre" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlSemestre_SelectedIndexChanged" Visible="False" CssClass="input-modern-full">
-                                                    <asp:ListItem Value="0">AGREGAR SEMESTRE</asp:ListItem>
-                                                    <asp:ListItem>PRIMERO</asp:ListItem>
-                                                    <asp:ListItem>SEGUNDO</asp:ListItem>
-                                                </asp:DropDownList>
-                                            
-                                    </div> <!-- Closes form-group of ddlMes -->
-                                    </div> <!-- Closes Column 2 wrapper of INFORMACION PERSONAL -->
+                                    <div>
+                                        <div class="form-group">
+                                            <label class="label-modern">Tipo</label>
+                                            <asp:DropDownList ID="ddlTipo" runat="server" CssClass="input-modern-full">
+                                                <asp:ListItem>MANEJO</asp:ListItem>
+                                                <asp:ListItem>GENERAL</asp:ListItem>
+                                                <asp:ListItem>NUEVO</asp:ListItem>
+                                            </asp:DropDownList>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="label-modern">Declaración / Régimen</label>
+                                            <asp:DropDownList ID="ddlDeclaracion" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+                                            <asp:DropDownList ID="ddlRegimen" runat="server" Visible="False" CssClass="input-modern-full" Style="margin-top: 5px;"></asp:DropDownList>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="label-modern">Periodicidad</label>
+                                            <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlPeriodicidad_SelectedIndexChanged" CssClass="input-modern-full">
+                                            </asp:DropDownList>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div class="form-group">
+                                            <label class="label-modern">Tipo Actividad 1</label>
+                                            <asp:DropDownList ID="ddlActividad1" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlActividad1_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="label-modern">Tipo Actividad 2</label>
+                                            <asp:DropDownList ID="ddlActividad2" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlActividad2_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
+                                            <asp:Label ID="lblMensajeTipoAct" runat="server" ForeColor="Red"></asp:Label>
+                                        </div>
+                                        <div class="form-group">
+                                            <asp:Label ID="lblTipoPeriodicidad" runat="server" Text="Mes / Semestre" CssClass="label-modern" Visible="False"></asp:Label>
+                                            <asp:DropDownList ID="ddlMes" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlMes_SelectedIndexChanged" Visible="False" CssClass="input-modern-full">
+                                                <asp:ListItem Value="0">AGREGAR MES</asp:ListItem>
+                                                <asp:ListItem Value="1">ENERO</asp:ListItem>
+                                                <asp:ListItem Value="2">FEBRERO</asp:ListItem>
+                                                <asp:ListItem Value="3">MARZO</asp:ListItem>
+                                                <asp:ListItem Value="4">ABRIL</asp:ListItem>
+                                                <asp:ListItem Value="5">MAYO</asp:ListItem>
+                                                <asp:ListItem Value="6">JUNIO</asp:ListItem>
+                                                <asp:ListItem Value="7">JULIO</asp:ListItem>
+                                                <asp:ListItem Value="8">AGOSTO</asp:ListItem>
+                                                <asp:ListItem Value="9">SEPTIEMBRE</asp:ListItem>
+                                                <asp:ListItem Value="10">OCTUBRE</asp:ListItem>
+                                                <asp:ListItem Value="11">NOVIEMBRE</asp:ListItem>
+                                                <asp:ListItem Value="12">DICIEMBRE</asp:ListItem>
+                                            </asp:DropDownList>
+                                            <asp:DropDownList ID="ddlSemestre" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlSemestre_SelectedIndexChanged" Visible="False" CssClass="input-modern-full">
+                                                <asp:ListItem Value="0">AGREGAR SEMESTRE</asp:ListItem>
+                                                <asp:ListItem>PRIMERO</asp:ListItem>
+                                                <asp:ListItem>SEGUNDO</asp:ListItem>
+                                            </asp:DropDownList>
+
+                                        </div>
+                                        <!-- Closes form-group of ddlMes -->
+                                    </div>
+                                    <!-- Closes Column 2 wrapper of INFORMACION PERSONAL -->
                                     <div class="service-grid-layout" style="grid-template-columns: 1fr; padding-bottom: 0;">
-                                        
+
                                         <div class="form-group">
                                             <label class="label-modern">Cliente Seleccionado</label>
                                             <div style="display: flex; gap: 10px; align-items: center;">
@@ -1353,12 +1357,15 @@
                                                 <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Visible="False" Width="100%">
                                                 </telerik:RadAutoCompleteBox>
                                                 <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
-                                            
-                                        </div> <!-- Closes margin-top wrapper of DATOS DEL CLIENTE -->
-                                        </div> <!-- Closes form-group of DATOS DEL CLIENTE -->
-                                    </div> <!-- Closes service-grid-layout -->
+
+                                            </div>
+                                            <!-- Closes margin-top wrapper of DATOS DEL CLIENTE -->
+                                        </div>
+                                        <!-- Closes form-group of DATOS DEL CLIENTE -->
+                                    </div>
+                                    <!-- Closes service-grid-layout -->
                                     <div class="price-summary-card" style="margin: 0 25px 25px 25px;">
-                                        
+
                                         <label class="label-modern">
                                             <asp:Label ID="Label1" runat="server" Text="Rango de Periodo"></asp:Label></label>
                                         <div class="flex-row-wrap">
@@ -1377,12 +1384,14 @@
 
                                             <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
                                             <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" Enabled="False" CssClass="input-modern-mid"></asp:DropDownList>
-                                        
-                                        </div> <!-- Closes flex-row-wrap of Rango de Periodo -->
-                                    </div> <!-- Closes price-summary-card of Rango de Periodo -->
+
+                                        </div>
+                                        <!-- Closes flex-row-wrap of Rango de Periodo -->
+                                    </div>
+                                    <!-- Closes price-summary-card of Rango de Periodo -->
                                     <!-- txtRetencionesSemestral is moved here as a hidden field -->
-                                    <asp:TextBox ID="txtRetencionesSemestral" runat="server" CssClass="input-price"></asp:TextBox>
-                                    
+
+
                                     <asp:CheckBox ID="CheckBox1" runat="server" AutoPostBack="True" OnCheckedChanged="CheckBox1_CheckedChanged" Text=" &nbsp;Realizar ventas a crédito" Font-Bold="true" />
                                     <asp:Panel ID="pnlVentas" runat="server" CssClass="requirements-panel">
                                         <asp:Label ID="lblMesAPagar" runat="server" Text="Mes a pagar:" CssClass="label-modern"></asp:Label>
@@ -1421,417 +1430,422 @@
                                     <asp:CheckBoxList ID="chkActividades" runat="server" RepeatColumns="3" CssClass="flex-row-wrap" Visible="False" Width="100%"></asp:CheckBoxList>
                                 </div>
                                 <!-- Note: We close the original localized UpdatePanel1 here, exactly wrapping the contents of INICIO page view -->
-                                </ContentTemplate>
-                                <Triggers>
-                                    <asp:AsyncPostBackTrigger ControlID="cbx_opcion" EventName="SelectedIndexChanged" />
-                                    <asp:AsyncPostBackTrigger ControlID="ddlActividad1" EventName="SelectedIndexChanged" />
-                                    <asp:AsyncPostBackTrigger ControlID="ddlActividad2" EventName="SelectedIndexChanged" />
-                                    <asp:AsyncPostBackTrigger ControlID="ddlSemestre" EventName="SelectedIndexChanged" />
-                                    <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
-                                    <asp:AsyncPostBackTrigger ControlID="CheckBox1" EventName="CheckedChanged" />
-                                    <asp:AsyncPostBackTrigger ControlID="CheckBox2" EventName="CheckedChanged" />
-                                    <asp:AsyncPostBackTrigger ControlID="ddlDiscapacidad" EventName="SelectedIndexChanged" />
-                                    <asp:AsyncPostBackTrigger ControlID="ddlMes" EventName="SelectedIndexChanged" />
-                                </Triggers>
-                                </asp:UpdatePanel>
+                        </ContentTemplate>
+                        <Triggers>
+                            <asp:AsyncPostBackTrigger ControlID="cbx_opcion" EventName="SelectedIndexChanged" />
+                            <asp:AsyncPostBackTrigger ControlID="ddlActividad1" EventName="SelectedIndexChanged" />
+                            <asp:AsyncPostBackTrigger ControlID="ddlActividad2" EventName="SelectedIndexChanged" />
+                            <asp:AsyncPostBackTrigger ControlID="ddlSemestre" EventName="SelectedIndexChanged" />
+                            <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
+                            <asp:AsyncPostBackTrigger ControlID="CheckBox1" EventName="CheckedChanged" />
+                            <asp:AsyncPostBackTrigger ControlID="CheckBox2" EventName="CheckedChanged" />
+                            <asp:AsyncPostBackTrigger ControlID="ddlDiscapacidad" EventName="SelectedIndexChanged" />
+                            <asp:AsyncPostBackTrigger ControlID="ddlMes" EventName="SelectedIndexChanged" />
+                        </Triggers>
+                    </asp:UpdatePanel>
 
-                                <div class="main-card-service" style="display:none">
-                                    <div class="section-header-modern" style="background-color: #4b6d80;">
-                                        <h3>CRÉDITO TRIBUTARIO IVA INICIAL</h3>
+                    <div class="main-card-service" style="display: none">
+                        <div class="section-header-modern" style="background-color: #4b6d80;">
+                            <h3>CRÉDITO TRIBUTARIO IVA INICIAL</h3>
+                        </div>
+                        <div style="padding: 25px;">
+                            <!-- IVA MENSUAL -->
+                            <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
+                                IVA MENSUAL
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span class="label-modern" style="margin-bottom: 0;">COMPRAS IVA</span>
+                                    <asp:TextBox ID="txtCompras_Hidden" runat="server" CssClass="input-modern" Style="width: 150px; text-align: right;"></asp:TextBox>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span class="label-modern" style="margin-bottom: 0;">RETENCIONES IVA</span>
+                                    <asp:TextBox ID="txtRetenciones" runat="server" CssClass="input-modern" Style="width: 150px; text-align: right;"></asp:TextBox>
+                                </div>
+                            </div>
+
+                            <!-- IVA SEMESTRAL -->
+                            <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
+                                IVA SEMESTRAL
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span class="label-modern" style="margin-bottom: 0;">COMPRAS IVA</span>
+                                    <asp:TextBox ID="txtComprasSemestral" runat="server" CssClass="input-modern" Style="width: 150px; text-align: right;"></asp:TextBox>
+                                </div>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span class="label-modern" style="margin-bottom: 0;">RETENCIONES IVA</span>
+                                    <asp:TextBox ID="txtRetencionesSemestral_Hidden" runat="server" CssClass="input-modern" Style="width: 150px; text-align: right;"></asp:TextBox>
+                                </div>
+                            </div>
+
+                            <!-- IMPUESTO A LA RENTA -->
+                            <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
+                                IMPUESTO A LA RENTA
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; margin-bottom: 20px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span class="label-modern" style="margin-bottom: 0;">CREDITO TRIBUTARIO RENTA AÑOS ANT</span>
+                                    <asp:TextBox ID="txtRentaAniosAnt" runat="server" CssClass="input-modern" Style="width: 150px; text-align: right;"></asp:TextBox>
+                                </div>
+                                <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
+                                    <span class="label-modern" style="margin-bottom: 0;">AÑO</span>
+                                    <asp:TextBox ID="txtRentaAnio" runat="server" CssClass="input-modern" Style="width: 100px; text-align: center;"></asp:TextBox>
+                                </div>
+                            </div>
+
+                            <!-- IMPUESTO SALIDA DE DIVISAS & APORTE SEGURIDAD SOCIAL -->
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                                <div>
+                                    <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
+                                        IMPUESTO SALIDA DE DIVISAS
                                     </div>
-                                    <div style="padding: 25px;">
-                                        <!-- IVA MENSUAL -->
-                                        <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
-                                            IVA MENSUAL
-                                        </div>
-                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
-                                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                                <span class="label-modern" style="margin-bottom: 0;">COMPRAS IVA</span>
-                                                <asp:TextBox ID="txtCompras_Hidden" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
-                                            </div>
-                                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                                <span class="label-modern" style="margin-bottom: 0;">RETENCIONES IVA</span>
-                                                <asp:TextBox ID="txtRetenciones" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
-                                            </div>
-                                        </div>
-
-                                        <!-- IVA SEMESTRAL -->
-                                        <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
-                                            IVA SEMESTRAL
-                                        </div>
-                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
-                                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                                <span class="label-modern" style="margin-bottom: 0;">COMPRAS IVA</span>
-                                                <asp:TextBox ID="txtComprasSemestral" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
-                                            </div>
-                                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                                <span class="label-modern" style="margin-bottom: 0;">RETENCIONES IVA</span>
-                                                <asp:TextBox ID="txtRetencionesSemestral_Hidden" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
-                                            </div>
-                                        </div>
-
-                                        <!-- IMPUESTO A LA RENTA -->
-                                        <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
-                                            IMPUESTO A LA RENTA
-                                        </div>
-                                        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; margin-bottom: 20px;">
-                                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                                <span class="label-modern" style="margin-bottom: 0;">CREDITO TRIBUTARIO RENTA AÑOS ANT</span>
-                                                <asp:TextBox ID="txtRentaAniosAnt" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
-                                            </div>
-                                            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px;">
-                                                <span class="label-modern" style="margin-bottom: 0;">AÑO</span>
-                                                <asp:TextBox ID="txtRentaAnio" runat="server" CssClass="input-modern" style="width: 100px; text-align: center;"></asp:TextBox>
-                                            </div>
-                                        </div>
-
-                                        <!-- IMPUESTO SALIDA DE DIVISAS & APORTE SEGURIDAD SOCIAL -->
-                                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
-                                            <div>
-                                                <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
-                                                    IMPUESTO SALIDA DE DIVISAS
-                                                </div>
-                                                <div style="display: flex; justify-content: space-between; align-items: center;">
-                                                    <span class="label-modern" style="margin-bottom: 0;">ACUMULADO POR IMPORTACIONES</span>
-                                                    <asp:TextBox ID="txtIsdAcumulado" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
-                                                </div>
-                                            </div>
-                                            <div>
-                                                <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
-                                                    APORTE SEGURIDAD SOCIAL (LEY ALIVIO FINANCIERO)
-                                                </div>
-                                                <div style="display: flex; justify-content: flex-end; align-items: center;">
-                                                    <asp:TextBox ID="txtAporteSegSocial" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- (-) Crédito tributario para la liquidación del impuesto a la Renta Único -->
-                                        <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
-                                            (-) Crédito tributario para la liquidación del impuesto a la Renta Único (valor acumulado de los pagos realizados por el contribuyente)
-                                        </div>
-                                        <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 10px;">
-                                            <asp:TextBox ID="txtCredRentaUnico" runat="server" CssClass="input-modern" style="width: 150px; text-align: right;"></asp:TextBox>
-                                        </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <span class="label-modern" style="margin-bottom: 0;">ACUMULADO POR IMPORTACIONES</span>
+                                        <asp:TextBox ID="txtIsdAcumulado" runat="server" CssClass="input-modern" Style="width: 150px; text-align: right;"></asp:TextBox>
                                     </div>
                                 </div>
-
-                                <div class="main-card-service" style="display:none">
-                                    <div class="section-header-modern">
-                                        <h3>DASHBOARD DE MOVIMIENTOS</h3>
+                                <div>
+                                    <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
+                                        APORTE SEGURIDAD SOCIAL (LEY ALIVIO FINANCIERO)
                                     </div>
-                                    <div class="dashboard-shell" style="padding: 20px;">
-                                        <div class="dashboard-kpis">
-                                            <div class="dashboard-kpi">
-                                                <strong>Total anual</strong>
-                                                <span><asp:Label ID="lblDashboardTotal" runat="server" Text="0"></asp:Label></span>
-                                                <small>Ingresos, compras y retenciones</small>
-                                            </div>
-                                            <div class="dashboard-kpi">
-                                                <strong>Promedio mensual</strong>
-                                                <span><asp:Label ID="lblDashboardPromedio" runat="server" Text="0"></asp:Label></span>
-                                                <small>Meses con movimiento</small>
-                                            </div>
-                                            <div class="dashboard-kpi">
-                                                <strong>Mes con mayor carga</strong>
-                                                <span><asp:Label ID="lblDashboardMesMayor" runat="server" Text="-"></asp:Label></span>
-                                                <small><asp:Label ID="lblDashboardMesMayorDetalle" runat="server" Text="0 movimientos"></asp:Label></small>
-                                            </div>
-                                            <div class="dashboard-kpi">
-                                                <strong>Alertas de incremento</strong>
-                                                <span><asp:Label ID="lblDashboardAlertas" runat="server" Text="0"></asp:Label></span>
-                                                <small>Meses por encima del 25%</small>
-                                            </div>
-                                        </div>
-
-                                        <div class="dashboard-grid">
-                                            <div class="dashboard-panel">
-                                                <h4>Evolución mensual por tipo</h4>
-                                                <telerik:RadHtmlChart ID="chartMovimientosMensuales" runat="server" Width="100%" Height="330px" Skin="Bootstrap" Transitions="true">
-                                                    <PlotArea>
-                                                        <Series>
-                                                            <telerik:ColumnSeries DataFieldY="Ingresos" Name="Ingresos">
-                                                                <LabelsAppearance Visible="false"></LabelsAppearance>
-                                                                <TooltipsAppearance DataFormatString="{0} ingresos"></TooltipsAppearance>
-                                                            </telerik:ColumnSeries>
-                                                            <telerik:ColumnSeries DataFieldY="Compras" Name="Compras">
-                                                                <LabelsAppearance Visible="false"></LabelsAppearance>
-                                                                <TooltipsAppearance DataFormatString="{0} compras"></TooltipsAppearance>
-                                                            </telerik:ColumnSeries>
-                                                            <telerik:LineSeries DataFieldY="Retenciones" Name="Retenciones">
-                                                                <LabelsAppearance Visible="false"></LabelsAppearance>
-                                                                <TooltipsAppearance DataFormatString="{0} retenciones"></TooltipsAppearance>
-                                                            </telerik:LineSeries>
-                                                        </Series>
-                                                        <XAxis DataLabelsField="Mes">
-                                                            <LabelsAppearance RotationAngle="-45"></LabelsAppearance>
-                                                        </XAxis>
-                                                        <YAxis>
-                                                            <LabelsAppearance DataFormatString="{0}"></LabelsAppearance>
-                                                        </YAxis>
-                                                    </PlotArea>
-                                                    <Legend>
-                                                        <Appearance Position="Bottom"></Appearance>
-                                                    </Legend>
-                                                </telerik:RadHtmlChart>
-                                            </div>
-                                            <div class="dashboard-panel">
-                                                <h4>Composición anual</h4>
-                                                <telerik:RadHtmlChart ID="chartMovimientosTipo" runat="server" Width="100%" Height="330px" Skin="Bootstrap" Transitions="true">
-                                                    <PlotArea>
-                                                        <Series>
-                                                            <telerik:PieSeries DataFieldY="Total" NameField="Tipo" StartAngle="90">
-                                                                <LabelsAppearance DataFormatString="{0}" Position="OutsideEnd"></LabelsAppearance>
-                                                                <TooltipsAppearance DataFormatString="{0} movimientos"></TooltipsAppearance>
-                                                            </telerik:PieSeries>
-                                                        </Series>
-                                                    </PlotArea>
-                                                    <Legend>
-                                                        <Appearance Position="Bottom"></Appearance>
-                                                    </Legend>
-                                                </telerik:RadHtmlChart>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="movement-table-wrap">
-                                    <table class="movement-table" style="width: 100%">
-                                        <tr>
-                                            <td colspan="13" class="text-center">
-                                                <div class="section-header-modern">
-                                                    <h3>MOVIMIENTOS</h3>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td class="auto-style8"><strong>CANTIDAD DE MOVIMIENTOS</strong></td>
-                                            <td class="auto-style8"><strong>ENERO</strong></td>
-                                            <td class="auto-style8"><strong>FEBRERO</strong></td>
-                                            <td class="auto-style8"><strong>MARZO</strong></td>
-                                            <td class="auto-style8"><strong>ABRIL</strong></td>
-                                            <td class="auto-style8"><strong>MAYO</strong></td>
-                                            <td class="auto-style8"><strong>JUNIO</strong></td>
-                                            <td class="auto-style8"><strong>JULIO</strong></td>
-                                            <td class="auto-style8"><strong>AGOSTO</strong></td>
-                                            <td class="auto-style8"><strong>SEPTIEMBRE</strong></td>
-                                            <td class="auto-style8"><strong>OCTUBRE</strong></td>
-                                            <td class="auto-style8"><strong>NOVIEMBRE</strong></td>
-                                            <td class="auto-style8"><strong>DICIEMBRE</strong></td>
-                                        </tr>
-                                        <tr>
-                                            <th class="auto-style6">Ingresos:</th>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl1" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl2" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl3" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl4" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl5" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl6" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl7" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl8" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl9" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl10" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl11" runat="server"></asp:Label>
-                                            </td>
-                                            <td class="auto-style6">
-                                                <asp:Label ID="lbl12" runat="server"></asp:Label>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <th>Compras:</th>
-                                            <td>
-                                                <asp:Label ID="lbl13" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl14" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl15" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl16" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl17" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl18" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl19" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl20" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl21" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl22" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl23" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl24" runat="server"></asp:Label>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <th>Retenciones:</th>
-                                            <td>
-                                                <asp:Label ID="lbl25" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl26" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl27" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl28" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl29" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl30" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl31" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl32" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl33" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl34" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl35" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lbl36" runat="server"></asp:Label>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <th>Total:</th>
-                                            <td>
-                                                <asp:Label ID="lblTotal1" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal2" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal3" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal4" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal5" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal6" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal7" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal8" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal9" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal10" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal11" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblTotal12" runat="server"></asp:Label>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <th>Incremento mas del 25%</th>
-                                            <td></td>
-                                            <td>
-                                                <asp:Label ID="lblPor1" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor2" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor3" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor4" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor5" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor6" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor7" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor8" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor9" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor10" runat="server"></asp:Label>
-                                            </td>
-                                            <td>
-                                                <asp:Label ID="lblPor11" runat="server"></asp:Label>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <th>Promedio:</th>
-                                            <td>
-                                                <asp:Label ID="lblPromedio" runat="server"></asp:Label>
-                                            </td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                            <td>&nbsp;</td>
-                                        </tr>
-                                    </table>
+                                    <div style="display: flex; justify-content: flex-end; align-items: center;">
+                                        <asp:TextBox ID="txtAporteSegSocial" runat="server" CssClass="input-modern" Style="width: 150px; text-align: right;"></asp:TextBox>
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- (-) Crédito tributario para la liquidación del impuesto a la Renta Único -->
+                            <div style="background-color: #e2e8f0; padding: 6px 12px; margin-bottom: 12px; font-weight: bold; color: #1e293b; font-size: 0.85rem; border-radius: 4px;">
+                                (-) Crédito tributario para la liquidación del impuesto a la Renta Único (valor acumulado de los pagos realizados por el contribuyente)
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 10px;">
+                                <asp:TextBox ID="txtCredRentaUnico" runat="server" CssClass="input-modern" Style="width: 150px; text-align: right;"></asp:TextBox>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="main-card-service" style="display: none">
+                        <div class="section-header-modern">
+                            <h3>DASHBOARD DE MOVIMIENTOS</h3>
+                        </div>
+                        <div class="dashboard-shell" style="padding: 20px;">
+                            <div class="dashboard-kpis">
+                                <div class="dashboard-kpi">
+                                    <strong>Total anual</strong>
+                                    <span>
+                                        <asp:Label ID="lblDashboardTotal" runat="server" Text="0"></asp:Label></span>
+                                    <small>Ingresos, compras y retenciones</small>
+                                </div>
+                                <div class="dashboard-kpi">
+                                    <strong>Promedio mensual</strong>
+                                    <span>
+                                        <asp:Label ID="lblDashboardPromedio" runat="server" Text="0"></asp:Label></span>
+                                    <small>Meses con movimiento</small>
+                                </div>
+                                <div class="dashboard-kpi">
+                                    <strong>Mes con mayor carga</strong>
+                                    <span>
+                                        <asp:Label ID="lblDashboardMesMayor" runat="server" Text="-"></asp:Label></span>
+                                    <small>
+                                        <asp:Label ID="lblDashboardMesMayorDetalle" runat="server" Text="0 movimientos"></asp:Label></small>
+                                </div>
+                                <div class="dashboard-kpi">
+                                    <strong>Alertas de incremento</strong>
+                                    <span>
+                                        <asp:Label ID="lblDashboardAlertas" runat="server" Text="0"></asp:Label></span>
+                                    <small>Meses por encima del 25%</small>
+                                </div>
+                            </div>
+
+                            <div class="dashboard-grid">
+                                <div class="dashboard-panel">
+                                    <h4>Evolución mensual por tipo</h4>
+                                    <telerik:RadHtmlChart ID="chartMovimientosMensuales" runat="server" Width="100%" Height="330px" Skin="Bootstrap" Transitions="true">
+                                        <PlotArea>
+                                            <Series>
+                                                <telerik:ColumnSeries DataFieldY="Ingresos" Name="Ingresos">
+                                                    <LabelsAppearance Visible="false"></LabelsAppearance>
+                                                    <TooltipsAppearance DataFormatString="{0} ingresos"></TooltipsAppearance>
+                                                </telerik:ColumnSeries>
+                                                <telerik:ColumnSeries DataFieldY="Compras" Name="Compras">
+                                                    <LabelsAppearance Visible="false"></LabelsAppearance>
+                                                    <TooltipsAppearance DataFormatString="{0} compras"></TooltipsAppearance>
+                                                </telerik:ColumnSeries>
+                                                <telerik:LineSeries DataFieldY="Retenciones" Name="Retenciones">
+                                                    <LabelsAppearance Visible="false"></LabelsAppearance>
+                                                    <TooltipsAppearance DataFormatString="{0} retenciones"></TooltipsAppearance>
+                                                </telerik:LineSeries>
+                                            </Series>
+                                            <XAxis DataLabelsField="Mes">
+                                                <LabelsAppearance RotationAngle="-45"></LabelsAppearance>
+                                            </XAxis>
+                                            <YAxis>
+                                                <LabelsAppearance DataFormatString="{0}"></LabelsAppearance>
+                                            </YAxis>
+                                        </PlotArea>
+                                        <Legend>
+                                            <Appearance Position="Bottom"></Appearance>
+                                        </Legend>
+                                    </telerik:RadHtmlChart>
+                                </div>
+                                <div class="dashboard-panel">
+                                    <h4>Composición anual</h4>
+                                    <telerik:RadHtmlChart ID="chartMovimientosTipo" runat="server" Width="100%" Height="330px" Skin="Bootstrap" Transitions="true">
+                                        <PlotArea>
+                                            <Series>
+                                                <telerik:PieSeries DataFieldY="Total" NameField="Tipo" StartAngle="90">
+                                                    <LabelsAppearance DataFormatString="{0}" Position="OutsideEnd"></LabelsAppearance>
+                                                    <TooltipsAppearance DataFormatString="{0} movimientos"></TooltipsAppearance>
+                                                </telerik:PieSeries>
+                                            </Series>
+                                        </PlotArea>
+                                        <Legend>
+                                            <Appearance Position="Bottom"></Appearance>
+                                        </Legend>
+                                    </telerik:RadHtmlChart>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="movement-table-wrap">
+                            <table class="movement-table" style="width: 100%">
+                                <tr>
+                                    <td colspan="13" class="text-center">
+                                        <div class="section-header-modern">
+                                            <h3>MOVIMIENTOS</h3>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="auto-style8"><strong>CANTIDAD DE MOVIMIENTOS</strong></td>
+                                    <td class="auto-style8"><strong>ENERO</strong></td>
+                                    <td class="auto-style8"><strong>FEBRERO</strong></td>
+                                    <td class="auto-style8"><strong>MARZO</strong></td>
+                                    <td class="auto-style8"><strong>ABRIL</strong></td>
+                                    <td class="auto-style8"><strong>MAYO</strong></td>
+                                    <td class="auto-style8"><strong>JUNIO</strong></td>
+                                    <td class="auto-style8"><strong>JULIO</strong></td>
+                                    <td class="auto-style8"><strong>AGOSTO</strong></td>
+                                    <td class="auto-style8"><strong>SEPTIEMBRE</strong></td>
+                                    <td class="auto-style8"><strong>OCTUBRE</strong></td>
+                                    <td class="auto-style8"><strong>NOVIEMBRE</strong></td>
+                                    <td class="auto-style8"><strong>DICIEMBRE</strong></td>
+                                </tr>
+                                <tr>
+                                    <th class="auto-style6">Ingresos:</th>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl1" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl2" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl3" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl4" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl5" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl6" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl7" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl8" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl9" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl10" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl11" runat="server"></asp:Label>
+                                    </td>
+                                    <td class="auto-style6">
+                                        <asp:Label ID="lbl12" runat="server"></asp:Label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Compras:</th>
+                                    <td>
+                                        <asp:Label ID="lbl13" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl14" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl15" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl16" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl17" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl18" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl19" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl20" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl21" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl22" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl23" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl24" runat="server"></asp:Label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Retenciones:</th>
+                                    <td>
+                                        <asp:Label ID="lbl25" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl26" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl27" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl28" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl29" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl30" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl31" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl32" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl33" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl34" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl35" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lbl36" runat="server"></asp:Label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Total:</th>
+                                    <td>
+                                        <asp:Label ID="lblTotal1" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal2" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal3" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal4" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal5" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal6" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal7" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal8" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal9" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal10" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal11" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblTotal12" runat="server"></asp:Label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Incremento mas del 25%</th>
+                                    <td></td>
+                                    <td>
+                                        <asp:Label ID="lblPor1" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor2" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor3" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor4" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor5" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor6" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor7" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor8" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor9" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor10" runat="server"></asp:Label>
+                                    </td>
+                                    <td>
+                                        <asp:Label ID="lblPor11" runat="server"></asp:Label>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Promedio:</th>
+                                    <td>
+                                        <asp:Label ID="lblPromedio" runat="server"></asp:Label>
+                                    </td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                    <td>&nbsp;</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+        </div>
 
                         
                     <asp:UpdateProgress ID="UpdateProgress1" runat="server">
@@ -1857,151 +1871,151 @@
                     <asp:Literal ID="ltrVentas" runat="server"></asp:Literal>
                 </telerik:RadPageView>
 
-                <telerik:RadPageView runat="server" ID="COMPRAS" CssClass="fixed-page-height">
-                    <asp:Panel ID="pnlConsultaSriCompras" runat="server" Visible="false" CssClass="sri-card sri-card-wide" style="margin: 0 auto 20px auto;">
-            <h2 class="sri-title">Consulta SRI</h2>
-            <p class="sri-copy">Consulte documentos recibidos por mes o semestre, asigne actividad y casillas a los que correspondan, y guarde en lote para reflejarlos en declaración.</p>
-            <div class="sri-grid">
-                <div class="form-group">
-                    <label class="label-modern">Credencial guardada</label>
-                    <asp:DropDownList ID="ddlSriCredencial" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="ddlSriCredencial_SelectedIndexChanged"></asp:DropDownList>
+        <telerik:RadPageView runat="server" ID="COMPRAS" CssClass="fixed-page-height">
+            <asp:Panel ID="pnlConsultaSriCompras" runat="server" Visible="false" CssClass="sri-card sri-card-wide" Style="margin: 0 auto 20px auto;">
+                <h2 class="sri-title">Consulta SRI</h2>
+                <p class="sri-copy">Consulte documentos recibidos por mes o semestre, asigne actividad y casillas a los que correspondan, y guarde en lote para reflejarlos en declaración.</p>
+                <div class="sri-grid">
+                    <div class="form-group">
+                        <label class="label-modern">Credencial guardada</label>
+                        <asp:DropDownList ID="ddlSriCredencial" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="ddlSriCredencial_SelectedIndexChanged"></asp:DropDownList>
+                    </div>
+                    <div class="form-group">
+                        <label class="label-modern">Usuario SRI</label>
+                        <asp:TextBox ID="txtSriUsuario" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                    </div>
+                    <div class="form-group">
+                        <label class="label-modern">Clave SRI</label>
+                        <asp:TextBox ID="txtSriClave" runat="server" CssClass="input-modern-full" TextMode="Password"></asp:TextBox>
+                    </div>
+                    <div class="form-group">
+                        <label class="label-modern">Año</label>
+                        <asp:DropDownList ID="ddlSriAnioConsulta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+                    </div>
+                    <div class="form-group">
+                        <label class="label-modern">Periodo</label>
+                        <asp:DropDownList ID="ddlSriPeriodoConsulta" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="ddlSriPeriodoConsulta_SelectedIndexChanged">
+                            <asp:ListItem Value="DIARIO">Diario</asp:ListItem>
+                            <asp:ListItem Value="MENSUAL" Selected="True">Mensual</asp:ListItem>
+                            <asp:ListItem Value="SEMESTRAL">Semestral</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+                    <div class="form-group">
+                        <label class="label-modern">Mes</label>
+                        <asp:DropDownList ID="ddlSriMesConsulta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+                    </div>
+                    <div class="form-group">
+                        <label class="label-modern">Día</label>
+                        <asp:DropDownList ID="ddlSriDiaConsulta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
+                    </div>
+                    <div class="form-group">
+                        <label class="label-modern">Semestre</label>
+                        <asp:DropDownList ID="ddlSriSemestreConsulta" runat="server" CssClass="input-modern-full">
+                            <asp:ListItem Value="1">Enero - Junio</asp:ListItem>
+                            <asp:ListItem Value="2">Julio - Diciembre</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+                    <div class="form-group">
+                        <label class="label-modern">Tipo comprobante</label>
+                        <asp:DropDownList ID="ddlSriTipoComprobante" runat="server" CssClass="input-modern-full">
+                            <asp:ListItem Value="0">Seleccione comprobante</asp:ListItem>
+                            <asp:ListItem Value="1">Factura</asp:ListItem>
+                            <asp:ListItem Value="2">Liquidacion de compra</asp:ListItem>
+                            <asp:ListItem Value="3">Nota de credito</asp:ListItem>
+                            <asp:ListItem Value="4">Nota de debito</asp:ListItem>
+                            <asp:ListItem Value="5">Guia de remision</asp:ListItem>
+                            <asp:ListItem Value="6">Comprobante de retencion</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+                    <div class="form-group" style="display: none;">
+                        <label class="label-modern">Descargar</label>
+                        <asp:DropDownList ID="ddlSriContenido" runat="server" CssClass="input-modern-full">
+                            <asp:ListItem Value="XML" Selected="True">Solo XML</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="label-modern">Usuario SRI</label>
-                    <asp:TextBox ID="txtSriUsuario" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                <div class="sri-actions">
+                    <asp:Button ID="btnSriConsultar" runat="server" Text="Consultar SRI" CssClass="sri-button" OnClick="btnSriConsultar_Click" />
                 </div>
-                <div class="form-group">
-                    <label class="label-modern">Clave SRI</label>
-                    <asp:TextBox ID="txtSriClave" runat="server" CssClass="input-modern-full" TextMode="Password"></asp:TextBox>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Año</label>
-                    <asp:DropDownList ID="ddlSriAnioConsulta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Periodo</label>
-                    <asp:DropDownList ID="ddlSriPeriodoConsulta" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="ddlSriPeriodoConsulta_SelectedIndexChanged">
-                        <asp:ListItem Value="DIARIO">Diario</asp:ListItem>
-                        <asp:ListItem Value="MENSUAL" Selected="True">Mensual</asp:ListItem>
-                        <asp:ListItem Value="SEMESTRAL">Semestral</asp:ListItem>
-                    </asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Mes</label>
-                    <asp:DropDownList ID="ddlSriMesConsulta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Día</label>
-                    <asp:DropDownList ID="ddlSriDiaConsulta" runat="server" CssClass="input-modern-full"></asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Semestre</label>
-                    <asp:DropDownList ID="ddlSriSemestreConsulta" runat="server" CssClass="input-modern-full">
-                        <asp:ListItem Value="1">Enero - Junio</asp:ListItem>
-                        <asp:ListItem Value="2">Julio - Diciembre</asp:ListItem>
-                    </asp:DropDownList>
-                </div>
-                <div class="form-group">
-                    <label class="label-modern">Tipo comprobante</label>
-                    <asp:DropDownList ID="ddlSriTipoComprobante" runat="server" CssClass="input-modern-full">
-                        <asp:ListItem Value="0">Seleccione comprobante</asp:ListItem>
-                        <asp:ListItem Value="1">Factura</asp:ListItem>
-                        <asp:ListItem Value="2">Liquidacion de compra</asp:ListItem>
-                        <asp:ListItem Value="3">Nota de credito</asp:ListItem>
-                        <asp:ListItem Value="4">Nota de debito</asp:ListItem>
-                        <asp:ListItem Value="5">Guia de remision</asp:ListItem>
-                        <asp:ListItem Value="6">Comprobante de retencion</asp:ListItem>
-                    </asp:DropDownList>
-                </div>
-                <div class="form-group" style="display:none;">
-                    <label class="label-modern">Descargar</label>
-                    <asp:DropDownList ID="ddlSriContenido" runat="server" CssClass="input-modern-full">
-                        <asp:ListItem Value="XML" Selected="True">Solo XML</asp:ListItem>
-                    </asp:DropDownList>
-                </div>
-            </div>
-            <div class="sri-actions">
-                <asp:Button ID="btnSriConsultar" runat="server" Text="Consultar SRI" CssClass="sri-button" OnClick="btnSriConsultar_Click" />
-            </div>
-            <asp:Label ID="lblSriMensaje" runat="server" CssClass="sri-message"></asp:Label>
-            <asp:Panel ID="pnlSriResultados" runat="server" Visible="False" CssClass="sri-results">
-                <asp:Panel ID="pnlSriFiltroMes" runat="server" Visible="False">
-                    <div class="sri-actions" style="margin-bottom:12px;">
-                        <div class="form-group" style="min-width:240px; margin-bottom:0;">
-                            <label class="label-modern">Filtrar mes</label>
-                            <asp:DropDownList ID="ddlSriMesFiltro" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="ddlSriMesFiltro_SelectedIndexChanged"></asp:DropDownList>
+                <asp:Label ID="lblSriMensaje" runat="server" CssClass="sri-message"></asp:Label>
+                <asp:Panel ID="pnlSriResultados" runat="server" Visible="False" CssClass="sri-results">
+                    <asp:Panel ID="pnlSriFiltroMes" runat="server" Visible="False">
+                        <div class="sri-actions" style="margin-bottom: 12px;">
+                            <div class="form-group" style="min-width: 240px; margin-bottom: 0;">
+                                <label class="label-modern">Filtrar mes</label>
+                                <asp:DropDownList ID="ddlSriMesFiltro" runat="server" CssClass="input-modern-full" AutoPostBack="true" OnSelectedIndexChanged="ddlSriMesFiltro_SelectedIndexChanged"></asp:DropDownList>
+                            </div>
                         </div>
+                    </asp:Panel>
+                    <asp:GridView ID="gvSriResultados" runat="server" AutoGenerateColumns="False" CssClass="sri-table" GridLines="None" ShowHeader="False" OnRowCommand="gvSriResultados_RowCommand" OnRowDataBound="gvSriResultados_RowDataBound">
+                        <Columns>
+                            <asp:TemplateField>
+                                <ItemTemplate>
+                                    <div class="sri-doc-card">
+                                        <asp:HiddenField ID="hfSriAutorizacion" runat="server" Value='<%# Eval("NumeroAutorizacion") %>' />
+
+                                        <div class="sri-doc-grid">
+                                            <div class="sri-doc-head-cell">RUC</div>
+                                            <div class="sri-doc-head-cell">RAZON SOCIAL</div>
+                                            <div class="sri-doc-head-cell">COMPROBANTE</div>
+                                            <div class="sri-doc-head-cell">NRO. COMPROBANTE</div>
+                                            <div class="sri-doc-head-cell">FECHA EMISION</div>
+                                            <div class="sri-doc-head-cell">CASILLA</div>
+                                            <div class="sri-doc-head-cell">SIN IVA</div>
+                                            <div class="sri-doc-head-cell">CASILLA</div>
+                                            <div class="sri-doc-head-cell">CON IVA</div>
+                                            <div class="sri-doc-head-cell">IVA</div>
+                                            <div class="sri-doc-head-cell">TOTAL</div>
+
+                                            <div class="sri-doc-value-cell align-left"><%# Eval("RucEmisor") %></div>
+                                            <div class="sri-doc-value-cell align-left"><%# Eval("RazonSocial") %></div>
+                                            <div class="sri-doc-value-cell align-left"><%# Eval("TipoDocumento") %></div>
+                                            <div class="sri-doc-value-cell align-left"><%# Eval("NumeroFacturaVisible") %></div>
+                                            <div class="sri-doc-value-cell"><%# Eval("FechaEmision") %></div>
+                                            <div class="sri-doc-value-cell selector">
+                                                <asp:DropDownList ID="ddlSriCasillaSinFila" runat="server" CssClass="input-modern-full sri-grid-select"></asp:DropDownList>
+                                            </div>
+                                            <div class="sri-doc-value-cell money"><%# string.Format("{0:N2}", Eval("BaseCero")) %></div>
+                                            <div class="sri-doc-value-cell selector">
+                                                <asp:DropDownList ID="ddlSriCasillaConFila" runat="server" CssClass="input-modern-full sri-grid-select"></asp:DropDownList>
+                                            </div>
+                                            <div class="sri-doc-value-cell money"><%# string.Format("{0:N2}", Eval("BaseIva")) %></div>
+                                            <div class="sri-doc-value-cell money"><%# string.Format("{0:N2}", Eval("Iva")) %></div>
+                                            <div class="sri-doc-value-cell money"><%# string.Format("{0:N2}", Eval("Total")) %></div>
+                                        </div>
+
+                                        <div class="sri-doc-line">
+                                            <div class="sri-doc-line-label">Concepto</div>
+                                            <div class="sri-doc-line-value"><%# Eval("Concepto") %></div>
+                                        </div>
+
+                                        <div class="sri-doc-line sri-doc-line-activity">
+                                            <div class="sri-doc-line-label">Actividad</div>
+                                            <div class="sri-doc-line-value">
+                                                <asp:DropDownList ID="ddlSriActividadFila" runat="server" CssClass="input-modern-full sri-grid-select"></asp:DropDownList>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </ItemTemplate>
+                            </asp:TemplateField>
+                        </Columns>
+                    </asp:GridView>
+                    <div class="sri-actions">
+                        <asp:Button ID="btnSriGuardarSeleccionados" runat="server" Text="Guardar en declaración" CssClass="sri-button" OnClick="btnSriGuardarSeleccionados_Click" CausesValidation="False" UseSubmitBehavior="False" />
                     </div>
                 </asp:Panel>
-                <asp:GridView ID="gvSriResultados" runat="server" AutoGenerateColumns="False" CssClass="sri-table" GridLines="None" ShowHeader="False" OnRowCommand="gvSriResultados_RowCommand" OnRowDataBound="gvSriResultados_RowDataBound">
-                    <Columns>
-                        <asp:TemplateField>
-                            <ItemTemplate>
-                                <div class="sri-doc-card">
-                                    <asp:HiddenField ID="hfSriAutorizacion" runat="server" Value='<%# Eval("NumeroAutorizacion") %>' />
+            </asp:Panel>
+            <asp:Literal ID="ltrCompras" runat="server"></asp:Literal>
+        </telerik:RadPageView>
 
-                                    <div class="sri-doc-grid">
-                                        <div class="sri-doc-head-cell">RUC</div>
-                                        <div class="sri-doc-head-cell">RAZON SOCIAL</div>
-                                        <div class="sri-doc-head-cell">COMPROBANTE</div>
-                                        <div class="sri-doc-head-cell">NRO. COMPROBANTE</div>
-                                        <div class="sri-doc-head-cell">FECHA EMISION</div>
-                                        <div class="sri-doc-head-cell">CASILLA</div>
-                                        <div class="sri-doc-head-cell">SIN IVA</div>
-                                        <div class="sri-doc-head-cell">CASILLA</div>
-                                        <div class="sri-doc-head-cell">CON IVA</div>
-                                        <div class="sri-doc-head-cell">IVA</div>
-                                        <div class="sri-doc-head-cell">TOTAL</div>
+        <telerik:RadPageView runat="server" ID="DECLARACION" CssClass="fixed-page-height">
+            <asp:Literal ID="ltrDdeclaracion" runat="server"></asp:Literal>
+        </telerik:RadPageView>
 
-                                        <div class="sri-doc-value-cell align-left"><%# Eval("RucEmisor") %></div>
-                                        <div class="sri-doc-value-cell align-left"><%# Eval("RazonSocial") %></div>
-                                        <div class="sri-doc-value-cell align-left"><%# Eval("TipoDocumento") %></div>
-                                        <div class="sri-doc-value-cell align-left"><%# Eval("NumeroFacturaVisible") %></div>
-                                        <div class="sri-doc-value-cell"><%# Eval("FechaEmision") %></div>
-                                        <div class="sri-doc-value-cell selector">
-                                            <asp:DropDownList ID="ddlSriCasillaSinFila" runat="server" CssClass="input-modern-full sri-grid-select"></asp:DropDownList>
-                                        </div>
-                                        <div class="sri-doc-value-cell money"><%# string.Format("{0:N2}", Eval("BaseCero")) %></div>
-                                        <div class="sri-doc-value-cell selector">
-                                            <asp:DropDownList ID="ddlSriCasillaConFila" runat="server" CssClass="input-modern-full sri-grid-select"></asp:DropDownList>
-                                        </div>
-                                        <div class="sri-doc-value-cell money"><%# string.Format("{0:N2}", Eval("BaseIva")) %></div>
-                                        <div class="sri-doc-value-cell money"><%# string.Format("{0:N2}", Eval("Iva")) %></div>
-                                        <div class="sri-doc-value-cell money"><%# string.Format("{0:N2}", Eval("Total")) %></div>
-                                    </div>
-
-                                    <div class="sri-doc-line">
-                                        <div class="sri-doc-line-label">Concepto</div>
-                                        <div class="sri-doc-line-value"><%# Eval("Concepto") %></div>
-                                    </div>
-
-                                    <div class="sri-doc-line sri-doc-line-activity">
-                                        <div class="sri-doc-line-label">Actividad</div>
-                                        <div class="sri-doc-line-value">
-                                            <asp:DropDownList ID="ddlSriActividadFila" runat="server" CssClass="input-modern-full sri-grid-select"></asp:DropDownList>
-                                        </div>
-                                    </div>
-                                </div>
-                            </ItemTemplate>
-                        </asp:TemplateField>
-                    </Columns>
-                </asp:GridView>
-                <div class="sri-actions">
-                    <asp:Button ID="btnSriGuardarSeleccionados" runat="server" Text="Guardar en declaración" CssClass="sri-button" OnClick="btnSriGuardarSeleccionados_Click" CausesValidation="False" UseSubmitBehavior="False" />
-                </div>
-                    </asp:Panel>
-        </asp:Panel>
-                    <asp:Literal ID="ltrCompras" runat="server"></asp:Literal>
-                </telerik:RadPageView>
-
-                <telerik:RadPageView runat="server" ID="DECLARACION" CssClass="fixed-page-height">
-                    <asp:Literal ID="ltrDdeclaracion" runat="server"></asp:Literal>
-                </telerik:RadPageView>
-
-                <telerik:RadPageView runat="server" ID="REPORTES" CssClass="fixed-page-height" ContentUrl="ReportesCliente.aspx">
-                </telerik:RadPageView>
-            </telerik:RadMultiPage>
-        </div>
+        <telerik:RadPageView runat="server" ID="REPORTES" CssClass="fixed-page-height" ContentUrl="ReportesCliente.aspx">
+        </telerik:RadPageView>
+        </telerik:RadMultiPage>
+    </div>
     </div>
 
 </asp:Content>

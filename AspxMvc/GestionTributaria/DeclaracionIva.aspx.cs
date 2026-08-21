@@ -575,7 +575,7 @@ namespace AspxMvc.GestionTributaria
                         c560.Text = "0";
                     }
                 }
-                c115.Text = db.GTCOMPRAS.Where(a => a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true && a.tipo == "IVA").Count().ToString();
+                c115.Text = db.GTCOMPRAS.Where(a => a.casilla == "115" && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true && a.tipo == "IVA").Count().ToString();
                 c117.Text = db.GTCOMPRAS.Where(a => a.casilla == "508" && a.tipo == "IVA" && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true).Count().ToString();
 
                 //605 coge los valores de la 615 de la declaracion anterior, si no hay coge del valor ctCompras ingresado en el inicio
@@ -660,7 +660,7 @@ namespace AspxMvc.GestionTributaria
                 c614.Text = "0";
                 c618.Text = "0";
                 c619.Text = "0";
-
+                c625.Text = ini.c625.ToString();
                 decimal suma1 = v.validaNum(c411.Text) + v.validaNum(c412.Text) + v.validaNum(c420.Text) + v.validaNum(c435.Text) + v.validaNum(c415.Text) + v.validaNum(c416.Text) + v.validaNum(c418.Text);
                 //4 DECIMALES
                 try
@@ -1200,7 +1200,7 @@ namespace AspxMvc.GestionTributaria
                         c560.Text = "0";
                     }
                 }
-                c115.Text = db.GTCOMPRAS.Where(a => a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Count().ToString();
+                c115.Text = db.GTCOMPRAS.Where(a => a.casilla == "115" && a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Count().ToString();
                 c117.Text = db.GTCOMPRAS.Where(a => a.casilla == "508" && a.tipo == "IVA" && a.idMovimiento == idMov && a.estado == true).Count().ToString();
 
                 //605 coge los valores de la 615 de la declaracion anterior, si no hay coge del valor ctCompras ingresado en el inicio
@@ -1280,7 +1280,7 @@ namespace AspxMvc.GestionTributaria
                 c614.Text = "0";
                 c618.Text = "0";
                 c619.Text = "0";
-
+                c625.Text = ini.c625.ToString();
                 decimal suma1 = v.validaNum(c411.Text) + v.validaNum(c412.Text) + v.validaNum(c420.Text) + v.validaNum(c435.Text) + v.validaNum(c415.Text) + v.validaNum(c416.Text) + v.validaNum(c418.Text);
                 //4 DECIMALES
                 try
@@ -1932,7 +1932,7 @@ namespace AspxMvc.GestionTributaria
                     c614.Text = "0";
                     c618.Text = "0";
                     c619.Text = "0";
-
+                    c625.Text = ini.c625.ToString ();
                     //revisar 615
 
 
@@ -2046,7 +2046,7 @@ namespace AspxMvc.GestionTributaria
                     c614.Text = "0";
                     c618.Text = "0";
                     c619.Text = "0";
-
+                    c625.Text = ini.c625.ToString();
                     //revisar 615
 
 
