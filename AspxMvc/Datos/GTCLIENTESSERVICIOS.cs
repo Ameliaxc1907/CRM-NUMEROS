@@ -17,6 +17,7 @@ namespace AspxMvc.Datos
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
         public GTCLIENTESSERVICIOS()
         {
+            this.EstadoPago = "PENDIENTE";
             this.GTCLIENTESSERVICIOS1 = new HashSet<GTCLIENTESSERVICIOS>();
         }
     

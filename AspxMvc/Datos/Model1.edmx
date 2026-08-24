@@ -1211,7 +1211,7 @@
           <Property Name="CotizacionOrigenId" Type="int" />
           <Property Name="FechaFinalizacionAnalisis" Type="datetime" />
           <Property Name="FechaLimiteCobroComercial" Type="datetime" />
-          <Property Name="EstadoPago" Type="nvarchar" MaxLength="20" Nullable="false" />
+          <Property Name="EstadoPago" Type="nvarchar" MaxLength="20" Nullable="false" DefaultValue="PENDIENTE" />
           <Property Name="FechaPagoTotal" Type="datetime" />
         </EntityType>
         <EntityType Name="GTCOMPRAS">
@@ -6810,7 +6810,7 @@
           <Property Name="CotizacionOrigenId" Type="Int32" />
           <Property Name="FechaFinalizacionAnalisis" Type="DateTime" Precision="3" />
           <Property Name="FechaLimiteCobroComercial" Type="DateTime" Precision="3" />
-          <Property Name="EstadoPago" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="true" />
+          <Property Name="EstadoPago" Type="String" Nullable="false" MaxLength="20" FixedLength="false" Unicode="true" DefaultValue="PENDIENTE" />
           <Property Name="FechaPagoTotal" Type="DateTime" Precision="3" />
           <NavigationProperty Name="GTCLIENTESSERVICIOS1" Relationship="numerosacesoresModel.FK_GTCLIENTESSERVICIOS_CotizacionOrigen" FromRole="GTCLIENTESSERVICIOS" ToRole="GTCLIENTESSERVICIOS1" />
           <NavigationProperty Name="GTCLIENTESSERVICIOS2" Relationship="numerosacesoresModel.FK_GTCLIENTESSERVICIOS_CotizacionOrigen" FromRole="GTCLIENTESSERVICIOS1" ToRole="GTCLIENTESSERVICIOS" />

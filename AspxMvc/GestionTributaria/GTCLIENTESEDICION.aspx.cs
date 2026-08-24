@@ -166,14 +166,7 @@ namespace AspxMvc.GestionTributaria
         {
             sqlMetodos sql = new sqlMetodos();
             DataTable dt;
-            dt = sql.EjecutarConsulta(@"select usu_nombre, usu_secuencial
-                from usuario
-                where tipoUsuario in(2,3)
-                  and (UPPER(usu_nombre) like '%ERICK%'
-                       or UPPER(usu_nombre) like '%SILVANA%'
-                       or UPPER(usu_nombre) like '%SANTIAGO%'
-                       or UPPER(usu_nombre) like '%MARGARITA%')
-                order by usu_nombre", null).Tables[0];
+            dt = sql.EjecutarConsulta("select usu_nombre, usu_secuencial from usuario where tipoUsuario in(2,3)", null).Tables[0];
             cbxVendedor.DataTextField = "usu_nombre";
             cbxVendedor.DataValueField = "usu_secuencial";
             cbxVendedor.DataSource = dt;
