@@ -504,8 +504,14 @@
                     <label class="x360-message-label" for="x360MessageRecipient">PARA:</label>
                     <div id="x360MessageRecipient" class="x360-message-recipient"></div>
                     <textarea id="x360MessageText" class="x360-message-text" placeholder="Escribe un mensaje..." aria-label="Mensaje" style="margin-top:16px"></textarea>
-                    <div class="x360-message-footer"><a class="x360-message-all" href="<%= ResolveUrl("~/Mensajes/Index") %>">Ver todos los mensajes</a><button id="x360MessageSend" type="button" class="x360-message-send">Enviar</button></div>
+                    <div class="x360-message-footer"><button id="x360MessageAll" type="button" class="x360-message-all" style="padding:0;border:0;background:none;cursor:pointer;">Ver todos los mensajes</button><button id="x360MessageSend" type="button" class="x360-message-send">Enviar</button></div>
                 </div>
+            </div>
+        </div>
+        <div id="x360AllMessagesModal" class="x360-message-modal" role="dialog" aria-modal="true" aria-labelledby="x360AllMessagesTitle">
+            <div class="x360-message-dialog" style="width:min(1200px,96vw);height:90vh;display:flex;flex-direction:column;">
+                <div class="x360-message-head"><h3 id="x360AllMessagesTitle">Todos los mensajes</h3><button type="button" class="x360-message-close" aria-label="Cerrar" onclick="cerrarTodosLosMensajes()">&times;</button></div>
+                <iframe id="x360AllMessagesFrame" data-src="<%= ResolveUrl("~/Mensajes/Index?popup=1") %>" title="Bandeja completa de mensajes" style="flex:1;width:100%;border:0;background:#f8fafc;"></iframe>
             </div>
         </div>
 
@@ -535,6 +541,16 @@
                 modal.className = 'x360-message-modal is-open';
                 window.setTimeout(function () { text.focus(); }, 0);
             };
+            window.cerrarTodosLosMensajes = function () {
+                var modal = byId('x360AllMessagesModal');
+                if (modal) modal.className = 'x360-message-modal';
+            };
+            byId('x360MessageAll').addEventListener('click', function () {
+                var frame = byId('x360AllMessagesFrame');
+                if (!frame.getAttribute('src')) frame.setAttribute('src', frame.getAttribute('data-src'));
+                cerrarBandejaInformarCobranza();
+                byId('x360AllMessagesModal').className = 'x360-message-modal is-open';
+            });
             byId('x360MessageSend').addEventListener('click', function () {
                 var button = this;
                 var text = byId('x360MessageText').value.trim();
@@ -557,6 +573,9 @@
             });
             byId('x360MessageModal').addEventListener('click', function (event) {
                 if (event.target === this) cerrarBandejaInformarCobranza();
+            });
+            byId('x360AllMessagesModal').addEventListener('click', function (event) {
+                if (event.target === this) cerrarTodosLosMensajes();
             });
         }());
     </script>

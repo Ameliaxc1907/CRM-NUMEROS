@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Web;
 using System.Web.UI;
@@ -21,6 +22,73 @@ namespace AspxMvc.GestionTributaria
             }
 
             ConfigurarVistaGestiones();
+            ConfigurarSolicitudesCobranza();
+            if (!IsPostBack)
+            {
+                SolicitudCobranzaService.ProcesarVencimientos();
+                CargarSolicitudesCobranzaComercial();
+            }
+        }
+        void ConfigurarSolicitudesCobranza()
+        {
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            pnlSolicitudesCobranzaComercial.Visible = EsPerfilGlobal(tipoUsuario) || EsPerfilComercial(tipoUsuario);
+        }
+        void CargarSolicitudesCobranzaComercial()
+        {
+            if (!pnlSolicitudesCobranzaComercial.Visible)
+                return;
+            if (!SolicitudCobranzaService.EsquemaDisponible())
+            {
+                lblSolicitudesCobranzaComercial.Text = "Debe ejecutar la migración de solicitudes de Cobranza.";
+                gvSolicitudesCobranzaComercial.DataSource = null;
+                gvSolicitudesCobranzaComercial.DataBind();
+                return;
+            }
+            int usuarioId = Session["userId"] == null ? 0 : v.validaNumInt(Session["userId"].ToString());
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            gvSolicitudesCobranzaComercial.DataSource =
+                SolicitudCobranzaService.ObtenerBandejaComercial(usuarioId, EsPerfilGlobal(tipoUsuario));
+            gvSolicitudesCobranzaComercial.DataBind();
+        }
+        protected bool PuedeEnviarSolicitudCobranza(object estado)
+        {
+            string valor = Convert.ToString(estado);
+            return valor == SolicitudCobranzaService.PendienteComercial
+                || valor == SolicitudCobranzaService.DevueltaComercial;
+        }
+        protected string TextoEstadoSolicitudCobranza(object estado)
+        {
+            switch (Convert.ToString(estado))
+            {
+                case "POR_VENCER": return "Por vencer (día 8)";
+                case SolicitudCobranzaService.PendienteComercial: return "Pendiente de envío";
+                case SolicitudCobranzaService.EnviadaCobranza: return "Enviada; esperando aceptación";
+                case SolicitudCobranzaService.DevueltaComercial: return "Devuelta por Cobranza";
+                case SolicitudCobranzaService.Aceptada: return "Aceptada por Cobranza";
+                default: return Convert.ToString(estado);
+            }
+        }
+        protected void gvSolicitudesCobranzaComercial_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "EnviarCobranza")
+                return;
+            int solicitudId = v.validaNumInt(Convert.ToString(e.CommandArgument));
+            GridViewRow fila = ((Control)e.CommandSource).NamingContainer as GridViewRow;
+            TextBox comentario = fila == null ? null : fila.FindControl("txtComentarioSolicitudCobranza") as TextBox;
+            if (comentario == null || string.IsNullOrWhiteSpace(comentario.Text))
+            {
+                lblSolicitudesCobranzaComercial.Text = "Ingrese un comentario antes de enviar la solicitud.";
+                return;
+            }
+            int usuarioId = Session["userId"] == null ? 0 : v.validaNumInt(Session["userId"].ToString());
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            bool enviado = SolicitudCobranzaService.EnviarACobranza(
+                solicitudId, usuarioId, EsPerfilGlobal(tipoUsuario), comentario.Text);
+            lblSolicitudesCobranzaComercial.Text = enviado
+                ? "Solicitud enviada a Cobranza. La venta seguirá en Comercial hasta que sea aceptada."
+                : "No fue posible enviar la solicitud; verifique que siga pendiente y que esté asignada a su usuario.";
+            CargarSolicitudesCobranzaComercial();
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
         {
@@ -48,6 +116,10 @@ namespace AspxMvc.GestionTributaria
         bool EsPerfilComercial(int tipoUsuario)
         {
             return tipoUsuario == 2 || tipoUsuario == 3;
+        }
+        bool EsPerfilAnalisis(int tipoUsuario)
+        {
+            return tipoUsuario == 4 || tipoUsuario == 10;
         }
         string ObtenerBandejaGestionesSolicitada()
         {
@@ -215,14 +287,14 @@ namespace AspxMvc.GestionTributaria
      + " from gtFlujoEstado where idServicioFlujo = GTCLIENTESSERVICIOS.SEC AND origen = 'FLUJO'"
      + " ORDER BY GTFLUJOESTADO.SEC DESC) as fechaMensajeReceptor, "
     + " fechaAnalisis,"
-    + " CLIENTES.idEjecutivoCuenta"
+    + " CLIENTES.idEjecutivoCuenta,"
+    + " ISNULL((SELECT U.usu_nombre FROM Usuario U WHERE U.usu_secuencial = GTCLIENTESSERVICIOS.asignacionUsuario),'') AS ANALISTAASIGNADO"
 + " FROM GTCLIENTESSERVICIOS"
 + " INNER JOIN GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio"
 + " INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente"
 + " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
 + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
-   + " AND ISNULL(estadoProceso,0) <> 1"
   + " " + cond + " ORDER BY fechaVenta desc";
 
         }
@@ -271,7 +343,9 @@ namespace AspxMvc.GestionTributaria
                 // Mientras Comercial o Servicio al Cliente resuelven una devolución,
                 // la venta sale temporalmente de la bandeja de Análisis.
                 cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) NOT IN (3,7)";
-                if (ddlFiltroEstado.SelectedValue != "0" && !string.IsNullOrEmpty(ddlFiltroEstado.SelectedValue))
+                if (ddlFiltroEstado.SelectedValue == "0" || string.IsNullOrEmpty(ddlFiltroEstado.SelectedValue))
+                    cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) <> 1";
+                else
                     cond += " and GTCLIENTESSERVICIOS.estadoProceso = " + v.validaNumInt(ddlFiltroEstado.SelectedValue) + "";
             }
 
@@ -428,6 +502,65 @@ namespace AspxMvc.GestionTributaria
             return estado == 7 ? EsPerfilComercial(tipoUsuario) : estado == 3 && (tipoUsuario == 5 || tipoUsuario == 8);
         }
 
+        bool IntentarTomarGestion(int idVenta, int idUsuario, out string analistaAsignado)
+        {
+            analistaAsignado = string.Empty;
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            if (!EsPerfilAnalisis(tipoUsuario))
+                return true;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                int filas = db.Database.ExecuteSqlCommand(@"
+                    UPDATE GTCLIENTESSERVICIOS WITH (UPDLOCK, ROWLOCK)
+                       SET asignacionUsuario = @usuario
+                     WHERE sec = @venta
+                       AND ISNULL(estadoProceso, 0) NOT IN (1, 3, 7)
+                       AND (ISNULL(asignacionUsuario, 0) = 0 OR asignacionUsuario = @usuario)",
+                    new SqlParameter("@usuario", idUsuario),
+                    new SqlParameter("@venta", idVenta));
+                if (filas > 0)
+                {
+                    db.Database.ExecuteSqlCommand(@"
+                        UPDATE M
+                           SET Leido = 1
+                          FROM Mensajes M
+                          INNER JOIN Usuario U ON U.usu_secuencial = M.DestinatarioID
+                         WHERE M.idServicio = @venta
+                           AND M.origen = 'AUTO_FLUJO'
+                           AND U.tipoUsuario IN (4, 10)
+                           AND M.estado IN ('VENTA_REGISTRADA','COTIZACION_REGISTRADA','REGISTRO_EDITADO',
+                                            'CONTRATO_ACEPTADO','COTIZACION_ACEPTADA','RETORNADA_ANALISIS')",
+                        new SqlParameter("@venta", idVenta));
+                    return true;
+                }
+
+                analistaAsignado = db.Database.SqlQuery<string>(@"
+                    SELECT ISNULL(U.usu_nombre, 'otro analista')
+                      FROM GTCLIENTESSERVICIOS V
+                      LEFT JOIN Usuario U ON U.usu_secuencial = V.asignacionUsuario
+                     WHERE V.sec = @venta", new SqlParameter("@venta", idVenta)).FirstOrDefault() ?? "otro analista";
+                return false;
+            }
+        }
+
+        bool LiberarGestion(int idVenta, int idUsuario)
+        {
+            int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            if (!EsPerfilAnalisis(tipoUsuario))
+                return false;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                return db.Database.ExecuteSqlCommand(@"
+                    UPDATE GTCLIENTESSERVICIOS
+                       SET asignacionUsuario = NULL
+                     WHERE sec = @venta AND asignacionUsuario = @usuario",
+                    new SqlParameter("@venta", idVenta),
+                    new SqlParameter("@usuario", idUsuario)) > 0;
+            }
+        }
+
         protected string TextoEstadoAprobacionVenta(object estadoAprobacion)
         {
             string estado = Convert.ToString(estadoAprobacion).Trim().ToUpperInvariant();
@@ -461,6 +594,10 @@ namespace AspxMvc.GestionTributaria
                 DropDownList ddlAsignacion = (DropDownList)item.FindControl("ddlAsignacion");
                 DropDownList ddlNovedades = (DropDownList)item.FindControl("ddlNovedades");
                 DropDownList ddlEstadoProc = (DropDownList)item.FindControl("ddlEstadoProc");
+                LinkButton lnkServicio = (LinkButton)item.FindControl("lnkServicio");
+                LinkButton lnkClaves = (LinkButton)item.FindControl("lnkClaves");
+                LinkButton btnLiberarGestion = (LinkButton)item.FindControl("btnLiberarGestion");
+                Label lblBloqueoAnalista = (Label)item.FindControl("lblBloqueoAnalista");
                 RadDatePicker txtFechaObs = (RadDatePicker)item.FindControl("txtFechaObs");
                 RadDatePicker fechaAnalisis = (RadDatePicker)item.FindControl("txtFechaAnalisis");
                 Clases.sqlMetodos sql = new Clases.sqlMetodos();
@@ -504,6 +641,33 @@ namespace AspxMvc.GestionTributaria
                 {
                 }
                 int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+                int idUsuario = Session["userId"] == null ? 0 : v.validaNumInt(Session["userId"].ToString());
+                int idAnalistaAsignado = v.validaNumInt(idAsignacion);
+                bool esAnalista = EsPerfilAnalisis(tipoUsuario);
+                bool bloqueadaPorOtro = esAnalista && idAnalistaAsignado > 0 && idAnalistaAsignado != idUsuario;
+                int estadoActual = v.validaNumInt(estadoProceso);
+                bool gestionAccesible = estadoActual == 2 || estadoActual == 6;
+                string nombreAnalista = Convert.ToString(DataBinder.Eval(item.DataItem, "ANALISTAASIGNADO"));
+
+                lblBloqueoAnalista.Visible = idAnalistaAsignado > 0 && gestionAccesible;
+                lblBloqueoAnalista.Text = idAnalistaAsignado == idUsuario
+                    ? "En gestión por ti"
+                    : "En gestión por " + (string.IsNullOrWhiteSpace(nombreAnalista) ? "otro analista" : nombreAnalista);
+                btnLiberarGestion.Visible = esAnalista && idAnalistaAsignado == idUsuario && gestionAccesible;
+                lnkServicio.Enabled = !bloqueadaPorOtro && gestionAccesible;
+                lnkClaves.Enabled = !bloqueadaPorOtro;
+                string[] controlesGestion = { "txtGestionRetorno", "btnDevolverComercial", "btnDevolverServicio" };
+                foreach (string idControl in controlesGestion)
+                {
+                    WebControl control = item.FindControl(idControl) as WebControl;
+                    if (control != null)
+                        control.Enabled = !bloqueadaPorOtro;
+                }
+                if (bloqueadaPorOtro)
+                {
+                    lnkServicio.ToolTip = lblBloqueoAnalista.Text;
+                    lnkClaves.ToolTip = lblBloqueoAnalista.Text;
+                }
                 if (UsuarioPuedeVerTodoEnFlujo(tipoUsuario))
                 {
                     ddlAsignacion.Visible = true;
@@ -524,7 +688,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     ddlEstadoProc.SelectedValue = "2";
                     ddlEstadoProc.SelectedValue = estadoProceso;
-                    ddlEstadoProc.Enabled = PuedeDevolverDesdeAnalisis(estadoProceso);
+                    ddlEstadoProc.Enabled = PuedeDevolverDesdeAnalisis(estadoProceso) && !bloqueadaPorOtro;
                 }
                 catch
                 {
@@ -547,6 +711,17 @@ namespace AspxMvc.GestionTributaria
             if (item == null)
                 return;
 
+            if (e.CommandName == "LiberarGestion")
+            {
+                int idVenta = v.validaNumInt(item["COD"].Text);
+                int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"]));
+                bool liberada = LiberarGestion(idVenta, idUsuario);
+                RadGrid1.Rebind();
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "liberarGestion",
+                    "alert('" + (liberada ? "GESTIÓN LIBERADA" : "NO FUE POSIBLE LIBERAR LA GESTIÓN") + "');", true);
+                return;
+            }
+
             if (e.CommandName == "DevolverComercial" || e.CommandName == "DevolverServicioCliente" || e.CommandName == "RetornarAnalisis")
             {
                 int idVenta = v.validaNumInt(item["COD"].Text);
@@ -554,6 +729,14 @@ namespace AspxMvc.GestionTributaria
                 string observacion = textoGestion == null ? string.Empty : textoGestion.Text.Trim();
                 int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"]));
                 bool actualizado;
+                string analistaAsignado;
+                if (e.CommandName != "RetornarAnalisis" && !IntentarTomarGestion(idVenta, idUsuario, out analistaAsignado))
+                {
+                    RadGrid1.Rebind();
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "gestionOcupada",
+                        "alert('ESTA GESTIÓN YA ESTÁ SIENDO ATENDIDA POR OTRO ANALISTA');", true);
+                    return;
+                }
                 if (e.CommandName == "RetornarAnalisis")
                 {
                     actualizado = PuedeRetornarAAnalisis(item["estadoProceso"].Text)
@@ -613,10 +796,25 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 int cod = v.validaNumInt(item["COD"].Text);
+                int idEstadoProc = v.validaNumInt((item.FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
+                if (idEstadoProc != 2 && idEstadoProc != 6)
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "estadoSinAcceso",
+                        "alert('ESTA VENTA NO SE ENCUENTRA DISPONIBLE PARA GESTIÓN');", true);
+                    return;
+                }
+                int idUsuario = v.validaNumInt(Convert.ToString(Session["userId"]));
+                string analistaAsignado;
+                if (!IntentarTomarGestion(cod, idUsuario, out analistaAsignado))
+                {
+                    RadGrid1.Rebind();
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "gestionOcupadaIngresar",
+                        "alert('ESTA GESTIÓN YA ESTÁ SIENDO ATENDIDA POR OTRO ANALISTA');", true);
+                    return;
+                }
                 int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
                 Session["idCliente"] = item["Id"].Text;
                 lblIndexGrid.Text = e.Item.ItemIndex.ToString();
-                int idEstadoProc = v.validaNumInt((item.FindControl("ddlEstadoProc") as DropDownList).SelectedValue);
                 if (idEstadoProc == 2 || idEstadoProc == 6)
                 {
                     Session["IdServicio"] = cod;                    
@@ -1049,6 +1247,15 @@ namespace AspxMvc.GestionTributaria
             if (!(tipoUsuario == 4 || tipoUsuario == 10 || EsPerfilGlobal(tipoUsuario)))
             {
                 RadGrid1.Rebind();
+                return;
+            }
+
+            string analistaAsignado;
+            if (!IntentarTomarGestion(cod, usuarioId, out analistaAsignado))
+            {
+                RadGrid1.Rebind();
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "estadoGestionOcupada",
+                    "alert('ESTA GESTIÓN YA ESTÁ SIENDO ATENDIDA POR OTRO ANALISTA');", true);
                 return;
             }
 

@@ -1353,10 +1353,20 @@
                     <textarea id="messageText" placeholder="Escribe un mensaje..." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; min-height: 100px; resize: none; font-family: inherit;"></textarea>
                 </div>
                 <div class="modal-footer-actions">
-                    <a href="@Url.Action("Index", "Mensajes")" style="font-size: 0.85rem; color: var(--primary); font-weight: 600; text-decoration: none;">Ver todos los mensajes</a>
+                    <button type="button" id="btnVerTodosMensajes" style="padding:0; border:0; background:none; font-size: 0.85rem; color: var(--primary); font-weight: 600; cursor:pointer;">Ver todos los mensajes</button>
                     <button id="btnEnviarMensaje" style="background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">Enviar</button>
                 </div>
             </div>
+        </div>
+    </div>
+    <!-- Modal Bandeja Completa de Mensajes -->
+    <div id="modalTodosMensajes" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloTodosMensajes">
+        <div style="background:white; width:95%; max-width:1200px; height:90vh; margin:30px auto; border-radius:16px; overflow:hidden; box-shadow:0 25px 50px -12px rgba(0,0,0,.25); display:flex; flex-direction:column;">
+            <div style="padding:15px 25px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                <h3 id="tituloTodosMensajes" style="margin:0; font-size:1.1rem;">Todos los mensajes</h3>
+                <button type="button" id="btnCerrarTodosMensajes" aria-label="Cerrar" style="padding:0; border:0; background:none; cursor:pointer; font-size:2rem; line-height:1; color:#334155;">&times;</button>
+            </div>
+            <iframe id="iframeTodosMensajes" data-src="@Url.Action("Index", "Mensajes", new { popup = 1 })" title="Bandeja completa de mensajes" style="flex:1; width:100%; border:0; background:#f8fafc;"></iframe>
         </div>
     </div>
     <!-- Modal Agenda / Pendientes -->
@@ -1428,7 +1438,7 @@
         }).trigger('scroll');
         $(document).on('keydown', function (event) {
             if (event.key === 'Escape') {
-                $('#modalTodo, #modalMensajes, #modalAsistencia, #modalSolicitarPermiso, #modalReportarAusencia').fadeOut(200);
+                $('#modalTodo, #modalMensajes, #modalTodosMensajes, #modalAsistencia, #modalSolicitarPermiso, #modalReportarAusencia').fadeOut(200);
             }
         });
         $(window).on('resize', function () {
@@ -1482,10 +1492,22 @@
             cargarListaMensajes(5);
         });
         $('.close-btn').click(function () { $('#modalMensajes').fadeOut(200); });
+        $('#btnVerTodosMensajes').on('click', function () {
+            const $iframe = $('#iframeTodosMensajes');
+            if (!$iframe.attr('src')) $iframe.attr('src', $iframe.data('src'));
+            $('#modalMensajes').fadeOut(100, function () {
+                $('#modalTodosMensajes').fadeIn(200);
+            });
+        });
+        $('#btnCerrarTodosMensajes').on('click', function () {
+            $('#modalTodosMensajes').fadeOut(200);
+            verificarMensajesPendientes();
+        });
         // Cerrar modales al hacer clic fuera
         $(window).click(function (event) {
             if (event.target.id == "modalTodo") $('#modalTodo').fadeOut(250);
             if (event.target.id == "modalMensajes") $('#modalMensajes').fadeOut(250);
+            if (event.target.id == "modalTodosMensajes") $('#btnCerrarTodosMensajes').trigger('click');
             if (event.target.id == "modalAsistencia") $('#modalAsistencia').fadeOut(200);
         });
         // 5. Autocomplete y Verificaciones

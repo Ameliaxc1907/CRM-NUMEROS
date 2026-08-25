@@ -811,10 +811,20 @@
                         <textarea id="messageText" placeholder="Escribe un mensaje..." style="width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; min-height: 100px; resize: none; font-family: inherit; box-sizing:border-box;"></textarea>
                     </div>
                     <div class="modal-footer-actions">
-                        <a href="<%= ResolveUrl("~/Mensajes/Index") %>" style="font-size: 0.85rem; color: #0e6687; font-weight: 600; text-decoration: none;">Ver todos</a>
+                        <button type="button" id="btnVerTodosMensajes" style="padding:0; border:0; background:none; font-size: 0.85rem; color: #0e6687; font-weight: 600; cursor:pointer;">Ver todos</button>
                         <button type="button" id="btnEnviarMensaje" style="background: #0e6687; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">Enviar</button>
                     </div>
                 </div>
+            </div>
+        </div>
+        <!-- Modal Bandeja Completa de Mensajes -->
+        <div id="modalTodosMensajes" class="app-modal" role="dialog" aria-modal="true" aria-labelledby="tituloTodosMensajes">
+            <div class="app-modal-content" style="width:95%; max-width:1200px; height:90vh; display:flex; flex-direction:column;">
+                <div class="app-modal-header">
+                    <h3 id="tituloTodosMensajes">Todos los mensajes</h3>
+                    <button type="button" id="btnCerrarTodosMensajes" aria-label="Cerrar" style="padding:0; border:0; background:none; cursor:pointer; font-size:1.8rem; line-height:1; color:#334155;">&times;</button>
+                </div>
+                <iframe id="iframeTodosMensajes" data-src="<%= ResolveUrl("~/Mensajes/Index?popup=1") %>" title="Bandeja completa de mensajes" style="flex:1; width:100%; border:0; background:#f8fafc;"></iframe>
             </div>
         </div>
         <!-- Modal Agenda / Pendientes -->
@@ -1148,7 +1158,7 @@
                 // Cierre genérico de modales al presionar ESC o clic fuera
                 $(document).on('keydown', function (e) {
                     if (e.key === 'Escape') {
-                        $('#modalAsistencia, #modalSolicitarPermiso, #modalReportarAusencia, #modalInactividad, #modalMensajes, #modalTodo').fadeOut(200);
+                        $('#modalAsistencia, #modalSolicitarPermiso, #modalReportarAusencia, #modalInactividad, #modalMensajes, #modalTodosMensajes, #modalTodo').fadeOut(200);
                     }
                 });
                 // Agenda
@@ -1160,8 +1170,22 @@
                 });
                 // Mensajería
                 $('#btnMensajes').off('click').on('click', function () {
-                    $('#modalMensajes').fadeIn(200);
+                    $('#modalMensajes').css('display', 'flex').hide().fadeIn(200);
                     cargarListaMensajes(5);
+                });
+                $('#btnVerTodosMensajes').on('click', function () {
+                    const $iframe = $('#iframeTodosMensajes');
+                    if (!$iframe.attr('src')) $iframe.attr('src', $iframe.data('src'));
+                    $('#modalMensajes').fadeOut(100, function () {
+                        $('#modalTodosMensajes').css('display', 'flex').hide().fadeIn(200);
+                    });
+                });
+                $('#btnCerrarTodosMensajes').on('click', function () {
+                    $('#modalTodosMensajes').fadeOut(200);
+                    verificarMensajesPendientes();
+                });
+                $('#modalTodosMensajes').on('click', function (event) {
+                    if (event.target === this) $('#btnCerrarTodosMensajes').trigger('click');
                 });
                 // Autocomplete de destinatarios
                 $("#destinatarioNombre").autocomplete({
@@ -1183,6 +1207,7 @@
                 $('#btnEnviarMensaje').click(enviarMensajeChat);
                 // Inicializar comprobaciones automáticas
                 verificarMensajesPendientes();
+                setInterval(verificarMensajesPendientes, 60000);
                 verificarAlertasTareas();
                 setInterval(verificarAlertasTareas, 60000);
                 
@@ -1475,7 +1500,7 @@
                 var id = parseInt(destinatarioId, 10) || 0;
                 if (id > 0) addRecipient(id, destinatarioNombre || 'Responsable asignado');
                 $('#messageText').val(mensaje || '').focus();
-                $('#modalMensajes').fadeIn(200);
+                $('#modalMensajes').css('display', 'flex').hide().fadeIn(200);
                 cargarListaMensajes(5);
             };
             function prepareReply(sId, sName, mId) {

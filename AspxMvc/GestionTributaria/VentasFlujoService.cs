@@ -53,7 +53,6 @@ namespace AspxMvc
                         venta.estadoAprobado = EstadoIncompleta;
                         venta.aprobacion = "PENDIENTE COORDINADOR COMERCIAL";
                         db.SaveChanges();
-                        NotificarCoordinador(db, venta, idEmisor);
                         return;
                     }
                 }
@@ -65,6 +64,9 @@ namespace AspxMvc
                 }
             }
 
+            NotificacionesAutomaticasService.NotificarAnalisis(idVenta, idEmisor,
+                NotificacionesAutomaticasService.VentaRegistrada,
+                "Venta registrada por Comercial.");
             EnrutarVentaSiLista(idVenta, idEmisor);
         }
 
@@ -111,7 +113,9 @@ namespace AspxMvc
                     CrearNotificaciones(db, venta.sec, idEmisor,
                         db.Usuario.Where(a => (a.tipoUsuario == 4 || a.tipoUsuario == 10) && a.usu_estado == "A")
                             .Select(a => a.usu_secuencial).ToList(),
-                        "Venta lista para Análisis, cliente: " + cliente, "VENTAS");
+                        "Venta registrada por Comercial y disponible en Análisis, cliente: " + cliente, "VENTAS",
+                        NotificacionesAutomaticasService.VentaRegistrada,
+                        "Venta registrada por Comercial.");
                 }
                 db.SaveChanges();
                 return true;
@@ -164,6 +168,7 @@ namespace AspxMvc
 
                 bool comercial = string.Equals(destino, "COMERCIAL", StringComparison.OrdinalIgnoreCase);
                 venta.estadoProceso = comercial ? 7 : 3;
+                venta.asignacionUsuario = null;
                 venta.observacionAnalisis = observacion.Trim();
                 venta.fechaObsAnalisis = DateTime.Now;
                 List<int> receptores = comercial
@@ -172,7 +177,10 @@ namespace AspxMvc
                 if (receptores.Count == 0)
                     return false;
                 CrearNotificaciones(db, idVenta, emisorId, receptores,
-                    (comercial ? "Devuelto a Comercial: " : "Devuelto a Servicio al Cliente: ") + observacion.Trim(), "FLUJO");
+                    (comercial ? "Devuelto a Comercial: " : "Devuelto a Servicio al Cliente: ") + observacion.Trim(), "FLUJO",
+                    comercial ? NotificacionesAutomaticasService.DevueltaComercial : NotificacionesAutomaticasService.DevueltaServicioCliente,
+                    comercial ? "Análisis devolvió la gestión a Comercial: " + observacion.Trim()
+                        : "Análisis devolvió la gestión a Servicio al Cliente: " + observacion.Trim());
                 db.SaveChanges();
                 return true;
             }
@@ -209,6 +217,7 @@ namespace AspxMvc
                     .ToList();
 
                 venta.estadoProceso = 6;
+                venta.asignacionUsuario = null;
                 venta.observacionAnalisis = respuesta.Trim();
                 venta.fechaObsAnalisis = DateTime.Now;
                 foreach (Datos.GTFLUJOESTADO solicitud in solicitudesPendientes)
@@ -222,7 +231,9 @@ namespace AspxMvc
                 List<int> receptores = db.Usuario.Where(a => (a.tipoUsuario == 4 || a.tipoUsuario == 10) && a.usu_estado == "A")
                     .Select(a => a.usu_secuencial).ToList();
                 CrearNotificaciones(db, idVenta, emisorId, receptores,
-                    "Gestión completada y devuelta a Análisis: " + respuesta.Trim(), "FLUJO");
+                    "Gestión completada y devuelta a Análisis: " + respuesta.Trim(), "FLUJO",
+                    NotificacionesAutomaticasService.RetornadaAnalisis,
+                    "La gestión fue completada y retornada a Análisis: " + respuesta.Trim(), false);
                 db.SaveChanges();
                 return true;
             }
@@ -237,6 +248,7 @@ namespace AspxMvc
                     return false;
 
                 venta.estadoProceso = 1;
+                venta.asignacionUsuario = null;
                 db.SaveChanges();
                 db.Database.ExecuteSqlCommand(@"
                     UPDATE GTCLIENTESSERVICIOS
@@ -246,7 +258,9 @@ namespace AspxMvc
 
                 List<int> comerciales = ObtenerReceptoresComerciales(db, venta);
                 CrearNotificaciones(db, idVenta, emisorId, comerciales,
-                    "Servicio finalizado por Análisis. Comercial dispone de 10 días para cobrar el saldo pendiente.", "FLUJO");
+                    "Servicio finalizado por Análisis. Comercial dispone de 10 días para cobrar el saldo pendiente.", "FLUJO",
+                    NotificacionesAutomaticasService.FinalizadaCobroComercial,
+                    "Análisis finalizó el servicio. Comercial dispone de 10 días para cobrar el saldo pendiente.");
                 db.SaveChanges();
             }
             ActualizarEstadoPago(idVenta);
@@ -286,16 +300,6 @@ namespace AspxMvc
             }
         }
 
-        private static void NotificarCoordinador(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, int emisorId)
-        {
-            int coordinadorId = ObtenerCoordinadorComercial(db);
-            if (coordinadorId <= 0)
-                throw new InvalidOperationException("No se encontró al coordinador comercial Erick Cedeño.");
-            CrearNotificaciones(db, venta.sec, emisorId, new List<int> { coordinadorId },
-                "Venta sin anticipo pendiente de autorización excepcional.", "VENTAS");
-            db.SaveChanges();
-        }
-
         private static List<int> ObtenerReceptoresComerciales(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)
         {
             HashSet<int> ids = new HashSet<int>();
@@ -323,10 +327,12 @@ namespace AspxMvc
         }
 
         private static void CrearNotificaciones(Datos.DB_9AE444_facturacionAvEntities db, int idVenta, int emisorId,
-            IEnumerable<int> receptores, string mensaje, string origen)
+            IEnumerable<int> receptores, string mensaje, string origen, string eventoAutomatico,
+            string mensajeAutomatico, bool unica = true)
         {
+            List<int> destinatarios = receptores.Where(a => a > 0).Distinct().ToList();
             bool esDevolucion = mensaje.StartsWith("Devuelto a ", StringComparison.OrdinalIgnoreCase);
-            foreach (int receptor in receptores.Where(a => a > 0).Distinct())
+            foreach (int receptor in destinatarios)
             {
                 bool pendienteExistente = db.GTFLUJOESTADO.Any(a => a.idServicioFlujo == idVenta
                     && a.idReceptor == receptor && a.origen == origen && a.estado == "PENDIENTE"
@@ -348,6 +354,14 @@ namespace AspxMvc
                     EmisorLeido = false,
                     atendido = false
                 });
+            }
+
+            if (!string.IsNullOrWhiteSpace(eventoAutomatico) && !string.IsNullOrWhiteSpace(mensajeAutomatico))
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
+                if (venta != null)
+                    NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, emisorId, destinatarios,
+                        eventoAutomatico, mensajeAutomatico, unica);
             }
         }
 

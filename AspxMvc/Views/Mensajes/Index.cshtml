@@ -1,6 +1,7 @@
 ﻿@{
     ViewBag.Title = "Bandeja de Mensajes";
     Layout = null;
+    var esPopup = Request.QueryString["popup"] == "1";
 }
 
 <!DOCTYPE html>
@@ -178,16 +179,22 @@
 </head>
 <body>
 
-    <header>
-        <img src="~/imagenes/LogoOneee.jpeg" alt="Logo" style="width: 120px; height: 80px;">
-        <h1>Bandeja de Mensajes</h1>
-        <a href="@Url.Action("Index", "Home")" class="tab-button" style="text-decoration: none;">🏠 Ir a Inicio</a>
-    </header>
+    @if (!esPopup)
+    {
+        <header>
+            <img src="~/imagenes/LogoOneee.jpeg" alt="Logo" style="width: 120px; height: 80px;">
+            <h1>Bandeja de Mensajes</h1>
+            <a href="@Url.Action("Index", "Home")" class="tab-button" style="text-decoration: none;">🏠 Ir a Inicio</a>
+        </header>
+    }
 
     <main>
-        <p style="margin-bottom: 20px;">
-            <a href="@Url.Action("Index", "Home")" style="background-color: #007bff; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none;">← Regresar</a>
-        </p>
+        @if (!esPopup)
+        {
+            <p style="margin-bottom: 20px;">
+                <a href="@Url.Action("Index", "Home")" style="background-color: #007bff; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none;">← Regresar</a>
+            </p>
+        }
 
         <div class="message-tabs">
             <button id="tabRecibidos" class="tab-button @(ViewBag.ActiveTab == "recibidos" ? "active" : "")" data-folder="recibidos">Recibidos</button>

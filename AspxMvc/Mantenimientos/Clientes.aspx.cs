@@ -142,6 +142,11 @@ namespace AspxMvc
             }
         }
 
+        private int CotizacionOrigenOportunidadId
+        {
+            get { return v.validaNumInt(Request.QueryString["cotizacionId"]); }
+        }
+
         private bool EsClienteDesdeOportunidad()
         {
             return OportunidadOrigenId > 0;
@@ -2968,11 +2973,23 @@ namespace AspxMvc
                 }
             }
 
+            try
+            {
+                NotificacionesAutomaticasService.NotificarNuevoClienteGanado(
+                    clienteId, oportunidadId, v.validaNumInt(Convert.ToString(Session["userId"])));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("No fue posible notificar el nuevo cliente ganado de la oportunidad {0}: {1}", oportunidadId, ex);
+                Mensaje("El cliente se guardó, pero no fue posible enviar la notificación automática.");
+            }
+
             string destino = DestinoOportunidad;
             urlContinuacionOportunidad = string.IsNullOrWhiteSpace(destino)
                 ? ResolveUrl("~/GestionTributaria/Oportunidades.aspx?vista=crear&id=" + oportunidadId)
                 : ResolveUrl("~/GestionTributaria/GTVENTAS.aspx?modo=" + HttpUtility.UrlEncode(destino)
-                    + "&idCli=" + clienteId + "&oportunidadId=" + oportunidadId);
+                    + "&idCli=" + clienteId + "&oportunidadId=" + oportunidadId
+                    + (CotizacionOrigenOportunidadId > 0 ? "&cotizacionId=" + CotizacionOrigenOportunidadId : string.Empty));
         }
 
         protected void ImageButton5_Click(object sender, ImageClickEventArgs e)

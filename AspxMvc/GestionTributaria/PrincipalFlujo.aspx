@@ -535,6 +535,8 @@
         .analysis-state-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 8px 14px; padding: 12px 14px 8px; font-size: 11px; line-height: 1.35; }
         .analysis-state-grid strong { color: #173c63; }
         .analysis-state-note { margin: 0; padding: 2px 14px 12px; color: #60758b; font-size: 11px; }
+        .analysis-lock-status { display: inline-block; margin-top: 5px; color: #9a6700; font-size: 11px; font-weight: 600; }
+        .analysis-lock-release { display: inline-block; margin-left: 8px; color: #1f66b3; font-size: 11px; font-weight: 600; }
         .management-return-note { max-width: 1200px; margin: 14px auto 0; border: 1px solid #bcd4ef; border-left: 4px solid #1f66b3; border-radius: 9px; padding: 11px 14px; background: #eef6ff; color: #294b70; font-size: 12px; line-height: 1.45; }
         .management-request { min-width: 220px; white-space: normal; color: #334e68; font-size: 11px; line-height: 1.4; }
         .management-request-date { display: block; margin-top: 5px; color: #7a8da3; font-size: 10px; font-weight: 700; }
@@ -557,6 +559,16 @@
             white-space: nowrap;
             box-sizing: border-box;
         }
+        .collection-request-panel { margin: 0 auto 20px; max-width: 1450px; padding: 18px; border: 1px solid #c9d9ea; border-radius: 12px; background: #fff; box-shadow: 0 5px 18px rgba(16,43,88,.07); }
+        .collection-request-panel h2 { margin: 0 0 5px; color: #17365f; font-size: 19px; }
+        .collection-request-panel p { margin: 0 0 12px; color: #657993; font-size: 13px; }
+        .collection-request-grid-wrap { overflow-x: auto; }
+        .collection-request-grid { width: 100%; min-width: 1050px; border-collapse: collapse; }
+        .collection-request-grid th,.collection-request-grid td { padding: 10px; border-bottom: 1px solid #e1eaf4; text-align: left; vertical-align: top; font-size: 12px; }
+        .collection-request-grid th { background: #f3f7fc; color: #4e6683; font-size: 11px; text-transform: uppercase; }
+        .collection-request-comment { width: 100%; min-width: 220px; box-sizing: border-box; padding: 8px; border: 1px solid #b8c9dd; border-radius: 6px; resize: vertical; }
+        .collection-request-action { display: inline-block; margin-top: 6px; padding: 8px 12px; border-radius: 6px; background: #075ccf; color: #fff !important; font-weight: 800; text-decoration: none !important; }
+        .collection-request-message { display: block; margin-bottom: 10px; color: #17633c; font-size: 12px; font-weight: 700; }
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -574,6 +586,35 @@
 
         <asp:Panel ID="pnlAvisoGestiones" runat="server" Visible="False" CssClass="management-return-note" role="note">
             <asp:Label ID="lblAvisoGestiones" runat="server"></asp:Label>
+        </asp:Panel>
+
+        <asp:Panel ID="pnlSolicitudesCobranzaComercial" runat="server" Visible="False" CssClass="collection-request-panel">
+            <h2>Ventas próximas a transferirse a Cobranza</h2>
+            <p>Al día 8 se muestra la alerta. Al día 10 se habilita la solicitud; escriba el comentario y envíela para aceptación.</p>
+            <asp:Label ID="lblSolicitudesCobranzaComercial" runat="server" CssClass="collection-request-message"></asp:Label>
+            <div class="collection-request-grid-wrap">
+                <asp:GridView ID="gvSolicitudesCobranzaComercial" runat="server" AutoGenerateColumns="False"
+                    DataKeyNames="IdSolicitud" CssClass="collection-request-grid" EmptyDataText="No hay ventas próximas a vencer ni solicitudes pendientes."
+                    OnRowCommand="gvSolicitudesCobranzaComercial_RowCommand">
+                    <Columns>
+                        <asp:BoundField DataField="Proceso" HeaderText="Proceso" />
+                        <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
+                        <asp:BoundField DataField="Servicio" HeaderText="Servicio" />
+                        <asp:BoundField DataField="Saldo" HeaderText="Saldo" DataFormatString="{0:C2}" />
+                        <asp:BoundField DataField="FechaLimiteCobroComercial" HeaderText="Fecha límite" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
+                        <asp:TemplateField HeaderText="Estado"><ItemTemplate><%# TextoEstadoSolicitudCobranza(Eval("Estado")) %></ItemTemplate></asp:TemplateField>
+                        <asp:BoundField DataField="ComentarioCobranza" HeaderText="Respuesta de Cobranza" NullDisplayText="-" />
+                        <asp:TemplateField HeaderText="Acción">
+                            <ItemTemplate>
+                                <asp:Panel ID="pnlEnviarCobranza" runat="server" Visible='<%# PuedeEnviarSolicitudCobranza(Eval("Estado")) %>'>
+                                    <asp:TextBox ID="txtComentarioSolicitudCobranza" runat="server" TextMode="MultiLine" Rows="2" MaxLength="1500" CssClass="collection-request-comment" placeholder="Comentario obligatorio para Cobranza"></asp:TextBox>
+                                    <asp:LinkButton ID="btnEnviarSolicitudCobranza" runat="server" CommandName="EnviarCobranza" CommandArgument='<%# Eval("IdSolicitud") %>' Text="Enviar a Cobranza" CssClass="collection-request-action" CausesValidation="false"></asp:LinkButton>
+                                </asp:Panel>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+                    </Columns>
+                </asp:GridView>
+            </div>
         </asp:Panel>
 
         <div class="main-container-modern">
@@ -603,7 +644,7 @@
                     </div>
 
                     <div class="form-group" style="margin: 0;">
-                        <label class="label-modern">Responsable</label>
+                        <label class="label-modern">Gestión tomada por</label>
                         <asp:DropDownList ID="ddlFiltroResponsable" runat="server" CssClass="input-modern-full" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" AppendDataBoundItems="true">
                             <asp:ListItem Value="0">-- Todos --</asp:ListItem>
                         </asp:DropDownList>
@@ -649,7 +690,7 @@
                     <span><strong>Pre finalizado:</strong> el trabajo terminó, pero aún necesita una revisión final.</span>
                     <span><strong>Finalizado:</strong> cierra el servicio y lo retira del flujo activo.</span>
                 </div>
-                <p class="analysis-state-note"><strong>Importante:</strong> aquí solo aparecen ventas listas para gestionar. Las cotizaciones no pasan por Análisis.</p>
+                <p class="analysis-state-note"><strong>Importante:</strong> aquí solo aparecen ventas listas para gestionar. Las finalizadas se ocultan por defecto y pueden consultarse con el filtro Estado de Proceso. Al abrir un servicio, la gestión queda reservada para ese analista hasta liberarla, devolverla o finalizarla.</p>
                 <p class="analysis-state-note"><strong>Flujo:</strong> Análisis puede devolver el caso con una observación a Comercial o Servicio al Cliente. Al finalizar, Comercial recibe la notificación y comienza su plazo de cobro de 10 días.</p>
             </details>
 
@@ -700,6 +741,10 @@
                             <telerik:GridTemplateColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO">
                                 <ItemTemplate>
                                     <asp:LinkButton ID="lnkServicio" runat="server" CommandName="Ingresar" CssClass="select-link" Font-Bold="true"><%# DataBinder.Eval(Container, "DataItem.SERVICIO") %></asp:LinkButton>
+                                    <div>
+                                        <asp:Label ID="lblBloqueoAnalista" runat="server" CssClass="analysis-lock-status"></asp:Label>
+                                        <asp:LinkButton ID="btnLiberarGestion" runat="server" CommandName="LiberarGestion" CssClass="analysis-lock-release" Text="Liberar gestión" CausesValidation="False"></asp:LinkButton>
+                                    </div>
                                     <div class="modern-container">
                                         <input type="checkbox" id='toggle-<%# Container.ItemIndex %>' class="toggle-checkbox">
 

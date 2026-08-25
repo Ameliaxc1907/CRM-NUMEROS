@@ -178,9 +178,8 @@ namespace AspxMvc.GestionTributaria
             txtClientePotencialTelefono.Text = "";
             ddlEtapa.SelectedValue = Etapas[0];
             ddlEtapa.Enabled = false;
-            btnAvanzar.Visible = false;
-            btnGenerarCotizacion.Visible = false;
-            btnGenerarVenta.Visible = false;
+            LimpiarDetalleEtapas();
+            ConfigurarEtapa(Etapas[0], false, false);
             btnEliminar.Visible = false;
             litActividades.Text = "";
         }
@@ -212,10 +211,19 @@ namespace AspxMvc.GestionTributaria
         {
             DataTable datos = Consultar(@"SELECT o.*, COALESCE(p.NombreCompleto,c.nombreRazonSocial) AS NombreCliente,
                     COALESCE(p.Correo,c.correo) AS CorreoCliente, COALESCE(p.Telefono,c.celular) AS TelefonoCliente,
-                    CASE WHEN c.codCliente IS NOT NULL
+                     CASE WHEN c.codCliente IS NOT NULL
                                AND NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),'') IS NOT NULL
                                AND NULLIF(LTRIM(RTRIM(c.numeroIdentificacion)),'') IS NOT NULL
-                               AND c.tipo_cliente IN ('1','2') THEN 1 ELSE 0 END AS ClienteCompleto,
+                               AND NULLIF(LTRIM(RTRIM(c.tipoIdentificacion)),'') IS NOT NULL
+                               AND NULLIF(LTRIM(RTRIM(c.celular)),'') IS NOT NULL
+                               AND c.fechaIngreso IS NOT NULL AND NULLIF(LTRIM(RTRIM(c.canal)),'') IS NOT NULL
+                               AND NULLIF(LTRIM(RTRIM(c.grupo)),'') IS NOT NULL AND ISNULL(c.idVendedor,0)>0
+                               AND ISNULL(c.origen,0)>0 AND ISNULL(c.idEjecutivoCuenta,0)>0 AND ISNULL(c.regimen,0)>0
+                               AND NULLIF(LTRIM(RTRIM(c.actividadEconomica)),'') IS NOT NULL
+                               AND ((c.tipo_cliente='1' AND NULLIF(LTRIM(RTRIM(c.nombre1)),'') IS NOT NULL
+                                     AND NULLIF(LTRIM(RTRIM(c.apellidoPaterno)),'') IS NOT NULL
+                                     AND c.fechaNacimiento IS NOT NULL AND LEN(LTRIM(RTRIM(ISNULL(c.direccion,''))))>=10)
+                                    OR (c.tipo_cliente='2')) THEN 1 ELSE 0 END AS ClienteCompleto,
                     u.usu_nombre, s.descripcion AS Servicio
                 FROM ComercialOportunidad o
                 LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
@@ -247,68 +255,212 @@ namespace AspxMvc.GestionTributaria
             Seleccionar(ddlPrioridad, Convert.ToString(fila["Prioridad"]));
             txtDescripcion.Text = Convert.ToString(fila["DescripcionNecesidad"]);
             btnEliminar.Visible = true;
-            btnAvanzar.Visible = Array.IndexOf(Etapas, Convert.ToString(fila["Etapa"])) < Etapas.Length - 1;
-            btnAvanzar.Text = "Avanzar a " + NombreSiguienteEtapa(Convert.ToString(fila["Etapa"]));
-            bool ganada = string.Equals(Convert.ToString(fila["Etapa"]), "GANADA", StringComparison.OrdinalIgnoreCase);
             bool clienteCompleto = Convert.ToBoolean(fila["ClienteCompleto"]);
-            btnGenerarCotizacion.Visible = ganada;
-            btnGenerarVenta.Visible = ganada;
-            btnGenerarCotizacion.Text = clienteCompleto ? "Generar cotización" : "Completar cliente para cotización";
-            btnGenerarVenta.Text = clienteCompleto ? "Generar venta" : "Completar cliente para venta";
+            CargarDetalleEtapas(id);
+            ConfigurarEtapa(Convert.ToString(fila["Etapa"]), true, clienteCompleto);
             CargarActividades(id);
+        }
+
+        private void ConfigurarEtapa(string etapa, bool guardada, bool clienteCompleto)
+        {
+            int indice = Array.IndexOf(Etapas, etapa);
+            pnlDetalleCita.Visible = indice >= 0;
+            pnlDetalleReunion.Visible = indice >= 1;
+            pnlDetallePropuesta.Visible = indice >= 2;
+            pnlDetalleCotizacion.Visible = indice >= 3;
+            pnlDetalleGanada.Visible = indice >= 4;
+
+            btnAvanzar.Visible = guardada && (etapa == "CITA_AGENDADA" || etapa == "PRIMERA_REUNION");
+            btnAvanzar.Text = btnAvanzar.Visible ? "Avanzar a " + NombreSiguienteEtapa(etapa) : "Avanzar";
+            btnGenerarCotizacion.Visible = guardada && etapa == "PROPUESTA";
+            btnGenerarCotizacion.Text = "Pasar a cotización y generarla";
+            btnGenerarVenta.Visible = guardada && (etapa == "PROPUESTA" || etapa == "COTIZACION" || etapa == "GANADA");
+            if (etapa == "PROPUESTA")
+                btnGenerarVenta.Text = "Pasar directo a venta";
+            else if (etapa == "COTIZACION")
+                btnGenerarVenta.Text = "Marcar ganada y generar venta";
+            else
+                btnGenerarVenta.Text = clienteCompleto ? "Generar venta" : "Completar cliente para venta";
         }
 
         protected void btnGenerarCotizacion_Click(object sender, EventArgs e)
         {
-            RedirigirAGeneracion("COTIZACION");
-        }
-
-        protected void btnGenerarVenta_Click(object sender, EventArgs e)
-        {
-            RedirigirAGeneracion("VENTA");
-        }
-
-        private void RedirigirAGeneracion(string modo)
-        {
-            if (OportunidadActual <= 0)
+            if (OportunidadActual <= 0 || ddlEtapa.SelectedValue != "PROPUESTA")
                 return;
+            string error;
+            if (!ValidarDetalleEtapa("PROPUESTA", out error))
+            {
+                MostrarMensaje(error, true);
+                return;
+            }
 
             try
             {
-                DataTable datos = Consultar(@"
-                    SELECT o.ClienteId,o.Etapa,
-                           CASE WHEN c.codCliente IS NOT NULL
-                                      AND NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),'') IS NOT NULL
-                                      AND NULLIF(LTRIM(RTRIM(c.numeroIdentificacion)),'') IS NOT NULL
-                                      AND c.tipo_cliente IN ('1','2') THEN 1 ELSE 0 END AS ClienteCompleto
-                    FROM ComercialOportunidad o
-                    LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
-                    WHERE o.Id=@id AND o.Estado='ACTIVA'", new SqlParameter("@id", OportunidadActual));
-                if (datos.Rows.Count == 0 || !string.Equals(Convert.ToString(datos.Rows[0]["Etapa"]), "GANADA", StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException("Solo una oportunidad ganada puede generar ventas o cotizaciones.");
-
-                int clienteId = datos.Rows[0]["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(datos.Rows[0]["ClienteId"]);
-                bool clienteCompleto = Convert.ToBoolean(datos.Rows[0]["ClienteCompleto"]);
-                if (!clienteCompleto)
+                int clienteId;
+                using (SqlConnection conexion = new SqlConnection(connectionString))
                 {
-                    string completar = "../Mantenimientos/Clientes.aspx?oportunidadId=" + OportunidadActual
-                        + "&destino=" + HttpUtility.UrlEncode(modo);
-                    if (clienteId > 0)
-                        completar += "&nhcl=" + clienteId;
-                    Response.Redirect(completar, false);
-                    Context.ApplicationInstance.CompleteRequest();
-                    return;
+                    conexion.Open();
+                    SqlTransaction transaccion = conexion.BeginTransaction();
+                    try
+                    {
+                        GuardarDetalleEtapas(conexion, transaccion, OportunidadActual);
+                        CambiarEtapa(conexion, transaccion, "PROPUESTA", "COTIZACION");
+                        clienteId = ObtenerOCrearClienteParaCotizacion(conexion, transaccion);
+                        transaccion.Commit();
+                    }
+                    catch
+                    {
+                        transaccion.Rollback();
+                        throw;
+                    }
                 }
-
-                string url = "GTVENTAS.aspx?modo=" + HttpUtility.UrlEncode(modo)
-                    + "&idCli=" + clienteId
-                    + "&oportunidadId=" + OportunidadActual;
-                Response.Redirect(url, false);
+                Response.Redirect("GTVENTAS.aspx?modo=COTIZACION&idCli=" + clienteId + "&oportunidadId=" + OportunidadActual, false);
                 Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex)
             {
-                MostrarMensaje("No fue posible iniciar la " + (modo == "VENTA" ? "venta" : "cotización") + ": " + ex.Message, true);
+                MostrarMensaje("No fue posible generar la cotización: " + ex.Message, true);
+            }
+        }
+
+        protected void btnGenerarVenta_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0)
+                return;
+
+            string etapa = ddlEtapa.SelectedValue;
+            string error;
+            if ((etapa == "PROPUESTA" || etapa == "COTIZACION") && !ValidarDetalleEtapa(etapa, out error))
+            {
+                MostrarMensaje(error, true);
+                return;
+            }
+
+            try
+            {
+                using (SqlConnection conexion = new SqlConnection(connectionString))
+                {
+                    conexion.Open();
+                    SqlTransaction transaccion = conexion.BeginTransaction();
+                    try
+                    {
+                        GuardarDetalleEtapas(conexion, transaccion, OportunidadActual);
+                        if (etapa == "PROPUESTA" || etapa == "COTIZACION")
+                            CambiarEtapa(conexion, transaccion, etapa, "GANADA");
+                        else if (etapa != "GANADA")
+                            throw new InvalidOperationException("La venta sólo puede generarse desde propuesta, cotización o ganada.");
+                        transaccion.Commit();
+                    }
+                    catch
+                    {
+                        transaccion.Rollback();
+                        throw;
+                    }
+                }
+                RedirigirAVenta();
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("No fue posible iniciar la venta: " + ex.Message, true);
+            }
+        }
+
+        private void RedirigirAVenta()
+        {
+            DataTable datos = Consultar(@"
+                SELECT o.ClienteId,o.Etapa,
+                       (SELECT TOP 1 q.sec FROM GTCLIENTESSERVICIOS q
+                         WHERE q.OportunidadId=o.Id AND UPPER(LTRIM(RTRIM(ISNULL(q.estado,''))))='COTIZACION'
+                         ORDER BY q.sec DESC) AS CotizacionId,
+                       CASE WHEN c.codCliente IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)),'') IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(c.numeroIdentificacion)),'') IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(c.tipoIdentificacion)),'') IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(c.celular)),'') IS NOT NULL
+                                  AND c.fechaIngreso IS NOT NULL AND NULLIF(LTRIM(RTRIM(c.canal)),'') IS NOT NULL
+                                  AND NULLIF(LTRIM(RTRIM(c.grupo)),'') IS NOT NULL AND ISNULL(c.idVendedor,0)>0
+                                  AND ISNULL(c.origen,0)>0 AND ISNULL(c.idEjecutivoCuenta,0)>0 AND ISNULL(c.regimen,0)>0
+                                  AND NULLIF(LTRIM(RTRIM(c.actividadEconomica)),'') IS NOT NULL
+                                  AND ((c.tipo_cliente='1' AND NULLIF(LTRIM(RTRIM(c.nombre1)),'') IS NOT NULL
+                                        AND NULLIF(LTRIM(RTRIM(c.apellidoPaterno)),'') IS NOT NULL
+                                        AND c.fechaNacimiento IS NOT NULL AND LEN(LTRIM(RTRIM(ISNULL(c.direccion,''))))>=10)
+                                       OR (c.tipo_cliente='2')) THEN 1 ELSE 0 END AS ClienteCompleto
+                FROM ComercialOportunidad o
+                LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
+                WHERE o.Id=@id AND o.Estado='ACTIVA'", new SqlParameter("@id", OportunidadActual));
+            if (datos.Rows.Count == 0 || Convert.ToString(datos.Rows[0]["Etapa"]) != "GANADA")
+                throw new InvalidOperationException("La oportunidad debe estar ganada antes de generar la venta.");
+
+            int clienteId = datos.Rows[0]["ClienteId"] == DBNull.Value ? 0 : Convert.ToInt32(datos.Rows[0]["ClienteId"]);
+            int cotizacionId = datos.Rows[0]["CotizacionId"] == DBNull.Value ? 0 : Convert.ToInt32(datos.Rows[0]["CotizacionId"]);
+            if (!Convert.ToBoolean(datos.Rows[0]["ClienteCompleto"]))
+            {
+                string completar = "../Mantenimientos/Clientes.aspx?oportunidadId=" + OportunidadActual + "&destino=VENTA";
+                if (clienteId > 0) completar += "&nhcl=" + clienteId;
+                if (cotizacionId > 0) completar += "&cotizacionId=" + cotizacionId;
+                Response.Redirect(completar, false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
+            string url = "GTVENTAS.aspx?modo=VENTA&idCli=" + clienteId + "&oportunidadId=" + OportunidadActual;
+            if (cotizacionId > 0) url += "&cotizacionId=" + cotizacionId;
+            Response.Redirect(url, false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
+        private int ObtenerOCrearClienteParaCotizacion(SqlConnection conexion, SqlTransaction transaccion)
+        {
+            SqlCommand consultar = CrearComando(conexion, transaccion, "SELECT ISNULL(ClienteId,0) FROM ComercialOportunidad WITH (UPDLOCK,ROWLOCK) WHERE Id=@id AND Etapa='COTIZACION' AND Estado='ACTIVA'");
+            consultar.Parameters.AddWithValue("@id", OportunidadActual);
+            object resultado = consultar.ExecuteScalar();
+            if (resultado == null)
+                throw new InvalidOperationException("La oportunidad ya no está disponible.");
+            int clienteId = Convert.ToInt32(resultado);
+            if (clienteId > 0)
+                return clienteId;
+
+            string nombre = (txtClientePotencialNombre.Text ?? "").Trim();
+            string correo = (txtClientePotencialCorreo.Text ?? "").Trim();
+            string telefono = (txtClientePotencialTelefono.Text ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(telefono) || !EsCorreoValido(correo))
+                throw new InvalidOperationException("Para cotizar se requiere nombre, teléfono y correo válido.");
+
+            SqlCommand insertar = CrearComando(conexion, transaccion, @"INSERT INTO CLIENTES
+                (nombreRazonSocial,celular,correo,estado,usuario,fechaIngreso,observaciones)
+                VALUES (@nombre,@telefono,@correo,'A',@usuario,GETDATE(),'Cliente provisional creado desde una oportunidad para cotización');
+                SELECT CAST(SCOPE_IDENTITY() AS INT);");
+            insertar.Parameters.AddWithValue("@nombre", nombre);
+            insertar.Parameters.AddWithValue("@telefono", telefono);
+            insertar.Parameters.AddWithValue("@correo", correo);
+            insertar.Parameters.AddWithValue("@usuario", UsuarioActual);
+            clienteId = Convert.ToInt32(insertar.ExecuteScalar());
+
+            SqlCommand vincular = CrearComando(conexion, transaccion, "UPDATE ComercialOportunidad SET ClienteId=@cliente,FechaActualizacion=GETDATE() WHERE Id=@id");
+            vincular.Parameters.AddWithValue("@cliente", clienteId);
+            vincular.Parameters.AddWithValue("@id", OportunidadActual);
+            vincular.ExecuteNonQuery();
+            return clienteId;
+        }
+
+        private void CambiarEtapa(SqlConnection conexion, SqlTransaction transaccion, string origen, string destino)
+        {
+            SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE ComercialOportunidad
+                SET Etapa=@destino,FechaActualizacion=GETDATE()
+                WHERE Id=@id AND Etapa=@origen AND Estado='ACTIVA'");
+            actualizar.Parameters.AddWithValue("@destino", destino);
+            actualizar.Parameters.AddWithValue("@origen", origen);
+            actualizar.Parameters.AddWithValue("@id", OportunidadActual);
+            if (actualizar.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException("La etapa cambió previamente; recargue la oportunidad.");
+            InsertarHistorial(conexion, transaccion, OportunidadActual, origen, destino);
+            if (destino == "GANADA")
+            {
+                SqlCommand cerrar = CrearComando(conexion, transaccion, @"UPDATE ComercialOportunidadDetalle
+                    SET GanadaFecha=ISNULL(GanadaFecha,CAST(GETDATE() AS DATE)),FechaActualizacion=GETDATE()
+                    WHERE OportunidadId=@id");
+                cerrar.Parameters.AddWithValue("@id", OportunidadActual);
+                cerrar.ExecuteNonQuery();
             }
         }
 
@@ -378,6 +530,8 @@ namespace AspxMvc.GestionTributaria
                         actualizar.Parameters.AddWithValue("@id", oportunidadId);
                         actualizar.ExecuteNonQuery();
                     }
+                    ActualizarClienteProvisional(conexion, transaccion, oportunidadId, nombreCliente, correoCliente, telefonoCliente);
+                    GuardarDetalleEtapas(conexion, transaccion, oportunidadId);
                     GuardarActividadSiCorresponde(conexion, transaccion, oportunidadId);
                     transaccion.Commit();
                     Response.Redirect("Oportunidades.aspx?vista=crear&id=" + oportunidadId, false);
@@ -431,10 +585,170 @@ namespace AspxMvc.GestionTributaria
             return Convert.ToInt32(insertar.ExecuteScalar());
         }
 
+        private static void ActualizarClienteProvisional(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId, string nombre, string correo, string telefono)
+        {
+            SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE c
+                SET c.nombreRazonSocial=@nombre,c.correo=@correo,c.celular=@telefono
+                FROM CLIENTES c
+                INNER JOIN ComercialOportunidad o ON o.ClienteId=c.codCliente
+                WHERE o.Id=@id
+                  AND (NULLIF(LTRIM(RTRIM(c.numeroIdentificacion)),'') IS NULL OR ISNULL(c.tipo_cliente,'') NOT IN ('1','2'))");
+            actualizar.Parameters.AddWithValue("@id", oportunidadId);
+            actualizar.Parameters.AddWithValue("@nombre", nombre);
+            actualizar.Parameters.AddWithValue("@correo", correo);
+            actualizar.Parameters.AddWithValue("@telefono", string.IsNullOrWhiteSpace(telefono) ? (object)DBNull.Value : telefono);
+            actualizar.ExecuteNonQuery();
+        }
+
         private static bool EsCorreoValido(string correo)
         {
             try { return new System.Net.Mail.MailAddress(correo).Address == correo; }
             catch { return false; }
+        }
+
+        private void LimpiarDetalleEtapas()
+        {
+            foreach (TextBox control in new[] { txtCitaFecha, txtCitaLugar, txtCitaObjetivo, txtReunionFecha, txtReunionAsistentes,
+                txtReunionPresupuesto, txtReunionNecesidades, txtReunionDecision, txtReunionAcuerdos, txtPropuestaFecha,
+                txtPropuestaVigencia, txtPropuestaAlcance, txtPropuestaCondiciones, txtPropuestaObservaciones,
+                txtCotizacionSeguimiento, txtCotizacionContacto, txtCotizacionComentarios, txtGanadaFecha,
+                txtGanadaFormaPago, txtGanadaInicio, txtGanadaMotivo, txtGanadaObservaciones })
+                control.Text = "";
+            ddlCitaModalidad.SelectedIndex = 0;
+            ddlPropuestaMedio.SelectedIndex = 0;
+            ddlCotizacionEstado.SelectedValue = "PENDIENTE";
+        }
+
+        private void CargarDetalleEtapas(int oportunidadId)
+        {
+            DataTable detalle = Consultar("SELECT * FROM ComercialOportunidadDetalle WHERE OportunidadId=@id", new SqlParameter("@id", oportunidadId));
+            if (detalle.Rows.Count == 0)
+                return;
+            DataRow fila = detalle.Rows[0];
+            txtCitaFecha.Text = FechaParaControl(fila["CitaFecha"], true);
+            Seleccionar(ddlCitaModalidad, Convert.ToString(fila["CitaModalidad"]));
+            txtCitaLugar.Text = Convert.ToString(fila["CitaLugar"]);
+            txtCitaObjetivo.Text = Convert.ToString(fila["CitaObjetivo"]);
+            txtReunionFecha.Text = FechaParaControl(fila["ReunionFecha"], true);
+            txtReunionAsistentes.Text = Convert.ToString(fila["ReunionAsistentes"]);
+            txtReunionPresupuesto.Text = fila["ReunionPresupuesto"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ReunionPresupuesto"]).ToString("0.##", CultureInfo.InvariantCulture);
+            txtReunionNecesidades.Text = Convert.ToString(fila["ReunionNecesidades"]);
+            txtReunionDecision.Text = Convert.ToString(fila["ReunionDecision"]);
+            txtReunionAcuerdos.Text = Convert.ToString(fila["ReunionAcuerdos"]);
+            txtPropuestaFecha.Text = FechaParaControl(fila["PropuestaFecha"], false);
+            txtPropuestaVigencia.Text = FechaParaControl(fila["PropuestaVigencia"], false);
+            Seleccionar(ddlPropuestaMedio, Convert.ToString(fila["PropuestaMedio"]));
+            txtPropuestaAlcance.Text = Convert.ToString(fila["PropuestaAlcance"]);
+            txtPropuestaCondiciones.Text = Convert.ToString(fila["PropuestaCondiciones"]);
+            txtPropuestaObservaciones.Text = Convert.ToString(fila["PropuestaObservaciones"]);
+            Seleccionar(ddlCotizacionEstado, Convert.ToString(fila["CotizacionEstado"]));
+            txtCotizacionSeguimiento.Text = FechaParaControl(fila["CotizacionSeguimiento"], true);
+            txtCotizacionContacto.Text = Convert.ToString(fila["CotizacionContacto"]);
+            txtCotizacionComentarios.Text = Convert.ToString(fila["CotizacionComentarios"]);
+            txtGanadaFecha.Text = FechaParaControl(fila["GanadaFecha"], false);
+            txtGanadaFormaPago.Text = Convert.ToString(fila["GanadaFormaPago"]);
+            txtGanadaInicio.Text = FechaParaControl(fila["GanadaInicio"], false);
+            txtGanadaMotivo.Text = Convert.ToString(fila["GanadaMotivo"]);
+            txtGanadaObservaciones.Text = Convert.ToString(fila["GanadaObservaciones"]);
+        }
+
+        private void GuardarDetalleEtapas(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId)
+        {
+            SqlCommand comando = CrearComando(conexion, transaccion, @"
+                IF EXISTS (SELECT 1 FROM ComercialOportunidadDetalle WHERE OportunidadId=@id)
+                    UPDATE ComercialOportunidadDetalle SET
+                        CitaFecha=@citaFecha,CitaModalidad=@citaModalidad,CitaLugar=@citaLugar,CitaObjetivo=@citaObjetivo,
+                        ReunionFecha=@reunionFecha,ReunionAsistentes=@reunionAsistentes,ReunionPresupuesto=@reunionPresupuesto,
+                        ReunionNecesidades=@reunionNecesidades,ReunionDecision=@reunionDecision,ReunionAcuerdos=@reunionAcuerdos,
+                        PropuestaFecha=@propuestaFecha,PropuestaVigencia=@propuestaVigencia,PropuestaMedio=@propuestaMedio,
+                        PropuestaAlcance=@propuestaAlcance,PropuestaCondiciones=@propuestaCondiciones,PropuestaObservaciones=@propuestaObservaciones,
+                        CotizacionEstado=@cotizacionEstado,CotizacionSeguimiento=@cotizacionSeguimiento,CotizacionContacto=@cotizacionContacto,
+                        CotizacionComentarios=@cotizacionComentarios,GanadaFecha=@ganadaFecha,GanadaFormaPago=@ganadaFormaPago,
+                        GanadaInicio=@ganadaInicio,GanadaMotivo=@ganadaMotivo,GanadaObservaciones=@ganadaObservaciones,FechaActualizacion=GETDATE()
+                    WHERE OportunidadId=@id
+                ELSE
+                    INSERT INTO ComercialOportunidadDetalle
+                        (OportunidadId,CitaFecha,CitaModalidad,CitaLugar,CitaObjetivo,ReunionFecha,ReunionAsistentes,ReunionPresupuesto,
+                         ReunionNecesidades,ReunionDecision,ReunionAcuerdos,PropuestaFecha,PropuestaVigencia,PropuestaMedio,PropuestaAlcance,
+                         PropuestaCondiciones,PropuestaObservaciones,CotizacionEstado,CotizacionSeguimiento,CotizacionContacto,CotizacionComentarios,
+                         GanadaFecha,GanadaFormaPago,GanadaInicio,GanadaMotivo,GanadaObservaciones)
+                    VALUES
+                        (@id,@citaFecha,@citaModalidad,@citaLugar,@citaObjetivo,@reunionFecha,@reunionAsistentes,@reunionPresupuesto,
+                         @reunionNecesidades,@reunionDecision,@reunionAcuerdos,@propuestaFecha,@propuestaVigencia,@propuestaMedio,@propuestaAlcance,
+                         @propuestaCondiciones,@propuestaObservaciones,@cotizacionEstado,@cotizacionSeguimiento,@cotizacionContacto,@cotizacionComentarios,
+                         @ganadaFecha,@ganadaFormaPago,@ganadaInicio,@ganadaMotivo,@ganadaObservaciones)");
+            comando.Parameters.AddWithValue("@id", oportunidadId);
+            AgregarParametro(comando, "@citaFecha", FechaDb(txtCitaFecha.Text));
+            AgregarParametro(comando, "@citaModalidad", TextoDb(ddlCitaModalidad.SelectedValue));
+            AgregarParametro(comando, "@citaLugar", TextoDb(txtCitaLugar.Text));
+            AgregarParametro(comando, "@citaObjetivo", TextoDb(txtCitaObjetivo.Text));
+            AgregarParametro(comando, "@reunionFecha", FechaDb(txtReunionFecha.Text));
+            AgregarParametro(comando, "@reunionAsistentes", TextoDb(txtReunionAsistentes.Text));
+            AgregarParametro(comando, "@reunionPresupuesto", DecimalDb(txtReunionPresupuesto.Text));
+            AgregarParametro(comando, "@reunionNecesidades", TextoDb(txtReunionNecesidades.Text));
+            AgregarParametro(comando, "@reunionDecision", TextoDb(txtReunionDecision.Text));
+            AgregarParametro(comando, "@reunionAcuerdos", TextoDb(txtReunionAcuerdos.Text));
+            AgregarParametro(comando, "@propuestaFecha", FechaDb(txtPropuestaFecha.Text));
+            AgregarParametro(comando, "@propuestaVigencia", FechaDb(txtPropuestaVigencia.Text));
+            AgregarParametro(comando, "@propuestaMedio", TextoDb(ddlPropuestaMedio.SelectedValue));
+            AgregarParametro(comando, "@propuestaAlcance", TextoDb(txtPropuestaAlcance.Text));
+            AgregarParametro(comando, "@propuestaCondiciones", TextoDb(txtPropuestaCondiciones.Text));
+            AgregarParametro(comando, "@propuestaObservaciones", TextoDb(txtPropuestaObservaciones.Text));
+            AgregarParametro(comando, "@cotizacionEstado", TextoDb(ddlCotizacionEstado.SelectedValue));
+            AgregarParametro(comando, "@cotizacionSeguimiento", FechaDb(txtCotizacionSeguimiento.Text));
+            AgregarParametro(comando, "@cotizacionContacto", TextoDb(txtCotizacionContacto.Text));
+            AgregarParametro(comando, "@cotizacionComentarios", TextoDb(txtCotizacionComentarios.Text));
+            AgregarParametro(comando, "@ganadaFecha", FechaDb(txtGanadaFecha.Text));
+            AgregarParametro(comando, "@ganadaFormaPago", TextoDb(txtGanadaFormaPago.Text));
+            AgregarParametro(comando, "@ganadaInicio", FechaDb(txtGanadaInicio.Text));
+            AgregarParametro(comando, "@ganadaMotivo", TextoDb(txtGanadaMotivo.Text));
+            AgregarParametro(comando, "@ganadaObservaciones", TextoDb(txtGanadaObservaciones.Text));
+            comando.ExecuteNonQuery();
+        }
+
+        private bool ValidarDetalleEtapa(string etapa, out string error)
+        {
+            error = "";
+            DateTime fecha;
+            if (etapa == "CITA_AGENDADA" && (!DateTime.TryParse(txtCitaFecha.Text, out fecha) || string.IsNullOrWhiteSpace(ddlCitaModalidad.SelectedValue) || string.IsNullOrWhiteSpace(txtCitaObjetivo.Text)))
+                error = "Complete fecha y hora, modalidad y objetivo de la cita antes de avanzar.";
+            else if (etapa == "PRIMERA_REUNION" && (!DateTime.TryParse(txtReunionFecha.Text, out fecha) || string.IsNullOrWhiteSpace(txtReunionNecesidades.Text) || string.IsNullOrWhiteSpace(txtReunionAcuerdos.Text)))
+                error = "Complete fecha, necesidades detectadas y próximos pasos de la primera reunión.";
+            else if (etapa == "PROPUESTA" && (!DateTime.TryParse(txtPropuestaFecha.Text, out fecha) || string.IsNullOrWhiteSpace(txtPropuestaAlcance.Text) || string.IsNullOrWhiteSpace(txtPropuestaCondiciones.Text)))
+                error = "Complete fecha de envío, alcance y condiciones de la propuesta.";
+            else if (etapa == "COTIZACION" && ddlCotizacionEstado.SelectedValue != "ACEPTADA")
+                error = "Marque la cotización como aceptada antes de cerrar la oportunidad como ganada.";
+            return string.IsNullOrEmpty(error);
+        }
+
+        private static void AgregarParametro(SqlCommand comando, string nombre, object valor)
+        {
+            comando.Parameters.AddWithValue(nombre, valor ?? DBNull.Value);
+        }
+
+        private static object TextoDb(string texto)
+        {
+            string valor = (texto ?? "").Trim();
+            return string.IsNullOrWhiteSpace(valor) ? (object)DBNull.Value : valor;
+        }
+
+        private static object FechaDb(string texto)
+        {
+            DateTime valor;
+            return DateTime.TryParse(texto, out valor) ? (object)valor : DBNull.Value;
+        }
+
+        private static object DecimalDb(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto)) return DBNull.Value;
+            decimal valor = Numero(texto);
+            return valor >= 0 ? (object)valor : DBNull.Value;
+        }
+
+        private static string FechaParaControl(object valor, bool incluirHora)
+        {
+            if (valor == null || valor == DBNull.Value) return "";
+            return Convert.ToDateTime(valor).ToString(incluirHora ? "yyyy-MM-ddTHH:mm" : "yyyy-MM-dd");
         }
 
         private void GuardarActividadSiCorresponde(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId)
@@ -459,7 +773,13 @@ namespace AspxMvc.GestionTributaria
             if (OportunidadActual <= 0) return;
             string etapaActual = ddlEtapa.SelectedValue;
             int indice = Array.IndexOf(Etapas, etapaActual);
-            if (indice < 0 || indice >= Etapas.Length - 1) return;
+            if (indice < 0 || indice >= 2) return;
+            string error;
+            if (!ValidarDetalleEtapa(etapaActual, out error))
+            {
+                MostrarMensaje(error, true);
+                return;
+            }
             string siguiente = Etapas[indice + 1];
             using (SqlConnection conexion = new SqlConnection(connectionString))
             {
@@ -467,11 +787,8 @@ namespace AspxMvc.GestionTributaria
                 SqlTransaction transaccion = conexion.BeginTransaction();
                 try
                 {
-                    SqlCommand actualizar = CrearComando(conexion, transaccion, "UPDATE ComercialOportunidad SET Etapa=@destino, FechaActualizacion=GETDATE() WHERE Id=@id AND Estado='ACTIVA'");
-                    actualizar.Parameters.AddWithValue("@destino", siguiente);
-                    actualizar.Parameters.AddWithValue("@id", OportunidadActual);
-                    actualizar.ExecuteNonQuery();
-                    InsertarHistorial(conexion, transaccion, OportunidadActual, etapaActual, siguiente);
+                    GuardarDetalleEtapas(conexion, transaccion, OportunidadActual);
+                    CambiarEtapa(conexion, transaccion, etapaActual, siguiente);
                     transaccion.Commit();
                     Response.Redirect("Oportunidades.aspx?vista=crear&id=" + OportunidadActual, false);
                     Context.ApplicationInstance.CompleteRequest();

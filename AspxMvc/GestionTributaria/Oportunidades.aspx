@@ -13,6 +13,9 @@
     <style>
         .op-filter{display:grid;grid-template-columns:minmax(260px,1fr) minmax(190px,230px) auto;align-items:end}.op-filter .op-input{max-width:none!important;min-width:0}.op-filter .op-select{width:100%!important;max-width:none!important}.op-filter .op-btn{white-space:nowrap;height:39px}.op-metric-grid{grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:9px}.op-source-card{min-height:80px;padding:10px 12px 21px}.op-source-card strong{font-family:Segoe UI,Arial,sans-serif;font-size:1.14rem;font-weight:800}.op-source-card small{font-family:Segoe UI,Arial,sans-serif;font-size:.64rem;font-weight:700;letter-spacing:0}.op-source-period,.op-source-link{font-family:Segoe UI,Arial,sans-serif;font-size:.58rem;letter-spacing:0}.op-new-table{font-family:Segoe UI,Arial,sans-serif}.op-new-table th{font-size:.62rem}.op-new-table td{font-size:.72rem}@media(max-width:820px){.op-filter{grid-template-columns:1fr 1fr}.op-filter .op-input{grid-column:1/-1}.op-filter .op-btn{justify-self:start}}@media(max-width:520px){.op-filter{grid-template-columns:1fr}.op-filter .op-input{grid-column:auto}.op-metric-grid{grid-template-columns:1fr}.op-source-card{min-height:74px}.op-source-link{display:block}}
     </style>
+    <style>
+        .op-stage-detail{margin-top:22px;padding:16px;border:1px solid #dbe7ed;border-left:4px solid #0e6687;border-radius:9px;background:#f8fbfc}.op-stage-detail .op-section-title{margin-bottom:4px}.op-stage-help{display:block;margin-bottom:13px;color:#66788a;font-size:.72rem}.op-stage-detail-cita{border-left-color:#0e7490}.op-stage-detail-reunion{border-left-color:#2563eb}.op-stage-detail-propuesta{border-left-color:#ea580c}.op-stage-detail-cotizacion{border-left-color:#7c3aed}.op-stage-detail-ganada{border-left-color:#16a34a}.op-required{color:#be123c}.op-flow-note{width:100%;margin:0;color:#66788a;font-size:.72rem;text-align:right}
+    </style>
     <script type="text/javascript">
         (function () {
             function iniciarSeleccionMultiple() {
@@ -65,7 +68,57 @@
                     <div class="op-field"><label>Prioridad</label><asp:DropDownList ID="ddlPrioridad" runat="server" CssClass="op-select"><asp:ListItem Value="ALTA">Alta</asp:ListItem><asp:ListItem Value="MEDIA" Selected="True">Media</asp:ListItem><asp:ListItem Value="BAJA">Baja</asp:ListItem></asp:DropDownList></div>
                     <div class="op-field op-field-full"><label>Descripción de la necesidad</label><asp:TextBox ID="txtDescripcion" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="3" /></div>
                 </div>
-                <div class="op-section-title" style="margin-top:22px">3. Próxima actividad</div>
+                <asp:Panel ID="pnlDetalleCita" runat="server" CssClass="op-stage-detail op-stage-detail-cita">
+                    <div class="op-section-title">3. Detalle · Cita agendada</div><span class="op-stage-help">Registre cómo, cuándo y para qué se realizará el primer contacto.</span>
+                    <div class="op-form-grid">
+                        <div class="op-field"><label>Fecha y hora <span class="op-required">*</span></label><asp:TextBox ID="txtCitaFecha" runat="server" CssClass="op-input" TextMode="DateTimeLocal" /></div>
+                        <div class="op-field"><label>Modalidad <span class="op-required">*</span></label><asp:DropDownList ID="ddlCitaModalidad" runat="server" CssClass="op-select"><asp:ListItem Value="">Seleccione</asp:ListItem><asp:ListItem>Presencial</asp:ListItem><asp:ListItem>Videollamada</asp:ListItem><asp:ListItem>Llamada</asp:ListItem><asp:ListItem>WhatsApp</asp:ListItem></asp:DropDownList></div>
+                        <div class="op-field"><label>Lugar o enlace</label><asp:TextBox ID="txtCitaLugar" runat="server" CssClass="op-input" /></div>
+                        <div class="op-field op-field-full"><label>Objetivo de la cita <span class="op-required">*</span></label><asp:TextBox ID="txtCitaObjetivo" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
+                    </div>
+                </asp:Panel>
+                <asp:Panel ID="pnlDetalleReunion" runat="server" CssClass="op-stage-detail op-stage-detail-reunion" Visible="false">
+                    <div class="op-section-title">4. Detalle · Primera reunión</div><span class="op-stage-help">Documente el diagnóstico y los acuerdos obtenidos con el cliente.</span>
+                    <div class="op-form-grid">
+                        <div class="op-field"><label>Fecha de reunión <span class="op-required">*</span></label><asp:TextBox ID="txtReunionFecha" runat="server" CssClass="op-input" TextMode="DateTimeLocal" /></div>
+                        <div class="op-field"><label>Asistentes</label><asp:TextBox ID="txtReunionAsistentes" runat="server" CssClass="op-input" /></div>
+                        <div class="op-field"><label>Presupuesto conocido</label><asp:TextBox ID="txtReunionPresupuesto" runat="server" CssClass="op-input" TextMode="Number" /></div>
+                        <div class="op-field op-field-wide"><label>Necesidades detectadas <span class="op-required">*</span></label><asp:TextBox ID="txtReunionNecesidades" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="3" /></div>
+                        <div class="op-field"><label>Decisor y proceso de decisión</label><asp:TextBox ID="txtReunionDecision" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="3" /></div>
+                        <div class="op-field op-field-full"><label>Acuerdos y próximos pasos <span class="op-required">*</span></label><asp:TextBox ID="txtReunionAcuerdos" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
+                    </div>
+                </asp:Panel>
+                <asp:Panel ID="pnlDetallePropuesta" runat="server" CssClass="op-stage-detail op-stage-detail-propuesta" Visible="false">
+                    <div class="op-section-title">5. Detalle · Propuesta</div><span class="op-stage-help">Desde esta etapa puede generar una cotización o cerrar directamente la venta.</span>
+                    <div class="op-form-grid">
+                        <div class="op-field"><label>Fecha de envío <span class="op-required">*</span></label><asp:TextBox ID="txtPropuestaFecha" runat="server" CssClass="op-input" TextMode="Date" /></div>
+                        <div class="op-field"><label>Válida hasta</label><asp:TextBox ID="txtPropuestaVigencia" runat="server" CssClass="op-input" TextMode="Date" /></div>
+                        <div class="op-field"><label>Medio de envío</label><asp:DropDownList ID="ddlPropuestaMedio" runat="server" CssClass="op-select"><asp:ListItem Value="">Seleccione</asp:ListItem><asp:ListItem>Correo</asp:ListItem><asp:ListItem>WhatsApp</asp:ListItem><asp:ListItem>Reunión</asp:ListItem><asp:ListItem>Otro</asp:ListItem></asp:DropDownList></div>
+                        <div class="op-field op-field-wide"><label>Alcance ofrecido <span class="op-required">*</span></label><asp:TextBox ID="txtPropuestaAlcance" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="3" /></div>
+                        <div class="op-field"><label>Condiciones comerciales <span class="op-required">*</span></label><asp:TextBox ID="txtPropuestaCondiciones" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="3" /></div>
+                        <div class="op-field op-field-full"><label>Observaciones</label><asp:TextBox ID="txtPropuestaObservaciones" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
+                    </div>
+                </asp:Panel>
+                <asp:Panel ID="pnlDetalleCotizacion" runat="server" CssClass="op-stage-detail op-stage-detail-cotizacion" Visible="false">
+                    <div class="op-section-title">6. Detalle · Cotización</div><span class="op-stage-help">Registre el seguimiento mientras el cliente revisa la cotización generada.</span>
+                    <div class="op-form-grid">
+                        <div class="op-field"><label>Estado de respuesta</label><asp:DropDownList ID="ddlCotizacionEstado" runat="server" CssClass="op-select"><asp:ListItem Value="PENDIENTE">Pendiente</asp:ListItem><asp:ListItem Value="EN_REVISION">En revisión</asp:ListItem><asp:ListItem Value="ACEPTADA">Aceptada</asp:ListItem><asp:ListItem Value="RECHAZADA">Rechazada</asp:ListItem></asp:DropDownList></div>
+                        <div class="op-field"><label>Próximo seguimiento</label><asp:TextBox ID="txtCotizacionSeguimiento" runat="server" CssClass="op-input" TextMode="DateTimeLocal" /></div>
+                        <div class="op-field"><label>Contacto que responde</label><asp:TextBox ID="txtCotizacionContacto" runat="server" CssClass="op-input" /></div>
+                        <div class="op-field op-field-full"><label>Comentarios o ajustes solicitados</label><asp:TextBox ID="txtCotizacionComentarios" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="3" /></div>
+                    </div>
+                </asp:Panel>
+                <asp:Panel ID="pnlDetalleGanada" runat="server" CssClass="op-stage-detail op-stage-detail-ganada" Visible="false">
+                    <div class="op-section-title">7. Detalle · Ganada</div><span class="op-stage-help">Complete la información final del acuerdo antes de registrar la venta.</span>
+                    <div class="op-form-grid">
+                        <div class="op-field"><label>Fecha de cierre</label><asp:TextBox ID="txtGanadaFecha" runat="server" CssClass="op-input" TextMode="Date" /></div>
+                        <div class="op-field"><label>Forma de pago acordada</label><asp:TextBox ID="txtGanadaFormaPago" runat="server" CssClass="op-input" /></div>
+                        <div class="op-field"><label>Fecha prevista de inicio</label><asp:TextBox ID="txtGanadaInicio" runat="server" CssClass="op-input" TextMode="Date" /></div>
+                        <div class="op-field op-field-wide"><label>Motivo de elección</label><asp:TextBox ID="txtGanadaMotivo" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
+                        <div class="op-field"><label>Observaciones de entrega</label><asp:TextBox ID="txtGanadaObservaciones" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
+                    </div>
+                </asp:Panel>
+                <div class="op-section-title" style="margin-top:22px">8. Próxima actividad</div>
                 <div class="op-form-grid">
                     <div class="op-field"><label>Fecha</label><asp:TextBox ID="txtFechaActividad" runat="server" CssClass="op-input" TextMode="Date" /></div>
                     <div class="op-field"><label>Hora</label><asp:TextBox ID="txtHoraActividad" runat="server" CssClass="op-input" TextMode="Time" /></div>
@@ -81,6 +134,7 @@
                 <asp:Button ID="btnGenerarCotizacion" runat="server" Text="Generar cotización" CssClass="op-btn op-btn-light" OnClick="btnGenerarCotizacion_Click" CausesValidation="false" Visible="false" />
                 <asp:Button ID="btnGenerarVenta" runat="server" Text="Generar venta" CssClass="op-btn op-btn-primary" OnClick="btnGenerarVenta_Click" CausesValidation="false" Visible="false" />
                 <asp:Button ID="btnGuardar" runat="server" Text="Guardar oportunidad" CssClass="op-btn op-btn-primary" OnClick="btnGuardar_Click" />
+                <div class="op-flow-note">Los campos marcados con * son obligatorios para avanzar desde su etapa.</div>
             </div>
         </asp:Panel>
         <asp:Panel ID="pnlTablero" runat="server">

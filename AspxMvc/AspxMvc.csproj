@@ -1643,6 +1643,8 @@
     </Compile>
     <Compile Include="GestionTributaria\ContratoServicios.cs" />
     <Compile Include="GestionTributaria\VentasFlujoService.cs" />
+    <Compile Include="GestionTributaria\NotificacionesAutomaticasService.cs" />
+    <Compile Include="GestionTributaria\SolicitudCobranzaService.cs" />
     <Compile Include="GestionTributaria\ContratoFormato.ashx.cs">
       <DependentUpon>ContratoFormato.ashx</DependentUpon>
     </Compile>

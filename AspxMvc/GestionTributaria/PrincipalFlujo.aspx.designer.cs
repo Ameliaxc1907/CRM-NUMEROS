@@ -58,6 +58,21 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblAvisoGestiones;
 
         /// <summary>
+        /// Control pnlSolicitudesCobranzaComercial.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlSolicitudesCobranzaComercial;
+
+        /// <summary>
+        /// Control lblSolicitudesCobranzaComercial.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Label lblSolicitudesCobranzaComercial;
+
+        /// <summary>
+        /// Control gvSolicitudesCobranzaComercial.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.GridView gvSolicitudesCobranzaComercial;
+
+        /// <summary>
         /// Control filtroEstadoContainer.
         /// </summary>
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl filtroEstadoContainer;

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Text;
 using System.Web;
+using System.Web.UI;
 using System.Web.UI.WebControls;
 
 namespace AspxMvc.GestionTributaria.Cobranza
@@ -35,6 +36,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 hfFiltroKpi.Value = "TOTAL";
                 CargarIndicadores();
                 CargarCartera();
+                CargarSolicitudesCobranza();
 
                 int idDocumento = LeerEntero(Request.QueryString["idDoc"]);
                 int idCliente = LeerEntero(Request.QueryString["idCli"]);
@@ -52,6 +54,52 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
             ConfigurarAccionesSegunPermisos();
             ConfigurarAutocompleteClientes();
+        }
+
+        private void CargarSolicitudesCobranza()
+        {
+            pnlSolicitudesCobranza.Visible = SolicitudCobranzaService.EsquemaDisponible();
+            gvSolicitudesCobranza.DataSource = pnlSolicitudesCobranza.Visible
+                ? SolicitudCobranzaService.ObtenerBandejaCobranza()
+                : null;
+            gvSolicitudesCobranza.DataBind();
+        }
+
+        protected bool PuedeResponderSolicitudCobranza()
+        {
+            return CobranzaAuthorization.PuedeGestionar(Session);
+        }
+
+        protected void gvSolicitudesCobranza_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            bool aceptar = e.CommandName == "AceptarSolicitud";
+            if (!aceptar && e.CommandName != "DevolverSolicitud")
+                return;
+            if (!CobranzaAuthorization.PuedeGestionar(Session))
+            {
+                MostrarMensaje("Su perfil no tiene permiso para responder solicitudes.");
+                return;
+            }
+            GridViewRow fila = ((Control)e.CommandSource).NamingContainer as GridViewRow;
+            TextBox comentario = fila == null ? null : fila.FindControl("txtComentarioRespuestaCobranza") as TextBox;
+            string texto = comentario == null ? string.Empty : comentario.Text.Trim();
+            if (!aceptar && string.IsNullOrWhiteSpace(texto))
+            {
+                MostrarMensaje("Ingrese el motivo antes de devolver la solicitud a Comercial.");
+                return;
+            }
+            int solicitudId = LeerEntero(e.CommandArgument);
+            int usuarioId = LeerEntero(Session["userId"]);
+            bool respondida = SolicitudCobranzaService.ResponderDesdeCobranza(
+                solicitudId, usuarioId, aceptar, texto);
+            MostrarMensaje(respondida
+                ? (aceptar
+                    ? "Solicitud aceptada. La venta ya está disponible en la cartera de Cobranza."
+                    : "Solicitud devuelta a Comercial para corrección.")
+                : "No fue posible responder la solicitud; verifique que continúe pendiente.");
+            CargarSolicitudesCobranza();
+            CargarIndicadores();
+            CargarCartera();
         }
 
         private void MostrarEstadoEsquema()

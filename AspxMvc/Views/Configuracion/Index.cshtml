@@ -286,11 +286,6 @@
         <h1>Sistema de Gestión Empresarial Números Asesores</h1>
 
         <div id="message-container">
-            <a href="../Mensajes/Index" target="_blank" title="Ir a la bandeja de entrada">
-                <svg xmlns="http://www.w3.org/2000/svg" width="25" height="25" fill="currentColor" class="bi bi-inbox-fill" viewBox="0 0 16 16">
-                    <path d="M4.98 4a.5.5 0 0 0-.39.188L1.54 8H6a.5.5 0 0 1 .5.5 1.5 1.5 0 1 0 3 0A.5.5 0 0 1 10 8h4.46l-3.05-3.812A.5.5 0 0 0 11.02 4zm-1.17-.437A1.5 1.5 0 0 1 4.98 3h6.04a1.5 1.5 0 0 1 1.17.563l3.7 4.625a.5.5 0 0 1 .106.374l-.39 3.124A1.5 1.5 0 0 1 14.117 13H1.883a1.5 1.5 0 0 1-1.489-1.314l-.39-3.124a.5.5 0 0 1 .106-.374z" />
-                </svg>
-            </a>
             <button id="btnMensajes" class="message-icon" type="button" title="Mensajes Pendientes" style="background: none; border: none; cursor: pointer;">
                 <span style="font-size: 30px;">📧</span>
             </button>
@@ -317,7 +312,17 @@
                 <label for="messageText">Mensaje:</label>
                 <textarea id="messageText" placeholder="Escribe tu mensaje..."></textarea>
 
+                <button id="btnVerTodosMensajes" type="button">Ver todos los mensajes</button>
                 <button id="btnEnviarMensaje" type="button">Enviar</button>
+            </div>
+        </div>
+        <div id="modalTodosMensajes" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloTodosMensajes">
+            <div class="modal-content" style="width:95%; max-width:1200px; height:90vh; margin:3vh auto; padding:0; display:flex; flex-direction:column; overflow:hidden;">
+                <div style="padding:15px 20px; border-bottom:1px solid #ddd; display:flex; justify-content:space-between; align-items:center;">
+                    <h2 id="tituloTodosMensajes" style="margin:0;">Todos los mensajes</h2>
+                    <button id="btnCerrarTodosMensajes" type="button" aria-label="Cerrar" style="border:0; background:none; font-size:2rem; cursor:pointer;">&times;</button>
+                </div>
+                <iframe id="iframeTodosMensajes" data-src="@Url.Action("Index", "Mensajes", new { popup = 1 })" title="Bandeja completa de mensajes" style="flex:1; width:100%; border:0;"></iframe>
             </div>
         </div>
         @using (Html.BeginForm("CerrarSesion", "Cuenta", FormMethod.Post, new { id = "logoutForm" }))
@@ -627,7 +632,21 @@
             span.onclick = function () { modal.style.display = "none"; }
             window.onclick = function (event) {
                 if (event.target == modal) { modal.style.display = "none"; }
+                if (event.target.id == "modalTodosMensajes") { cerrarTodosLosMensajes(); }
             }
+
+            function cerrarTodosLosMensajes() {
+                $('#modalTodosMensajes').hide();
+                verificarMensajesPendientes();
+            }
+
+            $('#btnVerTodosMensajes').on('click', function () {
+                const $frame = $('#iframeTodosMensajes');
+                if (!$frame.attr('src')) $frame.attr('src', $frame.data('src'));
+                $('#modalMensajes').hide();
+                $('#modalTodosMensajes').show();
+            });
+            $('#btnCerrarTodosMensajes').on('click', cerrarTodosLosMensajes);
 
             // 4. Autocomplete
             $("#destinatarioNombre").autocomplete({

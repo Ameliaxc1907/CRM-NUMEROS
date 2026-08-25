@@ -323,6 +323,15 @@ namespace AspxMvc.Controllers
                 return Json(0); // Sesión no encontrada o inválida
             }
 
+            try
+            {
+                NotificacionesAutomaticasService.ProcesarTransferenciasCobranza();
+            }
+            catch
+            {
+                // La bandeja sigue disponible aunque falle el proceso de vencimientos.
+            }
+
             string sql = "SELECT COUNT(*) FROM Mensajes WHERE DestinatarioID = @UserId AND Leido = 0";
 
             try

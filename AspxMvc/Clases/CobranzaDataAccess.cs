@@ -268,6 +268,15 @@ namespace AspxMvc.Clases
 
         private void AplicarDisponibilidadVentasFinalizadas()
         {
+            string condicionSolicitudAceptada = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
+                ? @"EXISTS
+                                (
+                                    SELECT 1
+                                    FROM dbo.ComercialSolicitudCobranza solicitud
+                                    WHERE solicitud.VentaId = venta.sec
+                                      AND solicitud.Estado = 'ACEPTADA'
+                                )"
+                : "1 = 0";
             EjecutarNonQuery(@"
                 UPDATE documento
                    SET documento.Activo = CASE
@@ -276,7 +285,7 @@ namespace AspxMvc.Clases
                             AND ISNULL(venta.estado, '') <> 'ELIMINADO'
                             AND
                             (
-                                ISNULL(venta.estadoProceso, 0) = 1
+                                (ISNULL(venta.estadoProceso, 0) = 1 AND " + condicionSolicitudAceptada + @")
                                 OR EXISTS
                                 (
                                     SELECT 1
@@ -327,6 +336,11 @@ namespace AspxMvc.Clases
             string filtroContratoTemporal = AspxMvc.ContratoServicios.DesactivarContratoTributariaTemporalmente
                 ? @" AND UPPER(LTRIM(RTRIM(ISNULL(clienteServicio.lineaServicio, '')))) COLLATE Latin1_General_100_CI_AI <> 'TRIBUTARIA'"
                 : string.Empty;
+            string condicionSolicitudAceptada = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
+                ? @"EXISTS (SELECT 1 FROM dbo.ComercialSolicitudCobranza solicitud
+                            WHERE solicitud.VentaId = clienteServicio.sec
+                              AND solicitud.Estado = 'ACEPTADA')"
+                : "1 = 0";
 
             EjecutarNonQuery(
                 @"IF COL_LENGTH('dbo.GTCLIENTESSERVICIOS', 'ContratoFirmado') IS NULL
@@ -336,6 +350,21 @@ namespace AspxMvc.Clases
                   SET documento.Activo = CASE WHEN documento.SaldoPendiente > 0
                                                    AND ISNULL(clienteServicio.ContratoFirmado, 0) = 1
                                                    AND NULLIF(LTRIM(RTRIM(ISNULL(clienteServicio.ContratoArchivoRuta, ''))), '') IS NOT NULL
+                                                   AND
+                                                   (
+                                                       " + condicionSolicitudAceptada + @"
+                                                       OR EXISTS
+                                                       (
+                                                           SELECT 1
+                                                           FROM dbo.CobranzaAcuerdoPago acuerdo
+                                                           INNER JOIN dbo.CobranzaAcuerdoPagoCuota cuota
+                                                                   ON cuota.IdAcuerdo = acuerdo.IdAcuerdo
+                                                           WHERE acuerdo.IdDocumentoCartera = documento.IdDocumentoCartera
+                                                             AND acuerdo.Activo = 1
+                                                             AND acuerdo.Estado IN ('ACTIVO', 'INCUMPLIDO')
+                                                             AND ISNULL(cuota.PagoRecibido, 0) < ISNULL(cuota.MontoCuota, 0)
+                                                       )
+                                                   )
                                               THEN 1 ELSE 0 END,
                       documento.FechaActualizacion = GETDATE()
                   FROM dbo.CobranzaDocumento documento
@@ -854,6 +883,10 @@ namespace AspxMvc.Clases
                 return FiltrarPorEstadoMorosidad(cartera, filtro.EstadoMorosidad);
             }
 
+            string filtroSolicitudAceptada = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
+                ? @" AND EXISTS (SELECT 1 FROM dbo.ComercialSolicitudCobranza solicitud
+                                  WHERE solicitud.VentaId = s.sec AND solicitud.Estado = 'ACEPTADA')"
+                : " AND 1 = 0";
             DataTable fallback = EjecutarTabla(@"
                 SELECT
                     s.sec AS IdDocumentoCartera,
@@ -909,7 +942,7 @@ namespace AspxMvc.Clases
                 INNER JOIN CLIENTES c ON c.codCliente = s.idCliente
                 LEFT JOIN Usuario u ON u.usu_secuencial = s.idVendedor1
                 WHERE ISNULL(s.estado, '') <> 'ELIMINADO'
-                  AND ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) > 0",
+                  AND ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) > 0" + filtroSolicitudAceptada,
                 null);
 
             _prioridadService.AplicarPrioridad(fallback);

@@ -676,13 +676,15 @@ namespace AspxMvc
                 try
                 {
                     if (esCotizacion)
+                    {
+                        NotificacionesAutomaticasService.NotificarAnalisis(idRegistro, idUsuario,
+                            NotificacionesAutomaticasService.CotizacionRegistrada,
+                            "Cotización registrada por Comercial.");
                         continue;
+                    }
 
                     if (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
                         continue;
-
-                    if (item.IdColaboradorSolicitudTasa9 > 0)
-                        EnviarSolicitudTasa9(idRegistro, item.IdColaboradorSolicitudTasa9, item.Cliente);
 
                     VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario);
                 }
@@ -691,6 +693,10 @@ namespace AspxMvc
                     advertencias.Add("notificación de " + item.Servicio);
                 }
             }
+
+            if (!esCotizacion && idCotizacionOrigen > 0)
+                NotificacionesAutomaticasService.NotificarCotizacionAceptada(
+                    guardados.Select(a => a.Value.sec).FirstOrDefault(), idUsuario);
 
             int cantidadGuardada = guardados.Count;
             LimpiarServiciosPendientes();

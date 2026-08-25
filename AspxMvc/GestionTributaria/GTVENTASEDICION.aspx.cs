@@ -491,6 +491,9 @@ namespace AspxMvc.GestionTributaria
             }
 
             AspxMvc.ContratoServicioStore.Guardar(idVenta, firmado, ruta, nombre, v.validaNumInt(Convert.ToString(Session["userId"])));
+            if (firmado && !actual.Firmado)
+                AspxMvc.NotificacionesAutomaticasService.NotificarContratoAceptado(
+                    idVenta, v.validaNumInt(Convert.ToString(Session["userId"])));
             try
             {
                 new Clases.CobranzaDataAccess().SincronizarDocumentos(true);
@@ -979,6 +982,7 @@ namespace AspxMvc.GestionTributaria
 
                 if (!string.Equals(estado, AspxMvc.VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
                     AspxMvc.VentasFlujoService.PrepararVentaNueva(c.sec, idUser);
+                AspxMvc.NotificacionesAutomaticasService.NotificarRegistroEditado(c.sec, idUser);
                 CargaGrid();
                 limpiar();
                 txtNombreC.Entries.Clear();
@@ -1694,6 +1698,8 @@ namespace AspxMvc.GestionTributaria
                 grabaRequisitos(c.sec);
                 if (!esCotizacion)
                     AspxMvc.VentasFlujoService.EnrutarVentaSiLista(c.sec, v.validaNumInt(Convert.ToString(Session["userId"])));
+                AspxMvc.NotificacionesAutomaticasService.NotificarRegistroEditado(
+                    c.sec, v.validaNumInt(Convert.ToString(Session["userId"])));
                 CargaGrid();
             }
         }
@@ -1742,12 +1748,6 @@ namespace AspxMvc.GestionTributaria
                     }
                     db.SaveChanges();
                     lblEstadoApro.Text = c.estadoAprobado;
-                    if (esCotizacion)
-                    {
-                        string mensajeCotizacion = "Cotización pendiente de aprobación, Cliente: " +
-                            txtNombreC.Entries[0].Text + " valor: " + lblSaldo.Text;
-                        notificarAnalisisFlujoVenta(c.sec, mensajeCotizacion);
-                    }
                     CargaGrid();
                 }
                 catch
@@ -1817,67 +1817,6 @@ namespace AspxMvc.GestionTributaria
 
             }
         }
-        void mensajeCobranza(int idServicio, string mensaje)
-        {
-            sqlMetodos sql = new sqlMetodos();
-            int idReceptor = db.Usuario.Where(a => a.tipoUsuario == 14).Select(a => a.usu_secuencial).FirstOrDefault();
-            if (idReceptor == 0)
-                return;
-            int idUser = (int)Session["userId"];
-            sql.mensaje(idServicio, mensaje, idUser, idReceptor, "PENDIENTE", "VENTAS");
-
-        }
-        void mensajeCoordinador(int idServicio, string mensaje)
-        {
-            sqlMetodos sql = new sqlMetodos();
-            int idReceptor = db.Usuario.Where(a => a.tipoUsuario == 14).Select(a => a.usu_secuencial).FirstOrDefault();
-            if (idReceptor == 0)
-                return;
-            int idUser = (int)Session["userId"];
-            sql.mensaje(idServicio, mensaje, idUser, idReceptor, "PENDIENTE", "VENTAS");
-            grabaFlujoVentaCredito(idServicio, mensaje, idReceptor);
-
-        }
-        void notificarAnalisisFlujoVenta(int idServicio, string mensaje)
-        {
-            grabaFlujoVentaAnalisis(idServicio, mensaje, 10);
-            grabaFlujoVentaAnalisis(idServicio, mensaje, 4);
-        }
-        void grabaFlujoVentaAnalisis(int idServicio, string mensaje, int tipoUsuario)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                List<int> receptores = db.Usuario
-                    .Where(a => a.tipoUsuario == tipoUsuario && a.usu_estado == "A")
-                    .Select(a => a.usu_secuencial)
-                    .ToList();
-
-                foreach (int idReceptor in receptores)
-                {
-                    Datos.GTFLUJOESTADO p = db.GTFLUJOESTADO.FirstOrDefault(a => a.idServicioFlujo == idServicio && a.idReceptor == idReceptor && a.origen == "VENTAS");
-                    bool graba = false;
-                    if (p == null)
-                    {
-                        p = new Datos.GTFLUJOESTADO();
-                        graba = true;
-                    }
-                    p.mensajeEmisor = mensaje;
-                    p.fechaEmisor = DateTime.Today;
-                    p.idEstadoProceso = 0;
-                    p.idEmisor = (int)Session["userId"];
-                    p.idReceptor = idReceptor;
-                    p.estado = "PENDIENTE";
-                    p.idServicioFlujo = idServicio;
-                    p.origen = "VENTAS";
-                    p.respuestaLeido = false;
-                    p.EmisorLeido = false;
-                    p.atendido = false;
-                    if (graba)
-                        db.GTFLUJOESTADO.Add(p);
-                }
-                db.SaveChanges();
-            }
-        }
         void mostrarMensaje(string mensaje)
         {
             ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('" + mensaje.Replace("'", "\\'") + "');", true);
@@ -1906,79 +1845,6 @@ namespace AspxMvc.GestionTributaria
             }
 
             return true;
-        }
-        bool ventaConstaEnFlujo(int idVenta)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                return db.GTFLUJOESTADO.Any(a => a.idServicioFlujo == idVenta);
-            }
-        }
-        void solicitarAutorizacionEdicionVenta(int idVenta)
-        {
-            string mensaje = "Solicitud de autorización para editar venta en flujo. Venta: " + idVenta;
-            grabaSolicitudEdicionVenta(idVenta, mensaje, 14);
-            grabaSolicitudEdicionVenta(idVenta, mensaje, 10);
-            grabaSolicitudEdicionVenta(idVenta, mensaje, 4);
-        }
-        void grabaSolicitudEdicionVenta(int idVenta, string mensaje, int tipoUsuario)
-        {
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                var receptores = db.Usuario.Where(a => a.tipoUsuario == tipoUsuario && a.usu_estado == "A").Select(a => a.usu_secuencial).ToList();
-                foreach (int idReceptor in receptores)
-                {
-                    Datos.GTFLUJOESTADO p = db.GTFLUJOESTADO.FirstOrDefault(a =>
-                        a.idServicioFlujo == idVenta &&
-                        a.idReceptor == idReceptor &&
-                        a.origen == "VENTAS" &&
-                        a.mensajeEmisor.StartsWith("Solicitud de autorización para editar venta en flujo"));
-                    Boolean graba = false;
-                    if (p == null)
-                    {
-                        p = new Datos.GTFLUJOESTADO();
-                        graba = true;
-                    }
-                    p.mensajeEmisor = mensaje;
-                    p.fechaEmisor = DateTime.Today;
-                    p.idEstadoProceso = 0;
-                    p.idEmisor = (int)Session["userId"];
-                    p.idReceptor = idReceptor;
-                    p.estado = "PENDIENTE";
-                    p.idServicioFlujo = idVenta;
-                    p.origen = "VENTAS";
-                    p.respuestaLeido = false;
-                    p.EmisorLeido = false;
-                    p.atendido = false;
-                    if (graba)
-                        db.GTFLUJOESTADO.Add(p);
-                }
-                db.SaveChanges();
-            }
-        }
-        void grabaFlujoVentaCredito(int idServicio, string mensaje, int idReceptor)
-        {
-            Datos.GTFLUJOESTADO p = db.GTFLUJOESTADO.FirstOrDefault(a => a.idServicioFlujo == idServicio && a.idReceptor == idReceptor && a.origen == "VENTAS");
-            Boolean graba = false;
-            if (p == null)
-            {
-                p = new Datos.GTFLUJOESTADO();
-                graba = true;
-            }
-            p.mensajeEmisor = mensaje;
-            p.fechaEmisor = DateTime.Today;
-            p.idEstadoProceso = 0;
-            p.idEmisor = (int)Session["userId"];
-            p.idReceptor = idReceptor;
-            p.estado = "PENDIENTE";
-            p.idServicioFlujo = idServicio;
-            p.origen = "VENTAS";
-            p.respuestaLeido = false;
-            p.EmisorLeido = false;
-            p.atendido = false;
-            if (graba)
-                db.GTFLUJOESTADO.Add(p);
-            db.SaveChanges();
         }
         //void grabaFlujoEstado(int cod)
         //{

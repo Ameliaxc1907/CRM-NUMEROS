@@ -1137,10 +1137,20 @@
                     <textarea id="messageText" placeholder="Escribe un mensaje..."></textarea>
                 </div>
                 <div class="compose-footer">
-                    <a href="@Url.Action("Index", "Mensajes")" class="text-link">Ver todos</a>
+                    <button id="btnVerTodosMensajes" type="button" class="text-link" style="padding:0; border:0; background:none; cursor:pointer;">Ver todos</button>
                     <button id="btnEnviarMensaje" type="button" class="primary-button">Enviar</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div id="modalTodosMensajes" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloTodosMensajes">
+        <div class="modal-dialog modal-dialog--wide" style="height:90vh; max-width:1200px; display:flex; flex-direction:column; overflow:hidden;">
+            <div class="modal-header">
+                <h3 id="tituloTodosMensajes">Todos los mensajes</h3>
+                <button id="btnCerrarTodosMensajes" type="button" class="modal-close" aria-label="Cerrar">&times;</button>
+            </div>
+            <iframe id="iframeTodosMensajes" data-src="@Url.Action("Index", "Mensajes", new { popup = 1 })" title="Bandeja completa de mensajes" style="flex:1; width:100%; border:0; background:#f8fafc;"></iframe>
         </div>
     </div>
 
@@ -1199,6 +1209,19 @@
 
             $('.close-btn').on('click', function () {
                 $('#modalMensajes').fadeOut(160);
+            });
+
+            $('#btnVerTodosMensajes').on('click', function () {
+                const $frame = $('#iframeTodosMensajes');
+                if (!$frame.attr('src')) $frame.attr('src', $frame.data('src'));
+                $('#modalMensajes').fadeOut(100, function () {
+                    $('#modalTodosMensajes').fadeIn(180);
+                });
+            });
+
+            $('#btnCerrarTodosMensajes').on('click', function () {
+                $('#modalTodosMensajes').fadeOut(160);
+                verificarMensajesPendientes();
             });
 
             $('.modal').on('click', function (event) {

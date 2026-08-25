@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Compras.aspx.cs" Inherits="AspxMvc.GestionTributaria.Compras" %>
+<%@ Page Language="C#" AutoEventWireup="true" MaintainScrollPositionOnPostBack="true" CodeBehind="Compras.aspx.cs" Inherits="AspxMvc.GestionTributaria.Compras" %>
 
 <!DOCTYPE html>
 
@@ -394,12 +394,108 @@
         }
     </style>
     <script type="text/javascript">
+        var flowGridScrollKey = 'compras-grid-scroll';
+        var flowGridScrollState = null;
+
+        function getFlowScrollPanel(idSuffix) {
+            return document.querySelector('[id$="' + idSuffix + '"]');
+        }
+
+        function captureFlowGridScroll() {
+            var factura = getFlowScrollPanel('PanelScrollFactura');
+            var notasCredito = getFlowScrollPanel('PanelScrollNC');
+            flowGridScrollState = {
+                createdAt: new Date().getTime(),
+                facturaX: factura ? factura.scrollLeft : 0,
+                facturaY: factura ? factura.scrollTop : 0,
+                notasCreditoX: notasCredito ? notasCredito.scrollLeft : 0,
+                notasCreditoY: notasCredito ? notasCredito.scrollTop : 0,
+                windows: []
+            };
+
+            try {
+                var currentWindow = window;
+                for (var level = 0; level < 5; level++) {
+                    flowGridScrollState.windows.push({
+                        x: currentWindow.pageXOffset || 0,
+                        y: currentWindow.pageYOffset || 0
+                    });
+                    if (!currentWindow.parent || currentWindow.parent === currentWindow) break;
+                    currentWindow = currentWindow.parent;
+                }
+            } catch (e) {
+            }
+
+            try {
+                window.sessionStorage.setItem(flowGridScrollKey, JSON.stringify(flowGridScrollState));
+            } catch (e) {
+            }
+        }
+
+        function restoreFlowGridScroll() {
+            if (!flowGridScrollState) {
+                try {
+                    var storedState = window.sessionStorage.getItem(flowGridScrollKey);
+                    flowGridScrollState = storedState ? JSON.parse(storedState) : null;
+                } catch (e) {
+                    flowGridScrollState = null;
+                }
+            }
+            if (!flowGridScrollState || new Date().getTime() - flowGridScrollState.createdAt > 60000) return;
+
+            var state = flowGridScrollState;
+            var factura = getFlowScrollPanel('PanelScrollFactura');
+            var notasCredito = getFlowScrollPanel('PanelScrollNC');
+            if (factura) {
+                factura.scrollLeft = state.facturaX;
+                factura.scrollTop = state.facturaY;
+            }
+            if (notasCredito) {
+                notasCredito.scrollLeft = state.notasCreditoX;
+                notasCredito.scrollTop = state.notasCreditoY;
+            }
+
+            try {
+                var currentWindow = window;
+                for (var level = 0; level < state.windows.length; level++) {
+                    currentWindow.scrollTo(state.windows[level].x, state.windows[level].y);
+                    if (!currentWindow.parent || currentWindow.parent === currentWindow) break;
+                    currentWindow = currentWindow.parent;
+                }
+            } catch (e) {
+            }
+        }
+
+        function scheduleFlowGridScrollRestore() {
+            window.setTimeout(restoreFlowGridScroll, 0);
+            window.setTimeout(restoreFlowGridScroll, 150);
+            window.setTimeout(function () {
+                restoreFlowGridScroll();
+                flowGridScrollState = null;
+                try {
+                    window.sessionStorage.removeItem(flowGridScrollKey);
+                } catch (e) {
+                }
+            }, 400);
+        }
+
         function onRequestStart(sender, args) {
+            captureFlowGridScroll();
             var target = args.get_eventTarget();
             var arg = args.get_eventArgument();
             if ((target != null && target.indexOf("Export") >= 0) || (arg != null && arg.indexOf("Export") >= 0)) {
                 args.set_enableAjax(false);
             }
+        }
+
+        function onResponseEnd(sender, args) {
+            scheduleFlowGridScrollRestore();
+        }
+
+        if (window.addEventListener) {
+            window.addEventListener('load', scheduleFlowGridScrollRestore);
+        } else {
+            window.attachEvent('onload', scheduleFlowGridScrollRestore);
         }
     </script>
     <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-3" />
@@ -449,7 +545,7 @@
                 </div>
                 <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
                 <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-                    <ClientEvents OnRequestStart="onRequestStart" />
+                    <ClientEvents OnRequestStart="onRequestStart" OnResponseEnd="onResponseEnd" />
                     <div class="col-md-12" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                         <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="RadMultiPage2" SelectedIndex="0" CausesValidation="False" Skin="Windows7" Style="margin-bottom: 0;">
                             <Tabs>
@@ -597,6 +693,12 @@
                                                 <telerik:GridBoundColumn DataField="idCliente" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
                                                 <telerik:GridBoundColumn DataField="numDocumento" Display="false" UniqueName="numDocumento"></telerik:GridBoundColumn>
 
+                                                <telerik:GridTemplateColumn HeaderText="#" UniqueName="numeroDocumento" HeaderStyle-Width="42px" ItemStyle-HorizontalAlign="Center">
+                                                    <ItemTemplate>
+                                                        <asp:Label ID="lblNumeroDocumento" runat="server" Text='<%# Container.ItemIndex + 1 %>' Font-Bold="true"></asp:Label>
+                                                    </ItemTemplate>
+                                                </telerik:GridTemplateColumn>
+
                                                 <telerik:GridTemplateColumn HeaderText="Tipo Fac." UniqueName="colTipoFacGrid" HeaderStyle-Width="120px">
                                                     <ItemTemplate>
                                                         <asp:DropDownList ID="ddlTipoFacturacionGrid" runat="server" DataSourceID="SqlTipoFac" DataTextField="descripcion" DataValueField="idActividad" Width="100%" AutoPostBack="True" OnSelectedIndexChanged="ddlTipoFacturacionGrid_SelectedIndexChanged" Style="font-size: 12px;" AppendDataBoundItems="true">
@@ -658,12 +760,12 @@
 
                                                 <telerik:GridTemplateColumn HeaderText="Casilla" HeaderStyle-Width="65px">
                                                     <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGrid" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" AutoPostBack="True" OnSelectedIndexChanged="ddlcasillaGrid_SelectedIndexChanged" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlcasillaGrid" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" AutoPostBack="True" OnSelectedIndexChanged="ddlcasillaGrid_SelectedIndexChanged" onchange="captureFlowGridScroll();" Style="font-size: 12px;" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="-"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </ItemTemplate>
                                                     <EditItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridEdit" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" AutoPostBack="True" OnSelectedIndexChanged="ddlcasillaGrid_SelectedIndexChanged" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlcasillaGridEdit" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" AutoPostBack="True" OnSelectedIndexChanged="ddlcasillaGrid_SelectedIndexChanged" onchange="captureFlowGridScroll();" Style="font-size: 12px;" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="-"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </EditItemTemplate>
@@ -900,12 +1002,12 @@
 
                                                 <telerik:GridTemplateColumn HeaderText="Cas." HeaderStyle-Width="65px">
                                                     <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridNC" runat="server" AutoPostBack="True" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" OnSelectedIndexChanged="ddlcasillaGridNC_SelectedIndexChanged" Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlcasillaGridNC" runat="server" AutoPostBack="True" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" OnSelectedIndexChanged="ddlcasillaGridNC_SelectedIndexChanged" onchange="captureFlowGridScroll();" Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="-"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </ItemTemplate>
                                                     <EditItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridEditNC" runat="server" AutoPostBack="True" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" OnSelectedIndexChanged="ddlcasillaGridNC_SelectedIndexChanged" Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlcasillaGridEditNC" runat="server" AutoPostBack="True" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" OnSelectedIndexChanged="ddlcasillaGridNC_SelectedIndexChanged" onchange="captureFlowGridScroll();" Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="-"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </EditItemTemplate>

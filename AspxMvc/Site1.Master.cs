@@ -102,6 +102,7 @@ namespace AspxMvc
                     ConservarSoloModuloCobranza();
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
+                    LimitarMenuFlujoAnalisis();
                     PrepararMenuLateral(RadMenu1.Items, 0);
 
                     string url = (string)Session["url"];
@@ -363,6 +364,17 @@ namespace AspxMvc
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COBRANZA"))
                 ConvertirSubmenuCobranzaAMayusculas();
             ConvertirMenuAdministrativoAMayusculas();
+        }
+
+        private void LimitarMenuFlujoAnalisis()
+        {
+            if (!ObtenerModuloActual().ToUpperInvariant().Contains("ANALISIS"))
+                return;
+
+            EliminarItemPorTexto(RadMenu1.Items, "Flujo Trámites");
+            EliminarItemPorTexto(RadMenu1.Items, "Flujo Tramites");
+            EliminarItemPorTexto(RadMenu1.Items, "Órdenes de Stand");
+            EliminarItemPorTexto(RadMenu1.Items, "Ordenes de Stand");
         }
 
         private void ConvertirMenuAdministrativoAMayusculas()
