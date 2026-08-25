@@ -1,5 +1,6 @@
 using AspxMvc.Clases;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
 using System.IO;
@@ -29,8 +30,11 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
-            if (!IsPostBack)
+                        if (!IsPostBack)
             {
+                txtFechaPago.Text = DateTime.Now.ToString("yyyy-MM-dd");
+                txtFechaPagoGlobal.Text = DateTime.Now.ToString("yyyy-MM-dd");
+
                 lblSchemaWarning.Visible = !_dataAccess.EsquemaPagosCobranzaDisponible();
                 lblSchemaWarning.Text = _dataAccess.EsquemaPagosCobranzaDisponible()
                     ? string.Empty
@@ -50,6 +54,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
 
             ConfigurarAutocompleteClientes();
+            ConfigurarAutocompleteClientesGlobales();
         }
 
         protected void txtCliente_TextChanged(object sender, EventArgs e)
@@ -208,7 +213,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 ddlDocumento.SelectedValue = idDoc.ToString();
             else
             {
-                string numeroProceso = Convert.ToString(Request.QueryString["proceso"]).Trim();
+                string numeroProceso = (Request.QueryString["proceso"] ?? "").Trim();
                 if (!String.IsNullOrWhiteSpace(numeroProceso))
                 {
                     foreach (DataRow documento in documentos.Rows)
@@ -428,5 +433,392 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return fecha.ToString("dd/MM/yyyy");
             return "-";
         }
-    }
+            [Serializable]
+        public class PagoGlobalDistribucionItem
+        {
+            public int IdClienteDestino { get; set; }
+            public string Cliente { get; set; }
+            public int IdDocumentoDestino { get; set; }
+            public string Documento { get; set; }
+            public decimal Monto { get; set; }
+        }
+
+        private List<PagoGlobalDistribucionItem> DistribucionesGlobales
+        {
+            get
+            {
+                if (ViewState["DistribucionesGlobales"] == null)
+                    ViewState["DistribucionesGlobales"] = new List<PagoGlobalDistribucionItem>();
+                return (List<PagoGlobalDistribucionItem>)ViewState["DistribucionesGlobales"];
+            }
+            set
+            {
+                ViewState["DistribucionesGlobales"] = value;
+            }
+        }
+
+        private void ConfigurarAutocompleteClientesGlobales()
+        {
+            txtClienteGlobal.Attributes["list"] = "dlClientesGlobal";
+            txtClienteGlobal.Attributes["autocomplete"] = "off";
+            txtClienteGlobal.Attributes["oninput"] = "cobranzaSyncAutocomplete('" + txtClienteGlobal.ClientID + "','" + hfClienteGlobalId.ClientID + "','dlClientesGlobal')";
+            litClientesGlobalDatalist.Text = ConstruirDatalistClientes("dlClientesGlobal");
+            
+            txtClienteDestinoGlobal.Attributes["list"] = "dlClientesDestinoGlobal";
+            txtClienteDestinoGlobal.Attributes["autocomplete"] = "off";
+            txtClienteDestinoGlobal.Attributes["oninput"] = "cobranzaSyncAutocomplete('" + txtClienteDestinoGlobal.ClientID + "','" + hfClienteDestinoGlobalId.ClientID + "','dlClientesDestinoGlobal')";
+            litClientesDestinoDatalist.Text = ConstruirDatalistClientes("dlClientesDestinoGlobal");
+        }
+
+                protected void txtClienteGlobal_TextChanged(object sender, EventArgs e)
+        {
+            int idCliente = _dataAccess.ObtenerIdClienteCobranza(txtClienteGlobal.Text.Trim());
+            hfClienteGlobalId.Value = idCliente > 0 ? idCliente.ToString() : string.Empty;
+            if (idCliente > 0)
+            {
+                txtClienteGlobal.Text = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
+                CargarDocumentosPropios(idCliente);
+            }
+        }
+
+        private void CargarDocumentosPropios(int idCliente)
+        {
+            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(idCliente, EsCobroComercial());
+            if (!documentos.Columns.Contains("Descripcion"))
+                documentos.Columns.Add("Descripcion");
+
+            foreach (DataRow row in documentos.Rows)
+            {
+                string numeroDocumento = Convert.ToString(row["NumeroDocumento"]);
+                decimal saldo = row.Table.Columns.Contains("SaldoPendiente") && row["SaldoPendiente"] != DBNull.Value
+                    ? Convert.ToDecimal(row["SaldoPendiente"])
+                    : 0m;
+                string servicio = row.Table.Columns.Contains("Servicio") ? Convert.ToString(row["Servicio"]) : string.Empty;
+                row["Descripcion"] = numeroDocumento + " | " + (string.IsNullOrWhiteSpace(servicio) ? "Servicio sin registrar" : servicio)
+                    + " | Pendiente: " + saldo.ToString("N2");
+            }
+
+            ddlServicioPropio.DataSource = documentos;
+            ddlServicioPropio.DataTextField = "Descripcion";
+            ddlServicioPropio.DataValueField = "IdDocumentoCartera";
+            ddlServicioPropio.DataBind();
+            ddlServicioPropio.Items.Insert(0, new ListItem("Seleccione un servicio propio", "0"));
+        }
+
+        protected void btnAgregarServicioPropio_Click(object sender, EventArgs e)
+        {
+            int idClienteGlobal = LeerEntero(hfClienteGlobalId.Value);
+            int idDocumento = LeerEntero(ddlServicioPropio.SelectedValue);
+            decimal monto = 0;
+            decimal.TryParse(txtMontoServicioPropio.Text, out monto);
+
+            if (idClienteGlobal <= 0)
+            {
+                MostrarMensaje("Seleccione primero un cliente de pago global.");
+                return;
+            }
+            if (idDocumento <= 0)
+            {
+                MostrarMensaje("Seleccione un servicio propio a pagar.");
+                return;
+            }
+            if (monto <= 0)
+            {
+                MostrarMensaje("Ingrese un valor a aplicar válido mayor a cero.");
+                return;
+            }
+
+            var distribuciones = ViewState["DistribucionesGlobales"] as List<PagoGlobalDistribucionItem> ?? new List<PagoGlobalDistribucionItem>();
+            distribuciones.Add(new PagoGlobalDistribucionItem
+            {
+                IdClienteDestino = idClienteGlobal,
+                Cliente = txtClienteGlobal.Text.Trim(),
+                IdDocumentoDestino = idDocumento,
+                Documento = ddlServicioPropio.SelectedItem.Text,
+                Monto = monto
+            });
+            ViewState["DistribucionesGlobales"] = distribuciones;
+
+            ddlServicioPropio.SelectedIndex = 0;
+            txtMontoServicioPropio.Text = "";
+
+            ActualizarGrillaGlobal();
+        }
+
+        protected void btnUsarClienteGlobal_Click(object sender, EventArgs e)
+        {
+            int idClienteGlobal = LeerEntero(hfClienteGlobalId.Value);
+            if (idClienteGlobal > 0)
+            {
+                txtClienteDestinoGlobal.Text = txtClienteGlobal.Text;
+                hfClienteDestinoGlobalId.Value = idClienteGlobal.ToString();
+                CargarDocumentosDestinoGlobal(idClienteGlobal);
+            }
+            else
+            {
+                MostrarMensaje("Seleccione primero un cliente de pago global vlido.");
+            }
+        }
+
+        protected void txtClienteDestinoGlobal_TextChanged(object sender, EventArgs e)
+        {
+            int idCliente = _dataAccess.ObtenerIdClienteCobranza(txtClienteDestinoGlobal.Text.Trim());
+            hfClienteDestinoGlobalId.Value = idCliente > 0 ? idCliente.ToString() : string.Empty;
+            if (idCliente > 0)
+            {
+                txtClienteDestinoGlobal.Text = _dataAccess.ObtenerNombreClienteCobranza(idCliente);
+                CargarDocumentosDestinoGlobal(idCliente);
+            }
+            else
+            {
+                ddlDocumentoDestinoGlobal.Items.Clear();
+            }
+        }
+
+        private void CargarDocumentosDestinoGlobal(int idCliente)
+        {
+            DataTable documentos = _dataAccess.ObtenerDocumentosPendientesPago(idCliente, EsCobroComercial());
+            if (!documentos.Columns.Contains("Descripcion"))
+                documentos.Columns.Add("Descripcion");
+
+            foreach (DataRow row in documentos.Rows)
+            {
+                string numeroDocumento = Convert.ToString(row["NumeroDocumento"]);
+                decimal saldo = row.Table.Columns.Contains("SaldoPendiente") && row["SaldoPendiente"] != DBNull.Value
+                    ? Convert.ToDecimal(row["SaldoPendiente"])
+                    : 0m;
+                string servicio = row.Table.Columns.Contains("Servicio") ? Convert.ToString(row["Servicio"]) : string.Empty;
+                row["Descripcion"] = numeroDocumento + " | " + (string.IsNullOrWhiteSpace(servicio) ? "Servicio sin registrar" : servicio)
+                    + " | Pendiente: " + saldo.ToString("N2");
+            }
+
+            ddlDocumentoDestinoGlobal.DataSource = documentos;
+            ddlDocumentoDestinoGlobal.DataTextField = "Descripcion";
+            ddlDocumentoDestinoGlobal.DataValueField = "IdDocumentoCartera";
+            ddlDocumentoDestinoGlobal.DataBind();
+            ddlDocumentoDestinoGlobal.Items.Insert(0, new ListItem("Seleccione un documento", "0"));
+        }
+
+                protected void txtMontoGlobal_TextChanged(object sender, EventArgs e)
+        {
+            ActualizarGrillaGlobal();
+        }
+protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
+        {
+            int idClienteDestino = LeerEntero(hfClienteDestinoGlobalId.Value);
+            int idDocumentoDestino = LeerEntero(ddlDocumentoDestinoGlobal.SelectedValue);
+            decimal montoAplicar = LeerDecimal(txtMontoDistribucionGlobal.Text);
+            decimal montoGlobal = LeerDecimal(txtMontoGlobal.Text);
+            
+            if (idClienteDestino <= 0 || idDocumentoDestino <= 0)
+            {
+                MostrarMensaje("Seleccione un cliente destino y un servicio.");
+                return;
+            }
+            if (montoAplicar <= 0)
+            {
+                MostrarMensaje("El valor a aplicar debe ser mayor a cero.");
+                return;
+            }
+            if (montoGlobal <= 0)
+            {
+                MostrarMensaje("Ingrese un monto global antes de distribuir.");
+                return;
+            }
+            
+            var dists = DistribucionesGlobales;
+            decimal totalActual = 0;
+            foreach(var d in dists) totalActual += d.Monto;
+            
+            if (totalActual + montoAplicar > montoGlobal)
+            {
+                MostrarMensaje("El valor a aplicar supera el saldo disponible del pago global.");
+                return;
+            }
+            
+            dists.Add(new PagoGlobalDistribucionItem
+            {
+                IdClienteDestino = idClienteDestino,
+                Cliente = txtClienteDestinoGlobal.Text.Trim(),
+                IdDocumentoDestino = idDocumentoDestino,
+                Documento = ddlDocumentoDestinoGlobal.SelectedItem.Text,
+                Monto = montoAplicar
+            });
+            
+            DistribucionesGlobales = dists;
+            txtMontoDistribucionGlobal.Text = "";
+            ActualizarGrillaGlobal();
+        }
+
+        protected void gvDistribucionesGlobales_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName == "Quitar")
+            {
+                int index = Convert.ToInt32(e.CommandArgument);
+                var dists = DistribucionesGlobales;
+                if (index >= 0 && index < dists.Count)
+                {
+                    dists.RemoveAt(index);
+                    DistribucionesGlobales = dists;
+                    ActualizarGrillaGlobal();
+                }
+            }
+        }
+
+        private void ActualizarGrillaGlobal()
+        {
+            var dists = DistribucionesGlobales;
+            gvDistribucionesGlobales.DataSource = dists;
+            gvDistribucionesGlobales.DataBind();
+            
+            decimal montoGlobal = LeerDecimal(txtMontoGlobal.Text);
+            decimal total = 0;
+            foreach(var d in dists) total += d.Monto;
+            
+            lblSaldoGlobal.Text = montoGlobal.ToString("N2");
+            lblTotalDistribuido.Text = total.ToString("N2");
+            lblSaldoPorAsignar.Text = (montoGlobal - total).ToString("N2");
+        }
+
+        protected void btnRegistrarPagoGlobal_Click(object sender, EventArgs e)
+        {
+            if (!_dataAccess.EsquemaPagosCobranzaDisponible())
+            {
+                MostrarMensaje(_dataAccess.ObtenerMensajeEsquemaPagos());
+                return;
+            }
+            if (!fuComprobanteGlobal.HasFile)
+            {
+                MostrarMensaje("Debe subir obligatoriamente el comprobante de pago.");
+                return;
+            }
+
+            string rutaFisica = string.Empty;
+            try
+            {
+                int idClienteGlobal = _dataAccess.ObtenerIdClienteCobranza(txtClienteGlobal.Text.Trim());
+                if (idClienteGlobal <= 0)
+                {
+                    MostrarMensaje("Seleccione un cliente de pago global válido.");
+                    return;
+                }
+
+                DateTime fechaPago;
+                if (!DateTime.TryParse(txtFechaPagoGlobal.Text, out fechaPago))
+                {
+                    MostrarMensaje("Ingrese una fecha válida para el pago global.");
+                    return;
+                }
+
+                decimal montoGlobal = LeerDecimal(txtMontoGlobal.Text);
+                if (montoGlobal <= 0)
+                {
+                    MostrarMensaje("El monto global debe ser mayor a cero.");
+                    return;
+                }
+
+                var dists = DistribucionesGlobales;
+                decimal total = 0;
+                foreach (var d in dists) total += d.Monto;
+
+                if (total > montoGlobal)
+                {
+                    MostrarMensaje("El total distribuido no puede ser mayor al monto global.");
+                    return;
+                }
+
+                CobranzaPagoInput pagoGlobalBase = new CobranzaPagoInput
+                {
+                    IdCliente = idClienteGlobal,
+                    FechaPago = fechaPago,
+                    MontoPagado = montoGlobal,
+                    MetodoPago = ddlMetodoPagoGlobal.SelectedValue,
+                    Referencia = txtReferenciaGlobal.Text.Trim(),
+                    Observacion = txtObservacionGlobal.Text.Trim(),
+                    UsuarioRegistro = LeerEntero(Session["userId"])
+                };
+
+                if (fuComprobanteGlobal.HasFile)
+                {
+                    PrepararComprobanteGlobal(pagoGlobalBase, out rutaFisica);
+                    fuComprobanteGlobal.SaveAs(rutaFisica);
+                }
+
+                List<CobranzaPagoInput> listaDists = new List<CobranzaPagoInput>();
+                foreach (var d in dists)
+                {
+                    listaDists.Add(new CobranzaPagoInput
+                    {
+                        IdCliente = d.IdClienteDestino,
+                        IdDocumentoCartera = d.IdDocumentoDestino,
+                        MontoPagado = d.Monto
+                    });
+                }
+
+                _dataAccess.RegistrarPagoGlobal(pagoGlobalBase, listaDists);
+
+                // Reiniciar formulario global
+                txtMontoGlobal.Text = string.Empty;
+                txtReferenciaGlobal.Text = string.Empty;
+                txtObservacionGlobal.Text = string.Empty;
+                ddlMetodoPagoGlobal.SelectedIndex = 0;
+                txtClienteDestinoGlobal.Text = string.Empty;
+                hfClienteDestinoGlobalId.Value = string.Empty;
+                ddlDocumentoDestinoGlobal.Items.Clear();
+                DistribucionesGlobales = new List<PagoGlobalDistribucionItem>();
+                ActualizarGrillaGlobal();
+
+                MostrarMensaje("El pago global se registró y distribuyó correctamente.");
+            }
+            catch (Exception ex)
+            {
+                if (!string.IsNullOrWhiteSpace(rutaFisica) && File.Exists(rutaFisica))
+                {
+                    try { File.Delete(rutaFisica); } catch { }
+                }
+                MostrarMensaje(ex.Message);
+            }
+        }
+
+        private void PrepararComprobanteGlobal(CobranzaPagoInput input, out string rutaFisica)
+        {
+            rutaFisica = string.Empty;
+            string extension = System.IO.Path.GetExtension(fuComprobanteGlobal.FileName);
+            if (string.IsNullOrWhiteSpace(extension))
+                throw new InvalidOperationException("El comprobante debe tener una extensión válida.");
+
+            extension = extension.ToLowerInvariant();
+            bool permitido = false;
+            foreach (string item in ExtensionesPermitidas)
+            {
+                if (item == extension)
+                {
+                    permitido = true;
+                    break;
+                }
+            }
+
+            if (!permitido)
+                throw new InvalidOperationException("Solo se permiten comprobantes en formato PDF, JPG, JPEG o PNG.");
+            if (fuComprobanteGlobal.PostedFile.ContentLength <= 0)
+                throw new InvalidOperationException("El archivo del comprobante no contiene datos.");
+            if (fuComprobanteGlobal.PostedFile.ContentLength > TamanoMaximoComprobante)
+                throw new InvalidOperationException("El comprobante supera el tamaño máximo permitido de 8 MB.");
+
+            string carpetaRelativa = "~/archivosCobranza/comprobantes/" + DateTime.Today.ToString("yyyyMM") + "/";
+            string carpetaFisica = Server.MapPath(carpetaRelativa);
+            if (!System.IO.Directory.Exists(carpetaFisica))
+                System.IO.Directory.CreateDirectory(carpetaFisica);
+
+            string nombreBase = "cob_g_" + DateTime.Now.ToString("yyyyMMddHHmmssfff") + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            string nombreArchivo = nombreBase + extension;
+
+            rutaFisica = System.IO.Path.Combine(carpetaFisica, nombreArchivo);
+            input.NombreArchivo = nombreArchivo;
+            input.RutaArchivo = carpetaRelativa + nombreArchivo;
+            input.TipoArchivo = fuComprobanteGlobal.PostedFile.ContentType;
+            input.TamanoBytes = fuComprobanteGlobal.PostedFile.ContentLength;
+        }
+}
+
 }

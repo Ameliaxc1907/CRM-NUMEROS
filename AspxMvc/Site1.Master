@@ -464,32 +464,6 @@
                     </div>
                 </aside>
                 <main class="app-content app-main-panel">
-                    <% if (System.Convert.ToString(Session["tipouser"]) == "14" || System.Convert.ToString(Session["modulo"]).ToUpperInvariant().Contains("COBRANZA")) { %>
-                    <div id="cobMasterCierreAlert" class="cob-master-cierre-alert" role="alertdialog" aria-modal="true" aria-live="assertive">
-                        <div class="cob-master-cierre-dialog"><div class="cob-master-cierre-alert-head"><span class="cob-master-cierre-alert-icon">!</span><span class="cob-master-cierre-alert-title"><strong>Cierre del dia pendiente</strong><span class="cob-master-cierre-alert-type">Accion requerida</span></span><span class="cob-master-cierre-alert-time">17:45 - 18:00</span></div>
-                        <div class="cob-master-cierre-alert-body"><p>Es momento de revisar los resultados de la jornada y guardar el cierre del dia.</p><div class="cob-master-cierre-alert-actions"><a class="cob-master-cierre-alert-link" href="<%= ResolveUrl("~/GestionTributaria/Cobranza/CierreDia.aspx") %>">Ir a Cierre del dia &rarr;</a><button type="button" class="cob-master-cierre-alert-dismiss" onclick="cerrarAlertaCierreDia()">Continuar navegando</button></div></div></div>
-                    </div>
-                    <script type="text/javascript">
-                        (function () {
-                            function actualizarAlertaCierre() {
-                                var alerta = document.getElementById("cobMasterCierreAlert");
-                                if (!alerta) return;
-                                var ahora = new Date();
-                                var minutos = ahora.getHours() * 60 + ahora.getMinutes();
-                                var descartada = alerta.getAttribute("data-descartada") === "1";
-                                alerta.className = minutos >= 1065 && minutos < 1080 && !descartada ? "cob-master-cierre-alert is-visible" : "cob-master-cierre-alert";
-                            }
-                            window.cerrarAlertaCierreDia = function () {
-                                var alerta = document.getElementById("cobMasterCierreAlert");
-                                if (!alerta) return;
-                                alerta.setAttribute("data-descartada", "1");
-                                alerta.className = "cob-master-cierre-alert";
-                            };
-                            actualizarAlertaCierre();
-                            window.setInterval(actualizarAlertaCierre, 30000);
-                        }());
-                    </script>
-                    <% } %>
                     <asp:ContentPlaceHolder ID="MainContent" runat="server">
                     </asp:ContentPlaceHolder>
                 </main>
