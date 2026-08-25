@@ -479,6 +479,41 @@
             }, 400);
         }
 
+        function saveFlowGridCasilla(select, sec, isCreditNote) {
+            var previousValue = select.getAttribute('data-previous-value');
+            select.disabled = true;
+            select.setAttribute('aria-busy', 'true');
+
+            function finishSaving() {
+                select.disabled = false;
+                select.removeAttribute('aria-busy');
+            }
+
+            if (typeof PageMethods === 'undefined') {
+                if (previousValue !== null) select.value = previousValue;
+                finishSaving();
+                alert('No se pudo iniciar el guardado de la casilla. Recargue la página e intente nuevamente.');
+                return;
+            }
+
+            PageMethods.ActualizarCasillaDocumento(sec, select.value, isCreditNote,
+                function () {
+                    select.setAttribute('data-previous-value', select.value);
+                    finishSaving();
+
+                    var row = select.closest ? select.closest('tr') : null;
+                    var typeSelect = row ? row.querySelector('select[id$="ddlTipoFacturacionGrid"], select[id$="ddlTipoFacturacionGridEdit"]') : null;
+                    if (row) {
+                        row.style.backgroundColor = select.value && (isCreditNote || (typeSelect && typeSelect.value)) ? '#ffffff' : '#add8e6';
+                    }
+                },
+                function () {
+                    if (previousValue !== null) select.value = previousValue;
+                    finishSaving();
+                    alert('No se pudo guardar la casilla. Intente nuevamente.');
+                });
+        }
+
         function onRequestStart(sender, args) {
             captureFlowGridScroll();
             var target = args.get_eventTarget();
@@ -513,7 +548,7 @@
             </div>
             <span class="flow-stage-badge">Declaración de IVA</span>
         </div>
-            <telerik:RadScriptManager ID="RadScriptManager1" runat="server" AsyncPostBackTimeout="3600">
+            <telerik:RadScriptManager ID="RadScriptManager1" runat="server" AsyncPostBackTimeout="3600" EnablePageMethods="true">
                 <Scripts>
                     <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
                     <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQuery.js" />
@@ -760,12 +795,12 @@
 
                                                 <telerik:GridTemplateColumn HeaderText="Casilla" HeaderStyle-Width="65px">
                                                     <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGrid" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" AutoPostBack="True" OnSelectedIndexChanged="ddlcasillaGrid_SelectedIndexChanged" onchange="captureFlowGridScroll();" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlcasillaGrid" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" onfocus="this.setAttribute('data-previous-value', this.value);" onchange='saveFlowGridCasilla(this, <%# Eval("sec") %>, false);' Style="font-size: 12px;" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="-"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </ItemTemplate>
                                                     <EditItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridEdit" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" AutoPostBack="True" OnSelectedIndexChanged="ddlcasillaGrid_SelectedIndexChanged" onchange="captureFlowGridScroll();" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlcasillaGridEdit" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" onfocus="this.setAttribute('data-previous-value', this.value);" onchange='saveFlowGridCasilla(this, <%# Eval("sec") %>, false);' Style="font-size: 12px;" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="-"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </EditItemTemplate>
@@ -1002,12 +1037,12 @@
 
                                                 <telerik:GridTemplateColumn HeaderText="Cas." HeaderStyle-Width="65px">
                                                     <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridNC" runat="server" AutoPostBack="True" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" OnSelectedIndexChanged="ddlcasillaGridNC_SelectedIndexChanged" onchange="captureFlowGridScroll();" Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlcasillaGridNC" runat="server" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" onfocus="this.setAttribute('data-previous-value', this.value);" onchange='saveFlowGridCasilla(this, <%# Eval("sec") %>, true);' Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="-"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </ItemTemplate>
                                                     <EditItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridEditNC" runat="server" AutoPostBack="True" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" OnSelectedIndexChanged="ddlcasillaGridNC_SelectedIndexChanged" onchange="captureFlowGridScroll();" Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlcasillaGridEditNC" runat="server" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" onfocus="this.setAttribute('data-previous-value', this.value);" onchange='saveFlowGridCasilla(this, <%# Eval("sec") %>, true);' Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="-"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </EditItemTemplate>

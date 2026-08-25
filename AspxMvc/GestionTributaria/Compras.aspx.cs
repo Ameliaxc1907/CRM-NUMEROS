@@ -8,6 +8,8 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Web;
+using System.Web.Services;
 using System.Web.UI;
 using System.Web.UI.HtmlControls;
 using System.Web.UI.WebControls;
@@ -131,6 +133,48 @@ namespace AspxMvc.GestionTributaria
 			ConfigArchivos();
 			cargaInformacion();
 			cargaInformacionNC();
+		}
+
+		[WebMethod(EnableSession = true)]
+		public static void ActualizarCasillaDocumento(int sec, string casilla, bool isCreditNote)
+		{
+			var session = HttpContext.Current == null ? null : HttpContext.Current.Session;
+			int idMovimiento;
+			if (session == null || session["userName"] == null ||
+				!int.TryParse(Convert.ToString(session["idMovimiento"]), out idMovimiento))
+			{
+				throw new InvalidOperationException("La sesión no es válida.");
+			}
+
+			string idCasilla = (casilla ?? string.Empty).Trim();
+			using (DB_9AE444_facturacionAvEntities db = new DB_9AE444_facturacionAvEntities())
+			{
+				bool casillaValida = idCasilla.Length == 0 ||
+					db.GTCASILLAS.Any(a => a.idCasilla == idCasilla &&
+						(isCreditNote ? a.notasCredCompras == true : a.compras == true)) ||
+					(!isCreditNote && idCasilla == "530");
+				if (!casillaValida)
+					throw new InvalidOperationException("La casilla seleccionada no es válida.");
+
+				if (isCreditNote)
+				{
+					GTNOTASCREDITOCOMPRAS nota = db.GTNOTASCREDITOCOMPRAS.SingleOrDefault(a =>
+						a.sec == sec && a.idMovimiento == idMovimiento && a.estado == true);
+					if (nota == null)
+						throw new InvalidOperationException("No se encontró el documento.");
+					nota.casilla = idCasilla;
+				}
+				else
+				{
+					GTCOMPRAS compra = db.GTCOMPRAS.SingleOrDefault(a =>
+						a.sec == sec && a.idMovimiento == idMovimiento && a.estado == true);
+					if (compra == null)
+						throw new InvalidOperationException("No se encontró el documento.");
+					compra.casilla = idCasilla;
+				}
+
+				db.SaveChanges();
+			}
 		}
 
 		private void focos()
@@ -931,50 +975,6 @@ namespace AspxMvc.GestionTributaria
 			}
 		}
 
-		protected void ddlcasillaGrid_SelectedIndexChanged(object sender, EventArgs e)
-		{
-			DropDownList dropDownList = (DropDownList)sender;
-			Control parent = (sender as DropDownList).Parent.Parent;
-			GridDataItem val = (GridDataItem)(object)((parent is GridDataItem) ? parent : null);
-			int rowIndex = ((GridItem)val).RowIndex;
-			int itemIndex = ((GridItem)val).ItemIndex;
-			int id = v.validaNumInt(((GridEditableItem)rdgFactura.Items[itemIndex]).GetDataKeyValue("sec").ToString());
-			DropDownList dropDownList2 = (DropDownList)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("ddlTipoFacturacionGrid") ?? (DropDownList)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("ddlTipoFacturacionGridEdit");
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
-			{
-				Label label = (Label)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("lblCasillaGrid") ?? (Label)((Control)(object)rdgFactura.Items[itemIndex]).FindControl("lblCasillaGridEdit");
-				string idCasilla = dropDownList.SelectedValue;
-				try
-				{
-					if (label != null) label.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
-				}
-				catch
-				{
-					if (label != null) label.Text = "";
-				}
-				GTCOMPRAS gTCOMPRAS = new GTCOMPRAS();
-				gTCOMPRAS = ((IQueryable<GTCOMPRAS>)dB_9AE444_facturacionAvEntities.GTCOMPRAS).Single((GTCOMPRAS a) => a.sec == id);
-				if (dropDownList.SelectedIndex != 0)
-				{
-					gTCOMPRAS.casilla = idCasilla;
-				}
-				else
-				{
-					gTCOMPRAS.casilla = "";
-				}
-				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
-			}
-			finally
-			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
-			}
-			if (dropDownList.SelectedIndex != 0 && dropDownList2.SelectedIndex != 0)
-			{
-				((WebControl)(object)rdgFactura.Items[itemIndex]).BackColor = Color.White;
-			}
-		}
-
 		protected void rdgFactura_ItemCommand(object sender, GridCommandEventArgs e)
 		{
 			if (((CommandEventArgs)(object)e).CommandName == "Sort")
@@ -1418,53 +1418,6 @@ namespace AspxMvc.GestionTributaria
 		protected void txtBaseNC_TextChanged(object sender, EventArgs e)
 		{
 			calculoIvaNC();
-		}
-
-		protected void ddlcasillaGridNC_SelectedIndexChanged(object sender, EventArgs e)
-		{
-			DropDownList dropDownList = (DropDownList)sender;
-			Control parent = (sender as DropDownList).Parent.Parent;
-			GridDataItem val = (GridDataItem)(object)((parent is GridDataItem) ? parent : null);
-			int rowIndex = ((GridItem)val).RowIndex;
-			int itemIndex = ((GridItem)val).ItemIndex;
-			int id = v.validaNumInt(((GridEditableItem)rdgNC.Items[itemIndex]).GetDataKeyValue("sec").ToString());
-			DB_9AE444_facturacionAvEntities dB_9AE444_facturacionAvEntities = new DB_9AE444_facturacionAvEntities();
-			try
-			{
-				Label label = (Label)((Control)(object)rdgNC.Items[itemIndex]).FindControl("lblCasillaGridNC") ?? (Label)((Control)(object)rdgNC.Items[itemIndex]).FindControl("lblCasillaGridEditNC");
-				string idCasilla = dropDownList.SelectedValue;
-				try
-				{
-					if (label != null) label.Text = ((IQueryable<GTCASILLAS>)dB_9AE444_facturacionAvEntities.GTCASILLAS).Single((GTCASILLAS a) => a.idCasilla == idCasilla).descripcion;
-				}
-				catch
-				{
-					if (label != null) label.Text = "";
-				}
-				GTNOTASCREDITOCOMPRAS gTNOTASCREDITOCOMPRAS = new GTNOTASCREDITOCOMPRAS();
-				gTNOTASCREDITOCOMPRAS = ((IQueryable<GTNOTASCREDITOCOMPRAS>)dB_9AE444_facturacionAvEntities.GTNOTASCREDITOCOMPRAS).Single((GTNOTASCREDITOCOMPRAS a) => a.sec == id);
-				if (dropDownList.SelectedIndex != 0)
-				{
-					gTNOTASCREDITOCOMPRAS.casilla = idCasilla;
-				}
-				else
-				{
-					gTNOTASCREDITOCOMPRAS.casilla = "";
-				}
-				((DbContext)dB_9AE444_facturacionAvEntities).SaveChanges();
-			}
-			finally
-			{
-				((IDisposable)dB_9AE444_facturacionAvEntities)?.Dispose();
-			}
-			if (dropDownList.SelectedIndex != 0)
-			{
-				((WebControl)(object)rdgNC.Items[itemIndex]).BackColor = Color.White;
-			}
-			else
-			{
-				((WebControl)(object)rdgNC.Items[itemIndex]).BackColor = Color.LightBlue;
-			}
 		}
 
 		protected void txtNumFacNC_TextChanged(object sender, EventArgs e)
