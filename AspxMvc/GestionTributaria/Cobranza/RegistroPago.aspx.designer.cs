@@ -24,5 +24,31 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.Label lblDiasMora;
         protected global::System.Web.UI.WebControls.TextBox txtMotivoAnulacion;
         protected global::System.Web.UI.WebControls.GridView gvPagos;
+    
+        protected global::System.Web.UI.WebControls.TextBox txtClienteGlobal;
+        protected global::System.Web.UI.WebControls.HiddenField hfClienteGlobalId;
+        protected global::System.Web.UI.WebControls.Literal litClientesGlobalDatalist;
+        protected global::System.Web.UI.WebControls.DropDownList ddlServicioPropio;
+        protected global::System.Web.UI.WebControls.TextBox txtMontoServicioPropio;
+        protected global::System.Web.UI.WebControls.Button btnAgregarServicioPropio;
+        protected global::System.Web.UI.WebControls.TextBox txtMontoGlobal;
+        protected global::System.Web.UI.WebControls.TextBox txtFechaPagoGlobal;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMetodoPagoGlobal;
+        protected global::System.Web.UI.WebControls.TextBox txtReferenciaGlobal;
+        protected global::System.Web.UI.WebControls.FileUpload fuComprobanteGlobal;
+        protected global::System.Web.UI.WebControls.TextBox txtObservacionGlobal;
+        protected global::System.Web.UI.WebControls.Label lblSaldoGlobal;
+        protected global::System.Web.UI.WebControls.Label lblTotalDistribuido;
+        protected global::System.Web.UI.WebControls.Label lblSaldoPorAsignar;
+        protected global::System.Web.UI.WebControls.LinkButton btnUsarClienteGlobal;
+
+        protected global::System.Web.UI.WebControls.TextBox txtClienteDestinoGlobal;
+        protected global::System.Web.UI.WebControls.HiddenField hfClienteDestinoGlobalId;
+        protected global::System.Web.UI.WebControls.Literal litClientesDestinoDatalist;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDocumentoDestinoGlobal;
+        protected global::System.Web.UI.WebControls.TextBox txtMontoDistribucionGlobal;
+        protected global::System.Web.UI.WebControls.Button btnAgregarDistribucionGlobal;
+        protected global::System.Web.UI.WebControls.GridView gvDistribucionesGlobales;
+        protected global::System.Web.UI.WebControls.Button btnRegistrarPagoGlobal;
     }
 }

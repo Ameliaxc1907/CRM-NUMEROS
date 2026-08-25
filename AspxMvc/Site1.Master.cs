@@ -103,6 +103,7 @@ namespace AspxMvc
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
                     LimitarMenuFlujoAnalisis();
+                    OcultarCierreDiaCobranza();
                     PrepararMenuLateral(RadMenu1.Items, 0);
 
                     string url = (string)Session["url"];
@@ -122,6 +123,14 @@ namespace AspxMvc
                 }
 
             }
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            // MENUACCESO puede volver a enlazar el menú después de Page_Load.
+            // Se elimina al final del ciclo para que "Cierre del día" no pueda mostrarse.
+            OcultarCierreDiaCobranza();
+            base.OnPreRender(e);
         }
         private void cargaMenu()
         {
@@ -285,8 +294,10 @@ namespace AspxMvc
             AgregarItemSiNoExiste(moduloCobranza.Items, "Reportes de cobranza", "~/GestionTributaria/Cobranza/ReportesCobranza.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Estado de cuenta", "~/GestionTributaria/Cobranza/EstadoCuenta.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "KPIs de cobranza", "~/GestionTributaria/Cobranza/KpisCobranza.aspx");
-            AgregarItemSiNoExiste(moduloCobranza.Items, "Cierre del dia", "~/GestionTributaria/Cobranza/CierreDia.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Bitacora de cobranza", "~/GestionTributaria/Cobranza/BitacoraCobranza.aspx");
+            EliminarItemPorUrl(moduloCobranza.Items, "~/GestionTributaria/Cobranza/CierreDia.aspx");
+            EliminarItemPorTexto(moduloCobranza.Items, "Cierre del dia");
+            EliminarItemPorTexto(moduloCobranza.Items, "Cierre del día");
             foreach (RadMenuItem item in moduloCobranza.Items)
                 item.Text = (item.Text ?? "").ToUpperInvariant();
         }
@@ -503,6 +514,32 @@ namespace AspxMvc
             }
 
             return false;
+        }
+
+        private void OcultarCierreDiaCobranza()
+        {
+            EliminarCierresDia(RadMenu1.Items);
+        }
+
+        private void EliminarCierresDia(RadMenuItemCollection items)
+        {
+            for (int i = items.Count - 1; i >= 0; i--)
+            {
+                RadMenuItem item = items[i];
+                string texto = (item.Text ?? string.Empty).Trim();
+                string url = item.NavigateUrl ?? string.Empty;
+                bool esCierreDia = string.Equals(texto, "Cierre del dia", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(texto, "Cierre del día", StringComparison.OrdinalIgnoreCase)
+                    || url.IndexOf("CierreDia.aspx", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                if (esCierreDia)
+                {
+                    items.RemoveAt(i);
+                    continue;
+                }
+
+                EliminarCierresDia(item.Items);
+            }
         }
 
         private bool EliminarItemPorUrl(RadMenuItemCollection items, string url)

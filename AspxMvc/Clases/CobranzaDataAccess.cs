@@ -2489,6 +2489,62 @@ namespace AspxMvc.Clases
             SincronizarDocumentos(true);
         }
 
+        public void RegistrarPagoGlobal(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones)
+        {
+            ValidarEsquema();
+            if (!EsquemaPagosCobranzaDisponible())
+                throw new InvalidOperationException(ObtenerMensajeEsquemaPagos());
+
+            if (pagoGlobalBase == null)
+                throw new ArgumentNullException("pagoGlobalBase");
+
+            decimal totalDistribuido = 0;
+            if (distribuciones != null)
+            {
+                foreach (var dist in distribuciones)
+                {
+                    if (dist.MontoPagado <= 0) continue;
+                    
+                    dist.FechaPago = pagoGlobalBase.FechaPago;
+                    dist.MetodoPago = pagoGlobalBase.MetodoPago;
+                    dist.Referencia = pagoGlobalBase.Referencia;
+                    dist.Observacion = pagoGlobalBase.Observacion;
+                    dist.UsuarioRegistro = pagoGlobalBase.UsuarioRegistro;
+                    dist.NombreArchivo = pagoGlobalBase.NombreArchivo;
+                    dist.RutaArchivo = pagoGlobalBase.RutaArchivo;
+                    dist.TipoArchivo = pagoGlobalBase.TipoArchivo;
+                    dist.TamanoBytes = pagoGlobalBase.TamanoBytes;
+                    
+                    RegistrarPago(dist);
+                    totalDistribuido += dist.MontoPagado;
+                }
+            }
+
+            decimal saldoSobrante = pagoGlobalBase.MontoPagado - totalDistribuido;
+            if (saldoSobrante > 0)
+            {
+                string nombreCliente = ObtenerNombreClienteCobranza(pagoGlobalBase.IdCliente);
+                using (SqlConnection connection = new SqlConnection(_connectionString))
+                {
+                    connection.Open();
+                    string sql = @"INSERT INTO dbo.GTPAGOS (fecha, nombre, origen, numComprobante, idUser, estado, tipo, valor)
+                                   VALUES (@fecha, @nombre, @origen, @numComprobante, @idUser, @estado, @tipo, @valor)";
+                    using (SqlCommand cmd = new SqlCommand(sql, connection))
+                    {
+                        cmd.Parameters.AddWithValue("@fecha", pagoGlobalBase.FechaPago);
+                        cmd.Parameters.AddWithValue("@nombre", string.IsNullOrWhiteSpace(nombreCliente) ? "DESCONOCIDO" : nombreCliente);
+                        cmd.Parameters.AddWithValue("@origen", "COBRANZA_GLOBAL");
+                        cmd.Parameters.AddWithValue("@numComprobante", string.IsNullOrWhiteSpace(pagoGlobalBase.Referencia) ? (object)DBNull.Value : pagoGlobalBase.Referencia);
+                        cmd.Parameters.AddWithValue("@idUser", pagoGlobalBase.UsuarioRegistro);
+                        cmd.Parameters.AddWithValue("@estado", "CREADO");
+                        cmd.Parameters.AddWithValue("@tipo", string.IsNullOrWhiteSpace(pagoGlobalBase.MetodoPago) ? (object)DBNull.Value : pagoGlobalBase.MetodoPago);
+                        cmd.Parameters.AddWithValue("@valor", saldoSobrante);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+            }
+        }
+
         public int RegistrarPago(CobranzaPagoInput input)
         {
             ValidarEsquema();
