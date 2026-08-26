@@ -182,6 +182,8 @@ namespace AspxMvc
                     comercial ? "Análisis devolvió la gestión a Comercial: " + observacion.Trim()
                         : "Análisis devolvió la gestión a Servicio al Cliente: " + observacion.Trim());
                 db.SaveChanges();
+                Cliente360ActividadService.RegistrarVenta(idVenta, emisorId,
+                    comercial ? "Servicio devuelto por Análisis a Comercial para revisión" : "Servicio devuelto por Análisis a Servicio al Cliente para revisión");
                 return true;
             }
         }
@@ -235,6 +237,7 @@ namespace AspxMvc
                     NotificacionesAutomaticasService.RetornadaAnalisis,
                     "La gestión fue completada y retornada a Análisis: " + respuesta.Trim(), false);
                 db.SaveChanges();
+                Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio retornado a Análisis");
                 return true;
             }
         }
@@ -262,6 +265,7 @@ namespace AspxMvc
                     NotificacionesAutomaticasService.FinalizadaCobroComercial,
                     "Análisis finalizó el servicio. Comercial dispone de 10 días para cobrar el saldo pendiente.");
                 db.SaveChanges();
+                Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio finalizado por Análisis");
             }
             ActualizarEstadoPago(idVenta);
             return true;

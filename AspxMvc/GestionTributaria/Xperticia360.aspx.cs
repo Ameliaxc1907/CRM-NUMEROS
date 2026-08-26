@@ -534,7 +534,8 @@ namespace AspxMvc.GestionTributaria
             string consulta = @"SELECT a.Id, a.FechaAtencion, a.TipoAtencion, a.Comentario,
                     a.ArchivoNombre, a.ArchivoRuta,
                     ISNULL(NULLIF(a.Estado, ''), 'EN_SEGUIMIENTO') AS Estado,
-                    ISNULL(NULLIF(u.usu_nombre, ''), 'Usuario no disponible') AS UsuarioNombre,
+                    CASE WHEN a.UsuarioId = 0 THEN 'Sistema'
+                         ELSE ISNULL(NULLIF(u.usu_nombre, ''), 'Usuario no disponible') END AS UsuarioNombre,
                     ISNULL(NULLIF(fp.Area, ''), ISNULL(NULLIF(t.descripcion, ''), 'Sin área')) AS UsuarioArea
                 FROM Xperticia360Atencion a
                 LEFT JOIN Usuario u ON u.usu_secuencial = a.UsuarioId

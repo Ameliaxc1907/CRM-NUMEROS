@@ -498,8 +498,8 @@
 
                     <div class="form-group col-side">
                         <div class="form-item">
-                            <label class="label-modern">N Cotizacion: *</label>
-                            <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
+                            <label class="label-modern">N Cotización:</label>
+                            <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
                         </div>
                         <div class="form-item">
                             <label class="label-modern">Numero del proceso: *</label>

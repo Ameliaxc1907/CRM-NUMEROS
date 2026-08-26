@@ -297,6 +297,7 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int clienteId;
+                bool clienteCreado;
                 using (SqlConnection conexion = new SqlConnection(connectionString))
                 {
                     conexion.Open();
@@ -305,7 +306,7 @@ namespace AspxMvc.GestionTributaria
                     {
                         GuardarDetalleEtapas(conexion, transaccion, OportunidadActual);
                         CambiarEtapa(conexion, transaccion, "PROPUESTA", "COTIZACION");
-                        clienteId = ObtenerOCrearClienteParaCotizacion(conexion, transaccion);
+                        clienteId = ObtenerOCrearClienteParaCotizacion(conexion, transaccion, out clienteCreado);
                         transaccion.Commit();
                     }
                     catch
@@ -314,6 +315,8 @@ namespace AspxMvc.GestionTributaria
                         throw;
                     }
                 }
+                if (clienteCreado)
+                    AspxMvc.Cliente360ActividadService.Registrar(clienteId, UsuarioActual, "Cliente creado", "Cliente provisional creado desde una oportunidad para generar una cotización.");
                 Response.Redirect("GTVENTAS.aspx?modo=COTIZACION&idCli=" + clienteId + "&oportunidadId=" + OportunidadActual, false);
                 Context.ApplicationInstance.CompleteRequest();
             }
@@ -409,8 +412,9 @@ namespace AspxMvc.GestionTributaria
             Context.ApplicationInstance.CompleteRequest();
         }
 
-        private int ObtenerOCrearClienteParaCotizacion(SqlConnection conexion, SqlTransaction transaccion)
+        private int ObtenerOCrearClienteParaCotizacion(SqlConnection conexion, SqlTransaction transaccion, out bool clienteCreado)
         {
+            clienteCreado = false;
             SqlCommand consultar = CrearComando(conexion, transaccion, "SELECT ISNULL(ClienteId,0) FROM ComercialOportunidad WITH (UPDLOCK,ROWLOCK) WHERE Id=@id AND Etapa='COTIZACION' AND Estado='ACTIVA'");
             consultar.Parameters.AddWithValue("@id", OportunidadActual);
             object resultado = consultar.ExecuteScalar();
@@ -435,6 +439,7 @@ namespace AspxMvc.GestionTributaria
             insertar.Parameters.AddWithValue("@correo", correo);
             insertar.Parameters.AddWithValue("@usuario", UsuarioActual);
             clienteId = Convert.ToInt32(insertar.ExecuteScalar());
+            clienteCreado = true;
 
             SqlCommand vincular = CrearComando(conexion, transaccion, "UPDATE ComercialOportunidad SET ClienteId=@cliente,FechaActualizacion=GETDATE() WHERE Id=@id");
             vincular.Parameters.AddWithValue("@cliente", clienteId);

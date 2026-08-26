@@ -105,7 +105,7 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadTabStrip RadTabStrip1;
 
         /// <summary>
-        /// btnConsultarSRI control.
+        /// Control RadMultiPage2.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -132,7 +132,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnConsultarSRI;
 
         /// <summary>
-        /// RadMultiPage2 control.
+        /// Control btnNuevo.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -141,7 +141,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnNuevo;
 
         /// <summary>
-        /// AnulaciónReimpresión control.
+        /// Control pnlFormularioNuevo.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -249,7 +249,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlCasilla;
 
         /// <summary>
-        /// lblCasilla control.
+        /// Control ddlTarifa.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -258,16 +258,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlTarifa;
 
         /// <summary>
-        /// ddlTarifa control.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlTarifa;
-
-        /// <summary>
-        /// txtBase control.
+        /// Control txtBase.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -276,13 +267,22 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtBase;
 
         /// <summary>
-        /// txtIva control.
+        /// Control txtIva.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtIva;
+
+        /// <summary>
+        /// Control lblCasilla.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblCasilla;
 
         /// <summary>
         /// Control btnOcultarFormulario.
@@ -384,7 +384,16 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlDirFecha;
 
         /// <summary>
-        /// rdgFactura control.
+        /// Control PanelScrollFactura.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel PanelScrollFactura;
+
+        /// <summary>
+        /// Control rdgFactura.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -447,7 +456,34 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadPageView RadPageView1;
 
         /// <summary>
-        /// ddlTipoFac0 control.
+        /// Control btnConsultarSRINC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnConsultarSRINC;
+
+        /// <summary>
+        /// Control btnNuevoNC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnNuevoNC;
+
+        /// <summary>
+        /// Control pnlFormularioNuevoNC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlFormularioNuevoNC;
+
+        /// <summary>
+        /// Control ddlTipoFac0.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -600,7 +636,16 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblErroresNC;
 
         /// <summary>
-        /// btnGranaNC control.
+        /// Control btnOcultarFormularioNC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnOcultarFormularioNC;
+
+        /// <summary>
+        /// Control btnGranaNC.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -627,7 +672,16 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadButton RadButton2;
 
         /// <summary>
-        /// rdgNC control.
+        /// Control PanelScrollNC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel PanelScrollNC;
+
+        /// <summary>
+        /// Control rdgNC.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.

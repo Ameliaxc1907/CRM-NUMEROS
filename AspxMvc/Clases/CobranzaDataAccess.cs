@@ -2469,11 +2469,12 @@ namespace AspxMvc.Clases
                 throw new InvalidOperationException("Ingrese el motivo de anulacion.");
 
             DataTable pago = EjecutarTabla(
-                "SELECT IdDocumentoCartera FROM dbo.CobranzaPago WHERE IdPago = @IdPago",
+                "SELECT IdDocumentoCartera, IdCliente FROM dbo.CobranzaPago WHERE IdPago = @IdPago",
                 CrearParametros(new SqlParameter("@IdPago", idPago)));
             if (pago.Rows.Count == 0)
                 throw new InvalidOperationException("El pago no existe.");
             int idDocumento = Convert.ToInt32(pago.Rows[0]["IdDocumentoCartera"]);
+            int idCliente = Convert.ToInt32(pago.Rows[0]["IdCliente"]);
 
             int afectados = EjecutarNonQuery(
                 @"UPDATE dbo.CobranzaPago
@@ -2487,6 +2488,7 @@ namespace AspxMvc.Clases
             RecalcularCuotasDocumento(idDocumento);
             HttpRuntime.Cache.Remove(SyncCacheKey);
             SincronizarDocumentos(true);
+            global::AspxMvc.Cliente360ActividadService.Registrar(idCliente, usuarioId, "Pago anulado", "Pago #" + idPago + ". Motivo: " + motivo.Trim());
         }
 
         public void RegistrarPagoGlobal(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones)
@@ -2704,6 +2706,9 @@ namespace AspxMvc.Clases
                         HttpRuntime.Cache.Remove(SyncCacheKey);
                         if (idVentaOrigen > 0)
                             AspxMvc.VentasFlujoService.ActualizarEstadoPago(idVentaOrigen);
+                        global::AspxMvc.Cliente360ActividadService.Registrar(input.IdCliente, input.UsuarioRegistro,
+                            "Pago registrado", "Pago #" + idPago + " por " + input.MontoPagado.ToString("0.00")
+                            + " mediante " + input.MetodoPago + "." + (string.IsNullOrWhiteSpace(input.Referencia) ? string.Empty : " Referencia: " + input.Referencia.Trim() + "."));
                         return idPago;
                     }
                     catch
@@ -2790,6 +2795,9 @@ namespace AspxMvc.Clases
                 });
             }
 
+            global::AspxMvc.Cliente360ActividadService.Registrar(input.IdCliente, input.UsuarioGestion,
+                "Gestión de cobranza registrada", "Acción: " + input.TipoGestion + ". Resultado: " + input.Resultado
+                + "." + (string.IsNullOrWhiteSpace(input.Observacion) ? string.Empty : " Observación: " + input.Observacion.Trim()));
             return idGestion;
         }
 
@@ -3007,6 +3015,9 @@ namespace AspxMvc.Clases
 
             RegistrarBitacora("CobranzaAcuerdoPago", idAcuerdo, "CREAR", null, input.Estado + " - " + input.MontoTotal, input.UsuarioRegistro, input.Observacion);
             SincronizarDocumentos(true);
+            global::AspxMvc.Cliente360ActividadService.Registrar(input.IdCliente, input.UsuarioRegistro,
+                "Acuerdo de pago creado", "Acuerdo #" + idAcuerdo + " por " + input.MontoTotal.ToString("0.00")
+                + " en " + input.NumeroCuotas + " cuota(s)." + (string.IsNullOrWhiteSpace(input.Observacion) ? string.Empty : " Observación: " + input.Observacion.Trim()));
             return idAcuerdo;
         }
 

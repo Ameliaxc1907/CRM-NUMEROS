@@ -164,7 +164,7 @@ namespace AspxMvc.GestionTributaria
         private bool ValidarNumerosObligatorios()
         {
             txtCotizacion.Text = (txtCotizacion.Text ?? string.Empty).Trim();
-            if (txtCotizacion.Text == string.Empty)
+            if (EsOperacionActualCotizacion() && txtCotizacion.Text == string.Empty)
             {
                 mostrarMensaje("INGRESE EL NÚMERO DE COTIZACIÓN");
                 return false;
@@ -970,6 +970,8 @@ namespace AspxMvc.GestionTributaria
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
                 //db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
+                AspxMvc.Cliente360ActividadService.RegistrarVenta(c.sec, idUser,
+                    esCotizacion ? "Cotización editada" : "Venta editada");
                 grabaRequisitos(c.sec);
 
                 if (esCotizacion)
@@ -1340,6 +1342,8 @@ namespace AspxMvc.GestionTributaria
                 if (grabar == true)
                     db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
+                AspxMvc.Cliente360ActividadService.RegistrarVenta(c.sec, idUser,
+                    grabar ? "Venta creada" : "Venta editada");
                 grabaRequisitos(c.sec);
                 limpiar();
                 //CargaGrid();
