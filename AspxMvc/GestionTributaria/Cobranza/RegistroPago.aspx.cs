@@ -1,4 +1,4 @@
-using AspxMvc.Clases;
+ï»¿using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -124,7 +124,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     fuComprobante.SaveAs(rutaFisica);
                 }
 
-                _dataAccess.RegistrarPago(input);
+                _dataAccess.RegistrarPagoStandBy(input);
 
                 txtMonto.Text = string.Empty;
                 txtReferencia.Text = string.Empty;
@@ -137,7 +137,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
                 CargarDetalleDocumento();
                 CargarPagos();
-                MostrarMensaje("El pago se registro correctamente.");
+                MostrarMensaje("El pago ha sido registrado en Stand By y estÃ¡ pendiente de revisiÃ³n.");
             }
             catch (Exception ex)
             {
@@ -524,7 +524,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
             if (monto <= 0)
             {
-                MostrarMensaje("Ingrese un valor a aplicar válido mayor a cero.");
+                MostrarMensaje("Ingrese un valor a aplicar vï¿½lido mayor a cero.");
                 return;
             }
 
@@ -699,14 +699,14 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                 int idClienteGlobal = _dataAccess.ObtenerIdClienteCobranza(txtClienteGlobal.Text.Trim());
                 if (idClienteGlobal <= 0)
                 {
-                    MostrarMensaje("Seleccione un cliente de pago global válido.");
+                    MostrarMensaje("Seleccione un cliente de pago global vï¿½lido.");
                     return;
                 }
 
                 DateTime fechaPago;
                 if (!DateTime.TryParse(txtFechaPagoGlobal.Text, out fechaPago))
                 {
-                    MostrarMensaje("Ingrese una fecha válida para el pago global.");
+                    MostrarMensaje("Ingrese una fecha vï¿½lida para el pago global.");
                     return;
                 }
 
@@ -755,7 +755,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                     });
                 }
 
-                _dataAccess.RegistrarPagoGlobal(pagoGlobalBase, listaDists);
+                _dataAccess.RegistrarPagoGlobalStandBy(pagoGlobalBase, listaDists);
 
                 // Reiniciar formulario global
                 txtMontoGlobal.Text = string.Empty;
@@ -768,7 +768,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                 DistribucionesGlobales = new List<PagoGlobalDistribucionItem>();
                 ActualizarGrillaGlobal();
 
-                MostrarMensaje("El pago global se registró y distribuyó correctamente.");
+                MostrarMensaje("El pago global se registrï¿½ y distribuyï¿½ correctamente.");
             }
             catch (Exception ex)
             {
@@ -785,7 +785,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
             rutaFisica = string.Empty;
             string extension = System.IO.Path.GetExtension(fuComprobanteGlobal.FileName);
             if (string.IsNullOrWhiteSpace(extension))
-                throw new InvalidOperationException("El comprobante debe tener una extensión válida.");
+                throw new InvalidOperationException("El comprobante debe tener una extensiï¿½n vï¿½lida.");
 
             extension = extension.ToLowerInvariant();
             bool permitido = false;
@@ -803,7 +803,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
             if (fuComprobanteGlobal.PostedFile.ContentLength <= 0)
                 throw new InvalidOperationException("El archivo del comprobante no contiene datos.");
             if (fuComprobanteGlobal.PostedFile.ContentLength > TamanoMaximoComprobante)
-                throw new InvalidOperationException("El comprobante supera el tamaño máximo permitido de 8 MB.");
+                throw new InvalidOperationException("El comprobante supera el tamaï¿½o mï¿½ximo permitido de 8 MB.");
 
             string carpetaRelativa = "~/archivosCobranza/comprobantes/" + DateTime.Today.ToString("yyyyMM") + "/";
             string carpetaFisica = Server.MapPath(carpetaRelativa);

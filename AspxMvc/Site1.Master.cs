@@ -216,8 +216,8 @@ namespace AspxMvc
             AgregarItemAlGrupoSiNoExiste(gestiones, "VENTAS DEVUELTAS",
                 "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=" + bandeja);
             if (modulo.Contains("COMERCIAL"))
-                AgregarItemAlGrupoSiNoExiste(gestiones, "REGISTRO DE PAGOS",
-                    "~/GestionTributaria/Cobranza/RegistroPago.aspx");
+                AgregarItemAlGrupoSiNoExiste(gestiones, "REGISTRO DE PAGOS", "~/GestionTributaria/Cobranza/RegistroPago.aspx");
+            if (modulo.Contains("COMERCIAL")) AgregarItemAlGrupoSiNoExiste(gestiones, "ASIGNACION DE PAGOS", "~/GestionTributaria/Cobranza/AsignacionPagos.aspx");
         }
 
         private void CompletarAccesosCotizaciones()

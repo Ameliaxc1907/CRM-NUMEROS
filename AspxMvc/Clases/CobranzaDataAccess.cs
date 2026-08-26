@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -891,7 +891,7 @@ namespace AspxMvc.Clases
                 SELECT
                     s.sec AS IdDocumentoCartera,
                     s.idCliente AS IdCliente,
-                    c.nombreRazonSocial AS Cliente,
+                    c.nombreRazonSocialRazonSocial AS Cliente,
                     c.numeroIdentificacion AS Identificacion,
                     c.tipo_cliente AS TipoCliente,
                     c.celular,
@@ -2491,6 +2491,184 @@ namespace AspxMvc.Clases
             global::AspxMvc.Cliente360ActividadService.Registrar(idCliente, usuarioId, "Pago anulado", "Pago #" + idPago + ". Motivo: " + motivo.Trim());
         }
 
+                public void RegistrarPagoStandBy(CobranzaPagoInput input)
+        {
+            ValidarEsquema();
+            if (input == null) throw new ArgumentNullException("input");
+            
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                string sql = "INSERT INTO dbo.CobranzaPagoValidacion (EsGlobal, IdCliente, IdDocumentoCartera, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, NombreArchivo, RutaArchivo, TipoArchivo, TamanoBytes, UsuarioRegistro, Estado) VALUES (0, @IdCliente, @IdDocumentoCartera, @FechaPago, @MontoPagado, @MetodoPago, @Referencia, @Observacion, @NombreArchivo, @RutaArchivo, @TipoArchivo, @TamanoBytes, @UsuarioRegistro, 'STAND_BY')";
+                using (SqlCommand cmd = new SqlCommand(sql, connection))
+                {
+                    cmd.Parameters.AddWithValue("@IdCliente", input.IdCliente);
+                    cmd.Parameters.AddWithValue("@IdDocumentoCartera", input.IdDocumentoCartera);
+                    cmd.Parameters.AddWithValue("@FechaPago", input.FechaPago);
+                    cmd.Parameters.AddWithValue("@MontoPagado", input.MontoPagado);
+                    cmd.Parameters.AddWithValue("@MetodoPago", input.MetodoPago);
+                    cmd.Parameters.AddWithValue("@Referencia", ValorNullable(input.Referencia));
+                    cmd.Parameters.AddWithValue("@Observacion", ValorNullable(input.Observacion));
+                    cmd.Parameters.AddWithValue("@NombreArchivo", ValorNullable(input.NombreArchivo));
+                    cmd.Parameters.AddWithValue("@RutaArchivo", ValorNullable(input.RutaArchivo));
+                    cmd.Parameters.AddWithValue("@TipoArchivo", ValorNullable(input.TipoArchivo));
+                    cmd.Parameters.AddWithValue("@TamanoBytes", input.TamanoBytes);
+                    cmd.Parameters.AddWithValue("@UsuarioRegistro", input.UsuarioRegistro);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        public void RegistrarPagoGlobalStandBy(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones)
+        {
+            ValidarEsquema();
+            if (pagoGlobalBase == null) throw new ArgumentNullException("pagoGlobalBase");
+
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        string sqlVal = "INSERT INTO dbo.CobranzaPagoValidacion (EsGlobal, IdCliente, IdDocumentoCartera, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, NombreArchivo, RutaArchivo, TipoArchivo, TamanoBytes, UsuarioRegistro, Estado) VALUES (1, @IdCliente, NULL, @FechaPago, @MontoPagado, @MetodoPago, @Referencia, @Observacion, @NombreArchivo, @RutaArchivo, @TipoArchivo, @TamanoBytes, @UsuarioRegistro, 'STAND_BY'); SELECT CAST(SCOPE_IDENTITY() AS INT);";
+                        
+                        int idValidacion = 0;
+                        using (SqlCommand cmd = new SqlCommand(sqlVal, connection, transaction))
+                        {
+                            cmd.Parameters.AddWithValue("@IdCliente", pagoGlobalBase.IdCliente);
+                            cmd.Parameters.AddWithValue("@FechaPago", pagoGlobalBase.FechaPago);
+                            cmd.Parameters.AddWithValue("@MontoPagado", pagoGlobalBase.MontoPagado);
+                            cmd.Parameters.AddWithValue("@MetodoPago", pagoGlobalBase.MetodoPago);
+                            cmd.Parameters.AddWithValue("@Referencia", ValorNullable(pagoGlobalBase.Referencia));
+                            cmd.Parameters.AddWithValue("@Observacion", ValorNullable(pagoGlobalBase.Observacion));
+                            cmd.Parameters.AddWithValue("@NombreArchivo", ValorNullable(pagoGlobalBase.NombreArchivo));
+                            cmd.Parameters.AddWithValue("@RutaArchivo", ValorNullable(pagoGlobalBase.RutaArchivo));
+                            cmd.Parameters.AddWithValue("@TipoArchivo", ValorNullable(pagoGlobalBase.TipoArchivo));
+                            cmd.Parameters.AddWithValue("@TamanoBytes", pagoGlobalBase.TamanoBytes);
+                            cmd.Parameters.AddWithValue("@UsuarioRegistro", pagoGlobalBase.UsuarioRegistro);
+                            idValidacion = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+
+                        if (distribuciones != null && distribuciones.Count > 0)
+                        {
+                            foreach (var dist in distribuciones)
+                            {
+                                if (dist.MontoPagado <= 0) continue;
+                                string sqlDet = "INSERT INTO dbo.CobranzaPagoValidacionDetalle (IdValidacion, IdClienteDestino, IdDocumentoCartera, MontoPagado) VALUES (@IdValidacion, @IdClienteDestino, @IdDocumentoCartera, @MontoPagado)";
+                                using (SqlCommand cmdDet = new SqlCommand(sqlDet, connection, transaction))
+                                {
+                                    cmdDet.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                                    cmdDet.Parameters.AddWithValue("@IdClienteDestino", dist.IdCliente);
+                                    cmdDet.Parameters.AddWithValue("@IdDocumentoCartera", dist.IdDocumentoCartera);
+                                    cmdDet.Parameters.AddWithValue("@MontoPagado", dist.MontoPagado);
+                                    cmdDet.ExecuteNonQuery();
+                                }
+                            }
+                        }
+
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        public DataTable ObtenerPagosStandBy(string estado)
+        {
+            return EjecutarTabla(
+                "SELECT v.IdValidacion, v.EsGlobal, v.IdCliente, v.IdDocumentoCartera, v.FechaPago, v.MontoPagado, v.MetodoPago, v.Referencia, v.NombreArchivo, v.RutaArchivo, v.FechaRegistro, v.Estado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente FROM dbo.CobranzaPagoValidacion v LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente WHERE v.Estado = @Estado ORDER BY v.FechaRegistro DESC",
+                CrearParametros(new SqlParameter("@Estado", estado)));
+        }
+        
+        public DataTable ObtenerDetallesValidacion(int idValidacion)
+        {
+            return EjecutarTabla(
+                "SELECT d.IdDetalle, d.IdClienteDestino, d.IdDocumentoCartera, d.MontoPagado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS ClienteDestino, ISNULL(doc.NumeroDocumento, 'N/A') AS NumeroDocumento FROM dbo.CobranzaPagoValidacionDetalle d LEFT JOIN dbo.CLIENTES c ON c.codCliente = d.IdClienteDestino LEFT JOIN dbo.CobranzaDocumento doc ON doc.IdDocumentoCartera = d.IdDocumentoCartera WHERE d.IdValidacion = @IdValidacion",
+                CrearParametros(new SqlParameter("@IdValidacion", idValidacion)));
+        }
+
+        public void AprobarPagoStandBy(int idValidacion, int idUsuarioValidador)
+        {
+            ValidarEsquema();
+            
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                
+                DataRow validacionRow = null;
+                using (SqlCommand cmd = new SqlCommand("SELECT * FROM dbo.CobranzaPagoValidacion WHERE IdValidacion = @IdValidacion", connection))
+                {
+                    cmd.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                    using (var da = new SqlDataAdapter(cmd))
+                    {
+                        var dt = new DataTable();
+                        da.Fill(dt);
+                        if (dt.Rows.Count > 0) validacionRow = dt.Rows[0];
+                    }
+                }
+                
+                if (validacionRow == null) throw new InvalidOperationException("No se encontró el registro de validación.");
+                if (Convert.ToString(validacionRow["Estado"]) != "STAND_BY") throw new InvalidOperationException("El pago ya no está en Stand By.");
+
+                bool esGlobal = Convert.ToBoolean(validacionRow["EsGlobal"]);
+                
+                CobranzaPagoInput baseInput = new CobranzaPagoInput
+                {
+                    IdCliente = Convert.ToInt32(validacionRow["IdCliente"]),
+                    IdDocumentoCartera = validacionRow["IdDocumentoCartera"] != DBNull.Value ? Convert.ToInt32(validacionRow["IdDocumentoCartera"]) : 0,
+                    FechaPago = Convert.ToDateTime(validacionRow["FechaPago"]),
+                    MontoPagado = Convert.ToDecimal(validacionRow["MontoPagado"]),
+                    MetodoPago = Convert.ToString(validacionRow["MetodoPago"]),
+                    Referencia = Convert.ToString(validacionRow["Referencia"]),
+                    Observacion = Convert.ToString(validacionRow["Observacion"]),
+                    UsuarioRegistro = Convert.ToInt32(validacionRow["UsuarioRegistro"]),
+                    NombreArchivo = Convert.ToString(validacionRow["NombreArchivo"]),
+                    RutaArchivo = Convert.ToString(validacionRow["RutaArchivo"]),
+                    TipoArchivo = Convert.ToString(validacionRow["TipoArchivo"]),
+                    TamanoBytes = Convert.ToInt64(validacionRow["TamanoBytes"])
+                };
+
+                if (!esGlobal)
+                {
+                    RegistrarPago(baseInput);
+                }
+                else
+                {
+                    List<CobranzaPagoInput> distribuciones = new List<CobranzaPagoInput>();
+                    using (SqlCommand cmdDet = new SqlCommand("SELECT * FROM dbo.CobranzaPagoValidacionDetalle WHERE IdValidacion = @IdValidacion", connection))
+                    {
+                        cmdDet.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                        using (var da = new SqlDataAdapter(cmdDet))
+                        {
+                            var dt = new DataTable();
+                            da.Fill(dt);
+                            foreach (DataRow row in dt.Rows)
+                            {
+                                distribuciones.Add(new CobranzaPagoInput
+                                {
+                                    IdCliente = Convert.ToInt32(row["IdClienteDestino"]),
+                                    IdDocumentoCartera = Convert.ToInt32(row["IdDocumentoCartera"]),
+                                    MontoPagado = Convert.ToDecimal(row["MontoPagado"])
+                                });
+                            }
+                        }
+                    }
+                    RegistrarPagoGlobal(baseInput, distribuciones);
+                }
+
+                using (SqlCommand cmdUpdate = new SqlCommand("UPDATE dbo.CobranzaPagoValidacion SET Estado = 'ASIGNADO', UsuarioValidador = @User, FechaValidacion = GETDATE() WHERE IdValidacion = @IdValidacion", connection))
+                {
+                    cmdUpdate.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                    cmdUpdate.Parameters.AddWithValue("@User", idUsuarioValidador);
+                    cmdUpdate.ExecuteNonQuery();
+                }
+            }
+        }
         public void RegistrarPagoGlobal(CobranzaPagoInput pagoGlobalBase, List<CobranzaPagoInput> distribuciones)
         {
             ValidarEsquema();
