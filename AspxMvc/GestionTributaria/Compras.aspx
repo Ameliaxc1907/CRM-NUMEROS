@@ -537,18 +537,10 @@
 </head>
 
 
-<body class="flow-embedded-page flow-purchases-page">
+<body>
     <div style="font-family: Calibri">
         <form id="form1" runat="server">
-        <div class="flow-stage-header">
-            <span class="flow-stage-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 9V5a3 3 0 0 1 6 0v4"/></svg></span>
-            <div class="flow-stage-copy">
-                <h1>Información de compras</h1>
-                <p>Centralice compras, notas de crédito y documentos recibidos desde el SRI.</p>
-            </div>
-            <span class="flow-stage-badge">Declaración de IVA</span>
-        </div>
-            <telerik:RadScriptManager ID="RadScriptManager1" runat="server" AsyncPostBackTimeout="3600" EnablePageMethods="true">
+            <telerik:RadScriptManager ID="RadScriptManager1" runat="server" AsyncPostBackTimeout="3600">
                 <Scripts>
                     <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.Core.js" />
                     <asp:ScriptReference Assembly="Telerik.Web.UI" Name="Telerik.Web.UI.Common.jQuery.js" />
@@ -578,68 +570,68 @@
                         <div class="status-badge">Informacin General</div>
                     </div>
                 </div>
-                <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
-                <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-                    <ClientEvents OnRequestStart="onRequestStart" OnResponseEnd="onResponseEnd" />
-                    <div class="col-md-12" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                        <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="RadMultiPage2" SelectedIndex="0" CausesValidation="False" Skin="Windows7" Style="margin-bottom: 0;">
-                            <Tabs>
-                                <telerik:RadTab Text="COMPRAS" Width="200px" Selected="True"></telerik:RadTab>
-                                <telerik:RadTab Text="NOTAS DE CREDITO" Width="200px"></telerik:RadTab>
-                            </Tabs>
-                        </telerik:RadTabStrip>
-                    </div>
-                    <telerik:RadMultiPage runat="server" ID="RadMultiPage2" CssClass="innerMultiPage" SelectedIndex="0">
-                        <telerik:RadPageView runat="server" ID="AnulaciónReimpresión" Selected="true">
-                            <div class="main-card-service" style="margin-bottom: 20px;">
-                                <div class="section-header-modern" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 20px;">
-                                    <div style="display: flex; align-items: center; gap: 12px;">
-                                        <span class="card-icon-modern" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 9V5a3 3 0 0 1 6 0v4"/></svg></span>
-                                        <h3 style="margin: 0; color: white; font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">Compras registradas</h3>
-                                    </div>
-                                    <div style="display: flex; gap: 10px; align-items: center;">
-                                        <asp:Button ID="btnConsultarSRI" runat="server" Text="Consultar SRI" OnClick="btnConsultarSRI_Click" CssClass="btn-modern btn-primary" />
-                                        <asp:Button ID="btnNuevo" runat="server" Text="Registrar compra" OnClick="btnNuevo_Click" CssClass="btn-modern btn-flow" />
-                                    </div>
-                                </div>
-                                <asp:Panel ID="pnlFormularioNuevo" runat="server" Visible="false" Style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px;">
-                                    <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
-                                        <div style="font-weight: 700; font-size: 0.95rem; color: #1e293b; margin-bottom: 15px; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">Datos de la Compra</div>
+            <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
+            <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
+                <div class="col-md-12" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <telerik:RadTabStrip RenderMode="Lightweight" runat="server" ID="RadTabStrip1" MultiPageID="RadMultiPage2" SelectedIndex="1" CausesValidation="False" Skin="Windows7" style="margin-bottom: 0;">
+                        <Tabs>
+                            <telerik:RadTab Text="COMPRAS" Width="200px" Selected="True"></telerik:RadTab>
+                            <telerik:RadTab Text="NOTAS DE CREDITO" Width="200px" ></telerik:RadTab>
+                        </Tabs>
+                    </telerik:RadTabStrip>
+                    <asp:Button ID="btnConsultarSRI" runat="server" Text="Consultar SRI" OnClick="btnConsultarSRI_Click" CssClass="btn-modern btn-primary" style="margin: 0;" />
+                </div>
+                <telerik:RadMultiPage runat="server" ID="RadMultiPage2" CssClass="innerMultiPage" SelectedIndex="1">
+                    <telerik:RadPageView runat="server" ID="AnulaciónReimpresión" Selected="true">
+                        <div class="tw-erp-section" style="margin-top: 25px;">
+    
+    <div class="tw-erp-section-header">
+        <div>
+            <span class="tw-erp-section-step">Paso 1</span>
+            <div class="tw-erp-section-title">Compras reportadas</div>
+            <div class="tw-erp-section-copy">Capture los datos del comprobante y valide casilla, tarifa y valores antes de grabar.</div>
+        </div>
+    </div>
 
-                                        <%-- Row 1: Tipo Fac, Serie/Nro, Fecha, RUC, Razon Social, Concepto --%>
-                                        <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
-                                            <div class="form-group" style="margin-bottom: 0; width: 180px;">
-                                                <label class="label-modern" style="font-size: .8rem; font-weight: 600;">Tipo de Facturación</label>
-                                                <asp:DropDownList ID="ddlTipoFac" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlTipoFac_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
-                                                <asp:Label ID="lblMensajeTipoAct" runat="server" CssClass="text-help" ForeColor="Red"></asp:Label>
-                                            </div>
-                                            <div class="form-group" style="margin-bottom: 0; width: 170px;">
-                                                <label class="label-modern" style="font-size: .8rem; font-weight: 600;">Serie / No. Fac</label>
-                                                <div style="display: flex; gap: 4px;">
-                                                    <asp:TextBox ID="txtSerie" runat="server" CssClass="input-modern" Width="50px" MaxLength="6" placeholder="Serie"></asp:TextBox>
-                                                    <asp:TextBox ID="txtNumFac" runat="server" CssClass="input-modern" Width="80px" MaxLength="9" placeholder="Número"></asp:TextBox>
-                                                </div>
-                                            </div>
-                                            <div class="form-group" style="margin-bottom: 0; width: 140px;">
-                                                <label class="label-modern" style="font-size: .8rem; font-weight: 600;">Fecha Emisión</label>
-                                                <telerik:RadDatePicker ID="txtFechaEmi0" runat="server" RenderMode="Lightweight" Width="100%" AutoPostBack="True" OnSelectedDateChanged="txtFechaEmi0_SelectedDateChanged">
-                                                    <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput></telerik:RadDatePicker>
-                                                <asp:Label ID="lblValidaFecha" runat="server" CssClass="text-help" ForeColor="Red"></asp:Label>
-                                            </div>
-                                            <div class="form-group" style="margin-bottom: 0; width: 150px;">
-                                                <label class="label-modern" style="font-size: .8rem; font-weight: 600;">Nº Identificación</label>
-                                                <asp:TextBox ID="txtRuc" runat="server" CssClass="input-modern-full" AutoPostBack="True" OnTextChanged="txtRuc_TextChanged" Width="90%"></asp:TextBox>
-                                            </div>
-                                            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 180px;">
-                                                <label class="label-modern" style="font-size: .8rem; font-weight: 600;">Razón Social</label>
-                                                <asp:TextBox ID="txtRazonSocial" runat="server" CssClass="input-modern-full" Width="90%"></asp:TextBox>
-                                            </div>
-                                            <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 180px;">
-                                                <label class="label-modern" style="font-size: .8rem; font-weight: 600;">Concepto</label>
-                                                <asp:TextBox ID="txtConcepto" runat="server" CssClass="input-modern-full" Width="90%"></asp:TextBox>
-                                                <asp:ListBox ID="lstConcepto" runat="server" Visible="False"></asp:ListBox>
-                                            </div>
-                                        </div>
+    <div class="service-grid-layout tw-erp-section-body">
+        
+        <div class="form-group">
+            <label class="label-modern">Tipo de Facturación</label>
+            <asp:DropDownList ID="ddlTipoFac" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlTipoFac_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
+            <asp:Label ID="lblMensajeTipoAct" runat="server" CssClass="text-help" ForeColor="Red"></asp:Label>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">Serie / No. Fac</label>
+            <div class="flex-row-wrap" style="gap: 5px;">
+                <asp:TextBox ID="txtSerie" runat="server" CssClass="input-modern" Width="60px" MaxLength="6" placeholder="Serie"></asp:TextBox>
+                <asp:TextBox ID="txtNumFac" runat="server" CssClass="input-modern" Width="100px" MaxLength="9" placeholder="Número"></asp:TextBox>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">Fecha Emisión</label>
+            <telerik:RadDatePicker ID="txtFechaEmi0" runat="server" RenderMode="Lightweight" Width="100%" AutoPostBack="True" OnSelectedDateChanged="txtFechaEmi0_SelectedDateChanged">
+                <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput>
+            </telerik:RadDatePicker>
+            <asp:Label ID="lblValidaFecha" runat="server" CssClass="text-help" ForeColor="Red"></asp:Label>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">Nº Identificación</label>
+            <asp:TextBox ID="txtRuc" runat="server" CssClass="input-modern-full" AutoPostBack="True" OnTextChanged="txtRuc_TextChanged"></asp:TextBox>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">Razón Social</label>
+            <asp:TextBox ID="txtRazonSocial" runat="server" CssClass="input-modern-full"></asp:TextBox>
+        </div>
+
+        <div class="form-group">
+            <label class="label-modern">Concepto</label>
+            <asp:TextBox ID="txtConcepto" runat="server" CssClass="input-modern-full"></asp:TextBox>
+            <asp:ListBox ID="lstConcepto" runat="server" Visible="False"></asp:ListBox>
+        </div>
 
                                         <%-- Row 2: Casilla, Tarifa, Base, IVA --%>
                                         <div style="display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; margin-bottom: 15px;">
@@ -664,83 +656,54 @@
                                             </div>
                                         </div>
 
-                                        <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-                                            <asp:Button ID="btnOcultarFormulario" runat="server" Text="Cancelar" OnClick="btnOcultarFormulario_Click" Style="background: #64748b; color: #fff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: .85rem; cursor: pointer;" />
-                                            <asp:ImageButton ID="btnGrabarFac" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="btnGrabarFac_Click" Width="30px" ToolTip="Grabar Factura" />
-                                            <asp:ImageButton ID="ImageButton5" runat="server" ImageUrl="~/imagenes/subir.png" Width="40px" OnClick="ImageButton5_Click" ToolTip="Subir Archivos" />
-                                            <telerik:RadButton ID="RadButton1" runat="server" Text="Verificar Facturas Faltantes" RenderMode="Lightweight" Skin="Silk" OnClick="RadButton1_Click">
-                                                <ConfirmSettings ConfirmText="¿Está seguro de registrar facturas faltantes?" />
-                                            </telerik:RadButton>
-                                            <asp:Label ID="lblIdCli" runat="server" Visible="False"></asp:Label>
-                                            <asp:Label ID="lblIdIngreso" runat="server" Visible="False"></asp:Label>
-                                        </div>
-                                    </div>
-                                </asp:Panel>
-                                <div class="tw-erp-grid-wrap">
-                                    <div class="flow-grid-heading">
-                                        <div class="flow-grid-heading-main">
-                                            <span class="flow-grid-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 11H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
-                                            <div>
-                                                <strong>Documentos recibidos</strong>
-                                                <small>Revise comprador, concepto, casilla y valores tributarios.</small>
-                                            </div>
-                                        </div>
-                                        <span class="flow-grid-hint">Seleccione una fila para editarla</span>
-                                    </div>
-                                    <div class="flow-grid-toolbar">
-                                        <asp:CheckBox ID="chkSeleccionar" runat="server" AutoPostBack="true" OnCheckedChanged="chkSeleccionar_CheckedChanged" Text=" Seleccionar todos los registros" CssClass="label-modern" Style="margin-right: auto;" />
-                                        <span class="label-modern" style="font-weight: bold; color: #475569;">Ordenar por:</span>
-                                        <div style="display: flex; align-items: center; gap: 5px;">
-                                            <asp:CheckBox ID="chkOrdenarRuc" runat="server" AutoPostBack="true" OnCheckedChanged="chkOrdenar_CheckedChanged" Text=" Id. Comprador" Checked="true" CssClass="label-modern" />
-                                            <asp:DropDownList ID="ddlDirRuc" runat="server" AutoPostBack="true" OnSelectedIndexChanged="chkOrdenar_CheckedChanged" CssClass="grid-select" Style="padding: 2px 5px; font-size: 13px; height: auto;">
-                                                <asp:ListItem Value="ASC">Ascendente</asp:ListItem>
-                                                <asp:ListItem Value="DESC" Selected="True">Descendente</asp:ListItem>
-                                            </asp:DropDownList>
-                                        </div>
-                                        <div style="display: flex; align-items: center; gap: 5px;">
-                                            <asp:CheckBox ID="chkOrdenarFecha" runat="server" AutoPostBack="true" OnCheckedChanged="chkOrdenar_CheckedChanged" Text=" Fecha" Checked="true" CssClass="label-modern" />
-                                            <asp:DropDownList ID="ddlDirFecha" runat="server" AutoPostBack="true" OnSelectedIndexChanged="chkOrdenar_CheckedChanged" CssClass="grid-select" Style="padding: 2px 5px; font-size: 13px; height: auto;">
-                                                <asp:ListItem Value="ASC" Selected="True">Ascendente</asp:ListItem>
-                                                <asp:ListItem Value="DESC">Descendente</asp:ListItem>
-                                            </asp:DropDownList>
-                                        </div>
-                                    </div>
+    <div class="actions-footer" style="text-align: center; background-color: #f8fafc; border-top: 1px solid #e2e8f0;">
+        <div class="flex-row-wrap" style="justify-content: center; gap: 20px; padding: 10px;">
+            <asp:ImageButton ID="btnGrabarFac" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="btnGrabarFac_Click" Width="30px" ToolTip="Grabar Factura" />
+            <asp:ImageButton ID="ImageButton5" runat="server" ImageUrl="~/imagenes/subir.png" Width="40px" OnClick="ImageButton5_Click" ToolTip="Subir Archivos" />
+            <telerik:RadButton ID="RadButton1" runat="server" Text="Verificar Facturas Faltantes" RenderMode="Lightweight" Skin="Silk" OnClick="RadButton1_Click">
+                <ConfirmSettings ConfirmText="¿Está seguro de registrar facturas faltantes?" />
+            </telerik:RadButton>
+            
+            <asp:Label ID="lblIdCli" runat="server" Visible="False"></asp:Label>
+            <asp:Label ID="lblIdIngreso" runat="server" Visible="False"></asp:Label>
+        </div>
+    </div>
 
-                                    <asp:Panel ID="PanelScrollFactura" runat="server" ScrollBars="Auto" Height="450px" Width="100%">
-                                    <telerik:RadGrid ID="rdgFactura" runat="server" OnUpdateCommand="rdgFactura_UpdateCommand" OnDeleteCommand="rdgFactura_DeleteCommand" OnItemDataBound="rdgFactura_ItemDataBound" Culture="es-ES" OnItemCommand="rdgFactura_ItemCommand" OnNeedDataSource="rdgFactura_NeedDataSource" AllowSorting="False" RenderMode="Lightweight" Skin="Silk" CssClass="modern-radgrid" Font-Size="Small">
-                                        <GroupingSettings CollapseAllTooltip="Colapsar todos" />
-                                        <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
-                                        <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
-                                                    <NoRecordsTemplate>
-                                                        <div class="flow-empty-state">
-                                                            <span class="flow-empty-state-icon" aria-hidden="true">
-                                                                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M8 12h8m-8 4h5"/></svg>
-                                                            </span>
-                                                            <strong>No hay compras registradas en esta sección</strong>
-                                                            <span>Consulte el SRI o use Registrar compra para comenzar.</span>
-                                                        </div>
-                                                    </NoRecordsTemplate>
-                                            <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
-                                            <Columns>
-                                                <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idMovimiento" Display="false" UniqueName="idMovimiento"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idServicio" Display="false" UniqueName="idServicio"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idCliente" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="numDocumento" Display="false" UniqueName="numDocumento"></telerik:GridBoundColumn>
+    <div class="tw-erp-grid-wrap">
+        <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 15px; padding: 10px; background-color: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; flex-wrap: wrap;">
+            <asp:CheckBox ID="chkSeleccionar" runat="server" AutoPostBack="true" OnCheckedChanged="chkSeleccionar_CheckedChanged" Text=" Seleccionar todos los registros" CssClass="label-modern" style="margin-right: auto;" />
+            <span class="label-modern" style="font-weight: bold; color: #475569;">Ordenar por:</span>
+            <div style="display: flex; align-items: center; gap: 5px;">
+                 <asp:CheckBox ID="chkOrdenarRuc" runat="server" AutoPostBack="true" OnCheckedChanged="chkOrdenar_CheckedChanged" Text=" Id. Comprador" Checked="true" CssClass="label-modern" />
+                <asp:DropDownList ID="ddlDirRuc" runat="server" AutoPostBack="true" OnSelectedIndexChanged="chkOrdenar_CheckedChanged" CssClass="grid-select" Style="padding: 2px 5px; font-size: 13px; height: auto;">
+                    <asp:ListItem Value="ASC">Ascendente</asp:ListItem>
+                    <asp:ListItem Value="DESC" Selected="True">Descendente</asp:ListItem>
+                </asp:DropDownList>
+            </div>
+            <div style="display: flex; align-items: center; gap: 5px;">
+                <asp:CheckBox ID="chkOrdenarFecha" runat="server" AutoPostBack="true" OnCheckedChanged="chkOrdenar_CheckedChanged" Text=" Fecha" Checked="true" CssClass="label-modern" />
+                <asp:DropDownList ID="ddlDirFecha" runat="server" AutoPostBack="true" OnSelectedIndexChanged="chkOrdenar_CheckedChanged" CssClass="grid-select" Style="padding: 2px 5px; font-size: 13px; height: auto;">
+                    <asp:ListItem Value="ASC" Selected="True">Ascendente</asp:ListItem>
+                    <asp:ListItem Value="DESC">Descendente</asp:ListItem>
+                </asp:DropDownList>
+            </div>
+        </div>
 
-                                                <telerik:GridTemplateColumn HeaderText="#" UniqueName="numeroDocumento" HeaderStyle-Width="42px" ItemStyle-HorizontalAlign="Center">
-                                                    <ItemTemplate>
-                                                        <asp:Label ID="lblNumeroDocumento" runat="server" Text='<%# Container.ItemIndex + 1 %>' Font-Bold="true"></asp:Label>
-                                                    </ItemTemplate>
-                                                </telerik:GridTemplateColumn>
-
-                                                <telerik:GridTemplateColumn HeaderText="Tipo Fac." UniqueName="colTipoFacGrid" HeaderStyle-Width="120px">
-                                                    <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlTipoFacturacionGrid" runat="server" DataSourceID="SqlTipoFac" DataTextField="descripcion" DataValueField="idActividad" Width="100%" AutoPostBack="True" OnSelectedIndexChanged="ddlTipoFacturacionGrid_SelectedIndexChanged" Style="font-size: 12px;" AppendDataBoundItems="true">
-                                                            <asp:ListItem Value="" Text="Seleccione tipo"></asp:ListItem>
-                                                        </asp:DropDownList>
-                                                    </ItemTemplate>
-                                                </telerik:GridTemplateColumn>
+        <telerik:RadGrid ID="rdgFactura" runat="server" Culture="es-ES" OnItemCommand="rdgFactura_ItemCommand" AllowSorting="False" RenderMode="Lightweight" Skin="Silk">
+            <GroupingSettings CollapseAllTooltip="Colapsar todos" />
+            <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
+                <Columns>
+                    <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idMovimiento" Display="false" UniqueName="idMovimiento"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idServicio" Display="false" UniqueName="idServicio"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idCliente" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="numDocumento" Display="false" UniqueName="numDocumento"></telerik:GridBoundColumn>
+                    
+                    <telerik:GridTemplateColumn HeaderText="Tipo Fac." UniqueName="colTipoFacGrid">
+                        <ItemTemplate>
+                            <asp:DropDownList ID="ddlTipoFacturacionGrid" runat="server" DataSourceID="SqlTipoFac" DataTextField="descripcion" DataValueField="idActividad" Width="100%" AutoPostBack="True" OnSelectedIndexChanged="ddlTipoFacturacionGrid_SelectedIndexChanged"></asp:DropDownList>
+                        </ItemTemplate>
+                    </telerik:GridTemplateColumn>
 
                                                 <telerik:GridBoundColumn DataField="tipoFacturacion" Display="false" UniqueName="tipoFacturacion"></telerik:GridBoundColumn>
 
@@ -784,27 +747,17 @@
                                                     </EditItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridTemplateColumn HeaderText="Concepto" HeaderStyle-Width="150px">
-                                                    <ItemTemplate>
-                                                        <asp:LinkButton ID="txtconceptoGrid" runat="server" Text='<%# Eval("concepto") %>' CssClass="link-modern" Style="font-size: 12px;" CommandName="concepto"></asp:LinkButton>
-                                                    </ItemTemplate>
-                                                    <EditItemTemplate>
-                                                        <asp:TextBox ID="txtconceptoGridEdit" runat="server" Text='<%# Eval("concepto") %>' Width="120px" CssClass="input-modern" Style="padding: 2px 4px; font-size: 12px;"></asp:TextBox>
-                                                    </EditItemTemplate>
-                                                </telerik:GridTemplateColumn>
+                    <telerik:GridTemplateColumn HeaderText="Concepto">
+                        <ItemTemplate>
+                            <asp:LinkButton ID="txtconceptoGrid" runat="server" CommandName="concepto" CssClass="link-modern" Text='<%# Eval("concepto") %>'></asp:LinkButton>
+                        </ItemTemplate>
+                    </telerik:GridTemplateColumn>
 
-                                                <telerik:GridTemplateColumn HeaderText="Casilla" HeaderStyle-Width="65px">
-                                                    <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGrid" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" onfocus="this.setAttribute('data-previous-value', this.value);" onchange='saveFlowGridCasilla(this, <%# Eval("sec") %>, false);' Style="font-size: 12px;" AppendDataBoundItems="true">
-                                                            <asp:ListItem Value="" Text="-"></asp:ListItem>
-                                                        </asp:DropDownList>
-                                                    </ItemTemplate>
-                                                    <EditItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridEdit" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="100px" onfocus="this.setAttribute('data-previous-value', this.value);" onchange='saveFlowGridCasilla(this, <%# Eval("sec") %>, false);' Style="font-size: 12px;" AppendDataBoundItems="true">
-                                                            <asp:ListItem Value="" Text="-"></asp:ListItem>
-                                                        </asp:DropDownList>
-                                                    </EditItemTemplate>
-                                                </telerik:GridTemplateColumn>
+                    <telerik:GridTemplateColumn HeaderText="Casilla">
+                        <ItemTemplate>
+                            <asp:DropDownList ID="ddlcasillaGrid" runat="server" DataSourceID="SqlCasilla" DataTextField="idCasilla" DataValueField="idCasilla" Width="55px" AutoPostBack="True" OnSelectedIndexChanged="ddlcasillaGrid_SelectedIndexChanged"></asp:DropDownList>
+                        </ItemTemplate>
+                    </telerik:GridTemplateColumn>
 
                                                 <telerik:GridTemplateColumn HeaderText="Detalle Casilla" Display="false">
                                                     <ItemTemplate>
@@ -839,14 +792,12 @@
                                                     </ItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridEditCommandColumn ButtonType="ImageButton" UniqueName="EditCommandColumn" EditImageUrl="~/imagenes/editar.png" UpdateImageUrl="~/imagenes/guardar.png" CancelImageUrl="~/imagenes/cancelar.png"></telerik:GridEditCommandColumn>
-                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Delete" ConfirmText="Está seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Delete"></telerik:GridButtonColumn>
-                                            </Columns>
-
-                                        </MasterTableView>
-                                    </telerik:RadGrid>
-                                    </asp:Panel>
-                                </div>
+                    <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" UniqueName="Editar"></telerik:GridButtonColumn>
+                    <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="¿Está seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar"></telerik:GridButtonColumn>
+                </Columns>
+            </MasterTableView>
+        </telerik:RadGrid>
+    </div>
 
                                 <div style="padding: 15px; text-align: center; border-top: 1px solid #e2e8f0;">
                                     <asp:Button ID="btnEliminarCompras" runat="server" OnClick="btnEliminarCompras_Click" Text="Eliminar Seleccionados" CssClass="btn-modern-danger" Style="background-color: #ef4444; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer;" />
@@ -855,23 +806,18 @@
                                     </div>
                                 </div>
 
-                                <asp:SqlDataSource ID="SqlTipoFac" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idActividad], [descripcion] FROM [GTACTIVIDADESPARAM] where estado = 'true' and tipo in ('C','T','I') order by descripcion"></asp:SqlDataSource>
-                                <asp:SqlDataSource ID="sqlTarifa" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [valor], [descripcion] FROM [PORCENTAJEIVA] where estadoTributario = 'A' ORDER BY valor"></asp:SqlDataSource>
-                                <asp:SqlDataSource ID="SqlCasilla" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT idCasilla FROM (SELECT [idCasilla] FROM [GTCASILLAS] where compras = 'true' UNION SELECT '530') casillas ORDER BY idCasilla"></asp:SqlDataSource>
-                            </div>
-                        </telerik:RadPageView>
-                        <telerik:RadPageView runat="server" ID="RadPageView1">
-                            <div class="main-card-service" style="margin-bottom: 20px;">
-                                <div class="section-header-modern" style="display: flex; justify-content: space-between; align-items: center; padding: 15px 20px;">
-                                    <div style="display: flex; align-items: center; gap: 12px;">
-                                        <span class="card-icon-modern" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6Z"/><path d="M14 3v4h4M14 13H9m0 0 2-2m-2 2 2 2"/></svg></span>
-                                        <h3 style="margin: 0; color: white; font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">Notas de crédito recibidas</h3>
-                                    </div>
-                                    <div style="display: flex; gap: 10px; align-items: center;">
-                                        <asp:Button ID="btnConsultarSRINC" runat="server" Text="Consultar notas en SRI" OnClick="btnConsultarSRINC_Click" CssClass="btn-modern btn-primary" />
-                                        <asp:Button ID="btnNuevoNC" runat="server" Text="Registrar nota de crédito" OnClick="btnNuevoNC_Click" CssClass="btn-modern btn-flow" />
-                                    </div>
-                                </div>
+    <asp:SqlDataSource ID="SqlTipoFac" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idActividad], [descripcion] FROM [GTACTIVIDADESPARAM] where estado = 'true' and tipo in ('C','T','I') order by descripcion"></asp:SqlDataSource>
+    <asp:SqlDataSource ID="sqlTarifa" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [valor], [descripcion] FROM [PORCENTAJEIVA] where estadoTributario = 'A' ORDER BY valor"></asp:SqlDataSource>
+    <asp:SqlDataSource ID="SqlCasilla" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT idCasilla FROM (SELECT [idCasilla] FROM [GTCASILLAS] where compras = 'true' UNION SELECT '530') casillas ORDER BY idCasilla"></asp:SqlDataSource>
+</div>
+                    </telerik:RadPageView>
+
+                    <telerik:RadPageView runat="server" ID="RadPageView1">
+
+                       <div class="main-card-service" style="margin-top: 25px;">
+    <div class="section-header-modern">
+        <h3>NOTAS DE CRÉDITO RECIBIDAS</h3>
+    </div>
 
                                 <asp:Panel ID="pnlFormularioNuevoNC" runat="server" Visible="false" Style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px;">
                                     <div style="background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
@@ -954,28 +900,16 @@
                                     </div>
                                 </asp:Panel>
 
-                                <div class="modern-grid-wrapper" style="padding: 15px;">
-                                    <asp:Panel ID="PanelScrollNC" runat="server" ScrollBars="Auto" Height="450px" Width="100%">
-                                    <telerik:RadGrid ID="rdgNC" runat="server" OnUpdateCommand="rdgNC_UpdateCommand" OnDeleteCommand="rdgNC_DeleteCommand" OnItemDataBound="rdgNC_ItemDataBound" AllowPaging="True" Culture="es-ES" OnItemCommand="rdgNC_ItemCommand" OnNeedDataSource="rdgNC_NeedDataSource" RenderMode="Lightweight" Skin="Silk" CssClass="modern-radgrid" Font-Size="Small">
-                                        <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                                        <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
-                                        <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
-                                                    <NoRecordsTemplate>
-                                                        <div class="flow-empty-state">
-                                                            <span class="flow-empty-state-icon" aria-hidden="true">
-                                                                <svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2M8 12h8m-8 4h5"/></svg>
-                                                            </span>
-                                                            <strong>No hay compras registradas en esta sección</strong>
-                                                            <span>Consulte el SRI o use Registrar compra para comenzar.</span>
-                                                        </div>
-                                                    </NoRecordsTemplate>
-                                            <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
-                                            <Columns>
-                                                <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idMovimiento" DataType="System.Int32" Display="false" UniqueName="idMovimiento"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idServicio" DataType="System.Int32" Display="false" UniqueName="idServicio"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idCliente" DataType="System.Int32" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="numDocumento" DataType="System.Int32" Display="false" UniqueName="numDocumento"></telerik:GridBoundColumn>
+    <div class="modern-grid-wrapper" style="padding: 15px;">
+        <telerik:RadGrid ID="rdgNC" runat="server" AllowPaging="True" Culture="es-ES" OnItemCommand="rdgNC_ItemCommand" RenderMode="Lightweight" Skin="Silk">
+            <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+            <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
+                <Columns>
+                    <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idMovimiento" DataType="System.Int32" Display="false" UniqueName="idMovimiento"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idServicio" DataType="System.Int32" Display="false" UniqueName="idServicio"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="idCliente" DataType="System.Int32" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
+                    <telerik:GridBoundColumn DataField="numDocumento" DataType="System.Int32" Display="false" UniqueName="numDocumento"></telerik:GridBoundColumn>
 
                                                 <telerik:GridTemplateColumn HeaderText="Tipo Fac." UniqueName="tipoFacturacionTemplate" HeaderStyle-Width="120px">
                                                     <ItemTemplate>
@@ -1023,30 +957,20 @@
                                                     </EditItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridTemplateColumn HeaderText="Concepto" HeaderStyle-Width="150px">
-                                                    <ItemTemplate>
-                                                        <asp:LinkButton ID="txtconceptoGridNC" runat="server" Text='<%# Eval("concepto") %>' CssClass="link-modern" Style="font-size: 12px;" CommandName="concepto"></asp:LinkButton>
-                                                    </ItemTemplate>
-                                                    <EditItemTemplate>
-                                                        <asp:TextBox ID="txtconceptoGridEditNC" runat="server" Text='<%# Eval("concepto") %>' Width="120px" CssClass="input-modern" Style="padding: 2px 4px; font-size: 12px;"></asp:TextBox>
-                                                    </EditItemTemplate>
-                                                </telerik:GridTemplateColumn>
+                    <telerik:GridTemplateColumn HeaderText="Concepto">
+                        <ItemTemplate>
+                            <asp:LinkButton ID="txtconceptoGridNC" runat="server" Text='<%# Eval("concepto") %>' CssClass="link-modern"></asp:LinkButton>
+                        </ItemTemplate>
+                    </telerik:GridTemplateColumn>
 
                                                 <telerik:GridBoundColumn DataField="serieFac" HeaderText="N serie Fac" UniqueName="serieFac" ReadOnly="true"></telerik:GridBoundColumn>
                                                 <telerik:GridBoundColumn DataField="numFactura" HeaderText="N Factura" UniqueName="numFactura" ReadOnly="true"></telerik:GridBoundColumn>
 
-                                                <telerik:GridTemplateColumn HeaderText="Cas." HeaderStyle-Width="65px">
-                                                    <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridNC" runat="server" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" onfocus="this.setAttribute('data-previous-value', this.value);" onchange='saveFlowGridCasilla(this, <%# Eval("sec") %>, true);' Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
-                                                            <asp:ListItem Value="" Text="-"></asp:ListItem>
-                                                        </asp:DropDownList>
-                                                    </ItemTemplate>
-                                                    <EditItemTemplate>
-                                                        <asp:DropDownList ID="ddlcasillaGridEditNC" runat="server" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" onfocus="this.setAttribute('data-previous-value', this.value);" onchange='saveFlowGridCasilla(this, <%# Eval("sec") %>, true);' Width="50px" Style="font-size: 12px;" AppendDataBoundItems="true">
-                                                            <asp:ListItem Value="" Text="-"></asp:ListItem>
-                                                        </asp:DropDownList>
-                                                    </EditItemTemplate>
-                                                </telerik:GridTemplateColumn>
+                    <telerik:GridTemplateColumn HeaderText="Cas.">
+                        <ItemTemplate>
+                            <asp:DropDownList ID="ddlcasillaGridNC" runat="server" AutoPostBack="True" DataSourceID="SqlDataSource3" DataTextField="idCasilla" DataValueField="idCasilla" OnSelectedIndexChanged="ddlcasillaGridNC_SelectedIndexChanged" Width="50px"></asp:DropDownList>
+                        </ItemTemplate>
+                    </telerik:GridTemplateColumn>
 
                                                 <telerik:GridTemplateColumn HeaderText="Casilla Detalle" HeaderStyle-Width="150px" Display="false">
                                                     <ItemTemplate>
@@ -1075,61 +999,59 @@
                                                     </EditItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridEditCommandColumn ButtonType="ImageButton" UniqueName="EditCommandColumn" EditImageUrl="~/imagenes/editar.png" UpdateImageUrl="~/imagenes/guardar.png" CancelImageUrl="~/imagenes/cancelar.png"></telerik:GridEditCommandColumn>
-                                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Delete" ConfirmText="¿Está seguro de eliminar el registro?" ImageUrl="~/imagenes/delete.png" UniqueName="Delete"></telerik:GridButtonColumn>
-                                            </Columns>
+                    <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" UniqueName="Editar"></telerik:GridButtonColumn>
+                    <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Está seguro de eiminar el registro=?" ImageUrl="~/imagenes/delete.png" UniqueName="Eliminar"></telerik:GridButtonColumn>
+                </Columns>
+            </MasterTableView>
+        </telerik:RadGrid>
+    </div>
 
-                                        </MasterTableView>
-                                    </telerik:RadGrid>
-                                    </asp:Panel>
-                                </div>
-
-                                <asp:SqlDataSource ID="SqlDataSource3" runat="server" EnableCaching="true" CacheDuration="60" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>"
-                                    SelectCommand="SELECT [idCasilla] FROM [GTCASILLAS] where notasCredCompras = 'true' ORDER BY idCasilla"></asp:SqlDataSource>
-                            </div>
-                        </telerik:RadPageView>
-                    </telerik:RadMultiPage>
-                    <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"
-                        Width="1000px" Height="500px" Modal="true">
-                        <ContentTemplate>
-                            <table style="margin: 0 auto; width: 95%; height: 48px;">
-                                <tr>
-                                    <td>Buscar documentos en PC:</td>
-                                    <td colspan="3">
-                                        <div class="demo-container size-wide">
-                                            <telerik:RadFileExplorer RenderMode="Lightweight" runat="server" ID="RadFileExplorer1" Height="400px" EnableCreateNewFolder="false"
-                                                EnableOpenFile="true" Configuration-MaxUploadFileSize="40000000">
-                                            </telerik:RadFileExplorer>
-                                            <%--OnExplorerPopulated="RadFileExplorer1_ExplorerPopulated" --%>
-                                        </div>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td colspan="4">
-                                        <asp:Button ID="btnEjecutar" runat="server" Text="Ejecutar" OnClick="btnEjecutar_Click" /></td>
-                                </tr>
-                            </table>
-                        </ContentTemplate>
-                    </telerik:RadWindow>
-                    <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow2" runat="server" OpenerElementID="imprime"
-                        Width="1000px" Height="500px" Modal="true">
-                        <ContentTemplate>
-                            <table style="width: 50%; margin: 0 auto">
-                                <tr>
-                                    <td style="width: 25%">Nuevo concepto:</td>
-                                    <td style="width: 75%">
-                                        <asp:TextBox ID="txtConceptoAct" runat="server" Width="100%"></asp:TextBox></td>
-                                </tr>
-                                <tr>
-                                    <td>Listado:</td>
-                                    <td>
-                                        <asp:ListBox ID="lstConceptoAct" runat="server" AutoPostBack="True" OnSelectedIndexChanged="lstConceptoAct_SelectedIndexChanged"></asp:ListBox></td>
-                                </tr>
-                                <tr>
-                                    <td colspan="2" style="text-align: center">
-                                        <asp:Button ID="btnActualizar" runat="server" Text="Actualizar Concepto" OnClick="btnActualizar_Click2" /></td>
-                                </tr>
-                            </table>
+    <asp:SqlDataSource ID="SqlDataSource3" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" 
+        SelectCommand="SELECT [idCasilla] FROM [GTCASILLAS] where notasCredCompras = 'true' ORDER BY idCasilla"></asp:SqlDataSource>
+</div>
+                    </telerik:RadPageView>
+                </telerik:RadMultiPage>
+                <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"
+                    Width="1000px" Height="500px" Modal="true">
+                    <ContentTemplate>
+                        <table style="margin: 0 auto; width: 95%; height: 48px;">
+                            <tr>
+                                <td>Buscar documentos en PC:</td>
+                                <td colspan="3">
+                                    <div class="demo-container size-wide">
+                                        <telerik:RadFileExplorer RenderMode="Lightweight" runat="server" ID="RadFileExplorer1" Height="400px" EnableCreateNewFolder="false"
+                                            EnableOpenFile="true" Configuration-MaxUploadFileSize="40000000">
+                                        </telerik:RadFileExplorer>
+                                        <%--OnExplorerPopulated="RadFileExplorer1_ExplorerPopulated" --%>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="4">
+                                    <asp:Button ID="btnEjecutar" runat="server" Text="Ejecutar" OnClick="btnEjecutar_Click" /></td>
+                            </tr>
+                        </table>
+                    </ContentTemplate>
+                </telerik:RadWindow>
+                <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow2" runat="server" OpenerElementID="imprime"
+                    Width="1000px" Height="500px" Modal="true">
+                    <ContentTemplate>
+                        <table style="width: 50%; margin: 0 auto">
+                            <tr>
+                                <td style="width: 25%">Nuevo concepto:</td>
+                                <td style="width: 75%">
+                                    <asp:TextBox ID="txtConceptoAct" runat="server" Width="100%"></asp:TextBox></td>
+                            </tr>
+                            <tr>
+                                <td>Listado:</td>
+                                <td>
+                                    <asp:ListBox ID="lstConceptoAct" runat="server" AutoPostBack="True" OnSelectedIndexChanged="lstConceptoAct_SelectedIndexChanged"></asp:ListBox></td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" style="text-align: center">
+                                    <asp:Button ID="btnActualizar" runat="server" Text="Actualizar Concepto" OnClick="btnActualizar_Click2" /></td>
+                            </tr>
+                        </table>
 
                         </ContentTemplate>
                     </telerik:RadWindow>

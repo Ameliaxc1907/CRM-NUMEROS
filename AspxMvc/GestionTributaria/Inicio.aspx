@@ -1198,13 +1198,11 @@
                                             </div>
                                             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
                                                 <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Mes de declaración</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;">
-                                                    <asp:TextBox ID="txtMesDeclaracion" runat="server" CssClass="input-modern" Style="width: 100%; max-width: 220px; font-size: 0.9rem; padding: 4px 8px; height: auto;" Enabled="False"></asp:TextBox></span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtMesDeclaracion" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;" Enabled="False"></asp:TextBox></span>
                                             </div>
                                             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
                                                 <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Año</span>
-                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;">
-                                                    <asp:TextBox ID="txtAnioDeclaracion" runat="server" CssClass="input-modern" Style="width: 100%; max-width: 220px; font-size: 0.9rem; padding: 4px 8px; height: auto;" Enabled="False"></asp:TextBox></span>
+                                                <span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;"><asp:TextBox ID="txtAnioDeclaracion" runat="server" CssClass="input-modern" style="width:100%; max-width:220px; font-size:0.9rem; padding:4px 8px; height:auto;"></asp:TextBox></span>
                                             </div>
                                             <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding-bottom: 8px;">
                                                 <span style="font-weight: 600; color: #64748b; font-size: 0.9rem;">Actividades RUC</span>
