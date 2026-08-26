@@ -384,15 +384,6 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.DropDownList ddlDirFecha;
 
         /// <summary>
-        /// Control PanelScrollFactura.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel PanelScrollFactura;
-
-        /// <summary>
         /// Control rdgFactura.
         /// </summary>
         /// <remarks>

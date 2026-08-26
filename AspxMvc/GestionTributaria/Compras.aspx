@@ -545,7 +545,7 @@
                                         </div>
                                     </div>
                                 </asp:Panel>
-                                <div class="tw-erp-grid-wrap">
+                                <div >
                                     <div class="flow-grid-heading">
                                         <div class="flow-grid-heading-main">
                                             <span class="flow-grid-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 11H6L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
@@ -575,7 +575,7 @@
                                         </div>
                                     </div>
 
-                                    <asp:Panel ID="PanelScrollFactura" runat="server" ScrollBars="Auto" Height="450px" Width="100%">
+                                    <%--<asp:Panel ID="PanelScrollFactura" runat="server" ScrollBars="Auto" Height="450px" Width="100%">--%>
                                     <telerik:RadGrid ID="rdgFactura" runat="server" OnUpdateCommand="rdgFactura_UpdateCommand" OnDeleteCommand="rdgFactura_DeleteCommand" OnItemDataBound="rdgFactura_ItemDataBound" Culture="es-ES" OnItemCommand="rdgFactura_ItemCommand" OnNeedDataSource="rdgFactura_NeedDataSource" AllowSorting="False" RenderMode="Lightweight" Skin="Silk" CssClass="modern-radgrid" Font-Size="Small">
                                         <GroupingSettings CollapseAllTooltip="Colapsar todos" />
                                         <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
@@ -605,7 +605,7 @@
 
                                                 <telerik:GridTemplateColumn HeaderText="Tipo Fac." UniqueName="colTipoFacGrid" HeaderStyle-Width="120px">
                                                     <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlTipoFacturacionGrid" runat="server" DataSourceID="SqlTipoFac" DataTextField="descripcion" DataValueField="idActividad" Width="100%" AutoPostBack="True" OnSelectedIndexChanged="ddlTipoFacturacionGrid_SelectedIndexChanged" Style="font-size: 12px;" AppendDataBoundItems="true">
+                                                        <asp:DropDownList ID="ddlTipoFacturacionGrid" runat="server" DataSourceID="SqlTipoFac" DataTextField="descripcion" DataValueField="idActividad" Width="100%" AutoPostBack="True" OnSelectedIndexChanged="ddlTipoFacturacionGrid_SelectedIndexChanged" Style="font-size: 12px;min-width:120px" AppendDataBoundItems="true">
                                                             <asp:ListItem Value="" Text="Seleccione tipo"></asp:ListItem>
                                                         </asp:DropDownList>
                                                     </ItemTemplate>
@@ -714,7 +714,7 @@
 
                                         </MasterTableView>
                                     </telerik:RadGrid>
-                                    </asp:Panel>
+                                   <%-- </asp:Panel>--%>
                                 </div>
 
                                 <div style="padding: 15px; text-align: center; border-top: 1px solid #e2e8f0;">
