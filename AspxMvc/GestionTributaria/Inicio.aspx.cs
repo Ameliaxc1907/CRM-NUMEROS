@@ -918,14 +918,9 @@ namespace AspxMvc.GestionTributaria
                 Boolean graba = false;
                 try
                 {
-                    if (ddlPeriodicidad.SelectedValue == "2")
-                    {
-                        c = db.GTINICIAL.Single(a => a.idServicio == idServicio && a.semestre == semestre && a.anio == anio);
-                    }
-                    else
-                    {
-                        c = db.GTINICIAL.Single(a => a.idServicio == idServicio && a.mes == mes && a.anio == anio);
-                    }
+                   
+                        c = db.GTINICIAL.Single(a => a.idServicio == idServicio);
+                    
                 }
                 catch
                 {
