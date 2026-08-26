@@ -10,6 +10,8 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class Inicio1
     {
+        protected TextBox txtIva;
+
         const string SessionSriMensajeKey = "SriConsultaMensajeInicio";
         const string SessionSriPeticionKey = "SriConsultaPeticionInicio";
         const string SessionSriActividadKey = "SriConsultaActividadInicio";

@@ -885,37 +885,6 @@ namespace AspxMvc.GestionTributaria
             limpiar();
             cargaInformacionRet();
         }
-                protected void btnMostrarFormularioNC_Click(object sender, EventArgs e)
-        {
-            limpiar();
-            lblCasillaNC.Text = "";
-            lblErroresNC.Text = "";
-            lblIdIngreso.Text = "0";
-            pnlFormularioNuevoNC.Visible = true;
-            cargaInformacionNC();
-        }
-
-        protected void btnOcultarFormularioNC_Click(object sender, EventArgs e)
-        {
-            pnlFormularioNuevoNC.Visible = false;
-            limpiar();
-            cargaInformacionNC();
-        }
-
-        protected void btnMostrarFormularioRet_Click(object sender, EventArgs e)
-        {
-            limpiar();
-            lblIdIngreso.Text = "0";
-            pnlFormularioNuevoRet.Visible = true;
-            cargaInformacionRet();
-        }
-
-        protected void btnOcultarFormularioRet_Click(object sender, EventArgs e)
-        {
-            pnlFormularioNuevoRet.Visible = false;
-            limpiar();
-            cargaInformacionRet();
-        }
 		protected void btnGrabarFac_Click(object sender, ImageClickEventArgs e)
         {
             if (v.validaNumInt(lblIdIngreso.Text) == 0)
@@ -1157,9 +1126,22 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                if (anio <= 0 || mes <= 0 || mes > 12)
+                int mesInicial = mes;
+                int mesFinal = mes;
+
+                if (mes == 13)
                 {
-                    lblErrores.Text = "Error: Mes o Año del movimiento no válidos.";
+                    mesInicial = 1;
+                    mesFinal = 6;
+                }
+                else if (mes == 14)
+                {
+                    mesInicial = 7;
+                    mesFinal = 12;
+                }
+                else if (mes <= 0 || mes > 12)
+                {
+                    lblErrores.Text = "Error: Mes del movimiento no válido.";
                     return;
                 }
 
@@ -2340,7 +2322,6 @@ namespace AspxMvc.GestionTributaria
                 "serie, numNotaCred, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base," +
                 " valorIva, numDocumento,numfactura,serieFac from gtNotasCredito where " +
                 "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento", null).Tables[0];
-            rdgNC.DataSource = dt;
             rdgNC.DataBind();
             for (int i = 0; i < rdgNC.Items.Count; i++)
             {
@@ -2401,6 +2382,12 @@ namespace AspxMvc.GestionTributaria
 
             }
         }
+
+        void cargaInformacionNC()
+        {
+            rdgNC.Rebind();
+        }
+
         void grabarRegistroNC(string tipo)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
