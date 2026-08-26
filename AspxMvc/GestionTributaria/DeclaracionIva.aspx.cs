@@ -468,7 +468,7 @@ namespace AspxMvc.GestionTributaria
 
              
 
-                c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null || a.tipoFacturacion != 0) && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true && a.tipo == "IVA").Sum(b => b.@base).ToString();
+                c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null && a.tipoFacturacion != 0) && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true && a.tipo == "IVA").Count().ToString();
                 c119.Text = "0";
 
 
@@ -575,7 +575,7 @@ namespace AspxMvc.GestionTributaria
                         c560.Text = "0";
                     }
                 }
-                c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null || a.tipoFacturacion != 0) && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true && a.tipo == "IVA").Count().ToString();
+                c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null && a.tipoFacturacion != 0) && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true && a.tipo == "IVA").Count().ToString();
                 c117.Text = db.GTCOMPRAS.Where(a => a.casilla == "508" && a.tipo == "IVA" && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true).Count().ToString();
 
                 //605 coge los valores de la 615 de la declaracion anterior, si no hay coge del valor ctCompras ingresado en el inicio
@@ -1091,9 +1091,10 @@ namespace AspxMvc.GestionTributaria
 
                 }
 
-             
 
-                c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null || a.tipoFacturacion != 0) && a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Sum(b => b.@base).ToString();
+
+                //c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null && a.tipoFacturacion != 0) && a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Sum(b => b.@base).ToString();
+                c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null && a.tipoFacturacion != 0) && a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Count().ToString();
                 c119.Text = "0";
 
 
@@ -1200,7 +1201,7 @@ namespace AspxMvc.GestionTributaria
                         c560.Text = "0";
                     }
                 }
-                c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null || a.tipoFacturacion != 0) && a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Count().ToString();
+                c115.Text = db.GTCOMPRAS.Where(a => (a.tipoFacturacion != null && a.tipoFacturacion != 0) && a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Count().ToString();
                 c117.Text = db.GTCOMPRAS.Where(a => a.casilla == "508" && a.tipo == "IVA" && a.idMovimiento == idMov && a.estado == true).Count().ToString();
 
                 //605 coge los valores de la 615 de la declaracion anterior, si no hay coge del valor ctCompras ingresado en el inicio
