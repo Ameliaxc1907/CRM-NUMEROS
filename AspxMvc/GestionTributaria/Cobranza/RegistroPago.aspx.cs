@@ -1,4 +1,4 @@
-ï»¿using AspxMvc.Clases;
+using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -156,7 +156,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
                 CargarDetalleDocumento();
                 CargarPagos();
-                MostrarMensaje("El pago ha sido registrado en Stand By y estÃ¡ pendiente de revisiÃ³n.");
+                MostrarMensaje("El pago ha sido registrado en Stand By y está pendiente de revisión.");
             }
             catch (Exception ex)
             {
@@ -331,10 +331,10 @@ namespace AspxMvc.GestionTributaria.Cobranza
             txtComentarioSolicitudCobranza.Visible = puedeEnviar;
             btnEnviarSolicitudCobranza.Visible = puedeEnviar;
             lblSolicitudCobranza.Text = estado == SolicitudCobranzaService.EnviadaCobranza
-                ? "Solicitud enviada a Cobranza; esperando aceptación."
+                ? "Solicitud enviada a Cobranza; esperando aceptaci?n."
                 : estado == SolicitudCobranzaService.DevueltaComercial
-                    ? "Cobranza devolvió la solicitud: " + Convert.ToString(solicitud["ComentarioCobranza"])
-                    : "Esta venta cumplió el plazo comercial. Agregue un comentario para enviarla a Cobranza.";
+                    ? "Cobranza devolvi? la solicitud: " + Convert.ToString(solicitud["ComentarioCobranza"])
+                    : "Esta venta cumpli? el plazo comercial. Agregue un comentario para enviarla a Cobranza.";
         }
 
         private void PrepararComprobante(CobranzaPagoInput input, out string rutaFisica)
@@ -390,8 +390,15 @@ namespace AspxMvc.GestionTributaria.Cobranza
         private bool EsCobroComercial()
         {
             int tipoUsuario = LeerEntero(Session["tipouser"]);
-            return (tipoUsuario == 1 || tipoUsuario == 2 || tipoUsuario == 3 || tipoUsuario == 7 || tipoUsuario == 13)
-                && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
+            string modulo = Convert.ToString(Session["modulo"] ?? string.Empty).Trim();
+
+            if (modulo.IndexOf("COBRANZA", StringComparison.OrdinalIgnoreCase) >= 0)
+                return false;
+
+            return modulo.IndexOf("COMERCIAL", StringComparison.OrdinalIgnoreCase) >= 0
+                || tipoUsuario == 1
+                || tipoUsuario == 2
+                || tipoUsuario == 3;
         }
 
         private void ConfigurarAutocompleteClientes()
@@ -565,7 +572,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
             if (monto <= 0)
             {
-                MostrarMensaje("Ingrese un valor a aplicar vï¿½lido mayor a cero.");
+                MostrarMensaje("Ingrese un valor a aplicar v?lido mayor a cero.");
                 return;
             }
 
@@ -740,14 +747,14 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                 int idClienteGlobal = _dataAccess.ObtenerIdClienteCobranza(txtClienteGlobal.Text.Trim());
                 if (idClienteGlobal <= 0)
                 {
-                    MostrarMensaje("Seleccione un cliente de pago global vï¿½lido.");
+                    MostrarMensaje("Seleccione un cliente de pago global v?lido.");
                     return;
                 }
 
                 DateTime fechaPago;
                 if (!DateTime.TryParse(txtFechaPagoGlobal.Text, out fechaPago))
                 {
-                    MostrarMensaje("Ingrese una fecha vï¿½lida para el pago global.");
+                    MostrarMensaje("Ingrese una fecha v?lida para el pago global.");
                     return;
                 }
 
@@ -809,7 +816,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                 DistribucionesGlobales = new List<PagoGlobalDistribucionItem>();
                 ActualizarGrillaGlobal();
 
-                MostrarMensaje("El pago global se registrï¿½ y distribuyï¿½ correctamente.");
+                MostrarMensaje("El pago global se registr? y distribuy? correctamente.");
             }
             catch (Exception ex)
             {
@@ -826,7 +833,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
             rutaFisica = string.Empty;
             string extension = System.IO.Path.GetExtension(fuComprobanteGlobal.FileName);
             if (string.IsNullOrWhiteSpace(extension))
-                throw new InvalidOperationException("El comprobante debe tener una extensiï¿½n vï¿½lida.");
+                throw new InvalidOperationException("El comprobante debe tener una extensi?n v?lida.");
 
             extension = extension.ToLowerInvariant();
             bool permitido = false;
@@ -844,7 +851,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
             if (fuComprobanteGlobal.PostedFile.ContentLength <= 0)
                 throw new InvalidOperationException("El archivo del comprobante no contiene datos.");
             if (fuComprobanteGlobal.PostedFile.ContentLength > TamanoMaximoComprobante)
-                throw new InvalidOperationException("El comprobante supera el tamaï¿½o mï¿½ximo permitido de 8 MB.");
+                throw new InvalidOperationException("El comprobante supera el tama?o m?ximo permitido de 8 MB.");
 
             string carpetaRelativa = "~/archivosCobranza/comprobantes/" + DateTime.Today.ToString("yyyyMM") + "/";
             string carpetaFisica = Server.MapPath(carpetaRelativa);
