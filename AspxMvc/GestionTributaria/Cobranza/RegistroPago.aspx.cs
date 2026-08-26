@@ -51,6 +51,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 CargarDocumentos();
                 CargarDetalleDocumento();
                 CargarPagos();
+                CargarSolicitudCobranza();
             }
 
             ConfigurarAutocompleteClientes();
@@ -62,12 +63,30 @@ namespace AspxMvc.GestionTributaria.Cobranza
             CargarDocumentos();
             CargarDetalleDocumento();
             CargarPagos();
+            CargarSolicitudCobranza();
         }
 
         protected void ddlDocumento_SelectedIndexChanged(object sender, EventArgs e)
         {
             CargarDetalleDocumento();
             CargarPagos();
+            CargarSolicitudCobranza();
+        }
+
+        protected void btnEnviarSolicitudCobranza_Click(object sender, EventArgs e)
+        {
+            int solicitudId = LeerEntero(pnlSolicitudCobranza.Attributes["data-solicitud"]);
+            if (solicitudId <= 0 || string.IsNullOrWhiteSpace(txtComentarioSolicitudCobranza.Text))
+            {
+                MostrarMensaje("Ingrese un comentario antes de enviar la solicitud a Cobranza.");
+                return;
+            }
+            int tipoUsuario = LeerEntero(Session["tipouser"]);
+            bool puedeVerTodo = tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13;
+            bool enviada = SolicitudCobranzaService.EnviarACobranza(
+                solicitudId, LeerEntero(Session["userId"]), puedeVerTodo, txtComentarioSolicitudCobranza.Text);
+            MostrarMensaje(enviada ? "Solicitud enviada a Cobranza." : "No fue posible enviar la solicitud.");
+            CargarSolicitudCobranza();
         }
 
         protected void btnGuardar_Click(object sender, EventArgs e)
@@ -245,7 +264,9 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return;
             }
 
-            DataRow detalle = _dataAccess.ObtenerDetalleDocumento(idDocumento);
+            DataRow detalle = EsCobroComercial()
+                ? _dataAccess.ObtenerDetalleDocumentoCobroComercial(idDocumento)
+                : _dataAccess.ObtenerDetalleDocumento(idDocumento);
             if (detalle == null)
                 return;
 
@@ -296,6 +317,26 @@ namespace AspxMvc.GestionTributaria.Cobranza
             gvPagos.DataBind();
         }
 
+        private void CargarSolicitudCobranza()
+        {
+            pnlSolicitudCobranza.Visible = false;
+            pnlSolicitudCobranza.Attributes.Remove("data-solicitud");
+            if (!EsCobroComercial()) return;
+            DataRow solicitud = SolicitudCobranzaService.ObtenerSolicitudPorDocumento(LeerEntero(ddlDocumento.SelectedValue));
+            if (solicitud == null) return;
+            string estado = Convert.ToString(solicitud["Estado"]);
+            bool puedeEnviar = estado == SolicitudCobranzaService.PendienteComercial || estado == SolicitudCobranzaService.DevueltaComercial;
+            pnlSolicitudCobranza.Visible = true;
+            pnlSolicitudCobranza.Attributes["data-solicitud"] = Convert.ToString(solicitud["IdSolicitud"]);
+            txtComentarioSolicitudCobranza.Visible = puedeEnviar;
+            btnEnviarSolicitudCobranza.Visible = puedeEnviar;
+            lblSolicitudCobranza.Text = estado == SolicitudCobranzaService.EnviadaCobranza
+                ? "Solicitud enviada a Cobranza; esperando aceptación."
+                : estado == SolicitudCobranzaService.DevueltaComercial
+                    ? "Cobranza devolvió la solicitud: " + Convert.ToString(solicitud["ComentarioCobranza"])
+                    : "Esta venta cumplió el plazo comercial. Agregue un comentario para enviarla a Cobranza.";
+        }
+
         private void PrepararComprobante(CobranzaPagoInput input, out string rutaFisica)
         {
             rutaFisica = string.Empty;
@@ -342,14 +383,14 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return true;
 
             int tipoUsuario = LeerEntero(Session["tipouser"]);
-            return (tipoUsuario == 2 || tipoUsuario == 3)
+            return (tipoUsuario == 1 || tipoUsuario == 2 || tipoUsuario == 3 || tipoUsuario == 7 || tipoUsuario == 13)
                 && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
         }
 
         private bool EsCobroComercial()
         {
             int tipoUsuario = LeerEntero(Session["tipouser"]);
-            return (tipoUsuario == 2 || tipoUsuario == 3)
+            return (tipoUsuario == 1 || tipoUsuario == 2 || tipoUsuario == 3 || tipoUsuario == 7 || tipoUsuario == 13)
                 && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
         }
 

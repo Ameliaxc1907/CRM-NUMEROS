@@ -13,6 +13,8 @@
         .cob-btn { min-height: 36px; padding: 8px 14px; border: 0; border-radius: 8px; background: #0056b3; color: #fff; font-weight: 700; cursor: pointer; }
         .cob-note { padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; background: #fff8db; color: #6b5a09; border: 1px solid #ecd46b; }
         .cob-message { padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; background: #eaf8ef; color: #1d5d35; border: 1px solid #95d0a8; }
+        .cob-transfer-request { margin-top: 10px; padding: 12px; border: 1px solid #cbdcf2; border-radius: 8px; background: #f6f9fe; }
+        .cob-transfer-request textarea { width: 100%; box-sizing: border-box; margin-top: 8px; }
         .cob-help { margin-top: 4px; color: #607180; font-size: 11px; }
         .cob-grid { width: 100%; border-collapse: collapse; }
         .cob-grid th, .cob-grid td { padding: 8px 7px; border-bottom: 1px solid #e8eff4; font-size: 12px; vertical-align: top; }
@@ -60,6 +62,11 @@
                 <div class="cob-full">
                     <label class="cob-label" for="<%= ddlDocumento.ClientID %>">Venta / número de proceso</label>
                     <asp:DropDownList ID="ddlDocumento" runat="server" CssClass="cob-input" AutoPostBack="true" OnSelectedIndexChanged="ddlDocumento_SelectedIndexChanged"></asp:DropDownList>
+                    <asp:Panel ID="pnlSolicitudCobranza" runat="server" Visible="false" CssClass="cob-transfer-request">
+                        <asp:Label ID="lblSolicitudCobranza" runat="server"></asp:Label>
+                        <asp:TextBox ID="txtComentarioSolicitudCobranza" runat="server" TextMode="MultiLine" Rows="2" MaxLength="1500" CssClass="cob-input" Visible="false" placeholder="Comentario obligatorio para Cobranza"></asp:TextBox>
+                        <asp:Button ID="btnEnviarSolicitudCobranza" runat="server" Text="Enviar solicitud a Cobranza" CssClass="cob-btn" Visible="false" OnClick="btnEnviarSolicitudCobranza_Click" />
+                    </asp:Panel>
                 </div>
                 <div class="cob-half">
                     <label class="cob-label" for="<%= txtFechaPago.ClientID %>">Fecha de pago</label>

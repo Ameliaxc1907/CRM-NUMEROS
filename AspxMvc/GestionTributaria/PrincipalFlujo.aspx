@@ -559,16 +559,6 @@
             white-space: nowrap;
             box-sizing: border-box;
         }
-        .collection-request-panel { margin: 0 auto 20px; max-width: 1450px; padding: 18px; border: 1px solid #c9d9ea; border-radius: 12px; background: #fff; box-shadow: 0 5px 18px rgba(16,43,88,.07); }
-        .collection-request-panel h2 { margin: 0 0 5px; color: #17365f; font-size: 19px; }
-        .collection-request-panel p { margin: 0 0 12px; color: #657993; font-size: 13px; }
-        .collection-request-grid-wrap { overflow-x: auto; }
-        .collection-request-grid { width: 100%; min-width: 1050px; border-collapse: collapse; }
-        .collection-request-grid th,.collection-request-grid td { padding: 10px; border-bottom: 1px solid #e1eaf4; text-align: left; vertical-align: top; font-size: 12px; }
-        .collection-request-grid th { background: #f3f7fc; color: #4e6683; font-size: 11px; text-transform: uppercase; }
-        .collection-request-comment { width: 100%; min-width: 220px; box-sizing: border-box; padding: 8px; border: 1px solid #b8c9dd; border-radius: 6px; resize: vertical; }
-        .collection-request-action { display: inline-block; margin-top: 6px; padding: 8px 12px; border-radius: 6px; background: #075ccf; color: #fff !important; font-weight: 800; text-decoration: none !important; }
-        .collection-request-message { display: block; margin-bottom: 10px; color: #17633c; font-size: 12px; font-weight: 700; }
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -586,35 +576,6 @@
 
         <asp:Panel ID="pnlAvisoGestiones" runat="server" Visible="False" CssClass="management-return-note" role="note">
             <asp:Label ID="lblAvisoGestiones" runat="server"></asp:Label>
-        </asp:Panel>
-
-        <asp:Panel ID="pnlSolicitudesCobranzaComercial" runat="server" Visible="False" CssClass="collection-request-panel">
-            <h2>Ventas próximas a transferirse a Cobranza</h2>
-            <p>Al día 8 se muestra la alerta. Al día 10 se habilita la solicitud; escriba el comentario y envíela para aceptación.</p>
-            <asp:Label ID="lblSolicitudesCobranzaComercial" runat="server" CssClass="collection-request-message"></asp:Label>
-            <div class="collection-request-grid-wrap">
-                <asp:GridView ID="gvSolicitudesCobranzaComercial" runat="server" AutoGenerateColumns="False"
-                    DataKeyNames="IdSolicitud" CssClass="collection-request-grid" EmptyDataText="No hay ventas próximas a vencer ni solicitudes pendientes."
-                    OnRowCommand="gvSolicitudesCobranzaComercial_RowCommand">
-                    <Columns>
-                        <asp:BoundField DataField="Proceso" HeaderText="Proceso" />
-                        <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
-                        <asp:BoundField DataField="Servicio" HeaderText="Servicio" />
-                        <asp:BoundField DataField="Saldo" HeaderText="Saldo" DataFormatString="{0:C2}" />
-                        <asp:BoundField DataField="FechaLimiteCobroComercial" HeaderText="Fecha límite" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
-                        <asp:TemplateField HeaderText="Estado"><ItemTemplate><%# TextoEstadoSolicitudCobranza(Eval("Estado")) %></ItemTemplate></asp:TemplateField>
-                        <asp:BoundField DataField="ComentarioCobranza" HeaderText="Respuesta de Cobranza" NullDisplayText="-" />
-                        <asp:TemplateField HeaderText="Acción">
-                            <ItemTemplate>
-                                <asp:Panel ID="pnlEnviarCobranza" runat="server" Visible='<%# PuedeEnviarSolicitudCobranza(Eval("Estado")) %>'>
-                                    <asp:TextBox ID="txtComentarioSolicitudCobranza" runat="server" TextMode="MultiLine" Rows="2" MaxLength="1500" CssClass="collection-request-comment" placeholder="Comentario obligatorio para Cobranza"></asp:TextBox>
-                                    <asp:LinkButton ID="btnEnviarSolicitudCobranza" runat="server" CommandName="EnviarCobranza" CommandArgument='<%# Eval("IdSolicitud") %>' Text="Enviar a Cobranza" CssClass="collection-request-action" CausesValidation="false"></asp:LinkButton>
-                                </asp:Panel>
-                            </ItemTemplate>
-                        </asp:TemplateField>
-                    </Columns>
-                </asp:GridView>
-            </div>
         </asp:Panel>
 
         <div class="main-container-modern">

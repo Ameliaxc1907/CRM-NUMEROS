@@ -96,7 +96,7 @@ namespace AspxMvc
             }
         }
 
-        internal static DataTable ObtenerBandejaComercial(int usuarioId, bool puedeVerTodo)
+        internal static DataTable ObtenerBandejaComercial(int usuarioId, bool puedeVerTodo, int clienteId = 0)
         {
             if (!EsquemaDisponible()) return new DataTable();
             using (SqlConnection conexion = new SqlConnection(Cadena))
@@ -104,6 +104,7 @@ namespace AspxMvc
                 conexion.Open();
                 string asignacion = puedeVerTodo ? "" : @" AND (s.idUser=@usuario OR s.idVendedor1=@usuario OR EXISTS
                     (SELECT 1 FROM VENDEDOR v WHERE (v.sec=s.idVendedor1 OR v.idUsuario=s.idVendedor1) AND v.idUsuario=@usuario))";
+                string filtroCliente = clienteId > 0 ? " AND s.idCliente=@cliente" : string.Empty;
                 return Consultar(conexion, null, @"
                     SELECT ISNULL(q.IdSolicitud,0) AS IdSolicitud,s.sec AS VentaId,
                            COALESCE(NULLIF(LTRIM(RTRIM(s.proceso)),''),CONCAT('VENTA-',s.sec)) AS Proceso,
@@ -113,7 +114,11 @@ namespace AspxMvc
                               -ISNULL((SELECT SUM(p.pago) FROM GTPAGOSERVICIOS p WHERE p.idServicio=s.sec AND ISNULL(p.estado,'')<>'ELIMINADO'),0)<0 THEN 0
                             ELSE ISNULL(s.total,0)-ISNULL(s.anticipo,0)
                               -ISNULL((SELECT SUM(p.pago) FROM GTPAGOSERVICIOS p WHERE p.idServicio=s.sec AND ISNULL(p.estado,'')<>'ELIMINADO'),0) END AS Saldo,
-                           CASE WHEN q.IdSolicitud IS NULL THEN 'POR_VENCER' ELSE q.Estado END AS Estado,
+                           CASE
+                               WHEN q.IdSolicitud IS NOT NULL THEN q.Estado
+                               WHEN GETDATE() >= DATEADD(DAY,-2,s.FechaLimiteCobroComercial) THEN 'POR_VENCER'
+                               ELSE 'PENDIENTE_COBRO'
+                           END AS Estado,
                            q.ComentarioComercial,q.ComentarioCobranza,q.FechaGeneracion,q.FechaRespuesta
                     FROM GTCLIENTESSERVICIOS s
                     INNER JOIN CLIENTES c ON c.codCliente=s.idCliente
@@ -122,9 +127,8 @@ namespace AspxMvc
                       AND q.Estado IN ('PENDIENTE_COMERCIAL','ENVIADA_COBRANZA','DEVUELTA_COMERCIAL','ACEPTADA')
                     WHERE s.estadoProceso=1 AND s.FechaLimiteCobroComercial IS NOT NULL
                       AND ISNULL(s.EstadoPago,'PENDIENTE')<>'PAGADA'
-                      AND (q.IdSolicitud IS NOT NULL OR (GETDATE()>=DATEADD(DAY,-2,s.FechaLimiteCobroComercial) AND GETDATE()<s.FechaLimiteCobroComercial))"
-                      + asignacion + " ORDER BY s.FechaLimiteCobroComercial,q.IdSolicitud",
-                    new SqlParameter("@usuario", usuarioId));
+                      " + asignacion + filtroCliente + " ORDER BY s.FechaLimiteCobroComercial,q.IdSolicitud",
+                    new SqlParameter("@usuario", usuarioId), new SqlParameter("@cliente", clienteId));
             }
         }
 
@@ -144,6 +148,23 @@ namespace AspxMvc
                     LEFT JOIN GTSERVICIOS sv ON sv.idServicio=s.idServicio
                     WHERE q.Estado='ENVIADA_COBRANZA'
                     ORDER BY q.FechaEnvio,q.IdSolicitud");
+            }
+        }
+
+        internal static DataRow ObtenerSolicitudPorDocumento(int idDocumentoCartera)
+        {
+            if (!EsquemaDisponible() || idDocumentoCartera <= 0)
+                return null;
+            using (SqlConnection conexion = new SqlConnection(Cadena))
+            {
+                conexion.Open();
+                DataTable tabla = Consultar(conexion, null, @"
+                    SELECT TOP 1 q.IdSolicitud,q.Estado,q.ComentarioComercial,q.ComentarioCobranza,q.FechaRespuesta
+                    FROM ComercialSolicitudCobranza q
+                    INNER JOIN CobranzaDocumento d ON d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=q.VentaId
+                    WHERE d.IdDocumentoCartera=@documento
+                    ORDER BY q.IdSolicitud DESC", new SqlParameter("@documento", idDocumentoCartera));
+                return tabla.Rows.Count > 0 ? tabla.Rows[0] : null;
             }
         }
 

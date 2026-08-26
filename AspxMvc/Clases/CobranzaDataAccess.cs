@@ -758,12 +758,18 @@ namespace AspxMvc.Clases
             if (EsquemaCobranzaDisponible())
             {
                 SincronizarDocumentos(true);
+                string condicionSolicitudComercial = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
+                    ? @" OR EXISTS (SELECT 1 FROM dbo.ComercialSolicitudCobranza solicitud
+                                   WHERE solicitud.VentaId = clienteServicio.sec
+                                     AND solicitud.Estado IN ('PENDIENTE_COMERCIAL','ENVIADA_COBRANZA','DEVUELTA_COMERCIAL'))"
+                    : string.Empty;
                 string filtroPlazoComercial = soloPlazoComercial
                     ? @" AND ISNULL(clienteServicio.estadoProceso, 0) = 1
                         AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
-                        AND CAST(GETDATE() AS date) <= CAST(COALESCE(
+                        AND (CAST(GETDATE() AS date) <= CAST(COALESCE(
                                 clienteServicio.FechaLimiteCobroComercial,
                                 DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis)) AS date)"
+                            + condicionSolicitudComercial + @")"
                     : string.Empty;
                 return EjecutarTabla(
                     @"SELECT documento.IdDocumentoCartera, documento.NumeroDocumento, documento.FechaVencimiento, documento.MontoOriginal, documento.SaldoPendiente, documento.EstadoCobranza,
@@ -772,12 +778,14 @@ namespace AspxMvc.Clases
                       LEFT JOIN dbo.GTCLIENTESSERVICIOS clienteServicio ON clienteServicio.sec = documento.IdOrigen
                           AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                       LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
-                      WHERE documento.Activo = 1
+                      WHERE (documento.Activo = 1 OR @SoloPlazoComercial = 1)
                         AND documento.SaldoPendiente > 0
                         AND (@IdCliente = 0 OR documento.IdCliente = @IdCliente)
                       " + filtroPlazoComercial + @"
                       ORDER BY documento.FechaVencimiento, documento.NumeroDocumento",
-                    CrearParametros(new SqlParameter("@IdCliente", idCliente)));
+                    CrearParametros(
+                        new SqlParameter("@IdCliente", idCliente),
+                        new SqlParameter("@SoloPlazoComercial", soloPlazoComercial ? 1 : 0)));
             }
 
             string filtroFallbackComercial = soloPlazoComercial
@@ -1024,6 +1032,49 @@ namespace AspxMvc.Clases
             }
 
             return null;
+        }
+
+        public DataRow ObtenerDetalleDocumentoCobroComercial(int idDocumentoCartera)
+        {
+            if (!EsquemaCobranzaDisponible() || idDocumentoCartera <= 0)
+                return null;
+
+            SincronizarDocumentos(true);
+            string condicionSolicitudComercial = ExisteObjeto("dbo.ComercialSolicitudCobranza", "U")
+                ? @" OR EXISTS (SELECT 1 FROM dbo.ComercialSolicitudCobranza solicitud
+                               WHERE solicitud.VentaId = clienteServicio.sec
+                                 AND solicitud.Estado IN ('PENDIENTE_COMERCIAL','ENVIADA_COBRANZA','DEVUELTA_COMERCIAL'))"
+                : string.Empty;
+            DataTable tabla = EjecutarTabla(
+                @"SELECT TOP 1
+                        cliente.nombreRazonSocial AS Cliente,
+                        documento.NumeroDocumento,
+                        documento.MontoOriginal,
+                        documento.SaldoPendiente,
+                        documento.EstadoCobranza,
+                        documento.FechaVencimiento,
+                        CASE
+                            WHEN documento.FechaVencimiento IS NULL
+                              OR CAST(documento.FechaVencimiento AS DATE) > CAST(GETDATE() AS DATE) THEN 0
+                            ELSE DATEDIFF(DAY, CAST(documento.FechaVencimiento AS DATE), CAST(GETDATE() AS DATE))
+                        END AS DiasMora,
+                        ISNULL(NULLIF(LTRIM(RTRIM(servicio.descripcion)), ''), 'Servicio sin registrar') AS Servicio
+                  FROM dbo.CobranzaDocumento documento
+                  INNER JOIN dbo.GTCLIENTESSERVICIOS clienteServicio
+                          ON clienteServicio.sec = documento.IdOrigen
+                         AND documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
+                  INNER JOIN dbo.CLIENTES cliente ON cliente.codCliente = documento.IdCliente
+                  LEFT JOIN dbo.GTSERVICIOS servicio ON servicio.idServicio = clienteServicio.idServicio
+                  WHERE documento.IdDocumentoCartera = @IdDocumentoCartera
+                    AND documento.SaldoPendiente > 0
+                    AND ISNULL(clienteServicio.estadoProceso, 0) = 1
+                    AND clienteServicio.FechaFinalizacionAnalisis IS NOT NULL
+                    AND (CAST(GETDATE() AS DATE) <= CAST(COALESCE(
+                            clienteServicio.FechaLimiteCobroComercial,
+                            DATEADD(DAY, 10, clienteServicio.FechaFinalizacionAnalisis)) AS DATE)"
+                        + condicionSolicitudComercial + @")",
+                CrearParametros(new SqlParameter("@IdDocumentoCartera", idDocumentoCartera)));
+            return tabla.Rows.Count > 0 ? tabla.Rows[0] : null;
         }
 
         public DataTable ObtenerDocumentosCliente(int idCliente)

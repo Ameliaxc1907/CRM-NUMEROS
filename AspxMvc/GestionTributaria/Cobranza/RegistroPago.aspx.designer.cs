@@ -8,6 +8,10 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.HiddenField hfClienteId;
         protected global::System.Web.UI.WebControls.Literal litClientesDatalist;
         protected global::System.Web.UI.WebControls.DropDownList ddlDocumento;
+        protected global::System.Web.UI.WebControls.Panel pnlSolicitudCobranza;
+        protected global::System.Web.UI.WebControls.Label lblSolicitudCobranza;
+        protected global::System.Web.UI.WebControls.TextBox txtComentarioSolicitudCobranza;
+        protected global::System.Web.UI.WebControls.Button btnEnviarSolicitudCobranza;
         protected global::System.Web.UI.WebControls.TextBox txtFechaPago;
         protected global::System.Web.UI.WebControls.DropDownList ddlMetodoPago;
         protected global::System.Web.UI.WebControls.TextBox txtMonto;
