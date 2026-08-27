@@ -689,8 +689,9 @@
         .modern-radgrid.grid-filters-visible .rgFilterRow { display: table-row; }
         .grid-filter-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #d8e5ef; background: #f8fbfe; }
         .grid-filter-toolbar span { color: #58738d; font-size: 12px; }
-        .grid-filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid #bfd2e5; border-radius: 6px; background: #fff; color: #24527b; font-size: 12px; font-weight: 700; cursor: pointer; }
-        .grid-filter-toggle:hover, .grid-filter-toggle[aria-expanded="true"] { border-color: #1d5fd1; background: #edf4ff; color: #174da9; }
+        .grid-filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid #1d5fd1; border-radius: 6px; background: #2563eb; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .grid-filter-toggle span, .grid-filter-toggle i { color: #fff; }
+        .grid-filter-toggle:hover, .grid-filter-toggle[aria-expanded="true"] { border-color: #174da9; background: #1d4ed8; color: #fff; }
 
         @media (max-width: 780px) {
             .table-search-card { align-items: center; }

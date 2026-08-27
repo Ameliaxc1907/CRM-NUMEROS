@@ -94,8 +94,8 @@
                 </div>
                 <div class="cob-half">
                     <label class="cob-label" for="<%= fuComprobante.ClientID %>">Comprobante</label>
-                    <asp:FileUpload ID="fuComprobante" runat="server" CssClass="cob-input" />
-                    <div class="cob-help">Formatos permitidos: PDF, JPG, JPEG, PNG. Maximo 8 MB.</div>
+                    <asp:FileUpload ID="fuComprobante" runat="server" CssClass="cob-input" accept=".jpg,.jpeg,.jpe,.png,.gif,.bmp,.webp,.tif,.tiff,image/jpeg,image/png,image/gif,image/bmp,image/webp,image/tiff" />
+                    <div class="cob-help">Formatos permitidos: imágenes JPG, JPEG, JPE, PNG, GIF, BMP, WEBP o TIFF. Máximo 8 MB.</div>
                 </div>
                 <div class="cob-full">
                     <label class="cob-label" for="<%= txtObservacion.ClientID %>">Observacion</label>
@@ -132,7 +132,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="cob-half"><label class="cob-label" for="<%= fuComprobanteGlobal.ClientID %>">Comprobante</label><asp:FileUpload ID="fuComprobanteGlobal" runat="server" CssClass="cob-input"/></div>
+                <div class="cob-half"><label class="cob-label" for="<%= fuComprobanteGlobal.ClientID %>">Comprobante</label><asp:FileUpload ID="fuComprobanteGlobal" runat="server" CssClass="cob-input" accept=".jpg,.jpeg,.jpe,.png,.gif,.bmp,.webp,.tif,.tiff,image/jpeg,image/png,image/gif,image/bmp,image/webp,image/tiff"/><div class="cob-help">Solo imágenes. Máximo 8 MB.</div></div>
                 <div class="cob-full"><label class="cob-label" for="<%= txtObservacionGlobal.ClientID %>">Observación</label><asp:TextBox ID="txtObservacionGlobal" runat="server" TextMode="MultiLine" CssClass="cob-input" Rows="2"></asp:TextBox></div>
             </div>
         </div>

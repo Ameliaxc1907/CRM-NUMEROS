@@ -200,7 +200,15 @@ namespace AspxMvc.GestionTributaria
                 (SELECT COUNT(*) FROM GTCLIENTEPERIODSERV p WHERE p.idCliente=@clienteId AND p.estado=1) AS ServiciosActivos,
                 (SELECT COUNT(*) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,'')))) <> 'COTIZACION') AS TramitesProceso,
                 ISNULL((SELECT SUM(ISNULL(s.total,ISNULL(s.valor,0))) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,'')))) <> 'COTIZACION'),0) AS Facturado,
-                ISNULL((SELECT SUM((CASE WHEN UPPER(LTRIM(RTRIM(ISNULL(s.estadoAprobado,'')))) IN ('APROBADO','PAGADA') AND UPPER(LTRIM(RTRIM(ISNULL(s.aprobacion,'')))) <> 'PENDIENTE ANALISIS' THEN ISNULL(s.total,ISNULL(s.valor,0)) ELSE 0 END) + ISNULL(s.anticipo,0)) FROM GTCLIENTESSERVICIOS s WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,'')))) <> 'COTIZACION'),0) AS Pagado",
+                ISNULL((SELECT SUM(CASE
+                    WHEN ISNULL(s.total,ISNULL(s.valor,0)) <= ISNULL(s.anticipo,0) + ISNULL(pagosSistema.MontoPagado,0) + ISNULL(pagosCobranza.MontoPagado,0)
+                        THEN ISNULL(s.total,ISNULL(s.valor,0))
+                    ELSE ISNULL(s.anticipo,0) + ISNULL(pagosSistema.MontoPagado,0) + ISNULL(pagosCobranza.MontoPagado,0)
+                END)
+                FROM GTCLIENTESSERVICIOS s
+                OUTER APPLY (SELECT SUM(ISNULL(p.pago,0)) AS MontoPagado FROM GTPAGOSERVICIOS p WHERE p.idServicio=s.sec AND ISNULL(p.estado,'') <> 'ELIMINADO') pagosSistema
+                OUTER APPLY (SELECT SUM(ISNULL(cp.MontoPagado,0)) AS MontoPagado FROM CobranzaDocumento d INNER JOIN CobranzaPago cp ON cp.IdDocumentoCartera=d.IdDocumentoCartera WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=s.sec AND ISNULL(cp.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')) pagosCobranza
+                WHERE s.idCliente=@clienteId AND ISNULL(s.estado,'') <> 'ELIMINADO' AND UPPER(LTRIM(RTRIM(ISNULL(s.estado,'')))) <> 'COTIZACION'),0) AS Pagado",
                 new SqlParameter("@clienteId", clienteId));
 
             DataRow fila = indicadores.Rows[0];
@@ -239,7 +247,7 @@ namespace AspxMvc.GestionTributaria
                         ISNULL(cs.Tarifa,ISNULL(cs.valor,0)) AS Honorarios,
                         COALESCE(cs.fechaAnalisis,cs.FechaEntrega,cs.FechaVenta,cs.fechaRegistro) AS Fecha,
                         ISNULL(cs.total,ISNULL(cs.valor,0)) AS Valor,
-                        CASE WHEN ISNULL(cs.total,ISNULL(cs.valor,0)) > ISNULL(cs.anticipo,0) THEN ISNULL(cs.total,ISNULL(cs.valor,0))-ISNULL(cs.anticipo,0) ELSE 0 END AS Saldo,
+                        CASE WHEN ISNULL(cs.total,ISNULL(cs.valor,0)) > ISNULL(cs.anticipo,0) + ISNULL(pagosSistema.MontoPagado,0) + ISNULL(pagosCobranza.MontoPagado,0) THEN ISNULL(cs.total,ISNULL(cs.valor,0))-ISNULL(cs.anticipo,0)-ISNULL(pagosSistema.MontoPagado,0)-ISNULL(pagosCobranza.MontoPagado,0) ELSE 0 END AS Saldo,
                         ISNULL(NULLIF(cs.proceso,''),'') AS NumeroProceso,
                         ISNULL(NULLIF(cs.estadoAprobado,''),'Pendiente') AS EstadoSolicitud,
                         COALESCE(NULLIF(vendedorCliente.idUsuario,0), NULLIF(usuarioCliente.usu_secuencial,0), NULLIF(clienteActual.idVendedor,0), 0) AS VendedorId,
@@ -251,6 +259,8 @@ namespace AspxMvc.GestionTributaria
                     LEFT JOIN CLIENTES clienteActual ON clienteActual.codCliente=cs.idCliente
                     LEFT JOIN VENDEDOR vendedorCliente ON clienteActual.idVendedor=vendedorCliente.sec OR clienteActual.idVendedor=vendedorCliente.idUsuario
                     LEFT JOIN Usuario usuarioCliente ON usuarioCliente.usu_secuencial=ISNULL(vendedorCliente.idUsuario,clienteActual.idVendedor)
+                    OUTER APPLY (SELECT SUM(ISNULL(p.pago,0)) AS MontoPagado FROM GTPAGOSERVICIOS p WHERE p.idServicio=cs.sec AND ISNULL(p.estado,'') <> 'ELIMINADO') pagosSistema
+                    OUTER APPLY (SELECT SUM(ISNULL(cp.MontoPagado,0)) AS MontoPagado FROM CobranzaDocumento d INNER JOIN CobranzaPago cp ON cp.IdDocumentoCartera=d.IdDocumentoCartera WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=cs.sec AND ISNULL(cp.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')) pagosCobranza
                     WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
                       AND UPPER(LTRIM(RTRIM(ISNULL(cs.estado,'')))) <> 'COTIZACION'
                     UNION ALL

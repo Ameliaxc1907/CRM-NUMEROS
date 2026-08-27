@@ -268,13 +268,19 @@ namespace AspxMvc
             if (!modulo.ToUpperInvariant().Contains("COBRANZA"))
                 return;
 
-            // Los accesos adicionales se reservan al equipo operativo; los demas usuarios usan MENUACCESO.
-            if (!string.Equals(Convert.ToString(Session["tipouser"]), "14", StringComparison.Ordinal))
-                return;
-
             RadMenuItem moduloCobranza = BuscarItemPorTexto(RadMenu1.Items, "Modulo Cobranza")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "Modulo de Cobranza")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "Módulo de Cobranza");
+
+            // Los accesos adicionales se reservan al equipo operativo; los demas usuarios conservan MENUACCESO.
+            // Gestiones de pagos se muestra a cualquier perfil que ya tenga el módulo Cobranza.
+            if (!string.Equals(Convert.ToString(Session["tipouser"]), "14", StringComparison.Ordinal))
+            {
+                if (moduloCobranza != null)
+                    CompletarGestionesCobranza(moduloCobranza);
+                return;
+            }
+
             if (moduloCobranza == null)
             {
                 moduloCobranza = new RadMenuItem("Módulo de Cobranza");
@@ -290,7 +296,7 @@ namespace AspxMvc
             AgregarItemSiNoExiste(moduloCobranza.Items, "Promesas de pago", "~/GestionTributaria/Cobranza/PromesasPago.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Acuerdos de pago", "~/GestionTributaria/Cobranza/AcuerdosPago.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Recordatorios", "~/GestionTributaria/Cobranza/Recordatorios.aspx");
-            AgregarItemSiNoExiste(moduloCobranza.Items, "Registro de pagos", "~/GestionTributaria/Cobranza/RegistroPago.aspx");
+            CompletarGestionesCobranza(moduloCobranza);
             AgregarItemSiNoExiste(moduloCobranza.Items, "Reportes de cobranza", "~/GestionTributaria/Cobranza/ReportesCobranza.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "Estado de cuenta", "~/GestionTributaria/Cobranza/EstadoCuenta.aspx");
             AgregarItemSiNoExiste(moduloCobranza.Items, "KPIs de cobranza", "~/GestionTributaria/Cobranza/KpisCobranza.aspx");
@@ -300,6 +306,21 @@ namespace AspxMvc
             EliminarItemPorTexto(moduloCobranza.Items, "Cierre del día");
             foreach (RadMenuItem item in moduloCobranza.Items)
                 item.Text = (item.Text ?? "").ToUpperInvariant();
+        }
+
+        private void CompletarGestionesCobranza(RadMenuItem moduloCobranza)
+        {
+            QuitarAccesoDirectoPago(moduloCobranza, "~/GestionTributaria/Cobranza/RegistroPago.aspx");
+            QuitarAccesoDirectoPago(moduloCobranza, "~/GestionTributaria/Cobranza/AsignacionPagos.aspx");
+            RadMenuItem gestiones = BuscarItemPorTexto(moduloCobranza.Items, "GESTIONES");
+            if (gestiones == null)
+            {
+                gestiones = new RadMenuItem("GESTIONES");
+                moduloCobranza.Items.Add(gestiones);
+            }
+            gestiones.NavigateUrl = string.Empty;
+            AgregarItemAlGrupoSiNoExiste(gestiones, "REGISTRO DE PAGOS", "~/GestionTributaria/Cobranza/RegistroPago.aspx");
+            AgregarItemAlGrupoSiNoExiste(gestiones, "ASIGNACION DE PAGOS", "~/GestionTributaria/Cobranza/AsignacionPagos.aspx");
         }
 
         private void ReubicarRenovacionEnServicioCliente()
@@ -348,12 +369,18 @@ namespace AspxMvc
             ActualizarUrlItemSiExiste("Cotizaciones", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
             ActualizarUrlItemSiExiste("Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
 
-            RadMenuItem novedades = BuscarItemPorTexto(RadMenu1.Items, "NOVEDADES");
-            if (novedades != null)
+            RadMenuItem cliente360 = BuscarItemPorTexto(RadMenu1.Items, "CLIENTE 360")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "XPERTICIA 360")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "NOVEDADES");
+            if (cliente360 == null)
             {
-                novedades.Text = "CLIENTE 360";
-                novedades.NavigateUrl = "~/GestionTributaria/Xperticia360.aspx";
+                cliente360 = new RadMenuItem("CLIENTE 360");
+                RadMenu1.Items.Add(cliente360);
             }
+            else
+                cliente360.Text = "CLIENTE 360";
+
+            cliente360.NavigateUrl = "~/GestionTributaria/Xperticia360.aspx";
         }
 
         private void NormalizarMenuLateral()
@@ -558,6 +585,15 @@ namespace AspxMvc
             }
 
             return false;
+        }
+
+        private static void QuitarAccesoDirectoPago(RadMenuItem moduloCobranza, string url)
+        {
+            for (int i = moduloCobranza.Items.Count - 1; i >= 0; i--)
+            {
+                if (string.Equals(moduloCobranza.Items[i].NavigateUrl, url, StringComparison.OrdinalIgnoreCase))
+                    moduloCobranza.Items.RemoveAt(i);
+            }
         }
 
         private bool ExtraerItem(RadMenuItemCollection items, RadMenuItem objetivo)

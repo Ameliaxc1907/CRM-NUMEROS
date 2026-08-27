@@ -197,7 +197,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     lnkComprobante.Visible = true;
                     lblSinComprobante.Visible = false;
 
-                    if (extension == ".jpg" || extension == ".jpeg" || extension == ".png" || extension == ".gif")
+                    if (extension == ".jpg" || extension == ".jpeg" || extension == ".jpe" || extension == ".png" || extension == ".gif" || extension == ".bmp" || extension == ".webp" || extension == ".tif" || extension == ".tiff")
                     {
                         imgComprobante.ImageUrl = rutaUrl;
                         imgComprobante.Visible = true;

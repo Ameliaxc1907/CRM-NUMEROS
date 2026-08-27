@@ -2632,7 +2632,7 @@ namespace AspxMvc.Clases
         public DataTable ObtenerPagosStandBy(string estado)
         {
             return EjecutarTabla(
-                "SELECT v.IdValidacion, v.EsGlobal, v.IdCliente, v.IdDocumentoCartera, v.FechaPago, v.MontoPagado, v.MetodoPago, v.Referencia, v.NombreArchivo, v.RutaArchivo, v.FechaRegistro, v.Estado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente FROM dbo.CobranzaPagoValidacion v LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente WHERE v.Estado = @Estado ORDER BY v.FechaRegistro DESC",
+                "SELECT v.IdValidacion, v.EsGlobal, v.IdCliente, v.IdDocumentoCartera, v.FechaPago, v.MontoPagado, v.MetodoPago, v.Referencia, v.Observacion, v.NombreArchivo, v.RutaArchivo, v.FechaRegistro, v.Estado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente FROM dbo.CobranzaPagoValidacion v LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente WHERE v.Estado = @Estado ORDER BY v.FechaRegistro DESC",
                 CrearParametros(new SqlParameter("@Estado", estado)));
         }
         
