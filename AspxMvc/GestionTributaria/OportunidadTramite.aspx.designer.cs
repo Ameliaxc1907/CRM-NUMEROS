@@ -10,12 +10,24 @@ namespace AspxMvc.GestionTributaria
     {
         protected global::System.Web.UI.WebControls.Button btnIngresarOportunidad;
         protected global::System.Web.UI.WebControls.Panel pnlFormulario;
+        protected global::System.Web.UI.WebControls.Label lblNumeroProceso;
         protected global::System.Web.UI.WebControls.TextBox txtFechaIngreso;
         protected global::System.Web.UI.WebControls.TextBox txtFechaEntrega;
-        protected global::Telerik.Web.UI.RadAutoCompleteBox acbCliente;
-        protected global::System.Web.UI.WebControls.SqlDataSource SqlClientes;
+        protected global::System.Web.UI.WebControls.HiddenField hdnClienteId;
+        protected global::System.Web.UI.WebControls.TextBox txtRazonSocial;
+        protected global::System.Web.UI.WebControls.Button btnBuscarCliente;
+        protected global::System.Web.UI.WebControls.Button btnCambiarCliente;
+        protected global::System.Web.UI.WebControls.Label lblClienteSeleccionado;
+        protected global::System.Web.UI.WebControls.Panel pnlClientesEncontrados;
+        protected global::System.Web.UI.WebControls.GridView gvClientesEncontrados;
         protected global::System.Web.UI.WebControls.DropDownList ddlLineaServicio;
         protected global::System.Web.UI.WebControls.DropDownList ddlServicio;
-        protected global::System.Web.UI.WebControls.TextBox txtDetalle;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMesDesde;
+        protected global::System.Web.UI.WebControls.DropDownList ddlAnioDesde;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMesHasta;
+        protected global::System.Web.UI.WebControls.DropDownList ddlAnioHasta;
+        protected global::System.Web.UI.WebControls.Button btnEnviar;
+        protected global::System.Web.UI.WebControls.Label lblMensaje;
+        protected global::System.Web.UI.WebControls.GridView gvTramites;
     }
 }
