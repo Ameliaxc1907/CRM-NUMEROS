@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ApiTramites/ApiTramites.csproj" />
+  <Project Path="ApiTramites.Worker.csproj" />
+</Solution>
