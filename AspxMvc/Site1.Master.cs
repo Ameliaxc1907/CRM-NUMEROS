@@ -103,6 +103,7 @@ namespace AspxMvc
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
                     LimitarMenuFlujoAnalisis();
+                    CompletarAccesoOportunidadTramite();
                     OcultarCierreDiaCobranza();
                     PrepararMenuLateral(RadMenu1.Items, 0);
 
@@ -417,6 +418,36 @@ namespace AspxMvc
             EliminarItemPorTexto(RadMenu1.Items, "Flujo Tramites");
             EliminarItemPorTexto(RadMenu1.Items, "Órdenes de Stand");
             EliminarItemPorTexto(RadMenu1.Items, "Ordenes de Stand");
+        }
+
+        private void CompletarAccesoOportunidadTramite()
+        {
+            if (!ObtenerModuloActual().ToUpperInvariant().Contains("ANALISIS"))
+                return;
+
+            RadMenuItem analisis = BuscarItemPorTexto(RadMenu1.Items, "ANÁLISIS")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "ANALISIS");
+            if (analisis == null)
+                return;
+
+            const string texto = "CREAR OPORTUNIDAD DE TRÁMITE";
+            const string url = "~/GestionTributaria/OportunidadTramite.aspx";
+            RadMenuItem acceso = BuscarItemPorTexto(analisis.Items, texto);
+            if (acceso == null)
+            {
+                acceso = new RadMenuItem(texto);
+                int indiceFlujo = -1;
+                for (int i = 0; i < analisis.Items.Count; i++)
+                {
+                    if (string.Equals(analisis.Items[i].Text, "FLUJO", StringComparison.OrdinalIgnoreCase))
+                    {
+                        indiceFlujo = i;
+                        break;
+                    }
+                }
+                analisis.Items.Insert(indiceFlujo >= 0 ? indiceFlujo + 1 : analisis.Items.Count, acceso);
+            }
+            acceso.NavigateUrl = url;
         }
 
         private void ConvertirMenuAdministrativoAMayusculas()
