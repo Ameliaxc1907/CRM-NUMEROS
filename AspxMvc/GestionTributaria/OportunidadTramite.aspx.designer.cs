@@ -16,7 +16,6 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.SqlDataSource SqlClientes;
         protected global::System.Web.UI.WebControls.DropDownList ddlLineaServicio;
         protected global::System.Web.UI.WebControls.DropDownList ddlServicio;
-        protected global::System.Web.UI.WebControls.TextBox txtNumeroTramite;
         protected global::System.Web.UI.WebControls.TextBox txtDetalle;
     }
 }

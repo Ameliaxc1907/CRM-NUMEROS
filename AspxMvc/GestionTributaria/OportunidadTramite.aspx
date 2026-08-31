@@ -53,10 +53,6 @@
                         <label>Tasa</label>
                         <div class="ot-readonly ot-readonly-empty"></div>
                     </div>
-                    <div class="ot-field">
-                        <label>Número de trámite</label>
-                        <asp:TextBox ID="txtNumeroTramite" runat="server" CssClass="ot-input" placeholder="Ingrese el número de trámite" />
-                    </div>
                     <div class="ot-field ot-field-full">
                         <label>Detalle <span class="ot-required">*</span></label>
                         <asp:TextBox ID="txtDetalle" runat="server" CssClass="ot-textarea" TextMode="MultiLine" Rows="4" placeholder="Describa el detalle de la oportunidad de trámite" />
