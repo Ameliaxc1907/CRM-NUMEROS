@@ -182,13 +182,139 @@ namespace AspxMvc.GestionTributaria
             }
 
             string textoNumero = numeroTramite == null ? string.Empty : numeroTramite.Text.Trim();
-            Ejecutar(@"UPDATE dbo.AnalisisOportunidadTramite SET NumeroTramite=@numero,ValorSolicitado=@valor,FechaActualizacion=GETDATE()
-                WHERE Id=@id AND Estado='ACTIVA'",
-                new SqlParameter("@numero", string.IsNullOrWhiteSpace(textoNumero) ? (object)DBNull.Value : textoNumero),
-                new SqlParameter("@valor", string.IsNullOrWhiteSpace(textoValor) ? (object)DBNull.Value : valor),
-                new SqlParameter("@id", oportunidadId));
-            MostrarMensaje("Número de trámite y valor solicitado actualizados.", false);
+            bool listoParaSeguimiento = !string.IsNullOrWhiteSpace(textoNumero) && !string.IsNullOrWhiteSpace(textoValor);
+
+            try
+            {
+                using (SqlConnection conexion = new SqlConnection(connectionString))
+                {
+                    conexion.Open();
+                    SqlTransaction transaccion = conexion.BeginTransaction();
+                    try
+                    {
+                        SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE dbo.AnalisisOportunidadTramite
+                            SET NumeroTramite=@numero,ValorSolicitado=@valor,FechaActualizacion=GETDATE()
+                            WHERE Id=@id AND Estado='ACTIVA'");
+                        actualizar.Parameters.AddWithValue("@numero", string.IsNullOrWhiteSpace(textoNumero) ? (object)DBNull.Value : textoNumero);
+                        actualizar.Parameters.AddWithValue("@valor", string.IsNullOrWhiteSpace(textoValor) ? (object)DBNull.Value : valor);
+                        actualizar.Parameters.AddWithValue("@id", oportunidadId);
+                        if (actualizar.ExecuteNonQuery() == 0)
+                            throw new InvalidOperationException("La oportunidad ya no está activa o no existe.");
+
+                        bool sincronizado = false;
+                        if (listoParaSeguimiento)
+                            sincronizado = SincronizarOportunidadSeguimiento(conexion, transaccion, oportunidadId);
+
+                        transaccion.Commit();
+                        MostrarMensaje(sincronizado
+                            ? "Número de trámite y valor solicitado guardados. El trámite ya fue enviado a Seguimiento de Trámites."
+                            : "Número de trámite y valor solicitado actualizados.", false);
+                    }
+                    catch
+                    {
+                        transaccion.Rollback();
+                        throw;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("No fue posible guardar el trámite: " + ex.Message, true);
+            }
+
             CargarListado();
+        }
+
+        private bool SincronizarOportunidadSeguimiento(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId)
+        {
+            SqlCommand verificar = CrearComando(conexion, transaccion, @"
+SELECT CASE WHEN OBJECT_ID(N'dbo.GTSEGUIMIENTOTRAMITES',N'U') IS NOT NULL
+              AND OBJECT_ID(N'dbo.GTSEGUIMIENTOTRAMITESLOG',N'U') IS NOT NULL
+              AND OBJECT_ID(N'dbo.fn_GT_SumarDiasLaborables',N'FN') IS NOT NULL
+            THEN 1 ELSE 0 END");
+            if (Convert.ToInt32(verificar.ExecuteScalar()) != 1)
+                throw new InvalidOperationException("La estructura de Seguimiento de Trámites no está completa en esta base. Ejecute el script 20260831_001_seguimiento_tramites.sql.");
+
+            SqlCommand sincronizar = CrearComando(conexion, transaccion, @"
+DECLARE @cliente INT,
+        @servicio INT,
+        @numero VARCHAR(100),
+        @valor DECIMAL(18,2),
+        @nombre NVARCHAR(250),
+        @tipo NVARCHAR(250),
+        @detalle NVARCHAR(MAX),
+        @fechaBase DATETIME;
+
+SELECT @cliente=o.ClienteId,
+       @servicio=o.ServicioId,
+       @numero=NULLIF(LTRIM(RTRIM(o.NumeroTramite)),''),
+       @valor=o.ValorSolicitado,
+       @nombre=c.nombreRazonSocial,
+       @tipo=s.descripcion,
+       @detalle='Periodo ' + RIGHT('0'+CONVERT(VARCHAR(2),o.MesDesde),2) + '/' + CONVERT(VARCHAR(4),o.AnioDesde)
+            + ' a ' + RIGHT('0'+CONVERT(VARCHAR(2),o.MesHasta),2) + '/' + CONVERT(VARCHAR(4),o.AnioHasta),
+       @fechaBase=ISNULL(o.FechaActualizacion,o.FechaCreacion)
+FROM dbo.AnalisisOportunidadTramite o
+INNER JOIN dbo.CLIENTES c ON c.codCliente=o.ClienteId
+INNER JOIN dbo.GTSERVICIOS s ON s.idServicio=o.ServicioId
+WHERE o.Id=@id AND o.Estado='ACTIVA';
+
+IF @cliente IS NULL OR @numero IS NULL OR @valor IS NULL
+BEGIN
+    SELECT CAST(0 AS INT);
+    RETURN;
+END;
+
+IF EXISTS
+(
+    SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES
+    WHERE tramiteNum=@numero AND activo=1
+      AND ISNULL(idOportunidad,0)<>@id
+)
+    THROW 51020, 'El número de trámite ya está asociado a otra oportunidad activa en Seguimiento de Trámites.', 1;
+
+IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WHERE idOportunidad=@id)
+BEGIN
+    UPDATE dbo.GTSEGUIMIENTOTRAMITES
+    SET idCliente=@cliente,
+        idServicio=@servicio,
+        nombreRazonSocial=@nombre,
+        tipoTramite=@tipo,
+        detalle=@detalle,
+        valorSolicitado=@valor,
+        tramiteNum=@numero,
+        fechaActualizacion=GETDATE()
+    WHERE idOportunidad=@id;
+
+    DECLARE @secExistente INT=(SELECT TOP 1 sec FROM dbo.GTSEGUIMIENTOTRAMITES WHERE idOportunidad=@id ORDER BY sec DESC);
+    INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
+    VALUES(@secExistente,'ACTUALIZACION','Número de trámite/valor actualizado desde Crear Oportunidad de Trámite.');
+
+    SELECT CAST(1 AS INT);
+    RETURN;
+END;
+
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITES
+(
+    idCliente,idServicio,idOportunidad,nombreRazonSocial,tipoTramite,detalle,
+    valorSolicitado,fechaIngreso,tramiteNum,estadoCrm,fechaEstimadaVencimiento,
+    mesAnioIngreso,fechaCreacion,fechaActualizacion
+)
+VALUES
+(
+    @cliente,@servicio,@id,@nombre,@tipo,@detalle,
+    @valor,@fechaBase,@numero,'EN_SEGUIMIENTO',dbo.fn_GT_SumarDiasLaborables(@fechaBase,120),
+    UPPER(LEFT(DATENAME(MONTH,@fechaBase),3)) + ' ' + CONVERT(VARCHAR(4),YEAR(@fechaBase)),GETDATE(),GETDATE()
+);
+
+DECLARE @secNuevo INT=CAST(SCOPE_IDENTITY() AS INT);
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
+VALUES(@secNuevo,'INGRESO','Trámite enviado a Seguimiento desde el botón Guardar de Crear Oportunidad.');
+
+SELECT CAST(1 AS INT);");
+            sincronizar.Parameters.AddWithValue("@id", oportunidadId);
+            object resultado = sincronizar.ExecuteScalar();
+            return resultado != null && resultado != DBNull.Value && Convert.ToInt32(resultado) == 1;
         }
 
         private void EliminarTramite(int oportunidadId)
