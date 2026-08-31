@@ -175,14 +175,12 @@ namespace AspxMvc.GestionTributaria
             TextBox valorSolicitado = fila == null ? null : fila.FindControl("txtValorSolicitado") as TextBox;
             decimal valor = 0m;
             string textoValor = valorSolicitado == null ? string.Empty : valorSolicitado.Text.Trim();
-            if (!string.IsNullOrWhiteSpace(textoValor) && !IntentarLeerValor(textoValor, out valor))
+            string textoNumero = numeroTramite == null ? string.Empty : numeroTramite.Text.Trim();
+            if (string.IsNullOrWhiteSpace(textoNumero) || string.IsNullOrWhiteSpace(textoValor) || !IntentarLeerValor(textoValor, out valor) || valor < 0)
             {
-                MostrarMensaje("El valor solicitado debe ser numérico.", true);
+                MostrarMensaje("Ingrese el número de trámite y un valor solicitado válido para enviarlo a Seguimiento de trámites.", true);
                 return;
             }
-
-            string textoNumero = numeroTramite == null ? string.Empty : numeroTramite.Text.Trim();
-            bool listoParaSeguimiento = !string.IsNullOrWhiteSpace(textoNumero) && !string.IsNullOrWhiteSpace(textoValor);
 
             try
             {
@@ -201,14 +199,17 @@ namespace AspxMvc.GestionTributaria
                         if (actualizar.ExecuteNonQuery() == 0)
                             throw new InvalidOperationException("La oportunidad ya no está activa o no existe.");
 
-                        bool sincronizado = false;
-                        if (listoParaSeguimiento)
-                            sincronizado = SincronizarOportunidadSeguimiento(conexion, transaccion, oportunidadId);
+                        bool sincronizado = SincronizarOportunidadSeguimiento(conexion, transaccion, oportunidadId);
+                        if (!sincronizado)
+                            throw new InvalidOperationException("No fue posible preparar el trámite para Seguimiento de Trámites.");
+
+                        SqlCommand enviar = CrearComando(conexion, transaccion, "UPDATE dbo.AnalisisOportunidadTramite SET Estado='EN_SEGUIMIENTO',FechaActualizacion=GETDATE() WHERE Id=@id AND Estado='ACTIVA'");
+                        enviar.Parameters.AddWithValue("@id", oportunidadId);
+                        if (enviar.ExecuteNonQuery() != 1)
+                            throw new InvalidOperationException("El trámite no pudo marcarse como enviado.");
 
                         transaccion.Commit();
-                        MostrarMensaje(sincronizado
-                            ? "Número de trámite y valor solicitado guardados. El trámite ya fue enviado a Seguimiento de Trámites."
-                            : "Número de trámite y valor solicitado actualizados.", false);
+                        MostrarMensaje("Número de trámite y valor solicitado guardados. El trámite ya fue enviado a Seguimiento de Trámites.", false);
                     }
                     catch
                     {
