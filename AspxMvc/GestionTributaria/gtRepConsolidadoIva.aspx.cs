@@ -21,7 +21,11 @@ namespace AspxMvc
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 int idMov = v.validaNumInt(lblIdMovimiento.Text);
-                Datos.GTINICIAL ini = db.GTINICIAL.Single(a => a.sec == idMov);
+                try
+                {
+                    Datos.GTINICIAL ini = db.GTINICIAL.Single(a => a.sec == idMov);
+                
+              
                 int mes = v.validaNumInt(ini.desdeMesNum.ToString());
                 int anio = v.validaNumInt(ini.anio.ToString());
 
@@ -48,6 +52,12 @@ namespace AspxMvc
                     calculosSemestral(14, lblCredTrib13, lblDevIVA13, lblVentas13, lblCompras13, lblImpCausado13, lblRetencionesIVA13, lblCreditoTributarioMes13, lblImpPagarMes13);
                     totalSemestre();
                 }
+
+            }
+              catch 
+                {
+
+            }
             }
             //grabaIvaDec();
         }
