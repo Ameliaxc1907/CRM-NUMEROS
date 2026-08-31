@@ -267,6 +267,7 @@
     <Content Include="GestionTributaria\PrincipalDecIva.aspx" />
     <Content Include="GestionTributaria\PrincipalFlujo.aspx" />
     <Content Include="GestionTributaria\PrincipalFlujoDev.aspx" />
+    <Content Include="GestionTributaria\OportunidadTramite.aspx" />
     <Content Include="GestionTributaria\Seguimiento.aspx" />
     <Content Include="GestionTributaria\PrincipalIva.aspx" />
     <Content Include="GestionTributaria\Renovacion.aspx" />
@@ -1812,6 +1813,13 @@
     </Compile>
     <Compile Include="GestionTributaria\PrincipalFlujoDev.aspx.designer.cs">
       <DependentUpon>PrincipalFlujoDev.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\OportunidadTramite.aspx.cs">
+      <DependentUpon>OportunidadTramite.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\OportunidadTramite.aspx.designer.cs">
+      <DependentUpon>OportunidadTramite.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\PrincipalIva.aspx.cs">
       <DependentUpon>PrincipalIva.aspx</DependentUpon>
