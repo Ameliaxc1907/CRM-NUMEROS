@@ -24,6 +24,17 @@ namespace AspxMvc.GestionTributaria
         {
             Response.Redirect("/GestionTributaria/PrincipalFlujo.aspx");
         }
+
+        protected void imgSeguimientoTramites_Click(object sender, ImageClickEventArgs e)
+        {
+            Response.Redirect("/GestionTributaria/Seguimiento.aspx");
+        }
+
+        protected void lnkSeguimientoTramites_Click(object sender, EventArgs e)
+        {
+            Response.Redirect("/GestionTributaria/Seguimiento.aspx");
+        }
+
         protected void imgInicio_Click(object sender, ImageClickEventArgs e)
         {
             cargaTipoUsuario();

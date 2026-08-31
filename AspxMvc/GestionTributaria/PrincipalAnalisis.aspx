@@ -136,11 +136,11 @@
                 <div class="col-md-12 col-sm-4">
                     <div class="timeline-thumb">
                         <div class="thumb">
-                            <asp:ImageButton ID="ImageButton1" runat="server" Height="50px" ImageUrl="~/imagenes/tramites.png" Width="50px" />
+                            <asp:ImageButton ID="ImageButton1" runat="server" Height="50px" ImageUrl="~/imagenes/tramites.png" Width="50px" OnClick="imgSeguimientoTramites_Click" />
                         </div>
                         <div class="overlay">
                             <div class="timeline-caption">
-                                <asp:LinkButton ID="lnkConsultaTramites" runat="server">CONSULTA TRAMITES</asp:LinkButton>
+                                <asp:LinkButton ID="lnkConsultaTramites" runat="server" OnClick="lnkSeguimientoTramites_Click">SEGUIMIENTO DE TRÁMITES</asp:LinkButton>
                             </div>
                         </div>
                     </div>

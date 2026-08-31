@@ -267,6 +267,7 @@
     <Content Include="GestionTributaria\PrincipalDecIva.aspx" />
     <Content Include="GestionTributaria\PrincipalFlujo.aspx" />
     <Content Include="GestionTributaria\PrincipalFlujoDev.aspx" />
+    <Content Include="GestionTributaria\Seguimiento.aspx" />
     <Content Include="GestionTributaria\PrincipalIva.aspx" />
     <Content Include="GestionTributaria\Renovacion.aspx" />
     <Content Include="GestionTributaria\RENTA.html" />

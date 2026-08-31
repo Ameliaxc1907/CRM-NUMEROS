@@ -409,6 +409,10 @@ namespace AspxMvc
             if (!ObtenerModuloActual().ToUpperInvariant().Contains("ANALISIS"))
                 return;
 
+            ActualizarUrlItemSiExiste("Seguimiento Trámites", "~/GestionTributaria/Seguimiento.aspx");
+            ActualizarUrlItemSiExiste("Seguimiento Tramites", "~/GestionTributaria/Seguimiento.aspx");
+            ActualizarUrlItemSiExiste("Seguimiento de Trámites", "~/GestionTributaria/Seguimiento.aspx");
+            ActualizarUrlItemSiExiste("Seguimiento de Tramites", "~/GestionTributaria/Seguimiento.aspx");
             EliminarItemPorTexto(RadMenu1.Items, "Flujo Trámites");
             EliminarItemPorTexto(RadMenu1.Items, "Flujo Tramites");
             EliminarItemPorTexto(RadMenu1.Items, "Órdenes de Stand");
