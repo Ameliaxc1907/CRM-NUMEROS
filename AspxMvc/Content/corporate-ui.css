@@ -1157,6 +1157,91 @@ button:hover,
     border-top: 1px solid var(--corp-border) !important;
 }
 
+/* RadGrid Command & Export Buttons (Blue) */
+.RadGrid .rgCommandCell .rgButton,
+.RadGrid .rgCommandTable input[type="submit"],
+.RadGrid .rgCommandTable input[type="button"],
+.RadGrid .rgCommandTable button,
+.RadGrid .rgExportToExcel,
+.RadGrid .rgExportToPdf,
+.RadGrid .rgExpXLS,
+.RadGrid .rgExpPDF,
+.modern-radgrid .rgCommandCell .rgButton,
+.modern-radgrid .rgCommandTable input[type="submit"],
+.modern-radgrid .rgCommandTable input[type="button"],
+.modern-radgrid .rgCommandTable button,
+.modern-radgrid .rgExportToExcel,
+.modern-radgrid .rgExportToPdf,
+.modern-radgrid .rgExpXLS,
+.modern-radgrid .rgExpPDF {
+    background: #0056b3 !important;
+    background-color: #0056b3 !important;
+    background-image: none !important;
+    border: 1px solid #004494 !important;
+    border-radius: 7px !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(0, 86, 179, 0.25) !important;
+}
+
+.RadGrid .rgCommandCell .rgButton:hover,
+.RadGrid .rgCommandTable input[type="submit"]:hover,
+.RadGrid .rgCommandTable input[type="button"]:hover,
+.RadGrid .rgCommandTable button:hover,
+.RadGrid .rgExportToExcel:hover,
+.RadGrid .rgExportToPdf:hover,
+.modern-radgrid .rgCommandCell .rgButton:hover,
+.modern-radgrid .rgCommandTable input[type="submit"]:hover,
+.modern-radgrid .rgCommandTable input[type="button"]:hover,
+.modern-radgrid .rgCommandTable button:hover,
+.modern-radgrid .rgExportToExcel:hover,
+.modern-radgrid .rgExportToPdf:hover {
+    background: #004494 !important;
+    background-color: #004494 !important;
+    border-color: #003366 !important;
+    color: #ffffff !important;
+}
+
+/* RadGrid Pager Navigation & Dropdown Arrow (Blue) */
+.RadGrid .rgPager button,
+.RadGrid .rgPager input[type="button"],
+.RadGrid .rgPager input[type="submit"],
+.RadGrid .rgPager .rgActionButton,
+.RadGrid .rgPager .RadComboBox .rcbArrowCell,
+.RadGrid .rgPager .RadComboBox .rcbArrow,
+.RadGrid .rgPager .RadComboBox button,
+.RadGrid .rgPager .RadComboBox input[type="button"],
+.RadGrid .rgPager .RadComboBox .rcbActionButton,
+.modern-radgrid .rgPager button,
+.modern-radgrid .rgPager input[type="button"],
+.modern-radgrid .rgPager input[type="submit"],
+.modern-radgrid .rgPager .rgActionButton,
+.modern-radgrid .rgPager .RadComboBox .rcbArrowCell,
+.modern-radgrid .rgPager .RadComboBox .rcbArrow,
+.modern-radgrid .rgPager .RadComboBox button,
+.modern-radgrid .rgPager .RadComboBox input[type="button"],
+.modern-radgrid .rgPager .RadComboBox .rcbActionButton {
+    background: #0056b3 !important;
+    background-color: #0056b3 !important;
+    background-image: none !important;
+    border: 1px solid #004494 !important;
+    border-radius: 6px !important;
+    color: #ffffff !important;
+}
+
+.RadGrid .rgPager button:hover,
+.RadGrid .rgPager input[type="button"]:hover,
+.RadGrid .rgPager .rgActionButton:hover,
+.RadGrid .rgPager .RadComboBox:hover .rcbArrowCell,
+.modern-radgrid .rgPager button:hover,
+.modern-radgrid .rgPager input[type="button"]:hover,
+.modern-radgrid .rgPager .rgActionButton:hover,
+.modern-radgrid .rgPager .RadComboBox:hover .rcbArrowCell {
+    background: #004494 !important;
+    background-color: #004494 !important;
+    border-color: #003366 !important;
+    color: #ffffff !important;
+}
+
 .RadWindow,
 .RadWindow .rwTable {
     font-family: var(--corp-font) !important;

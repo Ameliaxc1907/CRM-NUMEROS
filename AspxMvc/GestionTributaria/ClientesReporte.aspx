@@ -94,8 +94,106 @@
         .modern-radgrid.grid-filters-visible .rgFilterRow { display: table-row; }
         .grid-filter-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #d8e5ef; background: #f8fbfe; }
         .grid-filter-toolbar span { color: #58738d; font-size: 12px; }
-        .grid-filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid #bfd2e5; border-radius: 6px; background: #fff; color: #24527b; font-size: 12px; font-weight: 700; cursor: pointer; }
-        .grid-filter-toggle:hover, .grid-filter-toggle[aria-expanded="true"] { border-color: #1d5fd1; background: #edf4ff; color: #174da9; }
+        button.grid-filter-toggle,
+        .grid-filter-toggle { display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 34px !important; padding: 0 14px !important; border: 1px solid #004494 !important; border-radius: 7px !important; background: #0056b3 !important; background-color: #0056b3 !important; background-image: none !important; color: #ffffff !important; font-size: 12px !important; font-weight: 700 !important; cursor: pointer !important; box-shadow: 0 2px 4px rgba(0, 86, 179, 0.25) !important; }
+        button.grid-filter-toggle span, button.grid-filter-toggle i,
+        .grid-filter-toggle span, .grid-filter-toggle i { color: #ffffff !important; }
+        button.grid-filter-toggle:hover, button.grid-filter-toggle:focus, button.grid-filter-toggle[aria-expanded="true"],
+        .grid-filter-toggle:hover, .grid-filter-toggle[aria-expanded="true"] { border-color: #003366 !important; background: #004494 !important; background-color: #004494 !important; background-image: none !important; color: #ffffff !important; }
+
+        /* Botones de Exportación (Excel y PDF) */
+        .modern-radgrid .rgCommandRow button,
+        .modern-radgrid .rgCommandRow input,
+        .modern-radgrid .rgCommandRow a,
+        .modern-radgrid .rgCommandCell .rgButton,
+        .modern-radgrid .rgCommandCell button,
+        .modern-radgrid .rgCommandCell input,
+        .modern-radgrid .rgCommandTable input[type="submit"],
+        .modern-radgrid .rgCommandTable input[type="button"],
+        .modern-radgrid .rgCommandTable button,
+        .modern-radgrid .rgExportToExcel,
+        .modern-radgrid .rgExportToPdf,
+        .modern-radgrid .rgExpXLS,
+        .modern-radgrid .rgExpPDF {
+            background: #0056b3 !important;
+            background-color: #0056b3 !important;
+            background-image: none !important;
+            border: 1px solid #004494 !important;
+            border-radius: 7px !important;
+            color: #ffffff !important;
+            box-shadow: 0 2px 4px rgba(0, 86, 179, 0.2) !important;
+            cursor: pointer !important;
+        }
+        .modern-radgrid .rgCommandRow button:hover,
+        .modern-radgrid .rgCommandRow input:hover,
+        .modern-radgrid .rgCommandRow a:hover,
+        .modern-radgrid .rgCommandCell .rgButton:hover,
+        .modern-radgrid .rgCommandCell button:hover,
+        .modern-radgrid .rgCommandTable input[type="submit"]:hover,
+        .modern-radgrid .rgCommandTable input[type="button"]:hover,
+        .modern-radgrid .rgCommandTable button:hover,
+        .modern-radgrid .rgExportToExcel:hover,
+        .modern-radgrid .rgExportToPdf:hover,
+        .modern-radgrid .rgExpXLS:hover,
+        .modern-radgrid .rgExpPDF:hover {
+            background: #004494 !important;
+            background-color: #004494 !important;
+            border-color: #003366 !important;
+            color: #ffffff !important;
+        }
+
+        /* Botones de Paginación */
+        .modern-radgrid .rgPager button,
+        .modern-radgrid .rgPager input[type="button"],
+        .modern-radgrid .rgPager input[type="submit"],
+        .modern-radgrid .rgPager .rgActionButton,
+        .modern-radgrid .rgPager .rgPageFirst,
+        .modern-radgrid .rgPager .rgPagePrev,
+        .modern-radgrid .rgPager .rgPageNext,
+        .modern-radgrid .rgPager .rgPageLast {
+            background: #0056b3 !important;
+            background-color: #0056b3 !important;
+            background-image: none !important;
+            border: 1px solid #004494 !important;
+            border-radius: 6px !important;
+            color: #ffffff !important;
+            cursor: pointer !important;
+        }
+        .modern-radgrid .rgPager button:hover,
+        .modern-radgrid .rgPager input:hover,
+        .modern-radgrid .rgPager .rgActionButton:hover {
+            background: #004494 !important;
+            background-color: #004494 !important;
+            border-color: #003366 !important;
+        }
+        .modern-radgrid .rgPager .RadComboBox .rcbArrowCell,
+        .modern-radgrid .rgPager .RadComboBox .rcbArrowCell button,
+        .modern-radgrid .rgPager .RadComboBox .rcbArrowCell a,
+        .modern-radgrid .rgPager .RadComboBox .rcbArrow,
+        .modern-radgrid .rgPager .RadComboBox button,
+        .modern-radgrid .rgPager .RadComboBox input[type="button"],
+        .modern-radgrid .rgPager .RadComboBox .rcbActionButton {
+            background: #0056b3 !important;
+            background-color: #0056b3 !important;
+            background-image: none !important;
+            border-color: #004494 !important;
+            color: #ffffff !important;
+        }
+
+        /* Botones de acción en filas */
+        .grid-actions-inline a {
+            color: #0056b3 !important;
+            border: 1px solid #cbd5e1 !important;
+            background: #ffffff !important;
+            font-weight: 700 !important;
+            border-radius: 6px !important;
+            transition: all .15s ease !important;
+        }
+        .grid-actions-inline a:hover {
+            background: #0056b3 !important;
+            color: #ffffff !important;
+            border-color: #004494 !important;
+        }
 
         @media (max-width: 780px) {
             .table-search-card { align-items: center; }
@@ -787,10 +885,55 @@
                     </div>
                 </div>
 
+                <style type="text/css">
+                    /* Forzar botones de exportación y paginación a Azul Corporativo */
+                    .modern-radgrid .rgCommandRow button,
+                    .modern-radgrid .rgCommandRow input,
+                    .modern-radgrid .rgCommandRow a,
+                    .modern-radgrid .rgCommandCell button,
+                    .modern-radgrid .rgCommandCell input,
+                    .modern-radgrid .rgCommandCell a,
+                    .modern-radgrid .rgCommandCell .rgButton,
+                    .modern-radgrid .rgCommandTable button,
+                    .modern-radgrid .rgCommandTable input,
+                    .modern-radgrid .rgCommandTable a,
+                    .modern-radgrid .rgExportToExcel,
+                    .modern-radgrid .rgExportToPdf,
+                    .modern-radgrid .rgExpXLS,
+                    .modern-radgrid .rgExpPDF,
+                    .modern-radgrid input[title*="Excel" i],
+                    .modern-radgrid input[title*="Pdf" i],
+                    .modern-radgrid button[title*="Excel" i],
+                    .modern-radgrid button[title*="Pdf" i] {
+                        background: #0056b3 !important;
+                        background-color: #0056b3 !important;
+                        background-image: none !important;
+                        border: 1px solid #004494 !important;
+                        border-radius: 7px !important;
+                        color: #ffffff !important;
+                        box-shadow: 0 4px 8px rgba(0, 86, 179, 0.25) !important;
+                        cursor: pointer !important;
+                    }
+                    .modern-radgrid .rgCommandRow button:hover,
+                    .modern-radgrid .rgCommandRow input:hover,
+                    .modern-radgrid .rgCommandTable button:hover,
+                    .modern-radgrid .rgCommandTable input:hover,
+                    .modern-radgrid .rgExportToExcel:hover,
+                    .modern-radgrid .rgExportToPdf:hover,
+                    .modern-radgrid .rgExpXLS:hover,
+                    .modern-radgrid .rgExpPDF:hover {
+                        background: #004494 !important;
+                        background-color: #004494 !important;
+                        background-image: none !important;
+                        border-color: #003366 !important;
+                        color: #ffffff !important;
+                    }
+                </style>
+
                 <div class="grid-box crm-scroll-region">
                     <div class="grid-filter-toolbar">
                         <span>Use filtros por columna para una búsqueda más específica.</span>
-                        <button type="button" class="grid-filter-toggle" aria-expanded="false" onclick="toggleGridFilters(this)"><i class="fas fa-filter" aria-hidden="true"></i><span>Mostrar filtros</span></button>
+                        <button type="button" class="grid-filter-toggle" style="background: #0056b3 !important; background-color: #0056b3 !important; background-image: none !important; border-color: #004494 !important; color: #ffffff !important;" aria-expanded="false" onclick="toggleGridFilters(this)"><i class="fas fa-filter" aria-hidden="true" style="color: #ffffff !important;"></i><span style="color: #ffffff !important;">Mostrar filtros</span></button>
                     </div>
                     <telerik:RadGrid ID="RadGrid1" runat="server" CssClass="modern-radgrid" RenderMode="Lightweight"
                         AllowPaging="True" AllowSorting="True" AllowFilteringByColumn="True" FilterType="Classic"

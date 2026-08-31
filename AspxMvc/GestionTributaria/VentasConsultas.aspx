@@ -689,9 +689,12 @@
         .modern-radgrid.grid-filters-visible .rgFilterRow { display: table-row; }
         .grid-filter-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #d8e5ef; background: #f8fbfe; }
         .grid-filter-toolbar span { color: #58738d; font-size: 12px; }
-        .grid-filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid #1d5fd1; border-radius: 6px; background: #2563eb; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
-        .grid-filter-toggle span, .grid-filter-toggle i { color: #fff; }
-        .grid-filter-toggle:hover, .grid-filter-toggle[aria-expanded="true"] { border-color: #174da9; background: #1d4ed8; color: #fff; }
+        button.grid-filter-toggle,
+        .grid-filter-toggle { display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 34px !important; padding: 0 14px !important; border: 1px solid #004494 !important; border-radius: 7px !important; background: #0056b3 !important; background-color: #0056b3 !important; background-image: none !important; color: #fff !important; font-size: 12px !important; font-weight: 700 !important; cursor: pointer !important; box-shadow: 0 2px 4px rgba(0, 86, 179, 0.25) !important; }
+        button.grid-filter-toggle span, button.grid-filter-toggle i,
+        .grid-filter-toggle span, .grid-filter-toggle i { color: #fff !important; }
+        button.grid-filter-toggle:hover, button.grid-filter-toggle:focus, button.grid-filter-toggle[aria-expanded="true"],
+        .grid-filter-toggle:hover, .grid-filter-toggle[aria-expanded="true"] { border-color: #003366 !important; background: #004494 !important; background-color: #004494 !important; background-image: none !important; color: #fff !important; }
 
         @media (max-width: 780px) {
             .table-search-card { align-items: center; }
@@ -776,7 +779,7 @@
         <div class="grid-box crm-section-body crm-scroll-region" role="region" aria-label="Resultados de la consulta de ventas">
             <div class="grid-filter-toolbar">
                 <span>Use filtros por columna para una búsqueda más específica.</span>
-                <button type="button" class="grid-filter-toggle" aria-expanded="false" onclick="toggleGridFilters(this)"><i class="fas fa-filter" aria-hidden="true"></i><span>Mostrar filtros</span></button>
+                <button type="button" class="grid-filter-toggle" style="background: #0056b3 !important; background-color: #0056b3 !important; background-image: none !important; border-color: #004494 !important; color: #ffffff !important;" aria-expanded="false" onclick="toggleGridFilters(this)"><i class="fas fa-filter" aria-hidden="true" style="color: #ffffff !important;"></i><span style="color: #ffffff !important;">Mostrar filtros</span></button>
             </div>
             <telerik:RadGrid ID="RadGrid1" runat="server" ShowFooter="true" CssClass="modern-radgrid" RenderMode="Lightweight"
                 AllowFilteringByColumn="True" AllowSorting="True" FilterType="Classic"

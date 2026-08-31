@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -113,7 +113,7 @@ namespace AspxMvc.Clases
                 }
             }
 
-            if (programar)
+            if (programar && HostingEnvironment.IsHosted)
             {
                 HostingEnvironment.QueueBackgroundWorkItem(delegate(CancellationToken cancellationToken)
                 {
@@ -400,7 +400,7 @@ namespace AspxMvc.Clases
                 }
             }
 
-            if (!programar)
+            if (!programar || !HostingEnvironment.IsHosted)
                 return;
 
             HostingEnvironment.QueueBackgroundWorkItem(delegate(CancellationToken cancellationToken)
@@ -2686,7 +2686,31 @@ namespace AspxMvc.Clases
 
                 if (!esGlobal)
                 {
-                    RegistrarPago(baseInput);
+                    bool yaRegistradoEnCobranza = false;
+                    if (baseInput.IdDocumentoCartera > 0)
+                    {
+                        using (SqlCommand cmdCheck = new SqlCommand(
+                            @"SELECT TOP 1 IdPago FROM dbo.CobranzaPago 
+                              WHERE IdDocumentoCartera = @IdDoc 
+                                AND IdCliente = @IdCli 
+                                AND MontoPagado = @Monto 
+                                AND CAST(FechaPago AS DATE) = CAST(@Fecha AS DATE)
+                                AND ISNULL(Estado, 'REGISTRADO') NOT IN ('ANULADO', 'ELIMINADO')", connection))
+                        {
+                            cmdCheck.Parameters.AddWithValue("@IdDoc", baseInput.IdDocumentoCartera);
+                            cmdCheck.Parameters.AddWithValue("@IdCli", baseInput.IdCliente);
+                            cmdCheck.Parameters.AddWithValue("@Monto", baseInput.MontoPagado);
+                            cmdCheck.Parameters.AddWithValue("@Fecha", baseInput.FechaPago);
+                            object res = cmdCheck.ExecuteScalar();
+                            if (res != null && res != DBNull.Value)
+                                yaRegistradoEnCobranza = true;
+                        }
+                    }
+
+                    if (!yaRegistradoEnCobranza)
+                    {
+                        RegistrarPago(baseInput);
+                    }
                 }
                 else
                 {
@@ -2793,6 +2817,9 @@ namespace AspxMvc.Clases
 
             SincronizarDocumentos(true);
 
+            int idVentaOrigen = 0;
+            int idPago = 0;
+
             using (SqlConnection connection = new SqlConnection(_connectionString))
             {
                 connection.Open();
@@ -2804,7 +2831,6 @@ namespace AspxMvc.Clases
                         decimal montoPagadoActual = 0m;
                         string estadoActual = string.Empty;
                         string numeroDocumento = string.Empty;
-                        int idVentaOrigen = 0;
 
                         using (SqlCommand command = new SqlCommand(
                             @"SELECT TOP 1 NumeroDocumento, MontoPagado, SaldoPendiente, EstadoCobranza,
@@ -2846,7 +2872,7 @@ namespace AspxMvc.Clases
                         if (!string.IsNullOrWhiteSpace(input.Referencia))
                             observacionGestion += " Ref: " + input.Referencia.Trim();
 
-                        int idPago = EjecutarEscalarEntero(connection, transaction,
+                        idPago = EjecutarEscalarEntero(connection, transaction,
                             @"INSERT INTO dbo.CobranzaPago
                                 (IdDocumentoCartera, IdCliente, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, Estado, UsuarioRegistro, FechaRegistro)
                               VALUES
@@ -2932,21 +2958,35 @@ namespace AspxMvc.Clases
                             "REGISTRAR_PAGO - PAGO_CONFIRMADO", input.UsuarioRegistro, observacionGestion);
 
                         transaction.Commit();
-                        HttpRuntime.Cache.Remove(SyncCacheKey);
-                        if (idVentaOrigen > 0)
-                            AspxMvc.VentasFlujoService.ActualizarEstadoPago(idVentaOrigen);
-                        global::AspxMvc.Cliente360ActividadService.Registrar(input.IdCliente, input.UsuarioRegistro,
-                            "Pago registrado", "Pago #" + idPago + " por " + input.MontoPagado.ToString("0.00")
-                            + " mediante " + input.MetodoPago + "." + (string.IsNullOrWhiteSpace(input.Referencia) ? string.Empty : " Referencia: " + input.Referencia.Trim() + "."));
-                        return idPago;
                     }
                     catch
                     {
-                        transaction.Rollback();
+                        try { transaction.Rollback(); } catch { }
                         throw;
                     }
                 }
             }
+
+            try { HttpRuntime.Cache.Remove(SyncCacheKey); } catch { }
+
+            if (idVentaOrigen > 0)
+            {
+                try
+                {
+                    AspxMvc.VentasFlujoService.ActualizarEstadoPago(idVentaOrigen);
+                }
+                catch { }
+            }
+
+            try
+            {
+                global::AspxMvc.Cliente360ActividadService.Registrar(input.IdCliente, input.UsuarioRegistro,
+                    "Pago registrado", "Pago #" + idPago + " por " + input.MontoPagado.ToString("0.00")
+                    + " mediante " + input.MetodoPago + "." + (string.IsNullOrWhiteSpace(input.Referencia) ? string.Empty : " Referencia: " + input.Referencia.Trim() + "."));
+            }
+            catch { }
+
+            return idPago;
         }
 
         public int GuardarGestion(CobranzaGestionInput input)

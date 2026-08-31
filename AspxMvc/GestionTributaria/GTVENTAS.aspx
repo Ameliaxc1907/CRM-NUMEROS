@@ -85,14 +85,107 @@
         .legal-required {
             color: #c62828;
         }
+        .asesoria-contable-panel {
+            margin-top: 16px;
+            padding: 20px;
+            border: 1px solid #d5e3f1;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #ffffff 0%, #f8fbff 100%);
+            box-shadow: 0 8px 22px rgba(23, 71, 127, .06);
+        }
+        .asesoria-contable-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 6px;
+        }
+        .asesoria-contable-heading {
+            color: #17477f;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+        .asesoria-contable-help {
+            color: #1976d2;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .asesoria-contable-description {
+            margin: 0 0 15px;
+            color: #617c9e;
+            font-size: 12px;
+        }
+        .asesoria-contable-options {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .asesoria-contable-option {
+            display: flex;
+            position: relative;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 168px;
+            padding: 20px;
+            border: 1px solid #d8e6f3;
+            border-radius: 11px;
+            background: #fff;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+        }
+        .asesoria-contable-option:hover {
+            border-color: #82add8;
+            box-shadow: 0 5px 14px rgba(23, 87, 160, .10);
+            transform: translateY(-1px);
+        }
+        .asesoria-contable-option:has(input:checked) {
+            border-color: #1557c0;
+            background: #f0f7ff;
+            box-shadow: 0 5px 16px rgba(21, 87, 192, .14);
+        }
+        .asesoria-contable-radio {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 17px;
+            height: 17px;
+            margin: 0;
+            accent-color: #1976d2;
+        }
+        .asesoria-contable-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 58px;
+            height: 58px;
+            margin: 0 0 12px;
+            border-radius: 18px;
+            flex: 0 0 auto;
+        }
+        .asesoria-contable-icon svg { width: 28px; height: 28px; }
+        .asesoria-contable-icon-basic { background: #eaf7ed; color: #28a745; }
+        .asesoria-contable-icon-normal { background: #e8f3ff; color: #1976d2; }
+        .asesoria-contable-icon-advanced { background: #fff3df; color: #ed8500; }
+        .asesoria-contable-option-title { margin-bottom: 3px; color: #004b87; font-size: 14px; font-weight: 800; }
+        .asesoria-contable-option-text { color: #455b73; font-size: 12px; line-height: 1.45; }
         @media (max-width: 980px) {
             .legal-fields-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .legal-other-attorney { max-width: 100%; }
+            .asesoria-contable-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 640px) {
             .legal-service-header { flex-direction: column; }
             .legal-fields-grid { grid-template-columns: 1fr; }
             .service-selection-grid { grid-template-columns: 1fr; }
+            .asesoria-contable-header { align-items: flex-start; flex-direction: column; gap: 6px; }
+            .asesoria-contable-panel { padding: 15px; }
+            .asesoria-contable-options { grid-template-columns: 1fr; }
         }
     </style>
     <style>
@@ -679,6 +772,308 @@
             vertical-align: middle !important;
         }
     </style>
+    <style>
+        .contabilidad-ventas-panel {
+            margin-top: 16px;
+            padding: 20px;
+            border: 1px solid #d5e3f1;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #fff 0%, #f7fbff 100%);
+            box-shadow: 0 8px 22px rgba(23, 71, 127, .06);
+        }
+        .contabilidad-ventas-heading {
+            margin: 0 0 5px;
+            color: #17477f;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+        .contabilidad-ventas-description { margin: 0 0 15px; color: #617c9e; font-size: 12px; }
+        .contabilidad-ventas-option {
+            display: flex;
+            position: relative;
+            align-items: center;
+            min-height: 82px;
+            padding: 16px 20px;
+            border: 1px solid #1d72d8;
+            border-radius: 12px;
+            background: #f0f7ff;
+            box-shadow: 0 5px 14px rgba(29, 95, 209, .10);
+        }
+        .contabilidad-ventas-radio {
+            position: static !important;
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            width: 18px !important;
+            height: 18px !important;
+            margin: 0 16px 0 0 !important;
+            overflow: visible !important;
+            clip: auto !important;
+            clip-path: none !important;
+            appearance: radio !important;
+            -webkit-appearance: radio !important;
+            accent-color: #1976d2;
+            flex: 0 0 auto;
+        }
+        .contabilidad-ventas-option .rfdRadioUnchecked,
+        .contabilidad-ventas-option .rfdRadioChecked { display: none !important; }
+        .contabilidad-ventas-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 50px;
+            height: 50px;
+            margin-right: 15px;
+            border-radius: 15px;
+            background: #e6f5ea;
+            color: #2ca24c;
+            flex: 0 0 auto;
+        }
+        .contabilidad-ventas-icon svg { width: 25px; height: 25px; }
+        .contabilidad-ventas-title { margin-bottom: 3px; color: #004b87; font-size: 15px; font-weight: 800; }
+        .contabilidad-ventas-text { color: #455b73; font-size: 12px; line-height: 1.45; }
+
+        .tributaria-asesoria-panel {
+            margin-top: 16px;
+            padding: 19px;
+            border: 1px solid #d5e3f1;
+            border-radius: 14px;
+            background: linear-gradient(145deg, #fff 0%, #f8fbff 100%);
+            box-shadow: 0 8px 22px rgba(23, 71, 127, .06);
+        }
+        .tributaria-asesoria-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+        .tributaria-asesoria-heading { color: #17477f; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+        .tributaria-asesoria-help { color: #1976d2; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .tributaria-asesoria-description { margin: 0 0 15px; color: #617c9e; font-size: 12px; }
+        .tributaria-asesoria-options { display: flex; flex-direction: column; gap: 11px; }
+        .tributaria-asesoria-option {
+            display: flex;
+            position: relative;
+            align-items: center;
+            min-height: 86px;
+            padding: 14px 16px;
+            border: 1px solid #d8e6f3;
+            border-radius: 11px;
+            background: #fff;
+            cursor: pointer;
+            transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+        }
+        .tributaria-asesoria-option:hover { border-color: #82add8; box-shadow: 0 5px 14px rgba(23, 87, 160, .10); transform: translateY(-1px); }
+        .tributaria-asesoria-option:has(input:checked) { box-shadow: 0 5px 16px rgba(21, 87, 192, .14); }
+        .tributaria-asesoria-radio {
+            position: static !important;
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            width: 17px !important;
+            height: 17px !important;
+            margin: 0 15px 0 1px !important;
+            overflow: visible !important;
+            clip: auto !important;
+            clip-path: none !important;
+            appearance: radio !important;
+            -webkit-appearance: radio !important;
+            accent-color: #1976d2;
+            flex: 0 0 auto;
+        }
+        .tributaria-asesoria-option .rfdRadioUnchecked,
+        .tributaria-asesoria-option .rfdRadioChecked { display: none !important; }
+        .tributaria-asesoria-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            margin-right: 15px;
+            border-radius: 14px;
+            flex: 0 0 auto;
+        }
+        .tributaria-asesoria-icon svg { width: 25px !important; height: 25px !important; }
+        .tributaria-asesoria-icon-simple { background: #eaf7ed; color: #28a745; }
+        .tributaria-asesoria-icon-intermedia { background: #e8f3ff; color: #1976d2; }
+        .tributaria-asesoria-icon-avanzada { background: #fff3df; color: #ed8500; }
+        .tributaria-asesoria-title { margin-bottom: 3px; color: #004b87; font-size: 14px; font-weight: 800; }
+        .tributaria-asesoria-text { color: #455b73; font-size: 12px; line-height: 1.45; }
+
+        .contabilidad-ventas-panel ~ .contabilidad-period-panel {
+            margin: 16px 0 0 !important;
+            padding: 20px !important;
+            border: 1px solid #cbdff6 !important;
+            border-top: 3px solid #4f8bd6 !important;
+            border-radius: 14px !important;
+            background: #f8fbff !important;
+            box-shadow: 0 8px 22px rgba(23, 71, 127, .05);
+        }
+        .contabilidad-ventas-panel ~ .contabilidad-period-panel [id$='lblPeriodo'] {
+            margin-bottom: 16px !important;
+            color: #17477f !important;
+            font-size: 14px !important;
+            font-weight: 800 !important;
+        }
+        .contabilidad-ventas-panel ~ .contabilidad-period-panel select {
+            min-height: 42px;
+            border: 1px solid #b8cfe6 !important;
+            border-radius: 8px !important;
+            background: #fff !important;
+            color: #17324d;
+            font-weight: 600;
+        }
+        .contabilidad-ventas-panel ~ .contabilidad-period-panel select:focus {
+            border-color: #1976d2 !important;
+            box-shadow: 0 0 0 3px rgba(25, 118, 210, .13);
+            outline: 0;
+        }
+
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel {
+            margin-bottom: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            overflow: visible;
+        }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .req-title {
+            display: none !important;
+        }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .req-content { padding: 0 !important; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .grid-requisitos,
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .requirements-confirmation-wrap { display: none !important; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .requirements-confirmation-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 9px;
+            background: #eaf4ff;
+        }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .requirements-confirmation-text { margin-left: 0; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement {
+            display: grid;
+            grid-template-columns: auto auto minmax(0, 1fr);
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+            padding: 15px 17px;
+            border: 1px solid #bfd7ff;
+            border-left: 4px solid #2563eb;
+            border-radius: 10px;
+            background: #f5f8ff;
+        }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-options { margin: 0; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-options table { border-collapse: collapse; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-options td { padding: 0 10px 0 0; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-options input[type="radio"] {
+            position: static !important;
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            width: 16px !important;
+            height: 16px !important;
+            margin: 0 5px 0 0 !important;
+            overflow: visible !important;
+            clip: auto !important;
+            clip-path: none !important;
+            appearance: radio !important;
+            -webkit-appearance: radio !important;
+            accent-color: #1976d2;
+            vertical-align: middle;
+        }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-options .rfdRadioUnchecked,
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-options .rfdRadioChecked { display: none !important; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-options label { font-weight: 700; vertical-align: middle; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-download { justify-self: start; }
+        .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-status { grid-column: 1 / -1; }
+        .contabilidad-requirements-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 66px;
+            color: #5c7188;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .contabilidad-requirements-empty svg { width: 19px; height: 19px; color: #4f8bd6; }
+
+        .requirements-panel.legal-contract-requirements {
+            margin-bottom: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            overflow: visible;
+        }
+        .requirements-panel.legal-contract-requirements .req-title,
+        .requirements-panel.legal-contract-requirements .grid-requisitos,
+        .requirements-panel.legal-contract-requirements .requirements-confirmation-wrap { display: none !important; }
+        .requirements-panel.legal-contract-requirements .req-content { padding: 0 !important; }
+        .requirements-panel.legal-contract-requirements .contract-requirement {
+            display: grid;
+            grid-template-columns: auto auto minmax(0, 1fr);
+            align-items: center;
+            gap: 13px;
+            margin-top: 16px;
+            padding: 16px 18px;
+            border: 1px solid #bfd7ff;
+            border-left: 4px solid #2563eb;
+            border-radius: 11px;
+            background: #f5f8ff;
+            box-shadow: 0 5px 14px rgba(37, 99, 235, .07);
+        }
+        .requirements-panel.legal-contract-requirements .contract-requirement-title { color: #123b73; font-weight: 800; }
+        .requirements-panel.legal-contract-requirements .contract-requirement-options { margin: 0; }
+        .requirements-panel.legal-contract-requirements .contract-requirement-options table { border-collapse: collapse; }
+        .requirements-panel.legal-contract-requirements .contract-requirement-options td { padding: 0 10px 0 0; }
+        .requirements-panel.legal-contract-requirements .contract-requirement-options input[type="radio"] {
+            position: static !important;
+            display: inline-block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            width: 16px !important;
+            height: 16px !important;
+            margin: 0 5px 0 0 !important;
+            overflow: visible !important;
+            clip: auto !important;
+            clip-path: none !important;
+            appearance: radio !important;
+            -webkit-appearance: radio !important;
+            accent-color: #1976d2;
+            vertical-align: middle;
+        }
+        .requirements-panel.legal-contract-requirements .contract-requirement-options .rfdRadioUnchecked,
+        .requirements-panel.legal-contract-requirements .contract-requirement-options .rfdRadioChecked { display: none !important; }
+        .requirements-panel.legal-contract-requirements .contract-requirement-options label { font-weight: 700; vertical-align: middle; }
+        .requirements-panel.legal-contract-requirements .contract-requirement-download {
+            justify-self: start;
+            padding: 8px 11px;
+            border: 1px solid #a9c9ef;
+            border-radius: 7px;
+            background: #fff;
+            color: #0d55b7;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .requirements-panel.legal-contract-requirements .contract-requirement-download:hover { background: #eaf3ff; }
+        .requirements-panel.legal-contract-requirements .contract-requirement-status { grid-column: 1 / -1; }
+        @media (max-width: 640px) {
+            .contabilidad-ventas-panel { padding: 15px; }
+            .tributaria-asesoria-panel { padding: 15px; }
+            .tributaria-asesoria-header { align-items: flex-start; flex-direction: column; gap: 6px; }
+            .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement { grid-template-columns: 1fr; gap: 9px; }
+            .contabilidad-ventas-panel ~ .contabilidad-requirements-panel .contract-requirement-status { grid-column: auto; }
+            .requirements-panel.legal-contract-requirements .contract-requirement { grid-template-columns: 1fr; gap: 9px; }
+            .requirements-panel.legal-contract-requirements .contract-requirement-status { grid-column: auto; }
+        }
+    </style>
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
@@ -1046,44 +1441,44 @@
                                 <telerik:RadDatePicker ID="txtProyeccionAnioFiscal" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="yyyy" DateInput-DisplayDateFormat="yyyy"></telerik:RadDatePicker>
                             </div>
 
-                            <asp:Panel ID="pnlAsesoriaUI" runat="server" Visible="False" CssClass="crm-section service-parameter-panel" style="margin-top:15px; border:1px solid #e0e0e0; padding:15px; border-radius:8px; background:#fff;">
+                            <asp:Panel ID="pnlAsesoriaUI" runat="server" Visible="False" CssClass="crm-section service-parameter-panel tributaria-asesoria-panel">
                                 <div class="form-item">
-                                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                                        <label class="label-modern-bold" style="color:#004b87; font-size:13px; text-transform:uppercase; margin:0;">
+                                    <div class="tributaria-asesoria-header">
+                                        <label class="tributaria-asesoria-heading">
                                             TIPO DE ASESOR&Iacute;A TRIBUTARIA <span style="color:red;">*</span>
                                         </label>
-                                        <a href="#" onclick="return false;" style="color:#1976d2; text-decoration:none; font-size:12px;"><i class="fa fa-question-circle"></i> &iquest;Qu&eacute; implica cada tipo?</a>
+                                        <a href="#" onclick="return false;" class="tributaria-asesoria-help">&iquest;Qu&eacute; implica cada tipo?</a>
                                     </div>
-                                    <p style="font-size:12px; color:#555; margin:0 0 15px 0;">Seleccione el tipo de asesor&iacute;a que requiere el cliente.</p>
-                                    <div class="asesoria-options" style="display:flex; flex-direction:column; gap:10px;">
-                                        <label class="asesoria-option" id="lblOptSimple" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                            <input type="radio" name="asesoriaType" value="50" onclick="seleccionarAsesoria(this,'Simple')" onchange="seleccionarAsesoria(this,'Simple')" style="margin-right:15px;" />
-                                            <div style="background:#e8f5e9; color:#4caf50; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                    <p class="tributaria-asesoria-description">Seleccione el tipo de asesor&iacute;a que requiere el cliente.</p>
+                                    <div class="asesoria-options tributaria-asesoria-options">
+                                        <label class="asesoria-option tributaria-asesoria-option" id="lblOptSimple">
+                                            <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="50" onclick="seleccionarAsesoria(this,'Simple')" onchange="seleccionarAsesoria(this,'Simple')" />
+                                            <div class="tributaria-asesoria-icon tributaria-asesoria-icon-simple">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                             </div>
                                             <div>
-                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Simple</div>
-                                                <div style="font-size:12px; color:#555;">Se lo puede hacer directamente sin requerir reuniones de equipo.</div>
+                                                <div class="tributaria-asesoria-title">Simple</div>
+                                                <div class="tributaria-asesoria-text">Se lo puede hacer directamente sin requerir reuniones de equipo.</div>
                                             </div>
                                         </label>
-                                        <label class="asesoria-option" id="lblOptIntermedia" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                            <input type="radio" name="asesoriaType" value="100" onclick="seleccionarAsesoria(this,'Intermedia')" onchange="seleccionarAsesoria(this,'Intermedia')" style="margin-right:15px;" />
-                                            <div style="background:#e3f2fd; color:#1976d2; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                        <label class="asesoria-option tributaria-asesoria-option" id="lblOptIntermedia">
+                                            <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="100" onclick="seleccionarAsesoria(this,'Intermedia')" onchange="seleccionarAsesoria(this,'Intermedia')" />
+                                            <div class="tributaria-asesoria-icon tributaria-asesoria-icon-intermedia">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                                             </div>
                                             <div>
-                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Intermedia</div>
-                                                <div style="font-size:12px; color:#555;">Se requiere reuniones con an&aacute;lisis y servicio al cliente, con desarrollo de informe.</div>
+                                                <div class="tributaria-asesoria-title">Intermedia</div>
+                                                <div class="tributaria-asesoria-text">Se requiere reuniones con an&aacute;lisis y servicio al cliente, con desarrollo de informe.</div>
                                             </div>
                                         </label>
-                                        <label class="asesoria-option" id="lblOptAvanzada" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                            <input type="radio" name="asesoriaType" value="200" onclick="seleccionarAsesoria(this,'Avanzada')" onchange="seleccionarAsesoria(this,'Avanzada')" style="margin-right:15px;" />
-                                            <div style="background:#fff3e0; color:#f57c00; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
+                                        <label class="asesoria-option tributaria-asesoria-option" id="lblOptAvanzada">
+                                            <input class="tributaria-asesoria-radio" type="radio" name="asesoriaType" value="200" onclick="seleccionarAsesoria(this,'Avanzada')" onchange="seleccionarAsesoria(this,'Avanzada')" />
+                                            <div class="tributaria-asesoria-icon tributaria-asesoria-icon-avanzada">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M12 3v18"></path><path d="M3 14l3-9 3 9h-6z"></path><path d="M15 14l3-9 3 9h-6z"></path><path d="M6 5h12"></path></svg>
                                             </div>
                                             <div>
-                                                <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Avanzada</div>
-                                                <div style="font-size:12px; color:#555;">Se requiere asistencia del departamento legal, y se requiere informe del caso.</div>
+                                                <div class="tributaria-asesoria-title">Avanzada</div>
+                                                <div class="tributaria-asesoria-text">Se requiere asistencia del departamento legal, y se requiere informe del caso.</div>
                                             </div>
                                         </label>
                                     </div>
@@ -1193,67 +1588,67 @@
                                 </div>
                             </asp:Panel>
 
-                            <asp:Panel ID="pnlAsesoriaContable" runat="server" Visible="False" CssClass="service-parameter-panel asesoria-contable-panel crm-section" style="margin-top:15px; border:1px solid #e0e0e0; padding:15px; border-radius:8px; background:#fff;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                            <asp:Panel ID="pnlAsesoriaContable" runat="server" Visible="False" CssClass="service-parameter-panel asesoria-contable-panel crm-section">
+                                <div class="asesoria-contable-header">
                                     <div>
-                                        <span style="display:block; font-size:13px; font-weight:800; color:#17477f; text-transform:uppercase; letter-spacing:.04em;">TIPO DE ASESOR&Iacute;A CONTABLE <span style="color:red;">*</span></span>
+                                        <span class="asesoria-contable-heading">TIPO DE ASESOR&Iacute;A CONTABLE <span style="color:red;">*</span></span>
                                     </div>
-                                    <a href="#" onclick="return false;" style="color:#1976d2; text-decoration:none; font-size:12px; font-weight:600;"><i class="fa fa-question-circle"></i> &iquest;Qu&eacute; implica cada tipo?</a>
+                                    <a href="#" onclick="return false;" class="asesoria-contable-help"><i class="fa fa-question-circle"></i> &iquest;Qu&eacute; implica cada tipo?</a>
                                 </div>
-                                <p style="font-size:12px; color:#617c9e; margin:0 0 14px 0;">Seleccione el tipo de asesor&iacute;a que requiere el cliente.</p>
+                                <p class="asesoria-contable-description">Seleccione el tipo de asesor&iacute;a que requiere el cliente.</p>
 
-                                <div class="asesoria-contable-options" style="display:flex; flex-direction:column; gap:10px;">
-                                    <label class="asesoria-option" id="lblOptBasicoContable" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                        <input type="radio" name="asesoriaContableType" value="0" onchange="seleccionarAsesoriaContable(this,'Basico')" style="margin-right:15px;" />
-                                        <div style="background:#e8f5e9; color:#4caf50; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <div class="asesoria-contable-options">
+                                    <label class="asesoria-option asesoria-contable-option" id="lblOptBasicoContable">
+                                        <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="0" onchange="seleccionarAsesoriaContable(this,'Basico')" />
+                                        <div class="asesoria-contable-icon asesoria-contable-icon-basic" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="m8.5 12 2.3 2.3 4.8-5"></path></svg>
                                         </div>
                                         <div>
-                                            <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">B&aacute;sico</div>
-                                            <div style="font-size:12px; color:#555;">Se lo puede hacer directamente sin requerir reuniones de equipo.</div>
+                                            <div class="asesoria-contable-option-title">B&aacute;sico</div>
+                                            <div class="asesoria-contable-option-text">Se lo puede hacer directamente sin requerir reuniones de equipo.</div>
                                         </div>
                                     </label>
 
-                                    <label class="asesoria-option" id="lblOptNormalContable" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                        <input type="radio" name="asesoriaContableType" value="0" onclick="seleccionarAsesoriaContable(this,'Normal')" onchange="seleccionarAsesoriaContable(this,'Normal')" style="margin-right:15px;" />
-                                        <div style="background:#e3f2fd; color:#1976d2; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 1 0 7.75"></path></svg>
+                                    <label class="asesoria-option asesoria-contable-option" id="lblOptNormalContable">
+                                        <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="0" onclick="seleccionarAsesoriaContable(this,'Normal')" onchange="seleccionarAsesoriaContable(this,'Normal')" />
+                                        <div class="asesoria-contable-icon asesoria-contable-icon-normal" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19c.5-3.1 2.4-5 5.5-5s5 1.9 5.5 5"></path><path d="M16 6.5a2.7 2.7 0 0 1 0 5.1"></path><path d="M17.5 14.3c1.7.8 2.7 2.3 3 4.7"></path></svg>
                                         </div>
                                         <div>
-                                            <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Normal</div>
-                                            <div style="font-size:12px; color:#555;">Se requiere reuniones con an&aacute;lisis y servicio al cliente, con desarrollo de informe.</div>
+                                            <div class="asesoria-contable-option-title">Normal</div>
+                                            <div class="asesoria-contable-option-text">Se requiere reuniones con an&aacute;lisis y servicio al cliente, con desarrollo de informe.</div>
                                         </div>
                                     </label>
 
-                                    <label class="asesoria-option" id="lblOptAvanzadoContable" style="display:flex; align-items:center; border:2px solid #e0e0e0; border-radius:8px; padding:12px 15px; cursor:pointer; background:#fff;">
-                                        <input type="radio" name="asesoriaContableType" value="0" onclick="seleccionarAsesoriaContable(this,'Avanzado')" onchange="seleccionarAsesoriaContable(this,'Avanzado')" style="margin-right:15px;" />
-                                        <div style="background:#fff3e0; color:#f57c00; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><path d="M12 3v18"></path><path d="M3 14l3-9 3 9h-6z"></path><path d="M15 14l3-9 3 9h-6z"></path><path d="M6 5h12"></path></svg>
+                                    <label class="asesoria-option asesoria-contable-option" id="lblOptAvanzadoContable">
+                                        <input class="asesoria-contable-radio" type="radio" name="asesoriaContableType" value="0" onclick="seleccionarAsesoriaContable(this,'Avanzado')" onchange="seleccionarAsesoriaContable(this,'Avanzado')" />
+                                        <div class="asesoria-contable-icon asesoria-contable-icon-advanced" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15"></path><path d="M7 7h10"></path><path d="m6 8-3 6h6l-3-6Z"></path><path d="m18 8-3 6h6l-3-6Z"></path><path d="M8 19h8"></path></svg>
                                         </div>
                                         <div>
-                                            <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Avanzado</div>
-                                            <div style="font-size:12px; color:#555;">Se requiere asistencia del departamento legal, y se requiere informe del caso.</div>
+                                            <div class="asesoria-contable-option-title">Avanzado</div>
+                                            <div class="asesoria-contable-option-text">Se requiere asistencia del departamento legal, y se requiere informe del caso.</div>
                                         </div>
                                     </label>
                                 </div>
                             </asp:Panel>
 
-                            <asp:Panel ID="pnlContabilidadVentasPanel" runat="server" Visible="False" CssClass="service-parameter-panel crm-section" style="margin-top:15px; border:1px solid #e0e0e0; padding:15px; border-radius:8px; background:#fff;">
-                                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                                    <label class="label-modern-bold" style="color:#004b87; font-size:13px; text-transform:uppercase; margin:0;">
+                            <asp:Panel ID="pnlContabilidadVentasPanel" runat="server" Visible="False" CssClass="service-parameter-panel contabilidad-ventas-panel crm-section">
+                                <div>
+                                    <label class="contabilidad-ventas-heading">
                                         PERIODICIDAD DEL SERVICIO <span style="color:red;">*</span>
                                     </label>
                                 </div>
-                                <p style="font-size:12px; color:#555; margin:0 0 15px 0;">Seleccione la periodicidad requerida para el servicio.</p>
-                                <div class="contabilidad-ventas-options" style="display:flex; flex-direction:column; gap:10px;">
-                                    <label class="asesoria-option" style="display:flex; align-items:center; border:2px solid #1976d2; border-radius:8px; padding:12px 15px; cursor:pointer; background:#f0f7ff;">
-                                        <input type="radio" name="contabilidadVentasType" value="Mensual" checked="checked" style="margin-right:15px;" />
-                                        <div style="background:#e8f5e9; color:#4caf50; width:40px; height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-right:15px; flex-shrink:0;">
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:24px; height:24px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                <p class="contabilidad-ventas-description">Seleccione la periodicidad requerida para el servicio.</p>
+                                <div class="contabilidad-ventas-options">
+                                    <label class="asesoria-option contabilidad-ventas-option">
+                                        <input class="contabilidad-ventas-radio" type="radio" name="contabilidadVentasType" value="Mensual" checked="checked" />
+                                        <div class="contabilidad-ventas-icon" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M8 3v4M16 3v4M4 10h16"></path><path d="m9 15 2 2 4-4"></path></svg>
                                         </div>
                                         <div>
-                                            <div style="font-weight:700; color:#004b87; font-size:14px; margin-bottom:2px;">Mensual</div>
-                                            <div style="font-size:12px; color:#555;">Se generar&aacute; el servicio cada mes.</div>
+                                            <div class="contabilidad-ventas-title">Mensual</div>
+                                            <div class="contabilidad-ventas-text">Se generar&aacute; el servicio cada mes.</div>
                                         </div>
                                     </label>
                                 </div>
@@ -1432,7 +1827,7 @@
                                 </div>
                             </asp:Panel>
 
-                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" Visible="False" CssClass="period-box service-period-panel" style="padding: 15px; border: 1px solid #bfd2ec; border-radius: 8px; background: #f4f7fe; margin-bottom: 20px;">
+                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" Visible="False" CssClass="period-box service-period-panel contabilidad-period-panel">
                                 <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold" style="display:block; margin-bottom:15px; color:#004b87; font-size:14px;"></asp:Label>
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                                     <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -1461,7 +1856,7 @@
                                 </div>
                             </asp:Panel>
                             
-                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section" style="margin-bottom: 20px;">
+                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" style="margin-bottom: 20px;">
                                 <div class="req-title crm-section-header">REQUISITOS</div>
                                 <div class="req-content crm-section-body crm-scroll-region">
                                     <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
@@ -1484,6 +1879,12 @@
                                                 </telerik:GridBoundColumn>
                                                 <telerik:GridBoundColumn DataField="Id" Display="false" UniqueName="Id"></telerik:GridBoundColumn>
                                             </Columns>
+                                            <NoRecordsTemplate>
+                                                <div class="contabilidad-requirements-empty" role="status">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 10v5M12 7h.01"></path></svg>
+                                                    <span>No hay requisitos configurados para este servicio.</span>
+                                                </div>
+                                            </NoRecordsTemplate>
                                         </MasterTableView>
                                     </telerik:RadGrid>
                                     <div class="requirements-confirmation-wrap">
@@ -2833,7 +3234,10 @@
                     pnl.appendChild(detailsCol);
                     
                     pnl.style.setProperty('display', 'grid', 'important');
-                    pnl.style.setProperty('grid-template-columns', '350px minmax(300px, 1fr)', 'important');
+                    var columnasAsesoria = window.matchMedia('(max-width: 900px)').matches
+                        ? '1fr'
+                        : 'minmax(430px, 40%) minmax(0, 1fr)';
+                    pnl.style.setProperty('grid-template-columns', columnasAsesoria, 'important');
                     pnl.style.setProperty('gap', '30px', 'important');
                     pnl.style.setProperty('width', '100%', 'important');
                     pnl.style.setProperty('align-items', 'start', 'important');
@@ -3068,6 +3472,17 @@
                 }
             };
 
+            window.aplicarVistaContratoLegal = function() {
+                var ddlLinea = document.querySelector("[id$='ddlServicioLinea']");
+                var ddlServicio = document.querySelector("[id$='ddlServicios']");
+                var panel = document.querySelector("[id$='pnlRequisitos']");
+                if (!ddlLinea || !ddlServicio || !panel) return;
+
+                var linea = ddlLinea.selectedIndex >= 0 ? normText(ddlLinea.options[ddlLinea.selectedIndex].text) : '';
+                var servicio = ddlServicio.selectedIndex >= 0 ? normText(ddlServicio.options[ddlServicio.selectedIndex].text) : '';
+                panel.classList.toggle('legal-contract-requirements', linea.indexOf('LEGAL') >= 0 && servicio.indexOf('CONTRATO') >= 0);
+            };
+
             // Helper normalization function (removes accents and converts to uppercase)
             function normText(str) {
                 if (!str) return '';
@@ -3090,6 +3505,7 @@
                 Sys.Application.add_load(window.renderFirmaElectronicaLayout);
                 Sys.Application.add_load(window.renderReclamoIvaEmpresasLayout);
                 Sys.Application.add_load(window.configurarChecksReclamoIvaEmpresas);
+                Sys.Application.add_load(window.aplicarVistaContratoLegal);
                 Sys.Application.add_load(window.hideBlueBoxForPrescripcion);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
@@ -3101,6 +3517,7 @@
                 document.addEventListener('DOMContentLoaded', window.renderFirmaElectronicaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderReclamoIvaEmpresasLayout);
                 document.addEventListener('DOMContentLoaded', window.configurarChecksReclamoIvaEmpresas);
+                document.addEventListener('DOMContentLoaded', window.aplicarVistaContratoLegal);
                 document.addEventListener('DOMContentLoaded', window.hideBlueBoxForPrescripcion);
             }
         })();

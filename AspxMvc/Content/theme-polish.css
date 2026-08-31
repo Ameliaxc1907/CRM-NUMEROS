@@ -1809,17 +1809,19 @@ textarea:focus,
 
 .app-content .btn-modern.btn-flow,
 .app-content input.btn-modern.btn-flow,
-.app-content input[value="Enviar al Flujo"] {
-    border-color: #1f9d62 !important;
-    border-bottom-color: #11633d !important;
+.app-content input[value="Enviar al Flujo"],
+.app-content input[value="Guardar cotización"],
+.app-content input[value="Guardar cotizacion"] {
+    border-color: #004494 !important;
+    border-bottom-color: #003366 !important;
     background:
         linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 42%),
-        linear-gradient(135deg, #2fbd74 0%, #16784c 100%) !important;
+        linear-gradient(135deg, #0f5fd8 0%, #004494 100%) !important;
     color: #ffffff !important;
     box-shadow:
-        0 12px 24px rgba(31, 157, 98, 0.28),
+        0 12px 24px rgba(15, 95, 216, 0.28),
         inset 0 1px 0 rgba(255,255,255,0.28),
-        inset 0 -2px 0 rgba(4, 77, 43, 0.18) !important;
+        inset 0 -2px 0 rgba(0, 51, 102, 0.18) !important;
 }
 
 .app-content .btn-modern.btn-cancel,
@@ -1849,11 +1851,14 @@ textarea:focus,
 
 .app-content .btn-modern.btn-flow:hover,
 .app-content input.btn-modern.btn-flow:hover,
-.app-content input[value="Enviar al Flujo"]:hover {
+.app-content input[value="Enviar al Flujo"]:hover,
+.app-content input[value="Guardar cotización"]:hover,
+.app-content input[value="Guardar cotizacion"]:hover {
     background:
         linear-gradient(180deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 42%),
-        linear-gradient(135deg, #35cc80 0%, #126f44 100%) !important;
-    box-shadow: 0 16px 30px rgba(31, 157, 98, 0.34), inset 0 1px 0 rgba(255,255,255,0.32) !important;
+        linear-gradient(135deg, #1d6fee 0%, #003882 100%) !important;
+    border-color: #003366 !important;
+    box-shadow: 0 16px 30px rgba(15, 95, 216, 0.34), inset 0 1px 0 rgba(255,255,255,0.32) !important;
 }
 
 .app-content .btn-modern.btn-cancel:hover,
@@ -3259,4 +3264,51 @@ body.app-body .custom-side-menu .rmRootGroup > .rmItem.side-menu-section .rmGrou
     border-color: rgba(14, 102, 135, 0.34) !important;
     color: #ffffff !important;
     box-shadow: 0 8px 16px rgba(14, 102, 135, 0.2) !important;
+}
+
+/* RadGrid Export & Command Buttons - Corporate Blue */
+html body .app-content .modern-radgrid .rgCommandRow button,
+html body .app-content .modern-radgrid .rgCommandRow input,
+html body .app-content .modern-radgrid .rgCommandRow a,
+html body .app-content .modern-radgrid .rgCommandCell button,
+html body .app-content .modern-radgrid .rgCommandCell input,
+html body .app-content .modern-radgrid .rgCommandCell a,
+html body .app-content .modern-radgrid .rgCommandTable button,
+html body .app-content .modern-radgrid .rgCommandTable input,
+html body .app-content .modern-radgrid .rgCommandTable a,
+html body .app-content .modern-radgrid .rgExportToExcel,
+html body .app-content .modern-radgrid .rgExportToPdf,
+html body .app-content .modern-radgrid .rgExpXLS,
+html body .app-content .modern-radgrid .rgExpPDF,
+html body .app-content .RadGrid .rgExportToExcel,
+html body .app-content .RadGrid .rgExportToPdf,
+html body .app-content .RadGrid .rgExpXLS,
+html body .app-content .RadGrid .rgExpPDF {
+    background: #0056b3 !important;
+    background-color: #0056b3 !important;
+    background-image: none !important;
+    border: 1px solid #004494 !important;
+    border-radius: 7px !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 8px rgba(0, 86, 179, 0.25) !important;
+}
+
+html body .app-content .modern-radgrid .rgCommandRow button:hover,
+html body .app-content .modern-radgrid .rgCommandRow input:hover,
+html body .app-content .modern-radgrid .rgCommandRow a:hover,
+html body .app-content .modern-radgrid .rgCommandCell button:hover,
+html body .app-content .modern-radgrid .rgCommandCell input:hover,
+html body .app-content .modern-radgrid .rgCommandTable button:hover,
+html body .app-content .modern-radgrid .rgCommandTable input:hover,
+html body .app-content .modern-radgrid .rgExportToExcel:hover,
+html body .app-content .modern-radgrid .rgExportToPdf:hover,
+html body .app-content .modern-radgrid .rgExpXLS:hover,
+html body .app-content .modern-radgrid .rgExpPDF:hover,
+html body .app-content .RadGrid .rgExportToExcel:hover,
+html body .app-content .RadGrid .rgExportToPdf:hover {
+    background: #004494 !important;
+    background-color: #004494 !important;
+    background-image: none !important;
+    border-color: #003366 !important;
+    color: #ffffff !important;
 }

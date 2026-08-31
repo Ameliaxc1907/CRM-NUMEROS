@@ -5,8 +5,8 @@
         .quotes-header { display: flex; justify-content: space-between; gap: 20px; align-items: center; margin-bottom: 20px; }
         .quotes-header h1 { margin: 0; font-size: 30px; font-weight: 750; color: #133866; }
         .quotes-header p { margin: 5px 0 0; color: #63738a; }
-        .quote-button { display: inline-block; border-radius: 7px; padding: 11px 17px; text-decoration: none; font-weight: 700; border: 1px solid #0b8058; background: #087b55; color: #fff; }
-        .quote-button:hover { color: #fff; background: #056846; text-decoration: none; }
+        .quote-button { display: inline-block; border-radius: 7px; padding: 11px 17px; text-decoration: none; font-weight: 700; border: 1px solid #004494 !important; background: #0056b3 !important; background-color: #0056b3 !important; color: #fff !important; box-shadow: 0 2px 5px rgba(0, 86, 179, 0.25); }
+        .quote-button:hover { color: #fff !important; background: #004494 !important; background-color: #004494 !important; border-color: #003366 !important; text-decoration: none; }
         .quote-card { background: #fff; border: 1px solid #e1e8f1; border-radius: 9px; box-shadow: 0 2px 9px rgba(18, 47, 84, .06); padding: 18px; margin-bottom: 18px; }
         .quotes-filters { display: grid; grid-template-columns: 1fr 1fr 150px 150px 1.3fr auto; gap: 14px; align-items: end; }
         .quotes-filters label { display: block; font-size: 12px; font-weight: 700; color: #52647b; margin-bottom: 6px; }
@@ -36,7 +36,7 @@
     <div class="quotes-page">
         <div class="quotes-header">
             <div><h1>Repositorio de cotizaciones</h1><p>Consulta, filtra y revisa las cotizaciones generadas en el CRM.</p></div>
-            <asp:HyperLink ID="lnkNuevaCotizacion" runat="server" CssClass="quote-button" NavigateUrl="~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION">+ Nueva cotización</asp:HyperLink>
+            <asp:HyperLink ID="lnkNuevaCotizacion" runat="server" CssClass="quote-button" style="background: #0056b3 !important; background-color: #0056b3 !important; border-color: #004494 !important; color: #ffffff !important;" NavigateUrl="~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION">+ Nueva cotización</asp:HyperLink>
         </div>
         <div class="quote-card">
             <div class="quotes-filters">
