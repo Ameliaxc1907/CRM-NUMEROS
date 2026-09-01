@@ -25,12 +25,16 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
     private enum EstadoLogin { Correcto, Rechazado, Indeterminado }
 
-    private sealed record DocumentoHistorialCandidato(
+    private sealed record FilaTramiteHistorial(
         ILocator Fila,
-        ILocator VistaPrevia,
-        string NumeroDocumento,
+        ILocator? VistaPrevia,
+        string NumeroTramite,
+        string Estado,
+        string NumeroContestacion,
+        DateTime? FechaIngreso,
         DateTime? FechaNotificacion,
-        string Texto);
+        string TipoTramite,
+        string TextoFila);
 
     public SriHistorialTramitesService(string inicioUrl, string perfilChrome, int timeoutSegundos, bool headless)
     {
@@ -97,34 +101,66 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                     "No se pudo abrir Historial de mis trámites.");
 
             await CerrarModalesOEncuestasAsync(historial);
-            var candidatos = await ObtenerDocumentosDelTramiteAsync(historial, numeroTramite);
-            if (candidatos.Count == 0)
+            Console.WriteLine($"[SRI-HISTORIAL] 5. Buscando trámite {numeroTramite} en el listado...");
+            var filasTramite = await ObtenerFilasDelTramiteAsync(historial, numeroTramite);
+            if (filasTramite.Count == 0)
                 return await ErrorAsync(historial, diagnostico, numeroTramite,
                     "El historial abrió correctamente, pero no se encontró el trámite indicado.", true);
 
+            var filaPrincipal = filasTramite[0];
+            var estadoNormalizado = Normalizar(filaPrincipal.Estado);
+            var detalleFila = string.Join(" | ", filasTramite.Select(x => x.TextoFila));
+
+            Console.WriteLine($"[SRI-HISTORIAL] Trámite {numeroTramite} localizado en el listado.");
+            Console.WriteLine($"[SRI-HISTORIAL]   Estado: '{filaPrincipal.Estado}'");
+            if (filaPrincipal.FechaIngreso.HasValue)
+                Console.WriteLine($"[SRI-HISTORIAL]   Fecha Ingreso: {filaPrincipal.FechaIngreso:dd/MM/yyyy}");
+            if (!string.IsNullOrWhiteSpace(filaPrincipal.NumeroContestacion))
+                Console.WriteLine($"[SRI-HISTORIAL]   Número Contestación: {filaPrincipal.NumeroContestacion}");
+            if (filaPrincipal.FechaNotificacion.HasValue)
+                Console.WriteLine($"[SRI-HISTORIAL]   Fecha Notificación: {filaPrincipal.FechaNotificacion:dd/MM/yyyy}");
+
+            // VALIDACIÓN DEL ESTADO: Solo se descarga si el estado es NOTIFICADO
+            var esNotificado = estadoNormalizado.Contains("NOTIFICADO");
+            if (!esNotificado)
+            {
+                Console.WriteLine($"[SRI-HISTORIAL] El trámite no está en estado NOTIFICADO (Estado actual: '{filaPrincipal.Estado}'). No se realiza descarga.");
+                return new(true, true, numeroTramite,
+                    DetalleFila: detalleFila,
+                    Mensaje: $"Trámite encontrado con estado '{filaPrincipal.Estado}'. No se descarga porque no está NOTIFICADO.");
+            }
+
+            Console.WriteLine("[SRI-HISTORIAL] 6. Trámite NOTIFICADO. Procediendo a descargar contestación...");
             var nombreCliente = SanitizarNombreCarpeta(await ObtenerNombreClienteAsync(historial));
             if (string.IsNullOrWhiteSpace(nombreCliente))
                 return await ErrorAsync(historial, diagnostico, numeroTramite,
-                    "Se encontró el trámite, pero no fue posible leer el nombre del cliente en el SRI.");
+                    "Se encontró el trámite notificado, pero no fue posible leer el nombre del cliente en el SRI.");
 
             var carpetaCliente = Path.Combine(carpetaDestino, nombreCliente);
             Directory.CreateDirectory(carpetaCliente);
             Console.WriteLine($"[SRI-HISTORIAL] Carpeta del cliente: {carpetaCliente}");
 
             var descargados = new List<DocumentoHistorialTramiteDescargado>();
-            foreach (var candidato in candidatos)
+            foreach (var fila in filasTramite)
             {
-                Console.WriteLine($"[SRI-HISTORIAL] Descargando documento {candidato.NumeroDocumento}...");
-                var rutaPdf = Path.Combine(carpetaCliente, $"{Sanitizar(candidato.NumeroDocumento)}.pdf");
+                if (fila.VistaPrevia is null)
+                {
+                    Console.WriteLine("[SRI-HISTORIAL]   La fila no contiene botón de vista previa / contestación.");
+                    continue;
+                }
+
+                var numDoc = !string.IsNullOrWhiteSpace(fila.NumeroContestacion) ? fila.NumeroContestacion : numeroTramite;
+                Console.WriteLine($"[SRI-HISTORIAL] Descargando contestación {numDoc}...");
+                var rutaPdf = Path.Combine(carpetaCliente, $"{Sanitizar(numDoc)}.pdf");
                 if (File.Exists(rutaPdf) && new FileInfo(rutaPdf).Length >= 500 &&
                     PdfArchivoContieneTramite(rutaPdf, numeroTramite))
                 {
-                    descargados.Add(new(candidato.NumeroDocumento, rutaPdf, candidato.FechaNotificacion));
+                    descargados.Add(new(numDoc, rutaPdf, fila.FechaNotificacion));
                     continue;
                 }
 
                 var bytes = await CapturarPdfAsync(
-                    _contexto, historial, candidato.VistaPrevia, candidato.NumeroDocumento, diagnostico);
+                    _contexto, historial, fila.VistaPrevia, numDoc, diagnostico);
                 if (bytes is null || !EsPdf(bytes) || !PdfContieneTramite(bytes, numeroTramite))
                 {
                     Console.WriteLine("[SRI-HISTORIAL]   PDF descartado: no corresponde al trámite.");
@@ -138,17 +174,17 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                     continue;
                 }
 
-                descargados.Add(new(candidato.NumeroDocumento, rutaPdf, candidato.FechaNotificacion));
-                Console.WriteLine("[SRI-HISTORIAL]   PDF validado y guardado.");
+                descargados.Add(new(numDoc, rutaPdf, fila.FechaNotificacion));
+                Console.WriteLine("[SRI-HISTORIAL]   PDF validado y guardado correctamente.");
             }
 
             if (descargados.Count == 0)
                 return await ErrorAsync(historial, diagnostico, numeroTramite,
-                    "El trámite fue encontrado, pero no se pudo descargar un PDF válido relacionado.");
+                    "El trámite está notificado, pero no se pudo descargar un PDF válido relacionado.");
 
             return new(true, true, numeroTramite,
-                string.Join(" | ", candidatos.Select(x => x.Texto)),
-                $"Se descargaron y validaron {descargados.Count} documento(s) del trámite en línea.")
+                detalleFila,
+                $"Trámite NOTIFICADO. Se descargaron y validaron {descargados.Count} documento(s) del trámite en línea.")
             {
                 Documentos = descargados
             };
@@ -325,29 +361,42 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         return false;
     }
 
-    private static async Task<List<DocumentoHistorialCandidato>> ObtenerDocumentosDelTramiteAsync(
+    private static async Task<List<FilaTramiteHistorial>> ObtenerFilasDelTramiteAsync(
         IPage pagina,
         string numeroTramite)
     {
-        var resultado = new List<DocumentoHistorialCandidato>();
+        var resultado = new List<FilaTramiteHistorial>();
         var buscado = SoloDigitos(numeroTramite);
+
         foreach (var frame in pagina.Frames)
         {
             var tabla = frame.Locator("[id='frmPrincipal:tblTramites'] table, [id$='tblTramites'] table, [id='frmPrincipal:tblTramites']").First;
             if (await tabla.CountAsync() == 0) continue;
 
             var encabezados = tabla.Locator("thead th");
-            var indiceFechaNotificacion = -1;
             var totalEncabezados = await encabezados.CountAsync();
+            var colTramite = 0;
+            var colFechaIngreso = -1;
+            var colEstado = -1;
+            var colContestacion = -1;
+            var colFechaNotificacion = -1;
+            var colTipoTramite = -1;
+
             for (var i = 0; i < totalEncabezados; i++)
             {
                 var texto = Normalizar(await encabezados.Nth(i).InnerTextAsync());
-                if (texto.Contains("FECHA") && texto.Contains("NOTIFICACION"))
-                {
-                    indiceFechaNotificacion = i;
-                    break;
-                }
+                if (texto.Contains("NUMERO") && texto.Contains("TRAMITE")) colTramite = i;
+                else if (texto.Contains("FECHA") && texto.Contains("INGRESO")) colFechaIngreso = i;
+                else if (texto.Contains("ESTADO")) colEstado = i;
+                else if (texto.Contains("NUMERO") && texto.Contains("CONTESTACION")) colContestacion = i;
+                else if (texto.Contains("FECHA") && texto.Contains("NOTIFICACION")) colFechaNotificacion = i;
+                else if (texto.Contains("TRAMITE") && !texto.Contains("NUMERO")) colTipoTramite = i;
             }
+
+            if (colEstado < 0 && totalEncabezados >= 4) colEstado = 3;
+            if (colContestacion < 0 && totalEncabezados >= 5) colContestacion = 4;
+            if (colFechaNotificacion < 0 && totalEncabezados >= 6) colFechaNotificacion = 5;
+            if (colTipoTramite < 0 && totalEncabezados >= 7) colTipoTramite = 6;
 
             var filas = tabla.Locator("tbody tr");
             var totalFilas = await filas.CountAsync();
@@ -355,33 +404,53 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             {
                 var fila = filas.Nth(i);
                 var celdas = fila.Locator("td");
-                if (await celdas.CountAsync() == 0) continue;
-                if (!string.Equals(SoloDigitos(await celdas.First.InnerTextAsync()), buscado, StringComparison.Ordinal))
+                var totalCeldas = await celdas.CountAsync();
+                if (totalCeldas == 0) continue;
+
+                var numTramiteFila = SoloDigitos(await celdas.Nth(colTramite).InnerTextAsync());
+                if (!string.Equals(numTramiteFila, buscado, StringComparison.Ordinal))
                     continue;
 
-                var vistaPrevia = fila.Locator("a[id$=':cmlVer']:visible,a:has(img[title*='Vista previa' i]):visible,a[id*='cmlVer']:visible").First;
-                if (await vistaPrevia.CountAsync() == 0) continue;
+                var estado = colEstado >= 0 && colEstado < totalCeldas
+                    ? Regex.Replace(await celdas.Nth(colEstado).InnerTextAsync(), @"\s+", " ").Trim()
+                    : string.Empty;
 
-                var numeroDocumento = await ExtraerNumeroDocumentoAsync(celdas, buscado);
-                if (string.IsNullOrWhiteSpace(numeroDocumento)) continue;
+                var contestacion = colContestacion >= 0 && colContestacion < totalCeldas
+                    ? Regex.Replace(await celdas.Nth(colContestacion).InnerTextAsync(), @"\s+", string.Empty).Trim()
+                    : string.Empty;
+
+                if (string.IsNullOrWhiteSpace(contestacion))
+                    contestacion = await ExtraerNumeroDocumentoAsync(celdas, buscado);
+
+                DateTime? fechaIngreso = null;
+                if (colFechaIngreso >= 0 && colFechaIngreso < totalCeldas)
+                    fechaIngreso = ExtraerFecha(await celdas.Nth(colFechaIngreso).InnerTextAsync());
 
                 DateTime? fechaNotificacion = null;
-                if (indiceFechaNotificacion >= 0 && await celdas.CountAsync() > indiceFechaNotificacion)
-                    fechaNotificacion = ExtraerFecha(await celdas.Nth(indiceFechaNotificacion).InnerTextAsync());
+                if (colFechaNotificacion >= 0 && colFechaNotificacion < totalCeldas)
+                    fechaNotificacion = ExtraerFecha(await celdas.Nth(colFechaNotificacion).InnerTextAsync());
+
+                var tipoTramite = colTipoTramite >= 0 && colTipoTramite < totalCeldas
+                    ? Regex.Replace(await celdas.Nth(colTipoTramite).InnerTextAsync(), @"\s+", " ").Trim()
+                    : string.Empty;
+
+                var vistaPrevia = fila.Locator("a[id$=':cmlVer']:visible, a:has(img[title*='Vista previa' i]):visible, a[id*='cmlVer']:visible").First;
+                var tieneVistaPrevia = await vistaPrevia.CountAsync() > 0;
 
                 resultado.Add(new(
                     fila,
-                    vistaPrevia,
-                    numeroDocumento,
+                    tieneVistaPrevia ? vistaPrevia : null,
+                    numTramiteFila,
+                    estado,
+                    contestacion,
+                    fechaIngreso,
                     fechaNotificacion,
+                    tipoTramite,
                     Regex.Replace(await fila.InnerTextAsync(), @"\s+", " ").Trim()));
             }
         }
 
-        return resultado
-            .GroupBy(x => x.NumeroDocumento, StringComparer.OrdinalIgnoreCase)
-            .Select(x => x.First())
-            .ToList();
+        return resultado;
     }
 
     private static async Task<string> ExtraerNumeroDocumentoAsync(ILocator celdas, string numeroTramite)
