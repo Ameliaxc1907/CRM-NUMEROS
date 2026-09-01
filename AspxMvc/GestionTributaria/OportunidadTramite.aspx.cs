@@ -168,6 +168,17 @@ namespace AspxMvc.GestionTributaria
             else if (e.CommandName == "EliminarTramite") EliminarTramite(oportunidadId);
         }
 
+        protected void btnBuscar_Click(object sender, EventArgs e)
+        {
+            CargarListado();
+        }
+
+        protected void btnLimpiarBusqueda_Click(object sender, EventArgs e)
+        {
+            txtBuscar.Text = string.Empty;
+            CargarListado();
+        }
+
         private void ActualizarDatosTramite(int oportunidadId, Control origen)
         {
             GridViewRow fila = origen == null ? null : origen.NamingContainer as GridViewRow;
@@ -390,16 +401,29 @@ SELECT CAST(1 AS INT);");
             {
                 gvTramites.DataSource = null;
                 gvTramites.DataBind();
+                lblResultados.Text = "0 trámite(s) mostrado(s)";
                 return;
             }
-            DataTable tramites = Consultar(@"SELECT o.Id,o.Id AS NumeroProceso,c.nombreRazonSocial AS Cliente,s.descripcion AS Servicio,
+            string filtro = (txtBuscar.Text ?? string.Empty).Trim();
+            string consulta = @"SELECT o.Id,o.Id AS NumeroProceso,c.nombreRazonSocial AS Cliente,s.descripcion AS Servicio,
                 RIGHT('0'+CONVERT(VARCHAR(2),o.MesDesde),2)+'/'+CONVERT(VARCHAR(4),o.AnioDesde)+' a '+RIGHT('0'+CONVERT(VARCHAR(2),o.MesHasta),2)+'/'+CONVERT(VARCHAR(4),o.AnioHasta) AS Periodo,
                 CONVERT(VARCHAR(10),o.FechaIngreso,103) AS FechaIngreso,CONVERT(VARCHAR(10),o.FechaEntrega,103) AS FechaEntrega,
                 ISNULL(o.NumeroTramite,'') AS NumeroTramite,ISNULL(CONVERT(VARCHAR(30),o.ValorSolicitado),'') AS ValorSolicitado
                 FROM dbo.AnalisisOportunidadTramite o INNER JOIN CLIENTES c ON c.codCliente=o.ClienteId
-                INNER JOIN GTSERVICIOS s ON s.idServicio=o.ServicioId WHERE o.Estado='ACTIVA' ORDER BY o.Id DESC");
+                INNER JOIN GTSERVICIOS s ON s.idServicio=o.ServicioId WHERE o.Estado='ACTIVA'";
+            SqlParameter[] parametros = null;
+            if (!string.IsNullOrWhiteSpace(filtro))
+            {
+                consulta += @" AND (c.nombreRazonSocial LIKE @filtro OR s.descripcion LIKE @filtro
+                    OR CONVERT(VARCHAR(20),o.Id) LIKE @filtro
+                    OR CONVERT(VARCHAR(4),o.AnioDesde) LIKE @filtro OR CONVERT(VARCHAR(4),o.AnioHasta) LIKE @filtro)";
+                parametros = new[] { new SqlParameter("@filtro", "%" + filtro + "%") };
+            }
+            consulta += " ORDER BY o.Id DESC";
+            DataTable tramites = Consultar(consulta, parametros);
             gvTramites.DataSource = tramites;
             gvTramites.DataBind();
+            lblResultados.Text = tramites.Rows.Count + " trámite(s) mostrado(s)";
         }
 
         private void PrepararFormulario()
