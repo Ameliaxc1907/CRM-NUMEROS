@@ -81,6 +81,20 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 Timeout = _timeoutMs
             });
 
+            var fechaIngresoTramite = await ObtenerFechaIngresoTramiteAsync(
+                pagina, numeroTramite, _timeoutMs);
+            if (!fechaIngresoTramite.HasValue)
+            {
+                await GuardarDiagnosticoNavegacionAsync(
+                    pagina, diagnostico, "01-fecha-ingreso-no-encontrada");
+                return new(false, false, numeroTramite,
+                    Mensaje: "No fue posible obtener la Fecha Ingreso del trámite en la consulta pública del SRI.");
+            }
+
+            Console.WriteLine(
+                $"[SRI] Fecha ingreso del trámite: {fechaIngresoTramite:dd/MM/yyyy}. " +
+                "Solo se revisarán documentos notificados desde esa fecha.");
+
             if (!await EsPerfilAutenticadoAsync(pagina))
             {
                 Console.WriteLine("[SRI] 2. Abriendo Iniciar sesión...");
@@ -194,7 +208,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
 
                 while (paginaTabla <= 50)
                 {
-                    var candidatos = await ObtenerCandidatosAsync(frame, numeroTramite, idTabla);
+                    var candidatos = await ObtenerCandidatosAsync(
+                        frame, numeroTramite, idTabla, fechaIngresoTramite.Value);
                     await GuardarCandidatosAsync(
                         candidatos, diagnostico, numeroTramite, idTabla, indiceTabla + 1, paginaTabla);
                     Console.WriteLine(
@@ -583,6 +598,67 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         return resultado.Distinct(StringComparer.Ordinal).ToList();
     }
 
+    private static async Task<DateTime?> ObtenerFechaIngresoTramiteAsync(
+        IPage pagina,
+        string numeroTramite,
+        int timeoutMs)
+    {
+        var input = pagina.GetByLabel("Número de Trámite", new() { Exact = false }).First;
+        if (await input.CountAsync() == 0)
+            input = pagina.Locator("input[type='text']:visible").Last;
+        if (await input.CountAsync() == 0) return null;
+
+        await input.FillAsync(numeroTramite);
+
+        var consultar = pagina.GetByRole(AriaRole.Button, new()
+        {
+            Name = "Consultar",
+            Exact = false
+        }).First;
+        if (await consultar.CountAsync() == 0)
+            consultar = pagina.Locator(
+                "input[type='submit'][value*='Consultar' i],button:has-text('Consultar')").First;
+        if (await consultar.CountAsync() == 0) return null;
+
+        await consultar.ClickAsync();
+
+        var limite = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        while (DateTime.UtcNow < limite)
+        {
+            var filas = pagina.Locator("table tr");
+            var totalFilas = await filas.CountAsync();
+            for (var i = 0; i < totalFilas; i++)
+            {
+                var fila = filas.Nth(i);
+                var celdas = fila.Locator("td,th");
+                if (await celdas.CountAsync() < 2) continue;
+
+                var etiqueta = Normalizar(await celdas.First.InnerTextAsync());
+                if (!etiqueta.Contains("FECHA INGRESO")) continue;
+
+                var fecha = ExtraerFecha(await fila.InnerTextAsync());
+                if (fecha.HasValue) return fecha.Value.Date;
+            }
+
+            var textoPagina = await pagina.Locator("body").InnerTextAsync();
+            var coincidencia = Regex.Match(
+                Normalizar(textoPagina),
+                @"FECHA\s+INGRESO[^0-9]{0,80}(\d{1,2}/\d{1,2}/\d{4})");
+            if (coincidencia.Success &&
+                DateTime.TryParseExact(
+                    coincidencia.Groups[1].Value,
+                    new[] { "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy" },
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var fechaPagina))
+                return fechaPagina.Date;
+
+            await Task.Delay(350);
+        }
+
+        return null;
+    }
+
     private static async Task<string> ObtenerNombreClienteAsync(
         IFrame frame,
         IReadOnlyList<string> tablasDocumentos)
@@ -634,7 +710,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     private static async Task<List<CandidatoProvidencia>> ObtenerCandidatosAsync(
         IFrame frame,
         string numeroTramite,
-        string idTabla)
+        string idTabla,
+        DateTime fechaIngresoTramite)
     {
         var resultado = new List<CandidatoProvidencia>();
         var anioTramite = ExtraerAnio(numeroTramite);
@@ -644,17 +721,17 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         var encabezados = tabla.Locator(":scope > thead > tr > th");
         var totalEncabezados = await encabezados.CountAsync();
         var indiceVista = -1;
+        var indiceFechaNotificacion = -1;
         for (var h = 0; h < totalEncabezados; h++)
         {
             var texto = Normalizar(await encabezados.Nth(h).InnerTextAsync());
             if (texto.Contains("VISTA PREVIA") && texto.Contains("DOCUMENT"))
-            {
                 indiceVista = h;
-                break;
-            }
+            if (texto.Contains("FECHA") && texto.Contains("NOTIFICACION"))
+                indiceFechaNotificacion = h;
         }
 
-        if (indiceVista < 0) return resultado;
+        if (indiceVista < 0 || indiceFechaNotificacion < 0) return resultado;
 
         var filas = tabla.Locator(":scope > tbody > tr");
         var totalFilas = await filas.CountAsync();
@@ -663,17 +740,24 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             var fila = filas.Nth(f);
             var textoFila = (await fila.InnerTextAsync()).Trim();
             var celdas = fila.Locator(":scope > td");
-            if (await celdas.CountAsync() <= indiceVista) continue;
+            var totalCeldas = await celdas.CountAsync();
+            if (totalCeldas <= indiceVista || totalCeldas <= indiceFechaNotificacion) continue;
 
-            var tipoFila = Normalizar(await celdas.First.InnerTextAsync());
-            var esProvidencia = tipoFila.StartsWith("PROVIDENCIA");
-            var esResolucion = tipoFila.StartsWith("RESOLUCION");
-            if (!esProvidencia && !esResolucion) continue;
+            var tipoFila = Regex.Replace(
+                Normalizar(await celdas.First.InnerTextAsync()), @"\s+", " ");
+            var esDocumentoPermitido = tipoFila is
+                "PROVIDENCIA CONTESTACIONES TRAMITES" or
+                "RESOLUCION CONTESTACIONES TRAMITES" or
+                "RESOLUCION DE RECLAMO" or
+                "PROVIDENCIA DE REQUERIMIENTO DE INFORMACION";
+            if (!esDocumentoPermitido) continue;
 
             var numero = await ExtraerNumeroDocumentoAsync(fila);
             if (string.IsNullOrWhiteSpace(numero)) continue;
 
-            var fecha = ExtraerFecha(textoFila);
+            var fecha = ExtraerFecha(await celdas.Nth(indiceFechaNotificacion).InnerTextAsync());
+            if (!fecha.HasValue || fecha.Value.Date < fechaIngresoTramite.Date) continue;
+
             var mismoAnio = !string.IsNullOrWhiteSpace(anioTramite) &&
                             string.Equals(anioTramite, ExtraerAnio(numero), StringComparison.Ordinal);
 

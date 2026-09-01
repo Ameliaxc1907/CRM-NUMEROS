@@ -68,6 +68,53 @@ if (args.Length >= 2 && args[0].Equals("--probar-documento", StringComparison.Or
     return;
 }
 
+// Consulta independiente para trámites creados en línea desde el historial autenticado.
+if (args.Length >= 2 &&
+    (args[0].Equals("--buscar-tramite-linea", StringComparison.OrdinalIgnoreCase) ||
+     args[0].Equals("--buscar-tramite-en-linea", StringComparison.OrdinalIgnoreCase)))
+{
+    var numeroTramite = args[1].Trim();
+    var usuario = Environment.GetEnvironmentVariable("SRI_USUARIO_PRUEBA")?.Trim() ?? string.Empty;
+    var clave = Environment.GetEnvironmentVariable("SRI_CLAVE_PRUEBA") ?? string.Empty;
+
+    if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(clave))
+    {
+        Console.WriteLine("Faltan SRI_USUARIO_PRUEBA o SRI_CLAVE_PRUEBA.");
+        Console.WriteLine("En CMD: set SRI_USUARIO_PRUEBA=...  y  set SRI_CLAVE_PRUEBA=...");
+        return;
+    }
+
+    var loginUrl = configuracion["Sri:LoginUrl"]
+        ?? throw new InvalidOperationException("Falta Sri:LoginUrl.");
+    var timeoutLogin = int.TryParse(configuracion["Sri:TimeoutSegundos"], out var tl) ? tl : 60;
+    var headlessLogin = !bool.TryParse(configuracion["Sri:Headless"], out var hl) || hl;
+    var perfilHistorialPath = Path.Combine(perfilChromePath, "HistorialTramites");
+
+    Log($"BÚSQUEDA SRI EN HISTORIAL DE MIS TRÁMITES. Trámite: {numeroTramite}.");
+    Log($"Perfil Chrome dedicado: {perfilHistorialPath}");
+
+    await using var historial = new SriHistorialTramitesService(
+        loginUrl,
+        perfilHistorialPath,
+        timeoutLogin,
+        headlessLogin);
+
+    await historial.InicializarAsync();
+    var resultadoHistorial = await historial.BuscarAsync(
+        usuario,
+        clave,
+        numeroTramite,
+        providenciasPath);
+
+    Log($"Resultado historial: login={resultadoHistorial.LoginCorrecto}; encontrada={resultadoHistorial.Encontrado}; " +
+        $"mensaje={resultadoHistorial.Mensaje}");
+    if (!string.IsNullOrWhiteSpace(resultadoHistorial.DetalleFila))
+        Log($"Detalle historial: {resultadoHistorial.DetalleFila}");
+    foreach (var documento in resultadoHistorial.Documentos)
+        Log($"Documento historial: {documento.NumeroDocumento}; fecha={documento.FechaNotificacion:dd/MM/yyyy}; PDF={documento.RutaPdf}");
+    return;
+}
+
 // Prueba individual robusta: descubre la providencia desde el trámite y solo
 // conserva un PDF si dentro del documento aparece exactamente ese número de trámite.
 if (args.Length >= 2 && args[0].Equals("--buscar-providencia", StringComparison.OrdinalIgnoreCase))
