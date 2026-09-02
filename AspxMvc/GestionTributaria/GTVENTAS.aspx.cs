@@ -687,10 +687,20 @@ namespace AspxMvc
         private void ConfigurarSolicitudTasaDevolucion(Datos.GTSERVICIOS servicio, bool reiniciar)
         {
             bool aplica = EsDevolucionIvaConTasaEspecial(servicio);
-            pnlSolicitudTasaDevolucion.Visible = aplica;
+            bool tasaEditable = GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio == null ? string.Empty : servicio.descripcion);
+            pnlSolicitudTasaDevolucion.Visible = false;
+            txtTasa.ReadOnly = false;
             if (!aplica)
             {
                 SolicitudTasa9Preparada = false;
+                return;
+            }
+
+            if (tasaEditable)
+            {
+                SolicitudTasa9Preparada = false;
+                if (reiniciar) txtTasa.Text = "10";
+                lblSolicitudTasa9.Text = "La tasa puede modificarse para este trámite.";
                 return;
             }
 
@@ -894,6 +904,15 @@ namespace AspxMvc
         ReglaCotizacion ObtenerReglaCotizacion(Datos.GTSERVICIOS servicio)
         {
             string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            if (GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio.descripcion))
+            {
+                return new ReglaCotizacion
+                {
+                    Tipo = TipoReglaPorcentaje,
+                    Tasa = EsDevolucionIvaConTasaEspecial(servicio) ? 10m : NormalizarTasaCotizacion(v.validaNum(servicio.Tasa.ToString())),
+                    Mensaje = "Ingrese el valor a solicitar y la tasa aplicable al trámite."
+                };
+            }
             if (EsDevolucionIvaConTasaEspecial(servicio))
             {
                 return new ReglaCotizacion
@@ -999,7 +1018,7 @@ namespace AspxMvc
             txtTasa.Visible = mostrar;
             lblValorReclamo.Visible = mostrar;
             txtValorReclamo.Visible = mostrar;
-            lblValorReclamo.Text = mostrar ? "Monto base:" : "Valor de Reclamo:";
+            lblValorReclamo.Text = mostrar ? "Valor a solicitar:" : "Valor de Reclamo:";
         }
 
         void LimpiarValoresCotizacion()
@@ -2742,7 +2761,8 @@ namespace AspxMvc
                 mostrarMensaje("LA TASA DEBE SER MAYOR A 0 Y MENOR O IGUAL A 100");
                 return false;
             }
-            if (EsDevolucionIvaConTasaEspecialSeleccionada())
+            if (EsDevolucionIvaConTasaEspecialSeleccionada()
+                && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(ServicioSeleccionadoCotizacion() == null ? string.Empty : ServicioSeleccionadoCotizacion().descripcion))
             {
                 decimal tasaDevolucion = v.validaNum(txtTasa.Text);
                 if (tasaDevolucion != 10m && tasaDevolucion != 9m)
@@ -3027,11 +3047,13 @@ namespace AspxMvc
         void calculaTasa(bool actualizarTasaDesdeMonto)
         {
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
-            if (EsDevolucionIvaConTasaEspecial(servicio))
+            if (EsDevolucionIvaConTasaEspecial(servicio)
+                && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio == null ? string.Empty : servicio.descripcion))
             {
                 txtTasa.Text = SolicitudTasa9Preparada ? "9" : "10";
             }
-            else if (servicio != null && actualizarTasaDesdeMonto)
+            else if (servicio != null && actualizarTasaDesdeMonto
+                && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio.descripcion))
             {
                 decimal tasa = TasaPorMontoCotizacion(servicio, v.validaNum(txtValorReclamo.Text));
                 if (tasa > 0m)
@@ -4229,6 +4251,9 @@ namespace AspxMvc
         }
         void notificarAnalisisFlujoVenta(int idServicio, string mensaje)
         {
+            if (GestionTributaria.RepositorioTramitesService.EnviarVentaAlRepositorio(idServicio, (int)Session["userId"]))
+                return;
+
             NotificacionesAutomaticasService.NotificarAnalisis(idServicio, (int)Session["userId"],
                 NotificacionesAutomaticasService.VentaRegistrada,
                 "Venta registrada por Comercial.");

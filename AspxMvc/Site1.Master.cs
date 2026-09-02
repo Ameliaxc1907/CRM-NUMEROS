@@ -430,9 +430,11 @@ namespace AspxMvc
             if (analisis == null)
                 return;
 
-            const string texto = "CREAR OPORTUNIDAD DE TRÁMITE";
+            const string textoAnterior = "CREAR OPORTUNIDAD DE TRÁMITE";
+            const string texto = "REPOSITORIO DE TRÁMITES";
             const string url = "~/GestionTributaria/OportunidadTramite.aspx";
-            RadMenuItem acceso = BuscarItemPorTexto(analisis.Items, texto);
+            RadMenuItem acceso = BuscarItemPorTexto(analisis.Items, texto)
+                ?? BuscarItemPorTexto(analisis.Items, textoAnterior);
             if (acceso == null)
             {
                 acceso = new RadMenuItem(texto);
@@ -447,7 +449,26 @@ namespace AspxMvc
                 }
                 analisis.Items.Insert(indiceFlujo >= 0 ? indiceFlujo + 1 : analisis.Items.Count, acceso);
             }
+            acceso.Text = texto;
             acceso.NavigateUrl = url;
+
+            const string textoAnalisis = "TRÁMITES EN ANÁLISIS";
+            RadMenuItem tramitesAnalisis = BuscarItemPorTexto(analisis.Items, textoAnalisis);
+            if (tramitesAnalisis == null)
+            {
+                tramitesAnalisis = new RadMenuItem(textoAnalisis);
+                int indiceRepositorio = -1;
+                for (int i = 0; i < analisis.Items.Count; i++)
+                {
+                    if (object.ReferenceEquals(analisis.Items[i], acceso))
+                    {
+                        indiceRepositorio = i;
+                        break;
+                    }
+                }
+                analisis.Items.Insert(indiceRepositorio >= 0 ? indiceRepositorio + 1 : analisis.Items.Count, tramitesAnalisis);
+            }
+            tramitesAnalisis.NavigateUrl = "~/GestionTributaria/TramitesAnalisis.aspx";
         }
 
         private void ConvertirMenuAdministrativoAMayusculas()

@@ -64,6 +64,12 @@ namespace AspxMvc
                 }
             }
 
+            if (GestionTributaria.RepositorioTramitesService.EsVentaDeTramite(idVenta))
+            {
+                EnrutarVentaSiLista(idVenta, idEmisor);
+                return;
+            }
+
             NotificacionesAutomaticasService.NotificarAnalisis(idVenta, idEmisor,
                 NotificacionesAutomaticasService.VentaRegistrada,
                 "Venta registrada por Comercial.");
@@ -98,6 +104,9 @@ namespace AspxMvc
                     db.SaveChanges();
                     return false;
                 }
+
+                if (GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio == null ? string.Empty : servicio.descripcion))
+                    return GestionTributaria.RepositorioTramitesService.EnviarVentaAlRepositorio(idVenta, idEmisor);
 
                 venta.estado = "PROCESADO";
                 venta.estadoAprobado = EstadoPendiente;

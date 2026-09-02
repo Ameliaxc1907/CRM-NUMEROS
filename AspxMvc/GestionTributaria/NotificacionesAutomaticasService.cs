@@ -21,6 +21,8 @@ namespace AspxMvc
 
         internal static void NotificarAnalisis(int idVenta, int emisorId, string evento, string accion, bool unica = true)
         {
+            if (GestionTributaria.RepositorioTramitesService.EsVentaDeTramite(idVenta))
+                return;
             NotificarPerfiles(idVenta, emisorId, evento, accion, new[] { 4, 10 }, unica);
         }
 
@@ -30,6 +32,9 @@ namespace AspxMvc
             {
                 Datos.GTCLIENTESSERVICIOS registro = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
                 if (registro == null)
+                    return;
+                Datos.GTSERVICIOS servicio = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == registro.idServicio);
+                if (GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio == null ? string.Empty : servicio.descripcion))
                     return;
 
                 string tipo = string.Equals((registro.estado ?? string.Empty).Trim(), "COTIZACION", StringComparison.OrdinalIgnoreCase)

@@ -717,8 +717,10 @@ namespace AspxMvc.GestionTributaria
 
 
                 int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                Boolean? tipo = db.GTSERVICIOS.Single(a => a.idServicio == idServicio).devolucion;
-                if (tipo == true)
+                Datos.GTSERVICIOS servicioSeleccionado = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
+                Boolean? tipo = servicioSeleccionado.devolucion;
+                bool permiteEditarTasa = GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicioSeleccionado.descripcion);
+                if (tipo == true || permiteEditarTasa)
                 {
                     txtTasa.Text = c.TasaDevolucion.ToString();
                     txtValorReclamo.Text = c.valorReclamo.ToString();
@@ -726,6 +728,8 @@ namespace AspxMvc.GestionTributaria
                     txtTasa.Visible = true;
                     lblValorReclamo.Visible = true;
                     txtValorReclamo.Visible = true;
+                    txtTasa.ReadOnly = false;
+                    lblValorReclamo.Text = "Valor a solicitar:";
                     lblMensaje.Text = "Este tipo de servicio toma en cuenta una fecha de venta futura.";
                     //txtFechaVenta.SelectedDate = null;
                     //txtFechaVenta.Enabled = false;
@@ -1005,13 +1009,17 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                Boolean? tipo = db.GTSERVICIOS.Single(a => a.idServicio == idServicio).devolucion;
-                if (tipo == true)
+                Datos.GTSERVICIOS servicioSeleccionado = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
+                Boolean? tipo = servicioSeleccionado.devolucion;
+                bool permiteEditarTasa = GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicioSeleccionado.descripcion);
+                if (tipo == true || permiteEditarTasa)
                 {
                     lblTasa.Visible = true;
                     txtTasa.Visible = true;
                     lblValorReclamo.Visible = true;
                     txtValorReclamo.Visible = true;
+                    txtTasa.ReadOnly = false;
+                    lblValorReclamo.Text = "Valor a solicitar:";
                     lblMensaje.Text = "Este tipo de servicio toma en cuenta una fecha de venta futura.";
                     //txtFechaVenta.SelectedDate = null;
                     //txtFechaVenta.Enabled = false;
