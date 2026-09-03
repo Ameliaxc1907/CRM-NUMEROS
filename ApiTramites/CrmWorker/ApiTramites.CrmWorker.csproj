@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ApiTramites.CrmWorker</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.55.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Models\ResultadoConsulta.cs" Link="Models\ResultadoConsulta.cs" />
+    <Compile Include="..\Models\ResultadoBusquedaProvidencia.cs" Link="Models\ResultadoBusquedaProvidencia.cs" />
+    <Compile Include="..\Models\ResultadoHistorialTramite.cs" Link="Models\ResultadoHistorialTramite.cs" />
+    <Compile Include="..\Services\SriService.cs" Link="Services\SriService.cs" />
+    <Compile Include="..\Services\SriProvidenciaRobustaService.cs" Link="Services\SriProvidenciaRobustaService.cs" />
+    <Compile Include="..\Services\SriHistorialTramitesService.cs" Link="Services\SriHistorialTramitesService.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

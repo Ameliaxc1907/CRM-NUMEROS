@@ -1,0 +1,235 @@
+using Microsoft.Data.SqlClient;
+
+namespace ApiTramites.CrmWorker;
+
+internal sealed record TramiteCrm(
+    int Sec,
+    int IdCliente,
+    string NumeroTramite,
+    bool TramiteEnLinea,
+    DateTime FechaIngreso,
+    string EstadoSri);
+
+internal sealed record CredencialCrm(string Usuario, string Adicional, string Password);
+
+internal sealed class SeguimientoCrmSqlService
+{
+    private readonly string _connectionString;
+
+    public SeguimientoCrmSqlService(string connectionString)
+    {
+        var builder = new SqlConnectionStringBuilder(connectionString)
+        {
+            TrustServerCertificate = true
+        };
+        _connectionString = builder.ConnectionString;
+    }
+
+    public async Task<List<TramiteCrm>> ObtenerActivosAsync(int limite, string? numeroTramite = null)
+    {
+        var lista = new List<TramiteCrm>();
+        var top = limite > 0 ? $"TOP ({limite})" : string.Empty;
+        var sql = $@"
+SELECT {top} sec,idCliente,tramiteNum,tramiteEnLinea,fechaIngreso,ISNULL(estadoSri,'')
+FROM dbo.GTSEGUIMIENTOTRAMITES
+WHERE activo=1
+  AND estadoCrm<>'FINALIZADO'
+  AND tramiteNum IS NOT NULL
+  AND LTRIM(RTRIM(tramiteNum))<>''
+  AND (@numeroTramite IS NULL OR LTRIM(RTRIM(tramiteNum))=@numeroTramite)
+ORDER BY ISNULL(ultimaRevision,'19000101'),sec;";
+
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@numeroTramite", string.IsNullOrWhiteSpace(numeroTramite) ? DBNull.Value : numeroTramite.Trim());
+        await cn.OpenAsync();
+        await using var dr = await cmd.ExecuteReaderAsync();
+        while (await dr.ReadAsync())
+        {
+            lista.Add(new TramiteCrm(
+                dr.GetInt32(0),
+                dr.GetInt32(1),
+                dr.GetString(2).Trim(),
+                !dr.IsDBNull(3) && dr.GetBoolean(3),
+                dr.GetDateTime(4),
+                dr.IsDBNull(5) ? string.Empty : dr.GetString(5).Trim()));
+        }
+        return lista;
+    }
+
+    public async Task PrepararRevisionAsync(int sec)
+    {
+        const string sql = @"
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET ultimoError=NULL,
+    intentosFallidos=0,
+    fechaActualizacion=GETDATE()
+WHERE sec=@sec;
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
+VALUES(@sec,'REVISION_INICIO','Se inició una nueva revisión directa desde Seguimiento de Trámites.');";
+
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", sec);
+        await cn.OpenAsync();
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task ActualizarEstadoSriAsync(int sec, string nuevoEstado, string estadoAnterior)
+    {
+        const string sql = @"
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET estadoSri=@nuevo,
+    estadoCrm=CASE WHEN UPPER(LTRIM(RTRIM(@nuevo)))='NOTIFICADO' AND estadoCrm='EN_SEGUIMIENTO' THEN 'NOTIFICADO' ELSE estadoCrm END,
+    ultimaRevision=GETDATE(),
+    ultimoError=NULL,
+    intentosFallidos=0,
+    fechaActualizacion=GETDATE()
+WHERE sec=@sec;
+
+IF ISNULL(@anterior,'')<>ISNULL(@nuevo,'')
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,estadoAnterior,estadoNuevo,mensaje)
+VALUES(@sec,'ESTADO',NULLIF(@anterior,''),@nuevo,'Estado SRI actualizado mediante consulta pública.');";
+
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", sec);
+        cmd.Parameters.AddWithValue("@nuevo", nuevoEstado);
+        cmd.Parameters.AddWithValue("@anterior", estadoAnterior ?? string.Empty);
+        await cn.OpenAsync();
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task<CredencialCrm?> ObtenerCredencialAsync(int idCliente)
+    {
+        const string sql = @"
+SELECT TOP 1 NombreUsuario,adicional,Password
+FROM dbo.CLIENTEPASSWORD
+WHERE idCliente=@idCliente
+  AND (UPPER(ISNULL(Institucion,'')) LIKE '%SRI%' OR UPPER(ISNULL(Institucion,'')) LIKE '%RENTAS%')
+ORDER BY CASE WHEN UPPER(ISNULL(Institucion,'')) LIKE '%SRI%' THEN 0 ELSE 1 END,sec DESC;";
+
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@idCliente", idCliente);
+        await cn.OpenAsync();
+        await using var dr = await cmd.ExecuteReaderAsync();
+        if (!await dr.ReadAsync()) return null;
+
+        var usuario = dr.IsDBNull(0) ? string.Empty : dr.GetString(0).Trim();
+        var adicional = dr.IsDBNull(1) ? string.Empty : dr.GetString(1).Trim();
+        var password = dr.IsDBNull(2) ? string.Empty : dr.GetString(2);
+        return string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(password)
+            ? null
+            : new CredencialCrm(usuario, adicional, password);
+    }
+
+    public async Task GuardarResultadoNormalAsync(
+        TramiteCrm tramite,
+        string? nroProvidencia,
+        string? pdfProvidencia,
+        string? nroContestacion,
+        string? pdfContestacion,
+        DateTime? fechaContestacion,
+        string mensaje)
+    {
+        const string sql = @"
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET nroProvidencia=COALESCE(@nroProvidencia,nroProvidencia),
+    pdfProvidencia=COALESCE(@pdfProvidencia,pdfProvidencia),
+    nroContestacion=COALESCE(@nroContestacion,nroContestacion),
+    pdfContestacion=COALESCE(@pdfContestacion,pdfContestacion),
+    fechaContestacion=COALESCE(@fechaContestacion,fechaContestacion),
+    estadoCrm=CASE
+      WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION'
+      WHEN COALESCE(@nroProvidencia,nroProvidencia) IS NOT NULL OR COALESCE(@pdfProvidencia,pdfProvidencia) IS NOT NULL THEN 'PROVIDENCIA'
+      ELSE estadoCrm END,
+    ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
+WHERE sec=@sec;
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
+VALUES(@sec,'DOCUMENTOS',@mensaje);";
+        await EjecutarResultadoAsync(sql, tramite.Sec, nroProvidencia, pdfProvidencia, nroContestacion, pdfContestacion, fechaContestacion, mensaje);
+    }
+
+    public async Task GuardarResultadoEnLineaAsync(
+        TramiteCrm tramite,
+        string? nroContestacion,
+        string? pdfContestacion,
+        DateTime? fechaContestacion,
+        string mensaje)
+    {
+        const string sql = @"
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET nroContestacion=COALESCE(@nroContestacion,nroContestacion),
+    pdfContestacion=COALESCE(@pdfContestacion,pdfContestacion),
+    fechaContestacion=COALESCE(@fechaContestacion,fechaContestacion),
+    estadoCrm=CASE WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION' ELSE estadoCrm END,
+    ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
+WHERE sec=@sec;
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
+VALUES(@sec,'DOCUMENTOS_LINEA',@mensaje);";
+
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", tramite.Sec);
+        AddNullable(cmd, "@nroContestacion", nroContestacion);
+        AddNullable(cmd, "@pdfContestacion", pdfContestacion);
+        AddNullable(cmd, "@fechaContestacion", fechaContestacion);
+        cmd.Parameters.AddWithValue("@mensaje", mensaje);
+        await cn.OpenAsync();
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task MarcarSinDocumentoAsync(int sec, string mensaje, string tipo)
+    {
+        const string sql = @"
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
+WHERE sec=@sec;
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
+VALUES(@sec,@tipo,@mensaje);";
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", sec);
+        cmd.Parameters.AddWithValue("@tipo", tipo);
+        cmd.Parameters.AddWithValue("@mensaje", mensaje);
+        await cn.OpenAsync();
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task RegistrarErrorAsync(int sec, string tipo, string mensaje)
+    {
+        const string sql = @"
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET ultimaRevision=GETDATE(),ultimoError=@mensaje,intentosFallidos=ISNULL(intentosFallidos,0)+1,fechaActualizacion=GETDATE()
+WHERE sec=@sec;
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
+VALUES(@sec,@tipo,@mensaje);";
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", sec);
+        cmd.Parameters.AddWithValue("@tipo", tipo);
+        cmd.Parameters.AddWithValue("@mensaje", mensaje.Length > 1400 ? mensaje[..1400] : mensaje);
+        await cn.OpenAsync();
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    private async Task EjecutarResultadoAsync(string sql, int sec, string? nroProvidencia, string? pdfProvidencia,
+        string? nroContestacion, string? pdfContestacion, DateTime? fechaContestacion, string mensaje)
+    {
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", sec);
+        AddNullable(cmd, "@nroProvidencia", nroProvidencia);
+        AddNullable(cmd, "@pdfProvidencia", pdfProvidencia);
+        AddNullable(cmd, "@nroContestacion", nroContestacion);
+        AddNullable(cmd, "@pdfContestacion", pdfContestacion);
+        AddNullable(cmd, "@fechaContestacion", fechaContestacion);
+        cmd.Parameters.AddWithValue("@mensaje", mensaje);
+        await cn.OpenAsync();
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    private static void AddNullable(SqlCommand cmd, string nombre, object? valor) =>
+        cmd.Parameters.AddWithValue(nombre, valor ?? DBNull.Value);
+}

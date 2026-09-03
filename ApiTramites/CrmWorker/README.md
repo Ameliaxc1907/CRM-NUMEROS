@@ -1,0 +1,74 @@
+# Worker CRM - Seguimiento de Trámites
+
+Este Worker reutiliza la lógica probada de `ApiTramites` pero trabaja directamente contra SQL Server del CRM. No consume una API propia ni usa Excel/JSON de credenciales.
+
+## Flujo
+
+El Worker **no decide el estado SRI**. Lee solamente registros activos de `GTSEGUIMIENTOTRAMITES` cuyo `estadoSri` ya sea `NOTIFICADO`.
+
+- `tramiteEnLinea = 0`: usa `SriProvidenciaRobustaService` -> Documentos notificados electrónicamente.
+- `tramiteEnLinea = 1`: usa `SriHistorialTramitesService` -> Trámites / Historial de mis trámites.
+- No existe fallback automático entre ambos procesos.
+- Las credenciales se obtienen por `idCliente` desde `CLIENTEPASSWORD`.
+- Cada trámite se procesa en un `try/catch` independiente; un fallo no detiene el lote.
+- Los PDFs se guardan por defecto en `AspxMvc/Documentos/SeguimientoTramites` y SQL conserva la ruta web.
+
+## 1. Base de datos
+
+Ejecutar una sola vez:
+
+`AspxMvc/db/20260902_005_tramite_en_linea.sql`
+
+Esto agrega:
+
+- `AnalisisOportunidadTramite.TramiteEnLinea`
+- `GTSEGUIMIENTOTRAMITES.tramiteEnLinea`
+
+Los registros previos quedan con valor `0` (trámite normal).
+
+## 2. Compilar
+
+Desde la raíz del repositorio:
+
+```powershell
+dotnet restore .\ApiTramites\CrmWorker\ApiTramites.CrmWorker.csproj
+dotnet build .\ApiTramites\CrmWorker\ApiTramites.CrmWorker.csproj
+powershell.exe -ExecutionPolicy Bypass -File .\ApiTramites\CrmWorker\bin\Debug\net8.0\playwright.ps1 install chrome
+```
+
+Si el script de Playwright instala Chromium en lugar de Chrome, puede usarse la instalación de Chrome del equipo porque los servicios existentes lanzan `Channel = "chrome"`.
+
+## 3. Configurar conexión sin guardar secretos
+
+En la misma consola:
+
+```powershell
+$env:CRM_CONNECTION_STRING="Server=...;Database=...;User Id=...;Password=...;TrustServerCertificate=True;"
+```
+
+Opcionales:
+
+```powershell
+$env:CRM_SEGUIMIENTO_DOCUMENTOS="C:\ruta\AspxMvc\Documentos\SeguimientoTramites"
+$env:CRM_CHROME_PROFILE_ROOT="C:\ruta\perfiles-sri-crm"
+```
+
+## 4. Ejecutar
+
+```powershell
+dotnet run --project .\ApiTramites\CrmWorker\ApiTramites.CrmWorker.csproj
+```
+
+Solo procesará trámites cuyo `estadoSri` sea `NOTIFICADO`.
+
+## Prueba recomendada
+
+1. Ejecutar la migración SQL.
+2. Crear/usar una oportunidad y marcar **Trámite en línea** si corresponde.
+3. Ingresar número de trámite y valor solicitado; pulsar **Guardar datos**.
+4. Confirmar en SQL que `GTSEGUIMIENTOTRAMITES.tramiteEnLinea` conserva el valor.
+5. Para la prueba controlada, usar un registro cuyo `estadoSri` ya esté `NOTIFICADO`.
+6. Ejecutar el Worker.
+7. Revisar `GTSEGUIMIENTOTRAMITES`, `GTSEGUIMIENTOTRAMITESLOG` y la carpeta de PDFs.
+
+La automatización diaria con Programador de tareas debe configurarse después de validar ambos flujos manualmente.

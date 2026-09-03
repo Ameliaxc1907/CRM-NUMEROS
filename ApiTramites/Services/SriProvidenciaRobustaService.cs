@@ -138,6 +138,17 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             }
 
             Console.WriteLine("[SRI] 3. Perfil autenticado.");
+
+            // El portal puede mostrar una encuesta/modal inmediatamente después del login.
+            // Reutilizamos exactamente la misma lógica de cierre que usa el flujo de
+            // Historial de mis trámites (trámites en línea), ya probada contra el SRI.
+            for (var intentoModal = 0; intentoModal < 3; intentoModal++)
+            {
+                var cerro = await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
+                if (!cerro) break;
+                await Task.Delay(350);
+            }
+
             await GuardarDiagnosticoNavegacionAsync(pagina, diagnostico, "03-perfil-autenticado");
             if (!await AbrirSidebarAsync(pagina))
             {
@@ -246,7 +257,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                             continue;
                         }
 
-                        // La validación se hace ANTES de guardar el documento definitivo.
                         var contieneTramite = PdfContieneTramite(bytes, numeroTramite, out var textoExtraido);
                         if (!contieneTramite)
                         {
@@ -258,7 +268,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
 
                         await File.WriteAllBytesAsync(rutaFinal, bytes);
 
-                        // Segunda validación sobre el archivo efectivamente guardado.
                         if (!File.Exists(rutaFinal) || new FileInfo(rutaFinal).Length < 500 ||
                             !PdfArchivoContieneTramite(rutaFinal, numeroTramite))
                         {
@@ -311,8 +320,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         string numeroDocumento,
         string diagnostico)
     {
-        // Para el usuario sigue siendo un único intento/ejecución. Internamente hacemos
-        // hasta tres estrategias de captura sin relogin ni intervención manual.
         for (var intento = 1; intento <= 3; intento++)
         {
             var tcsRespuesta = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -330,10 +337,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                                     response.Url.Contains("visual", StringComparison.OrdinalIgnoreCase) ||
                                     response.Url.Contains("document", StringComparison.OrdinalIgnoreCase);
                     if (!parecePdf) return;
-
                     var body = await response.BodyAsync();
-                    if (EsPdf(body))
-                        tcsRespuesta.TrySetResult(body);
+                    if (EsPdf(body)) tcsRespuesta.TrySetResult(body);
                 }
                 catch { }
             };
@@ -343,32 +348,22 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 try
                 {
                     var mensaje = Normalizar(dialog.Message);
-                    if (mensaje.Contains("DESCARG") || mensaje.Contains("DOCUMENT") || mensaje.Contains("PDF"))
-                        await dialog.AcceptAsync();
-                    else
-                        await dialog.DismissAsync();
+                    if (mensaje.Contains("DESCARG") || mensaje.Contains("DOCUMENT") || mensaje.Contains("PDF")) await dialog.AcceptAsync();
+                    else await dialog.DismissAsync();
                 }
                 catch { }
             };
 
             contexto.Response += respuestaHandler;
             contexto.Dialog += dialogHandler;
-
             var paginasAntes = contexto.Pages.Where(p => !p.IsClosed).ToList();
             try
             {
                 var clic = await ResolverControlVistaPreviaAsync(celdaVistaPrevia);
-                if (clic is null)
-                    return null;
-
-                // El JSF del SRI envía la vista previa usando el formulario principal.
-                // Forzamos una pestaña temporal para no perder la tabla ni su paginación.
+                if (clic is null) return null;
                 try
                 {
-                    await celdaVistaPrevia.EvaluateAsync(@"celda => {
-                        const form = celda.closest('form');
-                        if (form) form.target = '_blank';
-                    }");
+                    await celdaVistaPrevia.EvaluateAsync(@"celda => { const form = celda.closest('form'); if (form) form.target = '_blank'; }");
                 }
                 catch { }
 
@@ -378,7 +373,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                     var download = await pagina.RunAndWaitForDownloadAsync(
                         async () => await clic.ClickAsync(new LocatorClickOptions { Timeout = 5000 }),
                         new PageRunAndWaitForDownloadOptions { Timeout = 9000 });
-
                     var temporal = await download.PathAsync();
                     if (!string.IsNullOrWhiteSpace(temporal) && File.Exists(temporal))
                     {
@@ -386,23 +380,15 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                         if (EsPdf(bytes)) desdeDownload = bytes;
                     }
                 }
-                catch (TimeoutException)
-                {
-                    // Normal cuando la vista previa abre inline o en popup.
-                }
-                catch (PlaywrightException)
-                {
-                    // Continuamos con captura de red/popup.
-                }
+                catch (TimeoutException) { }
+                catch (PlaywrightException) { }
 
-                if (desdeDownload is not null)
-                    return desdeDownload;
+                if (desdeDownload is not null) return desdeDownload;
 
                 var completada = await Task.WhenAny(tcsRespuesta.Task, Task.Delay(3500));
                 if (completada == tcsRespuesta.Task && tcsRespuesta.Task.IsCompletedSuccessfully)
                     return await tcsRespuesta.Task;
 
-                // Si se abrió un popup/visor, intentamos obtener el recurso desde esa página.
                 var nuevas = contexto.Pages.Where(p => !p.IsClosed && !paginasAntes.Contains(p)).ToList();
                 foreach (var nueva in nuevas.AsEnumerable().Reverse())
                 {
@@ -410,7 +396,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                     if (bytes is not null) return bytes;
                 }
 
-                // También puede haberse abierto el visor en la misma pestaña o en un iframe.
                 var bytesPagina = await IntentarExtraerPdfDePaginaAsync(contexto, pagina);
                 if (bytesPagina is not null) return bytesPagina;
 
@@ -418,12 +403,10 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                     Path.Combine(diagnostico, "intentos-descarga.txt"),
                     $"{DateTime.Now:O} | {numeroDocumento} | intento={intento} | sin PDF capturado{Environment.NewLine}");
 
-                // Cerrar solo popups nuevos para volver a la tabla antes del reintento interno.
                 foreach (var nueva in nuevas)
                 {
                     try { await nueva.CloseAsync(); } catch { }
                 }
-
                 await Task.Delay(700);
             }
             finally
@@ -436,7 +419,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 }
             }
         }
-
         return null;
     }
 
@@ -445,19 +427,13 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         var controles = celda.Locator("a:visible,button:visible,input[type='button']:visible,input[type='submit']:visible,img:visible");
         var total = await controles.CountAsync();
         if (total == 0) return null;
-
-        // Priorizamos explícitamente PDF/Adobe/Vista. La columna ya es la correcta,
-        // por lo que no tocamos jamás el icono P7M de la columna Descarga.
         for (var i = 0; i < total; i++)
         {
             var control = controles.Nth(i);
             var descriptor = await DescriptorAsync(control);
-            if (!descriptor.Contains("PDF") && !descriptor.Contains("ADOBE") && !descriptor.Contains("VISTA"))
-                continue;
-
+            if (!descriptor.Contains("PDF") && !descriptor.Contains("ADOBE") && !descriptor.Contains("VISTA")) continue;
             return await ConvertirImgAControlClicableAsync(control);
         }
-
         return await ConvertirImgAControlClicableAsync(controles.First);
     }
 
@@ -479,15 +455,12 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     private static async Task<byte[]?> IntentarExtraerPdfDePaginaAsync(IBrowserContext contexto, IPage pagina)
     {
         try { await pagina.WaitForLoadStateAsync(LoadState.DOMContentLoaded, new() { Timeout = 2500 }); } catch { }
-
-        // 1) URL http(s) de la propia página/visor. BrowserContext.APIRequest comparte cookies.
         if (pagina.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
         {
             var bytes = await DescargarUrlConSesionAsync(contexto, pagina.Url);
             if (bytes is not null) return bytes;
         }
 
-        // 2) Recursos embed/object/iframe del visor.
         foreach (var selectorAtributo in new[]
         {
             (Selector: "embed[src]", Atributo: "src"),
@@ -503,7 +476,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 if (string.IsNullOrWhiteSpace(valor)) continue;
                 var absoluta = ResolverUrl(pagina.Url, valor);
                 if (absoluta is null) continue;
-
                 if (absoluta.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
                 {
                     var blob = await ExtraerBlobComoPdfAsync(pagina, absoluta);
@@ -516,11 +488,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 }
             }
         }
-
-        // 3) Si la propia pestaña es blob:, leerla desde el navegador.
-        if (pagina.Url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
-            return await ExtraerBlobComoPdfAsync(pagina, pagina.Url);
-
+        if (pagina.Url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)) return await ExtraerBlobComoPdfAsync(pagina, pagina.Url);
         return null;
     }
 
@@ -534,40 +502,21 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 var bytes = await respuesta.BodyAsync();
                 return EsPdf(bytes) ? bytes : null;
             }
-            finally
-            {
-                await respuesta.DisposeAsync();
-            }
+            finally { await respuesta.DisposeAsync(); }
         }
-        catch
-        {
-            return null;
-        }
+        catch { return null; }
     }
 
     private static async Task<byte[]?> ExtraerBlobComoPdfAsync(IPage pagina, string blobUrl)
     {
         try
         {
-            var base64 = await pagina.EvaluateAsync<string>(@"async url => {
-                const r = await fetch(url);
-                const a = new Uint8Array(await r.arrayBuffer());
-                let binary = '';
-                const chunk = 0x8000;
-                for (let i = 0; i < a.length; i += chunk) {
-                    binary += String.fromCharCode(...a.subarray(i, i + chunk));
-                }
-                return btoa(binary);
-            }", blobUrl);
-
+            var base64 = await pagina.EvaluateAsync<string>(@"async url => { const r = await fetch(url); const a = new Uint8Array(await r.arrayBuffer()); let binary = ''; const chunk = 0x8000; for (let i = 0; i < a.length; i += chunk) binary += String.fromCharCode(...a.subarray(i, i + chunk)); return btoa(binary); }", blobUrl);
             if (string.IsNullOrWhiteSpace(base64)) return null;
             var bytes = Convert.FromBase64String(base64);
             return EsPdf(bytes) ? bytes : null;
         }
-        catch
-        {
-            return null;
-        }
+        catch { return null; }
     }
 
     private static async Task<List<string>> ObtenerTablasDocumentosAsync(IFrame frame)
@@ -575,51 +524,30 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         var resultado = new List<string>();
         var tablas = frame.Locator("table[id]");
         var total = await tablas.CountAsync();
-
         for (var i = 0; i < total; i++)
         {
             var tabla = tablas.Nth(i);
             var encabezados = tabla.Locator(":scope > thead > tr > th");
             if (await encabezados.CountAsync() == 0) continue;
-
             var textos = new List<string>();
             var totalEncabezados = await encabezados.CountAsync();
-            for (var h = 0; h < totalEncabezados; h++)
-                textos.Add(Normalizar(await encabezados.Nth(h).InnerTextAsync()));
-
-            if (!textos.Any(x => x.Contains("NUMERO") && x.Contains("DOCUMENT")) ||
-                !textos.Any(x => x.Contains("VISTA PREVIA") && x.Contains("DOCUMENT")))
-                continue;
-
+            for (var h = 0; h < totalEncabezados; h++) textos.Add(Normalizar(await encabezados.Nth(h).InnerTextAsync()));
+            if (!textos.Any(x => x.Contains("NUMERO") && x.Contains("DOCUMENT")) || !textos.Any(x => x.Contains("VISTA PREVIA") && x.Contains("DOCUMENT"))) continue;
             var id = await tabla.GetAttributeAsync("id");
             if (!string.IsNullOrWhiteSpace(id)) resultado.Add(id);
         }
-
         return resultado.Distinct(StringComparer.Ordinal).ToList();
     }
 
-    private static async Task<DateTime?> ObtenerFechaIngresoTramiteAsync(
-        IPage pagina,
-        string numeroTramite,
-        int timeoutMs)
+    private static async Task<DateTime?> ObtenerFechaIngresoTramiteAsync(IPage pagina, string numeroTramite, int timeoutMs)
     {
         var input = pagina.GetByLabel("Número de Trámite", new() { Exact = false }).First;
-        if (await input.CountAsync() == 0)
-            input = pagina.Locator("input[type='text']:visible").Last;
+        if (await input.CountAsync() == 0) input = pagina.Locator("input[type='text']:visible").Last;
         if (await input.CountAsync() == 0) return null;
-
         await input.FillAsync(numeroTramite);
-
-        var consultar = pagina.GetByRole(AriaRole.Button, new()
-        {
-            Name = "Consultar",
-            Exact = false
-        }).First;
-        if (await consultar.CountAsync() == 0)
-            consultar = pagina.Locator(
-                "input[type='submit'][value*='Consultar' i],button:has-text('Consultar')").First;
+        var consultar = pagina.GetByRole(AriaRole.Button, new() { Name = "Consultar", Exact = false }).First;
+        if (await consultar.CountAsync() == 0) consultar = pagina.Locator("input[type='submit'][value*='Consultar' i],button:has-text('Consultar')").First;
         if (await consultar.CountAsync() == 0) return null;
-
         await consultar.ClickAsync();
 
         var limite = DateTime.UtcNow.AddMilliseconds(timeoutMs);
@@ -632,92 +560,62 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 var fila = filas.Nth(i);
                 var celdas = fila.Locator("td,th");
                 if (await celdas.CountAsync() < 2) continue;
-
                 var etiqueta = Normalizar(await celdas.First.InnerTextAsync());
                 if (!etiqueta.Contains("FECHA INGRESO")) continue;
-
                 var fecha = ExtraerFecha(await fila.InnerTextAsync());
                 if (fecha.HasValue) return fecha.Value.Date;
             }
 
             var textoPagina = await pagina.Locator("body").InnerTextAsync();
-            var coincidencia = Regex.Match(
-                Normalizar(textoPagina),
-                @"FECHA\s+INGRESO[^0-9]{0,80}(\d{1,2}/\d{1,2}/\d{4})");
-            if (coincidencia.Success &&
-                DateTime.TryParseExact(
-                    coincidencia.Groups[1].Value,
-                    new[] { "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy" },
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.None,
-                    out var fechaPagina))
-                return fechaPagina.Date;
-
+            var coincidencia = Regex.Match(Normalizar(textoPagina), @"FECHA\s+INGRESO[^0-9]{0,80}(\d{1,2}/\d{1,2}/\d{4})");
+            if (coincidencia.Success && DateTime.TryParseExact(coincidencia.Groups[1].Value,
+                new[] { "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy" }, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var fechaPagina)) return fechaPagina.Date;
             await Task.Delay(350);
         }
-
         return null;
     }
 
-    private static async Task<string> ObtenerNombreClienteAsync(
-        IFrame frame,
-        IReadOnlyList<string> tablasDocumentos)
+    private static async Task<string> ObtenerNombreClienteAsync(IFrame frame, IReadOnlyList<string> tablasDocumentos)
     {
-        var cabeceras = frame.Locator(
-            ".sri-razon-social-cabecera,[class*='razon-social' i],[class*='razonsocial' i]");
+        var cabeceras = frame.Locator(".sri-razon-social-cabecera,[class*='razon-social' i],[class*='razonsocial' i]");
         var totalCabeceras = await cabeceras.CountAsync();
         for (var i = 0; i < totalCabeceras; i++)
         {
             var nombre = Regex.Replace(await cabeceras.Nth(i).InnerTextAsync(), @"\s+", " ").Trim();
             if (!string.IsNullOrWhiteSpace(nombre)) return nombre;
         }
-
         foreach (var idTabla in tablasDocumentos)
         {
             var tabla = frame.Locator($"table[id='{idTabla}']").First;
             var encabezados = tabla.Locator(":scope > thead > tr > th");
             var indiceRazonSocial = -1;
             var totalEncabezados = await encabezados.CountAsync();
-
             for (var i = 0; i < totalEncabezados; i++)
             {
                 var texto = Normalizar(await encabezados.Nth(i).InnerTextAsync());
-                if (texto.Contains("RAZON") && texto.Contains("SOCIAL"))
-                {
-                    indiceRazonSocial = i;
-                    break;
-                }
+                if (texto.Contains("RAZON") && texto.Contains("SOCIAL")) { indiceRazonSocial = i; break; }
             }
-
             if (indiceRazonSocial < 0) continue;
-
             var filas = tabla.Locator(":scope > tbody > tr");
             var totalFilas = await filas.CountAsync();
             for (var i = 0; i < totalFilas; i++)
             {
                 var celdas = filas.Nth(i).Locator(":scope > td");
                 if (await celdas.CountAsync() <= indiceRazonSocial) continue;
-
-                var nombre = Regex.Replace(
-                    await celdas.Nth(indiceRazonSocial).InnerTextAsync(), @"\s+", " ").Trim();
+                var nombre = Regex.Replace(await celdas.Nth(indiceRazonSocial).InnerTextAsync(), @"\s+", " ").Trim();
                 if (!string.IsNullOrWhiteSpace(nombre)) return nombre;
             }
         }
-
         return string.Empty;
     }
 
-    private static async Task<List<CandidatoProvidencia>> ObtenerCandidatosAsync(
-        IFrame frame,
-        string numeroTramite,
-        string idTabla,
-        DateTime fechaIngresoTramite)
+    private static async Task<List<CandidatoProvidencia>> ObtenerCandidatosAsync(IFrame frame, string numeroTramite, string idTabla, DateTime fechaIngresoTramite)
     {
         var resultado = new List<CandidatoProvidencia>();
         var anioTramite = ExtraerAnio(numeroTramite);
         var tabla = frame.Locator($"table[id='{idTabla}']").First;
         if (await tabla.CountAsync() == 0) return resultado;
-
         var encabezados = tabla.Locator(":scope > thead > tr > th");
         var totalEncabezados = await encabezados.CountAsync();
         var indiceVista = -1;
@@ -725,14 +623,10 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         for (var h = 0; h < totalEncabezados; h++)
         {
             var texto = Normalizar(await encabezados.Nth(h).InnerTextAsync());
-            if (texto.Contains("VISTA PREVIA") && texto.Contains("DOCUMENT"))
-                indiceVista = h;
-            if (texto.Contains("FECHA") && texto.Contains("NOTIFICACION"))
-                indiceFechaNotificacion = h;
+            if (texto.Contains("VISTA PREVIA") && texto.Contains("DOCUMENT")) indiceVista = h;
+            if (texto.Contains("FECHA") && texto.Contains("NOTIFICACION")) indiceFechaNotificacion = h;
         }
-
         if (indiceVista < 0 || indiceFechaNotificacion < 0) return resultado;
-
         var filas = tabla.Locator(":scope > tbody > tr");
         var totalFilas = await filas.CountAsync();
         for (var f = 0; f < totalFilas; f++)
@@ -742,84 +636,36 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             var celdas = fila.Locator(":scope > td");
             var totalCeldas = await celdas.CountAsync();
             if (totalCeldas <= indiceVista || totalCeldas <= indiceFechaNotificacion) continue;
-
-            var tipoFila = Regex.Replace(
-                Normalizar(await celdas.First.InnerTextAsync()), @"\s+", " ");
-            var esDocumentoPermitido = tipoFila is
-                "PROVIDENCIA CONTESTACIONES TRAMITES" or
-                "RESOLUCION CONTESTACIONES TRAMITES" or
-                "RESOLUCION DE RECLAMO" or
-                "PROVIDENCIA DE REQUERIMIENTO DE INFORMACION";
+            var tipoFila = Regex.Replace(Normalizar(await celdas.First.InnerTextAsync()), @"\s+", " ");
+            var esDocumentoPermitido = tipoFila is "PROVIDENCIA CONTESTACIONES TRAMITES" or "RESOLUCION CONTESTACIONES TRAMITES" or "RESOLUCION DE RECLAMO" or "PROVIDENCIA DE REQUERIMIENTO DE INFORMACION";
             if (!esDocumentoPermitido) continue;
-
             var numero = await ExtraerNumeroDocumentoAsync(fila);
             if (string.IsNullOrWhiteSpace(numero)) continue;
-
             var fecha = ExtraerFecha(await celdas.Nth(indiceFechaNotificacion).InnerTextAsync());
             if (!fecha.HasValue || fecha.Value.Date < fechaIngresoTramite.Date) continue;
-
-            var mismoAnio = !string.IsNullOrWhiteSpace(anioTramite) &&
-                            string.Equals(anioTramite, ExtraerAnio(numero), StringComparison.Ordinal);
-
-            resultado.Add(new(
-                fila,
-                celdas.Nth(indiceVista),
-                numero,
-                fecha,
-                textoFila,
-                mismoAnio));
+            var mismoAnio = !string.IsNullOrWhiteSpace(anioTramite) && string.Equals(anioTramite, ExtraerAnio(numero), StringComparison.Ordinal);
+            resultado.Add(new(fila, celdas.Nth(indiceVista), numero, fecha, textoFila, mismoAnio));
         }
-
-        // Solo es una prioridad, nunca una validación final. La relación definitiva
-        // siempre se comprueba leyendo el número de trámite dentro del PDF.
-        return resultado
-            .OrderByDescending(x => x.MismoAnio)
-            .ThenByDescending(x => x.Fecha ?? DateTime.MinValue)
-            .ToList();
+        return resultado.OrderByDescending(x => x.MismoAnio).ThenByDescending(x => x.Fecha ?? DateTime.MinValue).ToList();
     }
 
     private static async Task<bool> AvanzarPaginaDocumentosAsync(IFrame frame, string idTabla)
     {
         var tabla = frame.Locator($"table[id='{idTabla}']").First;
         if (await tabla.CountAsync() == 0) return false;
-
         var paginador = tabla.Locator(":scope > tfoot .rich-datascr").First;
         if (await paginador.CountAsync() == 0) return false;
-
         var paginaAnterior = string.Empty;
-        try { paginaAnterior = (await paginador.Locator("td.rich-datascr-act").First.InnerTextAsync()).Trim(); }
-        catch { }
-
+        try { paginaAnterior = (await paginador.Locator("td.rich-datascr-act").First.InnerTextAsync()).Trim(); } catch { }
         var siguiente = int.TryParse(paginaAnterior, out var numeroPagina)
             ? paginador.Locator("td.rich-datascr-inact").Filter(new() { HasText = (numeroPagina + 1).ToString() }).First
-            : paginador.Locator("xpath=.//td[contains(@class,'rich-datascr-button') and " +
-                                "not(contains(@class,'rich-datascr-button-dsbld'))][.//a[normalize-space(.)='»']]").First;
-
+            : paginador.Locator("xpath=.//td[contains(@class,'rich-datascr-button') and not(contains(@class,'rich-datascr-button-dsbld'))][.//a[normalize-space(.)='»']]").First;
         if (await siguiente.CountAsync() == 0 || !await siguiente.IsVisibleAsync())
-        {
-            siguiente = paginador.Locator(
-                "xpath=.//td[contains(@class,'rich-datascr-button') and " +
-                "not(contains(@class,'rich-datascr-button-dsbld'))][.//a[normalize-space(.)='»']]").First;
-        }
+            siguiente = paginador.Locator("xpath=.//td[contains(@class,'rich-datascr-button') and not(contains(@class,'rich-datascr-button-dsbld'))][.//a[normalize-space(.)='»']]").First;
         if (await siguiente.CountAsync() == 0 || !await siguiente.IsVisibleAsync()) return false;
-
         var primeraFilaAnterior = string.Empty;
-        try
-        {
-            primeraFilaAnterior = await tabla.Locator(":scope > tbody > tr").First.InnerTextAsync();
-        }
-        catch { }
-
-        try
-        {
-            await siguiente.ClickAsync(new() { Timeout = 4000 });
-        }
-        catch (PlaywrightException)
-        {
-            // RichFaces reemplaza el paginador durante el AJAX y puede desmontar
-            // el nodo antes de que ClickAsync confirme el evento.
-        }
-
+        try { primeraFilaAnterior = await tabla.Locator(":scope > tbody > tr").First.InnerTextAsync(); } catch { }
+        try { await siguiente.ClickAsync(new() { Timeout = 4000 }); } catch (PlaywrightException) { }
         var limite = DateTime.UtcNow.AddSeconds(12);
         while (DateTime.UtcNow < limite)
         {
@@ -828,17 +674,13 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 var tablaActual = frame.Locator($"table[id='{idTabla}']").First;
                 var paginadorActual = tablaActual.Locator(":scope > tfoot .rich-datascr").First;
                 var paginaActual = (await paginadorActual.Locator("td.rich-datascr-act").First.InnerTextAsync()).Trim();
-                if (!string.IsNullOrWhiteSpace(paginaActual) && paginaActual != paginaAnterior)
-                    return true;
-
+                if (!string.IsNullOrWhiteSpace(paginaActual) && paginaActual != paginaAnterior) return true;
                 var primeraFilaActual = await tablaActual.Locator(":scope > tbody > tr").First.InnerTextAsync();
-                if (!string.IsNullOrWhiteSpace(primeraFilaAnterior) && primeraFilaActual != primeraFilaAnterior)
-                    return true;
+                if (!string.IsNullOrWhiteSpace(primeraFilaAnterior) && primeraFilaActual != primeraFilaAnterior) return true;
             }
             catch { }
             await Task.Delay(300);
         }
-
         return false;
     }
 
@@ -864,18 +706,11 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             textoExtraido = ExtraerTextoPdf(temporal);
             return ContieneTramite(textoExtraido, numeroTramite);
         }
-        catch
-        {
-            return false;
-        }
-        finally
-        {
-            try { if (File.Exists(temporal)) File.Delete(temporal); } catch { }
-        }
+        catch { return false; }
+        finally { try { if (File.Exists(temporal)) File.Delete(temporal); } catch { } }
     }
 
-    private static bool PdfArchivoContieneTramite(string ruta, string numeroTramite) =>
-        ContieneTramite(ExtraerTextoPdf(ruta), numeroTramite);
+    private static bool PdfArchivoContieneTramite(string ruta, string numeroTramite) => ContieneTramite(ExtraerTextoPdf(ruta), numeroTramite);
 
     private static string ExtraerTextoPdf(string ruta)
     {
@@ -900,37 +735,22 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         return tramite.Length >= 12 && texto.Contains(tramite, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static async Task RegistrarRechazoAsync(
-        string diagnostico,
-        string numeroDocumento,
-        string numeroTramite,
-        int bytes,
-        string texto)
+    private static async Task RegistrarRechazoAsync(string diagnostico, string numeroDocumento, string numeroTramite, int bytes, string texto)
     {
         var muestra = Regex.Replace(texto ?? string.Empty, @"\s+", " ").Trim();
         if (muestra.Length > 180) muestra = muestra[..180];
-        await File.AppendAllTextAsync(
-            Path.Combine(diagnostico, "pdf-rechazados.txt"),
+        await File.AppendAllTextAsync(Path.Combine(diagnostico, "pdf-rechazados.txt"),
             $"{DateTime.Now:O} | doc={numeroDocumento} | tramite={numeroTramite} | bytes={bytes} | texto={muestra}{Environment.NewLine}");
     }
 
-    private static async Task GuardarCandidatosAsync(
-        IEnumerable<CandidatoProvidencia> candidatos,
-        string diagnostico,
-        string tramite,
-        string idTabla,
-        int indiceTabla,
-        int pagina)
+    private static async Task GuardarCandidatosAsync(IEnumerable<CandidatoProvidencia> candidatos, string diagnostico, string tramite, string idTabla, int indiceTabla, int pagina)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"TRAMITE BUSCADO: {tramite}");
         sb.AppendLine($"TABLA: {idTabla}");
         sb.AppendLine($"PAGINA: {pagina}");
-        foreach (var c in candidatos)
-            sb.AppendLine($"prioridadAnio={c.MismoAnio} | {c.Fecha:dd/MM/yyyy} | {c.NumeroDocumento} | {c.Texto.Replace(Environment.NewLine, " | ")}");
-        await File.WriteAllTextAsync(
-            Path.Combine(diagnostico, $"candidatos-tabla-{indiceTabla:00}-pagina-{pagina:00}.txt"),
-            sb.ToString());
+        foreach (var c in candidatos) sb.AppendLine($"prioridadAnio={c.MismoAnio} | {c.Fecha:dd/MM/yyyy} | {c.NumeroDocumento} | {c.Texto.Replace(Environment.NewLine, " | ")}");
+        await File.WriteAllTextAsync(Path.Combine(diagnostico, $"candidatos-tabla-{indiceTabla:00}-pagina-{pagina:00}.txt"), sb.ToString());
     }
 
     private static async Task<bool> AbrirSidebarAsync(IPage pagina)
@@ -950,8 +770,12 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         while (DateTime.UtcNow < limite)
         {
             if (EsPantallaLogin(pagina)) return false;
-            if (await pagina.Locator(selectorBuscador).CountAsync() > 0) return true;
 
+            // La encuesta puede aparecer unos instantes después de detectar el perfil.
+            // Intentamos cerrarla también aquí para evitar que intercepte los clics del menú.
+            await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
+
+            if (await pagina.Locator(selectorBuscador).CountAsync() > 0) return true;
             foreach (var selector in selectores)
             {
                 var control = pagina.Locator(selector).First;
@@ -961,21 +785,15 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                     await control.ClickAsync(new() { Timeout = 2200 });
                     try
                     {
-                        await pagina.Locator(selectorBuscador).First.WaitForAsync(new()
-                        {
-                            State = WaitForSelectorState.Visible,
-                            Timeout = 2500
-                        });
+                        await pagina.Locator(selectorBuscador).First.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 2500 });
                         return true;
                     }
                     catch (TimeoutException) { }
                 }
                 catch { }
             }
-
             await Task.Delay(400);
         }
-
         return false;
     }
 
@@ -989,23 +807,17 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 var estrategias = new[]
                 {
                     frame.GetByText(texto, new() { Exact = exacto }),
-                    frame.Locator("a:visible,button:visible,[role='menuitem']:visible,[role='treeitem']:visible")
-                        .Filter(new() { HasText = texto }),
+                    frame.Locator("a:visible,button:visible,[role='menuitem']:visible,[role='treeitem']:visible").Filter(new() { HasText = texto }),
                     frame.Locator($"[aria-label*='{texto}' i]:visible,[title*='{texto}' i]:visible")
                 };
-
                 foreach (var candidatos in estrategias)
                 {
                     var total = Math.Min(await candidatos.CountAsync(), 30);
                     for (var pasada = 0; pasada < 2; pasada++)
-                    {
                         for (var i = 0; i < total; i++)
-                            if (await IntentarClicMenuAsync(candidatos.Nth(i), pasada))
-                                return true;
-                    }
+                            if (await IntentarClicMenuAsync(candidatos.Nth(i), pasada)) return true;
                 }
             }
-
             await Task.Delay(300);
         }
         return false;
@@ -1018,14 +830,10 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             if (!await candidato.IsVisibleAsync()) return false;
             var box = await candidato.BoundingBoxAsync();
             if (box is null) return false;
-
             var estaEnSidebar = box.X < 430;
             if ((pasada == 0 && !estaEnSidebar) || (pasada == 1 && estaEnSidebar)) return false;
-
-            var clic = candidato.Locator(
-                "xpath=ancestor-or-self::*[self::a or self::button or @role='menuitem' or @role='treeitem' or @onclick][1]").First;
+            var clic = candidato.Locator("xpath=ancestor-or-self::*[self::a or self::button or @role='menuitem' or @role='treeitem' or @onclick][1]").First;
             if (await clic.CountAsync() == 0) clic = candidato;
-
             await clic.ScrollIntoViewIfNeededAsync();
             await clic.ClickAsync(new() { Timeout = 3500 });
             return true;
@@ -1033,10 +841,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         catch { return false; }
     }
 
-    private static async Task<bool> EsperarMenuTextoAsync(
-        IPage pagina,
-        IEnumerable<string> textos,
-        int timeoutSegundos)
+    private static async Task<bool> EsperarMenuTextoAsync(IPage pagina, IEnumerable<string> textos, int timeoutSegundos)
     {
         var objetivos = textos.Select(Normalizar).ToArray();
         var limite = DateTime.UtcNow.AddSeconds(timeoutSegundos);
@@ -1064,7 +869,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             "input[aria-label*='Buscar' i]:visible",
             "input[type='search']:visible"
         };
-
         foreach (var selector in buscadores)
         {
             var buscador = pagina.Locator(selector).First;
@@ -1072,12 +876,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             try
             {
                 await buscador.FillAsync(texto);
-                if (await EsperarMenuTextoAsync(pagina,
-                        new[] { texto, "Documentos notificados electronicamente" }, 8) &&
-                    (await ClickMenuTextoAsync(pagina, texto, false) ||
-                     await ClickMenuTextoAsync(pagina, "Documentos notificados electronicamente", false)))
-                    return true;
-
+                if (await EsperarMenuTextoAsync(pagina, new[] { texto, "Documentos notificados electronicamente" }, 8) &&
+                    (await ClickMenuTextoAsync(pagina, texto, false) || await ClickMenuTextoAsync(pagina, "Documentos notificados electronicamente", false))) return true;
                 await buscador.FillAsync(string.Empty);
             }
             catch { }
@@ -1087,34 +887,18 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
 
     private static async Task<IPage?> AbrirDocumentosDesdeMenuAsync(IBrowserContext contexto, IPage pagina)
     {
-        var textos = new[]
-        {
-            "Documentos notificados electrónicamente",
-            "Documentos notificados electronicamente"
-        };
-
+        var textos = new[] { "Documentos notificados electrónicamente", "Documentos notificados electronicamente" };
         var aparecio = await EsperarMenuTextoAsync(pagina, textos, 12);
-        var clic = aparecio &&
-                   (await ClickMenuTextoAsync(pagina, textos[0], false) ||
-                    await ClickMenuTextoAsync(pagina, textos[1], false));
-
+        var clic = aparecio && (await ClickMenuTextoAsync(pagina, textos[0], false) || await ClickMenuTextoAsync(pagina, textos[1], false));
         if (!clic)
         {
-            // Angular puede desmontar el nodo durante ClickAsync. En ese caso Playwright
-            // informa fallo aunque la navegación ya se haya iniciado.
             var moduloYaAbierto = await EsperarModuloDocumentosAsync(contexto, pagina, 6);
             if (moduloYaAbierto is not null) return moduloYaAbierto;
-
             clic = await BuscarServicioYClicarAsync(pagina, textos[0]);
         }
-
         if (!clic) return null;
-
         var modulo = await EsperarModuloDocumentosAsync(contexto, pagina, 25);
         if (modulo is not null) return modulo;
-
-        // Un segundo intento sin relogin cubre cuando la primera animación del menú
-        // absorbe el clic antes de que Angular termine de asociar el enlace.
         if (!await AbrirSidebarAsync(pagina)) return null;
         if (!await BuscarServicioYClicarAsync(pagina, textos[0])) return null;
         return await EsperarModuloDocumentosAsync(contexto, pagina, 25);
@@ -1141,10 +925,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         return false;
     }
 
-    private static async Task<IPage?> EsperarModuloDocumentosAsync(
-        IBrowserContext contexto,
-        IPage original,
-        int timeoutSegundos = 25)
+    private static async Task<IPage?> EsperarModuloDocumentosAsync(IBrowserContext contexto, IPage original, int timeoutSegundos = 25)
     {
         var limite = DateTime.UtcNow.AddSeconds(timeoutSegundos);
         while (DateTime.UtcNow < limite)
@@ -1175,8 +956,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 try
                 {
                     var body = Normalizar(await frame.Locator("body").InnerTextAsync(new() { Timeout = 1500 }));
-                    if (body.Contains("NUMERO DE DOCUMENTO") && body.Contains("VISTA PREVIA DEL DOCUMENTO") &&
-                        await frame.Locator("table").CountAsync() > 0) return frame;
+                    if (body.Contains("NUMERO DE DOCUMENTO") && body.Contains("VISTA PREVIA DEL DOCUMENTO") && await frame.Locator("table").CountAsync() > 0) return frame;
                 }
                 catch { }
             }
@@ -1206,7 +986,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             string body;
             try { body = Normalizar(await pagina.Locator("body").InnerTextAsync()); }
             catch { await Task.Delay(300); continue; }
-
             if (EsLoginRechazado(body)) return EstadoLogin.Rechazado;
             if (await EsPerfilAutenticadoAsync(pagina))
             {
@@ -1214,7 +993,6 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 if (DateTime.UtcNow - estableDesde.Value >= TimeSpan.FromSeconds(4)) return EstadoLogin.Correcto;
             }
             else estableDesde = null;
-
             await Task.Delay(350);
         }
         return EstadoLogin.Indeterminado;
@@ -1228,8 +1006,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         try
         {
             var body = Normalizar(await pagina.Locator("body").InnerTextAsync());
-            return body.Contains("CAMBIO DE CLAVE") || body.Contains("LISTADO DE OBLIGACIONES TRIBUTARIAS") ||
-                   body.Contains("CREAR Y ADMINISTRAR USUARIOS ADICIONALES");
+            return body.Contains("CAMBIO DE CLAVE") || body.Contains("LISTADO DE OBLIGACIONES TRIBUTARIAS") || body.Contains("CREAR Y ADMINISTRAR USUARIOS ADICIONALES");
         }
         catch { return false; }
     }
@@ -1246,13 +1023,11 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     }
 
     private static bool EsPantallaLogin(IPage pagina) =>
-        pagina.Url.Contains("/auth/realms/Internet/", StringComparison.OrdinalIgnoreCase) ||
-        pagina.Url.Contains("login-actions", StringComparison.OrdinalIgnoreCase);
+        pagina.Url.Contains("/auth/realms/Internet/", StringComparison.OrdinalIgnoreCase) || pagina.Url.Contains("login-actions", StringComparison.OrdinalIgnoreCase);
 
     private static bool EsLoginRechazado(string body) =>
         body.Contains("CLAVE INVALIDA") || body.Contains("CLAVE INACTIVA") || body.Contains("INTENTO FALLIDO") ||
-        body.Contains("CLAVE INCORRECTA") || body.Contains("DATOS INCORRECTOS") ||
-        body.Contains("CREDENCIALES INVALIDAS") || body.Contains("USUARIO O CLAVE");
+        body.Contains("CLAVE INCORRECTA") || body.Contains("DATOS INCORRECTOS") || body.Contains("CREDENCIALES INVALIDAS") || body.Contains("USUARIO O CLAVE");
 
     private static async Task<string> DescriptorAsync(ILocator control)
     {
@@ -1291,79 +1066,58 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     {
         var match = Regex.Match(texto, @"\b\d{1,2}/\d{1,2}/\d{4}\b");
         if (!match.Success) return null;
-        return DateTime.TryParseExact(match.Value,
-            new[] { "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy" },
+        return DateTime.TryParseExact(match.Value, new[] { "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy" },
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha) ? fecha : null;
     }
 
     private static bool EsPdf(byte[]? bytes) =>
-        bytes is { Length: > 500 } && bytes[0] == (byte)'%' && bytes[1] == (byte)'P' &&
-        bytes[2] == (byte)'D' && bytes[3] == (byte)'F';
+        bytes is { Length: > 500 } && bytes[0] == (byte)'%' && bytes[1] == (byte)'P' && bytes[2] == (byte)'D' && bytes[3] == (byte)'F';
 
-    private static string SanitizarNombre(string valor) =>
-        string.Concat(valor.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_'));
+    private static string SanitizarNombre(string valor) => string.Concat(valor.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_'));
 
     private static string SanitizarNombreCarpeta(string valor)
     {
         var nombre = Regex.Replace(valor ?? string.Empty, @"\s+", " ").Trim();
         var invalidos = Path.GetInvalidFileNameChars();
         nombre = new string(nombre.Where(c => !invalidos.Contains(c)).ToArray()).Trim().TrimEnd('.');
-
         if (nombre is "." or "..") return string.Empty;
         if (nombre.Length > 120) nombre = nombre[..120].Trim().TrimEnd('.');
         return nombre;
     }
 
-    private static string SoloAlfanumerico(string valor) =>
-        new((valor ?? string.Empty).Where(char.IsLetterOrDigit).ToArray());
+    private static string SoloAlfanumerico(string valor) => new((valor ?? string.Empty).Where(char.IsLetterOrDigit).ToArray());
 
     private static string Normalizar(string texto) => (texto ?? string.Empty).Trim().ToUpperInvariant()
-        .Replace("Á", "A").Replace("É", "E").Replace("Í", "I")
-        .Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U");
+        .Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U");
 
-    private static async Task GuardarDiagnosticoNavegacionAsync(
-        IPage pagina,
-        string carpeta,
-        string nombre)
+    private static async Task GuardarDiagnosticoNavegacionAsync(IPage pagina, string carpeta, string nombre)
     {
         var marca = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
         var baseNombre = $"{marca}-{SanitizarNombre(nombre)}";
-
         try
         {
-            await pagina.ScreenshotAsync(new()
-            {
-                Path = Path.Combine(carpeta, $"{baseNombre}.png"),
-                FullPage = true
-            });
+            await pagina.ScreenshotAsync(new() { Path = Path.Combine(carpeta, $"{baseNombre}.png"), FullPage = true });
         }
         catch { }
-
         try
         {
-            await File.WriteAllTextAsync(
-                Path.Combine(carpeta, $"{baseNombre}.html"),
-                await pagina.ContentAsync());
+            await File.WriteAllTextAsync(Path.Combine(carpeta, $"{baseNombre}.html"), await pagina.ContentAsync());
         }
         catch { }
-
         var resumen = new StringBuilder();
         resumen.AppendLine($"URL={pagina.Url}");
         try
         {
             var modal = pagina.Locator("[role='dialog']:visible,.p-dialog:visible,.modal:visible").First;
-            if (await modal.CountAsync() > 0)
-                resumen.AppendLine($"MODAL={Regex.Replace(await modal.InnerTextAsync(), @"\s+", " ").Trim()}");
+            if (await modal.CountAsync() > 0) resumen.AppendLine($"MODAL={Regex.Replace(await modal.InnerTextAsync(), @"\s+", " ").Trim()}");
         }
         catch { }
-
         try
         {
             var body = await pagina.Locator("body").InnerTextAsync();
             resumen.AppendLine(body.Length > 20_000 ? body[..20_000] : body);
         }
         catch { }
-
         await File.WriteAllTextAsync(Path.Combine(carpeta, $"{baseNombre}.txt"), resumen.ToString());
     }
 

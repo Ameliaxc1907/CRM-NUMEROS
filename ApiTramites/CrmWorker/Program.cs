@@ -1,0 +1,224 @@
+using ApiTramites.CrmWorker;
+using ApiTramites.Services;
+using Microsoft.Extensions.Configuration;
+
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+
+var basePath = AppContext.BaseDirectory;
+var configuracion = new ConfigurationBuilder()
+    .SetBasePath(basePath)
+    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
+    .Build();
+
+var connectionString = Environment.GetEnvironmentVariable("CRM_CONNECTION_STRING")?.Trim();
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    Console.Error.WriteLine("Falta la variable de entorno CRM_CONNECTION_STRING.");
+    Environment.ExitCode = 2;
+    return;
+}
+
+var numeroFiltro = args.Length >= 2 && args[0].Equals("--tramite", StringComparison.OrdinalIgnoreCase)
+    ? args[1].Trim()
+    : null;
+
+var repoRoot = BuscarRaizRepositorio(basePath);
+var webRoot = repoRoot is null ? null : Path.Combine(repoRoot, "AspxMvc");
+var documentosRoot = Environment.GetEnvironmentVariable("CRM_SEGUIMIENTO_DOCUMENTOS")?.Trim();
+if (string.IsNullOrWhiteSpace(documentosRoot))
+{
+    if (webRoot is null)
+    {
+        Console.Error.WriteLine("Falta CRM_SEGUIMIENTO_DOCUMENTOS.");
+        Environment.ExitCode = 2;
+        return;
+    }
+    documentosRoot = Path.Combine(webRoot, "Documentos", "SeguimientoTramites");
+}
+documentosRoot = Path.GetFullPath(documentosRoot);
+Directory.CreateDirectory(documentosRoot);
+
+var perfilRoot = Environment.GetEnvironmentVariable("CRM_CHROME_PROFILE_ROOT")?.Trim();
+if (string.IsNullOrWhiteSpace(perfilRoot))
+    perfilRoot = repoRoot is null ? Path.Combine(basePath, "data", "ChromeProfileSriCRM") : Path.Combine(repoRoot, "ApiTramites", "data", "ChromeProfileSriCRM");
+perfilRoot = Path.GetFullPath(perfilRoot);
+Directory.CreateDirectory(perfilRoot);
+
+var consultaUrl = configuracion["Sri:ConsultaUrl"] ?? throw new InvalidOperationException("Falta Sri:ConsultaUrl.");
+var loginUrl = configuracion["Sri:LoginUrl"] ?? throw new InvalidOperationException("Falta Sri:LoginUrl.");
+var timeout = int.TryParse(configuracion["Sri:TimeoutSegundos"], out var t) ? t : 60;
+var headless = !bool.TryParse(configuracion["Sri:Headless"], out var h) || h;
+var limite = int.TryParse(configuracion["Ejecucion:LimiteTramites"], out var l) ? l : 0;
+
+var sql = new SeguimientoCrmSqlService(connectionString);
+List<TramiteCrm> tramites;
+try
+{
+    tramites = await sql.ObtenerActivosAsync(limite, numeroFiltro);
+}
+catch (Exception ex)
+{
+    Console.Error.WriteLine("No se pudo leer Seguimiento de Trámites. " + ex.Message);
+    Environment.ExitCode = 3;
+    return;
+}
+
+if (!string.IsNullOrWhiteSpace(numeroFiltro)) Log($"Modo prueba individual. Trámite solicitado: {numeroFiltro}.");
+Log($"Inicio Worker CRM. Trámites activos a consultar: {tramites.Count}.");
+
+var correctos = 0;
+var noNotificados = 0;
+var pendientes = 0;
+var errores = 0;
+
+foreach (var tramite in tramites)
+{
+    var flujo = tramite.TramiteEnLinea ? "EN LINEA / HISTORIAL" : "NORMAL / NOTIFICACIONES";
+    Log($"TRM-{tramite.Sec:000000} | {tramite.NumeroTramite} | {flujo}");
+
+    try
+    {
+        await sql.PrepararRevisionAsync(tramite.Sec);
+
+        Log("Consultando estado público del trámite en el SRI...");
+        await using var consultaEstado = new SriService(consultaUrl, timeout, headless);
+        await consultaEstado.InicializarAsync();
+        var estado = await consultaEstado.ConsultarAsync(tramite.NumeroTramite);
+
+        if (!estado.Exitoso)
+        {
+            await sql.RegistrarErrorAsync(tramite.Sec, "ESTADO_SRI", estado.Error ?? "No fue posible identificar el estado del trámite.");
+            errores++;
+            continue;
+        }
+
+        await sql.ActualizarEstadoSriAsync(tramite.Sec, estado.Estado, tramite.EstadoSri);
+        Log($"Estado SRI: {estado.Estado}.");
+
+        if (!string.Equals(estado.Estado, "NOTIFICADO", StringComparison.OrdinalIgnoreCase))
+        {
+            await sql.MarcarSinDocumentoAsync(tramite.Sec, $"Estado SRI actualizado a {estado.Estado}. No corresponde iniciar búsqueda autenticada de documentos.", "ESTADO_SRI");
+            noNotificados++;
+            continue;
+        }
+
+        Log("El trámite está NOTIFICADO. Se iniciará el flujo autenticado correspondiente.");
+        var credencial = await sql.ObtenerCredencialAsync(tramite.IdCliente);
+        if (credencial is null)
+        {
+            await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", "El cliente no tiene credenciales SRI válidas en CLIENTEPASSWORD.");
+            errores++;
+            continue;
+        }
+
+        var perfilCliente = Path.Combine(perfilRoot, Sanitizar(credencial.Usuario), tramite.TramiteEnLinea ? "Historial" : "Notificaciones");
+        var carpetaTramite = Path.Combine(documentosRoot, Sanitizar(tramite.NumeroTramite));
+        Directory.CreateDirectory(perfilCliente);
+        Directory.CreateDirectory(carpetaTramite);
+
+        if (tramite.TramiteEnLinea)
+        {
+            await using var historial = new SriHistorialTramitesService(loginUrl, perfilCliente, timeout, headless);
+            await historial.InicializarAsync();
+            var resultado = await historial.BuscarAsync(credencial.Usuario, credencial.Password, tramite.NumeroTramite, carpetaTramite);
+
+            if (!resultado.LoginCorrecto)
+            {
+                await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultado.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
+                errores++;
+                continue;
+            }
+            if (!resultado.Encontrado)
+            {
+                await sql.RegistrarErrorAsync(tramite.Sec, "HISTORIAL", resultado.Mensaje ?? "El trámite en línea no fue localizado en Historial de mis trámites.");
+                errores++;
+                continue;
+            }
+            if (resultado.Documentos.Count == 0)
+            {
+                await sql.MarcarSinDocumentoAsync(tramite.Sec, resultado.Mensaje ?? "Trámite en línea revisado sin documento descargable.", "HISTORIAL");
+                pendientes++;
+                continue;
+            }
+
+            var documento = resultado.Documentos.OrderByDescending(x => x.FechaNotificacion).First();
+            await sql.GuardarResultadoEnLineaAsync(
+                tramite,
+                documento.NumeroDocumento,
+                RutaWeb(documento.RutaPdf, webRoot),
+                documento.FechaNotificacion,
+                resultado.Mensaje ?? "Contestación del trámite en línea descargada y validada.");
+            correctos++;
+            continue;
+        }
+
+        await using var notificaciones = new SriProvidenciaRobustaService(loginUrl, perfilCliente, timeout, headless);
+        await notificaciones.InicializarAsync();
+        var resultadoNormal = await notificaciones.BuscarProvidenciaAsync(tramite.TramiteEnLinea ? string.Empty : credencial.Usuario, credencial.Password, tramite.NumeroTramite, carpetaTramite);
+
+        if (!resultadoNormal.LoginCorrecto)
+        {
+            await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultadoNormal.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
+            errores++;
+            continue;
+        }
+        if (!resultadoNormal.Encontrada || resultadoNormal.Documentos.Count == 0)
+        {
+            await sql.MarcarSinDocumentoAsync(tramite.Sec, resultadoNormal.Mensaje ?? "No se localizaron documentos relacionados con el trámite.", "NOTIFICACIONES");
+            pendientes++;
+            continue;
+        }
+
+        var providencia = resultadoNormal.Documentos.Where(x => x.Tipo.Contains("PROVIDENCIA", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
+        var resolucion = resultadoNormal.Documentos.Where(x => x.Tipo.Contains("RESOLU", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
+
+        await sql.GuardarResultadoNormalAsync(
+            tramite,
+            providencia?.NumeroDocumento ?? resultadoNormal.NumeroProvidencia,
+            RutaWeb(providencia?.RutaPdf ?? resultadoNormal.RutaPdf, webRoot),
+            resolucion?.NumeroDocumento,
+            RutaWeb(resolucion?.RutaPdf, webRoot),
+            resolucion?.FechaNotificacion,
+            resultadoNormal.Mensaje ?? "Documentos del trámite normal descargados y validados.");
+        correctos++;
+    }
+    catch (Exception ex)
+    {
+        try { await sql.RegistrarErrorAsync(tramite.Sec, "EXCEPCION_WORKER", ex.Message); } catch { }
+        errores++;
+        Log($"ERROR {tramite.NumeroTramite}: {ex.Message}");
+    }
+}
+
+Log($"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; errores: {errores}.");
+// Los errores de un trámite se registran en SQL y no convierten la ejecución completa en un fallo de arranque.
+Environment.ExitCode = 0;
+
+static string? BuscarRaizRepositorio(string inicio)
+{
+    var dir = new DirectoryInfo(inicio);
+    while (dir is not null)
+    {
+        if (Directory.Exists(Path.Combine(dir.FullName, "AspxMvc")) && Directory.Exists(Path.Combine(dir.FullName, "ApiTramites"))) return dir.FullName;
+        dir = dir.Parent;
+    }
+    return null;
+}
+
+static string Sanitizar(string valor)
+{
+    var seguro = string.Concat(valor.Where(c => char.IsLetterOrDigit(c) || c is '-' or '_'));
+    return string.IsNullOrWhiteSpace(seguro) ? "sin-id" : seguro;
+}
+
+static string? RutaWeb(string? rutaFisica, string? webRoot)
+{
+    if (string.IsNullOrWhiteSpace(rutaFisica)) return null;
+    var full = Path.GetFullPath(rutaFisica);
+    if (webRoot is null) return full;
+    var webFull = Path.GetFullPath(webRoot);
+    if (!full.StartsWith(webFull, StringComparison.OrdinalIgnoreCase)) return full;
+    return "~/" + Path.GetRelativePath(webFull, full).Replace('\\', '/');
+}
+
+static void Log(string mensaje) => Console.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {mensaje}");
