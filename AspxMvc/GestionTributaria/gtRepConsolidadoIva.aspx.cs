@@ -595,10 +595,14 @@ namespace AspxMvc
                             c617 = "0";
                         }
                     }
-                    lblCreditoTributarioMes.Text = (v.validaNum(c615) + v.validaNum(c617)).ToString();
+                    
 
                     lblImpPagarMes.Text = c620;
                 }
+                
+                Datos.GTDECLARACIONIVA inic2 = db.GTDECLARACIONIVA.Single(a => a.idInicial == idMov);
+                lblCreditoTributarioMes.Text = (inic2.c617 + inic2.c615).ToString();  //(v.validaNum(c615) + v.validaNum(c617)).ToString();revizar
+
             }
         }
         void calculosSemestral(int mes, Label lblCredTrib, Label lblDevIVA, Label lblVentas, Label lblCompras, Label lblImpCausado, Label lblRetencionesIVA, Label lblCreditoTributarioMes, Label lblImpPagarMes)
@@ -980,10 +984,13 @@ namespace AspxMvc
                             c617 = "0";
                         }
                     }
-                    lblCreditoTributarioMes.Text = (v.validaNum(c615) + v.validaNum(c617)).ToString();
-
+     
                     lblImpPagarMes.Text = c620;
                 }
+                Datos.GTDECLARACIONIVA inic2 = db.GTDECLARACIONIVA.Single(a => a.idInicial == idMov);
+                lblCreditoTributarioMes.Text = (inic2.c617 + inic2.c615).ToString();  //(v.validaNum(c615) + v.validaNum(c617)).ToString();revizar
+
+
             }
         }
     }
