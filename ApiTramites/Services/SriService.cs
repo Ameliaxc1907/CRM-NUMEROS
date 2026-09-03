@@ -1,3 +1,4 @@
+using System.Globalization;
 using ApiTramites.Models;
 using Microsoft.Playwright;
 
@@ -23,6 +24,7 @@ public sealed class SriService : IAsyncDisposable
         _playwright = await Playwright.CreateAsync();
         _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
+            Channel = "chrome",
             Headless = _headless
         });
     }
@@ -38,56 +40,84 @@ public sealed class SriService : IAsyncDisposable
 
         try
         {
-            await pagina.GotoAsync(_url, new PageGotoOptions
+            try
             {
-                WaitUntil = WaitUntilState.DOMContentLoaded,
-                Timeout = _timeoutMs
-            });
+                await pagina.GotoAsync(_url, new PageGotoOptions
+                {
+                    WaitUntil = WaitUntilState.DOMContentLoaded,
+                    Timeout = _timeoutMs
+                });
+            }
+            catch (TimeoutException)
+            {
+                return new(false, string.Empty, "Tiempo de espera agotado al abrir la consulta pública del SRI.");
+            }
 
             var input = pagina.GetByLabel("Número de Trámite", new() { Exact = false });
             if (await input.CountAsync() == 0)
-                input = pagina.Locator("input[type='text']").Last;
+                input = pagina.Locator("input[type='text']:visible").Last;
 
-            await input.FillAsync(numeroTramite);
+            if (await input.CountAsync() == 0)
+                return new(false, string.Empty, "No se encontró el campo Número de Trámite en la consulta pública del SRI.");
 
-            var boton = pagina.GetByRole(AriaRole.Button, new()
+            try
             {
-                Name = "Consultar",
-                Exact = false
-            });
+                await input.FillAsync(numeroTramite);
+            }
+            catch (TimeoutException)
+            {
+                return new(false, string.Empty, "El SRI abrió, pero no fue posible escribir el número de trámite antes del timeout.");
+            }
+
+            var boton = pagina.GetByRole(AriaRole.Button, new() { Name = "Consultar", Exact = false });
+            if (await boton.CountAsync() == 0)
+                boton = pagina.Locator("input[type='submit']:visible, input[type='button']:visible, button:visible")
+                    .Filter(new() { HasText = "Consultar" }).First;
 
             if (await boton.CountAsync() == 0)
-                boton = pagina.Locator("input[type='submit'],button")
-                    .Filter(new() { HasText = "Consultar" })
-                    .First;
+            {
+                var candidatos = pagina.Locator("input[type='submit']:visible, input[type='button']:visible");
+                var cantidad = await candidatos.CountAsync();
+                for (var i = 0; i < cantidad; i++)
+                {
+                    var candidato = candidatos.Nth(i);
+                    var value = (await candidato.GetAttributeAsync("value") ?? string.Empty).Trim();
+                    if (Normalizar(value).Contains("CONSULTAR"))
+                    {
+                        boton = candidato;
+                        break;
+                    }
+                }
+            }
 
-            await boton.ClickAsync();
+            if (await boton.CountAsync() == 0)
+                return new(false, string.Empty, "No se encontró el botón Consultar en la consulta pública del SRI.");
+
+            try
+            {
+                await boton.ClickAsync();
+            }
+            catch (TimeoutException)
+            {
+                return new(false, string.Empty, "Se encontró el botón Consultar, pero el clic no terminó antes del timeout.");
+            }
 
             var limite = DateTime.UtcNow.AddMilliseconds(_timeoutMs);
             while (DateTime.UtcNow < limite)
             {
                 await Task.Delay(350);
 
-                var filas = pagina.Locator("table tr");
-                var totalFilas = await filas.CountAsync();
-
-                for (var i = 0; i < totalFilas; i++)
+                foreach (var frame in pagina.Frames)
                 {
-                    var celdas = filas.Nth(i).Locator("td");
-                    if (await celdas.CountAsync() < 2) continue;
-
-                    var primera = Normalizar(await celdas.Nth(0).InnerTextAsync());
-                    var segunda = Normalizar(await celdas.Nth(1).InnerTextAsync());
-
-                    if (string.IsNullOrWhiteSpace(segunda)) continue;
-                    if (primera.Contains("FECHA INGRESO")) continue;
-
-                    var estado = MapearEstado(segunda);
-                    if (estado is not null)
-                        return estado;
+                    var resultado = await BuscarEstadoEnFrameAsync(frame);
+                    if (resultado is not null)
+                        return resultado;
                 }
 
-                var body = Normalizar(await pagina.Locator("body").InnerTextAsync());
+                string body;
+                try { body = Normalizar(await pagina.Locator("body").InnerTextAsync()); }
+                catch { body = string.Empty; }
+
                 if (body.Contains("NO EXISTE") || body.Contains("NO ENCONTRADO") || body.Contains("NO SE ENCONTRO"))
                     return new(false, string.Empty, "Trámite no encontrado en el SRI.");
             }
@@ -95,14 +125,79 @@ public sealed class SriService : IAsyncDisposable
             return new(false, string.Empty,
                 "El SRI respondió, pero no fue posible identificar el estado del trámite antes de agotar el tiempo de espera.");
         }
-        catch (TimeoutException)
-        {
-            return new(false, string.Empty, "Tiempo de espera agotado al consultar el SRI.");
-        }
         catch (PlaywrightException ex)
         {
             return new(false, string.Empty, $"Error de navegación SRI: {ex.Message}");
         }
+    }
+
+    private static async Task<ResultadoConsulta?> BuscarEstadoEnFrameAsync(IFrame frame)
+    {
+        var tablas = frame.Locator("table");
+        var totalTablas = await tablas.CountAsync();
+
+        for (var i = 0; i < totalTablas; i++)
+        {
+            var tabla = tablas.Nth(i);
+            string textoTabla;
+            try { textoTabla = Normalizar(await tabla.InnerTextAsync()); }
+            catch { continue; }
+
+            if (!textoTabla.Contains("ESTADO TRAMITE"))
+                continue;
+
+            var filas = tabla.Locator("tr");
+            var totalFilas = await filas.CountAsync();
+            for (var f = 0; f < totalFilas; f++)
+            {
+                var celdas = filas.Nth(f).Locator("td");
+                if (await celdas.CountAsync() < 2) continue;
+
+                var primera = (await celdas.Nth(0).InnerTextAsync()).Trim();
+                var segunda = (await celdas.Nth(1).InnerTextAsync()).Trim();
+                if (string.IsNullOrWhiteSpace(segunda)) continue;
+
+                DateTime fecha;
+                var pareceFecha = DateTime.TryParseExact(
+                    primera,
+                    new[] { "dd/MM/yyyy", "d/M/yyyy" },
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out fecha);
+
+                var estado = MapearEstado(segunda);
+                if (pareceFecha && estado is not null)
+                    return estado;
+            }
+        }
+
+        var todasFilas = frame.Locator("tr:visible");
+        var cantidadFilas = await todasFilas.CountAsync();
+        for (var i = 0; i < cantidadFilas; i++)
+        {
+            var celdas = todasFilas.Nth(i).Locator("td");
+            if (await celdas.CountAsync() < 2) continue;
+
+            var primera = (await celdas.Nth(0).InnerTextAsync()).Trim();
+            var segunda = (await celdas.Nth(1).InnerTextAsync()).Trim();
+            DateTime fecha;
+            if (!DateTime.TryParseExact(primera, new[] { "dd/MM/yyyy", "d/M/yyyy" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
+                continue;
+
+            var estado = MapearEstado(segunda);
+            if (estado is not null)
+                return estado;
+        }
+
+        string textoFrame;
+        try { textoFrame = Normalizar(await frame.Locator("body").InnerTextAsync()); }
+        catch { textoFrame = string.Empty; }
+
+        var estadoTexto = MapearEstado(textoFrame);
+        if (estadoTexto is not null)
+            return estadoTexto;
+
+        return null;
     }
 
     private static ResultadoConsulta? MapearEstado(string estadoSri)
@@ -111,16 +206,12 @@ public sealed class SriService : IAsyncDisposable
 
         if (valor.Contains("NOTIFICADO"))
             return new(true, "NOTIFICADO", null, valor, false);
-
         if (valor.Contains("ANULADO"))
             return new(true, "ANULADO", null, valor, false);
-
         if (valor.Contains("ANALISIS"))
             return new(true, "EN ANALISIS", null, valor, false);
-
         if (valor.Contains("INGRESADO"))
             return new(true, "INGRESADO", null, valor, false);
-
         if (valor.Contains("REVISION") || valor.Contains("PROVIDENCIA"))
             return new(true, "PROVIDENCIA", null, valor, true);
 
@@ -129,7 +220,7 @@ public sealed class SriService : IAsyncDisposable
 
     private static string Normalizar(string texto)
     {
-        return texto
+        return (texto ?? string.Empty)
             .Trim()
             .ToUpperInvariant()
             .Replace("Á", "A")

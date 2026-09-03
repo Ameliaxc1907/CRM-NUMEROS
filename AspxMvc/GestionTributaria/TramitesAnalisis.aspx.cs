@@ -54,6 +54,8 @@ namespace AspxMvc.GestionTributaria
 
             string observacion = (txtObservacion.Text ?? string.Empty).Trim();
             string numeroTramite = (txtNumeroTramite.Text ?? string.Empty).Trim();
+            bool tramiteEnLinea = chkTramiteEnLinea.Checked;
+
             if (string.IsNullOrWhiteSpace(observacion))
             {
                 MostrarMensajeModal("Ingrese una observación antes de gestionar el trámite.");
@@ -75,6 +77,15 @@ namespace AspxMvc.GestionTributaria
                     {
                         try
                         {
+                            using (SqlCommand verificarEstructura = CrearComando(conexion, transaccion, @"
+SELECT CASE WHEN COL_LENGTH('dbo.AnalisisOportunidadTramite','TramiteEnLinea') IS NOT NULL
+             AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','tramiteEnLinea') IS NOT NULL
+            THEN 1 ELSE 0 END"))
+                            {
+                                if (Convert.ToInt32(verificarEstructura.ExecuteScalar()) != 1)
+                                    throw new InvalidOperationException("Falta ejecutar la migración 20260902_005_tramite_en_linea.sql.");
+                            }
+
                             using (SqlCommand consultar = CrearComando(conexion, transaccion, "SELECT ClienteId FROM dbo.AnalisisOportunidadTramite WHERE Id=@id AND Estado='EN_ANALISIS'"))
                             {
                                 consultar.Parameters.AddWithValue("@id", id);
@@ -83,14 +94,15 @@ namespace AspxMvc.GestionTributaria
                                 clienteId = Convert.ToInt32(resultado);
                             }
 
-                            if (!SincronizarSeguimiento(conexion, transaccion, id, numeroTramite))
+                            if (!SincronizarSeguimiento(conexion, transaccion, id, numeroTramite, tramiteEnLinea))
                                 throw new InvalidOperationException("No fue posible preparar el trámite para Seguimiento de trámites.");
 
                             using (SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE dbo.AnalisisOportunidadTramite
-                                SET NumeroTramite=@numero,Estado='EN_SEGUIMIENTO',FechaActualizacion=GETDATE()
+                                SET NumeroTramite=@numero,TramiteEnLinea=@tramiteEnLinea,Estado='EN_SEGUIMIENTO',FechaActualizacion=GETDATE()
                                 WHERE Id=@id AND Estado='EN_ANALISIS'"))
                             {
                                 actualizar.Parameters.AddWithValue("@numero", numeroTramite);
+                                actualizar.Parameters.AddWithValue("@tramiteEnLinea", tramiteEnLinea);
                                 actualizar.Parameters.AddWithValue("@id", id);
                                 if (actualizar.ExecuteNonQuery() != 1) throw new InvalidOperationException("El trámite no pudo enviarse a seguimiento.");
                             }
@@ -110,7 +122,7 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            Cliente360ActividadService.Registrar(clienteId, UsuarioActual, "Gestión de trámite", "Proceso " + id + ". Número SRI: " + numeroTramite + ". " + observacion);
+            Cliente360ActividadService.Registrar(clienteId, UsuarioActual, "Gestión de trámite", "Proceso " + id + ". Número SRI: " + numeroTramite + (tramiteEnLinea ? ". Trámite en línea. " : ". Trámite normal. ") + observacion);
             Response.Redirect("Seguimiento.aspx");
         }
 
@@ -136,16 +148,18 @@ namespace AspxMvc.GestionTributaria
             txtObservacion.Text = string.Empty;
             txtNumeroTramite.Text = string.Empty;
             chkTieneNumeroTramite.Checked = false;
+            chkTramiteEnLinea.Checked = false;
             pnlNumeroTramite.CssClass = "ta-modal-number is-hidden";
             lblCasoGestion.Text = Server.HtmlEncode("Proceso " + id + " · " + Convert.ToString(datos.Rows[0]["Cliente"]) + " · " + Convert.ToString(datos.Rows[0]["Servicio"]));
             pnlGestion.Visible = true;
         }
 
-        private bool SincronizarSeguimiento(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId, string numeroTramite)
+        private bool SincronizarSeguimiento(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId, string numeroTramite, bool tramiteEnLinea)
         {
             using (SqlCommand verificar = CrearComando(conexion, transaccion, @"SELECT CASE WHEN OBJECT_ID(N'dbo.GTSEGUIMIENTOTRAMITES',N'U') IS NOT NULL
                 AND OBJECT_ID(N'dbo.GTSEGUIMIENTOTRAMITESLOG',N'U') IS NOT NULL
-                AND OBJECT_ID(N'dbo.fn_GT_SumarDiasLaborables',N'FN') IS NOT NULL THEN 1 ELSE 0 END"))
+                AND OBJECT_ID(N'dbo.fn_GT_SumarDiasLaborables',N'FN') IS NOT NULL
+                AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','tramiteEnLinea') IS NOT NULL THEN 1 ELSE 0 END"))
             {
                 if (Convert.ToInt32(verificar.ExecuteScalar()) != 1)
                     throw new InvalidOperationException("La estructura de Seguimiento de trámites no está completa. Ejecute el script de seguimiento correspondiente.");
@@ -166,16 +180,16 @@ IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WHERE tramiteNum=@numero AND 
 IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WHERE idOportunidad=@id)
 BEGIN
     UPDATE dbo.GTSEGUIMIENTOTRAMITES SET idCliente=@cliente,idServicio=@servicio,nombreRazonSocial=@nombre,tipoTramite=@tipo,detalle=@detalle,
-        valorSolicitado=@valor,tramiteNum=@numero,estadoCrm='EN_SEGUIMIENTO',fechaActualizacion=GETDATE() WHERE idOportunidad=@id;
+        valorSolicitado=@valor,tramiteNum=@numero,tramiteEnLinea=@tramiteEnLinea,estadoCrm='EN_SEGUIMIENTO',fechaActualizacion=GETDATE() WHERE idOportunidad=@id;
     DECLARE @existente INT=(SELECT TOP 1 sec FROM dbo.GTSEGUIMIENTOTRAMITES WHERE idOportunidad=@id ORDER BY sec DESC);
     INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@existente,'ACTUALIZACION','Trámite gestionado desde Trámites en análisis.');
     SELECT CAST(1 AS INT); RETURN;
 END;
 
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITES
-    (idCliente,idServicio,idOportunidad,nombreRazonSocial,tipoTramite,detalle,valorSolicitado,fechaIngreso,tramiteNum,estadoCrm,fechaEstimadaVencimiento,mesAnioIngreso,fechaCreacion,fechaActualizacion)
+    (idCliente,idServicio,idOportunidad,nombreRazonSocial,tipoTramite,detalle,valorSolicitado,fechaIngreso,tramiteNum,tramiteEnLinea,estadoCrm,fechaEstimadaVencimiento,mesAnioIngreso,fechaCreacion,fechaActualizacion)
 VALUES
-    (@cliente,@servicio,@id,@nombre,@tipo,@detalle,@valor,@fechaBase,@numero,'EN_SEGUIMIENTO',dbo.fn_GT_SumarDiasLaborables(@fechaBase,120),
+    (@cliente,@servicio,@id,@nombre,@tipo,@detalle,@valor,@fechaBase,@numero,@tramiteEnLinea,'EN_SEGUIMIENTO',dbo.fn_GT_SumarDiasLaborables(@fechaBase,120),
      UPPER(LEFT(DATENAME(MONTH,@fechaBase),3))+' '+CONVERT(VARCHAR(4),YEAR(@fechaBase)),GETDATE(),GETDATE());
 DECLARE @nuevo INT=CAST(SCOPE_IDENTITY() AS INT);
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@nuevo,'INGRESO','Trámite gestionado desde Trámites en análisis.');
@@ -183,6 +197,7 @@ SELECT CAST(1 AS INT);"))
             {
                 sincronizar.Parameters.AddWithValue("@id", oportunidadId);
                 sincronizar.Parameters.AddWithValue("@numero", numeroTramite);
+                sincronizar.Parameters.AddWithValue("@tramiteEnLinea", tramiteEnLinea);
                 object resultado = sincronizar.ExecuteScalar();
                 return resultado != null && resultado != DBNull.Value && Convert.ToInt32(resultado) == 1;
             }
@@ -244,6 +259,7 @@ SELECT CAST(1 AS INT);"))
             txtObservacion.Text = string.Empty;
             txtNumeroTramite.Text = string.Empty;
             chkTieneNumeroTramite.Checked = false;
+            chkTramiteEnLinea.Checked = false;
             pnlNumeroTramite.CssClass = "ta-modal-number is-hidden";
             pnlGestion.Visible = false;
         }

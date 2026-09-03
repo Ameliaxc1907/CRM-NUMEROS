@@ -15,6 +15,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.CheckBox chkTieneNumeroTramite;
         protected global::System.Web.UI.WebControls.Panel pnlNumeroTramite;
         protected global::System.Web.UI.WebControls.TextBox txtNumeroTramite;
+        protected global::System.Web.UI.WebControls.CheckBox chkTramiteEnLinea;
         protected global::System.Web.UI.WebControls.Button btnCancelarGestion;
         protected global::System.Web.UI.WebControls.Button btnConfirmarGestion;
     }
