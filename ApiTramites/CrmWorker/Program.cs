@@ -73,8 +73,13 @@ var errores = 0;
 
 foreach (var tramite in tramites)
 {
-    var flujo = tramite.TramiteEnLinea ? "EN LINEA / HISTORIAL" : "NORMAL / NOTIFICACIONES";
-    Log($"TRM-{tramite.Sec:000000} | {tramite.NumeroTramite} | {flujo}");
+    var esDevolucion = EsDevolucionImpuestos(tramite.TipoTramite);
+    var flujo = tramite.TramiteEnLinea
+        ? "EN LINEA / HISTORIAL"
+        : esDevolucion
+            ? "DEVOLUCION / RESOLUCION DE IMPUESTOS"
+            : "NORMAL / NOTIFICACIONES";
+    Log($"TRM-{tramite.Sec:000000} | {tramite.NumeroTramite} | {flujo} | {tramite.TipoTramite}");
 
     try
     {
@@ -111,7 +116,8 @@ foreach (var tramite in tramites)
             continue;
         }
 
-        var perfilCliente = Path.Combine(perfilRoot, Sanitizar(credencial.Usuario), tramite.TramiteEnLinea ? "Historial" : "Notificaciones");
+        var carpetaPerfil = tramite.TramiteEnLinea ? "Historial" : esDevolucion ? "Devoluciones" : "Notificaciones";
+        var perfilCliente = Path.Combine(perfilRoot, Sanitizar(credencial.Usuario), carpetaPerfil);
         var carpetaTramite = Path.Combine(documentosRoot, Sanitizar(tramite.NumeroTramite));
         Directory.CreateDirectory(perfilCliente);
         Directory.CreateDirectory(carpetaTramite);
@@ -152,9 +158,59 @@ foreach (var tramite in tramites)
             continue;
         }
 
+        if (esDevolucion)
+        {
+            Log("Tipo devolución detectado. Se buscará exclusivamente 'Resolución de Devolución de Impuestos'.");
+            await using var devolucion = new SriResolucionDevolucionService(loginUrl, perfilCliente, timeout, headless);
+            await devolucion.InicializarAsync();
+            var resultadoDevolucion = await devolucion.BuscarAsync(
+                credencial.Usuario,
+                credencial.Password,
+                tramite.NumeroTramite,
+                carpetaTramite);
+
+            if (!resultadoDevolucion.LoginCorrecto)
+            {
+                await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultadoDevolucion.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
+                errores++;
+                continue;
+            }
+            if (!resultadoDevolucion.Encontrada || resultadoDevolucion.Documentos.Count == 0)
+            {
+                await sql.MarcarSinDocumentoAsync(
+                    tramite.Sec,
+                    resultadoDevolucion.Mensaje ?? "No se localizó Resolución de Devolución de Impuestos para el trámite.",
+                    "RESOLUCION_DEVOLUCION");
+                pendientes++;
+                continue;
+            }
+
+            var resolucionDevolucion = resultadoDevolucion.Documentos
+                .OrderByDescending(x => x.FechaNotificacion)
+                .First();
+
+            // El esquema actual no tiene una columna específica para este tipo de resolución.
+            // Se guarda como documento principal (nroProvidencia/pdfProvidencia) para que sea
+            // visible desde Seguimiento sin confundirlo con la contestación del flujo en línea.
+            await sql.GuardarResultadoNormalAsync(
+                tramite,
+                resolucionDevolucion.NumeroDocumento,
+                RutaWeb(resolucionDevolucion.RutaPdf, webRoot),
+                null,
+                null,
+                null,
+                resultadoDevolucion.Mensaje ?? "Resolución de Devolución de Impuestos descargada y validada.");
+            correctos++;
+            continue;
+        }
+
         await using var notificaciones = new SriProvidenciaRobustaService(loginUrl, perfilCliente, timeout, headless);
         await notificaciones.InicializarAsync();
-        var resultadoNormal = await notificaciones.BuscarProvidenciaAsync(tramite.TramiteEnLinea ? string.Empty : credencial.Usuario, credencial.Password, tramite.NumeroTramite, carpetaTramite);
+        var resultadoNormal = await notificaciones.BuscarProvidenciaAsync(
+            credencial.Usuario,
+            credencial.Password,
+            tramite.NumeroTramite,
+            carpetaTramite);
 
         if (!resultadoNormal.LoginCorrecto)
         {
@@ -191,7 +247,6 @@ foreach (var tramite in tramites)
 }
 
 Log($"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; errores: {errores}.");
-// Los errores de un trámite se registran en SQL y no convierten la ejecución completa en un fallo de arranque.
 Environment.ExitCode = 0;
 
 static string? BuscarRaizRepositorio(string inicio)
@@ -203,6 +258,20 @@ static string? BuscarRaizRepositorio(string inicio)
         dir = dir.Parent;
     }
     return null;
+}
+
+static bool EsDevolucionImpuestos(string tipoTramite)
+{
+    var tipo = NormalizarTipo(tipoTramite);
+    return tipo.Contains("DEVOLUCION IVA TERCERA EDAD", StringComparison.Ordinal)
+        || tipo.Contains("DEVOLUCION IVA DISCAPACITADOS", StringComparison.Ordinal);
+}
+
+static string NormalizarTipo(string valor)
+{
+    return (valor ?? string.Empty).Trim().ToUpperInvariant()
+        .Replace("Á", "A").Replace("É", "E").Replace("Í", "I")
+        .Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U");
 }
 
 static string Sanitizar(string valor)
