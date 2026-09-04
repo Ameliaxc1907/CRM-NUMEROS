@@ -83,6 +83,7 @@ var correctos = 0;
 var noNotificados = 0;
 var pendientes = 0;
 var errores = 0;
+var clavesPorActualizar = 0;
 
 foreach (var tramite in tramites)
 {
@@ -134,6 +135,28 @@ foreach (var tramite in tramites)
         var carpetaTramite = Path.Combine(documentosRoot, Sanitizar(tramite.NumeroTramite));
         Directory.CreateDirectory(perfilCliente);
         Directory.CreateDirectory(carpetaTramite);
+
+        await using (var validadorClave = new SriCambioClaveService(loginUrl, perfilCliente, timeout, headless))
+        {
+            await validadorClave.InicializarAsync();
+            var acceso = await validadorClave.VerificarAsync(credencial.Usuario, credencial.Password);
+
+            if (acceso.Estado == EstadoAccesoSri.RequiereCambioClave)
+            {
+                var mensajeClave = "Se debe actualizar la clave del cliente en el SRI antes de continuar con sus trámites.";
+                await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", mensajeClave);
+                Log("CLAVE SRI VENCIDA: " + mensajeClave + " Se continúa con el siguiente trámite.");
+                clavesPorActualizar++;
+                continue;
+            }
+
+            if (acceso.Estado == EstadoAccesoSri.CredencialesRechazadas)
+            {
+                await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", acceso.Mensaje);
+                errores++;
+                continue;
+            }
+        }
 
         if (tramite.TramiteEnLinea)
         {
@@ -256,7 +279,7 @@ foreach (var tramite in tramites)
     }
 }
 
-Log($"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; errores: {errores}.");
+Log($"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; claves por actualizar: {clavesPorActualizar}; errores: {errores}.");
 Environment.ExitCode = 0;
 
 static string? BuscarRaizRepositorio(string inicio)
