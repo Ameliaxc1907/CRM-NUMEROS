@@ -22,6 +22,7 @@
     <Compile Include="..\Services\SriProvidenciaRobustaService.cs" Link="Services\SriProvidenciaRobustaService.cs" />
     <Compile Include="..\Services\SriHistorialTramitesService.cs" Link="Services\SriHistorialTramitesService.cs" />
     <Compile Include="..\Services\SriResolucionDevolucionService.cs" Link="Services\SriResolucionDevolucionService.cs" />
+    <Compile Include="..\Services\SriCambioClaveService.cs" Link="Services\SriCambioClaveService.cs" />
   </ItemGroup>
 
   <ItemGroup>
