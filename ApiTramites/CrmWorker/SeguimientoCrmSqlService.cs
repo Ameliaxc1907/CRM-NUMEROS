@@ -7,6 +7,7 @@ internal sealed record TramiteCrm(
     int IdCliente,
     string NumeroTramite,
     bool TramiteEnLinea,
+    string TipoTramite,
     DateTime FechaIngreso,
     string EstadoSri);
 
@@ -30,7 +31,7 @@ internal sealed class SeguimientoCrmSqlService
         var lista = new List<TramiteCrm>();
         var top = limite > 0 ? $"TOP ({limite})" : string.Empty;
         var sql = $@"
-SELECT {top} sec,idCliente,tramiteNum,tramiteEnLinea,fechaIngreso,ISNULL(estadoSri,'')
+SELECT {top} sec,idCliente,tramiteNum,tramiteEnLinea,ISNULL(tipoTramite,''),fechaIngreso,ISNULL(estadoSri,'')
 FROM dbo.GTSEGUIMIENTOTRAMITES
 WHERE activo=1
   AND estadoCrm<>'FINALIZADO'
@@ -51,8 +52,9 @@ ORDER BY ISNULL(ultimaRevision,'19000101'),sec;";
                 dr.GetInt32(1),
                 dr.GetString(2).Trim(),
                 !dr.IsDBNull(3) && dr.GetBoolean(3),
-                dr.GetDateTime(4),
-                dr.IsDBNull(5) ? string.Empty : dr.GetString(5).Trim()));
+                dr.IsDBNull(4) ? string.Empty : dr.GetString(4).Trim(),
+                dr.GetDateTime(5),
+                dr.IsDBNull(6) ? string.Empty : dr.GetString(6).Trim()));
         }
         return lista;
     }
