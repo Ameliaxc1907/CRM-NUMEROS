@@ -18,9 +18,21 @@ if (string.IsNullOrWhiteSpace(connectionString))
     return;
 }
 
-var numeroFiltro = args.Length >= 2 && args[0].Equals("--tramite", StringComparison.OrdinalIgnoreCase)
-    ? args[1].Trim()
-    : null;
+string? numeroFiltro = null;
+string? loteFiltro = null;
+for (var i = 0; i < args.Length; i++)
+{
+    if (args[i].Equals("--tramite", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+    {
+        numeroFiltro = args[++i].Trim();
+        continue;
+    }
+
+    if (args[i].Equals("--lote", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+    {
+        loteFiltro = args[++i].Trim();
+    }
+}
 
 var repoRoot = BuscarRaizRepositorio(basePath);
 var webRoot = repoRoot is null ? null : Path.Combine(repoRoot, "AspxMvc");
@@ -54,7 +66,7 @@ var sql = new SeguimientoCrmSqlService(connectionString);
 List<TramiteCrm> tramites;
 try
 {
-    tramites = await sql.ObtenerActivosAsync(limite, numeroFiltro);
+    tramites = await sql.ObtenerActivosAsync(limite, numeroFiltro, loteFiltro);
 }
 catch (Exception ex)
 {
@@ -64,6 +76,7 @@ catch (Exception ex)
 }
 
 if (!string.IsNullOrWhiteSpace(numeroFiltro)) Log($"Modo prueba individual. Trámite solicitado: {numeroFiltro}.");
+if (!string.IsNullOrWhiteSpace(loteFiltro)) Log($"Modo lote filtrado. Marcador: {loteFiltro}.");
 Log($"Inicio Worker CRM. Trámites activos a consultar: {tramites.Count}.");
 
 var correctos = 0;
@@ -189,9 +202,6 @@ foreach (var tramite in tramites)
                 .OrderByDescending(x => x.FechaNotificacion)
                 .First();
 
-            // El esquema actual no tiene una columna específica para este tipo de resolución.
-            // Se guarda como documento principal (nroProvidencia/pdfProvidencia) para que sea
-            // visible desde Seguimiento sin confundirlo con la contestación del flujo en línea.
             await sql.GuardarResultadoNormalAsync(
                 tramite,
                 resolucionDevolucion.NumeroDocumento,
