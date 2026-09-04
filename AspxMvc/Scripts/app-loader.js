@@ -380,3 +380,121 @@
         init();
     }
 })(window, document);
+
+(function (window, document) {
+    'use strict';
+
+    function isSeguimientoPage() {
+        return /\/GestionTributaria\/Seguimiento\.aspx$/i.test(window.location.pathname);
+    }
+
+    function endpoint() {
+        return window.location.pathname.replace(/Seguimiento\.aspx$/i, 'SeguimientoActivo.ashx');
+    }
+
+    function getProcesoSec(row) {
+        if (!row || !row.cells || row.cells.length === 0) return 0;
+        var match = (row.cells[0].textContent || '').match(/TRM-(\d+)/i);
+        return match ? parseInt(match[1], 10) : 0;
+    }
+
+    function addStyle() {
+        if (document.getElementById('st-activo-style')) return;
+        var style = document.createElement('style');
+        style.id = 'st-activo-style';
+        style.textContent =
+            '.st-active-toggle{margin-left:6px;min-height:34px;padding:0 10px;border:1px solid #d4a6a1;border-radius:8px;background:#fff;color:#9a4038;font-size:11px;font-weight:800;cursor:pointer}' +
+            '.st-active-toggle:hover{background:#fff5f4}' +
+            '.st-active-toggle.is-inactive{border-color:#a9c7b4;color:#2d7048;background:#f5fbf7}' +
+            '.st-active-toggle:disabled{opacity:.55;cursor:wait}';
+        document.head.appendChild(style);
+    }
+
+    function showMessage(message) {
+        var labels = document.querySelectorAll('[id$="lblMensaje"]');
+        if (labels.length) labels[0].textContent = message || '';
+    }
+
+    function postToggle(sec, button) {
+        if (!sec || !button) return;
+        var currentInactive = button.classList.contains('is-inactive');
+        var actionText = currentInactive ? 'reactivar' : 'desactivar';
+        if (!window.confirm('¿Desea ' + actionText + ' este trámite?')) return;
+
+        button.disabled = true;
+        var body = 'sec=' + encodeURIComponent(sec);
+
+        window.fetch(endpoint(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            credentials: 'same-origin',
+            body: body
+        }).then(function (response) {
+            return response.json().then(function (data) {
+                if (!response.ok || !data || !data.ok) {
+                    throw new Error(data && data.mensaje ? data.mensaje : 'No se pudo actualizar el trámite.');
+                }
+                return data;
+            });
+        }).then(function (data) {
+            showMessage(data.mensaje);
+            window.location.reload();
+        }).catch(function (error) {
+            button.disabled = false;
+            showMessage(error.message || 'No se pudo actualizar el trámite.');
+        });
+    }
+
+    function installButtons(statuses) {
+        addStyle();
+        var rows = document.querySelectorAll('.st-grid tbody tr');
+        for (var i = 0; i < rows.length; i += 1) {
+            var row = rows[i];
+            var sec = getProcesoSec(row);
+            if (!sec || !row.cells || row.cells.length === 0) continue;
+            if (row.querySelector('.st-active-toggle')) continue;
+
+            var active = statuses.hasOwnProperty(sec) ? statuses[sec] : true;
+            var cell = row.cells[row.cells.length - 1];
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'st-active-toggle' + (active ? '' : ' is-inactive');
+            button.textContent = active ? 'Desactivar' : 'Reactivar';
+            button.title = active
+                ? 'El Worker ignorará este trámite mientras permanezca desactivado.'
+                : 'El Worker volverá a incluir este trámite en próximas revisiones.';
+            button.setAttribute('data-sec', String(sec));
+            button.addEventListener('click', (function (recordSec, control) {
+                return function () { postToggle(recordSec, control); };
+            })(sec, button));
+            cell.appendChild(button);
+        }
+    }
+
+    function loadStatuses() {
+        if (!isSeguimientoPage() || typeof window.fetch !== 'function') return;
+        window.fetch(endpoint(), { credentials: 'same-origin' })
+            .then(function (response) { return response.json(); })
+            .then(function (data) {
+                if (!data || !data.ok || !data.items) return;
+                var statuses = {};
+                for (var i = 0; i < data.items.length; i += 1) {
+                    statuses[data.items[i].sec] = !!data.items[i].activo;
+                }
+                installButtons(statuses);
+            })
+            .catch(function () { });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadStatuses);
+    } else {
+        loadStatuses();
+    }
+
+    if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+        try {
+            Sys.WebForms.PageRequestManager.getInstance().add_endRequest(loadStatuses);
+        } catch (ignore) { }
+    }
+})(window, document);
