@@ -26,23 +26,37 @@ internal sealed class SeguimientoCrmSqlService
         _connectionString = builder.ConnectionString;
     }
 
-    public async Task<List<TramiteCrm>> ObtenerActivosAsync(int limite, string? numeroTramite = null)
+    public async Task<List<TramiteCrm>> ObtenerActivosAsync(
+        int limite,
+        string? numeroTramite = null,
+        string? tipoLogFiltro = null)
     {
         var lista = new List<TramiteCrm>();
         var top = limite > 0 ? $"TOP ({limite})" : string.Empty;
         var sql = $@"
-SELECT {top} sec,idCliente,tramiteNum,tramiteEnLinea,ISNULL(tipoTramite,''),fechaIngreso,ISNULL(estadoSri,'')
-FROM dbo.GTSEGUIMIENTOTRAMITES
-WHERE activo=1
-  AND estadoCrm<>'FINALIZADO'
-  AND tramiteNum IS NOT NULL
-  AND LTRIM(RTRIM(tramiteNum))<>''
-  AND (@numeroTramite IS NULL OR LTRIM(RTRIM(tramiteNum))=@numeroTramite)
-ORDER BY ISNULL(ultimaRevision,'19000101'),sec;";
+SELECT {top} g.sec,g.idCliente,g.tramiteNum,g.tramiteEnLinea,ISNULL(g.tipoTramite,''),g.fechaIngreso,ISNULL(g.estadoSri,'')
+FROM dbo.GTSEGUIMIENTOTRAMITES g
+WHERE g.activo=1
+  AND g.estadoCrm<>'FINALIZADO'
+  AND g.tramiteNum IS NOT NULL
+  AND LTRIM(RTRIM(g.tramiteNum))<>''
+  AND (@numeroTramite IS NULL OR LTRIM(RTRIM(g.tramiteNum))=@numeroTramite)
+  AND (
+        @tipoLogFiltro IS NULL
+        OR EXISTS
+        (
+            SELECT 1
+            FROM dbo.GTSEGUIMIENTOTRAMITESLOG l
+            WHERE l.idSeguimiento=g.sec
+              AND l.tipo COLLATE DATABASE_DEFAULT=@tipoLogFiltro COLLATE DATABASE_DEFAULT
+        )
+      )
+ORDER BY ISNULL(g.ultimaRevision,'19000101'),g.sec;";
 
         await using var cn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(sql, cn);
         cmd.Parameters.AddWithValue("@numeroTramite", string.IsNullOrWhiteSpace(numeroTramite) ? DBNull.Value : numeroTramite.Trim());
+        cmd.Parameters.AddWithValue("@tipoLogFiltro", string.IsNullOrWhiteSpace(tipoLogFiltro) ? DBNull.Value : tipoLogFiltro.Trim());
         await cn.OpenAsync();
         await using var dr = await cmd.ExecuteReaderAsync();
         while (await dr.ReadAsync())
