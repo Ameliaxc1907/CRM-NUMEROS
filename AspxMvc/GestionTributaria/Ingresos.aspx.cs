@@ -811,7 +811,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     string idCasilla = ddlCasilla.SelectedValue;
                     lblCasilla.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                    ddlTarifa.Focus();
+
                 }
                 catch
                 {
@@ -923,7 +923,7 @@ namespace AspxMvc.GestionTributaria
             grabaCred();
             cargaInformacion();
             limpiar();
-            ddlTipoFac.Focus();
+
         }
         void grabaCred()
         {
@@ -994,20 +994,23 @@ namespace AspxMvc.GestionTributaria
                 {
                     graba = true;
                 }
-                //if (tipo != "xml")
-                //{
-                //    if (ddlCasilla.SelectedIndex != 0)
-                //        c.casilla = ddlCasilla.SelectedValue;
-                //    else
-                //        c.casilla = "";
-                //    if (ddlTipoFac.SelectedIndex != 0)
-                //        c.tipoFacturacion = v.validaNumInt(ddlTipoFac.SelectedValue);
-                //    if (chkVentasCredito.Checked) {
-                //        c.ventasCredIva = c.@base; c.valorIva = c.valorAlIva; // FIXED MAPPING
-                //    } else {
-                //        c.ventasCredIva = v.validaNum(txtVentasCredito.Text);
-                //    }
-                //}
+                if (tipo != "xml")
+                {
+                    if (ddlCasilla.SelectedIndex != 0)
+                        c.casilla = ddlCasilla.SelectedValue;
+                    else
+                        c.casilla = "";
+                    if (ddlTipoFac.SelectedIndex != 0)
+                        c.tipoFacturacion = v.validaNumInt(ddlTipoFac.SelectedValue);
+                    if (chkVentasCredito.Checked)
+                    {
+                        c.ventasCredIva = c.@base; c.valorIva = c.valorAlIva; // FIXED MAPPING
+                    }
+                    else
+                    {
+                        c.ventasCredIva = v.validaNum(txtVentasCredito.Text);
+                    }
+                }
                 c.concepto = txtConcepto.Text;
                 c.anulados = chkAnulado.Checked;
                 
@@ -1909,7 +1912,7 @@ namespace AspxMvc.GestionTributaria
         {
             calculoIva();
             calculoIvaCred();
-            txtBase.Focus();
+
         }
         void calculoIva()
         {
@@ -1922,7 +1925,7 @@ namespace AspxMvc.GestionTributaria
         protected void txtBase_TextChanged(object sender, EventArgs e)
         {
             calculoIva();
-            txtIva.Focus();
+
         }
                         protected void btnMostrarFormulario_Click(object sender, EventArgs e)
         {
@@ -2143,7 +2146,7 @@ namespace AspxMvc.GestionTributaria
         protected void txtVentasCredito_TextChanged(object sender, EventArgs e)
         {
             calculoIvaCred();
-            txtValorIva.Focus();
+
         }
         protected void ddlcasillaGrid_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -2351,7 +2354,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     string idCasilla = ddlCasillaNC.SelectedValue;
                     lblCasillaNC.Text = db.GTCASILLAS.Single(a => a.idCasilla == idCasilla).descripcion;
-                    ddlTarifaNC.Focus();
+
                 }
                 catch
                 {
@@ -2780,7 +2783,7 @@ namespace AspxMvc.GestionTributaria
         protected void ddlTarifaNC_SelectedIndexChanged(object sender, EventArgs e)
         {
             calculoIvaNC();
-            txtBaseNC.Focus();
+
         }
         void calculoIvaNC()
         {
@@ -2789,7 +2792,7 @@ namespace AspxMvc.GestionTributaria
         protected void txtBaseNC_TextChanged(object sender, EventArgs e)
         {
             calculoIvaNC();
-            txtIvaNC.Focus();
+
         }
         protected void ddlcasillaGridNC_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -3095,13 +3098,13 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
         protected void txtNumFacNC_TextChanged(object sender, EventArgs e)
         {
             validaExisteFac();
-            ddlCasilla.Focus();
+
         }
 
         protected void txtSerieFacNC_TextChanged(object sender, EventArgs e)
         {
             validaExisteFac();
-            txtNumFacNC.Focus();
+
         }
 
         protected void ddltipoIngresoAsociadoGrid_SelectedIndexChanged(object sender, EventArgs e)
@@ -3189,13 +3192,13 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
         protected void txtSerieFacRet_TextChanged(object sender, EventArgs e)
         {
             validaExisteFacRet();
-            txtFacturaAsociadaRet.Focus();
+
         }
 
         protected void txtFacturaAsociadaRet_TextChanged(object sender, EventArgs e)
         {
             validaExisteFacRet();
-            txtRucAgenteRet.Focus();
+
         }
         void calculoPorRetRenta()
         {
@@ -3209,25 +3212,25 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
         protected void txtBaseImp_TextChanged(object sender, EventArgs e)
         {
             calculoPorRetRenta();
-            txtPorRetRenta.Focus();
+
         }
 
         protected void txtPorRetRenta_TextChanged(object sender, EventArgs e)
         {
             calculoPorRetRenta();
-            txtValorRet.Focus();
+
         }
 
         protected void txtBaseIva_TextChanged(object sender, EventArgs e)
         {
             calculoPorRetIva();
-            txtPorRetIva.Focus();
+
         }
 
         protected void txtPorRetIva_TextChanged(object sender, EventArgs e)
         {
             calculoPorRetIva();
-            txtValorRetIva.Focus();
+
         }
 
         protected void txtRucAgenteRet_TextChanged(object sender, EventArgs e)

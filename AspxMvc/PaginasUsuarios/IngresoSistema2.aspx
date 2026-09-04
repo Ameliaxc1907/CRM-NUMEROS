@@ -5,7 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="es" class="login-page">
 <head>
     <meta charset="utf-8" />
-    <title>Ingreso | N&uacute;meros Asesores</title>
+    <title>Ingreso | Números Asesores</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../Content/corporate-ui.css?v=20260428-sidebar15" rel="stylesheet" />
     <link href="../Content/theme-polish.css?v=20260507-telerik" rel="stylesheet" />

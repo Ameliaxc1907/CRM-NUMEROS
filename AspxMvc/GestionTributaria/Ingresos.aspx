@@ -449,7 +449,9 @@
             display: none;
         }
     </style>
-    <script type="text/javascript">
+        <script type="text/javascript">
+        var activeFocusId = null;
+
         function onRequestStart(sender, args) {
             var target = args.get_eventTarget();
             var arg = args.get_eventArgument();
@@ -457,6 +459,53 @@
                 args.set_enableAjax(false);
             }
         }
+
+        var prmInitialized = false;
+        function pageLoad() {
+            if (!prmInitialized) {
+                var prm = Sys.WebForms.PageRequestManager.getInstance();
+                prm.add_beginRequest(function (sender, args) {
+                    if (document.activeElement && document.activeElement.id) {
+                        activeFocusId = document.activeElement.id;
+                    } else {
+                        activeFocusId = null;
+                    }
+                });
+                prm.add_endRequest(function (sender, args) {
+                    if (activeFocusId) {
+                        setTimeout(function() {
+                            var el = document.getElementById(activeFocusId);
+                            if (el) {
+                                var x = window.scrollX, y = window.scrollY;
+                                el.focus({ preventScroll: true });
+                                window.scrollTo(x, y);
+                            }
+                        }, 50);
+                    }
+                });
+                prmInitialized = true;
+            }
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                var target = e.target;
+                if (target.tagName === 'INPUT' || target.tagName === 'SELECT') {
+                    if (target.type !== 'submit' && target.type !== 'button' && target.type !== 'image') {
+                        e.preventDefault();
+                        var focusable = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled])'))
+                                             .filter(el => el.offsetWidth > 0 && el.offsetHeight > 0);
+                        var index = focusable.indexOf(target);
+                        if (index > -1 && index + 1 < focusable.length) {
+                            var nextEl = focusable[index + 1];
+                            var x = window.scrollX, y = window.scrollY;
+                            nextEl.focus({ preventScroll: true });
+                            window.scrollTo(x, y);
+                        }
+                    }
+                }
+            }
+        }, true);
     </script>
     <link rel="stylesheet" href="../Content/flujo-analisis.css?v=20260820-3" />
 </head>
@@ -571,7 +620,7 @@
                                     <div style="display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px;">
                                         <div class="form-group" style="margin-bottom: 0; width: 140px;">
                                             <label class="label-modern" style="font-size: .8rem; font-weight: 600;">Fecha de emisión</label>
-                                            <telerik:RadDatePicker ID="txtFechaEmi0" runat="server" RenderMode="Lightweight" Width="100%" AutoPostBack="True" OnSelectedDateChanged="txtFechaEmi0_SelectedDateChanged">
+                                            <telerik:RadDatePicker ID="txtFechaEmi0" runat="server" RenderMode="Lightweight" Width="100%" AutoPostBack="True" OnSelectedDateChanged="txtFechaEmi0_SelectedDateChanged" ClientEvents-OnDateSelected="function(s,e){ var t = document.getElementById(s.get_element().id.replace('txtFechaEmi0', 'txtSerie')); if(t) t.focus(); }">
                                                 <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput></telerik:RadDatePicker>
                                             <asp:Label ID="lblValidaFecha" runat="server" CssClass="text-help" ForeColor="Red"></asp:Label>
                                         </div>
@@ -579,7 +628,7 @@
                                             <label class="label-modern" style="font-size: .8rem; font-weight: 600;">No. Factura</label>
                                             <div style="display: flex; gap: 4px;">
                                                 <asp:TextBox ID="txtSerie" runat="server" CssClass="input-modern" placeholder="Serie" MaxLength="6" Width="50px"></asp:TextBox>
-                                                <asp:TextBox ID="txtNumFac" runat="server" CssClass="input-modern" placeholder="NÃºmero" MaxLength="9" Width="80px"></asp:TextBox>
+                                                <asp:TextBox ID="txtNumFac" runat="server" CssClass="input-modern" placeholder="Número" MaxLength="9" Width="80px"></asp:TextBox>
                                                 <asp:Label ID="lblNumFacInt" runat="server" Visible="False"></asp:Label>
                                             </div>
                                         </div>
