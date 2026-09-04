@@ -44,7 +44,7 @@ IF OBJECT_ID('dbo.GTSEGUIMIENTOTRAMITESLOG','U') IS NULL
 
 IF OBJECT_ID('tempdb..#TodosImportados') IS NOT NULL DROP TABLE #TodosImportados;
 SELECT DISTINCT
-    g.sec,
+    g.sec + 0 AS sec,
     g.tramiteNum,
     g.nombreRazonSocial,
     g.tipoTramite,
