@@ -18,6 +18,19 @@ if (string.IsNullOrWhiteSpace(connectionString))
     return;
 }
 
+int? clienteFiltro = null;
+var clienteConfigurado = Environment.GetEnvironmentVariable("CRM_CLIENTE_FILTRO");
+if (!string.IsNullOrWhiteSpace(clienteConfigurado))
+{
+    if (!int.TryParse(clienteConfigurado, out var idCliente))
+    {
+        Console.Error.WriteLine("CRM_CLIENTE_FILTRO no es un identificador válido.");
+        Environment.ExitCode = 2;
+        return;
+    }
+    clienteFiltro = idCliente;
+}
+
 string? numeroFiltro = null;
 string? loteFiltro = null;
 for (var i = 0; i < args.Length; i++)
@@ -66,7 +79,7 @@ var sql = new SeguimientoCrmSqlService(connectionString);
 List<TramiteCrm> tramites;
 try
 {
-    tramites = await sql.ObtenerActivosAsync(limite, numeroFiltro, loteFiltro);
+    tramites = await sql.ObtenerActivosAsync(limite, numeroFiltro, loteFiltro, clienteFiltro);
 }
 catch (Exception ex)
 {

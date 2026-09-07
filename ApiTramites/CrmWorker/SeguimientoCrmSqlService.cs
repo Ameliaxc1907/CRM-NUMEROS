@@ -29,7 +29,8 @@ internal sealed class SeguimientoCrmSqlService
     public async Task<List<TramiteCrm>> ObtenerActivosAsync(
         int limite,
         string? numeroTramite = null,
-        string? tipoLogFiltro = null)
+        string? tipoLogFiltro = null,
+        int? idCliente = null)
     {
         var lista = new List<TramiteCrm>();
         var top = limite > 0 ? $"TOP ({limite})" : string.Empty;
@@ -38,6 +39,7 @@ SELECT {top} g.sec,g.idCliente,g.tramiteNum,g.tramiteEnLinea,ISNULL(g.tipoTramit
 FROM dbo.GTSEGUIMIENTOTRAMITES g
 WHERE g.activo=1
   AND g.estadoCrm<>'FINALIZADO'
+  AND (@idCliente IS NULL OR g.idCliente=@idCliente)
   AND g.tramiteNum IS NOT NULL
   AND LTRIM(RTRIM(g.tramiteNum))<>''
   AND (@numeroTramite IS NULL OR LTRIM(RTRIM(g.tramiteNum))=@numeroTramite)
@@ -57,6 +59,7 @@ ORDER BY ISNULL(g.ultimaRevision,'19000101'),g.sec;";
         await using var cmd = new SqlCommand(sql, cn);
         cmd.Parameters.AddWithValue("@numeroTramite", string.IsNullOrWhiteSpace(numeroTramite) ? DBNull.Value : numeroTramite.Trim());
         cmd.Parameters.AddWithValue("@tipoLogFiltro", string.IsNullOrWhiteSpace(tipoLogFiltro) ? DBNull.Value : tipoLogFiltro.Trim());
+        cmd.Parameters.Add("@idCliente", System.Data.SqlDbType.Int).Value = (object?)idCliente ?? DBNull.Value;
         await cn.OpenAsync();
         await using var dr = await cmd.ExecuteReaderAsync();
         while (await dr.ReadAsync())

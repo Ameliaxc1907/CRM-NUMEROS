@@ -174,8 +174,42 @@ WHERE 1=1 ");
         CargarGrid();
     }
 
+    private int? ClienteRevision
+    {
+        get { return ViewState["ClienteRevision"] == null ? (int?)null : Convert.ToInt32(ViewState["ClienteRevision"]); }
+        set { ViewState["ClienteRevision"] = value; }
+    }
+
+    protected void btnTodos_Click(object sender, EventArgs e)
+    {
+        ClienteRevision = null;
+        lblAlcance.Text = "Todos los clientes";
+    }
+
     protected void gvTramites_RowCommand(object sender, GridViewCommandEventArgs e)
     {
+        if (string.Equals(e.CommandName, "SeleccionarCliente", StringComparison.OrdinalIgnoreCase))
+        {
+            int seleccionado;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out seleccionado)) return;
+            using (SqlConnection cn = new SqlConnection(CadenaConexion))
+            using (SqlCommand cmd = new SqlCommand("SELECT idCliente,nombreRazonSocial FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn))
+            {
+                cmd.Parameters.Add("@sec", SqlDbType.Int).Value = seleccionado;
+                cn.Open();
+                using (SqlDataReader dr = cmd.ExecuteReader())
+                {
+                    if (!dr.Read() || dr.IsDBNull(0))
+                    {
+                        lblMensaje.Text = "El trámite no tiene un cliente válido para seleccionar.";
+                        return;
+                    }
+                    ClienteRevision = Convert.ToInt32(dr["idCliente"]);
+                    lblAlcance.Text = "Solo cliente: " + Server.HtmlEncode(Convert.ToString(dr["nombreRazonSocial"]));
+                }
+            }
+            return;
+        }
         if (!string.Equals(e.CommandName, "VerDetalle", StringComparison.OrdinalIgnoreCase)) return;
         int sec;
         if (int.TryParse(Convert.ToString(e.CommandArgument), out sec)) CargarDetalle(sec);
@@ -331,8 +365,10 @@ VALUES(@sec,'MANUAL','Actualización manual de forma de pago/acreditación.');",
 SELECT COUNT(1)
 FROM dbo.GTSEGUIMIENTOTRAMITES
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
-  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>'';", cn))
+  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
+  AND (@idCliente IS NULL OR idCliente=@idCliente);", cn))
         {
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteRevision ?? DBNull.Value;
             cn.Open();
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
@@ -345,8 +381,10 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
-  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>'';", cn))
+  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
+  AND (@idCliente IS NULL OR idCliente=@idCliente);", cn))
         {
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteRevision ?? DBNull.Value;
             cn.Open();
             cmd.ExecuteNonQuery();
         }
@@ -362,8 +400,10 @@ SELECT COUNT(1) activos,
        SUM(CASE WHEN ultimoError IS NOT NULL AND LTRIM(RTRIM(ultimoError))<>'' THEN 1 ELSE 0 END) conError
 FROM dbo.GTSEGUIMIENTOTRAMITES
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
-  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>'';", cn))
+  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
+  AND (@idCliente IS NULL OR idCliente=@idCliente);", cn))
         {
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteRevision ?? DBNull.Value;
             cn.Open();
             using (SqlDataReader dr = cmd.ExecuteReader())
             {
@@ -407,6 +447,7 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
         psi.EnvironmentVariables["CRM_CONNECTION_STRING"] = CadenaConexion;
         psi.EnvironmentVariables["CRM_SEGUIMIENTO_DOCUMENTOS"] = documentos;
         psi.EnvironmentVariables["CRM_CHROME_PROFILE_ROOT"] = perfiles;
+        psi.EnvironmentVariables["CRM_CLIENTE_FILTRO"] = ClienteRevision.HasValue ? ClienteRevision.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
 
         using (Process proceso = new Process())
         {
@@ -481,9 +522,13 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
         <div>
             <span class="st-kicker">Análisis · Gestión de trámites</span>
             <h1>Seguimiento de trámites</h1>
-            <p>La revisión recorre todos los trámites activos. Primero consulta públicamente el estado de cada trámite en el SRI y solo cuando está NOTIFICADO usa las credenciales del cliente. Los trámites en línea usan Historial de mis trámites; los demás usan Documentos notificados electrónicamente.</p>
+            <p>La revisión recorre los trámites activos de todos los clientes o del cliente seleccionado en la tabla. Primero consulta públicamente el estado de cada trámite en el SRI y solo cuando está NOTIFICADO usa las credenciales del cliente. Los trámites en línea usan Historial de mis trámites; los demás usan Documentos notificados electrónicamente.</p>
         </div>
+        <div>
+        <asp:Label ID="lblAlcance" runat="server" Text="Todos los clientes" CssClass="muted" />
+        <asp:Button ID="btnTodos" runat="server" Text="Seleccionar todos los clientes" CssClass="st-btn" OnClick="btnTodos_Click" />
         <asp:Button ID="btnRevisar" runat="server" Text="Revisar trámites ahora" CssClass="st-btn st-btn-primary" OnClick="btnRevisar_Click" />
+        </div>
     </div>
 
     <asp:Label ID="lblMensaje" runat="server" CssClass="st-message" />
@@ -510,6 +555,7 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
             <div class="grid-wrap">
                 <asp:GridView ID="gvTramites" runat="server" AutoGenerateColumns="false" CssClass="st-grid" AllowPaging="true" PageSize="20" OnPageIndexChanging="gvTramites_PageIndexChanging" OnRowCommand="gvTramites_RowCommand" EmptyDataText="No hay trámites que coincidan con los filtros.">
                     <Columns>
+                        <asp:TemplateField HeaderText="Revisar cliente"><ItemTemplate><asp:LinkButton ID="btnSeleccionarCliente" runat="server" Text="Seleccionar" CssClass="st-btn" CommandName="SeleccionarCliente" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Proceso"><ItemTemplate><strong><%# Eval("nroProceso") %></strong><span class="muted"><%# Eval("fechaIngreso", "{0:dd/MM/yyyy}") %></span></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Cliente"><ItemTemplate><span class="cliente"><%# Server.HtmlEncode(Convert.ToString(Eval("nombreRazonSocial"))) %></span><span class="muted"><%# Server.HtmlEncode(Convert.ToString(Eval("tipoTramite"))) %></span></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Canal"><ItemTemplate><span class='<%# Convert.ToBoolean(Eval("tramiteEnLinea")) ? "canal canal-linea" : "canal" %>'><%# Canal(Eval("tramiteEnLinea")) %></span></ItemTemplate></asp:TemplateField>
