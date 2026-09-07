@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using ApiTramites.Models;
 using Microsoft.Playwright;
 
@@ -111,7 +112,16 @@ public sealed class SriService : IAsyncDisposable
                 {
                     var resultado = await BuscarEstadoEnFrameAsync(frame);
                     if (resultado is not null)
+                    {
+                        var texto = Normalizar(await frame.Locator("body").InnerTextAsync());
+                        var match = Regex.Match(texto, @"FECHA\s+INGRESO[^0-9]{0,80}(\d{1,2}/\d{1,2}/\d{4})");
+                        DateTime fechaIngreso;
+                        if (match.Success && DateTime.TryParseExact(match.Groups[1].Value,
+                            new[] { "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy" },
+                            CultureInfo.InvariantCulture, DateTimeStyles.None, out fechaIngreso))
+                            resultado = resultado with { FechaIngreso = fechaIngreso.Date };
                         return resultado;
+                    }
                 }
 
                 string body;

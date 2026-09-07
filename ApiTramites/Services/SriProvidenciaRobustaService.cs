@@ -60,7 +60,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         string usuario,
         string clave,
         string numeroTramite,
-        string carpetaDestino)
+        string carpetaDestino,
+        DateTime? fechaIngresoConsultada = null)
     {
         if (_contexto is null)
             throw new InvalidOperationException("SriProvidenciaRobustaService no fue inicializado.");
@@ -81,7 +82,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 Timeout = _timeoutMs
             });
 
-            var fechaIngresoTramite = await ObtenerFechaIngresoTramiteAsync(
+            var fechaIngresoTramite = fechaIngresoConsultada ?? await ObtenerFechaIngresoTramiteAsync(
                 pagina, numeroTramite, _timeoutMs);
             if (!fechaIngresoTramite.HasValue)
             {
@@ -753,49 +754,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         await File.WriteAllTextAsync(Path.Combine(diagnostico, $"candidatos-tabla-{indiceTabla:00}-pagina-{pagina:00}.txt"), sb.ToString());
     }
 
-    private static async Task<bool> AbrirSidebarAsync(IPage pagina)
-    {
-        const string selectorBuscador = "input[placeholder*='Buscar servicios' i]:visible";
-        var selectores = new[]
-        {
-            "button[aria-label*='menu' i]:visible", "button[title*='menu' i]:visible",
-            "a[aria-label*='menu' i]:visible", "a[title*='menu' i]:visible",
-            "a.top-icono-menu:visible", "a[href*='mostrarOcultaSidebar']:visible",
-            "[class*='hamburguesa']:visible", "[class*='hamburger']:visible",
-            "[class*='navbar-toggle']:visible", "[class*='menu-toggle']:visible",
-            "[class*='sidebar-toggle']:visible", ".fa-bars:visible", ".glyphicon-menu-hamburger:visible"
-        };
-
-        var limite = DateTime.UtcNow.AddSeconds(30);
-        while (DateTime.UtcNow < limite)
-        {
-            if (EsPantallaLogin(pagina)) return false;
-
-            // La encuesta puede aparecer unos instantes después de detectar el perfil.
-            // Intentamos cerrarla también aquí para evitar que intercepte los clics del menú.
-            await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
-
-            if (await pagina.Locator(selectorBuscador).CountAsync() > 0) return true;
-            foreach (var selector in selectores)
-            {
-                var control = pagina.Locator(selector).First;
-                if (await control.CountAsync() == 0) continue;
-                try
-                {
-                    await control.ClickAsync(new() { Timeout = 2200 });
-                    try
-                    {
-                        await pagina.Locator(selectorBuscador).First.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 2500 });
-                        return true;
-                    }
-                    catch (TimeoutException) { }
-                }
-                catch { }
-            }
-            await Task.Delay(400);
-        }
-        return false;
-    }
+    private static Task<bool> AbrirSidebarAsync(IPage pagina) =>
+        SriHistorialTramitesService.AbrirMenuLateralAsync(pagina);
 
     private static async Task<bool> ClickMenuTextoAsync(IPage pagina, string texto, bool exacto)
     {
@@ -983,6 +943,9 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         DateTime? estableDesde = null;
         while (DateTime.UtcNow < limite)
         {
+            if (await SriCambioClaveService.EsCambioClaveObligatorioAsync(pagina))
+                throw new InvalidOperationException("CLAVE_SRI_VENCIDA: Se debe actualizar la clave del cliente en el SRI.");
+            await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
             string body;
             try { body = Normalizar(await pagina.Locator("body").InnerTextAsync()); }
             catch { await Task.Delay(300); continue; }

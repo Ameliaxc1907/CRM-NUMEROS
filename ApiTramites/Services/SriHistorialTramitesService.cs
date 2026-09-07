@@ -804,6 +804,9 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         DateTime? estableDesde = null;
         while (DateTime.UtcNow < limite)
         {
+            if (await SriCambioClaveService.EsCambioClaveObligatorioAsync(pagina))
+                throw new InvalidOperationException("CLAVE_SRI_VENCIDA: Se debe actualizar la clave del cliente en el SRI.");
+            await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
             string body;
             try { body = Normalizar(await pagina.Locator("body").InnerTextAsync()); }
             catch { await Task.Delay(300); continue; }
@@ -937,89 +940,55 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
     public static async Task<bool> CerrarModalesOEncuestasAsync(IPage pagina)
     {
-        var cerroAlgo = false;
-        try
+        var cerro = false;
+        foreach (var frame in pagina.Frames)
         {
-            foreach (var frame in pagina.Frames)
+            // Nunca buscar "cerrar" en toda la página: también coincide con salir y con el sidebar.
+            var dialogos = frame.Locator("[role='dialog']:visible,.ui-dialog:visible,.p-dialog:visible,.modal:visible,.swal2-popup:visible,[class*='encuesta']:visible");
+            for (var i = await dialogos.CountAsync() - 1; i >= 0; i--)
             {
-                // 1. Selectores de botones "X" o de cierre de diálogos/modales PrimeFaces, Angular, Bootstrap, SweetAlert
-                var selectoresCierre = new[]
+                var dialogo = dialogos.Nth(i);
+                if (await dialogo.Locator("xpath=ancestor-or-self::*[contains(@class,'sidebar') or contains(@class,'Sidebar')]").CountAsync() > 0) continue;
+                var cierre = dialogo.Locator(".ui-dialog-titlebar-close:visible,.p-dialog-header-close:visible,.close:visible,.swal2-close:visible,[aria-label*='close' i]:visible,[aria-label*='cerrar' i]:visible,[title*='cerrar' i]:visible,[title*='close' i]:visible,button.cerrar:visible,.ui-icon-closethick:visible,.fa-times:visible,.pi-times:visible").First;
+                if (await cierre.CountAsync() == 0)
+                    cierre = dialogo.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Cerrar|Omitir|Ahora no|Más tarde|No gracias|[×✕✖Xx])$", RegexOptions.IgnoreCase) }).First;
+                if (await cierre.CountAsync() == 0) continue;
+                try
                 {
-                    ".ui-dialog:visible .ui-dialog-titlebar-close:visible",
-                    ".ui-dialog-titlebar-close:visible",
-                    ".ui-dialog-titlebar-icon:visible",
-                    ".p-dialog:visible .p-dialog-header-close:visible",
-                    ".p-dialog-header-close:visible",
-                    ".p-dialog-header-icon:visible",
-                    ".modal:visible .close:visible",
-                    ".modal-header button.close:visible",
-                    "button.close:visible",
-                    ".swal2-close:visible",
-                    "[aria-label*='close' i]:visible",
-                    "[aria-label*='cerrar' i]:visible",
-                    "[title*='cerrar' i]:visible",
-                    "[title*='close' i]:visible",
-                    "button.cerrar:visible",
-                    "a.cerrar:visible",
-                    "span.ui-icon-closethick:visible"
-                };
-
-                foreach (var sel in selectoresCierre)
-                {
-                    try
-                    {
-                        var elementos = frame.Locator(sel);
-                        var count = await elementos.CountAsync();
-                        for (var i = 0; i < count; i++)
-                        {
-                            var elem = elementos.Nth(i);
-                            if (await elem.IsVisibleAsync())
-                            {
-                                Console.WriteLine($"[SRI-HISTORIAL] Modal/encuesta detectado. Cerrando con '{sel}'...");
-                                try { await elem.ScrollIntoViewIfNeededAsync(); } catch { }
-                                await elem.ClickAsync(new() { Timeout = 2000 });
-                                cerroAlgo = true;
-                                await Task.Delay(300);
-                            }
-                        }
-                    }
-                    catch { }
+                    await cierre.ClickAsync(new() { Timeout = 1500 });
+                    cerro = true;
                 }
-
-                // 2. Botones con texto de ignorar / omitir / cerrar / más tarde / no deseo participar
-                var textosIgnorar = new[]
-                {
-                    "Cerrar", "Omitir", "Ignorar", "Ahora no", "Más tarde", "Mas tarde",
-                    "No deseo participar", "Cancelar", "No gracias", "Continuar sin calificar", "Entendido"
-                };
-
-                foreach (var texto in textosIgnorar)
-                {
-                    try
-                    {
-                        var botones = frame.Locator($"button:has-text('{texto}'):visible, a:has-text('{texto}'):visible, input[value='{texto}']:visible");
-                        var count = await botones.CountAsync();
-                        for (var i = 0; i < count; i++)
-                        {
-                            var btn = botones.Nth(i);
-                            var dentroDeModal = await btn.Locator("xpath=ancestor::*[contains(@class, 'dialog') or contains(@class, 'modal') or contains(@class, 'swal') or contains(@role, 'dialog') or contains(@class, 'encuesta') or contains(@class, 'popup') or contains(@class, 'pop-up')]").CountAsync() > 0;
-                            if (dentroDeModal && await btn.IsVisibleAsync())
-                            {
-                                Console.WriteLine($"[SRI-HISTORIAL] Omitiendo modal/encuesta mediante botón '{texto}'...");
-                                try { await btn.ScrollIntoViewIfNeededAsync(); } catch { }
-                                await btn.ClickAsync(new() { Timeout = 2000 });
-                                cerroAlgo = true;
-                                await Task.Delay(300);
-                            }
-                        }
-                    }
-                    catch { }
-                }
+                catch (PlaywrightException) { }
             }
         }
-        catch { }
+        return cerro;
+    }
 
-        return cerroAlgo;
+    public static async Task<bool> AbrirMenuLateralAsync(IPage pagina)
+    {
+        var pulsado = false;
+        var limite = DateTime.UtcNow.AddSeconds(12);
+        while (DateTime.UtcNow < limite)
+        {
+            await CerrarModalesOEncuestasAsync(pagina);
+            if (await pagina.Locator("input[placeholder*='Buscar servicios' i]:visible").CountAsync() > 0 ||
+                await pagina.GetByText("Trámites y Notificaciones", new() { Exact = true }).First.IsVisibleAsync()) return true;
+            if (!pulsado)
+            {
+                var control = pagina.Locator("button[aria-label*='menu' i]:visible,button[title*='menu' i]:visible,a.top-icono-menu:visible,a[href*='mostrarOcultaSidebar']:visible,[class*='hamburguesa']:visible,[class*='hamburger']:visible,[class*='menu-toggle']:visible,.fa-bars:visible").First;
+                if (await control.CountAsync() > 0)
+                {
+                    try
+                    {
+                        await control.ClickAsync(new() { Timeout = 1500 });
+                        pulsado = true;
+                    }
+                    catch (PlaywrightException) { }
+                }
+            }
+            await Task.Delay(250);
+        }
+        return false;
     }
 
     public async ValueTask DisposeAsync()

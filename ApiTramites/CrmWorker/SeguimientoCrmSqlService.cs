@@ -9,7 +9,8 @@ internal sealed record TramiteCrm(
     bool TramiteEnLinea,
     string TipoTramite,
     DateTime FechaIngreso,
-    string EstadoSri);
+    string EstadoSri,
+    decimal? ValorSolicitado);
 
 internal sealed record CredencialCrm(string Usuario, string Adicional, string Password);
 
@@ -35,7 +36,7 @@ internal sealed class SeguimientoCrmSqlService
         var lista = new List<TramiteCrm>();
         var top = limite > 0 ? $"TOP ({limite})" : string.Empty;
         var sql = $@"
-SELECT {top} g.sec,g.idCliente,g.tramiteNum,g.tramiteEnLinea,ISNULL(g.tipoTramite,''),g.fechaIngreso,ISNULL(g.estadoSri,'')
+SELECT {top} g.sec,g.idCliente,g.tramiteNum,g.tramiteEnLinea,ISNULL(g.tipoTramite,''),g.fechaIngreso,ISNULL(g.estadoSri,''),g.valorSolicitado
 FROM dbo.GTSEGUIMIENTOTRAMITES g
 WHERE g.activo=1
   AND g.estadoCrm<>'FINALIZADO'
@@ -71,7 +72,8 @@ ORDER BY ISNULL(g.ultimaRevision,'19000101'),g.sec;";
                 !dr.IsDBNull(3) && dr.GetBoolean(3),
                 dr.IsDBNull(4) ? string.Empty : dr.GetString(4).Trim(),
                 dr.GetDateTime(5),
-                dr.IsDBNull(6) ? string.Empty : dr.GetString(6).Trim()));
+                dr.IsDBNull(6) ? string.Empty : dr.GetString(6).Trim(),
+                dr.IsDBNull(7) ? null : dr.GetDecimal(7)));
         }
         return lista;
     }
@@ -150,7 +152,8 @@ ORDER BY CASE WHEN UPPER(ISNULL(Institucion,'')) LIKE '%SRI%' THEN 0 ELSE 1 END,
         string? nroContestacion,
         string? pdfContestacion,
         DateTime? fechaContestacion,
-        string mensaje)
+        string mensaje,
+        decimal? valorAprobado = null)
     {
         const string sql = @"
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
@@ -159,6 +162,7 @@ SET nroProvidencia=COALESCE(@nroProvidencia,nroProvidencia),
     nroContestacion=COALESCE(@nroContestacion,nroContestacion),
     pdfContestacion=COALESCE(@pdfContestacion,pdfContestacion),
     fechaContestacion=COALESCE(@fechaContestacion,fechaContestacion),
+    valorAprobado=COALESCE(@valorAprobado,valorAprobado),
     estadoCrm=CASE
       WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION'
       WHEN COALESCE(@nroProvidencia,nroProvidencia) IS NOT NULL OR COALESCE(@pdfProvidencia,pdfProvidencia) IS NOT NULL THEN 'PROVIDENCIA'
@@ -167,7 +171,7 @@ SET nroProvidencia=COALESCE(@nroProvidencia,nroProvidencia),
 WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
 VALUES(@sec,'DOCUMENTOS',@mensaje);";
-        await EjecutarResultadoAsync(sql, tramite.Sec, nroProvidencia, pdfProvidencia, nroContestacion, pdfContestacion, fechaContestacion, mensaje);
+        await EjecutarResultadoAsync(sql, tramite.Sec, nroProvidencia, pdfProvidencia, nroContestacion, pdfContestacion, fechaContestacion, mensaje, valorAprobado);
     }
 
     public async Task GuardarResultadoEnLineaAsync(
@@ -175,13 +179,15 @@ VALUES(@sec,'DOCUMENTOS',@mensaje);";
         string? nroContestacion,
         string? pdfContestacion,
         DateTime? fechaContestacion,
-        string mensaje)
+        string mensaje,
+        decimal? valorAprobado = null)
     {
         const string sql = @"
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET nroContestacion=COALESCE(@nroContestacion,nroContestacion),
     pdfContestacion=COALESCE(@pdfContestacion,pdfContestacion),
     fechaContestacion=COALESCE(@fechaContestacion,fechaContestacion),
+    valorAprobado=COALESCE(@valorAprobado,valorAprobado),
     estadoCrm=CASE WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION' ELSE estadoCrm END,
     ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
 WHERE sec=@sec;
@@ -194,6 +200,10 @@ VALUES(@sec,'DOCUMENTOS_LINEA',@mensaje);";
         AddNullable(cmd, "@nroContestacion", nroContestacion);
         AddNullable(cmd, "@pdfContestacion", pdfContestacion);
         AddNullable(cmd, "@fechaContestacion", fechaContestacion);
+        var importe = cmd.Parameters.Add("@valorAprobado", System.Data.SqlDbType.Decimal);
+        importe.Precision = 18;
+        importe.Scale = 2;
+        importe.Value = (object?)valorAprobado ?? DBNull.Value;
         cmd.Parameters.AddWithValue("@mensaje", mensaje);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
@@ -234,7 +244,7 @@ VALUES(@sec,@tipo,@mensaje);";
     }
 
     private async Task EjecutarResultadoAsync(string sql, int sec, string? nroProvidencia, string? pdfProvidencia,
-        string? nroContestacion, string? pdfContestacion, DateTime? fechaContestacion, string mensaje)
+        string? nroContestacion, string? pdfContestacion, DateTime? fechaContestacion, string mensaje, decimal? valorAprobado)
     {
         await using var cn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(sql, cn);
@@ -244,6 +254,10 @@ VALUES(@sec,@tipo,@mensaje);";
         AddNullable(cmd, "@nroContestacion", nroContestacion);
         AddNullable(cmd, "@pdfContestacion", pdfContestacion);
         AddNullable(cmd, "@fechaContestacion", fechaContestacion);
+        var importe = cmd.Parameters.Add("@valorAprobado", System.Data.SqlDbType.Decimal);
+        importe.Precision = 18;
+        importe.Scale = 2;
+        importe.Value = (object?)valorAprobado ?? DBNull.Value;
         cmd.Parameters.AddWithValue("@mensaje", mensaje);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();

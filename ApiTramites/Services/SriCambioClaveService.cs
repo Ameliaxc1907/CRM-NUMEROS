@@ -217,7 +217,7 @@ public sealed class SriCambioClaveService : IAsyncDisposable
         return EstadoAccesoSri.Indeterminado;
     }
 
-    private static async Task<bool> EsCambioClaveObligatorioAsync(IPage pagina)
+    public static async Task<bool> EsCambioClaveObligatorioAsync(IPage pagina)
     {
         var url = pagina.Url ?? string.Empty;
         if (url.Contains("/SriClaves/Generacion/cambia", StringComparison.OrdinalIgnoreCase) ||

@@ -58,7 +58,8 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         string usuario,
         string clave,
         string numeroTramite,
-        string carpetaDestino)
+        string carpetaDestino,
+        DateTime? fechaIngresoConsultada = null)
     {
         if (_contexto is null)
             throw new InvalidOperationException("SriResolucionDevolucionService no fue inicializado.");
@@ -79,7 +80,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
                 Timeout = _timeoutMs
             });
 
-            var fechaIngreso = await ObtenerFechaIngresoAsync(pagina, numeroTramite);
+            var fechaIngreso = fechaIngresoConsultada ?? await ObtenerFechaIngresoAsync(pagina, numeroTramite);
             if (!fechaIngreso.HasValue)
                 return new(false, false, numeroTramite,
                     Mensaje: "No fue posible obtener la Fecha Ingreso del trámite de devolución.");
@@ -267,6 +268,9 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         var limite = DateTime.UtcNow.AddSeconds(40);
         while (DateTime.UtcNow < limite)
         {
+            if (await SriCambioClaveService.EsCambioClaveObligatorioAsync(pagina))
+                throw new InvalidOperationException("CLAVE_SRI_VENCIDA: Se debe actualizar la clave del cliente en el SRI.");
+            await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
             if (await EsPerfilAutenticadoAsync(pagina)) return true;
             await Task.Delay(350);
         }
@@ -285,37 +289,8 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         catch { return false; }
     }
 
-    private static async Task<bool> AbrirSidebarAsync(IPage pagina)
-    {
-        const string buscador = "input[placeholder*='Buscar servicios' i]:visible";
-        var limite = DateTime.UtcNow.AddSeconds(30);
-        while (DateTime.UtcNow < limite)
-        {
-            await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
-            if (await pagina.Locator(buscador).CountAsync() > 0) return true;
-
-            foreach (var selector in new[]
-            {
-                "button[aria-label*='menu' i]:visible", "button[title*='menu' i]:visible",
-                "a.top-icono-menu:visible", "a[href*='mostrarOcultaSidebar']:visible",
-                "[class*='hamburguesa']:visible", "[class*='hamburger']:visible",
-                "[class*='menu-toggle']:visible", ".fa-bars:visible"
-            })
-            {
-                var control = pagina.Locator(selector).First;
-                if (await control.CountAsync() == 0) continue;
-                try
-                {
-                    await control.ClickAsync(new() { Timeout = 2000 });
-                    await pagina.Locator(buscador).First.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 2500 });
-                    return true;
-                }
-                catch { }
-            }
-            await Task.Delay(350);
-        }
-        return false;
-    }
+    private static Task<bool> AbrirSidebarAsync(IPage pagina) =>
+        SriHistorialTramitesService.AbrirMenuLateralAsync(pagina);
 
     private static async Task<bool> ClickTextoAsync(IPage pagina, string texto, bool exacto)
     {
