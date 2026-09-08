@@ -160,14 +160,15 @@ SELECT CASE WHEN COL_LENGTH('dbo.AnalisisOportunidadTramite','TramiteEnLinea') I
                 AND OBJECT_ID(N'dbo.GTSEGUIMIENTOTRAMITESLOG',N'U') IS NOT NULL
                 AND OBJECT_ID(N'dbo.fn_GT_SumarDiasLaborables',N'FN') IS NOT NULL
                 AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','tramiteEnLinea') IS NOT NULL
-                AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','tasa') IS NOT NULL THEN 1 ELSE 0 END"))
+                AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','tasa') IS NOT NULL
+                AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','tasaExito') IS NOT NULL THEN 1 ELSE 0 END"))
             {
                 if (Convert.ToInt32(verificar.ExecuteScalar()) != 1)
                     throw new InvalidOperationException("La estructura de Seguimiento de trámites no está completa. Ejecute el script de seguimiento correspondiente.");
             }
 
             using (SqlCommand sincronizar = CrearComando(conexion, transaccion, @"
-DECLARE @cliente INT,@servicio INT,@valor DECIMAL(18,2),@tasaOrigen DECIMAL(18,6),@tasaSeguimiento DECIMAL(18,6),@nombre NVARCHAR(250),@tipo NVARCHAR(250),@detalle NVARCHAR(MAX),@fechaBase DATETIME;
+DECLARE @cliente INT,@servicio INT,@valor DECIMAL(18,2),@tasaOrigen DECIMAL(18,6),@tasaSeguimiento DECIMAL(18,6),@tasaExitoSeguimiento DECIMAL(18,6),@nombre NVARCHAR(250),@tipo NVARCHAR(250),@detalle NVARCHAR(MAX),@fechaBase DATETIME;
 SELECT @cliente=o.ClienteId,@servicio=o.ServicioId,@valor=ISNULL(o.ValorSolicitado,0),@tasaOrigen=o.Tasa,@nombre=c.nombreRazonSocial,@tipo=s.descripcion,
        @detalle='Periodo '+RIGHT('0'+CONVERT(VARCHAR(2),o.MesDesde),2)+'/'+CONVERT(VARCHAR(4),o.AnioDesde)+' a '+RIGHT('0'+CONVERT(VARCHAR(2),o.MesHasta),2)+'/'+CONVERT(VARCHAR(4),o.AnioHasta),
        @fechaBase=ISNULL(o.FechaActualizacion,o.FechaCreacion)
@@ -176,22 +177,30 @@ INNER JOIN dbo.GTSERVICIOS s ON s.idServicio=o.ServicioId WHERE o.Id=@id AND o.E
 
 IF @cliente IS NULL BEGIN SELECT CAST(0 AS INT); RETURN; END;
 SET @tasaSeguimiento=CASE WHEN @tasaOrigen IS NULL THEN NULL WHEN ABS(@tasaOrigen)>1 THEN @tasaOrigen/100.0 ELSE @tasaOrigen END;
+SET @tasaExitoSeguimiento=CASE UPPER(LTRIM(RTRIM(ISNULL(@tipo,''))))
+    WHEN 'DEVOLUCION IVA DISCAPACITADOS' THEN 0.95
+    WHEN 'DEVOLUCION IVA TERCERA EDAD' THEN 0.95
+    WHEN 'RECLAMO DE IVA EMPRESAS' THEN 0.85
+    WHEN 'RECLAMO DE IVA NATURALES' THEN 0.85
+    WHEN 'RECLAMO DE RENTA EMPRESAS' THEN 0.85
+    WHEN 'RECLAMO DE RENTA NATURALES' THEN 0.85
+    ELSE NULL END;
 IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WHERE tramiteNum=@numero AND activo=1 AND ISNULL(idOportunidad,0)<>@id)
     THROW 51021, 'El número de trámite ya está asociado a otro registro activo de Seguimiento.', 1;
 
 IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES WHERE idOportunidad=@id)
 BEGIN
     UPDATE dbo.GTSEGUIMIENTOTRAMITES SET idCliente=@cliente,idServicio=@servicio,nombreRazonSocial=@nombre,tipoTramite=@tipo,detalle=@detalle,
-        valorSolicitado=@valor,tasa=@tasaSeguimiento,tramiteNum=@numero,tramiteEnLinea=@tramiteEnLinea,estadoCrm='EN_SEGUIMIENTO',fechaActualizacion=GETDATE() WHERE idOportunidad=@id;
+        valorSolicitado=@valor,tasa=@tasaSeguimiento,tasaExito=COALESCE(@tasaExitoSeguimiento,tasaExito),tramiteNum=@numero,tramiteEnLinea=@tramiteEnLinea,estadoCrm='EN_SEGUIMIENTO',fechaActualizacion=GETDATE() WHERE idOportunidad=@id;
     DECLARE @existente INT=(SELECT TOP 1 sec FROM dbo.GTSEGUIMIENTOTRAMITES WHERE idOportunidad=@id ORDER BY sec DESC);
     INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@existente,'ACTUALIZACION','Trámite gestionado desde Trámites en análisis.');
     SELECT CAST(1 AS INT); RETURN;
 END;
 
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITES
-    (idCliente,idServicio,idOportunidad,nombreRazonSocial,tipoTramite,detalle,valorSolicitado,tasa,fechaIngreso,tramiteNum,tramiteEnLinea,estadoCrm,fechaEstimadaVencimiento,mesAnioIngreso,fechaCreacion,fechaActualizacion)
+    (idCliente,idServicio,idOportunidad,nombreRazonSocial,tipoTramite,detalle,valorSolicitado,tasa,tasaExito,fechaIngreso,tramiteNum,tramiteEnLinea,estadoCrm,fechaEstimadaVencimiento,mesAnioIngreso,fechaCreacion,fechaActualizacion)
 VALUES
-    (@cliente,@servicio,@id,@nombre,@tipo,@detalle,@valor,@tasaSeguimiento,@fechaBase,@numero,@tramiteEnLinea,'EN_SEGUIMIENTO',dbo.fn_GT_SumarDiasLaborables(@fechaBase,120),
+    (@cliente,@servicio,@id,@nombre,@tipo,@detalle,@valor,@tasaSeguimiento,@tasaExitoSeguimiento,@fechaBase,@numero,@tramiteEnLinea,'EN_SEGUIMIENTO',dbo.fn_GT_SumarDiasLaborables(@fechaBase,120),
      UPPER(LEFT(DATENAME(MONTH,@fechaBase),3))+' '+CONVERT(VARCHAR(4),YEAR(@fechaBase)),GETDATE(),GETDATE());
 DECLARE @nuevo INT=CAST(SCOPE_IDENTITY() AS INT);
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@nuevo,'INGRESO','Trámite gestionado desde Trámites en análisis.');
