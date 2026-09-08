@@ -27,6 +27,35 @@ if (args.Contains("--pdf-locales"))
     return;
 }
 
+var tipoPerfiles = typeof(SriService).Assembly.GetType("ApiTramites.CrmWorker.PerfilesEjecucion")!;
+var raizPrueba = Path.Combine(Path.GetTempPath(), "crm-perfiles-test-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(raizPrueba);
+var previo = Path.Combine(raizPrueba, "perfil-anterior.txt");
+File.WriteAllText(previo, "Conservar");
+string rutaPrimera;
+string rutaSegunda;
+try
+{
+    using (var primera = (IDisposable)Activator.CreateInstance(tipoPerfiles, raizPrueba)!)
+    using (var segunda = (IDisposable)Activator.CreateInstance(tipoPerfiles, raizPrueba)!)
+    {
+        rutaPrimera = (string)tipoPerfiles.GetProperty("Ruta")!.GetValue(primera)!;
+        rutaSegunda = (string)tipoPerfiles.GetProperty("Ruta")!.GetValue(segunda)!;
+        File.WriteAllText(Path.Combine(rutaPrimera, "Cookies"), "Sesión anterior simulada");
+        if (rutaPrimera == rutaSegunda || Directory.EnumerateFileSystemEntries(rutaSegunda).Any())
+            throw new Exception("Las ejecuciones comparten caché.");
+    }
+    if (Directory.Exists(rutaPrimera) || Directory.Exists(rutaSegunda) || !File.Exists(previo))
+        throw new Exception("La limpieza afectó perfiles anteriores o dejó perfiles temporales.");
+}
+finally
+{
+    File.Delete(previo);
+    Directory.Delete(raizPrueba);
+}
+Console.WriteLine("Perfiles: ejecuciones aisladas, limpieza al terminar y perfiles anteriores conservados.");
+if (args.Contains("--solo-perfiles")) return;
+
 var casos = new (string Texto, decimal? Esperado)[]
 {
     ("Valor aprobado: USD 1.234,56", 1234.56m),
@@ -140,3 +169,90 @@ if (await page.EvaluateAsync<int>("window.clicks") != 1) throw new Exception("Al
 await page.SetContentAsync("<h1>Cambiar clave</h1><p>Actualice la clave</p>");
 if (!await SriCambioClaveService.EsCambioClaveObligatorioAsync(page)) throw new Exception("No detectó clave vencida");
 Console.WriteLine("Navegación: modal aislado, menú demorado sin doble clic y clave vencida correctos.");
+
+var contexto = page.Context;
+var fixture = Directory.EnumerateFiles("AspxMvc/Documentos/SeguimientoTramites", "*RDEV*.pdf", SearchOption.AllDirectories).First();
+var pdfPrueba = await File.ReadAllBytesAsync(fixture);
+await contexto.RouteAsync("**/prueba-descarga.pdf*", route => route.FulfillAsync(new()
+{
+    Status = 200, ContentType = "application/pdf", BodyBytes = pdfPrueba,
+    Headers = new Dictionary<string, string> { ["Content-Disposition"] = "attachment; filename=contestacion.pdf" }
+}));
+await contexto.RouteAsync("**/prueba-historial", route => route.FulfillAsync(new()
+{
+    ContentType = "text/html", Body = "<form action='/prueba-descarga.pdf'><button id='pdf' onclick='window.clics=(window.clics||0)+1'>PDF</button></form>"
+}));
+await page.GotoAsync("https://sri-prueba.invalid/prueba-historial");
+var tiempoDescarga = System.Diagnostics.Stopwatch.StartNew();
+var pdfRecibido = await SriDescargaPdf.CapturarAsync(contexto, page, page.Locator("#pdf"), "cliente-test|documento-test");
+if (pdfRecibido is null || !pdfRecibido.SequenceEqual(pdfPrueba)) throw new Exception("No capturó la descarga en pestaña nueva.");
+if (await page.EvaluateAsync<int>("window.clics") != 1) throw new Exception("Repitió el clic de descarga.");
+if (await page.Locator("form").GetAttributeAsync("target") is not null) throw new Exception("No restauró el formulario.");
+var desdeCache = await SriDescargaPdf.CapturarAsync(contexto, page, page.Locator("#pdf"), "cliente-test|documento-test");
+if (desdeCache is null || !desdeCache.SequenceEqual(pdfPrueba) || await page.EvaluateAsync<int>("window.clics") != 1) throw new Exception("La caché repitió la descarga.");
+Console.WriteLine($"Descarga en pestaña nueva: {tiempoDescarga.Elapsed.TotalSeconds:F2}s; un solo clic y reutilización correctos.");
+await page.SetContentAsync("<table id='layout'><tr><td>Sin encabezado</td></tr></table><table id='docs'><thead><tr><th>Documento</th><th>Número de Documento</th><th>Fecha Notificación</th><th>Vista Previa del Documento</th></tr></thead><tbody><tr><td>Oficio Persuasivo</td><td>PEQ-2019-123</td><td>18/07/2019</td><td>PDF</td></tr></tbody><tfoot><tr><td><div class='rich-datascr'><td class='rich-datascr-button-dsbld'>»</td></div></td></tr></tfoot></table>");
+foreach (var servicio in new[] { typeof(SriProvidenciaRobustaService), typeof(SriResolucionDevolucionService) })
+{
+    var nombre = servicio == typeof(SriResolucionDevolucionService) ? "AvanzarPaginaAsync" : "AvanzarPaginaDocumentosAsync";
+    var avanzar = servicio.GetMethod(nombre, BindingFlags.NonPublic | BindingFlags.Static)!;
+    var reloj = System.Diagnostics.Stopwatch.StartNew();
+    if (await (Task<bool>)avanzar.Invoke(null, new object[] { page.MainFrame, "docs" })!) throw new Exception("Avanzó con paginador deshabilitado.");
+    if (reloj.Elapsed.TotalSeconds > 2) throw new Exception("Esperó elementos inexistentes del paginador.");
+}
+var tablasMetodo = typeof(SriResolucionDevolucionService).GetMethod("ObtenerTablasAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+var relojTablas = System.Diagnostics.Stopwatch.StartNew();
+var tablas = await (Task<List<string>>)tablasMetodo.Invoke(null, new object[] { page.MainFrame })!;
+if (tablas.Count != 1 || tablas[0] != "docs" || relojTablas.Elapsed.TotalSeconds > 2) throw new Exception("Esperó la cabecera inexistente de una tabla de diseño.");
+Console.WriteLine("Tablas sin encabezado y paginadores sin página activa: no generan esperas largas.");
+
+await page.SetContentAsync("<table id='frmPrincipal:tblTramites'><thead><tr><th>Número Trámite</th><th>Fecha Ingreso</th><th>Fecha Máxima Resolución</th><th>Estado Trámite</th><th>Número Contestación</th><th>Fecha Notificación</th><th>Trámite</th><th>Contestación</th></tr></thead><tbody><tr><td>1090120260570902</td><td>29/04/2026</td><td></td><td>NOTIFICADO</td><td>109012026RDEV0525326</td><td>06/05/2026</td><td>DEVOLUCION DE IMPUESTOS</td><td><a href='#'>PDF</a></td></tr><tr><td>1090120260570886</td><td>29/04/2026</td><td></td><td>NOTIFICADO</td><td>109012026RDEV0525317</td><td>06/05/2026</td><td>DEVOLUCION DE IMPUESTOS</td><td><a href='#'>PDF</a></td></tr></tbody></table>");
+var metodoFilas = typeof(SriHistorialTramitesService).GetMethod("ObtenerFilasDelTramiteAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+var tareaFilas = (Task)metodoFilas.Invoke(null, new object[] { page, "1090120260570886" })!;
+await tareaFilas;
+var filasEncontradas = (System.Collections.IList)tareaFilas.GetType().GetProperty("Result")!.GetValue(tareaFilas)!;
+if (filasEncontradas.Count != 1) throw new Exception("No identificó la segunda fila del historial.");
+var filaEncontrada = filasEncontradas[0]!;
+if ((string?)filaEncontrada.GetType().GetProperty("NumeroContestacion")!.GetValue(filaEncontrada) != "109012026RDEV0525317" || filaEncontrada.GetType().GetProperty("VistaPrevia")!.GetValue(filaEncontrada) is null) throw new Exception("No identificó el PDF de la contestación correcta.");
+Console.WriteLine("Historial: trámite 1090120260570886 y contestación 109012026RDEV0525317 identificados en segunda fila simulada.");
+
+foreach (var servicio in new[] { typeof(SriProvidenciaRobustaService), typeof(SriResolucionDevolucionService) })
+{
+    var tipoValido = servicio == typeof(SriResolucionDevolucionService) ? "Resolución de Devolución de Impuestos" : "Resolución Contestaciones Tramites";
+    await page.SetContentAsync($"<table id='documentos'><thead><tr><th>Documento</th><th>Número de Documento</th><th>Fecha Notificación</th><th>Vista Previa del Documento</th><th>Número Trámite</th></tr></thead><tbody><tr><td>Oficio Persuasivo</td><td>109012026RDEV0525311</td><td>06/05/2026</td><td><a>PDF</a></td><td>1090120260570886</td></tr><tr><td>{tipoValido}</td><td>109012026RDEV0525317</td><td>06/05/2026</td><td><a>PDF</a></td><td>1090120260570886</td></tr><tr><td>{tipoValido}</td><td>109012026RDEV0525326</td><td>06/05/2026</td><td><a>PDF</a></td><td>1090120260570902</td></tr></tbody></table>");
+    var buscar = servicio.GetMethod("ObtenerCandidatosAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+    var parametros = servicio == typeof(SriResolucionDevolucionService)
+        ? new object[] { page.MainFrame, "documentos", new DateTime(2026, 4, 29), "1090120260570886" }
+        : new object[] { page.MainFrame, "1090120260570886", "documentos", new DateTime(2026, 4, 29) };
+    var tarea = (Task)buscar.Invoke(null, parametros)!;
+    await tarea;
+    var candidatos = (System.Collections.IList)tarea.GetType().GetProperty("Result")!.GetValue(tarea)!;
+    if (candidatos.Count != 1) throw new Exception("No filtró el tipo de documento y el número de trámite antes de descargar.");
+}
+Console.WriteLine("Filtrado previo: excluye oficios persuasivos y documentos de otro trámite.");
+
+await contexto.RouteAsync("**/SriClaves/Generacion/cambia?legado=true", route => route.FulfillAsync(new()
+{
+    ContentType = "text/html", Body = "<h1>Cambiar clave</h1><p>Actualice la clave de acceso</p><form><input type='password' placeholder='Clave anterior'><input type='password' placeholder='Clave nueva'><button>Guardar</button></form>"
+}));
+await page.GotoAsync("https://sri-prueba.invalid/sri-en-linea/SriClaves/Generacion/cambia?legado=true");
+var controlesCambio = 0;
+foreach (var servicio in new[] { typeof(SriHistorialTramitesService), typeof(SriProvidenciaRobustaService), typeof(SriResolucionDevolucionService) })
+{
+    foreach (var nombre in new[] { "EsPerfilAutenticadoAsync", "EsperarFormularioLoginAsync", "EsperarLoginAsync", "EsperarLoginOPerfilAsync", "EsperarPerfilEstableAsync", "EsperarPerfilAsync" })
+    {
+        var metodo = servicio.GetMethod(nombre, BindingFlags.NonPublic | BindingFlags.Static);
+        if (metodo is null) continue;
+        var reloj = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            await (Task)metodo.Invoke(null, new object[] { page })!;
+            throw new Exception("No detuvo el cambio obligatorio de clave: " + servicio.Name + "." + nombre);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("CLAVE_SRI_VENCIDA")) { }
+        if (reloj.Elapsed.TotalSeconds > 2) throw new Exception("La detección de clave vencida tardó demasiado.");
+        controlesCambio++;
+    }
+}
+if (await page.Locator("input").EvaluateAllAsync<bool>("els => els.some(el => el.value !== '')")) throw new Exception("Escribió en el formulario de cambio de clave.");
+Console.WriteLine($"Clave vencida: {controlesCambio} controles previos y posteriores al login detenidos en menos de 2 segundos, sin escribir en el formulario.");

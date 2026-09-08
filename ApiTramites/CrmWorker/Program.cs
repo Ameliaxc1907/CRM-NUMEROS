@@ -76,7 +76,9 @@ var perfilRoot = Environment.GetEnvironmentVariable("CRM_CHROME_PROFILE_ROOT")?.
 if (string.IsNullOrWhiteSpace(perfilRoot))
     perfilRoot = repoRoot is null ? Path.Combine(basePath, "data", "ChromeProfileSriCRM") : Path.Combine(repoRoot, "ApiTramites", "data", "ChromeProfileSriCRM");
 perfilRoot = Path.GetFullPath(perfilRoot);
-Directory.CreateDirectory(perfilRoot);
+using var perfilesEjecucion = new PerfilesEjecucion(perfilRoot);
+perfilRoot = perfilesEjecucion.Ruta;
+Console.WriteLine("Chrome iniciará con perfiles limpios para esta ejecución, sin sesiones anteriores.");
 
 var consultaUrl = configuracion["Sri:ConsultaUrl"] ?? throw new InvalidOperationException("Falta Sri:ConsultaUrl.");
 var loginUrl = configuracion["Sri:LoginUrl"] ?? throw new InvalidOperationException("Falta Sri:LoginUrl.");
@@ -107,9 +109,13 @@ var pendientes = 0;
 var errores = 0;
 var clavesPorActualizar = 0;
 var accesosRechazados = new HashSet<string>(StringComparer.Ordinal);
+var clavesVencidas = new HashSet<string>(StringComparer.Ordinal);
 
+await using var consultaEstado = new SriService(consultaUrl, timeout, headless);
+var consultaInicializada = false;
 foreach (var tramite in tramites)
 {
+    var relojTramite = System.Diagnostics.Stopwatch.StartNew();
     var esDevolucion = EsDevolucionImpuestos(tramite.TipoTramite);
     var flujo = tramite.TramiteEnLinea
         ? "EN LINEA / HISTORIAL"
@@ -123,8 +129,11 @@ foreach (var tramite in tramites)
         await sql.PrepararRevisionAsync(tramite.Sec);
 
         Log("Consultando estado público del trámite en el SRI...");
-        await using var consultaEstado = new SriService(consultaUrl, timeout, headless);
-        await consultaEstado.InicializarAsync();
+        if (!consultaInicializada)
+        {
+            await consultaEstado.InicializarAsync();
+            consultaInicializada = true;
+        }
         var estado = await consultaEstado.ConsultarAsync(tramite.NumeroTramite);
 
         if (!estado.Exitoso)
@@ -153,6 +162,13 @@ foreach (var tramite in tramites)
             continue;
         }
 
+        if (clavesVencidas.Contains(credencial.Usuario))
+        {
+            await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Acceso omitido: el SRI exige actualizar la clave de este cliente. No se reintentó durante el lote.");
+            clavesPorActualizar++;
+            continue;
+        }
+
         if (accesosRechazados.Contains(credencial.Usuario))
         {
             await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", "Acceso omitido: el SRI ya rechazó las credenciales de este cliente durante el lote.");
@@ -178,6 +194,7 @@ foreach (var tramite in tramites)
                     accesosRechazados.Add(credencial.Usuario);
                 if (resultado.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
                 {
+                    clavesVencidas.Add(credencial.Usuario);
                     await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
                     clavesPorActualizar++;
                     continue;
@@ -228,6 +245,7 @@ foreach (var tramite in tramites)
                     accesosRechazados.Add(credencial.Usuario);
                 if (resultadoDevolucion.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
                 {
+                    clavesVencidas.Add(credencial.Usuario);
                     await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
                     clavesPorActualizar++;
                     continue;
@@ -238,6 +256,12 @@ foreach (var tramite in tramites)
             }
             if (!resultadoDevolucion.Encontrada || resultadoDevolucion.Documentos.Count == 0)
             {
+                if (resultadoDevolucion.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true)
+                {
+                    await sql.RegistrarErrorAsync(tramite.Sec, "POSIBLE_RECORRIDO_INCORRECTO", resultadoDevolucion.Mensaje);
+                    pendientes++;
+                    continue;
+                }
                 await sql.MarcarSinDocumentoAsync(
                     tramite.Sec,
                     resultadoDevolucion.Mensaje ?? "No se localizó Resolución de Devolución de Impuestos para el trámite.",
@@ -277,7 +301,8 @@ foreach (var tramite in tramites)
                     accesosRechazados.Add(credencial.Usuario);
             if (resultadoNormal.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
             {
-                await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
+                clavesVencidas.Add(credencial.Usuario);
+                    await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
                 clavesPorActualizar++;
                 continue;
             }
@@ -287,6 +312,12 @@ foreach (var tramite in tramites)
         }
         if (!resultadoNormal.Encontrada || resultadoNormal.Documentos.Count == 0)
         {
+                if (resultadoNormal.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true)
+                {
+                    await sql.RegistrarErrorAsync(tramite.Sec, "POSIBLE_RECORRIDO_INCORRECTO", resultadoNormal.Mensaje);
+                    pendientes++;
+                    continue;
+                }
             await sql.MarcarSinDocumentoAsync(tramite.Sec, resultadoNormal.Mensaje ?? "No se localizaron documentos relacionados con el trámite.", "NOTIFICACIONES");
             pendientes++;
             continue;
@@ -311,6 +342,10 @@ foreach (var tramite in tramites)
         try { await sql.RegistrarErrorAsync(tramite.Sec, "EXCEPCION_WORKER", ex.Message); } catch { }
         errores++;
         Log($"ERROR {tramite.NumeroTramite}: {ex.Message}");
+    }
+    finally
+    {
+        Log($"TRM-{tramite.Sec:000000}: {relojTramite.Elapsed.TotalSeconds:F1} segundos.");
     }
 }
 

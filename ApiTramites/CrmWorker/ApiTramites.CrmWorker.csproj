@@ -18,6 +18,7 @@
     <Compile Include="..\Models\ResultadoConsulta.cs" Link="Models\ResultadoConsulta.cs" />
     <Compile Include="..\Models\ResultadoBusquedaProvidencia.cs" Link="Models\ResultadoBusquedaProvidencia.cs" />
     <Compile Include="..\Models\ResultadoHistorialTramite.cs" Link="Models\ResultadoHistorialTramite.cs" />
+    <Compile Include="..\Services\SriDescargaPdf.cs" Link="Services\SriDescargaPdf.cs" />
     <Compile Include="..\Services\SriService.cs" Link="Services\SriService.cs" />
     <Compile Include="..\Services\SriProvidenciaRobustaService.cs" Link="Services\SriProvidenciaRobustaService.cs" />
     <Compile Include="..\Services\SriHistorialTramitesService.cs" Link="Services\SriHistorialTramitesService.cs" />

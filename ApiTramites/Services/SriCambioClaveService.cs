@@ -219,6 +219,8 @@ public sealed class SriCambioClaveService : IAsyncDisposable
 
     public static async Task DetenerSiCredencialesRechazadasAsync(IPage pagina)
     {
+        if (await EsCambioClaveObligatorioAsync(pagina))
+            throw new InvalidOperationException("CLAVE_SRI_VENCIDA: Se debe actualizar la clave del cliente en el SRI.");
         if (await pagina.Locator("body").CountAsync() == 0) return;
         var texto = Normalizar(await pagina.Locator("body").InnerTextAsync(new() { Timeout = 1500 }));
         if (texto.Contains("CLAVE INVALIDA") || texto.Contains("CLAVE INACTIVA") ||
@@ -238,7 +240,8 @@ public sealed class SriCambioClaveService : IAsyncDisposable
 
         try
         {
-            var body = Normalizar(await pagina.Locator("body").InnerTextAsync());
+            if (await pagina.Locator("body").CountAsync() == 0) return false;
+            var body = Normalizar(await pagina.Locator("body").InnerTextAsync(new() { Timeout = 1000 }));
             return body.Contains("CAMBIAR CLAVE") &&
                    (body.Contains("ACTUALICE LA CLAVE") || body.Contains("ACTUALIZAR CLAVE"));
         }
@@ -249,7 +252,7 @@ public sealed class SriCambioClaveService : IAsyncDisposable
     }
 
     private static string Normalizar(string valor) =>
-        (valor ?? string.Empty).Trim().ToUpperInvariant()
+        System.Text.RegularExpressions.Regex.Replace(valor ?? string.Empty, @"\s+", " ").Trim().ToUpperInvariant()
             .Replace("Á", "A").Replace("É", "E").Replace("Í", "I")
             .Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U").Replace("Ñ", "N");
 

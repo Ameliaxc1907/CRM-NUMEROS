@@ -80,6 +80,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
                 Timeout = _timeoutMs
             });
 
+            await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             var fechaIngreso = fechaIngresoConsultada ?? await ObtenerFechaIngresoAsync(pagina, numeroTramite);
             if (!fechaIngreso.HasValue)
                 return new(false, false, numeroTramite,
@@ -162,7 +163,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
             {
                 for (var paginaTabla = 1; paginaTabla <= 50; paginaTabla++)
                 {
-                    var candidatos = await ObtenerCandidatosAsync(frame, idTabla, fechaIngreso.Value);
+                    var candidatos = await ObtenerCandidatosAsync(frame, idTabla, fechaIngreso.Value, numeroTramite);
                     Console.WriteLine($"[SRI-DEV] Tabla {idTabla}, página {paginaTabla}: {candidatos.Count} resolución(es) de devolución candidata(s).");
 
                     foreach (var candidato in candidatos.Where(x => revisados.Add(x.NumeroDocumento)))
@@ -175,7 +176,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
                             continue;
                         }
 
-                        var bytes = await CapturarPdfAsync(_contexto, pagina, candidato.CeldaVistaPrevia);
+                        var bytes = await CapturarPdfAsync(_contexto, pagina, candidato.CeldaVistaPrevia, candidato.NumeroDocumento);
                         if (bytes is null || !EsPdf(bytes)) continue;
 
                         if (!PdfContieneTramite(bytes, numeroTramite))
@@ -202,7 +203,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
 
             if (documentos.Count == 0)
                 return new(true, false, numeroTramite,
-                    Mensaje: $"Se revisaron {revisados.Count} Resolución(es) de Devolución de Impuestos, pero ninguna correspondió al trámite {numeroTramite}.");
+                    Mensaje: revisados.Count == 0 ? "POSIBLE_RECORRIDO_INCORRECTO: No hay Resolución de Devolución de Impuestos para revisar. Verifique si corresponde el recorrido En línea." : $"Se revisaron {revisados.Count} Resolución(es) de Devolución de Impuestos, pero ninguna correspondió al trámite {numeroTramite}.");
 
             var principal = documentos.OrderByDescending(x => x.FechaNotificacion).First();
             return new(true, true, numeroTramite,
@@ -256,6 +257,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         var limite = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < limite)
         {
+            await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return true;
             if (await EsPerfilAutenticadoAsync(pagina)) return false;
             await Task.Delay(300);
@@ -269,8 +271,6 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         while (DateTime.UtcNow < limite)
         {
             await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
-            if (await SriCambioClaveService.EsCambioClaveObligatorioAsync(pagina))
-                throw new InvalidOperationException("CLAVE_SRI_VENCIDA: Se debe actualizar la clave del cliente en el SRI.");
             await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
             if (await EsPerfilAutenticadoAsync(pagina)) return true;
             await Task.Delay(350);
@@ -280,6 +280,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
 
     private static async Task<bool> EsPerfilAutenticadoAsync(IPage pagina)
     {
+        await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
         if (pagina.Url.Contains("login-actions", StringComparison.OrdinalIgnoreCase)) return false;
         if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return false;
         try
@@ -414,7 +415,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         for (var i = 0; i < total; i++)
         {
             var tabla = tablas.Nth(i);
-            var encabezados = Normalizar(await tabla.Locator(":scope > thead").InnerTextAsync());
+            var encabezados = Normalizar(string.Join(" ", await tabla.Locator(":scope > thead").AllInnerTextsAsync()));
             if (!encabezados.Contains("NUMERO") || !encabezados.Contains("DOCUMENT") || !encabezados.Contains("VISTA PREVIA")) continue;
             var id = await tabla.GetAttributeAsync("id");
             if (!string.IsNullOrWhiteSpace(id)) ids.Add(id);
@@ -422,7 +423,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         return ids.Distinct(StringComparer.Ordinal).ToList();
     }
 
-    private static async Task<List<Candidato>> ObtenerCandidatosAsync(IFrame frame, string idTabla, DateTime fechaIngreso)
+    private static async Task<List<Candidato>> ObtenerCandidatosAsync(IFrame frame, string idTabla, DateTime fechaIngreso, string numeroTramite)
     {
         var resultado = new List<Candidato>();
         var tabla = frame.Locator($"table[id='{idTabla}']").First;
@@ -430,11 +431,13 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
 
         var encabezados = tabla.Locator(":scope > thead > tr > th");
         var indiceVista = -1;
+        var indiceTramite = -1;
         var indiceFecha = -1;
         var totalEncabezados = await encabezados.CountAsync();
         for (var i = 0; i < totalEncabezados; i++)
         {
             var texto = Normalizar(await encabezados.Nth(i).InnerTextAsync());
+            if (texto.Contains("NUMERO") && texto.Contains("TRAMITE")) indiceTramite = i;
             if (texto.Contains("VISTA PREVIA") && texto.Contains("DOCUMENT")) indiceVista = i;
             if (texto.Contains("FECHA") && texto.Contains("NOTIFICACION")) indiceFecha = i;
         }
@@ -448,6 +451,11 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
             var celdas = fila.Locator(":scope > td");
             if (await celdas.CountAsync() <= Math.Max(indiceVista, indiceFecha)) continue;
 
+            if (indiceTramite >= 0 && await celdas.CountAsync() > indiceTramite)
+            {
+                var tramiteFila = (await celdas.Nth(indiceTramite).InnerTextAsync()).Trim();
+                if (!string.IsNullOrEmpty(tramiteFila) && !Regex.IsMatch(tramiteFila, @"(?<!\d)" + Regex.Escape(numeroTramite) + @"(?!\d)")) continue;
+            }
             var tipo = Regex.Replace(Normalizar(await celdas.First.InnerTextAsync()), @"\s+", " ");
             if (!string.Equals(tipo, TipoDocumentoObjetivo, StringComparison.Ordinal)) continue;
 
@@ -461,94 +469,11 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         return resultado.OrderByDescending(x => x.Fecha ?? DateTime.MinValue).ToList();
     }
 
-    private static async Task<byte[]?> CapturarPdfAsync(IBrowserContext contexto, IPage pagina, ILocator celda)
+    private async Task<byte[]?> CapturarPdfAsync(IBrowserContext contexto, IPage pagina, ILocator celda, string numeroDocumento)
     {
-        var control = celda.Locator("a:visible,button:visible,input[type='button']:visible,input[type='submit']:visible,img:visible").First;
+        var control = celda.Locator("a:visible,button:visible,input[type='button']:visible,input[type='submit']:visible").First;
         if (await control.CountAsync() == 0) return null;
-
-        try
-        {
-            var tag = await control.EvaluateAsync<string>("el => el.tagName");
-            if (string.Equals(tag, "IMG", StringComparison.OrdinalIgnoreCase))
-            {
-                var padre = control.Locator("xpath=ancestor::a[1]").First;
-                if (await padre.CountAsync() > 0) control = padre;
-            }
-        }
-        catch { }
-
-        var respuestaTcs = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-        EventHandler<IResponse>? handler = null;
-        handler = async (_, response) =>
-        {
-            try
-            {
-                if (!response.Ok) return;
-                var ct = await response.HeaderValueAsync("content-type") ?? string.Empty;
-                if (!ct.Contains("pdf", StringComparison.OrdinalIgnoreCase) &&
-                    !response.Url.Contains("document", StringComparison.OrdinalIgnoreCase) &&
-                    !response.Url.Contains("visual", StringComparison.OrdinalIgnoreCase)) return;
-                var body = await response.BodyAsync();
-                if (EsPdf(body)) respuestaTcs.TrySetResult(body);
-            }
-            catch { }
-        };
-
-        contexto.Response += handler;
-        var paginasAntes = contexto.Pages.Where(p => !p.IsClosed).ToList();
-        try
-        {
-            try
-            {
-                var download = await pagina.RunAndWaitForDownloadAsync(
-                    async () => await control.ClickAsync(new() { Timeout = 5000 }),
-                    new() { Timeout = 8000 });
-                var temporal = await download.PathAsync();
-                if (!string.IsNullOrWhiteSpace(temporal) && File.Exists(temporal))
-                {
-                    var bytes = await File.ReadAllBytesAsync(temporal);
-                    if (EsPdf(bytes)) return bytes;
-                }
-            }
-            catch { }
-
-            if (respuestaTcs.Task.IsCompletedSuccessfully) return await respuestaTcs.Task;
-            var completada = await Task.WhenAny(respuestaTcs.Task, Task.Delay(3500));
-            if (completada == respuestaTcs.Task && respuestaTcs.Task.IsCompletedSuccessfully)
-                return await respuestaTcs.Task;
-
-            foreach (var nueva in contexto.Pages.Where(p => !p.IsClosed && !paginasAntes.Contains(p)).Reverse())
-            {
-                var bytes = await DescargarPaginaComoPdfAsync(contexto, nueva);
-                if (bytes is not null) return bytes;
-            }
-            return null;
-        }
-        finally
-        {
-            contexto.Response -= handler;
-            foreach (var nueva in contexto.Pages.Where(p => !p.IsClosed && !paginasAntes.Contains(p)))
-            {
-                try { await nueva.CloseAsync(); } catch { }
-            }
-        }
-    }
-
-    private static async Task<byte[]?> DescargarPaginaComoPdfAsync(IBrowserContext contexto, IPage pagina)
-    {
-        try { await pagina.WaitForLoadStateAsync(LoadState.DOMContentLoaded, new() { Timeout = 2500 }); } catch { }
-        if (!pagina.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) return null;
-        try
-        {
-            var response = await contexto.APIRequest.GetAsync(pagina.Url, new() { Timeout = 8000, FailOnStatusCode = false });
-            try
-            {
-                var bytes = await response.BodyAsync();
-                return EsPdf(bytes) ? bytes : null;
-            }
-            finally { await response.DisposeAsync(); }
-        }
-        catch { return null; }
+        return await SriDescargaPdf.CapturarAsync(contexto, pagina, control, _perfilChrome + "|" + numeroDocumento);
     }
 
     private static async Task<bool> AvanzarPaginaAsync(IFrame frame, string idTabla)
@@ -558,7 +483,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         if (await paginador.CountAsync() == 0) return false;
 
         var actual = string.Empty;
-        try { actual = (await paginador.Locator("td.rich-datascr-act").First.InnerTextAsync()).Trim(); } catch { }
+        try { actual = (string.Join("", await paginador.Locator("td.rich-datascr-act").AllInnerTextsAsync())).Trim(); } catch { }
         var siguiente = int.TryParse(actual, out var n)
             ? paginador.Locator("td.rich-datascr-inact").Filter(new() { HasText = (n + 1).ToString() }).First
             : paginador.Locator("xpath=.//td[contains(@class,'rich-datascr-button') and not(contains(@class,'rich-datascr-button-dsbld'))][.//a[normalize-space(.)='»']]").First;
@@ -665,7 +590,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         return string.IsNullOrWhiteSpace(limpio) ? "Cliente" : (limpio.Length > 120 ? limpio[..120] : limpio);
     }
 
-    private static string Normalizar(string texto) => (texto ?? string.Empty).Trim().ToUpperInvariant()
+    private static string Normalizar(string texto) => Regex.Replace(texto ?? string.Empty, @"\s+", " ").Trim().ToUpperInvariant()
         .Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U");
 
     public async ValueTask DisposeAsync()
