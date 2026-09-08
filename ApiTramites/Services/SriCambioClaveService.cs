@@ -217,6 +217,17 @@ public sealed class SriCambioClaveService : IAsyncDisposable
         return EstadoAccesoSri.Indeterminado;
     }
 
+    public static async Task DetenerSiCredencialesRechazadasAsync(IPage pagina)
+    {
+        if (await pagina.Locator("body").CountAsync() == 0) return;
+        var texto = Normalizar(await pagina.Locator("body").InnerTextAsync(new() { Timeout = 1500 }));
+        if (texto.Contains("CLAVE INVALIDA") || texto.Contains("CLAVE INACTIVA") ||
+            texto.Contains("INTENTO FALLIDO") || texto.Contains("CLAVE INCORRECTA") ||
+            texto.Contains("CREDENCIALES INVALID") || texto.Contains("USUARIO O CLAVE") ||
+            texto.Contains("DATOS INCORRECTOS"))
+            throw new InvalidOperationException("CREDENCIALES_RECHAZADAS: El SRI rechazó la clave. No se volverá a intentar durante esta revisión.");
+    }
+
     public static async Task<bool> EsCambioClaveObligatorioAsync(IPage pagina)
     {
         var url = pagina.Url ?? string.Empty;

@@ -107,6 +107,20 @@ if (args.Contains("--solo-importes")) return;
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync(new() { Channel = "chrome", Headless = true });
 var page = await browser.NewPageAsync();
+await page.SetContentAsync("<div role='alert'>Clave inválida / inactiva. Intento fallido 2 de 5.</div><input type='password'><button>Ingresar</button>");
+foreach (var servicio in new[] { typeof(SriHistorialTramitesService), typeof(SriProvidenciaRobustaService), typeof(SriResolucionDevolucionService) })
+{
+    var espera = servicio.GetMethod(servicio == typeof(SriResolucionDevolucionService) ? "EsperarPerfilAsync" : "EsperarPerfilEstableAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+    var reloj = System.Diagnostics.Stopwatch.StartNew();
+    try
+    {
+        await (Task)espera.Invoke(null, new object[] { page })!;
+        throw new Exception("El servicio no detuvo las credenciales rechazadas.");
+    }
+    catch (InvalidOperationException ex) when (ex.Message.Contains("CREDENCIALES_RECHAZADAS")) { }
+    if (reloj.Elapsed > TimeSpan.FromSeconds(3)) throw new Exception("Demora al detectar la clave rechazada.");
+}
+Console.WriteLine("Credenciales: los tres flujos detienen el rechazo en menos de 3 segundos.");
 await page.SetContentAsync("""
 <button title="Cerrar sesión" onclick="window.salio=true">Salir</button>
 <button aria-label="Cerrar menú" onclick="window.cerroMenu=true">Cerrar menú</button>

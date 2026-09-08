@@ -268,6 +268,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         var limite = DateTime.UtcNow.AddSeconds(40);
         while (DateTime.UtcNow < limite)
         {
+            await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             if (await SriCambioClaveService.EsCambioClaveObligatorioAsync(pagina))
                 throw new InvalidOperationException("CLAVE_SRI_VENCIDA: Se debe actualizar la clave del cliente en el SRI.");
             await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);

@@ -142,7 +142,7 @@ WHERE 1=1 ");
         if (chkSoloActivos.Checked)
             sql.Append(" AND activo=1 AND estadoCrm<>'FINALIZADO' ");
 
-        sql.Append(" ORDER BY CASE WHEN ultimoError IS NULL OR LTRIM(RTRIM(ultimoError))='' THEN 1 ELSE 0 END,fechaIngreso DESC,sec DESC");
+        sql.Append(" ORDER BY fechaIngreso DESC,sec DESC");
 
         DataTable dt = new DataTable();
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
@@ -158,10 +158,11 @@ WHERE 1=1 ");
         lblResultados.Text = dt.Rows.Count.ToString(CultureInfo.InvariantCulture) + " trámite(s) mostrado(s)";
     }
 
-    protected void btnBuscar_Click(object sender, EventArgs e) { CargarGrid(); }
+    protected void btnBuscar_Click(object sender, EventArgs e) { gvTramites.PageIndex = 0; CargarGrid(); }
 
     protected void btnLimpiar_Click(object sender, EventArgs e)
     {
+        gvTramites.PageIndex = 0;
         txtBuscar.Text = string.Empty;
         ddlEstado.SelectedIndex = 0;
         chkSoloActivos.Checked = true;
@@ -318,10 +319,30 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
         CargarDetalle(sec);
     }
 
+    private string paginaRevision;
+    private int? ClienteLote { get { return paginaRevision == null ? ClienteRevision : null; } }
+
+    protected async void btnRevisarPagina_Click(object sender, EventArgs e)
+    {
+        if (gvTramites.DataKeys.Count == 0)
+        {
+            lblMensaje.Text = "No hay registros en la página actual.";
+            return;
+        }
+        paginaRevision = string.Join(",", gvTramites.DataKeys.Cast<DataKey>().Select(k => Convert.ToInt32(k.Value).ToString(CultureInfo.InvariantCulture)));
+        await RevisarAsync();
+    }
+
     protected async void btnRevisar_Click(object sender, EventArgs e)
+    {
+        await RevisarAsync();
+    }
+
+    private async Task RevisarAsync()
     {
         if (!ExisteEstructura()) return;
         btnRevisar.Enabled = false;
+        btnRevisarPagina.Enabled = false;
         lblMensaje.Text = "Revisando trámites activos en el SRI...";
 
         try
@@ -357,6 +378,7 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
         finally
         {
             btnRevisar.Enabled = true;
+            btnRevisarPagina.Enabled = true;
             CargarPantalla();
         }
     }
@@ -369,9 +391,11 @@ SELECT COUNT(1)
 FROM dbo.GTSEGUIMIENTOTRAMITES
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
   AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
-  AND (@idCliente IS NULL OR idCliente=@idCliente);", cn))
+  AND (@idCliente IS NULL OR idCliente=@idCliente)
+  AND (@pagina IS NULL OR CHARINDEX(','+CONVERT(VARCHAR(12),sec)+',', ','+@pagina+',')>0);", cn))
         {
-            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteRevision ?? DBNull.Value;
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteLote ?? DBNull.Value;
+            cmd.Parameters.Add("@pagina", SqlDbType.VarChar, 240).Value = (object)paginaRevision ?? DBNull.Value;
             cn.Open();
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
@@ -385,9 +409,11 @@ UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
   AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
-  AND (@idCliente IS NULL OR idCliente=@idCliente);", cn))
+  AND (@idCliente IS NULL OR idCliente=@idCliente)
+  AND (@pagina IS NULL OR CHARINDEX(','+CONVERT(VARCHAR(12),sec)+',', ','+@pagina+',')>0);", cn))
         {
-            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteRevision ?? DBNull.Value;
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteLote ?? DBNull.Value;
+            cmd.Parameters.Add("@pagina", SqlDbType.VarChar, 240).Value = (object)paginaRevision ?? DBNull.Value;
             cn.Open();
             cmd.ExecuteNonQuery();
         }
@@ -404,9 +430,11 @@ SELECT COUNT(1) activos,
 FROM dbo.GTSEGUIMIENTOTRAMITES
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
   AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
-  AND (@idCliente IS NULL OR idCliente=@idCliente);", cn))
+  AND (@idCliente IS NULL OR idCliente=@idCliente)
+  AND (@pagina IS NULL OR CHARINDEX(','+CONVERT(VARCHAR(12),sec)+',', ','+@pagina+',')>0);", cn))
         {
-            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteRevision ?? DBNull.Value;
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteLote ?? DBNull.Value;
+            cmd.Parameters.Add("@pagina", SqlDbType.VarChar, 240).Value = (object)paginaRevision ?? DBNull.Value;
             cn.Open();
             using (SqlDataReader dr = cmd.ExecuteReader())
             {
@@ -450,7 +478,8 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
         psi.EnvironmentVariables["CRM_CONNECTION_STRING"] = CadenaConexion;
         psi.EnvironmentVariables["CRM_SEGUIMIENTO_DOCUMENTOS"] = documentos;
         psi.EnvironmentVariables["CRM_CHROME_PROFILE_ROOT"] = perfiles;
-        psi.EnvironmentVariables["CRM_CLIENTE_FILTRO"] = ClienteRevision.HasValue ? ClienteRevision.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
+        psi.EnvironmentVariables["CRM_CLIENTE_FILTRO"] = ClienteLote.HasValue ? ClienteLote.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
+        psi.EnvironmentVariables["CRM_TRAMITES_PAGINA"] = paginaRevision ?? string.Empty;
 
         using (Process proceso = new Process())
         {
@@ -530,6 +559,7 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
         <div>
         <asp:Label ID="lblAlcance" runat="server" Text="Todos los clientes" CssClass="muted" />
         <asp:Button ID="btnTodos" runat="server" Text="Seleccionar todos los clientes" CssClass="st-btn" OnClick="btnTodos_Click" />
+        <asp:Button ID="btnRevisarPagina" runat="server" Text="Comprobar página actual (hasta 20)" ToolTip="Revisa únicamente los trámites activos con número SRI de esta página, independientemente del cliente seleccionado." CssClass="st-btn" OnClick="btnRevisarPagina_Click" />
         <asp:Button ID="btnRevisar" runat="server" Text="Revisar trámites ahora" CssClass="st-btn st-btn-primary" OnClick="btnRevisar_Click" />
         </div>
     </div>
@@ -556,7 +586,7 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
             </div>
             <div class="table-meta"><span><asp:Label ID="lblResultados" runat="server" /></span><span>La revisión procesa los trámites activos uno por uno.</span></div>
             <div class="grid-wrap">
-                <asp:GridView ID="gvTramites" runat="server" AutoGenerateColumns="false" CssClass="st-grid" AllowPaging="true" PageSize="20" OnPageIndexChanging="gvTramites_PageIndexChanging" OnRowCommand="gvTramites_RowCommand" EmptyDataText="No hay trámites que coincidan con los filtros.">
+                <asp:GridView ID="gvTramites" runat="server" DataKeyNames="sec" AutoGenerateColumns="false" CssClass="st-grid" AllowPaging="true" PageSize="20" OnPageIndexChanging="gvTramites_PageIndexChanging" OnRowCommand="gvTramites_RowCommand" EmptyDataText="No hay trámites que coincidan con los filtros.">
                     <Columns>
                         <asp:TemplateField HeaderText="Revisar cliente"><ItemTemplate><asp:LinkButton ID="btnSeleccionarCliente" runat="server" Text="Seleccionar" CssClass="st-btn" CommandName="SeleccionarCliente" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Proceso"><ItemTemplate><strong><%# Eval("nroProceso") %></strong><span class="muted"><%# Eval("fechaIngreso", "{0:dd/MM/yyyy}") %></span></ItemTemplate></asp:TemplateField>

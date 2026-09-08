@@ -210,6 +210,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
     private static async Task<bool> RealizarLoginAsync(IPage pagina, string usuario, string clave)
     {
+        await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
         if (await EsPerfilAutenticadoAsync(pagina)) return true;
 
         if (!EsPantallaLogin(pagina) && await pagina.Locator("input[type='password']:visible").CountAsync() == 0)
@@ -804,6 +805,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         DateTime? estableDesde = null;
         while (DateTime.UtcNow < limite)
         {
+            await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             if (await SriCambioClaveService.EsCambioClaveObligatorioAsync(pagina))
                 throw new InvalidOperationException("CLAVE_SRI_VENCIDA: Se debe actualizar la clave del cliente en el SRI.");
             await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);

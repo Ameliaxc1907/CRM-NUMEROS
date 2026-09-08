@@ -31,6 +31,15 @@ if (!string.IsNullOrWhiteSpace(clienteConfigurado))
     clienteFiltro = idCliente;
 }
 
+var paginaFiltro = Environment.GetEnvironmentVariable("CRM_TRAMITES_PAGINA");
+if (!string.IsNullOrEmpty(paginaFiltro) &&
+    (paginaFiltro.Split(',').Length > 20 || paginaFiltro.Split(',').Any(x => !int.TryParse(x, out var id) || id <= 0)))
+{
+    Console.Error.WriteLine("CRM_TRAMITES_PAGINA contiene identificadores inválidos.");
+    Environment.ExitCode = 2;
+    return;
+}
+
 string? numeroFiltro = null;
 string? loteFiltro = null;
 for (var i = 0; i < args.Length; i++)
@@ -79,7 +88,7 @@ var sql = new SeguimientoCrmSqlService(connectionString);
 List<TramiteCrm> tramites;
 try
 {
-    tramites = await sql.ObtenerActivosAsync(limite, numeroFiltro, loteFiltro, clienteFiltro);
+    tramites = await sql.ObtenerActivosAsync(string.IsNullOrEmpty(paginaFiltro) ? limite : 0, numeroFiltro, loteFiltro, clienteFiltro, paginaFiltro);
 }
 catch (Exception ex)
 {
@@ -97,6 +106,7 @@ var noNotificados = 0;
 var pendientes = 0;
 var errores = 0;
 var clavesPorActualizar = 0;
+var accesosRechazados = new HashSet<string>(StringComparer.Ordinal);
 
 foreach (var tramite in tramites)
 {
@@ -143,6 +153,13 @@ foreach (var tramite in tramites)
             continue;
         }
 
+        if (accesosRechazados.Contains(credencial.Usuario))
+        {
+            await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", "Acceso omitido: el SRI ya rechazó las credenciales de este cliente durante el lote.");
+            errores++;
+            continue;
+        }
+
         var carpetaPerfil = tramite.TramiteEnLinea ? "Historial" : esDevolucion ? "Devoluciones" : "Notificaciones";
         var perfilCliente = Path.Combine(perfilRoot, Sanitizar(credencial.Usuario), carpetaPerfil);
         var carpetaTramite = Path.Combine(documentosRoot, Sanitizar(tramite.NumeroTramite));
@@ -157,6 +174,8 @@ foreach (var tramite in tramites)
 
             if (!resultado.LoginCorrecto)
             {
+                if (resultado.Mensaje?.Contains("CREDENCIALES_RECHAZADAS", StringComparison.Ordinal) == true)
+                    accesosRechazados.Add(credencial.Usuario);
                 if (resultado.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
                 {
                     await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
@@ -205,6 +224,8 @@ foreach (var tramite in tramites)
 
             if (!resultadoDevolucion.LoginCorrecto)
             {
+                if (resultadoDevolucion.Mensaje?.Contains("CREDENCIALES_RECHAZADAS", StringComparison.Ordinal) == true)
+                    accesosRechazados.Add(credencial.Usuario);
                 if (resultadoDevolucion.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
                 {
                     await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
@@ -252,6 +273,8 @@ foreach (var tramite in tramites)
 
         if (!resultadoNormal.LoginCorrecto)
         {
+                if (resultadoNormal.Mensaje?.Contains("CREDENCIALES_RECHAZADAS", StringComparison.Ordinal) == true)
+                    accesosRechazados.Add(credencial.Usuario);
             if (resultadoNormal.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
             {
                 await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
