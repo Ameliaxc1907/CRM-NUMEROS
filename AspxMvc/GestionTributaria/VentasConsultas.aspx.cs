@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Globalization;
+using System.Linq;
 using System.Web.UI;
 using Telerik.Web.UI;
 
@@ -195,27 +197,139 @@ namespace AspxMvc.GestionTributaria
             RadGrid1.Rebind();
         }
 
+        protected bool EsAnexoPatrimonial(object servicioObj)
+        {
+            if (servicioObj == null)
+                return false;
+
+            string servicio = servicioObj.ToString().Trim().ToUpperInvariant();
+            return servicio.Contains("ANEXO") && servicio.Contains("PATRIMONIAL");
+        }
+
+        protected bool EstaAbiertoPatrimonial(object codObj)
+        {
+            if (pnlDetallePatrimonial == null || !pnlDetallePatrimonial.Visible)
+                return false;
+
+            int cod = v.validaNumInt(codObj != null ? codObj.ToString() : string.Empty);
+            return cod > 0 && hfPatrimonialSec.Value == cod.ToString(CultureInfo.InvariantCulture);
+        }
+
+        protected void RadGrid1_ItemDataBound(object sender, GridItemEventArgs e)
+        {
+            if (e.Item is GridDataItem)
+            {
+                GridDataItem item = (GridDataItem)e.Item;
+                int cod = v.validaNumInt(item["COD"].Text);
+                if (cod > 0 && EstaAbiertoPatrimonial(cod))
+                {
+                    item.CssClass = (item.CssClass ?? string.Empty) + " patrimonial-active-grid-row";
+                }
+            }
+        }
+
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
         {
-            if (e.CommandName != "DesactivarVenta" || !esAdministrador() || !(e.Item is GridDataItem))
-                return;
+            if (e.CommandName == "DesactivarVenta" && esAdministrador() && (e.Item is GridDataItem))
+            {
+                int cod = v.validaNumInt(((GridDataItem)e.Item)["COD"].Text);
+                if (cod <= 0)
+                    return;
 
-            int cod = v.validaNumInt(((GridDataItem)e.Item)["COD"].Text);
-            if (cod <= 0)
-                return;
+                Clases.sqlMetodos sql = new Clases.sqlMetodos();
+                sql.EjecutarComando(
+                    "UPDATE GTCLIENTESSERVICIOS SET estado = 'ELIMINADO' WHERE sec = " + cod,
+                    null);
 
-            Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            sql.EjecutarComando(
-                "UPDATE GTCLIENTESSERVICIOS SET estado = 'ELIMINADO' WHERE sec = " + cod,
-                null);
+                if (pnlDetallePatrimonial != null && hfPatrimonialSec.Value == cod.ToString(CultureInfo.InvariantCulture))
+                {
+                    pnlDetallePatrimonial.Visible = false;
+                    hfPatrimonialSec.Value = string.Empty;
+                }
+
+                RadGrid1.Rebind();
+                ScriptManager.RegisterClientScriptBlock(
+                    this,
+                    GetType(),
+                    "msgbox",
+                    "alert('VENTA DESACTIVADA');",
+                    true);
+                return;
+            }
+
+            if (e.CommandName == "VerPatrimonial" && (e.Item is GridDataItem))
+            {
+                int cod = v.validaNumInt(((GridDataItem)e.Item)["COD"].Text);
+                if (cod <= 0)
+                    return;
+
+                if (pnlDetallePatrimonial != null && pnlDetallePatrimonial.Visible && hfPatrimonialSec.Value == cod.ToString(CultureInfo.InvariantCulture))
+                {
+                    pnlDetallePatrimonial.Visible = false;
+                    hfPatrimonialSec.Value = string.Empty;
+                }
+                else
+                {
+                    CargarDetallePatrimonial(cod);
+                }
+
+                RadGrid1.Rebind();
+                return;
+            }
+        }
+
+        protected void btnCerrarPatrimonial_Click(object sender, EventArgs e)
+        {
+            if (pnlDetallePatrimonial != null)
+                pnlDetallePatrimonial.Visible = false;
+
+            if (hfPatrimonialSec != null)
+                hfPatrimonialSec.Value = string.Empty;
 
             RadGrid1.Rebind();
-            ScriptManager.RegisterClientScriptBlock(
-                this,
-                GetType(),
-                "msgbox",
-                "alert('VENTA DESACTIVADA');",
-                true);
+        }
+
+        private void CargarDetallePatrimonial(int cod)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(s => s.sec == cod);
+                if (venta == null)
+                    return;
+
+                var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == venta.idCliente);
+                string razonSocial = cliente != null ? (cliente.nombreRazonSocial ?? string.Empty) : ("Cliente #" + venta.idCliente);
+                string ruc = cliente != null ? (cliente.numeroIdentificacion ?? string.Empty) : string.Empty;
+                string tipoIdent = cliente != null ? (cliente.tipoIdentificacion ?? "R") : "R";
+                string proceso = venta.proceso ?? "S/N";
+                string anio = !string.IsNullOrWhiteSpace(venta.anio) ? venta.anio : DateTime.Now.Year.ToString(CultureInfo.InvariantCulture);
+                decimal total = venta.total ?? 0m;
+
+                lblPatProceso.Text = proceso;
+                lblPatCliente.Text = razonSocial;
+                lblPatRuc.Text = string.IsNullOrWhiteSpace(ruc) ? "Sin RUC" : ruc;
+                lblPatAnio.Text = anio;
+                lblPatTotal.Text = string.Format(CultureInfo.InvariantCulture, "$ {0:N2}", total);
+
+                pnlDetallePatrimonial.Attributes["data-cliente-ruc"] = ruc;
+                pnlDetallePatrimonial.Attributes["data-cliente-nombre"] = razonSocial;
+                pnlDetallePatrimonial.Attributes["data-cliente-tipo"] = tipoIdent;
+                pnlDetallePatrimonial.Attributes["data-anio-fiscal"] = anio;
+
+                string errorCarga;
+                string json = AnexoPatrimonialStore.Cargar(cod, out errorCarga);
+                hfPatrimonialData.Value = string.IsNullOrWhiteSpace(json) ? "[]" : json;
+                hfPatrimonialSec.Value = cod.ToString(CultureInfo.InvariantCulture);
+                hfPatrimonialLoadedFor.Value = cod.ToString(CultureInfo.InvariantCulture);
+                pnlDetallePatrimonial.Visible = true;
+
+                string script = "setTimeout(function() { " +
+                                "  var el = document.getElementById('" + pnlDetallePatrimonial.ClientID + "'); " +
+                                "  if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } " +
+                                "  if (window.AnexoPatrimonial && typeof window.AnexoPatrimonial.init === 'function') { window.AnexoPatrimonial.init(); } " +
+                                "}, 120);";
+                ScriptManager.RegisterStartupScript(this, GetType(), "scrollPatrimonial_" + cod, script, true);
+            }
         }
     }
 }

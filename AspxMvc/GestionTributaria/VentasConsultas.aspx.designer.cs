@@ -36,5 +36,27 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.SqlDataSource SqlAsignacion;
 
         protected global::System.Web.UI.WebControls.SqlDataSource sqlEstadoProc;
+
+        protected global::System.Web.UI.WebControls.Panel pnlDetallePatrimonial;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfPatrimonialData;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfPatrimonialSec;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfPatrimonialLoadedFor;
+
+        protected global::System.Web.UI.WebControls.Button btnPatrimonialRecalcular;
+
+        protected global::System.Web.UI.WebControls.Label lblPatProceso;
+
+        protected global::System.Web.UI.WebControls.Label lblPatCliente;
+
+        protected global::System.Web.UI.WebControls.Label lblPatRuc;
+
+        protected global::System.Web.UI.WebControls.Label lblPatAnio;
+
+        protected global::System.Web.UI.WebControls.Label lblPatTotal;
+
+        protected global::System.Web.UI.WebControls.LinkButton btnCerrarPatrimonial;
     }
 }
