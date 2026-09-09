@@ -57,7 +57,8 @@ public sealed class SriInteresesService
 
     private void VerificarTiempo()
     {
-        if (_reloj.Elapsed > TimeSpan.FromSeconds(75)) throw new TimeoutException("Se agotó el tiempo de consulta de intereses; se conserva el importe anterior.");
+        if (_reloj.Elapsed > TimeSpan.FromSeconds(75))
+            throw new TimeoutException("Se agotó el tiempo de consulta de intereses; se conserva el importe anterior.");
     }
 
     private async Task<Tabla?> BuscarTablaAsync(params string[] nombres)
@@ -128,13 +129,16 @@ public sealed class SriInteresesService
         {
             VerificarTiempo();
             var filas = await FilasAsync(tabla);
-            if (!paginas.Add(System.Text.Json.JsonSerializer.Serialize(filas))) throw new InvalidOperationException("La paginación del buzón no avanzó.");
+            if (!paginas.Add(System.Text.Json.JsonSerializer.Serialize(filas)))
+                throw new InvalidOperationException("La paginación del buzón no avanzó.");
+
             for (var i = 0; i < filas.Length; i++)
             {
                 if (filas[i].Length <= tabla.Columnas.Max()) continue;
                 if (SriValorConIntereses.Normalizar(filas[i][tabla.Columnas[1]]) != "EMISION DE NOTA DE CREDITO DESMATERIALIZADA") continue;
-                var fechaAlerta = SriValorConIntereses.Fecha(filas[i][tabla.Columnas[0]]);
-                if (fecha.HasValue && fechaAlerta.HasValue && !SriValorConIntereses.FechaCercana(fechaAlerta.Value, fecha.Value)) continue;
+
+                // No descartar aquí por fecha. La alerta se abre y se valida por número exacto
+                // de trámite y, cuando está disponible, por número de resolución.
                 var celda = tabla.Elemento.Locator(":scope > tbody > tr").Nth(i).Locator(":scope > td").Nth(tabla.Columnas[2]);
                 var accion = await AccionLecturaAsync(celda);
                 if (accion is null) throw new InvalidOperationException("No se identificó la acción para leer una alerta de emisión.");
@@ -146,6 +150,7 @@ public sealed class SriInteresesService
                 if (emision is not null) encontrados.Add(emision);
                 await CerrarAlertaAsync(modal);
             }
+
             if (!await SiguienteAsync(tabla)) return SriValorConIntereses.Resolver(encontrados, "BUZON");
         }
         throw new InvalidOperationException("Buzón incompleto: se alcanzó el límite de páginas sin confirmar la coincidencia.");
@@ -181,12 +186,14 @@ public sealed class SriInteresesService
         Tabla? tabla = null;
         var abrioMovimientos = false;
         var limite = DateTime.UtcNow.AddSeconds(15);
+
         while (DateTime.UtcNow < limite && frameDatos is null)
         {
             VerificarTiempo();
             await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(_pagina);
             tabla = await LocalizarTablaAsync("FECHA DE MOVIMIENTO", "CODIGO DE MOVIMIENTO", "NOMBRE DE MOVIMIENTO", "MONTO DEL MOVIMIENTO", "SALDO FINAL");
             if (tabla is not null) { frameDatos = tabla.Frame; break; }
+
             foreach (var frame in _pagina.Frames)
             {
                 if (await frame.GetByText("Fecha inicio", new() { Exact = true }).First.IsVisibleAsync())
@@ -203,6 +210,7 @@ public sealed class SriInteresesService
             }
             if (frameDatos is null) await Task.Delay(200);
         }
+
         if (frameDatos is null) return new(null, abrioMovimientos
             ? "Se abrió Ver movimientos, pero el formulario no terminó de cargar."
             : "No se encontró la tarjeta de títulos valor ni la tabla de movimientos en el estado de cuenta.");
@@ -215,6 +223,7 @@ public sealed class SriInteresesService
         var buscar = frameDatos.GetByRole(AriaRole.Button, new() { Name = "Buscar", Exact = true }).First;
         if (await buscar.CountAsync() == 0) buscar = frameDatos.Locator("input[type='submit'][value='Buscar']").First;
         await ClickCargaAsync(buscar);
+
         tabla = await BuscarTablaAsync("FECHA DE MOVIMIENTO", "CODIGO DE MOVIMIENTO", "NOMBRE DE MOVIMIENTO", "MONTO DEL MOVIMIENTO", "SALDO FINAL");
         if (tabla is null)
             return new(null, "El estado de cuenta no mostró Fecha, Código, Nombre, Monto del movimiento y Saldo final para las fechas consultadas.");
@@ -225,22 +234,25 @@ public sealed class SriInteresesService
         {
             VerificarTiempo();
             var filas = await FilasAsync(tabla);
-            if (!paginas.Add(System.Text.Json.JsonSerializer.Serialize(filas))) throw new InvalidOperationException("La paginación del estado de cuenta no avanzó.");
+            if (!paginas.Add(System.Text.Json.JsonSerializer.Serialize(filas)))
+                throw new InvalidOperationException("La paginación del estado de cuenta no avanzó.");
+
             foreach (var fila in filas.Where(f => f.Length > tabla.Columnas.Max()))
             {
-                var emision = SriValorConIntereses.LeerMovimiento(
+                emisiones.AddRange(SriValorConIntereses.LeerMovimientos(
                     fila[tabla.Columnas[2]],
                     fila[tabla.Columnas[0]],
                     fila[tabla.Columnas[1]],
                     fila[tabla.Columnas[3]],
                     fila[tabla.Columnas[4]],
                     fecha,
-                    aprobado);
-                if (emision is not null) emisiones.Add(emision);
+                    aprobado));
             }
+
             if (!await SiguienteAsync(tabla))
                 return SriValorConIntereses.ResolverEstadoCuenta(emisiones, fecha, aprobado);
         }
+
         return new(null, "Consulta de movimientos incompleta; no se guardó un importe aproximado.");
     }
 
