@@ -9,21 +9,54 @@ public sealed record ResultadoValorConIntereses(EmisionSri? Emision, string Mens
 
 public static class SriValorConIntereses
 {
-    private const int DiasAntesReferencia = 7;
-    private const int DiasDespuesReferencia = 45;
+    private const int DiasAntesReferencia = 15;
+    private const int DiasDespuesReferencia = 180;
 
     public static string Normalizar(string texto) => Regex.Replace(new string((texto ?? string.Empty).Normalize(NormalizationForm.FormD)
         .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()), @"\s+", " ").Trim().ToUpperInvariant();
 
     public static decimal? Importe(string texto)
     {
-        var numero = Regex.Replace((texto ?? string.Empty).Trim(), @"^(?:USD\.?|US\$|\$)\s*", "", RegexOptions.IgnoreCase);
-        if (!Regex.IsMatch(numero, @"^(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]\d{2}$")) return null;
-        var enteros = numero[..^3];
-        if (enteros.Contains(numero[^3])) return null;
-        numero = enteros.Replace(".", "").Replace(",", "") + "." + numero[^2..];
-        return decimal.TryParse(numero, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var valor)
-            && valor <= 9999999999999999.99m ? valor : null;
+        var numero = (texto ?? string.Empty)
+            .Replace('\u00A0', ' ')
+            .Trim();
+        numero = Regex.Replace(numero, @"^(?:USD\.?|US\$|\$)\s*", "", RegexOptions.IgnoreCase)
+            .Replace(" ", string.Empty)
+            .Replace("'", string.Empty);
+
+        if (numero.Length == 0 || numero.StartsWith("-", StringComparison.Ordinal)) return null;
+        if (numero.StartsWith("+", StringComparison.Ordinal)) numero = numero[1..];
+        if (!Regex.IsMatch(numero, @"^[0-9.,]+$")) return null;
+
+        var ultimoPunto = numero.LastIndexOf('.');
+        var ultimaComa = numero.LastIndexOf(',');
+        var separador = Math.Max(ultimoPunto, ultimaComa);
+        string normalizado;
+
+        if (separador >= 0)
+        {
+            var decimales = numero.Length - separador - 1;
+            if (decimales is 1 or 2)
+            {
+                var entero = numero[..separador].Replace(".", string.Empty).Replace(",", string.Empty);
+                var decimalTexto = numero[(separador + 1)..];
+                if (entero.Length == 0) entero = "0";
+                normalizado = entero + "." + decimalTexto.PadRight(2, '0');
+            }
+            else
+            {
+                normalizado = numero.Replace(".", string.Empty).Replace(",", string.Empty);
+            }
+        }
+        else
+        {
+            normalizado = numero;
+        }
+
+        return decimal.TryParse(normalizado, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var valor)
+            && valor >= 0m && valor <= 9999999999999999.99m
+            ? decimal.Round(valor, 2, MidpointRounding.AwayFromZero)
+            : null;
     }
 
     public static DateTime? Fecha(string texto)
@@ -39,13 +72,18 @@ public static class SriValorConIntereses
         string Campo(string patron) => Regex.Match(t, patron).Groups[1].Value;
         var numeroTramite = Campo(@"NUMERO DE TRAMITE\s*/\s*JUICIO\s*/\s*SOLICITUD\s*:\s*(\d+)\b");
         if (numeroTramite != tramite) return null;
+
         var numeroResolucion = Campo(@"NUMERO DE RESOLUCION\s*/\s*SENTENCIA\s*/\s*ACTA DE DETERMINACION\s*:\s*([A-Z0-9-]+)");
         if (!string.IsNullOrWhiteSpace(resolucion) && numeroResolucion != Normalizar(resolucion)) return null;
+
         var codigo = Campo(@"CODIGO DE MOVIMIENTO\s*:\s*(\d+)\b");
         var fecha = Fecha(Campo(@"FECHA DE MOVIMIENTO\s*:\s*(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})"));
         var valor = Importe(Campo(@"VALOR\s*/\s*SALDO EMITIDO\s*:\s*((?:USD\.?\s*)?[\d.,]+)(?!\d)"));
         if (codigo.Length == 0 || !fecha.HasValue || !valor.HasValue) return null;
-        if (fechaContestacion.HasValue && !FechaCercana(fecha.Value, fechaContestacion.Value)) return null;
+
+        // El número de trámite (y, cuando existe, la resolución) identifican de forma exacta
+        // la emisión del buzón. No se descarta una coincidencia exacta solo por una ventana
+        // estimada de fechas, porque el SRI puede emitir/notificar días o meses después.
         return new(codigo, fecha.Value, valor.Value, "BUZON");
     }
 
@@ -64,78 +102,133 @@ public static class SriValorConIntereses
     public static decimal MargenIntereses(decimal aprobado)
     {
         if (aprobado <= 0) return 0;
-        return Math.Max(100m, Math.Min(10000m, aprobado * 0.50m));
+
+        // Este margen únicamente evita relacionar importes desproporcionados. La selección
+        // principal se hace por tipo EMISION, fecha, código de movimiento y cercanía al trámite.
+        // Se admite una diferencia amplia porque en expedientes antiguos los intereses pueden
+        // superar ampliamente los pocos dólares que permitía la regla inicial.
+        return Math.Max(500m, Math.Min(100000m, aprobado * 2.00m));
+    }
+
+    public static bool EsValorCompatible(decimal valor, decimal aprobado)
+    {
+        if (aprobado <= 0 || valor < aprobado - 0.02m) return false;
+        return valor - aprobado <= MargenIntereses(aprobado);
+    }
+
+    public static IReadOnlyList<EmisionSri> LeerMovimientos(string nombre, string fecha, string codigo,
+        string montoMovimiento, string saldoFinal, DateTime referencia, decimal aprobado)
+    {
+        var nombreNormalizado = Normalizar(nombre);
+        if (!nombreNormalizado.Contains("EMISION", StringComparison.Ordinal) ||
+            aprobado <= 0 ||
+            !Regex.IsMatch((codigo ?? string.Empty).Trim(), @"^\d+$"))
+            return Array.Empty<EmisionSri>();
+
+        var dia = Fecha(fecha);
+        if (!dia.HasValue || !FechaCercana(dia.Value, referencia)) return Array.Empty<EmisionSri>();
+
+        var monto = Importe(montoMovimiento);
+        var saldo = Importe(saldoFinal);
+        var candidatos = new List<EmisionSri>(2);
+
+        // Para aprobado + intereses, SALDO FINAL puede contener el total que necesitamos,
+        // mientras MONTO DEL MOVIMIENTO puede representar solo el principal. Se conservan
+        // ambos como candidatos y el resolver decide usando fecha/importe.
+        if (saldo.HasValue && EsValorCompatible(saldo.Value, aprobado))
+            candidatos.Add(new EmisionSri(codigo.Trim(), dia.Value, saldo.Value, "ESTADO_CUENTA_SALDO"));
+        if (monto.HasValue && EsValorCompatible(monto.Value, aprobado))
+            candidatos.Add(new EmisionSri(codigo.Trim(), dia.Value, monto.Value, "ESTADO_CUENTA_MONTO"));
+
+        return candidatos
+            .GroupBy(x => new { x.Codigo, x.Fecha, x.Valor })
+            .Select(g => g.First())
+            .ToList();
     }
 
     public static EmisionSri? LeerMovimiento(string nombre, string fecha, string codigo, string saldoFinal,
         DateTime referencia, decimal aprobado) =>
-        LeerMovimiento(nombre, fecha, codigo, string.Empty, saldoFinal, referencia, aprobado);
+        LeerMovimientos(nombre, fecha, codigo, string.Empty, saldoFinal, referencia, aprobado).FirstOrDefault();
 
     public static EmisionSri? LeerMovimiento(string nombre, string fecha, string codigo,
-        string montoMovimiento, string saldoFinal, DateTime referencia, decimal aprobado)
-    {
-        if (Normalizar(nombre) != "EMISION" || aprobado <= 0 || !Regex.IsMatch((codigo ?? string.Empty).Trim(), @"^\d+$"))
-            return null;
-
-        var dia = Fecha(fecha);
-        if (!dia.HasValue || !FechaCercana(dia.Value, referencia)) return null;
-
-        var monto = Importe(montoMovimiento);
-        var saldo = Importe(saldoFinal);
-        var valor = monto ?? saldo;
-        if (!valor.HasValue) return null;
-
-        var diferencia = valor.Value - aprobado;
-        if (diferencia < -0.02m || diferencia > MargenIntereses(aprobado)) return null;
-
-        return new(codigo.Trim(), dia.Value, valor.Value, "ESTADO_CUENTA_MOVIMIENTO");
-    }
+        string montoMovimiento, string saldoFinal, DateTime referencia, decimal aprobado) =>
+        ResolverEstadoCuenta(LeerMovimientos(nombre, fecha, codigo, montoMovimiento, saldoFinal, referencia, aprobado), referencia, aprobado).Emision;
 
     public static ResultadoValorConIntereses ResolverEstadoCuenta(
         IEnumerable<EmisionSri> emisiones,
         DateTime referencia,
         decimal aprobado)
     {
-        var candidatos = emisiones
-            .Where(e => e.Valor >= aprobado - 0.02m && FechaCercana(e.Fecha, referencia))
+        var compatibles = emisiones
+            .Where(e => EsValorCompatible(e.Valor, aprobado) && FechaCercana(e.Fecha, referencia))
             .GroupBy(e => new { e.Codigo, e.Fecha, e.Valor })
-            .Select(g => g.First())
+            .Select(g => g.OrderBy(x => PrioridadFuente(x.Fuente)).First())
+            .ToList();
+
+        if (compatibles.Count == 0)
+            return new(null, "No se encontró una emisión compatible en ESTADO_CUENTA.");
+
+        // Una misma fila puede aportar MONTO y SALDO. Primero se deja un único valor por
+        // código/fecha, priorizando SALDO cuando representa un total superior compatible;
+        // si el saldo resulta acumulado o desproporcionado, ya habrá sido filtrado.
+        var porMovimiento = compatibles
+            .GroupBy(e => new { e.Codigo, e.Fecha })
+            .Select(g =>
+            {
+                var saldo = g.Where(x => x.Fuente.Contains("SALDO", StringComparison.Ordinal))
+                    .OrderByDescending(x => x.Valor)
+                    .FirstOrDefault();
+                var monto = g.Where(x => x.Fuente.Contains("MONTO", StringComparison.Ordinal))
+                    .OrderBy(x => Math.Abs(x.Valor - aprobado))
+                    .FirstOrDefault();
+
+                if (saldo is not null && monto is not null)
+                {
+                    // Si el saldo es mayor al monto y sigue dentro del margen, es el candidato
+                    // natural a "aprobado + intereses". Si son iguales cualquiera es válido.
+                    if (saldo.Valor >= monto.Valor - 0.02m) return saldo;
+                    return monto;
+                }
+                return saldo ?? monto ?? g.First();
+            })
             .OrderBy(e => Math.Abs((e.Fecha.Date - referencia.Date).TotalDays))
-            .ThenBy(e => Math.Max(0m, e.Valor - aprobado))
+            .ThenBy(e => PrioridadFuente(e.Fuente))
+            .ThenBy(e => Math.Abs(e.Valor - aprobado))
             .ThenBy(e => e.Codigo, StringComparer.Ordinal)
             .ToList();
 
-        if (candidatos.Count == 0)
-            return new(null, "No se encontró una emisión compatible en ESTADO_CUENTA.");
-
-        var mejor = candidatos[0];
-        if (candidatos.Count > 1)
-        {
-            var segundo = candidatos[1];
-            var diasMejor = Math.Abs((mejor.Fecha.Date - referencia.Date).TotalDays);
-            var diasSegundo = Math.Abs((segundo.Fecha.Date - referencia.Date).TotalDays);
-            var diferenciaMejor = Math.Max(0m, mejor.Valor - aprobado);
-            var diferenciaSegundo = Math.Max(0m, segundo.Valor - aprobado);
-
-            if (diasMejor == diasSegundo && Math.Abs(diferenciaMejor - diferenciaSegundo) <= 0.02m)
-                return new(null, "Hay varias emisiones equivalentes en ESTADO_CUENTA; se requiere revisar la relación con el trámite.");
-        }
+        var mejor = porMovimiento[0];
+        var extra = porMovimiento.Count > 1
+            ? $" Se evaluaron {porMovimiento.Count} emisiones del estado de cuenta y se seleccionó la más cercana al trámite."
+            : string.Empty;
 
         return new(mejor,
             $"Total aprobado más intereses: {mejor.Valor.ToString("F2", CultureInfo.InvariantCulture)}. " +
-            $"Fuente: ESTADO_CUENTA; codigoMovimiento={mejor.Codigo}; fecha {mejor.Fecha:yyyy-MM-dd}.");
+            $"Fuente: {mejor.Fuente}; codigoMovimiento={mejor.Codigo}; fecha {mejor.Fecha:yyyy-MM-dd}.{extra}");
+    }
+
+    private static int PrioridadFuente(string fuente)
+    {
+        if (fuente.Contains("SALDO", StringComparison.Ordinal)) return 0;
+        if (fuente.Contains("MONTO", StringComparison.Ordinal)) return 1;
+        return 2;
     }
 
     public static ResultadoValorConIntereses Resolver(IEnumerable<EmisionSri> emisiones, string fuente)
     {
-        var candidatos = emisiones.Distinct().ToList();
+        var candidatos = emisiones
+            .GroupBy(e => new { e.Codigo, e.Fecha, e.Valor })
+            .Select(g => g.First())
+            .ToList();
+
         if (candidatos.Count == 1)
         {
             var e = candidatos[0];
             return new(e, $"Total aprobado más intereses: {e.Valor.ToString("F2", CultureInfo.InvariantCulture)}. Fuente: {fuente}; codigoMovimiento={e.Codigo}; fecha {e.Fecha:yyyy-MM-dd}.");
         }
+
         return new(null, candidatos.Count > 1
-            ? $"Hay varias emisiones compatibles en {fuente}; se requiere revisar la relación con el trámite."
+            ? $"Hay varias emisiones compatibles en {fuente}; se requiere revisar la relación exacta con el trámite."
             : $"No se encontró una emisión compatible en {fuente}.");
     }
 }
