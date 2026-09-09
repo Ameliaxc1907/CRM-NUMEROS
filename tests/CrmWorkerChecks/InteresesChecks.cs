@@ -16,6 +16,10 @@ internal static class InteresesChecks
         Check(SriValorConIntereses.LeerMovimiento("Endoso", "01/09/2026", "1", "51.403,52", fecha, 51400m) is null, "Ignora endosos");
         Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/07/2026", "1", "51.403,52", fecha, 51400m) is null, "Rechaza fecha ajena");
         Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/09/2026", "1", "51.403,52", fecha, 51000m) is null, "Rechaza importe distante");
+        Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/09/2026", "2", "530,00", fecha, 498.15m)?.Valor == 530m,
+            "Acepta una variación realista por intereses en importes pequeños");
+        Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/09/2026", "3", "497,00", fecha, 498.15m) is null,
+            "Rechaza un total inferior al aprobado");
         Check(SriValorConIntereses.Resolver(new[] { emision!, emision! with { Codigo = "2" } }, "BUZON").Emision is null, "No elige entre dos emisiones");
 
         using var playwright = await Playwright.CreateAsync();
@@ -84,9 +88,13 @@ internal static class InteresesChecks
             var resultado = await new SriInteresesService(context).BuscarAsync("1170120260497826", "117012026RDEV0885176", caso.Fecha, caso.Valor);
             Check(resultado.Emision?.Valor == caso.Valor, "Navegación " + caso.Modo + ": " + resultado.Mensaje);
             if (caso.Modo is "tarjeta" or "directo")
-                Check(fechasConsultadas is not null && fechasConsultadas[0] == caso.Fecha.ToString("dd/MM/yyyy") &&
-                    fechasConsultadas[1] == caso.Fecha.AddDays(30).ToString("dd/MM/yyyy") && fechasConsultadas[2] == "true",
-                    "Calendario readonly: seleccionó ambas fechas y mantuvo la restricción");
+            {
+                var inicioEsperado = SriValorConIntereses.FechaInicioConsulta(caso.Fecha).ToString("dd/MM/yyyy");
+                var finEsperado = SriValorConIntereses.FechaFinConsulta(caso.Fecha, DateTime.Today).ToString("dd/MM/yyyy");
+                Check(fechasConsultadas is not null && fechasConsultadas[0] == inicioEsperado &&
+                    fechasConsultadas[1] == finEsperado && fechasConsultadas[2] == "true",
+                    "Calendario readonly: seleccionó ventana de emisión y mantuvo la restricción");
+            }
             Check(eliminaciones == 0, "Nunca pulsa eliminar");
             Check(cuentas == (buzon ? 0 : 1), "Prioridad del buzón sin consultas redundantes");
             Check(context.Pages.Count == 0, "Cierra la pestaña de consulta");
