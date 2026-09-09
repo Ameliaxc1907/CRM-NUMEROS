@@ -185,7 +185,7 @@ public sealed class SriInteresesService
         {
             VerificarTiempo();
             await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(_pagina);
-            tabla = await LocalizarTablaAsync("FECHA DE MOVIMIENTO", "CODIGO DE MOVIMIENTO", "NOMBRE DE MOVIMIENTO", "SALDO FINAL");
+            tabla = await LocalizarTablaAsync("FECHA DE MOVIMIENTO", "CODIGO DE MOVIMIENTO", "NOMBRE DE MOVIMIENTO", "MONTO DEL MOVIMIENTO", "SALDO FINAL");
             if (tabla is not null) { frameDatos = tabla.Frame; break; }
             foreach (var frame in _pagina.Frames)
             {
@@ -215,8 +215,10 @@ public sealed class SriInteresesService
         var buscar = frameDatos.GetByRole(AriaRole.Button, new() { Name = "Buscar", Exact = true }).First;
         if (await buscar.CountAsync() == 0) buscar = frameDatos.Locator("input[type='submit'][value='Buscar']").First;
         await ClickCargaAsync(buscar);
-        tabla = await BuscarTablaAsync("FECHA DE MOVIMIENTO", "CODIGO DE MOVIMIENTO", "NOMBRE DE MOVIMIENTO", "SALDO FINAL");
-        if (tabla is null) return new(null, "El estado de cuenta no mostró una tabla de movimientos para las fechas consultadas.");
+        tabla = await BuscarTablaAsync("FECHA DE MOVIMIENTO", "CODIGO DE MOVIMIENTO", "NOMBRE DE MOVIMIENTO", "MONTO DEL MOVIMIENTO", "SALDO FINAL");
+        if (tabla is null)
+            return new(null, "El estado de cuenta no mostró Fecha, Código, Nombre, Monto del movimiento y Saldo final para las fechas consultadas.");
+
         var emisiones = new List<EmisionSri>();
         var paginas = new HashSet<string>();
         for (var pagina = 0; pagina < 30; pagina++)
@@ -226,11 +228,18 @@ public sealed class SriInteresesService
             if (!paginas.Add(System.Text.Json.JsonSerializer.Serialize(filas))) throw new InvalidOperationException("La paginación del estado de cuenta no avanzó.");
             foreach (var fila in filas.Where(f => f.Length > tabla.Columnas.Max()))
             {
-                var emision = SriValorConIntereses.LeerMovimiento(fila[tabla.Columnas[2]], fila[tabla.Columnas[0]],
-                    fila[tabla.Columnas[1]], fila[tabla.Columnas[3]], fecha, aprobado);
+                var emision = SriValorConIntereses.LeerMovimiento(
+                    fila[tabla.Columnas[2]],
+                    fila[tabla.Columnas[0]],
+                    fila[tabla.Columnas[1]],
+                    fila[tabla.Columnas[3]],
+                    fila[tabla.Columnas[4]],
+                    fecha,
+                    aprobado);
                 if (emision is not null) emisiones.Add(emision);
             }
-            if (!await SiguienteAsync(tabla)) return SriValorConIntereses.Resolver(emisiones, "ESTADO_CUENTA");
+            if (!await SiguienteAsync(tabla))
+                return SriValorConIntereses.ResolverEstadoCuenta(emisiones, fecha, aprobado);
         }
         return new(null, "Consulta de movimientos incompleta; no se guardó un importe aproximado.");
     }
