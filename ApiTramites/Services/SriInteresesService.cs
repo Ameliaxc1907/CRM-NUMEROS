@@ -236,55 +236,228 @@ public sealed class SriInteresesService
     private static async Task LlenarFechaAsync(IFrame frame, string etiqueta, DateTime fecha)
     {
         var input = frame.GetByLabel(etiqueta, new() { Exact = true }).First;
-        if (await input.CountAsync() == 0) input = frame.GetByText(etiqueta, new() { Exact = true }).First.Locator("xpath=following::input[not(@type='hidden')][1]");
-        var valor = await input.GetAttributeAsync("type") == "date" ? fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        if (await input.InputValueAsync() == valor) return;
+        if (await input.CountAsync() == 0)
+            input = frame.GetByText(etiqueta, new() { Exact = true }).First
+                .Locator("xpath=following::input[not(@type='hidden')][1]");
+        if (await input.CountAsync() == 0)
+            throw new InvalidOperationException($"No se encontró el campo {etiqueta} en la consulta de intereses.");
+
+        var valor = await input.GetAttributeAsync("type") == "date"
+            ? fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
+
+        // Primera opción: campo realmente editable. Es la ruta más simple y no abre el calendario.
         if (await input.IsEditableAsync())
         {
-            await input.FillAsync(valor, new() { Timeout = 3000 });
-            await input.PressAsync("Tab");
-        }
-        else
-        {
-            var boton = input.Locator("xpath=following-sibling::*[contains(@class,'ui-datepicker-trigger')]").First;
-            if (await boton.CountAsync() > 0) await boton.ClickAsync();
-            else await input.ClickAsync();
-            var calendario = frame.Locator(".ui-datepicker:visible").First;
-            await calendario.WaitForAsync(new() { Timeout = 3000 });
-            var elegido = false;
-            for (var paso = 0; paso < 36; paso++)
+            try
             {
-                var dia = calendario.Locator($"td[data-year='{fecha.Year}'][data-month='{fecha.Month - 1}'] a")
-                    .Filter(new() { HasTextRegex = new Regex($"^{fecha.Day}$") });
-                if (await dia.CountAsync() > 0)
-                {
-                    await dia.First.ClickAsync();
-                    elegido = true;
-                    break;
-                }
-                var anio = calendario.Locator("select.ui-datepicker-year");
-                var mes = calendario.Locator("select.ui-datepicker-month");
-                if (await anio.CountAsync() > 0 && await anio.InputValueAsync() != fecha.Year.ToString(CultureInfo.InvariantCulture))
-                {
-                    await anio.SelectOptionAsync(fecha.Year.ToString(CultureInfo.InvariantCulture));
-                    continue;
-                }
-                if (await mes.CountAsync() > 0 && await mes.InputValueAsync() != (fecha.Month - 1).ToString(CultureInfo.InvariantCulture))
-                {
-                    await mes.SelectOptionAsync((fecha.Month - 1).ToString(CultureInfo.InvariantCulture));
-                    continue;
-                }
-                var referencia = calendario.Locator("td[data-year][data-month]:not(.ui-datepicker-other-month)").First;
-                var visible = new DateTime(int.Parse((await referencia.GetAttributeAsync("data-year"))!, CultureInfo.InvariantCulture),
-                    int.Parse((await referencia.GetAttributeAsync("data-month"))!, CultureInfo.InvariantCulture) + 1, 1);
-                var navegacion = calendario.Locator(fecha < visible ? ".ui-datepicker-prev" : ".ui-datepicker-next");
-                if (await navegacion.CountAsync() == 0 || await navegacion.GetAttributeAsync("aria-disabled") == "true") break;
-                await navegacion.ClickAsync(new() { Timeout = 2000 });
+                await input.FillAsync(valor, new() { Timeout = 2500 });
+                await input.DispatchEventAsync("input");
+                await input.DispatchEventAsync("change");
+                await input.PressAsync("Tab", new() { Timeout = 1500 });
             }
-            if (!elegido) throw new InvalidOperationException($"No se pudo seleccionar {etiqueta} en el calendario del SRI.");
+            catch (PlaywrightException) { }
+            if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
         }
-        if (SriValorConIntereses.Fecha(await input.InputValueAsync()) != fecha.Date)
-            throw new InvalidOperationException($"El calendario no confirmó {etiqueta}; se canceló la consulta para evitar leer otro período.");
+
+        // Segunda opción: usar directamente la API de jQuery UI DatePicker. El SRI vuelve a
+        // renderizar las celdas del calendario; setDate evita depender de esos nodos efímeros.
+        if (await EstablecerFechaProgramaticamenteAsync(input, fecha, valor))
+        {
+            await Task.Delay(80);
+            if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
+        }
+
+        // Último recurso: abrir el calendario y navegarlo. Cada iteración vuelve a localizar
+        // todos los elementos y el clic del día se ejecuta dentro del DOM actual de forma atómica.
+        await AbrirCalendarioAsync(frame, input);
+        if (await SeleccionarFechaCalendarioAsync(frame, input, fecha))
+        {
+            if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
+        }
+
+        // Un último set programático ayuda cuando el calendario se cerró/recreó durante el clic.
+        if (await EstablecerFechaProgramaticamenteAsync(input, fecha, valor))
+        {
+            await Task.Delay(80);
+            if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
+        }
+
+        throw new InvalidOperationException($"El calendario no confirmó {etiqueta}; se canceló la consulta para evitar leer otro período.");
+    }
+
+    private static bool FechaConfirmada(string? valor, DateTime fecha) =>
+        SriValorConIntereses.Fecha(valor ?? string.Empty) == fecha.Date;
+
+    private static async Task<bool> EstablecerFechaProgramaticamenteAsync(ILocator input, DateTime fecha, string valor)
+    {
+        try
+        {
+            return await input.EvaluateAsync<bool>(@"(e,arg) => {
+                const win = e.ownerDocument.defaultView;
+                if (!win) return false;
+                const target = new win.Date(arg.year, arg.month - 1, arg.day, 12, 0, 0);
+                let aplicadoPorWidget = false;
+                try {
+                    const jq = win.jQuery || win.$;
+                    if (jq && jq.fn && typeof jq.fn.datepicker === 'function') {
+                        jq(e).datepicker('setDate', target);
+                        aplicadoPorWidget = true;
+                    }
+                } catch (_) { }
+
+                // Si no hay widget jQuery UI (o no actualizó el input), preservar readonly y
+                // escribir mediante el setter nativo. El servidor recibe este mismo input.
+                if (!aplicadoPorWidget || !e.value) {
+                    try {
+                        const descriptor = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value');
+                        if (descriptor && descriptor.set) descriptor.set.call(e, arg.value);
+                        else e.value = arg.value;
+                    } catch (_) { e.value = arg.value; }
+                }
+
+                try { e.dispatchEvent(new win.Event('input', { bubbles: true })); } catch (_) { }
+                try { e.dispatchEvent(new win.Event('change', { bubbles: true })); } catch (_) { }
+                return true;
+            }", new { year = fecha.Year, month = fecha.Month, day = fecha.Day, value = valor });
+        }
+        catch (PlaywrightException)
+        {
+            return false;
+        }
+    }
+
+    private static async Task AbrirCalendarioAsync(IFrame frame, ILocator input)
+    {
+        for (var intento = 0; intento < 3; intento++)
+        {
+            var visible = frame.Locator(".ui-datepicker:visible").First;
+            if (await visible.CountAsync() > 0) return;
+
+            try
+            {
+                var boton = input.Locator("xpath=following-sibling::*[contains(@class,'ui-datepicker-trigger')]").First;
+                if (await boton.CountAsync() > 0)
+                    await boton.EvaluateAsync("e => e.click()");
+                else
+                    await input.EvaluateAsync("e => e.click()");
+            }
+            catch (PlaywrightException) { }
+
+            var limite = DateTime.UtcNow.AddMilliseconds(1200);
+            while (DateTime.UtcNow < limite)
+            {
+                if (await frame.Locator(".ui-datepicker:visible").CountAsync() > 0) return;
+                await Task.Delay(60);
+            }
+        }
+
+        throw new InvalidOperationException("No se pudo abrir el calendario del SRI para seleccionar la fecha.");
+    }
+
+    private static async Task<bool> SeleccionarFechaCalendarioAsync(IFrame frame, ILocator input, DateTime fecha)
+    {
+        var year = fecha.Year.ToString(CultureInfo.InvariantCulture);
+        var month = (fecha.Month - 1).ToString(CultureInfo.InvariantCulture);
+        var patronDia = new Regex($"^{fecha.Day}$");
+
+        for (var paso = 0; paso < 36; paso++)
+        {
+            var calendario = frame.Locator(".ui-datepicker:visible").First;
+            if (await calendario.CountAsync() == 0) return FechaConfirmada(await input.InputValueAsync(), fecha);
+
+            // Re-localizar el día en cada intento. Evaluate(click) no espera estabilidad del nodo,
+            // por lo que evita el error "element was detached from the DOM" del DatePicker del SRI.
+            for (var intento = 0; intento < 4; intento++)
+            {
+                var dia = frame.Locator(".ui-datepicker:visible").First
+                    .Locator($"td[data-year='{year}'][data-month='{month}'] a")
+                    .Filter(new() { HasTextRegex = patronDia }).First;
+                if (await dia.CountAsync() == 0) break;
+                try
+                {
+                    await dia.EvaluateAsync("e => e.click()");
+                    await Task.Delay(100);
+                    if (FechaConfirmada(await input.InputValueAsync(), fecha)) return true;
+                }
+                catch (PlaywrightException)
+                {
+                    await Task.Delay(60);
+                }
+            }
+
+            calendario = frame.Locator(".ui-datepicker:visible").First;
+            if (await calendario.CountAsync() == 0) return FechaConfirmada(await input.InputValueAsync(), fecha);
+
+            var anio = calendario.Locator("select.ui-datepicker-year").First;
+            if (await anio.CountAsync() > 0)
+            {
+                var actual = await anio.InputValueAsync();
+                if (actual != year)
+                {
+                    await CambiarSelectCalendarioAsync(anio, year);
+                    await Task.Delay(100);
+                    continue;
+                }
+            }
+
+            calendario = frame.Locator(".ui-datepicker:visible").First;
+            if (await calendario.CountAsync() == 0) return FechaConfirmada(await input.InputValueAsync(), fecha);
+            var mes = calendario.Locator("select.ui-datepicker-month").First;
+            if (await mes.CountAsync() > 0)
+            {
+                var actual = await mes.InputValueAsync();
+                if (actual != month)
+                {
+                    await CambiarSelectCalendarioAsync(mes, month);
+                    await Task.Delay(100);
+                    continue;
+                }
+            }
+
+            calendario = frame.Locator(".ui-datepicker:visible").First;
+            var referencia = calendario.Locator("td[data-year][data-month]:not(.ui-datepicker-other-month)").First;
+            if (await referencia.CountAsync() == 0) break;
+            var yearVisible = await referencia.GetAttributeAsync("data-year");
+            var monthVisible = await referencia.GetAttributeAsync("data-month");
+            if (!int.TryParse(yearVisible, NumberStyles.Integer, CultureInfo.InvariantCulture, out var y) ||
+                !int.TryParse(monthVisible, NumberStyles.Integer, CultureInfo.InvariantCulture, out var m))
+                break;
+
+            var visible = new DateTime(y, m + 1, 1);
+            var selector = fecha.Date < visible ? ".ui-datepicker-prev" : ".ui-datepicker-next";
+            var navegacion = calendario.Locator(selector).First;
+            if (await navegacion.CountAsync() == 0 || await navegacion.GetAttributeAsync("aria-disabled") == "true") break;
+            try
+            {
+                await navegacion.EvaluateAsync("e => e.click()");
+                await Task.Delay(100);
+            }
+            catch (PlaywrightException)
+            {
+                await Task.Delay(80);
+            }
+        }
+
+        return FechaConfirmada(await input.InputValueAsync(), fecha);
+    }
+
+    private static async Task CambiarSelectCalendarioAsync(ILocator select, string valor)
+    {
+        try
+        {
+            await select.EvaluateAsync(@"(e,value) => {
+                e.value = value;
+                const win = e.ownerDocument.defaultView;
+                e.dispatchEvent(new win.Event('change', { bubbles: true }));
+            }", valor);
+        }
+        catch (PlaywrightException)
+        {
+            // Fallback estándar; el locator se vuelve a construir en la siguiente iteración.
+            await select.SelectOptionAsync(valor, new() { Timeout = 1500 });
+        }
     }
 
     private async Task ClickCargaAsync(ILocator control)
