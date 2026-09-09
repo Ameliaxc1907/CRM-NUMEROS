@@ -80,8 +80,6 @@ public static class SriValorConIntereses
         var dia = Fecha(fecha);
         if (!dia.HasValue || !FechaCercana(dia.Value, referencia)) return null;
 
-        // MONTO DEL MOVIMIENTO identifica el valor propio de cada emisión. SALDO FINAL puede ser
-        // acumulativo y por eso solo se usa como respaldo cuando el portal no muestra el monto.
         var monto = Importe(montoMovimiento);
         var saldo = Importe(saldoFinal);
         var valor = monto ?? saldo;
@@ -90,7 +88,7 @@ public static class SriValorConIntereses
         var diferencia = valor.Value - aprobado;
         if (diferencia < -0.02m || diferencia > MargenIntereses(aprobado)) return null;
 
-        return new(codigo.Trim(), dia.Value, valor.Value, "ESTADO_CUENTA");
+        return new(codigo.Trim(), dia.Value, valor.Value, "ESTADO_CUENTA_MOVIMIENTO");
     }
 
     public static ResultadoValorConIntereses ResolverEstadoCuenta(
