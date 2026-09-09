@@ -29,7 +29,6 @@ public sealed class SriInteresesService
             catch (PlaywrightException) { }
             catch (TimeoutException) { }
             if (buzon?.Emision is not null) return buzon;
-            // Una relación ambigua no se convierte en cierta por aproximar el importe en otra pantalla.
             if (buzon?.Mensaje.StartsWith("Hay varias", StringComparison.Ordinal) == true) return buzon;
             if (!fechaContestacion.HasValue || !valorAprobado.HasValue || valorAprobado.Value <= 0)
                 return new(null, "No se encontró la emisión en el buzón. Falta fecha de contestación o valor aprobado para contrastar el estado de cuenta.");
@@ -99,7 +98,6 @@ public sealed class SriInteresesService
         {
             var zona = etiquetas.Nth(i);
             if (!await zona.IsVisibleAsync()) continue;
-            // El resumen del SRI puede ser una tarjeta div, no una fila de tabla.
             for (var nivel = 0; nivel < 5; nivel++)
             {
                 var acciones = zona.Locator("a:visible,button:visible,input[type='image']:visible,[role='button']:visible,[onclick]:visible");
@@ -136,7 +134,7 @@ public sealed class SriInteresesService
                 if (filas[i].Length <= tabla.Columnas.Max()) continue;
                 if (SriValorConIntereses.Normalizar(filas[i][tabla.Columnas[1]]) != "EMISION DE NOTA DE CREDITO DESMATERIALIZADA") continue;
                 var fechaAlerta = SriValorConIntereses.Fecha(filas[i][tabla.Columnas[0]]);
-                if (fecha.HasValue && fechaAlerta.HasValue && fechaAlerta.Value < fecha.Value.Date) continue;
+                if (fecha.HasValue && fechaAlerta.HasValue && !SriValorConIntereses.FechaCercana(fechaAlerta.Value, fecha.Value)) continue;
                 var celda = tabla.Elemento.Locator(":scope > tbody > tr").Nth(i).Locator(":scope > td").Nth(tabla.Columnas[2]);
                 var accion = await AccionLecturaAsync(celda);
                 if (accion is null) throw new InvalidOperationException("No se identificó la acción para leer una alerta de emisión.");
@@ -208,8 +206,12 @@ public sealed class SriInteresesService
         if (frameDatos is null) return new(null, abrioMovimientos
             ? "Se abrió Ver movimientos, pero el formulario no terminó de cargar."
             : "No se encontró la tarjeta de títulos valor ni la tabla de movimientos en el estado de cuenta.");
-        await LlenarFechaAsync(frameDatos, "Fecha inicio", fecha);
-        await LlenarFechaAsync(frameDatos, "Fecha fin", fecha.AddDays(30) < DateTime.Today ? fecha.AddDays(30) : DateTime.Today);
+
+        var fechaInicio = SriValorConIntereses.FechaInicioConsulta(fecha);
+        var fechaFin = SriValorConIntereses.FechaFinConsulta(fecha, DateTime.Today);
+        await LlenarFechaAsync(frameDatos, "Fecha inicio", fechaInicio);
+        await LlenarFechaAsync(frameDatos, "Fecha fin", fechaFin);
+
         var buscar = frameDatos.GetByRole(AriaRole.Button, new() { Name = "Buscar", Exact = true }).First;
         if (await buscar.CountAsync() == 0) buscar = frameDatos.Locator("input[type='submit'][value='Buscar']").First;
         await ClickCargaAsync(buscar);
@@ -247,7 +249,6 @@ public sealed class SriInteresesService
             : fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
 
-        // Primera opción: campo realmente editable. Es la ruta más simple y no abre el calendario.
         if (await input.IsEditableAsync())
         {
             try
@@ -261,23 +262,18 @@ public sealed class SriInteresesService
             if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
         }
 
-        // Segunda opción: usar directamente la API de jQuery UI DatePicker. El SRI vuelve a
-        // renderizar las celdas del calendario; setDate evita depender de esos nodos efímeros.
         if (await EstablecerFechaProgramaticamenteAsync(input, fecha, valor))
         {
             await Task.Delay(80);
             if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
         }
 
-        // Último recurso: abrir el calendario y navegarlo. Cada iteración vuelve a localizar
-        // todos los elementos y el clic del día se ejecuta dentro del DOM actual de forma atómica.
         await AbrirCalendarioAsync(frame, input);
         if (await SeleccionarFechaCalendarioAsync(frame, input, fecha))
         {
             if (FechaConfirmada(await input.InputValueAsync(), fecha)) return;
         }
 
-        // Un último set programático ayuda cuando el calendario se cerró/recreó durante el clic.
         if (await EstablecerFechaProgramaticamenteAsync(input, fecha, valor))
         {
             await Task.Delay(80);
@@ -306,9 +302,6 @@ public sealed class SriInteresesService
                         aplicadoPorWidget = true;
                     }
                 } catch (_) { }
-
-                // Si no hay widget jQuery UI (o no actualizó el input), preservar readonly y
-                // escribir mediante el setter nativo. El servidor recibe este mismo input.
                 if (!aplicadoPorWidget || !e.value) {
                     try {
                         const descriptor = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value');
@@ -316,7 +309,6 @@ public sealed class SriInteresesService
                         else e.value = arg.value;
                     } catch (_) { e.value = arg.value; }
                 }
-
                 try { e.dispatchEvent(new win.Event('input', { bubbles: true })); } catch (_) { }
                 try { e.dispatchEvent(new win.Event('change', { bubbles: true })); } catch (_) { }
                 return true;
@@ -334,7 +326,6 @@ public sealed class SriInteresesService
         {
             var visible = frame.Locator(".ui-datepicker:visible").First;
             if (await visible.CountAsync() > 0) return;
-
             try
             {
                 var boton = input.Locator("xpath=following-sibling::*[contains(@class,'ui-datepicker-trigger')]").First;
@@ -344,7 +335,6 @@ public sealed class SriInteresesService
                     await input.EvaluateAsync("e => e.click()");
             }
             catch (PlaywrightException) { }
-
             var limite = DateTime.UtcNow.AddMilliseconds(1200);
             while (DateTime.UtcNow < limite)
             {
@@ -352,7 +342,6 @@ public sealed class SriInteresesService
                 await Task.Delay(60);
             }
         }
-
         throw new InvalidOperationException("No se pudo abrir el calendario del SRI para seleccionar la fecha.");
     }
 
@@ -366,9 +355,6 @@ public sealed class SriInteresesService
         {
             var calendario = frame.Locator(".ui-datepicker:visible").First;
             if (await calendario.CountAsync() == 0) return FechaConfirmada(await input.InputValueAsync(), fecha);
-
-            // Re-localizar el día en cada intento. Evaluate(click) no espera estabilidad del nodo,
-            // por lo que evita el error "element was detached from the DOM" del DatePicker del SRI.
             for (var intento = 0; intento < 4; intento++)
             {
                 var dia = frame.Locator(".ui-datepicker:visible").First
@@ -389,7 +375,6 @@ public sealed class SriInteresesService
 
             calendario = frame.Locator(".ui-datepicker:visible").First;
             if (await calendario.CountAsync() == 0) return FechaConfirmada(await input.InputValueAsync(), fecha);
-
             var anio = calendario.Locator("select.ui-datepicker-year").First;
             if (await anio.CountAsync() > 0)
             {
@@ -455,7 +440,6 @@ public sealed class SriInteresesService
         }
         catch (PlaywrightException)
         {
-            // Fallback estándar; el locator se vuelve a construir en la siguiente iteración.
             await select.SelectOptionAsync(valor, new() { Timeout = 1500 });
         }
     }
@@ -469,7 +453,7 @@ public sealed class SriInteresesService
                 r => r.Request.ResourceType is "xhr" or "fetch" or "document", new() { Timeout = 5000 });
             await response.FinishedAsync().WaitAsync(TimeSpan.FromSeconds(5));
         }
-        catch (TimeoutException) { /* La paginación también puede ser local. No repetir el clic. */ }
+        catch (TimeoutException) { }
     }
 
     private async Task<bool> SiguienteAsync(Tabla tabla)
