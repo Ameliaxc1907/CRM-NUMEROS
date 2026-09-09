@@ -69,12 +69,11 @@ public static class SriValorConIntereses
     {
         if (aprobado <= 0) return 0;
 
-        // No intentamos calcular jurídicamente los intereses: este margen solo sirve para
-        // asociar una emisión del estado de cuenta al trámite. La fecha y el tipo EMISION
-        // siguen siendo obligatorios y, si hay varias coincidencias, Resolver no elige una.
-        // Para valores pequeños el antiguo margen de $5 era insuficiente; para valores altos
-        // se admite hasta 50% adicional, con un mínimo absoluto de $50.
-        return Math.Max(50m, aprobado * 0.50m);
+        // Este margen sirve solo para asociar una emisión al trámite, no para calcular
+        // jurídicamente intereses. Para importes pequeños se admiten diferencias reales
+        // superiores a unos pocos dólares; para importes grandes se limita la amplitud
+        // para no confundir emisiones de otros trámites del mismo cliente.
+        return Math.Max(50m, Math.Min(250m, aprobado * 0.05m));
     }
 
     public static EmisionSri? LeerMovimiento(string nombre, string fecha, string codigo, string saldo,
@@ -85,8 +84,7 @@ public static class SriValorConIntereses
         var valor = Importe(saldo);
         if (!dia.HasValue || !valor.HasValue || !FechaCercana(dia.Value, referencia)) return null;
 
-        // "Aprobado + intereses" no puede ser materialmente menor que el aprobado.
-        // Se toleran dos centavos por redondeos/formato del portal.
+        // "Aprobado + intereses" no debe ser inferior al aprobado salvo centavos de redondeo.
         var diferencia = valor.Value - aprobado;
         if (diferencia < -0.02m || diferencia > MargenIntereses(aprobado)) return null;
 
