@@ -2,6 +2,18 @@ using ApiTramites.Services;
 using Microsoft.Playwright;
 using System.Reflection;
 
+if (args.Contains("--solo-intereses"))
+{
+    await InteresesChecks.RunAsync();
+    return;
+}
+
+if (args.Contains("--solo-correspondencia"))
+{
+    CorrespondenciaChecks.Run();
+    return;
+}
+
 var extractor = typeof(SriService).Assembly.GetType("ApiTramites.CrmWorker.ValorAprobadoPdf")!.GetMethod("Extraer")!;
 if (args.Contains("--pdf-locales"))
 {
@@ -230,6 +242,21 @@ foreach (var servicio in new[] { typeof(SriProvidenciaRobustaService), typeof(Sr
     if (candidatos.Count != 1) throw new Exception("No filtró el tipo de documento y el número de trámite antes de descargar.");
 }
 Console.WriteLine("Filtrado previo: excluye oficios persuasivos y documentos de otro trámite.");
+
+foreach (var caso in new[] { ("117012026PDEV0009643", "1170120260497826"), ("117012025PDEV0019458", "1170120250991105") })
+{
+    await page.SetContentAsync($"<table id='providencias'><thead><tr><th>Documento</th><th>Número de Documento</th><th>Fecha Notificación</th><th>Vista Previa del Documento</th><th>Número Trámite</th></tr></thead><tbody><tr><td>Providencia Contestaciones Tramites</td><td>{caso.Item1}</td><td>13/07/2026</td><td><a>PDF</a></td><td>{caso.Item2}</td></tr></tbody></table>");
+    var buscar = typeof(SriProvidenciaRobustaService).GetMethod("ObtenerCandidatosAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+    var tarea = (Task)buscar.Invoke(null, new object[] { page.MainFrame, caso.Item2, "providencias", new DateTime(2025, 8, 29) })!;
+    await tarea;
+    var candidatos = (System.Collections.IList)tarea.GetType().GetProperty("Result")!.GetValue(tarea)!;
+    if (candidatos.Count != 1) throw new Exception("Excluyó la providencia " + caso.Item1);
+}
+var constructorCompartido = typeof(SriProvidenciaRobustaService).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance,
+    null, new[] { typeof(IBrowserContext), typeof(string), typeof(int) }, null)!;
+await ((IAsyncDisposable)constructorCompartido.Invoke(new object[] { contexto, "perfil-prueba", 10 })).DisposeAsync();
+if (page.IsClosed) throw new Exception("La consulta complementaria cerró la sesión compartida.");
+Console.WriteLine("Providencias en línea: ambos PDEV pasan el filtro y se conserva la sesión compartida.");
 
 await contexto.RouteAsync("**/SriClaves/Generacion/cambia?legado=true", route => route.FulfillAsync(new()
 {

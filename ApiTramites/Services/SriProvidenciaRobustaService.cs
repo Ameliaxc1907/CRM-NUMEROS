@@ -20,8 +20,15 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     private readonly string _perfilChrome;
     private readonly int _timeoutMs;
     private readonly bool _headless;
+    private readonly bool _sesionCompartida;
     private IPlaywright? _playwright;
     private IBrowserContext? _contexto;
+
+    public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
+        DateTime? fecha, decimal? aprobado) => new SriInteresesService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
+            .BuscarAsync(tramite, resolucion, fecha, aprobado);
+
 
     private enum EstadoLogin { Correcto, Rechazado, Indeterminado }
 
@@ -39,6 +46,13 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         _perfilChrome = perfilChrome;
         _timeoutMs = timeoutSegundos * 1000;
         _headless = headless;
+    }
+
+    internal SriProvidenciaRobustaService(IBrowserContext contexto, string perfilChrome, int timeoutSegundos)
+        : this("https://srienlinea.sri.gob.ec/sri-en-linea/contribuyente/perfil", perfilChrome, timeoutSegundos, true)
+    {
+        _contexto = contexto;
+        _sesionCompartida = true;
     }
 
     public async Task InicializarAsync()
@@ -97,7 +111,11 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 $"[SRI] Fecha ingreso del trámite: {fechaIngresoTramite:dd/MM/yyyy}. " +
                 "Solo se revisarán documentos notificados desde esa fecha.");
 
-            if (!await EsPerfilAutenticadoAsync(pagina))
+            if (_sesionCompartida && (pagina.Url.Contains("/auth/", StringComparison.OrdinalIgnoreCase) ||
+                await pagina.Locator("input[type='password']:visible").CountAsync() > 0))
+                return new(false, false, numeroTramite, Mensaje: "La sesión expiró al consultar providencias; no se repitió el login.");
+
+            if (!_sesionCompartida && !await EsPerfilAutenticadoAsync(pagina))
             {
                 Console.WriteLine("[SRI] 2. Abriendo Iniciar sesión...");
                 if (!await ClickTextoVisibleAsync(pagina, "Iniciar sesión", false) &&
@@ -229,7 +247,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                         $"[SRI] Tabla {indiceTabla + 1}, página {paginaTabla}: " +
                         $"{candidatos.Count} providencia(s)/resolución(es) candidata(s).");
 
-                    foreach (var candidato in candidatos.Where(x => revisados.Add(x.NumeroDocumento)))
+                    foreach (var candidato in candidatos.Where(x =>
+                        (!_sesionCompartida || Normalizar(x.Texto).Contains("PROVIDENCIA")) && revisados.Add(x.NumeroDocumento)))
                     {
                         var tipo = Normalizar(candidato.Texto).Contains("RESOLUCION")
                             ? "RESOLUCIÓN"
@@ -477,7 +496,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 if (!string.IsNullOrEmpty(tramiteFila) && !Regex.IsMatch(tramiteFila, @"(?<!\d)" + Regex.Escape(numeroTramite) + @"(?!\d)")) continue;
             }
             var tipoFila = Regex.Replace(Normalizar(await celdas.First.InnerTextAsync()), @"\s+", " ");
-            var esDocumentoPermitido = tipoFila is "PROVIDENCIA CONTESTACIONES TRAMITES" or "RESOLUCION CONTESTACIONES TRAMITES" or "RESOLUCION DE RECLAMO" or "PROVIDENCIA DE REQUERIMIENTO DE INFORMACION";
+            var esDocumentoPermitido = tipoFila is "PROVIDENCIA CONTESTACIONES TRAMITES" or "RESOLUCION CONTESTACIONES TRAMITES" or "RESOLUCION DE DEVOLUCION DE IMPUESTOS" or "RESOLUCION DE RECLAMO" or "PROVIDENCIA DE REQUERIMIENTO DE INFORMACION" or "PROVIDENCIA DE DEVOLUCION DE IMPUESTOS";
             if (!esDocumentoPermitido) continue;
             var numero = await ExtraerNumeroDocumentoAsync(fila);
             if (string.IsNullOrWhiteSpace(numero)) continue;
@@ -560,7 +579,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             using var pdf = PdfDocument.Open(ruta);
             foreach (var pagina in pdf.GetPages())
             {
-                sb.AppendLine(pagina.Text);
+                sb.AppendLine(UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(pagina));
                 if (sb.Length > 300_000) break;
             }
         }
@@ -568,12 +587,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         return sb.ToString();
     }
 
-    private static bool ContieneTramite(string textoPdf, string numeroTramite)
-    {
-        var texto = SoloAlfanumerico(textoPdf);
-        var tramite = SoloAlfanumerico(numeroTramite);
-        return tramite.Length >= 12 && texto.Contains(tramite, StringComparison.OrdinalIgnoreCase);
-    }
+    private static bool ContieneTramite(string texto, string numeroTramite) =>
+        SriDocumentoTramite.Corresponde(texto, numeroTramite);
 
     private static async Task RegistrarRechazoAsync(string diagnostico, string numeroDocumento, string numeroTramite, int bytes, string texto)
     {
@@ -914,7 +929,7 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_contexto is not null) await _contexto.CloseAsync();
+        if (!_sesionCompartida && _contexto is not null) await _contexto.CloseAsync();
         _playwright?.Dispose();
     }
 }

@@ -10,7 +10,7 @@ namespace ApiTramites.Services;
 /// <summary>
 /// Consulta exclusiva para trámites ingresados en línea mediante el módulo
 /// "Trámites y Notificaciones / Trámites / Historial de mis trámites".
-/// No interviene en la búsqueda de documentos notificados electrónicamente.
+/// Complementa la contestación con providencias de documentos notificados electrónicamente.
 /// </summary>
 public sealed class SriHistorialTramitesService : IAsyncDisposable
 {
@@ -22,6 +22,19 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
     private readonly bool _headless;
     private IPlaywright? _playwright;
     private IBrowserContext? _contexto;
+
+    public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
+        DateTime? fecha, decimal? aprobado) => new SriInteresesService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
+            .BuscarAsync(tramite, resolucion, fecha, aprobado);
+
+
+    public async Task<ResultadoBusquedaProvidencia> BuscarProvidenciasAsync(string tramite, string carpeta, DateTime fechaIngreso)
+    {
+        await using var servicio = new SriProvidenciaRobustaService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."), _perfilChrome, _timeoutMs / 1000);
+        return await servicio.BuscarProvidenciaAsync("", "", tramite, carpeta, fechaIngreso);
+    }
 
     private enum EstadoLogin { Correcto, Rechazado, Indeterminado }
 
@@ -510,8 +523,8 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         try
         {
             using var documento = PdfDocument.Open(rutaPdf);
-            var texto = string.Concat(documento.GetPages().Select(p => p.Text));
-            return SoloDigitos(texto).Contains(SoloDigitos(numeroTramite), StringComparison.Ordinal);
+            var texto = string.Join("\n", documento.GetPages().Select(p => UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(p)));
+            return SriDocumentoTramite.Corresponde(texto, numeroTramite);
         }
         catch { return false; }
     }

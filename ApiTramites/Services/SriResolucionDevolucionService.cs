@@ -25,6 +25,12 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
     private IPlaywright? _playwright;
     private IBrowserContext? _contexto;
 
+    public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
+        DateTime? fecha, decimal? aprobado) => new SriInteresesService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
+            .BuscarAsync(tramite, resolucion, fecha, aprobado);
+
+
     private sealed record Candidato(
         ILocator CeldaVistaPrevia,
         string NumeroDocumento,
@@ -561,7 +567,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
             using var pdf = PdfDocument.Open(ruta);
             foreach (var pagina in pdf.GetPages())
             {
-                sb.AppendLine(pagina.Text);
+                sb.AppendLine(UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(pagina));
                 if (sb.Length > 300_000) break;
             }
         }
@@ -569,12 +575,8 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         return sb.ToString();
     }
 
-    private static bool ContieneTramite(string texto, string numeroTramite)
-    {
-        var cuerpo = new string((texto ?? string.Empty).Where(char.IsLetterOrDigit).ToArray());
-        var tramite = new string((numeroTramite ?? string.Empty).Where(char.IsLetterOrDigit).ToArray());
-        return tramite.Length >= 12 && cuerpo.Contains(tramite, StringComparison.OrdinalIgnoreCase);
-    }
+    private static bool ContieneTramite(string texto, string numeroTramite) =>
+        SriDocumentoTramite.Corresponde(texto, numeroTramite);
 
     private static bool EsPdf(byte[]? bytes) =>
         bytes is { Length: > 500 } && bytes[0] == (byte)'%' && bytes[1] == (byte)'P' && bytes[2] == (byte)'D' && bytes[3] == (byte)'F';

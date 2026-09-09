@@ -15,7 +15,7 @@ internal static class ValorAprobadoPdf
         {
             using var pdf = PdfDocument.Open(ruta);
             var texto = string.Join("\n", pdf.GetPages().Select(page => ContentOrderTextExtractor.GetText(page)));
-            if (!Regex.IsMatch(texto, @"(?<!\d)" + Regex.Escape(tramite) + @"(?!\d)")) return null;
+            if (!ApiTramites.Services.SriDocumentoTramite.Corresponde(texto, tramite)) return null;
             var definitivo = ExtraerDecision(texto);
             if (definitivo.HasValue) return definitivo;
             var cuadros = ExtraerResumenes(string.Join("\n", pdf.GetPages().Select(LeerFilas)), out var tieneCuadro);
