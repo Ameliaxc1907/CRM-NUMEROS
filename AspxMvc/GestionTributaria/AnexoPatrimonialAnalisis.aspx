@@ -1,0 +1,919 @@
+<%@ Page Title="Análisis - Anexo Patrimonial" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="AnexoPatrimonialAnalisis.aspx.cs" Inherits="AspxMvc.GestionTributaria.AnexoPatrimonialAnalisis" %>
+
+<asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <style>
+        /* Contenedor principal alineado al CRM con paleta Celeste / Azul Claro */
+        .main-container-modern {
+            width: 100%;
+            max-width: 1200px;
+            margin: 15px auto 40px auto;
+            padding: 0 15px;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            color: #0f172a;
+        }
+
+        /* Encabezado minimalista corporativo luminoso con borde celeste */
+        .header-minimalist {
+            background-color: #ffffff;
+            padding: 20px 24px;
+            border-radius: 10px;
+            border: 1px solid #cce4f5;
+            border-top: 4px solid #0284c7;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.05);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .header-content {
+            text-align: left;
+        }
+        .header-subtitle {
+            display: block;
+            color: #0284c7;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
+        }
+        .main-title {
+            color: #075985;
+            font-weight: 800;
+            font-size: 1.65rem;
+            margin: 0;
+            letter-spacing: -0.01em;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 11px;
+            background-color: #f0f9ff;
+            color: #0369a1;
+            border-radius: 9999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            border: 1px solid #bae6fd;
+        }
+
+        /* Barra de etapas / Workflow Tracker */
+        .patrimonial-workflow-tracker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid #cce4f5;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 22px;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.03);
+            overflow-x: auto;
+        }
+        .patrimonial-workflow-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.81rem;
+            font-weight: 600;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .patrimonial-workflow-pill.is-active {
+            background: #e0f2fe;
+            color: #0284c7;
+            border-color: #38bdf8;
+            font-weight: 750;
+        }
+        .patrimonial-workflow-pill.is-completed {
+            background: #dcfce7;
+            color: #15803d;
+            border-color: #86efac;
+            font-weight: 700;
+        }
+
+        /* Tarjetas de Secciones estilo Luminoso / Celeste */
+        .patrimonial-card {
+            background: #ffffff;
+            border: 1px solid #cce4f5;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(2, 132, 199, 0.04);
+            margin-bottom: 22px;
+        }
+        .patrimonial-card-header {
+            background: linear-gradient(135deg, #e8f4fc 0%, #f4faff 100%);
+            color: #075985;
+            padding: 13px 18px;
+            border-radius: 7px 7px 0 0;
+            border-bottom: 1px solid #cce4f5;
+            border-left: 4px solid #0284c7;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .patrimonial-card-header--primary {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+            border-bottom: 1px solid #bae6fd;
+            border-left: 4px solid #0284c7;
+        }
+        .patrimonial-card-header--success {
+            background: linear-gradient(135deg, #eef9f3 0%, #f7fdfa 100%);
+            border-bottom: 1px solid #c7ebd8;
+            border-left: 4px solid #16a34a;
+        }
+        .patrimonial-card-header--slate {
+            background: linear-gradient(135deg, #f1f5f9 0%, #f8fafc 100%);
+            border-bottom: 1px solid #cbd5e1;
+            border-left: 4px solid #475569;
+        }
+        .patrimonial-card-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #075985;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: 0.1px;
+        }
+        .patrimonial-card-header--success .patrimonial-card-title {
+            color: #14532d;
+        }
+        .patrimonial-card-header--slate .patrimonial-card-title {
+            color: #334155;
+        }
+        .patrimonial-icon-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: #dbeafe;
+            color: #0284c7;
+            border: 1px solid #bfdbfe;
+            flex-shrink: 0;
+        }
+        .patrimonial-card-header--success .patrimonial-icon-badge {
+            background: #dcfce7;
+            color: #16a34a;
+            border-color: #bbf7d0;
+        }
+        .patrimonial-card-header--slate .patrimonial-icon-badge {
+            background: #e2e8f0;
+            color: #475569;
+            border-color: #cbd5e1;
+        }
+        .patrimonial-icon-badge svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .patrimonial-card-body {
+            padding: 18px 20px;
+        }
+
+        /* Banner de contexto año anterior */
+        .patrimonial-reference-box {
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 0.88rem;
+            flex-wrap: wrap;
+        }
+        .patrimonial-reference-box.has-prior {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-left: 4px solid #16a34a;
+            color: #14532d;
+        }
+        .patrimonial-reference-box.no-prior {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-left: 4px solid #d97706;
+            color: #78350f;
+        }
+
+        /* Tablas */
+        .patrimonial-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+            margin-bottom: 12px;
+        }
+        .patrimonial-table th {
+            background: #f0f7fc;
+            color: #0369a1;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 2px solid #bae6fd;
+        }
+        .patrimonial-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #eef2f6;
+            vertical-align: middle;
+            color: #1e293b;
+        }
+        .patrimonial-table tr:hover {
+            background: #f8fafc;
+        }
+        .patrimonial-table tfoot td {
+            background: #f8fafc;
+            font-weight: 750;
+            border-top: 2px solid #cbd5e1;
+            padding: 11px 12px;
+            color: #0f172a;
+        }
+
+        /* Badges de Estado */
+        .badge-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .badge-continuacion {
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #86efac;
+        }
+        .badge-nuevo {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+        .badge-baja {
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+        }
+        .badge-confirmado {
+            background: #10b981;
+            color: #ffffff;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .badge-pendiente {
+            background: #f59e0b;
+            color: #ffffff;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* Botones Corporativos Celeste / Azul */
+        .btn-action-primary {
+            background: #0284c7;
+            color: #ffffff !important;
+            border: 1px solid #0369a1;
+            border-radius: 6px;
+            padding: 7px 16px;
+            font-weight: 600;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none !important;
+        }
+        .btn-action-primary:hover:not(:disabled) {
+            background: #0369a1;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+        }
+        .btn-action-primary:disabled {
+            background: #94a3b8 !important;
+            border-color: #94a3b8 !important;
+            cursor: not-allowed !important;
+            opacity: 0.65;
+        }
+        .btn-action-secondary {
+            background: #ffffff;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd;
+            border-radius: 6px;
+            padding: 7px 14px;
+            font-weight: 600;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none !important;
+        }
+        .btn-action-secondary:hover {
+            background: #f0f9ff;
+            color: #0284c7 !important;
+            border-color: #7dd3fc;
+        }
+        .btn-action-success {
+            background: #16a34a;
+            color: #ffffff !important;
+            border: 1px solid #15803d;
+            border-radius: 6px;
+            padding: 8px 18px;
+            font-weight: 650;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            text-decoration: none !important;
+        }
+        .btn-action-success:hover:not(:disabled) {
+            background: #15803d;
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
+        }
+        .btn-action-success:disabled {
+            background: #94a3b8 !important;
+            border-color: #94a3b8 !important;
+            cursor: not-allowed !important;
+            opacity: 0.65;
+        }
+        .summary-box {
+            background: #f8fafc;
+            border: 1px solid #cce4f5;
+            border-radius: 8px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        /* Variaciones: Verde para positivo, ROJO para negativo */
+        .patrimonial-table td.diff-pos,
+        .patrimonial-table .diff-pos,
+        .diff-pos {
+            color: #16a34a !important;
+            font-weight: 700 !important;
+        }
+        .patrimonial-table td.diff-neg,
+        .patrimonial-table .diff-neg,
+        .diff-neg {
+            color: #dc2626 !important; /* Rojo claro para valores negativos */
+            font-weight: 700 !important;
+        }
+        .patrimonial-table td.diff-zero,
+        .patrimonial-table .diff-zero,
+        .diff-zero {
+            color: #64748b !important;
+            font-weight: 600 !important;
+        }
+
+        /* Tarjetas de Variación Patrimonial */
+        .pat-metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .pat-metric-card {
+            background: #ffffff;
+            border: 1px solid #cce4f5;
+            border-radius: 8px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 4px rgba(2, 132, 199, 0.02);
+            transition: all 0.15s ease;
+        }
+        .pat-metric-card:hover {
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.06);
+        }
+        .pat-metric-card--actual {
+            border-left: 4px solid #0284c7;
+            background: #f0f9ff;
+        }
+        .pat-metric-card--anterior {
+            border-left: 4px solid #64748b;
+            background: #f8fafc;
+        }
+        .pat-metric-card--crecimiento {
+            border-left: 4px solid #16a34a;
+            background: #f0fdf4;
+        }
+        .pat-metric-card--decrecimiento {
+            border-left: 4px solid #dc2626;
+            background: #fef2f2;
+        }
+        .pat-metric-label {
+            display: block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .pat-metric-val {
+            display: block;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 3px;
+        }
+        .pat-metric-hint {
+            display: block;
+            font-size: 0.72rem;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+    </style>
+</asp:Content>
+
+<asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
+    <div class="main-container-modern">
+        
+        <!-- ENCABEZADO MINIMALISTA CORPORATIVO -->
+        <div class="header-minimalist">
+            <div class="header-content">
+                <span class="header-subtitle">GESTIÓN TRIBUTARIA &bull; MÓDULO DE ANÁLISIS PATRIMONIAL</span>
+                <h1 class="main-title">
+                    <asp:Label ID="lblNombreCliente" runat="server" Text="Cliente" />
+                </h1>
+                <div style="display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap;">
+                    <span class="status-badge">RUC / CÉDULA: <strong><asp:Label ID="lblRucCliente" runat="server" Text="-" /></strong></span>
+                    <span class="status-badge">AÑO FISCAL: <strong><asp:Label ID="lblAnioFiscal" runat="server" Text="-" /></strong></span>
+                    <span class="status-badge">SERVICIO #<strong><asp:Label ID="lblSecServicio" runat="server" Text="-" /></strong></span>
+                    <span class="status-badge" style="background-color: #e0f2fe; color: #0284c7; border-color: #bae6fd;">ESTADO: <strong>EN ANÁLISIS</strong></span>
+                </div>
+            </div>
+            <div>
+                <asp:HyperLink ID="lnkVolverFlujo" runat="server" NavigateUrl="~/GestionTributaria/PrincipalFlujo.aspx" CssClass="btn-action-secondary">
+                    &larr; Volver a Bandeja de Análisis
+                </asp:HyperLink>
+            </div>
+        </div>
+
+        <!-- WORKFLOW TRACKER -->
+        <div class="patrimonial-workflow-tracker">
+            <span class="patrimonial-workflow-pill is-completed">&#10003; 1. Registro</span>
+            <span class="patrimonial-workflow-pill is-active">&#9654; 2. Análisis y Comparación</span>
+            <span id="pillValidacion" runat="server" class="patrimonial-workflow-pill">3. Validación (3 Categorías)</span>
+            <span id="pillConfirmacion" runat="server" class="patrimonial-workflow-pill">4. Confirmación del Análisis</span>
+            <span id="pillArchivo" runat="server" class="patrimonial-workflow-pill">5. Archivo ZIP</span>
+            <span id="pillFinalizado" runat="server" class="patrimonial-workflow-pill">6. Finalizado</span>
+        </div>
+
+        <!-- ALERTA / ESTADO GENERAL -->
+        <asp:Panel ID="pnlMensajeGeneral" runat="server" Visible="false" style="padding: 12px 18px; border-radius: 8px; margin-bottom: 20px; font-weight: 600;">
+            <asp:Label ID="lblMensajeGeneral" runat="server" />
+        </asp:Panel>
+
+        <!-- BANNER DE CONTEXTO DEL AÑO ANTERIOR -->
+        <div id="divReferencia" runat="server" class="patrimonial-reference-box">
+            <div>
+                <strong>Año Anterior de Referencia:</strong> <asp:Label ID="lblAnioAnteriorTexto" runat="server" Text="2024" />
+                <div style="font-size: 0.82rem; margin-top: 2px;">
+                    <asp:Label ID="lblDetalleReferencia" runat="server" Text="Contrastando bienes registrados contra el periodo fiscal previo." />
+                </div>
+            </div>
+            <div>
+                <asp:Label ID="lblBadgeReferencia" runat="server" CssClass="badge-status badge-continuacion" Text="Declaración encontrada" />
+            </div>
+        </div>
+
+        <!-- 1. BIENES INMUEBLES (CATEGORÍA G) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M3 21h18M3 9l9-7 9 7v12H3V9z"/><path d="M9 21V12h6v9"/></svg>
+                    </span>
+                    1. Bienes Inmuebles (Categoría G)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoInmuebles" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnConfirmarInmuebles" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarInmuebles_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptInmuebles" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Clave Catastral / ID</th>
+                                    <th>Descripción / Tipo</th>
+                                    <th>Ubicación</th>
+                                    <th>Estado</th>
+                                    <th style="text-align: right;">Valor Año Ant.</th>
+                                    <th style="text-align: right;">Valor Año Act.</th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;"><strong><%# FormatoMoneda(Eval("ValorActual")) %></strong></td>
+                            <td style="text-align: right;" class='<%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Inmuebles:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotInmAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotInmAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotInmVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinInmuebles" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran bienes inmuebles en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 2. VEHÍCULOS (CATEGORÍA E) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M5 17h14M5 17a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.5L8 4h8l1.5 3H19a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0zm10 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"/></svg>
+                    </span>
+                    2. Vehículos Motorizados, Naves y Aeronaves (Categoría E)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoVehiculos" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnConfirmarVehiculos" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarVehiculos_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptVehiculos" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Registro / Placa</th>
+                                    <th>Descripción / Tipo</th>
+                                    <th>Ubicación</th>
+                                    <th>Estado</th>
+                                    <th style="text-align: right;">Valor Año Ant.</th>
+                                    <th style="text-align: right;">Valor Año Act.</th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;"><strong><%# FormatoMoneda(Eval("ValorActual")) %></strong></td>
+                            <td style="text-align: right;" class='<%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Vehículos:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotVehAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotVehAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotVehVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinVehiculos" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran vehículos en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 3. BIENES MUEBLES (CATEGORÍA D) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                    </span>
+                    3. Bienes Muebles y Construcciones en Curso (Categoría D)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoMuebles" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnConfirmarMuebles" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarMuebles_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptMuebles" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Tipo de Bien</th>
+                                    <th>Descripción</th>
+                                    <th>Ubicación</th>
+                                    <th>Estado</th>
+                                    <th style="text-align: right;">Valor Año Ant.</th>
+                                    <th style="text-align: right;">Valor Año Act.</th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;"><strong><%# FormatoMoneda(Eval("ValorActual")) %></strong></td>
+                            <td style="text-align: right;" class='<%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Bienes Muebles:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotMueAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotMueAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotMueVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinMuebles" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran bienes muebles en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 4. VARIACIÓN PATRIMONIAL (AÑO ACTUAL VS. AÑO ANTERIOR) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    </span>
+                    4. Variación Patrimonial (Año Actual vs. Año Anterior)
+                </h2>
+                <asp:Label ID="lblEstadoVariacion" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+            </div>
+            <div class="patrimonial-card-body">
+                <p style="font-size: 0.88rem; color: #607285; margin-bottom: 16px;">
+                    Comparación automática de la masa patrimonial declarada para determinar variaciones y requerimientos de justificación conforme al DPT/DIMM del SRI.
+                </p>
+
+                <!-- GRID DE MÉTRICAS -->
+                <div class="pat-metric-grid">
+                    <div class="pat-metric-card pat-metric-card--actual">
+                        <span class="pat-metric-label">Patrimonio Actual</span>
+                        <strong class="pat-metric-val">
+                            <asp:Label ID="lblVarPatActual" runat="server" Text="$ 0.00" />
+                        </strong>
+                        <span class="pat-metric-hint">Activos menos pasivos del periodo</span>
+                    </div>
+
+                    <div class="pat-metric-card pat-metric-card--anterior">
+                        <span class="pat-metric-label">Patrimonio Año Anterior</span>
+                        <strong class="pat-metric-val">
+                            <asp:Label ID="lblVarPatAnterior" runat="server" Text="$ 0.00" />
+                        </strong>
+                        <span class="pat-metric-hint">Declaración del periodo anterior</span>
+                    </div>
+
+                    <div class="pat-metric-card pat-metric-card--crecimiento">
+                        <span class="pat-metric-label" style="color: #16a34a;">Crecimiento Patrimonial</span>
+                        <strong class="pat-metric-val" style="color: #16a34a;">
+                            <asp:Label ID="lblVarPatCrecimiento" runat="server" Text="$ 0.00" />
+                        </strong>
+                        <span class="pat-metric-hint" style="color: #16a34a;">Incremento patrimonial neto</span>
+                    </div>
+
+                    <div class="pat-metric-card pat-metric-card--decrecimiento">
+                        <span class="pat-metric-label" style="color: #dc2626;">Decrecimiento Patrimonial</span>
+                        <strong class="pat-metric-val" style="color: #dc2626;">
+                            <asp:Label ID="lblVarPatDecrecimiento" runat="server" Text="$ 0.00" />
+                        </strong>
+                        <span class="pat-metric-hint" style="color: #dc2626;">Disminución patrimonial neta</span>
+                    </div>
+                </div>
+
+                <!-- PANEL JUSTIFICACIÓN SI EXISTE CRECIMIENTO -->
+                <asp:Panel ID="pnlJustificacionCrecimiento" runat="server" Visible="false" style="background-color: #fff9ed; border: 1px solid #fbd38d; border-left: 4px solid #b46f14; border-radius: 6px; padding: 16px; margin-top: 14px;">
+                    <div style="font-weight: 700; color: #8a4805; font-size: 0.95rem; margin-bottom: 4px; display: flex; align-items: center; gap: 7px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#b46f14" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        Justificación Requerida por Crecimiento Patrimonial (SRI DIMM)
+                    </div>
+                    <p style="font-size: 0.84rem; color: #6a3604; margin-bottom: 12px; line-height: 1.45;">
+                        Se ha detectado un incremento patrimonial respecto al ejercicio anterior. Conforme a las normativas del DPT / DIMM del SRI, seleccione el motivo que sustenta la variación para habilitar la confirmación del análisis.
+                    </p>
+                    <div class="row g-2 align-items-center">
+                        <div class="col-lg-8 col-md-7 col-12">
+                            <label class="form-label fw-semibold text-dark mb-1" style="font-size: 0.82rem;">
+                                Motivo de justificación oficial: <span class="text-danger">*</span>
+                            </label>
+                            <asp:DropDownList ID="ddlJustificacionVariacion" runat="server" CssClass="form-select form-select-sm" style="font-size: 0.88rem; height: 38px; border: 1px solid #cbd5e1; background-color: #ffffff; color: #111c2c; width: 100%;">
+                                <asp:ListItem Value="" Text="-- Seleccione motivo de justificación (SRI) --" />
+                                <asp:ListItem Value="1" Text="1. Herencia, legado o donación" />
+                                <asp:ListItem Value="2" Text="2. Rifa, lotería o similares" />
+                                <asp:ListItem Value="3" Text="3. Ingresos exentos / no gravados" />
+                                <asp:ListItem Value="4" Text="4. Variación por avalúo / ajuste contable" />
+                                <asp:ListItem Value="5" Text="5. Otros motivos justificados" />
+                            </asp:DropDownList>
+                        </div>
+                        <div class="col-lg-4 col-md-5 col-12">
+                            <label class="form-label d-none d-md-block mb-1" style="font-size: 0.82rem; visibility: hidden;">Acción</label>
+                            <asp:Button ID="btnGuardarJustificacion" runat="server" Text="Guardar Justificación" CssClass="btn-action-primary w-100" style="height: 38px; justify-content: center;" OnClick="btnGuardarJustificacion_Click" />
+                        </div>
+                    </div>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlSinJustificacionRequerida" runat="server" Visible="false" style="background: #f8fafc; border: 1px solid #d8e2eb; border-left: 4px solid #1f7a4d; border-radius: 6px; padding: 12px 16px; margin-top: 14px; color: #475569; font-size: 0.86rem; display: flex; align-items: center; gap: 10px;">
+                    <div style="color: #1f7a4d; flex-shrink: 0;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div>
+                        <strong>Sin requerimiento de justificación:</strong> El patrimonio actual no experimenta incremento patrimonial no justificado frente al periodo previo.
+                    </div>
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 5. RESUMEN Y CONFIRMACIÓN DEL ANÁLISIS -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header patrimonial-card-header--primary">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="m9 14 2 2 4-4"/></svg>
+                    </span>
+                    5. Resumen y Confirmación del Análisis
+                </h2>
+                <asp:Label ID="lblResumenBadge" runat="server" CssClass="badge-pendiente" Text="Validación Incompleta" />
+            </div>
+            <div class="patrimonial-card-body">
+                <table class="patrimonial-table" style="margin-bottom: 20px;">
+                    <thead>
+                        <tr>
+                            <th>Categoría / Validación</th>
+                            <th style="text-align: center;">Cantidad / Detalle</th>
+                            <th style="text-align: right;">Total Valuación / Monto</th>
+                            <th style="text-align: center;">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>1. Bienes Inmuebles</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantInm" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValInm" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstInm" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>2. Vehículos Motorizados</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantVeh" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValVeh" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstVeh" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>3. Bienes Muebles</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantMue" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValMue" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstMue" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>4. Variación Patrimonial</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenDetVar" runat="server" Text="-" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValVar" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstVar" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="summary-box">
+                    <div>
+                        <div style="font-weight: 700; font-size: 0.94rem; color: #0b3247;">
+                            <asp:Label ID="lblAnalisisEstadoTitulo" runat="server" Text="Estado del Análisis: Pendiente de Confirmación" />
+                        </div>
+                        <div style="font-size: 0.84rem; color: #607285; margin-top: 3px;">
+                            <asp:Label ID="lblAnalisisEstadoDetalle" runat="server" Text="El botón de confirmación se habilitará automáticamente al validar las 3 categorías requeridas y la justificación si aplica." />
+                        </div>
+                    </div>
+                    <div>
+                        <asp:Button ID="btnConfirmarAnalisis" runat="server" Text="Confirmar Análisis" CssClass="btn-action-primary" style="padding: 9px 22px; font-size: 0.92rem;" Enabled="false" OnClick="btnConfirmarAnalisis_Click" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. GENERACIÓN DEL ARCHIVO ZIP -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header patrimonial-card-header--success">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </span>
+                    6. Generación del Archivo Oficial para Entrega (.zip)
+                </h2>
+                <asp:Label ID="lblArchivoBadge" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+            </div>
+            <div class="patrimonial-card-body">
+                <div class="summary-box" style="background: #f0fdf4; border-color: #bbf7d0;">
+                    <div>
+                        <div style="font-weight: 700; color: #14532d; font-size: 0.93rem;">
+                            Paquete comprimido oficial: <asp:Label ID="lblNombreArchivoZip" runat="server" Text="[CLIENTE].zip" />
+                        </div>
+                        <div style="font-size: 0.84rem; color: #166534; margin-top: 3px;">
+                            Contiene el archivo <strong><asp:Label ID="lblNombreArchivoXml" runat="server" Text="[CLIENTE].xml" /></strong> estructurado bajo el estándar oficial &lt;decPat&gt; del SRI.
+                        </div>
+                    </div>
+                    <div>
+                        <asp:Button ID="btnDescargarZip" runat="server" Text="Descargar Archivo ZIP" CssClass="btn-action-success" Enabled="false" OnClick="btnDescargarZip_Click" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. FINALIZACIÓN DEL SERVICIO -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header patrimonial-card-header--slate">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                    </span>
+                    7. Finalización del Servicio
+                </h2>
+                <asp:Label ID="lblFinalizadoBadge" runat="server" CssClass="badge-pendiente" Text="No Finalizado" />
+            </div>
+            <div class="patrimonial-card-body">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                    <div>
+                        <div style="font-weight: 700; color: #1e293b;">
+                            Cierre y marcado como Finalizado
+                        </div>
+                        <div style="font-size: 0.84rem; color: #64748b; margin-top: 2px;">
+                            Solo se permite finalizar una vez confirmado el análisis y generado el archivo ZIP.
+                        </div>
+                    </div>
+                    <div>
+                        <asp:Button ID="btnFinalizarServicio" runat="server" Text="Finalizar Servicio de Anexo Patrimonial" CssClass="btn-action-success" Enabled="false" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este Anexo Patrimonial? Esta acción registrará el cierre en el flujo de gestión.');" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</asp:Content>

@@ -1474,7 +1474,8 @@
     background: #edf4ff !important;
 }
 
-.patrimonial-empty {
+.patrimonial-empty,
+.patrimonial-pasivos-empty {
     display: grid;
     justify-items: center;
     gap: 3px;
@@ -1485,6 +1486,7 @@
 }
 
 .patrimonial-empty[hidden],
+.patrimonial-pasivos-empty[hidden],
 .patrimonial-grid-wrap[hidden],
 .patrimonial-modal[hidden] {
     display: none !important;
@@ -1613,6 +1615,15 @@ body.patrimonial-modal-open {
     border-color: var(--sales-blue) !important;
     outline: 0 !important;
     box-shadow: 0 0 0 3px rgba(21, 87, 192, .13) !important;
+}
+
+.app-content .patrimonial-field input:disabled,
+.app-content .patrimonial-field select:disabled,
+.app-content .patrimonial-field textarea:disabled {
+    background-color: #f1f5f9 !important;
+    color: #8fa0b5 !important;
+    border-color: #d1dbe5 !important;
+    cursor: not-allowed !important;
 }
 
 .patrimonial-modal-footer {
@@ -1762,21 +1773,29 @@ html body .commercial-workflow .patrimonial-panel button.patrimonial-card.is-act
 }
 
 html body .commercial-workflow .patrimonial-panel button.patrimonial-add-button,
-html body .commercial-workflow .patrimonial-panel button.patrimonial-primary-button {
+html body .commercial-workflow .patrimonial-panel button.patrimonial-primary-button,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-nav-button,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-xml-btn {
     border: 1px solid #397bce !important;
     background: linear-gradient(180deg, #5b96df 0%, #397bce 100%) !important;
     color: #ffffff !important;
     box-shadow: 0 6px 15px rgba(35, 91, 164, .20) !important;
     filter: none !important;
+    text-shadow: none !important;
 }
 
 html body .commercial-workflow .patrimonial-panel button.patrimonial-add-button:hover,
 html body .commercial-workflow .patrimonial-panel button.patrimonial-add-button:focus-visible,
 html body .commercial-workflow .patrimonial-panel button.patrimonial-primary-button:hover,
-html body .commercial-workflow .patrimonial-panel button.patrimonial-primary-button:focus-visible {
+html body .commercial-workflow .patrimonial-panel button.patrimonial-primary-button:focus-visible,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-nav-button:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-nav-button:focus-visible,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-xml-btn:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-xml-btn:focus-visible {
     border-color: #2869b8 !important;
     background: linear-gradient(180deg, #4f8bd6 0%, #2869b8 100%) !important;
     color: #ffffff !important;
+    box-shadow: 0 8px 18px rgba(35, 91, 164, .30) !important;
 }
 
 html body .commercial-workflow .patrimonial-panel button.patrimonial-secondary-button,
@@ -1832,6 +1851,891 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-modal-form textar
     outline: none !important;
 }
 
+/* Anexo Patrimonial DIMM SRI - 3 Pestañas y Paneles Oficiales */
+html body .commercial-workflow .patrimonial-panel .patrimonial-main-tabs {
+    display: flex !important;
+    gap: 8px !important;
+    margin-bottom: 14px !important;
+    border-bottom: 2px solid #e2edfb !important;
+    padding-bottom: 9px !important;
+    flex-wrap: wrap !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 7px 16px !important;
+    min-height: 36px !important;
+    border: 1px solid #cce0f7 !important;
+    border-radius: 999px !important;
+    background: #f4f8ff !important;
+    color: #17477f !important;
+    font-family: inherit !important;
+    font-weight: 750 !important;
+    font-size: .83rem !important;
+    cursor: pointer !important;
+    transition: all .16s ease !important;
+    box-shadow: 0 2px 6px rgba(35, 91, 164, 0.06) !important;
+    text-shadow: none !important;
+    filter: none !important;
+    transform: none !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab:focus-visible {
+    background: #e5f0ff !important;
+    border-color: #79a8e4 !important;
+    color: #123f74 !important;
+    box-shadow: 0 4px 10px rgba(35, 91, 164, 0.12) !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab.is-active,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab.is-active:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab.is-active:focus-visible {
+    background: linear-gradient(180deg, #5b96df 0%, #2869b8 100%) !important;
+    border-color: #2869b8 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(40, 105, 184, 0.25) !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab .patrimonial-main-tab-num {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: 20px !important;
+    height: 20px !important;
+    border-radius: 50% !important;
+    background: #dceaf8 !important;
+    color: #1a5697 !important;
+    font-size: .72rem !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab.is-active .patrimonial-main-tab-num {
+    background: #ffffff !important;
+    color: #2869b8 !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab .patrimonial-main-tab-badge {
+    display: inline-block !important;
+    font-size: .7rem !important;
+    padding: 2px 8px !important;
+    border-radius: 12px !important;
+    background: #e0ecfb !important;
+    color: #1e5699 !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-main-tab.is-active .patrimonial-main-tab-badge {
+    background: rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+}
+
+.patrimonial-section-view[hidden] {
+    display: none !important;
+}
+
+.patrimonial-pasivos-summary-badge {
+    padding: 6px 14px;
+    border: 1px solid #b9d1ef;
+    border-radius: 8px;
+    background: #f2f7ff;
+    text-align: right;
+}
+
+.patrimonial-pasivos-summary-label {
+    display: block;
+    font-size: .68rem;
+    color: #5d7ea5;
+    text-transform: uppercase;
+    font-weight: 800;
+}
+
+.patrimonial-pasivos-summary-val {
+    font-size: 1.05rem;
+    color: #17477f;
+    font-weight: 900;
+}
+
+.patrimonial-dimm-panels {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    margin-top: 10px;
+    margin-bottom: 14px;
+}
+
+.patrimonial-dimm-panel {
+    border: 1px solid #d4e4f7;
+    border-radius: 9px;
+    background: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(35, 91, 164, 0.04);
+}
+
+.patrimonial-dimm-panel-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    background: #f3f7fd;
+    border-bottom: 1px solid #e1ecf8;
+    color: #17477f;
+}
+
+.patrimonial-dimm-bullet {
+    color: #2869b8;
+    font-size: .88rem;
+}
+
+.patrimonial-dimm-panel-header h5 {
+    margin: 0 !important;
+    font-size: .83rem !important;
+    font-weight: 800 !important;
+    color: #123f74 !important;
+}
+
+.patrimonial-dimm-panel-body {
+    padding: 14px;
+}
+
+.patrimonial-calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.patrimonial-calc-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.patrimonial-calc-item--full {
+    grid-column: 1 / -1;
+}
+
+.patrimonial-calc-item label {
+    font-size: .73rem;
+    font-weight: 750;
+    color: #234d79;
+    margin: 0;
+}
+
+.patrimonial-calc-input {
+    width: 100%;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 5px 9px;
+    border: 1px solid #c2d7f0;
+    border-radius: 6px;
+    font-size: .82rem;
+    background: #ffffff;
+    color: #173859;
+    font-weight: 600;
+}
+
+.patrimonial-calc-input.is-readonly {
+    background: #f7faff !important;
+    border-color: #dbe7f5 !important;
+    color: #194677 !important;
+    font-weight: 800 !important;
+    cursor: default;
+}
+
+.patrimonial-calc-input.is-highlight {
+    background: #eaf3ff !important;
+    border-color: #79a8e4 !important;
+    color: #0d47a1 !important;
+    font-weight: 900 !important;
+    font-size: .95rem !important;
+}
+
+.patrimonial-input-with-action {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-mini-btn,
+html body .commercial-workflow .patrimonial-panel button#btnAutoCuadrarIndividual {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 5px 12px !important;
+    border: 1px solid #397bce !important;
+    border-radius: 7px !important;
+    background: linear-gradient(180deg, #5b96df 0%, #397bce 100%) !important;
+    color: #ffffff !important;
+    font-family: inherit !important;
+    font-size: .74rem !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+    box-shadow: 0 4px 10px rgba(35, 91, 164, .20) !important;
+    text-shadow: none !important;
+    filter: none !important;
+    transition: all .16s ease !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-mini-btn:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-mini-btn:focus-visible,
+html body .commercial-workflow .patrimonial-panel button#btnAutoCuadrarIndividual:hover,
+html body .commercial-workflow .patrimonial-panel button#btnAutoCuadrarIndividual:focus-visible {
+    border-color: #2869b8 !important;
+    background: linear-gradient(180deg, #4f8bd6 0%, #2869b8 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 6px 14px rgba(35, 91, 164, .30) !important;
+    transform: translateY(-1px) !important;
+}
+
+.patrimonial-balance-alert {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: .75rem;
+    line-height: 1.4;
+}
+
+.patrimonial-balance-alert.is-warning {
+    border: 1px solid #ffcc80;
+    background: #fff8e1;
+    color: #8d4f00;
+}
+
+.patrimonial-balance-alert.is-ok {
+    border: 1px solid #a5d6a7;
+    background: #f1f8e9;
+    color: #1b5e20;
+}
+
+.patrimonial-nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed #d8e5f5;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-nav-button,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-xml-btn {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    min-height: 34px !important;
+    padding: 7px 15px !important;
+    border: 1px solid #397bce !important;
+    border-radius: 7px !important;
+    background: linear-gradient(180deg, #5b96df 0%, #397bce 100%) !important;
+    color: #ffffff !important;
+    font-family: inherit !important;
+    font-size: .8rem !important;
+    font-weight: 850 !important;
+    line-height: 1.2 !important;
+    cursor: pointer !important;
+    box-shadow: 0 6px 15px rgba(35, 91, 164, .20) !important;
+    text-shadow: none !important;
+    filter: none !important;
+    transition: all .16s ease !important;
+}
+
+html body .commercial-workflow .patrimonial-panel button.patrimonial-nav-button:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-nav-button:focus-visible,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-xml-btn:hover,
+html body .commercial-workflow .patrimonial-panel button.patrimonial-xml-btn:focus-visible {
+    border-color: #2869b8 !important;
+    background: linear-gradient(180deg, #4f8bd6 0%, #2869b8 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 18px rgba(35, 91, 164, .30) !important;
+    transform: translateY(-1px) !important;
+}
+
+.patrimonial-actions-toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.patrimonial-required-mark {
+    color: #dc3545;
+    font-weight: 900;
+}
+
+.patrimonial-num-cell {
+    text-align: right;
+    font-weight: 750;
+    color: #17477f;
+}
+
+/* TABLA DE RESUMEN OFICIAL DIMM SRI (ESTETICA PULIDA) */
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-box {
+    border: 1px solid #bfd7f3;
+    border-radius: 10px;
+    background: #ffffff;
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 12px rgba(23, 71, 127, 0.08);
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: linear-gradient(180deg, #f2f7fd 0%, #e7f0fb 100%);
+    border-bottom: 2px solid #cfe0f5;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-header .patrimonial-grid-kicker {
+    display: block;
+    font-size: .68rem;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #2463aa;
+    margin-bottom: 2px;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-title {
+    margin: 0 !important;
+    font-size: .90rem !important;
+    font-weight: 800 !important;
+    color: #103c6e !important;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-hint {
+    font-size: .72rem;
+    color: #3b6c9f;
+    background: #e1edf9;
+    border: 1px solid #c2dbf4;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-table-wrap {
+    overflow-x: auto;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table th {
+    padding: 10px 14px;
+    background: #edf4fc;
+    color: #1d4b7c;
+    font-size: .70rem;
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    border-bottom: 2px solid #bcd4ee;
+    border-top: none;
+    white-space: nowrap;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid #e2edf8;
+    font-size: .78rem;
+    color: #173859;
+    vertical-align: middle;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table tbody tr:nth-child(even) td {
+    background-color: #f9fcff;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table tbody tr:nth-child(odd) td {
+    background-color: #ffffff;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table tbody tr {
+    cursor: pointer;
+    transition: background-color .15s ease, box-shadow .15s ease;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table tbody tr:hover td {
+    background-color: #eff6ff !important;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table tbody tr.is-selected td {
+    background-color: #e3effd !important;
+    color: #0b3d75;
+    font-weight: 600;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-summary-table tbody tr.is-selected td:first-child {
+    border-left: 4px solid #1976d2;
+}
+
+html body .commercial-workflow .patrimonial-panel .dimm-cat-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    background: #2563eb;
+    color: #ffffff;
+    border-radius: 6px;
+    font-weight: 850;
+    font-size: .74rem;
+    box-shadow: 0 2px 5px rgba(37, 99, 235, .25);
+}
+
+html body .commercial-workflow .patrimonial-panel .dimm-count-badge {
+    display: inline-block;
+    min-width: 24px;
+    padding: 2px 8px;
+    background: #edf4fc;
+    border: 1px solid #c9def5;
+    color: #1a4f89;
+    border-radius: 12px;
+    font-weight: 750;
+    font-size: .74rem;
+    text-align: center;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-cat-name-cell {
+    color: #1c3d5f;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-val-cell {
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+    font-size: .84rem;
+    font-weight: 850;
+    color: #0d427d;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-row td {
+    padding: 12px 14px;
+    background: linear-gradient(180deg, #f5f9fe 0%, #ebf2fb 100%) !important;
+    border-top: 2px solid #a8caee;
+    border-bottom: none;
+    color: #0e3b6d;
+    font-size: .84rem;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-box {
+    display: inline-block;
+    min-width: 130px;
+    padding: 5px 12px;
+    border: 2px solid #236bc5;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #0c417c;
+    font-size: .92rem;
+    font-weight: 900;
+    text-align: right;
+    box-shadow: 0 2px 6px rgba(35, 107, 197, .15);
+}
+
+/* BARRA INFERIOR DE PASIVOS DIMM */
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-table-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 12px 16px;
+    background: #f7faff;
+    border: 1px solid #dce8f6;
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    margin-top: 0;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline label {
+    margin: 0;
+    font-size: .82rem;
+    font-weight: 850;
+    color: #123f74;
+}
+
+/* DECLARANTE SUMMARY CARD (REEMPLAZO DE BLOQUE 4 MANUAL) */
+.patrimonial-declarante-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.patrimonial-meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: #f8fbff;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #e1ecf8;
+}
+
+.patrimonial-meta-item--wide {
+    grid-column: span 2;
+}
+
+.patrimonial-meta-label {
+    font-size: .67rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #5d7ea5;
+    letter-spacing: .02em;
+    margin: 0;
+}
+
+.patrimonial-meta-val {
+    font-size: .83rem;
+    font-weight: 800;
+    color: #123f74;
+}
+
+.patrimonial-dimm-note {
+    font-size: .72rem;
+    color: #2e7d32;
+    margin: 6px 0 0;
+    font-weight: 650;
+}
+
+.patrimonial-mini-select {
+    height: 30px !important;
+    padding: 3px 7px !important;
+    font-size: .78rem !important;
+}
+
+/* Anexo Patrimonial - Encabezado Fiscal Tipo Declaración y Cónyuge DIMM (Espacioso y Descomprimido) */
+.app-content .main-card-service.sales-service-card .sales-service-config > .patrimonial-period-panel,
+.app-content .main-card-service.sales-service-card .sales-service-config > .service-period-panel:has(#divPatrimonialTipoDecCol),
+.app-content .commercial-workflow--sales .sales-service-card .service-config-col > .patrimonial-period-panel,
+.app-content .commercial-workflow--sales .sales-service-card .service-config-col > .service-period-panel:has(#divPatrimonialTipoDecCol),
+.app-content .service-period-panel.patrimonial-period-panel {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 18px 24px 22px !important;
+    border: 1px solid #bfd7f3 !important;
+    border-top: 3px solid #1976d2 !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(23, 71, 127, .06) !important;
+    box-sizing: border-box !important;
+}
+
+/* Fila de controles Año fiscal y Tipo de declaración */
+.patrimonial-period-panel > div[style*="grid-template-columns"],
+.service-period-panel:has(#divPatrimonialTipoDecCol) > div[style*="grid-template-columns"] {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 20px 40px !important;
+    margin-bottom: 4px !important;
+}
+
+.patrimonial-period-panel > div[style*="grid-template-columns"] > div,
+.service-period-panel:has(#divPatrimonialTipoDecCol) > div[style*="grid-template-columns"] > div {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: auto !important;
+}
+
+.patrimonial-period-panel > div[style*="grid-template-columns"] > div > div,
+.service-period-panel:has(#divPatrimonialTipoDecCol) > div[style*="grid-template-columns"] > div > div {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: auto !important;
+}
+
+/* Año fiscal */
+.patrimonial-period-panel #lblAnioInicio,
+.service-period-panel:has(#divPatrimonialTipoDecCol) #lblAnioInicio {
+    min-width: auto !important;
+    font-size: .86rem !important;
+    font-weight: 800 !important;
+    color: #123f74 !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+}
+
+.patrimonial-period-panel select[id$="txtAnioInicio"],
+.service-period-panel:has(#divPatrimonialTipoDecCol) select[id$="txtAnioInicio"] {
+    width: 180px !important;
+    min-width: 160px !important;
+    height: 38px !important;
+    border: 1px solid #9dc0e8 !important;
+    border-radius: 7px !important;
+    padding: 6px 12px !important;
+    background: #fbfdff !important;
+    color: #123f74 !important;
+    font-weight: 700 !important;
+    font-size: .85rem !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .04) !important;
+    outline: none !important;
+}
+
+.patrimonial-period-panel select[id$="txtAnioInicio"]:focus,
+.service-period-panel:has(#divPatrimonialTipoDecCol) select[id$="txtAnioInicio"]:focus {
+    border-color: #2869b8 !important;
+    box-shadow: 0 0 0 3px rgba(40, 105, 184, .18) !important;
+}
+
+/* Tipo declaración */
+#divPatrimonialTipoDecCol {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: auto !important;
+}
+
+#divPatrimonialTipoDecCol label {
+    min-width: auto !important;
+    font-size: .86rem !important;
+    font-weight: 800 !important;
+    color: #123f74 !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+}
+
+.patrimonial-top-select {
+    width: 320px !important;
+    min-width: 280px !important;
+    height: 38px !important;
+    border: 1px solid #9dc0e8 !important;
+    border-radius: 7px !important;
+    padding: 6px 12px !important;
+    background: #fbfdff !important;
+    color: #123f74 !important;
+    font-weight: 700 !important;
+    font-size: .85rem !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .04) !important;
+    transition: all .16s ease !important;
+}
+
+.patrimonial-top-select:focus {
+    border-color: #2869b8 !important;
+    box-shadow: 0 0 0 3px rgba(40, 105, 184, .18) !important;
+    outline: none !important;
+}
+
+/* Despliegue conyugal espacioso y pulido */
+.patrimonial-conyugal-card {
+    margin-top: 18px !important;
+    border: 1px solid #bfd7f3 !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(23, 71, 127, .06) !important;
+    overflow: hidden !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    animation: patrimonialFadeIn .2s ease-out;
+}
+
+@keyframes patrimonialFadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.patrimonial-conyugal-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 20px !important;
+    padding: 12px 20px !important;
+    background: linear-gradient(180deg, #f2f7fe 0%, #e6f1fe 100%) !important;
+    border-bottom: 1px solid #d2e4f8 !important;
+}
+
+.patrimonial-conyugal-title {
+    font-size: .90rem !important;
+    font-weight: 850 !important;
+    color: #0e3b6e !important;
+    letter-spacing: .01em !important;
+    margin: 0 !important;
+}
+
+/* Ocultar artefactos de RadFormDecorator para permitir radios visualmente perfectos */
+.RadForm_Silk .patrimonial-conyugal-card .rfdRadioUnchecked,
+.RadForm_Silk .patrimonial-conyugal-card .rfdRadioChecked,
+.RadForm_Silk .patrimonial-conyugal-card .rfdRadio,
+.patrimonial-conyugal-card label.rfdRadioUnchecked,
+.patrimonial-conyugal-card label.rfdRadioChecked,
+.patrimonial-conyugal-card span.rfdRadioUnchecked,
+.patrimonial-conyugal-card span.rfdRadioChecked {
+    display: none !important;
+}
+
+.patrimonial-radio-wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 24px !important;
+}
+
+.patrimonial-radio-item {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+    font-size: .88rem !important;
+    font-weight: 750 !important;
+    color: #17477f !important;
+    user-select: none !important;
+}
+
+.patrimonial-radio-item input[type="radio"],
+.patrimonial-radio-item input.rfdRealInput[type="radio"] {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    position: static !important;
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    margin: 0 !important;
+    border: 2px solid #5b8db8 !important;
+    border-radius: 50% !important;
+    background-color: #ffffff !important;
+    vertical-align: middle !important;
+    cursor: pointer !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08) !important;
+    transition: all .16s ease !important;
+}
+
+.patrimonial-radio-item input[type="radio"]:hover,
+.patrimonial-radio-item input.rfdRealInput[type="radio"]:hover {
+    border-color: #1976d2 !important;
+}
+
+.patrimonial-radio-item input[type="radio"]:checked,
+.patrimonial-radio-item input.rfdRealInput[type="radio"]:checked {
+    border-color: #1976d2 !important;
+    background: radial-gradient(circle, #1976d2 50%, #ffffff 55%) !important;
+    box-shadow: 0 0 0 3px rgba(25, 118, 210, .18) !important;
+}
+
+.patrimonial-conyuge-body {
+    padding: 18px 22px 22px !important;
+    background: #ffffff !important;
+}
+
+.patrimonial-conyuge-kicker {
+    display: inline-block !important;
+    font-size: .76rem !important;
+    font-weight: 900 !important;
+    text-transform: uppercase !important;
+    color: #1a5697 !important;
+    letter-spacing: .05em !important;
+    margin-bottom: 14px !important;
+    padding-bottom: 3px !important;
+    border-bottom: 2px solid #3b82f6 !important;
+}
+
+.patrimonial-conyuge-grid {
+    display: grid !important;
+    grid-template-columns: minmax(180px, 220px) minmax(200px, 240px) minmax(280px, 1fr) !important;
+    gap: 16px 22px !important;
+    align-items: flex-end !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.patrimonial-conyuge-field {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+}
+
+.patrimonial-conyuge-field label,
+.patrimonial-conyuge-field .label-modern {
+    margin: 0 !important;
+    font-size: .78rem !important;
+    font-weight: 800 !important;
+    color: #17477f !important;
+    letter-spacing: .01em !important;
+    text-transform: none !important;
+}
+
+.patrimonial-conyuge-field select,
+.patrimonial-conyuge-field input[type="text"],
+.patrimonial-conyuge-field .input-modern-full {
+    height: 38px !important;
+    min-height: 38px !important;
+    border: 1px solid #b3d0f2 !important;
+    border-radius: 7px !important;
+    padding: 6px 12px !important;
+    font-size: .84rem !important;
+    color: #103865 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    transition: all .16s ease !important;
+}
+
+.patrimonial-conyuge-field select:focus,
+.patrimonial-conyuge-field input[type="text"]:focus,
+.patrimonial-conyuge-field .input-modern-full:focus {
+    border-color: #2869b8 !important;
+    box-shadow: 0 0 0 3px rgba(40, 105, 184, .15) !important;
+    outline: none !important;
+}
+
+@media (max-width: 900px) {
+    .patrimonial-conyuge-grid {
+        grid-template-columns: 1fr 1fr !important;
+    }
+    .patrimonial-conyuge-field--wide {
+        grid-column: span 2 !important;
+    }
+}
+
+@media (max-width: 600px) {
+    .patrimonial-conyuge-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .patrimonial-conyuge-field--wide {
+        grid-column: auto !important;
+    }
+    .patrimonial-conyugal-header {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+    }
+}
 
 /* Anexo Relación de Dependencia (v9) */
 .app-content .main-card-service.sales-service-card .sales-service-config > .relation-dependency-config {
@@ -3160,3 +4064,6 @@ html body .commercial-workflow .declaration-iva-config .iva-periodicity-options 
         grid-column: auto;
     }
 }
+
+
+

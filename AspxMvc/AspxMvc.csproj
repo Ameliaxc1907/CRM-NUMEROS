@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -239,6 +239,7 @@
     <Content Include="GestionTributaria\GTVALORESSERVICIOS.aspx" />
     <Content Include="GestionTributaria\Oportunidades.aspx" />
     <Content Include="GestionTributaria\GTVENTAS.aspx" />
+    <Content Include="GestionTributaria\AnexoPatrimonialAnalisis.aspx" />
     <Content Include="GestionTributaria\Xperticia360.aspx" />
     <Content Include="db\20260805_001_xperticia360_atenciones.sql" />
     <Content Include="db\20260805_002_xperticia360_estado.sql" />
@@ -1625,6 +1626,13 @@
     <Compile Include="GestionTributaria\GTVENTAS.aspx.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\AnexoPatrimonialAnalisis.aspx.cs">
+      <DependentUpon>AnexoPatrimonialAnalisis.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\AnexoPatrimonialAnalisis.aspx.designer.cs">
+      <DependentUpon>AnexoPatrimonialAnalisis.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\Xperticia360.aspx.cs">
       <DependentUpon>Xperticia360.aspx</DependentUpon>

@@ -1202,6 +1202,7 @@ namespace AspxMvc
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlRequisitos;
 
+
         /// <summary>
         /// Control rdgRequisitos.
         /// </summary>

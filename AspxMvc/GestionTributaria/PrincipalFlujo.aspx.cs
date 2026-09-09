@@ -770,10 +770,18 @@ namespace AspxMvc.GestionTributaria
                     Session["mesTextoGrid"] = mesTexto;
                     Session["anioTextoGrid"] = anioTexto;
                    
-                    int idServParam = v.validaNumInt(db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod).idServicio.ToString());
+                    var csRegistro = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
+                    int idServParam = v.validaNumInt(csRegistro.idServicio.ToString());
+                    var srvInfo = db.GTSERVICIOS.FirstOrDefault(s => s.idServicio == idServParam);
+                    string descServicio = srvInfo != null ? (srvInfo.descripcion ?? "") : "";
+
                     if (idServParam == 58)
                     {
                         Response.Redirect("../GestionTributaria/Renta1.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
+                    }
+                    else if (AnexoPatrimonialStore.EsAnexoPatrimonial(idServParam, descServicio))
+                    {
+                        Response.Redirect("../GestionTributaria/AnexoPatrimonialAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
                     }
                     else
                     {
@@ -1194,6 +1202,28 @@ namespace AspxMvc.GestionTributaria
 
             if (idEstadoProc == 1)
             {
+                using (Datos.DB_9AE444_facturacionAvEntities dbVenta = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var vta = dbVenta.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == cod);
+                    if (vta != null)
+                    {
+                        int idServicioVta = vta.idServicio ?? 0;
+                        var srvVta = dbVenta.GTSERVICIOS.FirstOrDefault(s => s.idServicio == idServicioVta);
+                        string descVta = srvVta != null ? (srvVta.descripcion ?? "") : "";
+                        if (AnexoPatrimonialStore.EsAnexoPatrimonial(idServicioVta, descVta))
+                        {
+                            var estadoAnalisis = AnexoPatrimonialStore.ObtenerEstadoAnalisis(cod);
+                            if (!estadoAnalisis.PuedeFinalizar)
+                            {
+                                ScriptManager.RegisterClientScriptBlock(this, GetType(), "bloqueoFinalizarPatrimonial",
+                                    "alert('El Anexo Patrimonial requiere validación de las 3 categorías (Inmuebles, Vehículos, Bienes Muebles), confirmación del análisis y generación del archivo ZIP antes de finalizar. Ingrese a la gestión para completar el flujo.');", true);
+                                RadGrid1.Rebind();
+                                return;
+                            }
+                        }
+                    }
+                }
+
                 if (!VentasFlujoService.FinalizarVenta(cod, usuarioId))
                 {
                     ScriptManager.RegisterClientScriptBlock(this, GetType(), "errorFinalizar",

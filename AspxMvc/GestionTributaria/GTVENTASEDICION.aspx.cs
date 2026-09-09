@@ -1046,6 +1046,16 @@ namespace AspxMvc.GestionTributaria
             calcularValorTarifa();
             calcula50Porc();
         }
+        void MarcarRequisitosSiPorDefecto()
+        {
+            for (int i = 0; i < rdgRequisitos.Items.Count; i++)
+            {
+                RadioButton rdgSI = (RadioButton)rdgRequisitos.Items[i].FindControl("rdgSI");
+                RadioButton rdgNA = (RadioButton)rdgRequisitos.Items[i].FindControl("rdgNA");
+                if (rdgSI != null) rdgSI.Checked = true;
+                if (rdgNA != null) rdgNA.Checked = false;
+            }
+        }
         void cargaCamposRequisitos()
         {
 
@@ -1141,16 +1151,23 @@ namespace AspxMvc.GestionTributaria
                 }
                 try
                 {
+                    string srvNombre = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
+                    if (srvNombre.Contains("ANEXO") && srvNombre.Contains("PATRIMONIAL"))
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "Información de los activos" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "Información de pasivos" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Información patrimonial anterior" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "Información de cónyuge" });
+                    }
+
                     if (lr.Count > 0)
                     {
                         pnlRequisitos.Visible = true;
-                        //chkRequisitos.DataSource = lr;
-                        //chkRequisitos.DataTextField = "Descripcion";
-                        //chkRequisitos.DataValueField = "Id";                       
-                        //chkRequisitos.DataBind();
-
                         rdgRequisitos.DataSource = lr;
                         rdgRequisitos.DataBind();
+                        if (srvNombre.Contains("ANEXO") && srvNombre.Contains("PATRIMONIAL"))
+                            MarcarRequisitosSiPorDefecto();
                     }
                 }
                 catch

@@ -430,8 +430,8 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260812-1" />
-    <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260724-3" type="text/javascript"></script>
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260908-conyugal2" />
+    <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260908-modalfix" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
@@ -908,6 +908,55 @@
                                     <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small service-year-select"></asp:DropDownList>
                                     <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
                                     <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
+
+                                    <!-- TIPO DE DECLARACIÓN (ANEXO PATRIMONIAL ESTILO DIMM SRI) -->
+                                    <div id="divPatrimonialTipoDecCol" class="patrimonial-tipo-dec-field" style="display: none; align-items: center; gap: 10px;">
+                                        <label for="patTopXmlTipoDec" class="label-modern" style="white-space: nowrap; font-weight: bold; color: #004b87;">Tipo declaraci&oacute;n: <span style="color:red;">*</span></label>
+                                        <select id="patTopXmlTipoDec" class="input-modern-full patrimonial-top-select">
+                                            <option value="IND" selected>Individual</option>
+                                            <option value="CON">Sociedad conyugal o uni&oacute;n de hecho</option>
+                                            <option value="SOC">Sociedad</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- DESPLIEGUE CONYUGAL ESTILO DIMM SRI (ANEXO PATRIMONIAL) -->
+                                <div id="divPatrimonialConyugalCard" class="patrimonial-conyugal-card" style="display: none;">
+                                    <div class="patrimonial-conyugal-header">
+                                        <span class="patrimonial-conyugal-title">&iquest;Posee c&oacute;nyuge o conviviente?</span>
+                                        <div class="patrimonial-radio-wrap">
+                                            <label class="patrimonial-radio-item">
+                                                <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeSi" value="SI" checked />
+                                                <span>S&iacute;</span>
+                                            </label>
+                                            <label class="patrimonial-radio-item">
+                                                <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeNo" value="NO" />
+                                                <span>No</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div id="divPatrimonialConyugeCampos" class="patrimonial-conyuge-body">
+                                        <div class="patrimonial-conyuge-kicker">C&oacute;nyuge</div>
+                                        <div class="patrimonial-conyuge-grid">
+                                            <div class="patrimonial-conyuge-field">
+                                                <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Tipo de identificaci&oacute;n</label>
+                                                <select id="patConyugeTipoIdent" class="input-modern-full">
+                                                    <option value="C" selected>C&eacute;dula</option>
+                                                    <option value="R">RUC</option>
+                                                    <option value="P">Pasaporte</option>
+                                                </select>
+                                            </div>
+                                            <div class="patrimonial-conyuge-field">
+                                                <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">N&uacute;mero de identificaci&oacute;n <span style="color: red;">*</span></label>
+                                                <input type="text" id="patConyugeNumIdent" class="input-modern-full" placeholder="Ej: 1712345678" maxlength="20" />
+                                            </div>
+                                            <div class="patrimonial-conyuge-field patrimonial-conyuge-field--wide">
+                                                <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Apellidos y Nombres <span style="color: red;">*</span></label>
+                                                <input type="text" id="patConyugeNombre" class="input-modern-full" placeholder="Apellidos y nombres completos" maxlength="150" />
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </asp:Panel>
 
@@ -1008,6 +1057,7 @@
                                 </div>
                             </asp:Panel>
 
+
                             <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
                                 <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
                                 <div>
@@ -1026,102 +1076,445 @@
                             <asp:Button ID="btnPatrimonialRecalcular" runat="server" Text="Recalcular anexo"
                                 OnClick="btnPatrimonialRecalcular_Click" CssClass="patrimonial-server-trigger" UseSubmitBehavior="False" />
 
-                            <div class="patrimonial-header">
-                                <div>
-                                    <span class="patrimonial-eyebrow">Información patrimonial</span>
-                                    <h4>Secuencia del Anexo Patrimonial</h4>
-                                    <p>Seleccione una categoría para registrar, revisar o actualizar su información.</p>
-                                </div>
-                                <span class="patrimonial-progress-label">A–J · 10 categorías</span>
-                            </div>
 
-                            <div class="patrimonial-cards" role="tablist" aria-label="Categorías del Anexo Patrimonial">
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="A" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">A</span>
-                                    <span class="patrimonial-card-title">Dinero e Inversiones</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                            <!-- PESTAÑAS PRINCIPALES DIMM / SRI -->
+                            <div class="patrimonial-main-tabs" role="tablist" aria-label="Secciones del Anexo Patrimonial">
+                                <button type="button" class="patrimonial-main-tab is-active" data-patrimonial-main-tab="activos" role="tab" aria-selected="true">
+                                    <span class="patrimonial-main-tab-num">1</span>
+                                    <span>Activos</span>
+                                    <span class="patrimonial-main-tab-badge" data-summary="activos">$ 0,00</span>
                                 </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="B" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">B</span>
-                                    <span class="patrimonial-card-title">Capital</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                <button type="button" class="patrimonial-main-tab" data-patrimonial-main-tab="pasivos" role="tab" aria-selected="false">
+                                    <span class="patrimonial-main-tab-num">2</span>
+                                    <span>Pasivos</span>
+                                    <span class="patrimonial-main-tab-badge" data-summary="pasivos">$ 0,00</span>
                                 </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="C" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">C</span>
-                                    <span class="patrimonial-card-title">Ctas. por Cobrar</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="D" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">D</span>
-                                    <span class="patrimonial-card-title">Bienes Muebles</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="E" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">E</span>
-                                    <span class="patrimonial-card-title">Vehículos</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="F" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">F</span>
-                                    <span class="patrimonial-card-title">Derechos</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="G" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">G</span>
-                                    <span class="patrimonial-card-title">Inmuebles</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="H" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">H</span>
-                                    <span class="patrimonial-card-title">Otros Activos</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="I" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">I</span>
-                                    <span class="patrimonial-card-title">Deudas</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-card" data-patrimonial-category="J" aria-pressed="false">
-                                    <span class="patrimonial-card-letter">J</span>
-                                    <span class="patrimonial-card-title">Patrimonio Anterior</span>
-                                    <span class="patrimonial-card-count">0 registros</span>
-                                    <span class="patrimonial-card-amount">$ 0,00</span>
+                                <button type="button" class="patrimonial-main-tab" data-patrimonial-main-tab="patrimonio" role="tab" aria-selected="false">
+                                    <span class="patrimonial-main-tab-num">3</span>
+                                    <span>Patrimonio</span>
+                                    <span class="patrimonial-main-tab-badge" data-summary="patrimonio">$ 0,00</span>
                                 </button>
                             </div>
 
                             <asp:Label ID="lblPatrimonialEstado" runat="server" Visible="False" CssClass="patrimonial-status"></asp:Label>
 
-                            <section class="patrimonial-grid-section" aria-live="polite">
-                                <div class="patrimonial-grid-toolbar">
+                            <!-- CONTENIDO 1: ACTIVOS -->
+                            <div class="patrimonial-section-view" data-tab-view="activos">
+                                <div class="patrimonial-header">
                                     <div>
-                                        <span class="patrimonial-grid-kicker">Detalle registrado</span>
-                                        <h5 class="patrimonial-grid-title">A. Dinero e inversiones en instituciones financieras</h5>
+                                        <span class="patrimonial-eyebrow">Activos del declarante</span>
+                                        <h4>Categorías de Activos (A – H)</h4>
+                                        <p>Seleccione una categoría para registrar, revisar o actualizar bienes y derechos.</p>
                                     </div>
-                                    <button type="button" class="patrimonial-add-button" data-patrimonial-add>
-                                        <span aria-hidden="true">＋</span> Agregar registro
+                                    <span class="patrimonial-progress-label">A–H · 8 categorías de activos</span>
+                                </div>
+
+                                <!-- TABLA DE RESUMEN OFICIAL DIMM SRI (ACTIVOS) -->
+                                <div class="patrimonial-dimm-summary-box">
+                                    <div class="patrimonial-dimm-summary-header">
+                                        <div>
+                                            <span class="patrimonial-grid-kicker">Resumen General DIMM SRI</span>
+                                            <h5 class="patrimonial-dimm-summary-title">Tipo de Activo y Valor Acumulado</h5>
+                                        </div>
+                                        <span class="patrimonial-dimm-hint">Haga clic en una categoría para agregar o modificar registros</span>
+                                    </div>
+                                    <div class="patrimonial-grid-wrap patrimonial-dimm-table-wrap">
+                                        <table class="patrimonial-dimm-summary-table">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 44px; text-align: center;">Cód</th>
+                                                    <th>Tipo de activo</th>
+                                                    <th style="width: 100px; text-align: center;">Registros</th>
+                                                    <th style="width: 160px; text-align: right;">Valor</th>
+                                                    <th style="width: 100px; text-align: center;">Acción</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr data-cat-row="A" class="is-selected">
+                                                    <td class="text-center"><span class="dimm-cat-tag">A</span></td>
+                                                    <td class="patrimonial-cat-name-cell">Dinero en efectivo e inversiones en instituciones financieras y otras del país y del exterior</td>
+                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="A">0</span></td>
+                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="A">$ 0,00</span></td>
+                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="A">Modificar</button></td>
+                                                </tr>
+                                                <tr data-cat-row="B">
+                                                    <td class="text-center"><span class="dimm-cat-tag">B</span></td>
+                                                    <td class="patrimonial-cat-name-cell">Derechos representativos de capital</td>
+                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="B">0</span></td>
+                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="B">$ 0,00</span></td>
+                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="B">Modificar</button></td>
+                                                </tr>
+                                                <tr data-cat-row="C">
+                                                    <td class="text-center"><span class="dimm-cat-tag">C</span></td>
+                                                    <td class="patrimonial-cat-name-cell">Cuentas y documentos por cobrar</td>
+                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="C">0</span></td>
+                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="C">$ 0,00</span></td>
+                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="C">Modificar</button></td>
+                                                </tr>
+                                                <tr data-cat-row="D">
+                                                    <td class="text-center"><span class="dimm-cat-tag">D</span></td>
+                                                    <td class="patrimonial-cat-name-cell">Bienes muebles</td>
+                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="D">0</span></td>
+                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="D">$ 0,00</span></td>
+                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="D">Modificar</button></td>
+                                                </tr>
+                                                <tr data-cat-row="E">
+                                                    <td class="text-center"><span class="dimm-cat-tag">E</span></td>
+                                                    <td class="patrimonial-cat-name-cell">Vehículos motorizados terrestres, naves y aeronaves</td>
+                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="E">0</span></td>
+                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="E">$ 0,00</span></td>
+                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="E">Modificar</button></td>
+                                                </tr>
+                                                <tr data-cat-row="F">
+                                                    <td class="text-center"><span class="dimm-cat-tag">F</span></td>
+                                                    <td class="patrimonial-cat-name-cell">Derechos</td>
+                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="F">0</span></td>
+                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="F">$ 0,00</span></td>
+                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="F">Modificar</button></td>
+                                                </tr>
+                                                <tr data-cat-row="G">
+                                                    <td class="text-center"><span class="dimm-cat-tag">G</span></td>
+                                                    <td class="patrimonial-cat-name-cell">Bienes inmuebles</td>
+                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="G">0</span></td>
+                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="G">$ 0,00</span></td>
+                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="G">Modificar</button></td>
+                                                </tr>
+                                                <tr data-cat-row="H">
+                                                    <td class="text-center"><span class="dimm-cat-tag">H</span></td>
+                                                    <td class="patrimonial-cat-name-cell">Otros activos</td>
+                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="H">0</span></td>
+                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="H">$ 0,00</span></td>
+                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="H">Modificar</button></td>
+                                                </tr>
+                                            </tbody>
+                                            <tfoot>
+                                                <tr class="patrimonial-dimm-total-row">
+                                                    <td colspan="3" class="text-right"><strong>Total Activo:</strong></td>
+                                                    <td class="text-right">
+                                                        <span class="patrimonial-dimm-total-box" data-summary-activos-table-val>$ 0,00</span>
+                                                    </td>
+                                                    <td></td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div class="patrimonial-cards" role="tablist" aria-label="Categorías de Activos">
+                                    <button type="button" class="patrimonial-card" data-patrimonial-category="A" aria-pressed="false">
+                                        <span class="patrimonial-card-letter">A</span>
+                                        <span class="patrimonial-card-title">Dinero e Inversiones</span>
+                                        <span class="patrimonial-card-count">0 registros</span>
+                                        <span class="patrimonial-card-amount">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-card" data-patrimonial-category="B" aria-pressed="false">
+                                        <span class="patrimonial-card-letter">B</span>
+                                        <span class="patrimonial-card-title">Capital</span>
+                                        <span class="patrimonial-card-count">0 registros</span>
+                                        <span class="patrimonial-card-amount">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-card" data-patrimonial-category="C" aria-pressed="false">
+                                        <span class="patrimonial-card-letter">C</span>
+                                        <span class="patrimonial-card-title">Ctas. por Cobrar</span>
+                                        <span class="patrimonial-card-count">0 registros</span>
+                                        <span class="patrimonial-card-amount">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-card" data-patrimonial-category="D" aria-pressed="false">
+                                        <span class="patrimonial-card-letter">D</span>
+                                        <span class="patrimonial-card-title">Bienes Muebles</span>
+                                        <span class="patrimonial-card-count">0 registros</span>
+                                        <span class="patrimonial-card-amount">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-card" data-patrimonial-category="E" aria-pressed="false">
+                                        <span class="patrimonial-card-letter">E</span>
+                                        <span class="patrimonial-card-title">Vehículos</span>
+                                        <span class="patrimonial-card-count">0 registros</span>
+                                        <span class="patrimonial-card-amount">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-card" data-patrimonial-category="F" aria-pressed="false">
+                                        <span class="patrimonial-card-letter">F</span>
+                                        <span class="patrimonial-card-title">Derechos</span>
+                                        <span class="patrimonial-card-count">0 registros</span>
+                                        <span class="patrimonial-card-amount">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-card" data-patrimonial-category="G" aria-pressed="false">
+                                        <span class="patrimonial-card-letter">G</span>
+                                        <span class="patrimonial-card-title">Inmuebles</span>
+                                        <span class="patrimonial-card-count">0 registros</span>
+                                        <span class="patrimonial-card-amount">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-card" data-patrimonial-category="H" aria-pressed="false">
+                                        <span class="patrimonial-card-letter">H</span>
+                                        <span class="patrimonial-card-title">Otros Activos</span>
+                                        <span class="patrimonial-card-count">0 registros</span>
+                                        <span class="patrimonial-card-amount">$ 0,00</span>
                                     </button>
                                 </div>
-                                <div class="patrimonial-grid-wrap">
-                                    <table class="patrimonial-grid">
-                                        <thead></thead>
-                                        <tbody></tbody>
-                                    </table>
+
+                                <section class="patrimonial-grid-section" aria-live="polite">
+                                    <div class="patrimonial-grid-toolbar">
+                                        <div>
+                                            <span class="patrimonial-grid-kicker">Detalle registrado</span>
+                                            <h5 class="patrimonial-grid-title">A. Dinero e inversiones en instituciones financieras</h5>
+                                        </div>
+                                        <button type="button" class="patrimonial-add-button" data-patrimonial-add>
+                                            <span aria-hidden="true">＋</span> Agregar registro
+                                        </button>
+                                    </div>
+                                    <div class="patrimonial-grid-wrap">
+                                        <table class="patrimonial-grid">
+                                            <thead></thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                    <div class="patrimonial-empty">
+                                        <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
+                                        <strong>Aún no hay registros en esta categoría</strong>
+                                        <span>Seleccione “Agregar registro” para ingresar la información.</span>
+                                    </div>
+                                </section>
+
+                                <div class="patrimonial-nav-row">
+                                    <span></span>
+                                    <button type="button" class="patrimonial-primary-button patrimonial-nav-button" data-nav-to="pasivos">
+                                        Ingresar información de pasivos →
+                                    </button>
                                 </div>
-                                <div class="patrimonial-empty">
-                                    <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
-                                    <strong>Aún no hay registros en esta categoría</strong>
-                                    <span>Seleccione “Agregar registro” para ingresar la información.</span>
+                            </div>
+
+                            <!-- CONTENIDO 2: PASIVOS -->
+                            <div class="patrimonial-section-view" data-tab-view="pasivos" hidden>
+                                <div class="patrimonial-header">
+                                    <div>
+                                        <span class="patrimonial-eyebrow">Pasivos y obligaciones</span>
+                                        <h4>Deudas con Instituciones Financieras y Otros Acreedores</h4>
+                                        <p>Registro detallado de acreedores, tipo de obligación, domicilio, país y saldo de la deuda.</p>
+                                    </div>
+                                    <div class="patrimonial-pasivos-summary-badge">
+                                        <span class="patrimonial-pasivos-summary-label">Total Pasivos (B)</span>
+                                        <strong class="patrimonial-pasivos-summary-val" data-summary-pasivos-val>$ 0,00</strong>
+                                    </div>
                                 </div>
-                            </section>
+
+                                <section class="patrimonial-grid-section" aria-live="polite">
+                                    <div class="patrimonial-grid-toolbar">
+                                        <div>
+                                            <span class="patrimonial-grid-kicker">Detalle de pasivos registrados</span>
+                                            <h5 class="patrimonial-pasivos-grid-title">I. Deudas y pasivos</h5>
+                                        </div>
+                                        <button type="button" class="patrimonial-add-button" data-patrimonial-add-pasivo>
+                                            <span aria-hidden="true">＋</span> Nuevo pasivo
+                                        </button>
+                                    </div>
+                                    <div class="patrimonial-grid-wrap patrimonial-pasivos-grid-wrap">
+                                        <table class="patrimonial-pasivos-grid">
+                                            <thead>
+                                                <tr>
+                                                    <th>Tipo acreedor</th>
+                                                    <th>Tipo identificación</th>
+                                                    <th>Número identificación</th>
+                                                    <th>Nombre del acreedor</th>
+                                                    <th>Domicilio / País</th>
+                                                    <th>Reg. Banco Central</th>
+                                                    <th>Saldo (USD)</th>
+                                                    <th>Relacionada</th>
+                                                    <th class="patrimonial-actions-col">Acciones</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                    <div class="patrimonial-empty patrimonial-pasivos-empty">
+                                        <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
+                                        <strong>Aún no hay pasivos registrados</strong>
+                                        <span>Haga clic en “Nuevo pasivo” para ingresar deudas u obligaciones con acreedores.</span>
+                                    </div>
+
+                                    <!-- BARRA INFERIOR DE PASIVOS AL ESTILO DIMM -->
+                                    <div class="patrimonial-dimm-table-footer">
+                                        <div class="patrimonial-dimm-total-inline">
+                                            <label>Total:</label>
+                                            <span class="patrimonial-dimm-total-box" data-summary-pasivos-footer-val>$ 0,00</span>
+                                        </div>
+                                    </div>
+                                </section>
+
+                                <div class="patrimonial-nav-row">
+                                    <button type="button" class="patrimonial-secondary-button" data-nav-to="activos">
+                                        ← Volver a Activos
+                                    </button>
+                                    <button type="button" class="patrimonial-primary-button patrimonial-nav-button" data-nav-to="patrimonio">
+                                        Ingresar información del patrimonio →
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- CONTENIDO 3: PATRIMONIO -->
+                            <div class="patrimonial-section-view" data-tab-view="patrimonio" hidden>
+                                <div class="patrimonial-header">
+                                    <div>
+                                        <span class="patrimonial-eyebrow">Declaración Patrimonial SRI</span>
+                                        <h4>Patrimonio Neto, Distribución y Declaración DIMM</h4>
+                                        <p>Verifique los cálculos patrimoniales, complete la distribución adicional y descargue el XML oficial.</p>
+                                    </div>
+                                    <div class="patrimonial-actions-toolbar">
+                                        <button type="button" class="patrimonial-primary-button" data-patrimonial-save-patrimonio>
+                                            <span aria-hidden="true">💾</span> Guardar datos
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- PANELES OFICIALES DIMM SRI (4 BLOQUES) -->
+                                <div class="patrimonial-dimm-panels">
+
+                                    <!-- BLOQUE 1: CÁLCULO DEL PATRIMONIO ACTUAL -->
+                                    <div class="patrimonial-dimm-panel">
+                                        <div class="patrimonial-dimm-panel-header">
+                                            <span class="patrimonial-dimm-bullet">▾</span>
+                                            <h5>Cálculo del patrimonio actual</h5>
+                                        </div>
+                                        <div class="patrimonial-dimm-panel-body">
+                                            <div class="patrimonial-calc-grid">
+                                                <div class="patrimonial-calc-item">
+                                                    <label>Total activo (A):</label>
+                                                    <input type="text" id="patCalcTotalActivo" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                </div>
+                                                <div class="patrimonial-calc-item">
+                                                    <label>Total pasivo (B):</label>
+                                                    <input type="text" id="patCalcTotalPasivo" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                </div>
+                                                <div class="patrimonial-calc-item patrimonial-calc-item--highlight">
+                                                    <label>Total patrimonio (A - B):</label>
+                                                    <input type="text" id="patCalcTotalPatrimonio" class="patrimonial-calc-input is-highlight is-readonly" readonly value="$ 0,00" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- BLOQUE 2: INFORMACIÓN ADICIONAL SOBRE EL PATRIMONIO -->
+                                    <div class="patrimonial-dimm-panel">
+                                        <div class="patrimonial-dimm-panel-header">
+                                            <span class="patrimonial-dimm-bullet">▾</span>
+                                            <h5>Información adicional sobre el patrimonio para personas naturales, unión de hecho o sociedad conyugal</h5>
+                                        </div>
+                                        <div class="patrimonial-dimm-panel-body">
+                                            <div class="patrimonial-calc-grid">
+                                                <div class="patrimonial-calc-item">
+                                                    <label for="patAtribuibleHijos">Patrimonio atribuible a hijos no emancipados:</label>
+                                                    <input type="number" step="0.01" min="0" id="patAtribuibleHijos" name="atribuibleHijos" class="patrimonial-calc-input" value="0.00" />
+                                                </div>
+                                                <div class="patrimonial-calc-item">
+                                                    <label for="patSociedadConyugal">Patrimonio de la sociedad conyugal o unión de hecho:</label>
+                                                    <input type="number" step="0.01" min="0" id="patSociedadConyugal" name="sociedadConyugal" class="patrimonial-calc-input" value="0.00" />
+                                                </div>
+                                                <div class="patrimonial-calc-item">
+                                                    <label for="patIndividual">Patrimonio individual del declarante:</label>
+                                                    <div class="patrimonial-input-with-action">
+                                                        <input type="number" step="0.01" min="0" id="patIndividual" name="individual" class="patrimonial-calc-input" value="0.00" />
+                                                        <button type="button" class="patrimonial-mini-btn patrimonial-primary-button" id="btnAutoCuadrarIndividual" title="Asignar automáticamente el remanente al individual">Auto-cuadrar</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="patrimonial-balance-alert" id="patrimonialBalanceAlert" hidden></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- BLOQUE 3: VARIACIÓN PATRIMONIAL -->
+                                    <div class="patrimonial-dimm-panel">
+                                        <div class="patrimonial-dimm-panel-header">
+                                            <span class="patrimonial-dimm-bullet">▾</span>
+                                            <h5>Variación patrimonial para personas naturales, unión de hecho o sociedad conyugal</h5>
+                                        </div>
+                                        <div class="patrimonial-dimm-panel-body">
+                                            <div class="patrimonial-calc-grid">
+                                                <div class="patrimonial-calc-item">
+                                                    <label>Patrimonio actual:</label>
+                                                    <input type="text" id="patVarActual" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                </div>
+                                                <div class="patrimonial-calc-item">
+                                                    <label for="patAnioAnterior">Patrimonio del año anterior:</label>
+                                                    <input type="number" step="0.01" min="0" id="patAnioAnterior" name="anioAnterior" class="patrimonial-calc-input" value="0.00" />
+                                                </div>
+                                                <div class="patrimonial-calc-item">
+                                                    <label>Crecimiento patrimonial:</label>
+                                                    <input type="text" id="patVarCrecimiento" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                </div>
+                                                <div class="patrimonial-calc-item">
+                                                    <label>Decrecimiento patrimonial:</label>
+                                                    <input type="text" id="patVarDecrecimiento" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                </div>
+                                                <div class="patrimonial-calc-item patrimonial-calc-item--full" id="boxJustificVariacion">
+                                                    <label for="patJustificVariacion">Justificación de la variación patrimonial: <span class="patrimonial-required-mark">*</span></label>
+                                                    <select id="patJustificVariacion" name="justificVariacion" class="patrimonial-calc-input">
+                                                        <option value="">Seleccione motivo de justificación</option>
+                                                        <option value="1">1. Herencia, legado o donación</option>
+                                                        <option value="2">2. Rifa, lotería o similares</option>
+                                                        <option value="3">3. Ingresos exentos / no gravados</option>
+                                                        <option value="4">4. Variación por avalúo / ajuste contable</option>
+                                                        <option value="5">5. Otros motivos justificados</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- BLOQUE 4: IDENTIFICACIÓN DE LA DECLARACIÓN SRI DIMM (AUTODETECTADA) -->
+                                    <div class="patrimonial-dimm-panel">
+                                        <div class="patrimonial-dimm-panel-header">
+                                            <span class="patrimonial-dimm-bullet">▾</span>
+                                            <h5>Identificación de la declaración SRI DIMM</h5>
+                                        </div>
+                                        <div class="patrimonial-dimm-panel-body">
+                                            <div class="patrimonial-declarante-summary">
+                                                <div class="patrimonial-meta-item">
+                                                    <span class="patrimonial-meta-label">Año fiscal:</span>
+                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewAnio">—</strong>
+                                                </div>
+                                                <div class="patrimonial-meta-item">
+                                                    <span class="patrimonial-meta-label">Tipo identificación:</span>
+                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewTipoIdent">RUC</strong>
+                                                </div>
+                                                <div class="patrimonial-meta-item">
+                                                    <span class="patrimonial-meta-label">Número de identificación:</span>
+                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewNumIdent">—</strong>
+                                                </div>
+                                                <div class="patrimonial-meta-item patrimonial-meta-item--wide">
+                                                    <span class="patrimonial-meta-label">Declarante / Razón Social:</span>
+                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewNombre">—</strong>
+                                                </div>
+                                                <div class="patrimonial-meta-item">
+                                                    <span class="patrimonial-meta-label">Tipo declaración:</span>
+                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewTipoDec">Individual</strong>
+                                                </div>
+                                                <div class="patrimonial-meta-item patrimonial-meta-item--wide" id="divPatXmlPreviewConyugeRow" style="display: none;">
+                                                    <span class="patrimonial-meta-label">C&oacute;nyuge / Conviviente:</span>
+                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewConyuge">—</strong>
+                                                </div>
+                                            </div>
+                                            <p class="patrimonial-dimm-note">✓ Los datos del declarante y cónyuge se vinculan desde la configuración fiscal superior y la ficha del cliente.</p>
+
+                                            <!-- Campos ocultos sincronizados para persistencia y generación de XML oficial -->
+                                            <input type="hidden" id="patXmlAnio" name="xmlAnio" />
+                                            <input type="hidden" id="patXmlTipoDec" name="xmlTipoDec" value="IND" />
+                                            <input type="hidden" id="patXmlPoseeConyuge" name="xmlPoseeConyuge" value="SI" />
+                                            <input type="hidden" id="patXmlTipoIdentConyuge" name="xmlTipoIdentConyuge" value="C" />
+                                            <input type="hidden" id="patXmlNumIdentConyuge" name="xmlNumIdentConyuge" />
+                                            <input type="hidden" id="patXmlNombreConyuge" name="xmlNombreConyuge" />
+                                            <input type="hidden" id="patXmlTipoIdent" name="xmlTipoIdent" value="R" />
+                                            <input type="hidden" id="patXmlNumIdent" name="xmlNumIdent" />
+                                            <input type="hidden" id="patXmlNombre" name="xmlNombre" />
+                                            <input type="hidden" id="patXmlRegularizacion" name="xmlRegularizacion" value="2" />
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="patrimonial-nav-row">
+                                    <button type="button" class="patrimonial-secondary-button" data-nav-to="pasivos">
+                                        ← Volver a Pasivos
+                                    </button>
+                                </div>
+                            </div>
 
                             <div class="patrimonial-modal" hidden>
                                 <div class="patrimonial-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="patrimonialModalTitle">

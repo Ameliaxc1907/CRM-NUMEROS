@@ -69,21 +69,56 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private int ObtenerIdClienteAnexoPatrimonial()
+        {
+            if (txtNombreC.Entries.Count > 0)
+                return v.validaNumInt(txtNombreC.Entries[0].Value);
+
+            return v.validaNumInt(lblIdCliente.Text);
+        }
+
         private void PrepararAnexoPatrimonialEnPreRender()
         {
             PersistirAnexoPatrimonialDespuesDeGuardar();
 
             bool activo = EsAnexoPatrimonialActivo();
             pnlAnexoPatrimonial.Visible = activo;
+
             if (!activo)
                 return;
 
             pnlAnexoGastos.Visible = false;
+            pnlPeriodosContenedor.Visible = true;
+            pnlPeriodosContenedor.CssClass = "period-box service-period-panel patrimonial-period-panel";
             lblPeriodo.Text = "Configuración fiscal";
             lblAnioInicio.Text = "Año fiscal:";
             lblPeriodo.Visible = true;
             lblAnioInicio.Visible = true;
             txtAnioInicio.Visible = true;
+
+            int idCliente = ObtenerIdClienteAnexoPatrimonial();
+            if (idCliente > 0)
+            {
+                using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    Datos.CLIENTES cli = contexto.CLIENTES.SingleOrDefault(c => c.codCliente == idCliente);
+                    if (cli != null)
+                    {
+                        pnlAnexoPatrimonial.Attributes["data-cliente-ruc"] = cli.numeroIdentificacion ?? "";
+                        pnlAnexoPatrimonial.Attributes["data-cliente-nombre"] = cli.nombreRazonSocial ?? "";
+                        pnlAnexoPatrimonial.Attributes["data-cliente-tipo"] = cli.tipoIdentificacion ?? "R";
+                    }
+                }
+            }
+
+            if (txtAnioInicio.SelectedItem != null && !string.IsNullOrWhiteSpace(txtAnioInicio.SelectedValue))
+            {
+                pnlAnexoPatrimonial.Attributes["data-anio-fiscal"] = txtAnioInicio.SelectedValue;
+            }
+            else if (!string.IsNullOrWhiteSpace(txtAnioInicio.Text))
+            {
+                pnlAnexoPatrimonial.Attributes["data-anio-fiscal"] = txtAnioInicio.Text;
+            }
 
             int idVenta = v.validaNumInt(lblIdVenta.Text);
             if (idVenta > 0 && hfPatrimonialLoadedFor.Value != idVenta.ToString(CultureInfo.InvariantCulture))

@@ -1092,6 +1092,19 @@ namespace AspxMvc
             }
         }
 
+        void MarcarRequisitosSiPorDefecto()
+        {
+            for (int i = 0; i < rdgRequisitos.Items.Count; i++)
+            {
+                RadioButton rdgSI = (RadioButton)rdgRequisitos.Items[i].FindControl("rdgSI");
+                RadioButton rdgNA = (RadioButton)rdgRequisitos.Items[i].FindControl("rdgNA");
+                if (rdgSI != null) rdgSI.Checked = true;
+                if (rdgNA != null) rdgNA.Checked = false;
+            }
+            if (chkConfirmarRequisitosSociedad != null)
+                chkConfirmarRequisitosSociedad.Checked = true;
+        }
+
         void LimpiarCamposServicioActual(bool limpiarServicioSeleccionado)
         {
             lblIdServicio.Text = "0";
@@ -3398,13 +3411,25 @@ namespace AspxMvc
                         lr.Clear();
                     }
 
+                    if (srvNombre.Contains("ANEXO") && srvNombre.Contains("PATRIMONIAL"))
+                    {
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = "Información de los activos" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "Información de pasivos" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Información patrimonial anterior" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "Información de cónyuge" });
+                    }
+
                     if (lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")
                     {
                         pnlRequisitos.Visible = true;
                         
                         rdgRequisitos.DataSource = lr;
                         rdgRequisitos.DataBind();
-                        MarcarRequisitosNoAplicaPorDefecto();
+                        if (srvNombre.Contains("ANEXO") && srvNombre.Contains("PATRIMONIAL"))
+                            MarcarRequisitosSiPorDefecto();
+                        else
+                            MarcarRequisitosNoAplicaPorDefecto();
                     }
                 }
                 catch
