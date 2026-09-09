@@ -142,7 +142,7 @@ WHERE 1=1 ");
         if (chkSoloActivos.Checked)
             sql.Append(" AND activo=1 AND estadoCrm<>'FINALIZADO' ");
 
-        sql.Append(" ORDER BY CASE WHEN ultimoError IS NULL OR LTRIM(RTRIM(ultimoError))='' THEN 1 ELSE 0 END,fechaIngreso DESC,sec DESC");
+        sql.Append(" ORDER BY fechaIngreso DESC,sec DESC");
 
         DataTable dt = new DataTable();
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
@@ -158,10 +158,11 @@ WHERE 1=1 ");
         lblResultados.Text = dt.Rows.Count.ToString(CultureInfo.InvariantCulture) + " trámite(s) mostrado(s)";
     }
 
-    protected void btnBuscar_Click(object sender, EventArgs e) { CargarGrid(); }
+    protected void btnBuscar_Click(object sender, EventArgs e) { gvTramites.PageIndex = 0; CargarGrid(); }
 
     protected void btnLimpiar_Click(object sender, EventArgs e)
     {
+        gvTramites.PageIndex = 0;
         txtBuscar.Text = string.Empty;
         ddlEstado.SelectedIndex = 0;
         chkSoloActivos.Checked = true;
@@ -174,8 +175,42 @@ WHERE 1=1 ");
         CargarGrid();
     }
 
+    private int? ClienteRevision
+    {
+        get { return ViewState["ClienteRevision"] == null ? (int?)null : Convert.ToInt32(ViewState["ClienteRevision"]); }
+        set { ViewState["ClienteRevision"] = value; }
+    }
+
+    protected void btnTodos_Click(object sender, EventArgs e)
+    {
+        ClienteRevision = null;
+        lblAlcance.Text = "Todos los clientes";
+    }
+
     protected void gvTramites_RowCommand(object sender, GridViewCommandEventArgs e)
     {
+        if (string.Equals(e.CommandName, "SeleccionarCliente", StringComparison.OrdinalIgnoreCase))
+        {
+            int seleccionado;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out seleccionado)) return;
+            using (SqlConnection cn = new SqlConnection(CadenaConexion))
+            using (SqlCommand cmd = new SqlCommand("SELECT idCliente,nombreRazonSocial FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn))
+            {
+                cmd.Parameters.Add("@sec", SqlDbType.Int).Value = seleccionado;
+                cn.Open();
+                using (SqlDataReader dr = cmd.ExecuteReader())
+                {
+                    if (!dr.Read() || dr.IsDBNull(0))
+                    {
+                        lblMensaje.Text = "El trámite no tiene un cliente válido para seleccionar.";
+                        return;
+                    }
+                    ClienteRevision = Convert.ToInt32(dr["idCliente"]);
+                    lblAlcance.Text = "Solo cliente: " + Server.HtmlEncode(Convert.ToString(dr["nombreRazonSocial"]));
+                }
+            }
+            return;
+        }
         if (!string.Equals(e.CommandName, "VerDetalle", StringComparison.OrdinalIgnoreCase)) return;
         int sec;
         if (int.TryParse(Convert.ToString(e.CommandArgument), out sec)) CargarDetalle(sec);
@@ -196,6 +231,7 @@ WHERE 1=1 ");
                 lblDetalleProceso.Text = Convert.ToString(dr["nroProceso"]);
                 lblDetalleCliente.Text = Convert.ToString(dr["nombreRazonSocial"]);
                 lblDetalleTipo.Text = Convert.ToString(dr["tipoTramite"]);
+                ddlCanalManual.SelectedValue = dr["tramiteEnLinea"] != DBNull.Value && Convert.ToBoolean(dr["tramiteEnLinea"]) ? "1" : "0";
                 lblDetalleCanal.Text = dr["tramiteEnLinea"] != DBNull.Value && Convert.ToBoolean(dr["tramiteEnLinea"]) ? "Trámite en línea" : "Trámite normal";
                 lblDetalleTramite.Text = Convert.ToString(dr["tramiteNum"]);
                 lblDetalleEstadoSri.Text = TextoOGuion(dr["estadoSri"]);
@@ -262,15 +298,17 @@ WHERE 1=1 ");
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
         using (SqlCommand cmd = new SqlCommand(@"
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
-SET formaPago=@formaPago,fechaAcreditacionFinal=@fecha,
+SET formaPago=@formaPago,fechaAcreditacionFinal=@fecha,tramiteEnLinea=@tramiteEnLinea,
     estadoCrm=CASE WHEN @fecha IS NULL THEN estadoCrm ELSE 'FINALIZADO' END,
     activo=CASE WHEN @fecha IS NULL THEN activo ELSE 0 END,fechaActualizacion=GETDATE()
 WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
-VALUES(@sec,'MANUAL','Actualización manual de forma de pago/acreditación.');", cn))
+VALUES(@sec,'MANUAL',@mensajeManual);", cn))
         {
             cmd.Parameters.AddWithValue("@formaPago", string.IsNullOrWhiteSpace(txtFormaPago.Text) ? (object)DBNull.Value : txtFormaPago.Text.Trim());
             cmd.Parameters.AddWithValue("@fecha", fecha);
+            cmd.Parameters.Add("@tramiteEnLinea", SqlDbType.Bit).Value = ddlCanalManual.SelectedValue == "1";
+            cmd.Parameters.AddWithValue("@mensajeManual", "Actualización manual de forma de pago/acreditación. Canal: " + (ddlCanalManual.SelectedValue == "1" ? "En línea" : "Normal") + ".");
             cmd.Parameters.AddWithValue("@sec", sec);
             cn.Open();
             cmd.ExecuteNonQuery();
@@ -281,10 +319,30 @@ VALUES(@sec,'MANUAL','Actualización manual de forma de pago/acreditación.');",
         CargarDetalle(sec);
     }
 
+    private string paginaRevision;
+    private int? ClienteLote { get { return paginaRevision == null ? ClienteRevision : null; } }
+
+    protected async void btnRevisarPagina_Click(object sender, EventArgs e)
+    {
+        if (gvTramites.DataKeys.Count == 0)
+        {
+            lblMensaje.Text = "No hay registros en la página actual.";
+            return;
+        }
+        paginaRevision = string.Join(",", gvTramites.DataKeys.Cast<DataKey>().Select(k => Convert.ToInt32(k.Value).ToString(CultureInfo.InvariantCulture)));
+        await RevisarAsync();
+    }
+
     protected async void btnRevisar_Click(object sender, EventArgs e)
+    {
+        await RevisarAsync();
+    }
+
+    private async Task RevisarAsync()
     {
         if (!ExisteEstructura()) return;
         btnRevisar.Enabled = false;
+        btnRevisarPagina.Enabled = false;
         lblMensaje.Text = "Revisando trámites activos en el SRI...";
 
         try
@@ -320,6 +378,7 @@ VALUES(@sec,'MANUAL','Actualización manual de forma de pago/acreditación.');",
         finally
         {
             btnRevisar.Enabled = true;
+            btnRevisarPagina.Enabled = true;
             CargarPantalla();
         }
     }
@@ -331,8 +390,12 @@ VALUES(@sec,'MANUAL','Actualización manual de forma de pago/acreditación.');",
 SELECT COUNT(1)
 FROM dbo.GTSEGUIMIENTOTRAMITES
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
-  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>'';", cn))
+  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
+  AND (@idCliente IS NULL OR idCliente=@idCliente)
+  AND (@pagina IS NULL OR CHARINDEX(','+CONVERT(VARCHAR(12),sec)+',', ','+@pagina+',')>0);", cn))
         {
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteLote ?? DBNull.Value;
+            cmd.Parameters.Add("@pagina", SqlDbType.VarChar, 240).Value = (object)paginaRevision ?? DBNull.Value;
             cn.Open();
             return Convert.ToInt32(cmd.ExecuteScalar());
         }
@@ -345,8 +408,12 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
-  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>'';", cn))
+  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
+  AND (@idCliente IS NULL OR idCliente=@idCliente)
+  AND (@pagina IS NULL OR CHARINDEX(','+CONVERT(VARCHAR(12),sec)+',', ','+@pagina+',')>0);", cn))
         {
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteLote ?? DBNull.Value;
+            cmd.Parameters.Add("@pagina", SqlDbType.VarChar, 240).Value = (object)paginaRevision ?? DBNull.Value;
             cn.Open();
             cmd.ExecuteNonQuery();
         }
@@ -362,8 +429,12 @@ SELECT COUNT(1) activos,
        SUM(CASE WHEN ultimoError IS NOT NULL AND LTRIM(RTRIM(ultimoError))<>'' THEN 1 ELSE 0 END) conError
 FROM dbo.GTSEGUIMIENTOTRAMITES
 WHERE activo=1 AND estadoCrm<>'FINALIZADO'
-  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>'';", cn))
+  AND tramiteNum IS NOT NULL AND LTRIM(RTRIM(tramiteNum))<>''
+  AND (@idCliente IS NULL OR idCliente=@idCliente)
+  AND (@pagina IS NULL OR CHARINDEX(','+CONVERT(VARCHAR(12),sec)+',', ','+@pagina+',')>0);", cn))
         {
+            cmd.Parameters.Add("@idCliente", SqlDbType.Int).Value = (object)ClienteLote ?? DBNull.Value;
+            cmd.Parameters.Add("@pagina", SqlDbType.VarChar, 240).Value = (object)paginaRevision ?? DBNull.Value;
             cn.Open();
             using (SqlDataReader dr = cmd.ExecuteReader())
             {
@@ -407,6 +478,8 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
         psi.EnvironmentVariables["CRM_CONNECTION_STRING"] = CadenaConexion;
         psi.EnvironmentVariables["CRM_SEGUIMIENTO_DOCUMENTOS"] = documentos;
         psi.EnvironmentVariables["CRM_CHROME_PROFILE_ROOT"] = perfiles;
+        psi.EnvironmentVariables["CRM_CLIENTE_FILTRO"] = ClienteLote.HasValue ? ClienteLote.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
+        psi.EnvironmentVariables["CRM_TRAMITES_PAGINA"] = paginaRevision ?? string.Empty;
 
         using (Process proceso = new Process())
         {
@@ -471,7 +544,7 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
 
 <asp:Content ID="SeguimientoHead" ContentPlaceHolderID="head" runat="server">
 <style>
-.st-page{max-width:1500px;margin:0 auto;padding:24px;font-family:'Segoe UI',Arial,sans-serif;color:#18324a}.st-header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:20px}.st-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2870c7}.st-header h1{margin:4px 0 5px;color:#123d67;font-size:28px}.st-header p{margin:0;color:#60758a;font-size:13px;max-width:850px}.st-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;border:1px solid #bfd0e1;border-radius:9px;background:#fff;color:#204c79;font-weight:800;font-size:12px;cursor:pointer;text-decoration:none}.st-btn:hover{background:#f2f7fd;color:#123d67}.st-btn-primary{background:#1f67bd;border-color:#1f67bd;color:#fff;box-shadow:0 5px 14px rgba(31,103,189,.18)}.st-btn-primary:hover{background:#19579f;color:#fff}.st-message{display:block;margin:0 0 16px;padding:11px 14px;border:1px solid #d7e4f1;background:#f7fbff;border-radius:9px;color:#355a7e;font-size:12px}.st-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}.metric{background:#fff;border:1px solid #dbe6f1;border-radius:12px;padding:14px;box-shadow:0 3px 12px rgba(18,61,103,.045)}.metric span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#73879a;font-weight:800}.metric strong{display:block;margin-top:5px;font-size:24px;color:#163e67}.metric-alert strong{color:#a4473b}.st-card{background:#fff;border:1px solid #dbe6f1;border-radius:13px;box-shadow:0 4px 16px rgba(18,61,103,.05);overflow:hidden}.filters{display:grid;grid-template-columns:minmax(240px,2fr) minmax(190px,1fr) auto auto;gap:12px;align-items:end;padding:16px;border-bottom:1px solid #e5edf5;background:#f9fbfe}.field label{display:block;margin-bottom:5px;color:#48647f;font-size:10px;font-weight:800;text-transform:uppercase}.input{width:100%;height:40px;box-sizing:border-box;border:1px solid #bfd1e3;border-radius:8px;background:#fff;padding:0 10px;color:#18324a;font-size:12px}.check-line{height:40px;display:flex;align-items:center;gap:7px;color:#48647f;font-size:12px;font-weight:700}.table-meta{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#6b7f91;font-size:11px}.grid-wrap{overflow-x:auto}.st-grid{width:100%;border-collapse:collapse;min-width:1150px}.st-grid th{padding:10px 9px;background:#edf4fb;color:#355574;text-align:left;font-size:10px;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid #d9e5f0}.st-grid td{padding:10px 9px;border-bottom:1px solid #edf2f7;font-size:12px;vertical-align:middle}.st-grid tr:hover td{background:#f8fbff}.cliente{font-weight:800;color:#244969}.muted{display:block;color:#7b8fa2;font-size:10px;margin-top:2px}.estado,.canal{display:inline-block;border-radius:999px;padding:4px 8px;background:#eef3f8;color:#4e657b;font-size:10px;font-weight:800;white-space:nowrap}.canal-linea{background:#e9f3ff;color:#225fa7}.estado-NOTIFICADO{background:#fff4d8;color:#8a5b00}.estado-PROVIDENCIA{background:#fff0e6;color:#9a4d1e}.estado-CONTESTACION{background:#f3edff;color:#6840a6}.estado-ACREDITACION,.estado-FINALIZADO{background:#e8f6ee;color:#267047}.detail{margin-top:18px;border:1px solid #cfddeb;border-radius:13px;background:#fff;box-shadow:0 8px 24px rgba(20,58,94,.08);overflow:hidden}.detail-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:#f4f8fc;border-bottom:1px solid #dce7f2}.detail-head h2{margin:0;color:#173f68;font-size:17px}.detail-body{padding:18px}.detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.ditem{padding:10px;border:1px solid #e0e9f2;border-radius:9px;background:#fbfdff}.ditem span{display:block;color:#75899c;font-size:9px;text-transform:uppercase;font-weight:800}.ditem strong{display:block;margin-top:4px;color:#234663;font-size:12px;word-break:break-word}.wide{grid-column:span 2}.full{grid-column:1/-1}.manual{margin-top:16px;padding-top:16px;border-top:1px solid #e5edf5;display:grid;grid-template-columns:1fr 220px auto;gap:12px;align-items:end}.doc-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.ok-note{color:#2c7049;font-weight:700}.error-note{color:#a13f34;font-weight:700}.bitacora{margin-top:16px}.bitacora h3{font-size:13px;color:#234b70}.log-grid{width:100%;border-collapse:collapse}.log-grid th,.log-grid td{padding:7px;border-bottom:1px solid #edf2f7;font-size:10px;text-align:left}.no-structure{padding:24px;border:1px solid #efc8a4;background:#fff8f1;border-radius:12px;color:#815426}@media(max-width:1100px){.st-summary{grid-template-columns:repeat(3,1fr)}.detail-grid{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.manual{grid-template-columns:1fr 1fr}.manual .st-btn{grid-column:1/-1}}@media(max-width:650px){.st-page{padding:14px}.st-header{display:block}.st-header .st-btn{margin-top:12px}.st-summary{grid-template-columns:repeat(2,1fr)}.filters,.detail-grid,.manual{grid-template-columns:1fr}.wide{grid-column:auto}}
+.st-page{max-width:1500px;margin:0 auto;padding:24px;font-family:'Segoe UI',Arial,sans-serif;color:#18324a}.st-header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:20px}.st-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2870c7}.st-header h1{margin:4px 0 5px;color:#123d67;font-size:28px}.st-header p{margin:0;color:#60758a;font-size:13px;max-width:850px}.st-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;border:1px solid #bfd0e1;border-radius:9px;background:#fff;color:#204c79;font-weight:800;font-size:12px;cursor:pointer;text-decoration:none}.st-btn:hover{background:#f2f7fd;color:#123d67}.st-btn-primary{background:#1f67bd;border-color:#1f67bd;color:#fff;box-shadow:0 5px 14px rgba(31,103,189,.18)}.st-btn-primary:hover{background:#19579f;color:#fff}.st-message{display:block;margin:0 0 16px;padding:11px 14px;border:1px solid #d7e4f1;background:#f7fbff;border-radius:9px;color:#355a7e;font-size:12px}.st-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}.metric{background:#fff;border:1px solid #dbe6f1;border-radius:12px;padding:14px;box-shadow:0 3px 12px rgba(18,61,103,.045)}.metric span{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#73879a;font-weight:800}.metric strong{display:block;margin-top:5px;font-size:24px;color:#163e67}.metric-alert strong{color:#a4473b}.st-card{background:#fff;border:1px solid #dbe6f1;border-radius:13px;box-shadow:0 4px 16px rgba(18,61,103,.05);overflow:hidden}.filters{display:grid;grid-template-columns:minmax(240px,2fr) minmax(190px,1fr) auto auto;gap:12px;align-items:end;padding:16px;border-bottom:1px solid #e5edf5;background:#f9fbfe}.field label{display:block;margin-bottom:5px;color:#48647f;font-size:10px;font-weight:800;text-transform:uppercase}.input{width:100%;height:40px;box-sizing:border-box;border:1px solid #bfd1e3;border-radius:8px;background:#fff;padding:0 10px;color:#18324a;font-size:12px}.check-line{height:40px;display:flex;align-items:center;gap:7px;color:#48647f;font-size:12px;font-weight:700}.table-meta{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;color:#6b7f91;font-size:11px}.grid-wrap{overflow-x:auto}.st-grid{width:100%;border-collapse:collapse;min-width:1150px}.st-grid th{padding:10px 9px;background:#edf4fb;color:#355574;text-align:left;font-size:10px;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid #d9e5f0}.st-grid td{padding:10px 9px;border-bottom:1px solid #edf2f7;font-size:12px;vertical-align:middle}.st-grid tr:hover td{background:#f8fbff}.cliente{font-weight:800;color:#244969}.muted{display:block;color:#7b8fa2;font-size:10px;margin-top:2px}.estado,.canal{display:inline-block;border-radius:999px;padding:4px 8px;background:#eef3f8;color:#4e657b;font-size:10px;font-weight:800;white-space:nowrap}.canal-linea{background:#e9f3ff;color:#225fa7}.estado-NOTIFICADO{background:#fff4d8;color:#8a5b00}.estado-PROVIDENCIA{background:#fff0e6;color:#9a4d1e}.estado-CONTESTACION{background:#f3edff;color:#6840a6}.estado-ACREDITACION,.estado-FINALIZADO{background:#e8f6ee;color:#267047}.detail{margin-top:18px;border:1px solid #cfddeb;border-radius:13px;background:#fff;box-shadow:0 8px 24px rgba(20,58,94,.08);overflow:hidden}.detail-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:#f4f8fc;border-bottom:1px solid #dce7f2}.detail-head h2{margin:0;color:#173f68;font-size:17px}.detail-body{padding:18px}.detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.ditem{padding:10px;border:1px solid #e0e9f2;border-radius:9px;background:#fbfdff}.ditem span{display:block;color:#75899c;font-size:9px;text-transform:uppercase;font-weight:800}.ditem strong{display:block;margin-top:4px;color:#234663;font-size:12px;word-break:break-word}.wide{grid-column:span 2}.full{grid-column:1/-1}.manual{margin-top:16px;padding-top:16px;border-top:1px solid #e5edf5;display:grid;grid-template-columns:180px 1fr 220px auto;gap:12px;align-items:end}.doc-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.ok-note{color:#2c7049;font-weight:700}.error-note{color:#a13f34;font-weight:700}.bitacora{margin-top:16px}.bitacora h3{font-size:13px;color:#234b70}.log-grid{width:100%;border-collapse:collapse}.log-grid th,.log-grid td{padding:7px;border-bottom:1px solid #edf2f7;font-size:10px;text-align:left}.no-structure{padding:24px;border:1px solid #efc8a4;background:#fff8f1;border-radius:12px;color:#815426}@media(max-width:1100px){.st-summary{grid-template-columns:repeat(3,1fr)}.detail-grid{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:1fr 1fr}.manual{grid-template-columns:1fr 1fr}.manual .st-btn{grid-column:1/-1}}@media(max-width:650px){.st-page{padding:14px}.st-header{display:block}.st-header .st-btn{margin-top:12px}.st-summary{grid-template-columns:repeat(2,1fr)}.filters,.detail-grid,.manual{grid-template-columns:1fr}.wide{grid-column:auto}}
 </style>
 </asp:Content>
 
@@ -481,9 +554,14 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
         <div>
             <span class="st-kicker">Análisis · Gestión de trámites</span>
             <h1>Seguimiento de trámites</h1>
-            <p>La revisión recorre todos los trámites activos. Primero consulta públicamente el estado de cada trámite en el SRI y solo cuando está NOTIFICADO usa las credenciales del cliente. Los trámites en línea usan Historial de mis trámites; los demás usan Documentos notificados electrónicamente.</p>
+            <p>La revisión recorre los trámites activos de todos los clientes o del cliente seleccionado en la tabla. Primero consulta públicamente el estado de cada trámite en el SRI y solo cuando está NOTIFICADO usa las credenciales del cliente. Los trámites en línea usan Historial de mis trámites; los demás usan Documentos notificados electrónicamente.</p>
         </div>
+        <div>
+        <asp:Label ID="lblAlcance" runat="server" Text="Todos los clientes" CssClass="muted" />
+        <asp:Button ID="btnTodos" runat="server" Text="Seleccionar todos los clientes" CssClass="st-btn" OnClick="btnTodos_Click" />
+        <asp:Button ID="btnRevisarPagina" runat="server" Text="Comprobar página actual (hasta 20)" ToolTip="Revisa únicamente los trámites activos con número SRI de esta página, independientemente del cliente seleccionado." CssClass="st-btn" OnClick="btnRevisarPagina_Click" />
         <asp:Button ID="btnRevisar" runat="server" Text="Revisar trámites ahora" CssClass="st-btn st-btn-primary" OnClick="btnRevisar_Click" />
+        </div>
     </div>
 
     <asp:Label ID="lblMensaje" runat="server" CssClass="st-message" />
@@ -508,8 +586,9 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
             </div>
             <div class="table-meta"><span><asp:Label ID="lblResultados" runat="server" /></span><span>La revisión procesa los trámites activos uno por uno.</span></div>
             <div class="grid-wrap">
-                <asp:GridView ID="gvTramites" runat="server" AutoGenerateColumns="false" CssClass="st-grid" AllowPaging="true" PageSize="20" OnPageIndexChanging="gvTramites_PageIndexChanging" OnRowCommand="gvTramites_RowCommand" EmptyDataText="No hay trámites que coincidan con los filtros.">
+                <asp:GridView ID="gvTramites" runat="server" DataKeyNames="sec" AutoGenerateColumns="false" CssClass="st-grid" AllowPaging="true" PageSize="20" OnPageIndexChanging="gvTramites_PageIndexChanging" OnRowCommand="gvTramites_RowCommand" EmptyDataText="No hay trámites que coincidan con los filtros.">
                     <Columns>
+                        <asp:TemplateField HeaderText="Revisar cliente"><ItemTemplate><asp:LinkButton ID="btnSeleccionarCliente" runat="server" Text="Seleccionar" CssClass="st-btn" CommandName="SeleccionarCliente" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Proceso"><ItemTemplate><strong><%# Eval("nroProceso") %></strong><span class="muted"><%# Eval("fechaIngreso", "{0:dd/MM/yyyy}") %></span></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Cliente"><ItemTemplate><span class="cliente"><%# Server.HtmlEncode(Convert.ToString(Eval("nombreRazonSocial"))) %></span><span class="muted"><%# Server.HtmlEncode(Convert.ToString(Eval("tipoTramite"))) %></span></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Canal"><ItemTemplate><span class='<%# Convert.ToBoolean(Eval("tramiteEnLinea")) ? "canal canal-linea" : "canal" %>'><%# Canal(Eval("tramiteEnLinea")) %></span></ItemTemplate></asp:TemplateField>
@@ -555,6 +634,7 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
                 </div>
                 <div class="doc-links"><asp:HyperLink ID="lnkProvidencia" runat="server" CssClass="st-btn" Visible="false" /><asp:HyperLink ID="lnkContestacion" runat="server" CssClass="st-btn" Visible="false" /></div>
                 <div class="manual">
+                    <div class="field"><asp:Label ID="lblCanalManual" runat="server" AssociatedControlID="ddlCanalManual" Text="Canal del trámite" /><asp:DropDownList ID="ddlCanalManual" runat="server" CssClass="input"><asp:ListItem Value="0" Text="Normal" /><asp:ListItem Value="1" Text="En línea" /></asp:DropDownList></div>
                     <div class="field"><label>Forma de pago (manual)</label><asp:TextBox ID="txtFormaPago" runat="server" CssClass="input" placeholder="Ej. Nota de crédito" /></div>
                     <div class="field"><label>Fecha acreditación final</label><asp:TextBox ID="txtFechaAcreditacion" runat="server" CssClass="input" TextMode="Date" /></div>
                     <asp:Button ID="btnGuardarManual" runat="server" Text="Guardar actualización" CssClass="st-btn st-btn-primary" OnClick="btnGuardarManual_Click" />

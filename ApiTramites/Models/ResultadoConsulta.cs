@@ -5,4 +5,5 @@ public sealed record ResultadoConsulta(
     string Estado,
     string? Error = null,
     string EstadoSri = "",
-    bool RequiereGestionManual = false);
+    bool RequiereGestionManual = false,
+    DateTime? FechaIngreso = null);

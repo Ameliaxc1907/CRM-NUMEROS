@@ -18,9 +18,15 @@
     <Compile Include="..\Models\ResultadoConsulta.cs" Link="Models\ResultadoConsulta.cs" />
     <Compile Include="..\Models\ResultadoBusquedaProvidencia.cs" Link="Models\ResultadoBusquedaProvidencia.cs" />
     <Compile Include="..\Models\ResultadoHistorialTramite.cs" Link="Models\ResultadoHistorialTramite.cs" />
+    <Compile Include="..\Services\SriDocumentoTramite.cs" Link="Services\SriDocumentoTramite.cs" />
+    <Compile Include="..\Services\SriValorConIntereses.cs" Link="Services\SriValorConIntereses.cs" />
+    <Compile Include="..\Services\SriInteresesService.cs" Link="Services\SriInteresesService.cs" />
+    <Compile Include="..\Services\SriDescargaPdf.cs" Link="Services\SriDescargaPdf.cs" />
     <Compile Include="..\Services\SriService.cs" Link="Services\SriService.cs" />
     <Compile Include="..\Services\SriProvidenciaRobustaService.cs" Link="Services\SriProvidenciaRobustaService.cs" />
     <Compile Include="..\Services\SriHistorialTramitesService.cs" Link="Services\SriHistorialTramitesService.cs" />
+    <Compile Include="..\Services\SriResolucionDevolucionService.cs" Link="Services\SriResolucionDevolucionService.cs" />
+    <Compile Include="..\Services\SriCambioClaveService.cs" Link="Services\SriCambioClaveService.cs" />
   </ItemGroup>
 
   <ItemGroup>

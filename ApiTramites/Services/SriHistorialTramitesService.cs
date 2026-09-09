@@ -10,7 +10,7 @@ namespace ApiTramites.Services;
 /// <summary>
 /// Consulta exclusiva para trámites ingresados en línea mediante el módulo
 /// "Trámites y Notificaciones / Trámites / Historial de mis trámites".
-/// No interviene en la búsqueda de documentos notificados electrónicamente.
+/// Complementa la contestación con providencias de documentos notificados electrónicamente.
 /// </summary>
 public sealed class SriHistorialTramitesService : IAsyncDisposable
 {
@@ -22,6 +22,19 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
     private readonly bool _headless;
     private IPlaywright? _playwright;
     private IBrowserContext? _contexto;
+
+    public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
+        DateTime? fecha, decimal? aprobado) => new SriInteresesService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
+            .BuscarAsync(tramite, resolucion, fecha, aprobado);
+
+
+    public async Task<ResultadoBusquedaProvidencia> BuscarProvidenciasAsync(string tramite, string carpeta, DateTime fechaIngreso)
+    {
+        await using var servicio = new SriProvidenciaRobustaService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."), _perfilChrome, _timeoutMs / 1000);
+        return await servicio.BuscarProvidenciaAsync("", "", tramite, carpeta, fechaIngreso);
+    }
 
     private enum EstadoLogin { Correcto, Rechazado, Indeterminado }
 
@@ -105,7 +118,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             var filasTramite = await ObtenerFilasDelTramiteAsync(historial, numeroTramite);
             if (filasTramite.Count == 0)
                 return await ErrorAsync(historial, diagnostico, numeroTramite,
-                    "El historial abrió correctamente, pero no se encontró el trámite indicado.", true);
+                    "POSIBLE_RECORRIDO_INCORRECTO: El historial abrió, pero no se encontró el trámite. Verifique el número y si corresponde el recorrido Normal.", true);
 
             var filaPrincipal = filasTramite[0];
             var estadoNormalizado = Normalizar(filaPrincipal.Estado);
@@ -180,7 +193,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
             if (descargados.Count == 0)
                 return await ErrorAsync(historial, diagnostico, numeroTramite,
-                    "El trámite está notificado, pero no se pudo descargar un PDF válido relacionado.");
+                    "El trámite y su contestación se encontraron en el SRI, pero falló la descarga o la validación del PDF. No cambie el recorrido por este error.");
 
             return new(true, true, numeroTramite,
                 detalleFila,
@@ -210,6 +223,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
     private static async Task<bool> RealizarLoginAsync(IPage pagina, string usuario, string clave)
     {
+        await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
         if (await EsPerfilAutenticadoAsync(pagina)) return true;
 
         if (!EsPantallaLogin(pagina) && await pagina.Locator("input[type='password']:visible").CountAsync() == 0)
@@ -381,6 +395,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             var colContestacion = -1;
             var colFechaNotificacion = -1;
             var colTipoTramite = -1;
+            var colPdf = -1;
 
             for (var i = 0; i < totalEncabezados; i++)
             {
@@ -391,6 +406,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                 else if (texto.Contains("NUMERO") && texto.Contains("CONTESTACION")) colContestacion = i;
                 else if (texto.Contains("FECHA") && texto.Contains("NOTIFICACION")) colFechaNotificacion = i;
                 else if (texto.Contains("TRAMITE") && !texto.Contains("NUMERO")) colTipoTramite = i;
+                else if (texto.Trim() == "CONTESTACION") colPdf = i;
             }
 
             if (colEstado < 0 && totalEncabezados >= 4) colEstado = 3;
@@ -435,6 +451,8 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                     : string.Empty;
 
                 var vistaPrevia = fila.Locator("a[id$=':cmlVer']:visible, a:has(img[title*='Vista previa' i]):visible, a[id*='cmlVer']:visible").First;
+                if (await vistaPrevia.CountAsync() == 0 && colPdf >= 0 && colPdf < totalCeldas)
+                    vistaPrevia = celdas.Nth(colPdf).Locator("a:visible,button:visible,input[type='image']:visible").First;
                 var tieneVistaPrevia = await vistaPrevia.CountAsync() > 0;
 
                 resultado.Add(new(
@@ -481,138 +499,9 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         return string.Empty;
     }
 
-    private static async Task<byte[]?> CapturarPdfAsync(
-        IBrowserContext contexto,
-        IPage pagina,
-        ILocator vistaPrevia,
-        string numeroDocumento,
-        string diagnostico)
-    {
-        var respuestaPdf = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-        EventHandler<IResponse>? respuestaHandler = null;
-        respuestaHandler = async (_, respuesta) =>
-        {
-            try
-            {
-                if (!respuesta.Ok) return;
-                var contentType = await respuesta.HeaderValueAsync("content-type") ?? string.Empty;
-                if (!contentType.Contains("application/pdf", StringComparison.OrdinalIgnoreCase) &&
-                    !respuesta.Url.Contains("pdf", StringComparison.OrdinalIgnoreCase) &&
-                    !respuesta.Url.Contains("document", StringComparison.OrdinalIgnoreCase))
-                    return;
-
-                var bytes = await respuesta.BodyAsync();
-                if (EsPdf(bytes)) respuestaPdf.TrySetResult(bytes);
-            }
-            catch { }
-        };
-
-        contexto.Response += respuestaHandler;
-        var paginasAntes = contexto.Pages.Where(p => !p.IsClosed).ToList();
-        try
-        {
-            // La vista previa usa submit JSF. Abrirla en otra pestaña conserva el historial
-            // para posibles filas adicionales del mismo trámite.
-            try
-            {
-                await vistaPrevia.EvaluateAsync(@"enlace => {
-                    const form = enlace.closest('form');
-                    if (form) form.target = '_blank';
-                }");
-            }
-            catch { }
-
-            try
-            {
-                var descarga = await pagina.RunAndWaitForDownloadAsync(
-                    async () => await vistaPrevia.ClickAsync(new() { Timeout = 5000 }),
-                    new() { Timeout = 9000 });
-                var temporal = await descarga.PathAsync();
-                if (!string.IsNullOrWhiteSpace(temporal) && File.Exists(temporal))
-                {
-                    var bytes = await File.ReadAllBytesAsync(temporal);
-                    if (EsPdf(bytes)) return bytes;
-                }
-            }
-            catch (TimeoutException) { }
-            catch (PlaywrightException) { }
-
-            var completada = await Task.WhenAny(respuestaPdf.Task, Task.Delay(4000));
-            if (completada == respuestaPdf.Task && respuestaPdf.Task.IsCompletedSuccessfully)
-                return await respuestaPdf.Task;
-
-            foreach (var candidata in contexto.Pages.Where(p => !p.IsClosed && !paginasAntes.Contains(p)).Reverse())
-            {
-                var bytes = await IntentarExtraerPdfDePaginaAsync(contexto, candidata);
-                if (bytes is not null) return bytes;
-            }
-
-            return await IntentarExtraerPdfDePaginaAsync(contexto, pagina);
-        }
-        catch (Exception ex)
-        {
-            await File.AppendAllTextAsync(
-                Path.Combine(diagnostico, "intentos-descarga-historial.txt"),
-                $"{DateTime.Now:O} | {numeroDocumento} | {ex.Message}{Environment.NewLine}");
-            return null;
-        }
-        finally
-        {
-            contexto.Response -= respuestaHandler;
-            foreach (var candidata in contexto.Pages.Where(p => !p.IsClosed && !paginasAntes.Contains(p)))
-            {
-                try { await candidata.CloseAsync(); } catch { }
-            }
-        }
-    }
-
-    private static async Task<byte[]?> IntentarExtraerPdfDePaginaAsync(IBrowserContext contexto, IPage pagina)
-    {
-        try { await pagina.WaitForLoadStateAsync(LoadState.DOMContentLoaded, new() { Timeout = 2500 }); } catch { }
-
-        if (pagina.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
-        {
-            var bytes = await DescargarUrlConSesionAsync(contexto, pagina.Url);
-            if (bytes is not null) return bytes;
-        }
-
-        foreach (var (selector, atributo) in new[]
-        {
-            ("embed[src]", "src"),
-            ("object[data]", "data"),
-            ("iframe[src]", "src")
-        })
-        {
-            var elementos = pagina.Locator(selector);
-            var total = Math.Min(await elementos.CountAsync(), 10);
-            for (var i = 0; i < total; i++)
-            {
-                var valor = await elementos.Nth(i).GetAttributeAsync(atributo);
-                var url = ResolverUrl(pagina.Url, valor);
-                if (url is null) continue;
-
-                var bytes = await DescargarUrlConSesionAsync(contexto, url);
-                if (bytes is not null) return bytes;
-            }
-        }
-
-        return null;
-    }
-
-    private static async Task<byte[]?> DescargarUrlConSesionAsync(IBrowserContext contexto, string url)
-    {
-        try
-        {
-            var respuesta = await contexto.APIRequest.GetAsync(url, new() { Timeout = 8000, FailOnStatusCode = false });
-            try
-            {
-                var bytes = await respuesta.BodyAsync();
-                return EsPdf(bytes) ? bytes : null;
-            }
-            finally { await respuesta.DisposeAsync(); }
-        }
-        catch { return null; }
-    }
+    private Task<byte[]?> CapturarPdfAsync(IBrowserContext contexto, IPage pagina,
+        ILocator vistaPrevia, string numeroDocumento, string diagnostico) =>
+        SriDescargaPdf.CapturarAsync(contexto, pagina, vistaPrevia, _perfilChrome + "|" + numeroDocumento);
 
     private static bool PdfContieneTramite(byte[] bytes, string numeroTramite)
     {
@@ -634,8 +523,8 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         try
         {
             using var documento = PdfDocument.Open(rutaPdf);
-            var texto = string.Concat(documento.GetPages().Select(p => p.Text));
-            return SoloDigitos(texto).Contains(SoloDigitos(numeroTramite), StringComparison.Ordinal);
+            var texto = string.Join("\n", documento.GetPages().Select(p => UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor.ContentOrderTextExtractor.GetText(p)));
+            return SriDocumentoTramite.Corresponde(texto, numeroTramite);
         }
         catch { return false; }
     }
@@ -647,9 +536,6 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
             out var fecha) ? fecha : null;
-
-    private static string? ResolverUrl(string baseUrl, string? valor) =>
-        Uri.TryCreate(new Uri(baseUrl), valor, out var url) ? url.ToString() : null;
 
     private static bool EsPdf(byte[]? bytes) =>
         bytes is { Length: > 500 } && bytes[0] == (byte)'%' && bytes[1] == (byte)'P' &&
@@ -804,6 +690,8 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         DateTime? estableDesde = null;
         while (DateTime.UtcNow < limite)
         {
+            await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
+            await SriHistorialTramitesService.CerrarModalesOEncuestasAsync(pagina);
             string body;
             try { body = Normalizar(await pagina.Locator("body").InnerTextAsync()); }
             catch { await Task.Delay(300); continue; }
@@ -823,6 +711,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
     private static async Task<bool> EsPerfilAutenticadoAsync(IPage pagina)
     {
+        await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
         if (EsPantallaLogin(pagina)) return false;
         try
         {
@@ -882,6 +771,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         var limite = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < limite)
         {
+            await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return true;
             await Task.Delay(300);
         }
@@ -931,95 +821,61 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         return nombre.Length > 120 ? nombre[..120].Trim().TrimEnd('.') : nombre;
     }
 
-    private static string Normalizar(string texto) => (texto ?? string.Empty).Trim().ToUpperInvariant()
+    private static string Normalizar(string texto) => Regex.Replace(texto ?? string.Empty, @"\s+", " ").Trim().ToUpperInvariant()
         .Replace("Á", "A").Replace("É", "E").Replace("Í", "I")
         .Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U");
 
     public static async Task<bool> CerrarModalesOEncuestasAsync(IPage pagina)
     {
-        var cerroAlgo = false;
-        try
+        var cerro = false;
+        foreach (var frame in pagina.Frames)
         {
-            foreach (var frame in pagina.Frames)
+            // Nunca buscar "cerrar" en toda la página: también coincide con salir y con el sidebar.
+            var dialogos = frame.Locator("[role='dialog']:visible,.ui-dialog:visible,.p-dialog:visible,.modal:visible,.swal2-popup:visible,[class*='encuesta']:visible");
+            for (var i = await dialogos.CountAsync() - 1; i >= 0; i--)
             {
-                // 1. Selectores de botones "X" o de cierre de diálogos/modales PrimeFaces, Angular, Bootstrap, SweetAlert
-                var selectoresCierre = new[]
+                var dialogo = dialogos.Nth(i);
+                if (await dialogo.Locator("xpath=ancestor-or-self::*[contains(@class,'sidebar') or contains(@class,'Sidebar')]").CountAsync() > 0) continue;
+                var cierre = dialogo.Locator(".ui-dialog-titlebar-close:visible,.p-dialog-header-close:visible,.close:visible,.swal2-close:visible,[aria-label*='close' i]:visible,[aria-label*='cerrar' i]:visible,[title*='cerrar' i]:visible,[title*='close' i]:visible,button.cerrar:visible,.ui-icon-closethick:visible,.fa-times:visible,.pi-times:visible").First;
+                if (await cierre.CountAsync() == 0)
+                    cierre = dialogo.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Cerrar|Omitir|Ahora no|Más tarde|No gracias|[×✕✖Xx])$", RegexOptions.IgnoreCase) }).First;
+                if (await cierre.CountAsync() == 0) continue;
+                try
                 {
-                    ".ui-dialog:visible .ui-dialog-titlebar-close:visible",
-                    ".ui-dialog-titlebar-close:visible",
-                    ".ui-dialog-titlebar-icon:visible",
-                    ".p-dialog:visible .p-dialog-header-close:visible",
-                    ".p-dialog-header-close:visible",
-                    ".p-dialog-header-icon:visible",
-                    ".modal:visible .close:visible",
-                    ".modal-header button.close:visible",
-                    "button.close:visible",
-                    ".swal2-close:visible",
-                    "[aria-label*='close' i]:visible",
-                    "[aria-label*='cerrar' i]:visible",
-                    "[title*='cerrar' i]:visible",
-                    "[title*='close' i]:visible",
-                    "button.cerrar:visible",
-                    "a.cerrar:visible",
-                    "span.ui-icon-closethick:visible"
-                };
-
-                foreach (var sel in selectoresCierre)
-                {
-                    try
-                    {
-                        var elementos = frame.Locator(sel);
-                        var count = await elementos.CountAsync();
-                        for (var i = 0; i < count; i++)
-                        {
-                            var elem = elementos.Nth(i);
-                            if (await elem.IsVisibleAsync())
-                            {
-                                Console.WriteLine($"[SRI-HISTORIAL] Modal/encuesta detectado. Cerrando con '{sel}'...");
-                                try { await elem.ScrollIntoViewIfNeededAsync(); } catch { }
-                                await elem.ClickAsync(new() { Timeout = 2000 });
-                                cerroAlgo = true;
-                                await Task.Delay(300);
-                            }
-                        }
-                    }
-                    catch { }
+                    await cierre.ClickAsync(new() { Timeout = 1500 });
+                    cerro = true;
                 }
-
-                // 2. Botones con texto de ignorar / omitir / cerrar / más tarde / no deseo participar
-                var textosIgnorar = new[]
-                {
-                    "Cerrar", "Omitir", "Ignorar", "Ahora no", "Más tarde", "Mas tarde",
-                    "No deseo participar", "Cancelar", "No gracias", "Continuar sin calificar", "Entendido"
-                };
-
-                foreach (var texto in textosIgnorar)
-                {
-                    try
-                    {
-                        var botones = frame.Locator($"button:has-text('{texto}'):visible, a:has-text('{texto}'):visible, input[value='{texto}']:visible");
-                        var count = await botones.CountAsync();
-                        for (var i = 0; i < count; i++)
-                        {
-                            var btn = botones.Nth(i);
-                            var dentroDeModal = await btn.Locator("xpath=ancestor::*[contains(@class, 'dialog') or contains(@class, 'modal') or contains(@class, 'swal') or contains(@role, 'dialog') or contains(@class, 'encuesta') or contains(@class, 'popup') or contains(@class, 'pop-up')]").CountAsync() > 0;
-                            if (dentroDeModal && await btn.IsVisibleAsync())
-                            {
-                                Console.WriteLine($"[SRI-HISTORIAL] Omitiendo modal/encuesta mediante botón '{texto}'...");
-                                try { await btn.ScrollIntoViewIfNeededAsync(); } catch { }
-                                await btn.ClickAsync(new() { Timeout = 2000 });
-                                cerroAlgo = true;
-                                await Task.Delay(300);
-                            }
-                        }
-                    }
-                    catch { }
-                }
+                catch (PlaywrightException) { }
             }
         }
-        catch { }
+        return cerro;
+    }
 
-        return cerroAlgo;
+    public static async Task<bool> AbrirMenuLateralAsync(IPage pagina)
+    {
+        var pulsado = false;
+        var limite = DateTime.UtcNow.AddSeconds(12);
+        while (DateTime.UtcNow < limite)
+        {
+            await CerrarModalesOEncuestasAsync(pagina);
+            if (await pagina.Locator("input[placeholder*='Buscar servicios' i]:visible").CountAsync() > 0 ||
+                await pagina.GetByText("Trámites y Notificaciones", new() { Exact = true }).First.IsVisibleAsync()) return true;
+            if (!pulsado)
+            {
+                var control = pagina.Locator("button[aria-label*='menu' i]:visible,button[title*='menu' i]:visible,a.top-icono-menu:visible,a[href*='mostrarOcultaSidebar']:visible,[class*='hamburguesa']:visible,[class*='hamburger']:visible,[class*='menu-toggle']:visible,.fa-bars:visible").First;
+                if (await control.CountAsync() > 0)
+                {
+                    try
+                    {
+                        await control.ClickAsync(new() { Timeout = 1500 });
+                        pulsado = true;
+                    }
+                    catch (PlaywrightException) { }
+                }
+            }
+            await Task.Delay(250);
+        }
+        return false;
     }
 
     public async ValueTask DisposeAsync()

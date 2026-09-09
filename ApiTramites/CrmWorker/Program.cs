@@ -18,9 +18,43 @@ if (string.IsNullOrWhiteSpace(connectionString))
     return;
 }
 
-var numeroFiltro = args.Length >= 2 && args[0].Equals("--tramite", StringComparison.OrdinalIgnoreCase)
-    ? args[1].Trim()
-    : null;
+int? clienteFiltro = null;
+var clienteConfigurado = Environment.GetEnvironmentVariable("CRM_CLIENTE_FILTRO");
+if (!string.IsNullOrWhiteSpace(clienteConfigurado))
+{
+    if (!int.TryParse(clienteConfigurado, out var idCliente))
+    {
+        Console.Error.WriteLine("CRM_CLIENTE_FILTRO no es un identificador válido.");
+        Environment.ExitCode = 2;
+        return;
+    }
+    clienteFiltro = idCliente;
+}
+
+var paginaFiltro = Environment.GetEnvironmentVariable("CRM_TRAMITES_PAGINA");
+if (!string.IsNullOrEmpty(paginaFiltro) &&
+    (paginaFiltro.Split(',').Length > 20 || paginaFiltro.Split(',').Any(x => !int.TryParse(x, out var id) || id <= 0)))
+{
+    Console.Error.WriteLine("CRM_TRAMITES_PAGINA contiene identificadores inválidos.");
+    Environment.ExitCode = 2;
+    return;
+}
+
+string? numeroFiltro = null;
+string? loteFiltro = null;
+for (var i = 0; i < args.Length; i++)
+{
+    if (args[i].Equals("--tramite", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+    {
+        numeroFiltro = args[++i].Trim();
+        continue;
+    }
+
+    if (args[i].Equals("--lote", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+    {
+        loteFiltro = args[++i].Trim();
+    }
+}
 
 var repoRoot = BuscarRaizRepositorio(basePath);
 var webRoot = repoRoot is null ? null : Path.Combine(repoRoot, "AspxMvc");
@@ -42,7 +76,9 @@ var perfilRoot = Environment.GetEnvironmentVariable("CRM_CHROME_PROFILE_ROOT")?.
 if (string.IsNullOrWhiteSpace(perfilRoot))
     perfilRoot = repoRoot is null ? Path.Combine(basePath, "data", "ChromeProfileSriCRM") : Path.Combine(repoRoot, "ApiTramites", "data", "ChromeProfileSriCRM");
 perfilRoot = Path.GetFullPath(perfilRoot);
-Directory.CreateDirectory(perfilRoot);
+using var perfilesEjecucion = new PerfilesEjecucion(perfilRoot);
+perfilRoot = perfilesEjecucion.Ruta;
+Console.WriteLine("Chrome iniciará con perfiles limpios para esta ejecución, sin sesiones anteriores.");
 
 var consultaUrl = configuracion["Sri:ConsultaUrl"] ?? throw new InvalidOperationException("Falta Sri:ConsultaUrl.");
 var loginUrl = configuracion["Sri:LoginUrl"] ?? throw new InvalidOperationException("Falta Sri:LoginUrl.");
@@ -54,7 +90,7 @@ var sql = new SeguimientoCrmSqlService(connectionString);
 List<TramiteCrm> tramites;
 try
 {
-    tramites = await sql.ObtenerActivosAsync(limite, numeroFiltro);
+    tramites = await sql.ObtenerActivosAsync(string.IsNullOrEmpty(paginaFiltro) ? limite : 0, numeroFiltro, loteFiltro, clienteFiltro, paginaFiltro);
 }
 catch (Exception ex)
 {
@@ -64,25 +100,40 @@ catch (Exception ex)
 }
 
 if (!string.IsNullOrWhiteSpace(numeroFiltro)) Log($"Modo prueba individual. Trámite solicitado: {numeroFiltro}.");
+if (!string.IsNullOrWhiteSpace(loteFiltro)) Log($"Modo lote filtrado. Marcador: {loteFiltro}.");
 Log($"Inicio Worker CRM. Trámites activos a consultar: {tramites.Count}.");
 
 var correctos = 0;
 var noNotificados = 0;
 var pendientes = 0;
 var errores = 0;
+var clavesPorActualizar = 0;
+var accesosRechazados = new HashSet<string>(StringComparer.Ordinal);
+var clavesVencidas = new HashSet<string>(StringComparer.Ordinal);
 
+await using var consultaEstado = new SriService(consultaUrl, timeout, headless);
+var consultaInicializada = false;
 foreach (var tramite in tramites)
 {
-    var flujo = tramite.TramiteEnLinea ? "EN LINEA / HISTORIAL" : "NORMAL / NOTIFICACIONES";
-    Log($"TRM-{tramite.Sec:000000} | {tramite.NumeroTramite} | {flujo}");
+    var relojTramite = System.Diagnostics.Stopwatch.StartNew();
+    var esDevolucion = EsDevolucionImpuestos(tramite.TipoTramite);
+    var flujo = tramite.TramiteEnLinea
+        ? "EN LINEA / HISTORIAL"
+        : esDevolucion
+            ? "DEVOLUCION / RESOLUCION DE IMPUESTOS"
+            : "NORMAL / NOTIFICACIONES";
+    Log($"TRM-{tramite.Sec:000000} | {tramite.NumeroTramite} | {flujo} | {tramite.TipoTramite}");
 
     try
     {
         await sql.PrepararRevisionAsync(tramite.Sec);
 
         Log("Consultando estado público del trámite en el SRI...");
-        await using var consultaEstado = new SriService(consultaUrl, timeout, headless);
-        await consultaEstado.InicializarAsync();
+        if (!consultaInicializada)
+        {
+            await consultaEstado.InicializarAsync();
+            consultaInicializada = true;
+        }
         var estado = await consultaEstado.ConsultarAsync(tramite.NumeroTramite);
 
         if (!estado.Exitoso)
@@ -111,7 +162,22 @@ foreach (var tramite in tramites)
             continue;
         }
 
-        var perfilCliente = Path.Combine(perfilRoot, Sanitizar(credencial.Usuario), tramite.TramiteEnLinea ? "Historial" : "Notificaciones");
+        if (clavesVencidas.Contains(credencial.Usuario))
+        {
+            await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Acceso omitido: el SRI exige actualizar la clave de este cliente. No se reintentó durante el lote.");
+            clavesPorActualizar++;
+            continue;
+        }
+
+        if (accesosRechazados.Contains(credencial.Usuario))
+        {
+            await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", "Acceso omitido: el SRI ya rechazó las credenciales de este cliente durante el lote.");
+            errores++;
+            continue;
+        }
+
+        var carpetaPerfil = tramite.TramiteEnLinea ? "Historial" : esDevolucion ? "Devoluciones" : "Notificaciones";
+        var perfilCliente = Path.Combine(perfilRoot, Sanitizar(credencial.Usuario), carpetaPerfil);
         var carpetaTramite = Path.Combine(documentosRoot, Sanitizar(tramite.NumeroTramite));
         Directory.CreateDirectory(perfilCliente);
         Directory.CreateDirectory(carpetaTramite);
@@ -124,6 +190,15 @@ foreach (var tramite in tramites)
 
             if (!resultado.LoginCorrecto)
             {
+                if (resultado.Mensaje?.Contains("CREDENCIALES_RECHAZADAS", StringComparison.Ordinal) == true)
+                    accesosRechazados.Add(credencial.Usuario);
+                if (resultado.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
+                {
+                    clavesVencidas.Add(credencial.Usuario);
+                    await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
+                    clavesPorActualizar++;
+                    continue;
+                }
                 await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultado.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
                 errores++;
                 continue;
@@ -147,30 +222,118 @@ foreach (var tramite in tramites)
                 documento.NumeroDocumento,
                 RutaWeb(documento.RutaPdf, webRoot),
                 documento.FechaNotificacion,
-                resultado.Mensaje ?? "Contestación del trámite en línea descargada y validada.");
+                resultado.Mensaje ?? "Contestación del trámite en línea descargada y validada.",
+                ValorAprobadoPdf.Leer(documento.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
+            var providenciasLinea = await historial.BuscarProvidenciasAsync(tramite.NumeroTramite, carpetaTramite, tramite.FechaIngreso);
+            var providenciaLinea = providenciasLinea.Documentos.OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
+            if (providenciaLinea is not null)
+                await sql.GuardarProvidenciaAsync(tramite.Sec, providenciaLinea.NumeroDocumento, RutaWeb(providenciaLinea.RutaPdf, webRoot));
+            else
+                await sql.RegistrarErrorAsync(tramite.Sec, "PROVIDENCIA_PENDIENTE",
+                    "No se pudo confirmar la providencia del trámite en línea. " + providenciasLinea.Mensaje);
+            await CompletarInteresesAsync(tramite, historial.BuscarValorConInteresesAsync);
+            correctos++;
+            continue;
+        }
+
+        if (esDevolucion)
+        {
+            Log("Tipo devolución detectado. Se buscará exclusivamente 'Resolución de Devolución de Impuestos'.");
+            await using var devolucion = new SriResolucionDevolucionService(loginUrl, perfilCliente, timeout, headless);
+            await devolucion.InicializarAsync();
+            var resultadoDevolucion = await devolucion.BuscarAsync(
+                credencial.Usuario,
+                credencial.Password,
+                tramite.NumeroTramite,
+                carpetaTramite, estado.FechaIngreso);
+
+            if (!resultadoDevolucion.LoginCorrecto)
+            {
+                if (resultadoDevolucion.Mensaje?.Contains("CREDENCIALES_RECHAZADAS", StringComparison.Ordinal) == true)
+                    accesosRechazados.Add(credencial.Usuario);
+                if (resultadoDevolucion.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
+                {
+                    clavesVencidas.Add(credencial.Usuario);
+                    await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
+                    clavesPorActualizar++;
+                    continue;
+                }
+                await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultadoDevolucion.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
+                errores++;
+                continue;
+            }
+            if (!resultadoDevolucion.Encontrada || resultadoDevolucion.Documentos.Count == 0)
+            {
+                if (resultadoDevolucion.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true)
+                {
+                    await sql.RegistrarErrorAsync(tramite.Sec, "POSIBLE_RECORRIDO_INCORRECTO", resultadoDevolucion.Mensaje);
+                    pendientes++;
+                    continue;
+                }
+                await sql.MarcarSinDocumentoAsync(
+                    tramite.Sec,
+                    resultadoDevolucion.Mensaje ?? "No se localizó Resolución de Devolución de Impuestos para el trámite.",
+                    "RESOLUCION_DEVOLUCION");
+                pendientes++;
+                continue;
+            }
+
+            var resolucionDevolucion = resultadoDevolucion.Documentos
+                .OrderByDescending(x => x.FechaNotificacion)
+                .First();
+
+            await sql.GuardarResultadoNormalAsync(
+                tramite,
+                null,
+                null,
+                resolucionDevolucion.NumeroDocumento,
+                RutaWeb(resolucionDevolucion.RutaPdf, webRoot),
+                resolucionDevolucion.FechaNotificacion,
+                resultadoDevolucion.Mensaje ?? "Resolución de Devolución de Impuestos descargada y validada.",
+                ValorAprobadoPdf.Leer(resolucionDevolucion.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
+            await CompletarInteresesAsync(tramite, devolucion.BuscarValorConInteresesAsync);
             correctos++;
             continue;
         }
 
         await using var notificaciones = new SriProvidenciaRobustaService(loginUrl, perfilCliente, timeout, headless);
         await notificaciones.InicializarAsync();
-        var resultadoNormal = await notificaciones.BuscarProvidenciaAsync(tramite.TramiteEnLinea ? string.Empty : credencial.Usuario, credencial.Password, tramite.NumeroTramite, carpetaTramite);
+        var resultadoNormal = await notificaciones.BuscarProvidenciaAsync(
+            credencial.Usuario,
+            credencial.Password,
+            tramite.NumeroTramite,
+            carpetaTramite, estado.FechaIngreso);
 
         if (!resultadoNormal.LoginCorrecto)
         {
+                if (resultadoNormal.Mensaje?.Contains("CREDENCIALES_RECHAZADAS", StringComparison.Ordinal) == true)
+                    accesosRechazados.Add(credencial.Usuario);
+            if (resultadoNormal.Mensaje?.Contains("CLAVE_SRI_VENCIDA", StringComparison.Ordinal) == true)
+            {
+                clavesVencidas.Add(credencial.Usuario);
+                    await sql.RegistrarErrorAsync(tramite.Sec, "CLAVE_SRI_VENCIDA", "Se debe actualizar la clave del cliente en el SRI.");
+                clavesPorActualizar++;
+                continue;
+            }
             await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultadoNormal.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
             errores++;
             continue;
         }
         if (!resultadoNormal.Encontrada || resultadoNormal.Documentos.Count == 0)
         {
+                if (resultadoNormal.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true)
+                {
+                    await sql.RegistrarErrorAsync(tramite.Sec, "POSIBLE_RECORRIDO_INCORRECTO", resultadoNormal.Mensaje);
+                    pendientes++;
+                    continue;
+                }
             await sql.MarcarSinDocumentoAsync(tramite.Sec, resultadoNormal.Mensaje ?? "No se localizaron documentos relacionados con el trámite.", "NOTIFICACIONES");
             pendientes++;
             continue;
         }
 
         var providencia = resultadoNormal.Documentos.Where(x => x.Tipo.Contains("PROVIDENCIA", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
-        var resolucion = resultadoNormal.Documentos.Where(x => x.Tipo.Contains("RESOLU", StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
+        var resolucion = resultadoNormal.Documentos.Where(x => (x.Tipo.Contains("RESOLU", StringComparison.OrdinalIgnoreCase) || x.Tipo.Contains("CONTESTACION", StringComparison.OrdinalIgnoreCase))).OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
 
         await sql.GuardarResultadoNormalAsync(
             tramite,
@@ -179,7 +342,10 @@ foreach (var tramite in tramites)
             resolucion?.NumeroDocumento,
             RutaWeb(resolucion?.RutaPdf, webRoot),
             resolucion?.FechaNotificacion,
-            resultadoNormal.Mensaje ?? "Documentos del trámite normal descargados y validados.");
+            resultadoNormal.Mensaje ?? "Documentos del trámite normal descargados y validados.",
+            ValorAprobadoPdf.Leer(resolucion?.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
+        if (resolucion is not null)
+            await CompletarInteresesAsync(tramite, notificaciones.BuscarValorConInteresesAsync);
         correctos++;
     }
     catch (Exception ex)
@@ -188,11 +354,31 @@ foreach (var tramite in tramites)
         errores++;
         Log($"ERROR {tramite.NumeroTramite}: {ex.Message}");
     }
+    finally
+    {
+        Log($"TRM-{tramite.Sec:000000}: {relojTramite.Elapsed.TotalSeconds:F1} segundos.");
+    }
 }
 
-Log($"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; errores: {errores}.");
-// Los errores de un trámite se registran en SQL y no convierten la ejecución completa en un fallo de arranque.
+Log($"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; claves por actualizar: {clavesPorActualizar}; errores: {errores}.");
 Environment.ExitCode = 0;
+
+async Task CompletarInteresesAsync(TramiteCrm tramite,
+    Func<string, string?, DateTime?, decimal?, Task<ResultadoValorConIntereses>> buscar)
+{
+    try
+    {
+        var datos = await sql.ObtenerDatosInteresesAsync(tramite.Sec);
+        if (datos is null) return;
+        var resultado = await buscar(tramite.NumeroTramite, datos.Value.Resolucion, datos.Value.Fecha, datos.Value.Aprobado);
+        Log(await sql.GuardarInteresesAsync(tramite.Sec, resultado));
+    }
+    catch (Exception ex)
+    {
+        await sql.RegistrarErrorAsync(tramite.Sec, "INTERESES_PENDIENTE", ex.Message);
+        Log("Consulta de intereses pendiente: " + ex.Message);
+    }
+}
 
 static string? BuscarRaizRepositorio(string inicio)
 {
@@ -203,6 +389,20 @@ static string? BuscarRaizRepositorio(string inicio)
         dir = dir.Parent;
     }
     return null;
+}
+
+static bool EsDevolucionImpuestos(string tipoTramite)
+{
+    var tipo = NormalizarTipo(tipoTramite);
+    return tipo.Contains("DEVOLUCION IVA TERCERA EDAD", StringComparison.Ordinal)
+        || tipo.Contains("DEVOLUCION IVA DISCAPACITADOS", StringComparison.Ordinal);
+}
+
+static string NormalizarTipo(string valor)
+{
+    return (valor ?? string.Empty).Trim().ToUpperInvariant()
+        .Replace("Á", "A").Replace("É", "E").Replace("Í", "I")
+        .Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U");
 }
 
 static string Sanitizar(string valor)
