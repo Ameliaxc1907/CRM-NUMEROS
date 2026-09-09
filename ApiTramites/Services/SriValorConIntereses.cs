@@ -9,6 +9,9 @@ public sealed record ResultadoValorConIntereses(EmisionSri? Emision, string Mens
 
 public static class SriValorConIntereses
 {
+    private const int DiasAntesReferencia = 7;
+    private const int DiasDespuesReferencia = 45;
+
     public static string Normalizar(string texto) => Regex.Replace(new string(texto.Normalize(NormalizationForm.FormD)
         .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()), @"\s+", " ").Trim().ToUpperInvariant();
 
@@ -41,13 +44,38 @@ public static class SriValorConIntereses
         var codigo = Campo(@"CODIGO DE MOVIMIENTO\s*:\s*(\d+)\b");
         var fecha = Fecha(Campo(@"FECHA DE MOVIMIENTO\s*:\s*(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})"));
         var valor = Importe(Campo(@"VALOR\s*/\s*SALDO EMITIDO\s*:\s*((?:USD\.?\s*)?[\d.,]+)(?!\d)"));
-        if (codigo.Length == 0 || !fecha.HasValue || !valor.HasValue ||
-            (fechaContestacion.HasValue && fecha.Value < fechaContestacion.Value.Date)) return null;
+        if (codigo.Length == 0 || !fecha.HasValue || !valor.HasValue) return null;
+
+        // El buzón ya aporta número de trámite y resolución, por lo que la fecha solo se usa
+        // como control de coherencia. La emisión puede preceder algunos días a la notificación.
+        if (fechaContestacion.HasValue && !FechaCercana(fecha.Value, fechaContestacion.Value)) return null;
         return new(codigo, fecha.Value, valor.Value, "BUZON");
     }
 
     public static bool FechaCercana(DateTime fecha, DateTime referencia) =>
-        fecha.Date >= referencia.Date && fecha.Date <= referencia.Date.AddDays(30);
+        fecha.Date >= referencia.Date.AddDays(-DiasAntesReferencia) &&
+        fecha.Date <= referencia.Date.AddDays(DiasDespuesReferencia);
+
+    public static DateTime FechaInicioConsulta(DateTime referencia) =>
+        referencia.Date.AddDays(-DiasAntesReferencia);
+
+    public static DateTime FechaFinConsulta(DateTime referencia, DateTime hoy)
+    {
+        var finEsperado = referencia.Date.AddDays(DiasDespuesReferencia);
+        return finEsperado < hoy.Date ? finEsperado : hoy.Date;
+    }
+
+    public static decimal MargenIntereses(decimal aprobado)
+    {
+        if (aprobado <= 0) return 0;
+
+        // No intentamos calcular jurídicamente los intereses: este margen solo sirve para
+        // asociar una emisión del estado de cuenta al trámite. La fecha y el tipo EMISION
+        // siguen siendo obligatorios y, si hay varias coincidencias, Resolver no elige una.
+        // Para valores pequeños el antiguo margen de $5 era insuficiente; para valores altos
+        // se admite hasta 50% adicional, con un mínimo absoluto de $50.
+        return Math.Max(50m, aprobado * 0.50m);
+    }
 
     public static EmisionSri? LeerMovimiento(string nombre, string fecha, string codigo, string saldo,
         DateTime referencia, decimal aprobado)
@@ -55,8 +83,13 @@ public static class SriValorConIntereses
         if (Normalizar(nombre) != "EMISION" || aprobado <= 0 || !Regex.IsMatch(codigo.Trim(), @"^\d+$")) return null;
         var dia = Fecha(fecha);
         var valor = Importe(saldo);
-        var tolerancia = Math.Min(25m, Math.Max(5m, aprobado * 0.01m));
-        if (!dia.HasValue || !valor.HasValue || !FechaCercana(dia.Value, referencia) || Math.Abs(valor.Value - aprobado) > tolerancia) return null;
+        if (!dia.HasValue || !valor.HasValue || !FechaCercana(dia.Value, referencia)) return null;
+
+        // "Aprobado + intereses" no puede ser materialmente menor que el aprobado.
+        // Se toleran dos centavos por redondeos/formato del portal.
+        var diferencia = valor.Value - aprobado;
+        if (diferencia < -0.02m || diferencia > MargenIntereses(aprobado)) return null;
+
         return new(codigo.Trim(), dia.Value, valor.Value, "ESTADO_CUENTA");
     }
 
