@@ -11,7 +11,11 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlGestion;
         protected global::System.Web.UI.WebControls.Label lblCasoGestion;
         protected global::System.Web.UI.WebControls.HiddenField hdnTramiteGestionId;
+        protected global::System.Web.UI.WebControls.Label lblResumenObservaciones;
         protected global::System.Web.UI.WebControls.TextBox txtObservacion;
+        protected global::System.Web.UI.WebControls.Button btnGuardarObservacion;
+        protected global::System.Web.UI.WebControls.GridView gvObservaciones;
+        protected global::System.Web.UI.WebControls.Label lblEstadoCierre;
         protected global::System.Web.UI.WebControls.CheckBox chkTieneNumeroTramite;
         protected global::System.Web.UI.WebControls.Panel pnlNumeroTramite;
         protected global::System.Web.UI.WebControls.TextBox txtNumeroTramite;
