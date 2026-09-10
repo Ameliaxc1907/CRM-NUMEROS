@@ -137,12 +137,11 @@ public static class SriValorConIntereses
         var saldo = Importe(saldoFinal);
         var candidatos = new List<EmisionSri>(2);
 
-        // Para aprobado + intereses, SALDO FINAL puede contener el total que necesitamos,
-        // mientras MONTO DEL MOVIMIENTO puede representar solo el principal. Se conservan
-        // ambos como candidatos y el resolver decide usando fecha/importe.
+        // SALDO FINAL es la fuente del total aprobado más intereses. El monto del
+        // movimiento se usa únicamente cuando la fila no contiene un saldo válido.
         if (saldo.HasValue && EsValorCompatible(saldo.Value, aprobado))
             candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, saldo.Value, "ESTADO_CUENTA_SALDO"));
-        if (monto.HasValue && EsValorCompatible(monto.Value, aprobado))
+        else if (monto.HasValue && EsValorCompatible(monto.Value, aprobado))
             candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, monto.Value, "ESTADO_CUENTA_MONTO"));
 
         return candidatos
@@ -201,9 +200,11 @@ public static class SriValorConIntereses
             .ThenBy(e => e.Codigo, StringComparer.Ordinal)
             .ToList();
 
-        var mejor = porMovimiento[0];
-        var extra = porMovimiento.Count > 1
-            ? $" Se evaluaron {porMovimiento.Count} emisiones del estado de cuenta y se seleccionó la más cercana al trámite."
+        var exactas = porMovimiento.Where(e => Math.Abs(e.Valor - aprobado) <= 0.02m).ToList();
+        var seleccionables = exactas.Count > 0 ? exactas : porMovimiento;
+        var mejor = seleccionables[0];
+        var extra = seleccionables.Count > 1
+            ? $" Se evaluaron {seleccionables.Count} emisiones del estado de cuenta y se seleccionó la más cercana al trámite."
             : string.Empty;
 
         return new(mejor,

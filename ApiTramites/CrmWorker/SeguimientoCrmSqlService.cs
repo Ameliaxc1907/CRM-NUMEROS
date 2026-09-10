@@ -281,19 +281,6 @@ VALUES(@sec,@tipo,@mensaje);";
     {
         await using var cn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(@"
-IF @fuente='ESTADO_CUENTA' AND EXISTS (
-    SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES otro
-    INNER JOIN dbo.GTSEGUIMIENTOTRAMITES actual ON actual.sec=@sec AND actual.idCliente=otro.idCliente
-    WHERE otro.sec<>@sec AND otro.fechaContestacion<=@fechaEmision
-      AND otro.fechaContestacion>=DATEADD(day,-30,@fechaEmision)
-      AND otro.valorAprobado>0
-      AND ABS(otro.valorAprobado-@valor)<=CASE WHEN otro.valorAprobado*0.01<5 THEN 5
-          WHEN otro.valorAprobado*0.01>25 THEN 25 ELSE otro.valorAprobado*0.01 END)
-BEGIN
-    SET @valor=NULL;
-    SET @tipo='INTERESES_PENDIENTE';
-    SET @mensaje='La emisión del estado de cuenta también coincide con otro trámite del cliente; se requiere revisión.';
-END;
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET valorAprobadoIntereses=COALESCE(@valor,valorAprobadoIntereses),
     valorDeudaCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @deudaCompensada ELSE valorDeudaCompensada END,
@@ -306,8 +293,6 @@ WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@sec,@tipo,@mensaje);
 SELECT @mensaje;", cn);
         cmd.Parameters.AddWithValue("@sec", sec);
-        cmd.Parameters.AddWithValue("@fuente", resultado.Emision?.Fuente ?? "");
-        cmd.Parameters.Add("@fechaEmision", System.Data.SqlDbType.DateTime).Value = (object?)resultado.Emision?.Fecha ?? DBNull.Value;
         var valor = cmd.Parameters.Add("@valor", System.Data.SqlDbType.Decimal);
         valor.Precision = 18;
         valor.Scale = 2;

@@ -13,6 +13,7 @@ internal static class InteresesChecks
         Check(SriValorConIntereses.LeerAlerta(alerta, "otro", null, fecha) is null, "Rechaza otro trámite");
         Check(SriValorConIntereses.LeerAlerta(alerta, "1170120260497826", "otra", fecha) is null, "Rechaza otra resolución");
         Check(SriValorConIntereses.Importe("51.403,52") == 51403.52m && SriValorConIntereses.Importe("-1,00") is null, "Formato monetario y negativos");
+        Check(SriValorConIntereses.Fecha("2026/06/17 22:57:11") == new DateTime(2026, 6, 17), "Fecha ISO con barras del SRI");
         var compensacion = SriResolucionCompensacion.LeerTexto(
             "Resolución de Compensación Nro. DZ9-COZRCMC26-00002992 Número de trámite: 1170120260865393 " +
             "TOTAL DEUDA CONTRIBUYENTE: 74.58 TOTAL VALORES POR DEVOLVER USD1,213.07",

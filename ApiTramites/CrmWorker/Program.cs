@@ -275,8 +275,13 @@ foreach (var tramite in tramites)
             if (providenciaLinea is not null)
                 await sql.GuardarProvidenciaAsync(tramite.Sec, providenciaLinea.NumeroDocumento, RutaWeb(providenciaLinea.RutaPdf, webRoot));
             else
+            {
+                var mensajeProvidencia = providenciasLinea.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true
+                    ? "No se pudo confirmar la providencia del tramite en linea, no existe para este caso."
+                    : "No se pudo confirmar la providencia del trámite en línea. " + providenciasLinea.Mensaje;
                 await sql.RegistrarErrorAsync(tramite.Sec, "PROVIDENCIA_PENDIENTE",
-                    "No se pudo confirmar la providencia del trámite en línea, no existe para este caso.");
+                    mensajeProvidencia);
+            }
             await CompletarInteresesAsync(tramite, (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
             correctos++;
             continue;
