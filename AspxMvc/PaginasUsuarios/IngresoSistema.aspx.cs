@@ -15,17 +15,11 @@ namespace AspxMvc.PaginasUsuarios
 
         protected void Button1_Click(object sender, EventArgs e)
         {
-            //ValidaLicencia vl = new ValidaLicencia();
-            //if (vl.validaAcceso() == false) {
-            //    ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Error con el número de licencias, por favor comuníquese con Enlace Central para solucionar el inconveniente, www.enlacecentral.net - 0983315159');", true);
-            //    return;
-            //}
             valida v = new valida();
             Administracion ingreso = new Administracion();
             int userId = ingreso.datosLogin(userName.Text, password.Text);
             if (userId == 0)
             {
-
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Usuario o clave invalidos');", true);
             }
             else
@@ -46,7 +40,6 @@ namespace AspxMvc.PaginasUsuarios
                     Session["ambiente"] = em.TIPO_AMBIENTE;
                     Session["emision"] = em.tipoEmision;
                     Session["idEmpresa"] = Convert.ToInt32(em.idEmpresa);
-
                 }
 
                 int idCaja = 0;
@@ -76,73 +69,60 @@ namespace AspxMvc.PaginasUsuarios
                 }
                 Datos.PARAMETROSGLOBALES online = db.PARAMETROSGLOBALES.Single();
                 Session["online"] = online.online;
-                //Session.Add("Sucursal", Valor);
-                // if (cargaAlertas() == false)
+
                 if (Session["tipouser"].ToString() == "10" || Session["tipouser"].ToString() == "4")
                 {
                     Session["modulo"] = "ANALISIS";
                     Response.Redirect("../Comercial/Index");
-                    
                 }
                 if (Session["tipouser"].ToString() == "2" || Session["tipouser"].ToString() == "3")
                 {
                     Session["modulo"] = "COMERCIAL";
                     Response.Redirect("../Comercial/Index");
-
                 }
                 if (Session["tipouser"].ToString() == "5" || Session["tipouser"].ToString() == "8")
                 {
                     Session["modulo"] = "EXPERTICIA";
                     Response.Redirect("../Comercial/Index");
-
                 }
                 if (Session["tipouser"].ToString() == "14")
                 {
                     Session["modulo"] = "COBRANZA";
                     Response.Redirect("../Comercial/Index");
-
                 }
                 if (Session["tipouser"].ToString() == "15")
                 {
                     Session["modulo"] = "LEGAL";
                     Response.Redirect("../Comercial/Index");
-
                 }
                 if (Session["tipouser"].ToString() == "6" || Session["tipouser"].ToString() == "16")
                 {
                     Session["modulo"] = "CONTABILIDAD";
                     Response.Redirect("../Comercial/Index");
-
                 }
                 if (Session["tipouser"].ToString() == "1")
                 {
                     Session["modulo"] = "ADMINISRTADOR";
                     Response.Redirect("../home/Index");
-
                 }
                 if (Session["tipouser"].ToString() == "13")
                 {
                     Session["modulo"] = "GERENCIA";
                     Response.Redirect("../Comercial/Index");
-
                 }
                 if (Session["tipouser"].ToString() == "7")
                 {
                     Session["modulo"] = "ADMINISTRATIVO";
                     Response.Redirect("../Comercial/Index");
-
                 }
                 if (Session["tipouser"].ToString() == "17")
                 {
                     Session["modulo"] = "ADMINISRTADOR";
                     Response.Redirect("../home/Index");
                 }
-                //else
-                //    Response.Redirect("/GestionTributaria/Alertas.aspx");
-                //Response.Redirect("empresa.aspx");
-
             }
         }
+
         Boolean cargaAlertas()
         {
             int idUser = (int)Session["userId"];
@@ -155,15 +135,11 @@ namespace AspxMvc.PaginasUsuarios
                             " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente where idReceptor = " + idUser;
 
             dt = sql.EjecutarConsulta(consulta, null).Tables[0];
-            if (dt.Rows.Count > 0)
-            {
-                return true;
-            }
-            return false;
+            return dt.Rows.Count > 0;
         }
+
         protected void RadioButton1_CheckedChanged(object sender, EventArgs e)
         {
-
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -171,6 +147,16 @@ namespace AspxMvc.PaginasUsuarios
             Encriptar en = new Encriptar();
             if (Page.IsPostBack == false)
             {
+                // Cuando una página interna detecta una sesión vencida, el login puede llegar a
+                // cargarse dentro del iframe principal de Comercial. Si se autentica ahí, Home o
+                // Comercial se vuelven a cargar dentro del iframe y aparecen dos cabeceras.
+                // Sacar siempre el login a la ventana principal evita cualquier shell anidado.
+                ClientScript.RegisterStartupScript(
+                    GetType(),
+                    "loginTopWindow",
+                    "if(window.top!==window.self){window.top.location.replace(window.location.href);}",
+                    true);
+
                 Session.Clear();
                 if (Request.QueryString["user"] != null)
                 {
@@ -178,11 +164,7 @@ namespace AspxMvc.PaginasUsuarios
                     password.Text = en.DesencriptarCadenaDeCaracteres(Request.QueryString["id"], "perishairport");
                     Button1_Click(null, null);
                 }
-
             }
         }
-
-
-
     }
 }
