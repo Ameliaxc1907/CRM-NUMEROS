@@ -1,0 +1,248 @@
+﻿using System;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+using Telerik.Web.UI;
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class CrmProspectos : Page
+    {
+        private readonly string connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (!IsPostBack)
+            {
+                CargarServicios();
+            }
+        }
+
+        private void CargarServicios()
+        {
+            using (SqlConnection conn = new SqlConnection(connString))
+            {
+                string sql = "SELECT idServicio, descripcion FROM GTSERVICIOS ORDER BY descripcion";
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                {
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        DataTable dt = new DataTable();
+                        da.Fill(dt);
+                        ddlServicio.DataSource = dt;
+                        ddlServicio.DataTextField = "descripcion";
+                        ddlServicio.DataValueField = "idServicio";
+                        ddlServicio.DataBind();
+                    }
+                }
+            }
+        }
+
+        protected void btnFiltrar_Click(object sender, EventArgs e)
+        {
+            rgProspectos.Rebind();
+        }
+
+        protected void rgProspectos_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
+        {
+            using (SqlConnection conn = new SqlConnection(connString))
+            {
+                string sql = @"
+                    SELECT c.idClienteSuperintendencia, c.ruc, c.nombre, c.telf1, c.celular1, c.email1,
+                           ISNULL(c.telf1, '') + ' ' + ISNULL(c.celular1, '') AS Telefonos,
+                           ISNULL(c.CrmEstado, 'NUEVO') AS CrmEstado, 
+                           t.situacionLegal, ISNULL(t.creditoTributarioIva, 0) AS creditoTributarioIva, ISNULL(t.creditoTributarioRenta, 0) AS creditoTributarioRenta
+                    FROM GTSUPERINTENDENCIACLIENTES c
+                    LEFT JOIN GTSUPERINTENDENCIATRIBUTARIO t ON c.idClienteSuperintendencia = t.idClienteSuperintendencia
+                    WHERE ISNULL(c.CrmEstado, 'NUEVO') = @estado order by c.nombre";
+
+                if (!string.IsNullOrWhiteSpace(txtBusqueda.Text))
+                {
+                    sql += " AND (c.nombre LIKE @busq OR c.ruc LIKE @busq)";
+                }
+
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@estado", ddlEstadoFiltro.SelectedValue);
+                    if (!string.IsNullOrWhiteSpace(txtBusqueda.Text))
+                    {
+                        cmd.Parameters.AddWithValue("@busq", "%" + txtBusqueda.Text.Trim() + "%");
+                    }
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        DataTable dt = new DataTable();
+                        da.Fill(dt);
+                        rgProspectos.DataSource = dt;
+                    }
+                }
+            }
+        }
+
+        protected void rgProspectos_ItemDataBound(object sender, GridItemEventArgs e)
+        {
+            if (e.Item is GridDataItem dataItem)
+            {
+                var lblSemaforo = dataItem.FindControl("lblSemaforo") as Label;
+                string situacion = dataItem["situacionLegal"].Text;
+                
+                decimal iva = 0;
+                decimal.TryParse(dataItem["creditoTributarioIva"].Text, System.Globalization.NumberStyles.Currency, null, out iva);
+                decimal renta = 0;
+                decimal.TryParse(dataItem["creditoTributarioRenta"].Text, System.Globalization.NumberStyles.Currency, null, out renta);
+
+                if (situacion.ToUpper().Contains("ACTIVA"))
+                {
+                    if (iva > 0 || renta > 0)
+                    {
+                        lblSemaforo.Text = "ALTA Prioridad";
+                        lblSemaforo.CssClass = "semaforo-verde";
+                    }
+                    else
+                    {
+                        lblSemaforo.Text = "MEDIA Prioridad";
+                        lblSemaforo.CssClass = "semaforo-amarillo";
+                    }
+                }
+                else
+                {
+                    lblSemaforo.Text = "BAJA Prioridad";
+                    lblSemaforo.CssClass = "semaforo-rojo";
+                }
+            }
+        }
+
+        protected void rgProspectos_ItemCommand(object sender, GridCommandEventArgs e)
+        {
+            if (e.Item is GridDataItem dataItem)
+            {
+                int idProspecto = (int)dataItem.GetDataKeyValue("idClienteSuperintendencia");
+                
+                if (e.CommandName == "Posponer")
+                {
+                    CambiarEstadoProspecto(idProspecto, "CONTACTAR_LUEGO");
+                    rgProspectos.Rebind();
+                }
+                else if (e.CommandName == "Descartar")
+                {
+                    CambiarEstadoProspecto(idProspecto, "DESCARTADO");
+                    rgProspectos.Rebind();
+                }
+                else if (e.CommandName == "Convertir")
+                {
+                    hfProspectoId.Value = idProspecto.ToString();
+                    hfRuc.Value = dataItem.GetDataKeyValue("ruc")?.ToString();
+                    hfNombre.Value = dataItem.GetDataKeyValue("nombre")?.ToString();
+                    hfEmail.Value = dataItem.GetDataKeyValue("email1")?.ToString();
+                    hfTelf.Value = dataItem.GetDataKeyValue("telf1")?.ToString();
+                    
+                    txtProspectoNombre.Text = hfRuc.Value + " - " + hfNombre.Value;
+                    ddlServicio.SelectedIndex = 0;
+                    txtValorEstimado.Text = "";
+                    txtNecesidad.Text = "";
+
+                    pnlModalOportunidad.Visible = true;
+                }
+            }
+        }
+
+        private void CambiarEstadoProspecto(int id, string estado)
+        {
+            using (SqlConnection conn = new SqlConnection(connString))
+            {
+                string sql = "UPDATE GTSUPERINTENDENCIACLIENTES SET CrmEstado = @est, CrmFechaGestion = GETDATE() WHERE idClienteSuperintendencia = @id";
+                using (SqlCommand cmd = new SqlCommand(sql, conn))
+                {
+                    cmd.Parameters.AddWithValue("@est", estado);
+                    cmd.Parameters.AddWithValue("@id", id);
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+            }
+        }
+
+        protected void btnCancelarOportunidad_Click(object sender, EventArgs e)
+        {
+            pnlModalOportunidad.Visible = false;
+        }
+
+        protected void btnGuardarOportunidad_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrEmpty(ddlServicio.SelectedValue))
+            {
+                ScriptManager.RegisterStartupScript(this, GetType(), "err", "alert('Seleccione un servicio principal.');", true);
+                return;
+            }
+
+            int idProspecto = int.Parse(hfProspectoId.Value);
+            string ruc = hfRuc.Value;
+            string nombre = hfNombre.Value;
+            string email = hfEmail.Value;
+            string telf = hfTelf.Value;
+            
+            // 1. Obtener ID de Usuario Actual (Mocked to 54, assuming static context or Session)
+            int idUsuario = Session["usu_secuencial"] != null ? Convert.ToInt32(Session["usu_secuencial"]) : 54;
+
+            int idClientePotencial = 0;
+
+            using (SqlConnection conn = new SqlConnection(connString))
+            {
+                conn.Open();
+                
+                // Buscar si ya existe el Cliente Potencial por Nombre o Email
+                string sqlCheck = "SELECT TOP 1 Id FROM ComercialClientePotencial WHERE NombreCompleto = @nom OR (Correo = @email AND Correo <> '')";
+                using (SqlCommand cmd = new SqlCommand(sqlCheck, conn))
+                {
+                    cmd.Parameters.AddWithValue("@nom", nombre);
+                    cmd.Parameters.AddWithValue("@email", email);
+                    object res = cmd.ExecuteScalar();
+                    if (res != null)
+                    {
+                        idClientePotencial = Convert.ToInt32(res);
+                    }
+                }
+
+                // Si no existe, lo creamos
+                if (idClientePotencial == 0)
+                {
+                    string sqlInsertCP = @"INSERT INTO ComercialClientePotencial (NombreCompleto, Correo, Telefono, UsuarioRegistroId) 
+                                           OUTPUT INSERTED.Id 
+                                           VALUES (@nom, @email, @tel, @usu)";
+                    using (SqlCommand cmd = new SqlCommand(sqlInsertCP, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@nom", nombre);
+                        cmd.Parameters.AddWithValue("@email", email);
+                        cmd.Parameters.AddWithValue("@tel", telf);
+                        cmd.Parameters.AddWithValue("@usu", idUsuario);
+                        idClientePotencial = (int)cmd.ExecuteScalar();
+                    }
+                }
+
+                // 2. Crear la Oportunidad
+                string sqlInsertOp = @"INSERT INTO ComercialOportunidad 
+                                      (ClientePotencialId, ResponsableUsuarioId, OrigenContacto, ServicioPrincipalId, DescripcionNecesidad, ValorEstimado, Etapa, ProbabilidadCierre, Prioridad, Estado)
+                                      VALUES (@cp, @resp, 'Superintendencia', @srv, @nec, @val, 'PRIMERA_REUNION', 30, 'MEDIA', 'ACTIVA')";
+                
+                using (SqlCommand cmd = new SqlCommand(sqlInsertOp, conn))
+                {
+                    cmd.Parameters.AddWithValue("@cp", idClientePotencial);
+                    cmd.Parameters.AddWithValue("@resp", idUsuario);
+                    cmd.Parameters.AddWithValue("@srv", ddlServicio.SelectedValue);
+                    cmd.Parameters.AddWithValue("@nec", txtNecesidad.Text);
+                    cmd.Parameters.AddWithValue("@val", string.IsNullOrEmpty(txtValorEstimado.Text) ? 0 : decimal.Parse(txtValorEstimado.Text));
+                    cmd.ExecuteNonQuery();
+                }
+            }
+
+            // 3. Cambiar estado del prospecto a CONVERTIDO
+            CambiarEstadoProspecto(idProspecto, "CONVERTIDO");
+
+            pnlModalOportunidad.Visible = false;
+            rgProspectos.Rebind();
+            
+            ScriptManager.RegisterStartupScript(this, GetType(), "ok", "alert('Prospecto convertido exitosamente en oportunidad.');", true);
+        }
+    }
+}

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -182,6 +182,7 @@ namespace AspxMvc.GestionTributaria
             ConfigurarEtapa(Etapas[0], false, false);
             btnEliminar.Visible = false;
             litActividades.Text = "";
+            litCrmTimeline.Text = "";
         }
 
         private string ObtenerNombreUsuario(int usuarioId)
@@ -474,7 +475,7 @@ namespace AspxMvc.GestionTributaria
             DataTable actividades = Consultar(@"SELECT TOP 6 a.FechaActividad,a.TipoActividad,a.Nota,u.usu_nombre
                 FROM ComercialOportunidadActividad a LEFT JOIN Usuario u ON u.usu_secuencial=a.ResponsableUsuarioId
                 WHERE a.OportunidadId=@id ORDER BY a.FechaActividad DESC", new SqlParameter("@id", oportunidadId));
-            if (actividades.Rows.Count == 0) { litActividades.Text = ""; return; }
+            if (actividades.Rows.Count == 0) { litActividades.Text = ""; CargarTimelineCrm(oportunidadId); return; }
             StringBuilder html = new StringBuilder("<ul class='op-activity-list'><li><strong>Últimas actividades</strong></li>");
             foreach (DataRow fila in actividades.Rows)
             {
@@ -483,7 +484,107 @@ namespace AspxMvc.GestionTributaria
                     .Append(" · ").Append(Encode(Convert.ToString(fila["usu_nombre"]))).Append("<br/>")
                     .Append(Encode(Convert.ToString(fila["Nota"]))).Append("</li>");
             }
-            litActividades.Text = html.Append("</ul>").ToString();
+            litActividades.Text = html.Append("</ul>").ToString(); CargarTimelineCrm(oportunidadId);
+        }
+
+        protected void btnAbrirWhatsApp_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0) return;
+            pnlCrmComunicaciones.Visible = true;
+            divCrmAsunto.Visible = false;
+            btnCrmEnviarMensaje.CommandName = "WHATSAPP";
+            btnCrmEnviarMensaje.Text = "Enviar WhatsApp";
+            txtCrmDestinatario.Text = txtClientePotencialTelefono.Text;
+            txtCrmMensaje.Text = "";
+        }
+
+        protected void btnAbrirEmail_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0) return;
+            pnlCrmComunicaciones.Visible = true;
+            divCrmAsunto.Visible = true;
+            btnCrmEnviarMensaje.CommandName = "EMAIL";
+            btnCrmEnviarMensaje.Text = "Enviar Email";
+            txtCrmDestinatario.Text = txtClientePotencialCorreo.Text;
+            txtCrmAsunto.Text = "Seguimiento de Oportunidad CRM";
+            txtCrmMensaje.Text = "";
+        }
+
+        protected void btnCrmCancelar_Click(object sender, EventArgs e)
+        {
+            pnlCrmComunicaciones.Visible = false;
+        }
+
+        protected async void btnCrmEnviarMensaje_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0) return;
+            CrmComunicaciones crm = new CrmComunicaciones();
+            bool exito = false;
+            byte[] fileBytes = null;
+            string fileName = null;
+
+            if (fuCrmAdjunto.HasFile)
+            {
+                fileBytes = fuCrmAdjunto.FileBytes;
+                fileName = fuCrmAdjunto.FileName;
+            }
+
+            if (btnCrmEnviarMensaje.CommandName == "WHATSAPP")
+            {
+                exito = await crm.EnviarWhatsApp(UsuarioActual, OportunidadActual, txtCrmDestinatario.Text, txtCrmMensaje.Text, fileBytes, fileName);
+            }
+            else if (btnCrmEnviarMensaje.CommandName == "EMAIL")
+            {
+                exito = crm.EnviarCorreo(UsuarioActual, OportunidadActual, txtCrmDestinatario.Text, txtCrmAsunto.Text, txtCrmMensaje.Text, fileBytes, fileName);
+            }
+
+            if (exito)
+            {
+                pnlCrmComunicaciones.Visible = false;
+                CargarActividades(OportunidadActual); // Recargar timeline
+                ScriptManager.RegisterStartupScript(this, GetType(), "okMsg", "alert('Mensaje enviado correctamente.');", true);
+            }
+            else
+            {
+                ScriptManager.RegisterStartupScript(this, GetType(), "errMsg", "alert('Error al enviar el mensaje. Verifique su configuracion CRM.');", true);
+            }
+        }
+
+        private void CargarTimelineCrm(int oportunidadId)
+        {
+            DataTable dt = Consultar("SELECT TipoInteraccion, FechaRegistro, Destinatario, Mensaje, EstadoEnvio, u.usu_nombre FROM GTCrmInteracciones i LEFT JOIN Usuario u ON i.IdUsuario=u.usu_secuencial WHERE IdOportunidad=@id ORDER BY FechaRegistro DESC", new SqlParameter("@id", oportunidadId));
+            if (dt.Rows.Count == 0) {
+                litCrmTimeline.Text = "<p style='color:#64748b; font-size:12px; margin:0;'>No hay interacciones recientes.</p>";
+                return;
+            }
+            System.Text.StringBuilder sb = new System.Text.StringBuilder("<ul style='list-style:none; padding:0; margin:0;'>");
+            foreach(DataRow row in dt.Rows) {
+                string tipo = Convert.ToString(row["TipoInteraccion"]);
+                string color = tipo == "WHATSAPP" ? "#16a34a" : (tipo == "EMAIL" ? "#0e7490" : "#64748b");
+                string fecha = Convert.ToDateTime(row["FechaRegistro"]).ToString("dd/MMM/yyyy HH:mm");
+                string estado = Convert.ToString(row["EstadoEnvio"]);
+                string estadoStyle = estado == "ERROR" ? "color:#ef4444;" : "color:#10b981;";
+                
+                sb.Append("<li style='margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #f1f5f9;'>");
+                sb.Append($"<div style='display:flex; justify-content:space-between; margin-bottom:4px;'><strong style='color:{color}; font-size:12px;'>{tipo} - {Convert.ToString(row["usu_nombre"])}</strong><span style='font-size:11px; color:#94a3b8;'>{fecha}</span></div>");
+                sb.Append($"<div style='font-size:11px; color:#64748b; margin-bottom:4px;'>Para: {Convert.ToString(row["Destinatario"])} <span style='{estadoStyle} margin-left:10px;'>[{estado}]</span></div>");
+                sb.Append($"<div style='font-size:12px; color:#334155;'>{Convert.ToString(row["Mensaje"]).Replace("\n", "<br/>")}</div>");
+                sb.Append("</li>");
+            }
+            sb.Append("</ul>");
+            litCrmTimeline.Text = sb.ToString();
+        }
+
+        protected void btnSincronizarCorreos_Click(object sender, EventArgs e)
+        {
+            CrmComunicaciones crm = new CrmComunicaciones();
+            crm.SincronizarCorreosEntrantes(UsuarioActual);
+            
+            if (OportunidadActual > 0)
+            {
+                CargarTimelineCrm(OportunidadActual);
+                ScriptManager.RegisterStartupScript(this, GetType(), "syncMsg", "alert('Sincronizacion completada.');", true);
+            }
         }
 
         protected void btnGuardar_Click(object sender, EventArgs e)

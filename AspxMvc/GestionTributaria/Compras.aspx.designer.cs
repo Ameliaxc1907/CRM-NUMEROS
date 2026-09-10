@@ -778,5 +778,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnEjecutarNC;
-    }
+            protected global::System.Web.UI.WebControls.TextBox txtFiltroNum_Fac;
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroRazon_Fac;
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroConcepto_Fac;
+        protected global::System.Web.UI.WebControls.Button btnBuscarFac;
+        protected global::System.Web.UI.WebControls.Button btnLimpiarFac;
+
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroNum_NC;
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroRazon_NC;
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroConcepto_NC;
+        protected global::System.Web.UI.WebControls.Button btnBuscarNC;
+        protected global::System.Web.UI.WebControls.Button btnLimpiarNC;}
 }

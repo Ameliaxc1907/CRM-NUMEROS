@@ -1,4 +1,4 @@
-using AspxMvc.Clases;
+﻿using AspxMvc.Clases;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -42,6 +42,12 @@ namespace AspxMvc.GestionTributaria
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            var btnExportarExcelGeneral = RadMultiPage2.FindControl("INGRESO")?.FindControl("btnExportarExcelGeneral");
+            if (btnExportarExcelGeneral != null)
+            {
+                ScriptManager.GetCurrent(this)?.RegisterPostBackControl(btnExportarExcelGeneral);
+            }
+
             if (Session["userName"] == null)
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
             if (Page.IsPostBack == false)
@@ -434,6 +440,16 @@ namespace AspxMvc.GestionTributaria
                 {
                     cond = " and ((tipoFacturacion IS NULL OR  tipoFacturacion = 0) or (casilla IS NULL OR casilla = '')) and concepto <> 'Sin registros'";
                 }
+            }
+            if (!string.IsNullOrEmpty(txtFiltroNum_Fac.Text)) {
+                string f = txtFiltroNum_Fac.Text.Trim();
+                cond += " and (numFactura like '%" + f + "%' or CAST(numDocumento AS VARCHAR) like '%" + f + "%' or serie like '%" + f + "%')";
+            }
+            if (!string.IsNullOrEmpty(txtFiltroRazon_Fac.Text)) {
+                cond += " and razonSocial like '%" + txtFiltroRazon_Fac.Text.Trim() + "%'";
+            }
+            if (!string.IsNullOrEmpty(txtFiltroConcepto_Fac.Text)) {
+                cond += " and concepto like '%" + txtFiltroConcepto_Fac.Text.Trim() + "%'";
             }
             string orderBy = "order by numDocumento";
             if (chkOrdenarRuc.Checked && chkOrdenarFecha.Checked)
@@ -1091,7 +1107,7 @@ namespace AspxMvc.GestionTributaria
 
                 if (idCli <= 0 || idMovimiento <= 0)
                 {
-                    lblErrores.Text = "Error: ID de cliente o movimiento no válido.";
+                    lblErrores.Text = "Error: ID de cliente o movimiento no v�lido.";
                     return;
                 }
 
@@ -1112,11 +1128,11 @@ namespace AspxMvc.GestionTributaria
                     usuario = cp.NombreUsuario;
                     password = cp.Password;
 
-                    // Buscar año y mes
+                    // Buscar a�o y mes
                     var ini = db.GTINICIAL.FirstOrDefault(a => a.sec == idMovimiento);
                     if (ini == null)
                     {
-                        lblErrores.Text = "No se encontró el registro inicial de movimiento.";
+                        lblErrores.Text = "No se encontr� el registro inicial de movimiento.";
                         return;
                     }
                     anio = ini.anio ?? 0;
@@ -1125,7 +1141,7 @@ namespace AspxMvc.GestionTributaria
 
                 if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(password))
                 {
-                    lblErrores.Text = "Error: El usuario o clave de SRI están vacíos.";
+                    lblErrores.Text = "Error: El usuario o clave de SRI est�n vac�os.";
                     return;
                 }
 
@@ -1144,13 +1160,13 @@ namespace AspxMvc.GestionTributaria
                 }
                 else if (mes <= 0 || mes > 12)
                 {
-                    lblErrores.Text = "Error: Mes del movimiento no válido.";
+                    lblErrores.Text = "Error: Mes del movimiento no v�lido.";
                     return;
                 }
 
                 if (anio <= 0)
                 {
-                    lblErrores.Text = "Error: Año del movimiento no válido.";
+                    lblErrores.Text = "Error: A�o del movimiento no v�lido.";
                     return;
                 }
 
@@ -1180,7 +1196,7 @@ namespace AspxMvc.GestionTributaria
 
                 if (idCli <= 0 || idMovimiento <= 0)
                 {
-                    lblErrores.Text = "Error: ID de cliente o movimiento no válido.";
+                    lblErrores.Text = "Error: ID de cliente o movimiento no v�lido.";
                     return;
                 }
 
@@ -1205,7 +1221,7 @@ namespace AspxMvc.GestionTributaria
                     var ini = System.Linq.Queryable.FirstOrDefault(db.GTINICIAL, a => a.sec == idMovimiento);
                     if (ini == null)
                     {
-                        lblErrores.Text = "No se encontró el registro inicial de movimiento.";
+                        lblErrores.Text = "No se encontr� el registro inicial de movimiento.";
                         return;
                     }
                     anio = ini.anio ?? 0;
@@ -1214,7 +1230,7 @@ namespace AspxMvc.GestionTributaria
 
                 if (string.IsNullOrWhiteSpace(usuario) || string.IsNullOrWhiteSpace(password))
                 {
-                    lblErrores.Text = "Error: El usuario o clave de SRI están vacíos.";
+                    lblErrores.Text = "Error: El usuario o clave de SRI est�n vac�os.";
                     return;
                 }
 
@@ -1233,17 +1249,17 @@ namespace AspxMvc.GestionTributaria
                 }
                 else if (mes <= 0 || mes > 12)
                 {
-                    lblErrores.Text = "Error: Mes del movimiento no válido.";
+                    lblErrores.Text = "Error: Mes del movimiento no v�lido.";
                     return;
                 }
 
                 if (anio <= 0)
                 {
-                    lblErrores.Text = "Error: Año del movimiento no válido.";
+                    lblErrores.Text = "Error: A�o del movimiento no v�lido.";
                     return;
                 }
 
-                ProcesarComprobantesDesdeApi(usuario, password, anio, mesInicial, mesFinal, 6, adicional); // 6 = Retención
+                ProcesarComprobantesDesdeApi(usuario, password, anio, mesInicial, mesFinal, 6, adicional); // 6 = Retenci�n
 
                 cargaInformacionRet();
             }
@@ -2436,7 +2452,7 @@ namespace AspxMvc.GestionTributaria
                     }
                     else
                     {
-                        lblVerificaFac.Text = "<br>Factura no est� registrada";
+                        lblVerificaFac.Text = "<br>Factura no esta registrada";
                         ddlCasillaNC.SelectedIndex = 0;
                     }
                 }
@@ -2475,7 +2491,7 @@ namespace AspxMvc.GestionTributaria
                     }
                     else
                     {
-                        lblVerificaFacRet.Text = "Factura no est� registrada";
+                        lblVerificaFacRet.Text = "Factura no esta registrada";
                     }
                 }
             }
@@ -2838,28 +2854,28 @@ namespace AspxMvc.GestionTributaria
             {
                 if (validaSerieRet() == 1)
                 {
-                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retención ya fue registrada');", true);
+                    ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Retenci�n ya fue registrada');", true);
                     return;
                 }
             }
             if (txtSerieRet.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie retención');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese serie retenci�n');", true);
                 return;
             }
             if (txtNumCompr.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº retención');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese N� retenci�n');", true);
                 return;
             }
             if (txtFechaEmi.SelectedDate == null)
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisión retención');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese fecha de emisi�n retenci�n');", true);
                 return;
             }
             if (txtRucAgenteRet.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese Nº de identificaci�n retenci�n');", true);
+                ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Ingrese N� de identificaci�n retenci�n');", true);
                 return;
             }
             lblErrores.Text = "";
@@ -3350,7 +3366,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                     }
                     else
                     {
-                        lblErroresNC.Text += "Xml no corresponde a una Nota de Crédito.<br>";
+                        lblErroresNC.Text += "Xml no corresponde a una Nota de Cr�dito.<br>";
                         return null;
                     }
                 }
@@ -3407,7 +3423,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registro.<br>";
+                            lblErroresNC.Text += "Nota Cr�dito N� " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registro.<br>";
                             return null;
                         }
                         string serie = txtSerieNC.Text;
@@ -3415,7 +3431,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         var ing = db.GTNOTASCREDITO.Where(a => a.serie == serie && a.numFactura == numFac && a.idCliente == idCli && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErroresNC.Text += "Nota Crédito Nº " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
+                            lblErroresNC.Text += "Nota Cr�dito N� " + txtSerieNC.Text + txtNumNC.Text + " del cliente " + txtRazonNC.Text + " ya se encuantra registrada.<br>";
                             return null;
                         }
                     }
@@ -3574,7 +3590,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         string Sxml = xmlRootNode.Item(0).InnerText;
                         if (Sxml.Contains("comprobanteRetencion") == false)
                         {
-                            lblErroresRet.Text += "Xml no corresponde a retención.<br>";
+                            lblErroresRet.Text += "Xml no corresponde a retenci�n.<br>";
                             return;
                         }
                         xdoc.LoadXml(Sxml);
@@ -3585,7 +3601,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                     }
                     else
                     {
-                        lblErroresRet.Text += "Xml no corresponde a retención.<br>";
+                        lblErroresRet.Text += "Xml no corresponde a retenci�n.<br>";
                         return;
                     }
                 }
@@ -3660,7 +3676,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registro.<br>";
+                            lblErroresRet.Text += "Retencion N� " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registro.<br>";
                             return;
                         }
                         string serie = txtSerieRet.Text;
@@ -3669,7 +3685,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         var ing = db.GTINGRESORETE.Where(a => a.serie == serie && a.numComprobRetencion == numFac && a.ruc == ruc && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonNC.Text + " ya se encuentra registrada.<br>";
+                            lblErroresRet.Text += "Retencion N� " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonNC.Text + " ya se encuentra registrada.<br>";
                             return;
                         }
                     }
@@ -3688,7 +3704,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                 {
                     foreach (XmlNode n in nodeInfoDetalles.ChildNodes)
                     {
-                        if (n.Name == "#text") continue; // Ignorar nodos de texto vacíos si los hay
+                        if (n.Name == "#text") continue; // Ignorar nodos de texto vac�os si los hay
                         
                         var det = new ret();
                         det.codigo = n["codigo"] != null ? n["codigo"].InnerText : "";
@@ -4074,7 +4090,75 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                 }
             }
         }
-    }
+            protected void btnExportarExcelGeneral_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                
+                using (OfficeOpenXml.ExcelPackage excel = new OfficeOpenXml.ExcelPackage())
+                {
+                    // 1. Facturas
+                    System.Data.DataTable dtFac = GetIngresosDataTable();
+                    if (dtFac != null)
+                    {
+                        var wsFac = excel.Workbook.Worksheets.Add("Facturas");
+                        wsFac.Cells["A1"].LoadFromDataTable(dtFac, true);
+                        wsFac.Cells[wsFac.Dimension.Address].AutoFitColumns();
+                    }
+
+                    // 2. Notas de Cr�dito
+                    sqlMetodos sql = new sqlMetodos();
+                    string qNC = "select sec, idMovimiento, idServicio, idCliente, tipoFacturacion, " +
+                        "serie, numNotaCred, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, concepto, casilla, tarifa, base," +
+                        " valorIva, numDocumento,numfactura,serieFac from gtNotasCredito where " +
+                        "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' order by numDocumento";
+                    System.Data.DataTable dtNC = sql.EjecutarConsulta(qNC, null).Tables[0];
+                    if (dtNC != null)
+                    {
+                        var wsNC = excel.Workbook.Worksheets.Add("Notas de Cr�dito");
+                        wsNC.Cells["A1"].LoadFromDataTable(dtNC, true);
+                        wsNC.Cells[wsNC.Dimension.Address].AutoFitColumns();
+                    }
+
+                    // 3. Retenciones
+                    string qRet = "select sec, idMovimiento, idServicio, idCliente," +
+                        "serie,numComprobRetencion, numFactura, CONVERT(varchar,fechaEmision,103) as fechaEmision, ruc, razonSocial, baseRet, porRete, valorRetRenta, baseIva," +
+                        "porRetIva,valorRetIva,tipoIngresoAsociado,numAutorizacion,serieFac from gtingresoRete where " +
+                        "idMovimiento = " + lblIdMovimiento.Text + " and estado = 'true' and tipo = 'IVA' order by numDocumento";
+                    System.Data.DataTable dtRet = sql.EjecutarConsulta(qRet, null).Tables[0];
+                    if (dtRet != null)
+                    {
+                        var wsRet = excel.Workbook.Worksheets.Add("Retenciones");
+                        wsRet.Cells["A1"].LoadFromDataTable(dtRet, true);
+                        wsRet.Cells[wsRet.Dimension.Address].AutoFitColumns();
+                    }
+
+                    string fileName = "Ingresos_" + lblIdMovimiento.Text + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".xlsx";
+
+                    Response.Clear();
+                    Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                    Response.AddHeader("content-disposition", "attachment; filename=" + fileName);
+                    
+                    var bytes = excel.GetAsByteArray();
+                    Response.BinaryWrite(bytes);
+                    Response.End();
+                }
+            }
+            catch (System.Threading.ThreadAbortException)
+            {
+                // Ignorar
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.RegisterStartupScript(this, GetType(), "err", "alert('Error al generar Excel: " + ex.Message.Replace("'", "\\'") + "');", true);
+            }
+        }
+            protected void btnBuscarFac_Click(object sender, EventArgs e) { rdgFactura.Rebind(); }
+        protected void btnLimpiarFac_Click(object sender, EventArgs e) { txtFiltroNum_Fac.Text = ""; txtFiltroRazon_Fac.Text = ""; txtFiltroConcepto_Fac.Text = ""; rdgFactura.Rebind(); }
+        protected void btnBuscarNC_Click(object sender, EventArgs e) { rdgNC.Rebind(); }
+        protected void btnLimpiarNC_Click(object sender, EventArgs e) { txtFiltroNum_NC.Text = ""; txtFiltroRazon_NC.Text = ""; txtFiltroConcepto_NC.Text = ""; rdgNC.Rebind(); }
+        protected void btnBuscarRet_Click(object sender, EventArgs e) { rdgRet.Rebind(); }
+        protected void btnLimpiarRet_Click(object sender, EventArgs e) { txtFiltroNum_Ret.Text = ""; txtFiltroRazon_Ret.Text = ""; rdgRet.Rebind(); }}
 }
 public class ret
 {
@@ -4090,5 +4174,10 @@ public class ret
     public string BaseImponible { get => baseImponible; set => baseImponible = value; }
     public string PorcentajeRetener { get => porcentajeRetener; set => porcentajeRetener = value; }
     public string ValorRetenido { get => valorRetenido; set => valorRetenido = value; }
-    public string Tipo { get => tipo; set => tipo = value; }
+    public string Tipo { get => tipo; set => tipo = value; 
+
+
+
+
+}
 }

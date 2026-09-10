@@ -84,5 +84,19 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Literal litForecast;
         protected global::System.Web.UI.WebControls.Literal litOrigenGrafico;
         protected global::System.Web.UI.WebControls.Literal litConversion;
+        
+        
+            protected global::System.Web.UI.WebControls.LinkButton btnAbrirWhatsApp;
+        protected global::System.Web.UI.WebControls.LinkButton btnAbrirEmail;
+        protected global::System.Web.UI.WebControls.Panel pnlCrmComunicaciones;
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divCrmAsunto;
+        protected global::System.Web.UI.WebControls.TextBox txtCrmDestinatario;
+        protected global::System.Web.UI.WebControls.TextBox txtCrmAsunto;
+        protected global::System.Web.UI.WebControls.TextBox txtCrmMensaje;
+        protected global::System.Web.UI.WebControls.FileUpload fuCrmAdjunto;
+        protected global::System.Web.UI.WebControls.Button btnCrmCancelar;
+        protected global::System.Web.UI.WebControls.Button btnCrmEnviarMensaje;
+        protected global::System.Web.UI.WebControls.Literal litCrmTimeline;
+        protected global::System.Web.UI.WebControls.LinkButton btnSincronizarCorreos;
     }
 }

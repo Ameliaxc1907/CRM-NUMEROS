@@ -1,6 +1,7 @@
 <%@ Page Language="C#" Title="" AutoEventWireup="true" MasterPageFile="~/Site1.Master" CodeBehind="PrincipalFlujo.aspx.cs" Inherits="AspxMvc.GestionTributaria.PrincipalFlujo" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+
     <style>
         .header-minimalist {
             background-color: #ffffff;
@@ -1009,6 +1010,41 @@
 
         </script>
     </telerik:RadAjaxPanel>
+    <script type="text/javascript">
+        // Arreglar el cuadro feo del RadAutoCompleteBox después de que todo cargue
+        function fixAutoCompleteStyle() {
+            // Buscar todos los inputs dentro del RadAutoCompleteBox
+            var containers = document.querySelectorAll('[id*=txtNombreC]');
+            for (var i = 0; i < containers.length; i++) {
+                var el = containers[i];
+                // El contenedor externo
+                el.style.cssText += 'border: 1px solid #cbd5e1 !important; border-radius: 8px !important; background: #fff !important; min-height: 36px !important; box-shadow: none !important;';
+                // Todos los hijos: quitar bordes
+                var children = el.querySelectorAll('*');
+                for (var j = 0; j < children.length; j++) {
+                    children[j].style.cssText += 'border: none !important; box-shadow: none !important; outline: none !important;';
+                }
+                // Específicamente los inputs
+                var inputs = el.querySelectorAll('input');
+                for (var k = 0; k < inputs.length; k++) {
+                    inputs[k].style.cssText += 'border: none !important; background: transparent !important; box-shadow: none !important; outline: none !important;';
+                }
+                // Spans y divs internos
+                var spans = el.querySelectorAll('span, div');
+                for (var m = 0; m < spans.length; m++) {
+                    spans[m].style.cssText += 'border: none !important; box-shadow: none !important;';
+                }
+            }
+        }
+        // Ejecutar tras carga inicial y también tras cada AJAX postback
+        Sys.Application.add_load(fixAutoCompleteStyle);
+        if (window.addEventListener) {
+            window.addEventListener('load', fixAutoCompleteStyle);
+        }
+        // Repetir con delay por si Telerik re-renderiza
+        setTimeout(fixAutoCompleteStyle, 500);
+        setTimeout(fixAutoCompleteStyle, 1500);
+    </script>
     <script>
         function toggleAccordion() {
             const item = document.querySelector('.accordion-item');

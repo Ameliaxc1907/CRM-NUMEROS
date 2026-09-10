@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.Entity;
@@ -2598,5 +2598,8 @@ namespace AspxMvc.GestionTributaria
 			pnlFormularioNuevoNC.Visible = true;
 		}
 
-		}
+		        protected void btnBuscarFac_Click(object sender, EventArgs e) { rdgFactura.Rebind(); }
+        protected void btnLimpiarFac_Click(object sender, EventArgs e) { txtFiltroNum_Fac.Text = ""; txtFiltroRazon_Fac.Text = ""; txtFiltroConcepto_Fac.Text = ""; rdgFactura.Rebind(); }
+        protected void btnBuscarNC_Click(object sender, EventArgs e) { rdgNC.Rebind(); }
+        protected void btnLimpiarNC_Click(object sender, EventArgs e) { txtFiltroNum_NC.Text = ""; txtFiltroRazon_NC.Text = ""; txtFiltroConcepto_NC.Text = ""; rdgNC.Rebind(); }}
 }

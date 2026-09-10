@@ -1,10 +1,10 @@
 //------------------------------------------------------------------------------
-// <generado autom谩ticamente>
-//     Este c贸digo fue generado por una herramienta.
+// <generado autom醫icamente>
+//     Este c骴igo fue generado por una herramienta.
 //
-//     Los cambios en este archivo podr铆an causar un comportamiento incorrecto y se perder谩n si
-//     se vuelve a generar el c贸digo. 
-// </generado autom谩ticamente>
+//     Los cambios en este archivo podr韆n causar un comportamiento incorrecto y se perder醤 si
+//     se vuelve a generar el c骴igo. 
+// </generado autom醫icamente>
 //------------------------------------------------------------------------------
 
 namespace AspxMvc.GestionTributaria
@@ -18,8 +18,8 @@ namespace AspxMvc.GestionTributaria
         /// Control form1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
 
@@ -27,8 +27,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadScriptManager1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadScriptManager RadScriptManager1;
 
@@ -36,26 +36,17 @@ namespace AspxMvc.GestionTributaria
         /// Control RadAjaxLoadingPanel1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadAjaxLoadingPanel RadAjaxLoadingPanel1;
-
-        /// <summary>
-        /// Control RadAjaxPanel1.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
-        /// </remarks>
-        protected global::Telerik.Web.UI.RadAjaxPanel RadAjaxPanel1;
 
         /// <summary>
         /// Control Label1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label Label1;
 
@@ -63,8 +54,8 @@ namespace AspxMvc.GestionTributaria
         /// Control Label2.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label Label2;
 
@@ -72,8 +63,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ImageButton8.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ImageButton ImageButton8;
 
@@ -81,8 +72,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ImageButton7.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ImageButton ImageButton7;
 
@@ -90,8 +81,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadTabStrip1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadTabStrip RadTabStrip1;
 
@@ -99,8 +90,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadMultiPage2.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadMultiPage RadMultiPage2;
 
@@ -108,8 +99,8 @@ namespace AspxMvc.GestionTributaria
         /// Control INGRESO.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadPageView INGRESO;
 
@@ -117,35 +108,17 @@ namespace AspxMvc.GestionTributaria
         /// Control lblNombre.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblNombre;
-
-        /// <summary>
-        /// Control lnkSubirExcel.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.LinkButton lnkSubirExcel;
-
-        /// <summary>
-        /// Control ImageButton3.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.ImageButton ImageButton3;
 
         /// <summary>
         /// Control btnConsultarSRI.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.LinkButton btnConsultarSRI;
 
@@ -153,8 +126,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnMostrarFormulario.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnMostrarFormulario;
 
@@ -162,8 +135,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadButton1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadButton RadButton1;
 
@@ -171,8 +144,8 @@ namespace AspxMvc.GestionTributaria
         /// Control pnlFormularioNuevo.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlFormularioNuevo;
 
@@ -180,8 +153,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtFechaEmi0.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadDatePicker txtFechaEmi0;
 
@@ -189,8 +162,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblValidaFecha.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblValidaFecha;
 
@@ -198,8 +171,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtSerie.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtSerie;
 
@@ -207,8 +180,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtNumFac.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNumFac;
 
@@ -216,8 +189,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblNumFacInt.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblNumFacInt;
 
@@ -225,8 +198,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtRuc.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtRuc;
 
@@ -234,8 +207,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtRazonSocial.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtRazonSocial;
 
@@ -243,8 +216,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtConcepto.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtConcepto;
 
@@ -252,8 +225,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lstConcepto.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ListBox lstConcepto;
 
@@ -261,8 +234,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtBase.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtBase;
 
@@ -270,8 +243,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlTarifa.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlTarifa;
 
@@ -279,8 +252,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtIva.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtIva;
 
@@ -288,8 +261,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtValorIva.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtValorIva;
 
@@ -297,8 +270,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlCasilla.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlCasilla;
 
@@ -306,8 +279,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlTipoFac.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlTipoFac;
 
@@ -315,8 +288,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblMensajeTipoAct.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblMensajeTipoAct;
 
@@ -324,8 +297,8 @@ namespace AspxMvc.GestionTributaria
         /// Control chkVentasCredito.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.CheckBox chkVentasCredito;
 
@@ -333,8 +306,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtVentasCredito.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtVentasCredito;
 
@@ -342,17 +315,26 @@ namespace AspxMvc.GestionTributaria
         /// Control chkAnulado.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.CheckBox chkAnulado;
+
+        /// <summary>
+        /// Control lblCasilla.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblCasilla;
 
         /// <summary>
         /// Control btnOcultarFormulario.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnOcultarFormulario;
 
@@ -360,8 +342,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ImageButton1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ImageButton ImageButton1;
 
@@ -369,8 +351,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblIdCli.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblIdCli;
 
@@ -378,8 +360,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblIdServicio.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblIdServicio;
 
@@ -387,8 +369,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblIdIngreso.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblIdIngreso;
 
@@ -396,26 +378,17 @@ namespace AspxMvc.GestionTributaria
         /// Control lblIdMovimiento.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblIdMovimiento;
-
-        /// <summary>
-        /// Control lblCasilla.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblCasilla;
 
         /// <summary>
         /// Control pnlTotalesResumen.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlTotalesResumen;
 
@@ -423,8 +396,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblSumaBaseConIva.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblSumaBaseConIva;
 
@@ -432,8 +405,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblSumaIva.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblSumaIva;
 
@@ -441,8 +414,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblSumaBaseSinIva.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblSumaBaseSinIva;
 
@@ -450,8 +423,8 @@ namespace AspxMvc.GestionTributaria
         /// Control Panel1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel Panel1;
 
@@ -459,8 +432,8 @@ namespace AspxMvc.GestionTributaria
         /// Control chkOrdenarRuc.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.CheckBox chkOrdenarRuc;
 
@@ -468,8 +441,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlDirRuc.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlDirRuc;
 
@@ -477,8 +450,8 @@ namespace AspxMvc.GestionTributaria
         /// Control chkOrdenarFecha.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.CheckBox chkOrdenarFecha;
 
@@ -486,8 +459,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlDirFecha.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlDirFecha;
 
@@ -495,8 +468,8 @@ namespace AspxMvc.GestionTributaria
         /// Control chkTodas.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.RadioButton chkTodas;
 
@@ -504,8 +477,8 @@ namespace AspxMvc.GestionTributaria
         /// Control chkRevisados.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.RadioButton chkRevisados;
 
@@ -513,17 +486,62 @@ namespace AspxMvc.GestionTributaria
         /// Control chkSinRevisar.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.RadioButton chkSinRevisar;
+
+        /// <summary>
+        /// Control txtFiltroNum_Fac.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroNum_Fac;
+
+        /// <summary>
+        /// Control txtFiltroRazon_Fac.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroRazon_Fac;
+
+        /// <summary>
+        /// Control txtFiltroConcepto_Fac.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroConcepto_Fac;
+
+        /// <summary>
+        /// Control btnBuscarFac.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnBuscarFac;
+
+        /// <summary>
+        /// Control btnLimpiarFac.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnLimpiarFac;
 
         /// <summary>
         /// Control rdgFactura.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadGrid rdgFactura;
 
@@ -531,8 +549,8 @@ namespace AspxMvc.GestionTributaria
         /// Control SqlTipoFac.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource SqlTipoFac;
 
@@ -540,8 +558,8 @@ namespace AspxMvc.GestionTributaria
         /// Control sqlTarifa.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource sqlTarifa;
 
@@ -549,8 +567,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblErrores.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblErrores;
 
@@ -558,8 +576,8 @@ namespace AspxMvc.GestionTributaria
         /// Control SqlCasilla.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource SqlCasilla;
 
@@ -567,8 +585,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadPageView1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadPageView RadPageView1;
 
@@ -576,8 +594,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnMostrarFormularioNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnMostrarFormularioNC;
 
@@ -585,8 +603,8 @@ namespace AspxMvc.GestionTributaria
         /// Control pnlFormularioNuevoNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlFormularioNuevoNC;
 
@@ -594,8 +612,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlTipoFac0.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlTipoFac0;
 
@@ -603,8 +621,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtSerieNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtSerieNC;
 
@@ -612,8 +630,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtNumNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNumNC;
 
@@ -621,8 +639,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtFechaNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadDatePicker txtFechaNC;
 
@@ -630,8 +648,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtSerieFacNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtSerieFacNC;
 
@@ -639,8 +657,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtNumFacNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNumFacNC;
 
@@ -648,8 +666,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblVerificaFac.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblVerificaFac;
 
@@ -657,8 +675,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtNumIdenNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNumIdenNC;
 
@@ -666,8 +684,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtRazonNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtRazonNC;
 
@@ -675,8 +693,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtConceptoNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtConceptoNC;
 
@@ -684,8 +702,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lstConceptoNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ListBox lstConceptoNC;
 
@@ -693,8 +711,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlCasillaNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlCasillaNC;
 
@@ -702,8 +720,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlTarifaNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlTarifaNC;
 
@@ -711,8 +729,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtBaseNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtBaseNC;
 
@@ -720,8 +738,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtIvaNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtIvaNC;
 
@@ -729,8 +747,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblCasillaNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblCasillaNC;
 
@@ -738,8 +756,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblErroresNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblErroresNC;
 
@@ -747,8 +765,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnOcultarFormularioNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnOcultarFormularioNC;
 
@@ -756,17 +774,62 @@ namespace AspxMvc.GestionTributaria
         /// Control btnGranaNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ImageButton btnGranaNC;
+
+        /// <summary>
+        /// Control txtFiltroNum_NC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroNum_NC;
+
+        /// <summary>
+        /// Control txtFiltroRazon_NC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroRazon_NC;
+
+        /// <summary>
+        /// Control txtFiltroConcepto_NC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroConcepto_NC;
+
+        /// <summary>
+        /// Control btnBuscarNC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnBuscarNC;
+
+        /// <summary>
+        /// Control btnLimpiarNC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnLimpiarNC;
 
         /// <summary>
         /// Control rdgNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadGrid rdgNC;
 
@@ -774,8 +837,8 @@ namespace AspxMvc.GestionTributaria
         /// Control SqlDataSource3.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource SqlDataSource3;
 
@@ -783,8 +846,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadPageView2.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadPageView RadPageView2;
 
@@ -792,8 +855,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnConsultarSRIRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.LinkButton btnConsultarSRIRet;
 
@@ -801,8 +864,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnMostrarFormularioRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnMostrarFormularioRet;
 
@@ -810,8 +873,8 @@ namespace AspxMvc.GestionTributaria
         /// Control pnlFormularioNuevoRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlFormularioNuevoRet;
 
@@ -819,8 +882,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtSerieFacRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtSerieFacRet;
 
@@ -828,8 +891,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtFacturaAsociadaRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtFacturaAsociadaRet;
 
@@ -837,8 +900,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblVerificaFacRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblVerificaFacRet;
 
@@ -846,8 +909,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtRucAgenteRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtRucAgenteRet;
 
@@ -855,8 +918,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtSerieRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtSerieRet;
 
@@ -864,8 +927,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtNumCompr.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNumCompr;
 
@@ -873,8 +936,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtNumAut.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNumAut;
 
@@ -882,8 +945,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtFechaEmi.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadDatePicker txtFechaEmi;
 
@@ -891,8 +954,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtRazonSocialRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtRazonSocialRet;
 
@@ -900,8 +963,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtBaseImp.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtBaseImp;
 
@@ -909,8 +972,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtPorRetRenta.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtPorRetRenta;
 
@@ -918,8 +981,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtValorRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtValorRet;
 
@@ -927,8 +990,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtBaseIva.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtBaseIva;
 
@@ -936,8 +999,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtPorRetIva.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtPorRetIva;
 
@@ -945,8 +1008,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtValorRetIva.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtValorRetIva;
 
@@ -954,8 +1017,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlTipoIngreso.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlTipoIngreso;
 
@@ -963,8 +1026,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnOcultarFormularioRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnOcultarFormularioRet;
 
@@ -972,17 +1035,53 @@ namespace AspxMvc.GestionTributaria
         /// Control btnGrabaRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ImageButton btnGrabaRet;
+
+        /// <summary>
+        /// Control txtFiltroNum_Ret.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroNum_Ret;
+
+        /// <summary>
+        /// Control txtFiltroRazon_Ret.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroRazon_Ret;
+
+        /// <summary>
+        /// Control btnBuscarRet.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnBuscarRet;
+
+        /// <summary>
+        /// Control btnLimpiarRet.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnLimpiarRet;
 
         /// <summary>
         /// Control rdgRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadGrid rdgRet;
 
@@ -990,8 +1089,8 @@ namespace AspxMvc.GestionTributaria
         /// Control SqlDataSource1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource SqlDataSource1;
 
@@ -999,8 +1098,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lblErroresRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblErroresRet;
 
@@ -1008,8 +1107,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadWindow1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadWindow RadWindow1;
 
@@ -1017,8 +1116,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadFileExplorer1.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadFileExplorer RadFileExplorer1;
 
@@ -1026,8 +1125,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnEjecutar.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnEjecutar;
 
@@ -1035,8 +1134,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadWindow2.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadWindow RadWindow2;
 
@@ -1044,8 +1143,8 @@ namespace AspxMvc.GestionTributaria
         /// Control txtConceptoAct.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtConceptoAct;
 
@@ -1053,8 +1152,8 @@ namespace AspxMvc.GestionTributaria
         /// Control lstConceptoAct.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.ListBox lstConceptoAct;
 
@@ -1062,8 +1161,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnActualizar.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnActualizar;
 
@@ -1071,8 +1170,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadWindow3.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadWindow RadWindow3;
 
@@ -1080,8 +1179,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadFileExplorer2.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadFileExplorer RadFileExplorer2;
 
@@ -1089,8 +1188,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnEjecutarNC.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnEjecutarNC;
 
@@ -1098,8 +1197,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadWindow4.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadWindow RadWindow4;
 
@@ -1107,8 +1206,8 @@ namespace AspxMvc.GestionTributaria
         /// Control RadFileExplorer3.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadFileExplorer RadFileExplorer3;
 
@@ -1116,8 +1215,8 @@ namespace AspxMvc.GestionTributaria
         /// Control btnEjecutarRet.
         /// </summary>
         /// <remarks>
-        /// Campo generado autom谩ticamente.
-        /// Para modificarlo, mueva la declaraci贸n del campo del archivo del dise帽ador al archivo de c贸digo subyacente.
+        /// Campo generado autom醫icamente.
+        /// Para modificarlo, mueva la declaraci髇 del campo del archivo del dise馻dor al archivo de c骴igo subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnEjecutarRet;
     }

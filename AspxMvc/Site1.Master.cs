@@ -396,7 +396,7 @@ namespace AspxMvc
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
             {
                 EliminarItemPorTexto(RadMenu1.Items, "Pendientes Coordinador");
-                AgregarAccesoOportunidades();
+                //AgregarAccesoOportunidades();
                 ConservarSoloMenuComercial();
             }
 
@@ -508,44 +508,44 @@ namespace AspxMvc
             }
         }
 
-        private void AgregarAccesoOportunidades()
-        {
-            const string texto = "CRM";
-            const string urlTablero = "~/GestionTributaria/Oportunidades.aspx";
-            const string urlCrear = "~/GestionTributaria/Oportunidades.aspx?vista=crear";
+        //private void AgregarAccesoOportunidades()
+        //{
+        //    const string texto = "CRM";
+        //    const string urlTablero = "~/GestionTributaria/Oportunidades.aspx";
+        //    const string urlCrear = "~/GestionTributaria/Oportunidades.aspx?vista=crear";
 
-            RadMenuItem anterior = BuscarItemPorTexto(RadMenu1.Items, "Oportunidades");
-            if (anterior != null)
-                anterior.Text = texto;
+        //    RadMenuItem anterior = BuscarItemPorTexto(RadMenu1.Items, "Oportunidades");
+        //    if (anterior != null)
+        //        anterior.Text = texto;
 
-            for (int i = 0; i < RadMenu1.Items.Count; i++)
-            {
-                RadMenuItem actual = RadMenu1.Items[i];
-                if (string.Equals(actual.Text, texto, StringComparison.OrdinalIgnoreCase))
-                {
-                    actual.NavigateUrl = string.Empty;
-                    RenombrarItemSiExiste(actual.Items, "VER CRM", "VER OPORTUNIDADES");
-                    RenombrarItemSiExiste(actual.Items, "Crear oportunidad", "CREAR OPORTUNIDAD");
-                    AgregarItemAlGrupoSiNoExiste(actual, "VER OPORTUNIDADES", urlTablero);
-                    AgregarItemAlGrupoSiNoExiste(actual, "CREAR OPORTUNIDAD", urlCrear);
-                    return;
-                }
+        //    for (int i = 0; i < RadMenu1.Items.Count; i++)
+        //    {
+        //        RadMenuItem actual = RadMenu1.Items[i];
+        //        if (string.Equals(actual.Text, texto, StringComparison.OrdinalIgnoreCase))
+        //        {
+        //            actual.NavigateUrl = string.Empty;
+        //            RenombrarItemSiExiste(actual.Items, "VER CRM", "VER OPORTUNIDADES");
+        //            RenombrarItemSiExiste(actual.Items, "Crear oportunidad", "CREAR OPORTUNIDAD");
+        //            AgregarItemAlGrupoSiNoExiste(actual, "VER OPORTUNIDADES", urlTablero);
+        //            AgregarItemAlGrupoSiNoExiste(actual, "CREAR OPORTUNIDAD", urlCrear);
+        //            return;
+        //        }
 
-                if (string.Equals(actual.Text, "Cotizaciones", StringComparison.OrdinalIgnoreCase))
-                {
-                    RadMenuItem oportunidades = new RadMenuItem(texto);
-                    AgregarItemAlGrupoSiNoExiste(oportunidades, "VER OPORTUNIDADES", urlTablero);
-                    AgregarItemAlGrupoSiNoExiste(oportunidades, "CREAR OPORTUNIDAD", urlCrear);
-                    RadMenu1.Items.Insert(i + 1, oportunidades);
-                    return;
-                }
-            }
+        //        if (string.Equals(actual.Text, "Cotizaciones", StringComparison.OrdinalIgnoreCase))
+        //        {
+        //            RadMenuItem oportunidades = new RadMenuItem(texto);
+        //            AgregarItemAlGrupoSiNoExiste(oportunidades, "VER OPORTUNIDADES", urlTablero);
+        //            AgregarItemAlGrupoSiNoExiste(oportunidades, "CREAR OPORTUNIDAD", urlCrear);
+        //            RadMenu1.Items.Insert(i + 1, oportunidades);
+        //            return;
+        //        }
+        //    }
 
-            RadMenuItem accesoFinal = new RadMenuItem(texto);
-            AgregarItemAlGrupoSiNoExiste(accesoFinal, "VER OPORTUNIDADES", urlTablero);
-            AgregarItemAlGrupoSiNoExiste(accesoFinal, "CREAR OPORTUNIDAD", urlCrear);
-            RadMenu1.Items.Add(accesoFinal);
-        }
+        //    RadMenuItem accesoFinal = new RadMenuItem(texto);
+        //    AgregarItemAlGrupoSiNoExiste(accesoFinal, "VER OPORTUNIDADES", urlTablero);
+        //    AgregarItemAlGrupoSiNoExiste(accesoFinal, "CREAR OPORTUNIDAD", urlCrear);
+        //    RadMenu1.Items.Add(accesoFinal);
+        //}
 
         private void RenombrarItemSiExiste(RadMenuItemCollection items, string actual, string nuevo)
         {

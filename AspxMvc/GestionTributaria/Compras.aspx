@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Compras.aspx.cs" Inherits="AspxMvc.GestionTributaria.Compras" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="Compras.aspx.cs" Inherits="AspxMvc.GestionTributaria.Compras" %>
 
 <!DOCTYPE html>
 
@@ -430,7 +430,7 @@
                         <span class="header-subtitle">Cliente:
                         <asp:Label ID="lblNombre" runat="server"></asp:Label>
                             <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
-                            <asp:Label ID="lblIdMovimiento" runat="server" Visible="False" Text="0"></asp:Label>
+                            <asp:Label ID="lblIdMovimiento" runat="server" Style="display:none;" Text="0"></asp:Label>
                         </span>
 
                         <h2 class="main-title">Registro de Compras</h2>
@@ -467,7 +467,13 @@
                                         <h3 style="margin: 0; color: white; font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">Compras registradas</h3>
                                     </div>
                                     <div style="display: flex; gap: 10px; align-items: center;">
-                                        <asp:Button ID="btnConsultarSRI" runat="server" Text="Consultar SRI" OnClick="btnConsultarSRI_Click" CssClass="btn-modern btn-primary" />
+                                                                        <div class="flow-soft-action" style="margin-right: 10px;">
+                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #107c41; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
+                                </div>
+                                <div class="flow-soft-action" style="margin-right: 10px;">
+                                    <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Compras').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
+                                </div>
+                                <asp:Button ID="btnConsultarSRI" runat="server" Text="Consultar SRI" OnClick="btnConsultarSRI_Click" CssClass="btn-modern btn-primary" />
                                         <asp:Button ID="btnNuevo" runat="server" Text="Registrar compra" OnClick="btnNuevo_Click" CssClass="btn-modern btn-flow" />
                                     </div>
                                 </div>
@@ -576,7 +582,24 @@
                                     </div>
 
                                     <%--<asp:Panel ID="PanelScrollFactura" runat="server" ScrollBars="Auto" Height="450px" Width="100%">--%>
-                                    <telerik:RadGrid ID="rdgFactura" runat="server" OnUpdateCommand="rdgFactura_UpdateCommand" OnDeleteCommand="rdgFactura_DeleteCommand" OnItemDataBound="rdgFactura_ItemDataBound" Culture="es-ES" OnItemCommand="rdgFactura_ItemCommand" OnNeedDataSource="rdgFactura_NeedDataSource" AllowSorting="False" RenderMode="Lightweight" Skin="Silk" CssClass="modern-radgrid" Font-Size="Small">
+                                    <div style="padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: flex-end;">
+    <div style="margin: 0; width: 180px;">
+        <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">No. Factura/Doc</label>
+        <asp:TextBox ID="txtFiltroNum_Fac" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
+    </div>
+    <div style="margin: 0; width: 250px;">
+        <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">Razón Social</label>
+        <asp:TextBox ID="txtFiltroRazon_Fac" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
+    </div>    <div style="margin: 0; width: 250px;">
+        <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">Concepto</label>
+        <asp:TextBox ID="txtFiltroConcepto_Fac" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
+    </div>
+    <div>
+        <asp:Button ID="btnBuscarFac" runat="server" Text="Buscar" style="background: #4B6D80; color: white; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnBuscarFac_Click" />
+        <asp:Button ID="btnLimpiarFac" runat="server" Text="Limpiar" style="background: #cbd5e0; color: #2d3748; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnLimpiarFac_Click" />
+    </div>
+</div>
+<telerik:RadGrid ID="rdgFactura" runat="server" OnUpdateCommand="rdgFactura_UpdateCommand" OnDeleteCommand="rdgFactura_DeleteCommand" OnItemDataBound="rdgFactura_ItemDataBound" Culture="es-ES" OnItemCommand="rdgFactura_ItemCommand" OnNeedDataSource="rdgFactura_NeedDataSource" AllowSorting="False" RenderMode="Lightweight" Skin="Silk" CssClass="modern-radgrid" Font-Size="Small">
                                         <GroupingSettings CollapseAllTooltip="Colapsar todos" />
                                         <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
@@ -589,13 +612,13 @@
                                                             <span>Consulte el SRI o use Registrar compra para comenzar.</span>
                                                         </div>
                                                     </NoRecordsTemplate>
-                                            <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
+                                            <CommandItemSettings ShowExportToExcelButton="false" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
                                             <Columns>
-                                                <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idMovimiento" Display="false" UniqueName="idMovimiento"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idServicio" Display="false" UniqueName="idServicio"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idCliente" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="numDocumento" Display="false" UniqueName="numDocumento"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec" AllowFiltering="false"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="idMovimiento" Display="false" UniqueName="idMovimiento" AllowFiltering="false"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="idServicio" Display="false" UniqueName="idServicio" AllowFiltering="false"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="idCliente" Display="false" UniqueName="idCliente" AllowFiltering="false"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="numDocumento" Display="false" UniqueName="numDocumento" AllowFiltering="false"></telerik:GridBoundColumn>
 
                                                 <telerik:GridTemplateColumn HeaderText="#" UniqueName="numeroDocumento" HeaderStyle-Width="42px" ItemStyle-HorizontalAlign="Center">
                                                     <ItemTemplate>
@@ -611,7 +634,7 @@
                                                     </ItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridBoundColumn DataField="tipoFacturacion" Display="false" UniqueName="tipoFacturacion"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="tipoFacturacion" Display="false" UniqueName="tipoFacturacion" AllowFiltering="false"></telerik:GridBoundColumn>
 
                                                 <telerik:GridBoundColumn DataField="identificacionComprador" HeaderText="Id. Comprador" UniqueName="identificacionComprador" ReadOnly="true"></telerik:GridBoundColumn>
 
@@ -675,13 +698,13 @@
                                                     </EditItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridTemplateColumn HeaderText="Detalle Casilla" Display="false">
+                                                <telerik:GridTemplateColumn HeaderText="Detalle Casilla" Display="false" AllowFiltering="false">
                                                     <ItemTemplate>
                                                         <asp:Label ID="lblCasillaGrid" runat="server" Width="130px" Style="font-size: 12px;"></asp:Label>
                                                     </ItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridBoundColumn DataField="casilla" Display="false" UniqueName="casilla"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="casilla" Display="false" UniqueName="casilla" AllowFiltering="false"></telerik:GridBoundColumn>
                                                 <telerik:GridBoundColumn DataField="tarifa" HeaderText="Tarifa" UniqueName="tarifa" HeaderStyle-Width="60px"></telerik:GridBoundColumn>
 
                                                 <telerik:GridTemplateColumn HeaderText="Base" HeaderStyle-Width="70px">
@@ -737,7 +760,13 @@
                                         <h3 style="margin: 0; color: white; font-weight: 600; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">Notas de crédito recibidas</h3>
                                     </div>
                                     <div style="display: flex; gap: 10px; align-items: center;">
-                                        <asp:Button ID="btnConsultarSRINC" runat="server" Text="Consultar notas en SRI" OnClick="btnConsultarSRINC_Click" CssClass="btn-modern btn-primary" />
+                                                                        <div class="flow-soft-action" style="margin-right: 10px;">
+                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #107c41; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
+                                </div>
+                                <div class="flow-soft-action" style="margin-right: 10px;">
+                                    <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Compras').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
+                                </div>
+                                <asp:Button ID="btnConsultarSRINC" runat="server" Text="Consultar notas en SRI" OnClick="btnConsultarSRINC_Click" CssClass="btn-modern btn-primary" />
                                         <asp:Button ID="btnNuevoNC" runat="server" Text="Registrar nota de crédito" OnClick="btnNuevoNC_Click" CssClass="btn-modern btn-flow" />
                                     </div>
                                 </div>
@@ -825,7 +854,24 @@
 
                                 <div class="modern-grid-wrapper" style="padding: 15px;">
                                     <asp:Panel ID="PanelScrollNC" runat="server" ScrollBars="Auto" Height="450px" Width="100%">
-                                    <telerik:RadGrid ID="rdgNC" runat="server" OnUpdateCommand="rdgNC_UpdateCommand" OnDeleteCommand="rdgNC_DeleteCommand" OnItemDataBound="rdgNC_ItemDataBound" AllowPaging="True" Culture="es-ES" OnItemCommand="rdgNC_ItemCommand" OnNeedDataSource="rdgNC_NeedDataSource" RenderMode="Lightweight" Skin="Silk" CssClass="modern-radgrid" Font-Size="Small">
+                                    <div style="padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: flex-end;">
+    <div style="margin: 0; width: 180px;">
+        <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">No. Factura/Doc</label>
+        <asp:TextBox ID="txtFiltroNum_NC" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
+    </div>
+    <div style="margin: 0; width: 250px;">
+        <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">Razón Social</label>
+        <asp:TextBox ID="txtFiltroRazon_NC" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
+    </div>    <div style="margin: 0; width: 250px;">
+        <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">Concepto</label>
+        <asp:TextBox ID="txtFiltroConcepto_NC" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
+    </div>
+    <div>
+        <asp:Button ID="btnBuscarNC" runat="server" Text="Buscar" style="background: #4B6D80; color: white; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnBuscarNC_Click" />
+        <asp:Button ID="btnLimpiarNC" runat="server" Text="Limpiar" style="background: #cbd5e0; color: #2d3748; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnLimpiarNC_Click" />
+    </div>
+</div>
+<telerik:RadGrid ID="rdgNC" runat="server" OnUpdateCommand="rdgNC_UpdateCommand" OnDeleteCommand="rdgNC_DeleteCommand" OnItemDataBound="rdgNC_ItemDataBound" AllowPaging="True" Culture="es-ES" OnItemCommand="rdgNC_ItemCommand" OnNeedDataSource="rdgNC_NeedDataSource" RenderMode="Lightweight" Skin="Silk" CssClass="modern-radgrid" Font-Size="Small">
                                         <GroupingSettings CollapseAllTooltip="Collapse all groups" />
                                         <ExportSettings ExportOnlyData="true" IgnorePaging="true" OpenInNewWindow="false"><Excel Format="Biff" /></ExportSettings>
                                         <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec" EditMode="InPlace" CommandItemDisplay="Top">
@@ -838,13 +884,13 @@
                                                             <span>Consulte el SRI o use Registrar compra para comenzar.</span>
                                                         </div>
                                                     </NoRecordsTemplate>
-                                            <CommandItemSettings ShowExportToExcelButton="true" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
+                                            <CommandItemSettings ShowExportToExcelButton="false" ShowAddNewRecordButton="false" ShowRefreshButton="false" />
                                             <Columns>
-                                                <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idMovimiento" DataType="System.Int32" Display="false" UniqueName="idMovimiento"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idServicio" DataType="System.Int32" Display="false" UniqueName="idServicio"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="idCliente" DataType="System.Int32" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="numDocumento" DataType="System.Int32" Display="false" UniqueName="numDocumento"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec" AllowFiltering="false"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="idMovimiento" DataType="System.Int32" Display="false" UniqueName="idMovimiento" AllowFiltering="false"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="idServicio" DataType="System.Int32" Display="false" UniqueName="idServicio" AllowFiltering="false"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="idCliente" DataType="System.Int32" Display="false" UniqueName="idCliente" AllowFiltering="false"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="numDocumento" DataType="System.Int32" Display="false" UniqueName="numDocumento" AllowFiltering="false"></telerik:GridBoundColumn>
 
                                                 <telerik:GridTemplateColumn HeaderText="Tipo Fac." UniqueName="tipoFacturacionTemplate" HeaderStyle-Width="120px">
                                                     <ItemTemplate>
@@ -852,7 +898,7 @@
                                                     </ItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridBoundColumn DataField="tipoFacturacion" Display="false" UniqueName="tipoFacturacion"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="tipoFacturacion" Display="false" UniqueName="tipoFacturacion" AllowFiltering="false"></telerik:GridBoundColumn>
 
                                                 <telerik:GridTemplateColumn HeaderText="Serie">
                                                     <ItemTemplate>
@@ -917,13 +963,13 @@
                                                     </EditItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridTemplateColumn HeaderText="Casilla Detalle" HeaderStyle-Width="150px" Display="false">
+                                                <telerik:GridTemplateColumn HeaderText="Casilla Detalle" HeaderStyle-Width="150px" Display="false" AllowFiltering="false">
                                                     <ItemTemplate>
                                                         <asp:Label ID="lblCasillaGridNC" runat="server" Width="150px" Style="font-size: 12px;"></asp:Label>
                                                     </ItemTemplate>
                                                 </telerik:GridTemplateColumn>
 
-                                                <telerik:GridBoundColumn DataField="casilla" Display="false" UniqueName="casilla"></telerik:GridBoundColumn>
+                                                <telerik:GridBoundColumn DataField="casilla" Display="false" UniqueName="casilla" AllowFiltering="false"></telerik:GridBoundColumn>
                                                 <telerik:GridBoundColumn DataField="tarifa" HeaderText="Tarifa" UniqueName="tarifa" HeaderStyle-Width="60px"></telerik:GridBoundColumn>
 
                                                 <telerik:GridTemplateColumn HeaderText="Base" HeaderStyle-Width="70px">
@@ -1024,7 +1070,79 @@
                             </table>
                         </ContentTemplate>
                     </telerik:RadWindow>
-                </telerik:RadAjaxPanel>
+                    <input type="file" id="fileUpload_Compras" accept=".xlsx" style="display:none" onchange="importarExcelArchivo(this)" />
+        <script type="text/javascript">
+            function exportarExcel() {
+    try {
+        var lbl = document.querySelector('[id$=lblIdMovimiento]');
+        if (!lbl) { alert('Error: No se encontro ID de movimiento'); return; }
+        var idMov = (lbl.innerText || lbl.textContent).trim();
+        if (!idMov) return;
+        
+        var url = window.location.pathname.toLowerCase().indexOf('compras') >= 0 
+                  ? '/GestionTributaria/ExportComprasExcel.ashx?idMov=' 
+                  : '/GestionTributaria/ExportIngresosExcel.ashx?idMov=';
+        url += encodeURIComponent(idMov);
+        
+        // Usar FETCH API para descargar el blob silenciosamente (cero recargas, cero pensador)
+        fetch(url)
+        .then(function(response) {
+            if (!response.ok) throw new Error('Error de red');
+            var filename = "Exportacion.xlsx";
+            var disposition = response.headers.get('content-disposition');
+            if (disposition && disposition.indexOf('filename=') !== -1) {
+                var matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(disposition);
+                if (matches != null && matches[1]) filename = matches[1].replace(/['"]/g, '');
+            }
+            return response.blob().then(function(blob) { return { blob: blob, filename: filename }; });
+        })
+        .then(function(data) {
+            var a = document.createElement('a');
+            var objUrl = window.URL.createObjectURL(data.blob);
+            a.href = objUrl;
+            a.download = data.filename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function() {
+                window.URL.revokeObjectURL(objUrl);
+                document.body.removeChild(a);
+            }, 100);
+        })
+        .catch(function(err) { alert('Error exportando: ' + err.message); });
+    } catch(ex) {
+        alert('Error: ' + ex.message);
+    }
+}
+            function importarExcelArchivo(input) {
+                if (!input.files || input.files.length === 0) return;
+                var lbl = document.querySelector('[id$=lblIdMovimiento]');
+                var idMov = (lbl ? (lbl.innerText || lbl.textContent).trim() : '');
+                if (!idMov || idMov === '') { alert('No hay movimiento seleccionado'); return; }
+                
+                var file = input.files[0];
+                var formData = new FormData();
+                formData.append("file", file);
+                
+                var url = '/GestionTributaria/ImportComprasExcel.ashx?idMov=' + encodeURIComponent(idMov);
+                
+                fetch(url, { method: 'POST', body: formData })
+                .then(response => response.text().then(text => ({ status: response.status, text: text })))
+                .then(res => {
+                    if (res.status === 200) {
+                        alert('Importacin completada correctamente');
+                        window.location.reload();
+                    } else {
+                        alert('Error al importar: ' + res.text);
+                    }
+                })
+                .catch(err => {
+                    alert('Error de red: ' + err);
+                }).finally(() => {
+                    input.value = ''; // Reset
+                });
+            }
+        </script>
+    </telerik:RadAjaxPanel>
             </div>
         </form>
     </div>

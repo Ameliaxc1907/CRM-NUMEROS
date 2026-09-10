@@ -425,7 +425,7 @@ namespace AspxMvc.GestionTributaria
                 c540.Text = db.GTCOMPRAS.Where(a => a.casilla == "540" && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true && a.tipo == "IVA").Sum(b => b.@base).ToString();
                 c550.Text = (v.validaNum(c540.Text) - v.validaNum(db.GTNOTASCREDITO.Where(a => a.casilla == "550" && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true).Sum(b => b.@base).ToString())).ToString();
 
-                c560.Text = (decimal.Round(v.validaNum(c550.Text) * 0.05m / 100, 2)).ToString();
+                c560.Text = (decimal.Round((v.validaNum(c540.Text) - v.validaNum(c550.Text)) * 0.05m / 100, 2)).ToString();
 
 
                 c532.Text = db.GTCOMPRAS.Where(a => a.casilla == "532" && a.fechaEmision >= fecInicial && a.fechaEmision <= fecFinal && a.idCliente == idCli && a.estado == true && a.tipo == "IVA").Sum(b => b.@base).ToString();
@@ -477,7 +477,7 @@ namespace AspxMvc.GestionTributaria
                 c509.Text = (v.validaNum(c508.Text) + v.validaNum(c507.Text) + v.validaNum(c506.Text) + v.validaNum(c505.Text) + v.validaNum(c504.Text) + v.validaNum(c503.Text) + v.validaNum(c502.Text) + v.validaNum(c501.Text) + v.validaNum(c500.Text) + v.validaNum(c530.Text) + v.validaNum(c540.Text)).ToString();
 
                 decimal sumac510c511c533c550c512c513c514c515;
-                sumac510c511c533c550c512c513c514c515 = v.validaNum(c510.Text) + v.validaNum(c511.Text) + v.validaNum(c533.Text) + v.validaNum(c550.Text) + v.validaNum(c512.Text) + v.validaNum(c513.Text) + v.validaNum(c514.Text) + v.validaNum(c515.Text);
+                sumac510c511c533c550c512c513c514c515 = v.validaNum(c510.Text) + v.validaNum(c511.Text) + v.validaNum(c533.Text) + v.validaNum(c550.Text) + v.validaNum(c512.Text) + v.validaNum(c513.Text) + v.validaNum(c514.Text) + v.validaNum(c515.Text) + v.validaNum(c516.Text) + v.validaNum(c517.Text);
                 if (sumac510c511c533c550c512c513c514c515 < 0)
                 {
                     c544.Text = (sumac510c511c533c550c512c513c514c515 * -1).ToString();
@@ -1050,7 +1050,7 @@ namespace AspxMvc.GestionTributaria
                 c540.Text = db.GTCOMPRAS.Where(a => a.casilla == "540" && a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Sum(b => b.@base).ToString();
                 c550.Text = (v.validaNum(c540.Text) - v.validaNum(db.GTNOTASCREDITO.Where(a => a.casilla == "550" && a.idMovimiento == idMov && a.estado == true).Sum(b => b.@base).ToString())).ToString();
 
-                c560.Text = (decimal.Round(v.validaNum(c550.Text) * 0.05m / 100, 2)).ToString();
+                c560.Text = (decimal.Round((v.validaNum(c540.Text) - v.validaNum(c550.Text)) * 0.05m / 100, 2)).ToString();
 
 
                 c532.Text = db.GTCOMPRAS.Where(a => a.casilla == "532" && a.idMovimiento == idMov && a.estado == true && a.tipo == "IVA").Sum(b => b.@base).ToString();
@@ -1103,7 +1103,7 @@ namespace AspxMvc.GestionTributaria
                 c509.Text = (v.validaNum(c508.Text) + v.validaNum(c507.Text) + v.validaNum(c506.Text) + v.validaNum(c505.Text) + v.validaNum(c504.Text) + v.validaNum(c503.Text) + v.validaNum(c502.Text) + v.validaNum(c501.Text) + v.validaNum(c500.Text) + v.validaNum(c530.Text) + v.validaNum(c540.Text)).ToString();
 
                 decimal sumac510c511c533c550c512c513c514c515;
-                sumac510c511c533c550c512c513c514c515 = v.validaNum(c510.Text) + v.validaNum(c511.Text) + v.validaNum(c533.Text) + v.validaNum(c550.Text) + v.validaNum(c512.Text) + v.validaNum(c513.Text) + v.validaNum(c514.Text) + v.validaNum(c515.Text);
+                sumac510c511c533c550c512c513c514c515 = v.validaNum(c510.Text) + v.validaNum(c511.Text) + v.validaNum(c533.Text) + v.validaNum(c550.Text) + v.validaNum(c512.Text) + v.validaNum(c513.Text) + v.validaNum(c514.Text) + v.validaNum(c515.Text) + v.validaNum(c516.Text) + v.validaNum(c517.Text);
                 if (sumac510c511c533c550c512c513c514c515 < 0)
                 {
                     c544.Text = (sumac510c511c533c550c512c513c514c515 * -1).ToString();
@@ -1139,6 +1139,14 @@ namespace AspxMvc.GestionTributaria
                     if (v.validaNum(c510.Text) < 0)
                     {
                         c510.Text = "0";
+                    }
+                    if (v.validaNum(c516.Text) < 0)
+                    {
+                        c516.Text = "0";
+                    }
+                    if (v.validaNum(c517.Text) < 0)
+                    {
+                        c517.Text = "0";
                     }
                 }
                 else

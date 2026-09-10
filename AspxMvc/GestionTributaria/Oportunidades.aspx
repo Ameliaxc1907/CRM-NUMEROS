@@ -1,4 +1,4 @@
-<%@ Page Title="CRM" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Oportunidades.aspx.cs" Inherits="AspxMvc.GestionTributaria.Oportunidades" Culture="es-EC" UICulture="es-EC" %>
+<%@ Page Title="CRM" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Oportunidades.aspx.cs" Inherits="AspxMvc.GestionTributaria.Oportunidades" Culture="es-EC" UICulture="es-EC" Async="true" %>
 
 <asp:Content ID="OportunidadesHead" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -43,7 +43,14 @@
             <asp:Button ID="btnNueva" runat="server" Text="+ Nuevo registro" CssClass="op-btn op-btn-primary" OnClick="btnNueva_Click" CausesValidation="false" />
         </div>
         <asp:Panel ID="pnlFormulario" runat="server" Visible="false" CssClass="op-form">
-            <div class="op-form-head"><h2><asp:Literal ID="litTituloFormulario" runat="server" Text="Nueva oportunidad" /></h2><asp:Button ID="btnCerrarFormulario" runat="server" Text="×" CssClass="op-btn op-btn-light" OnClick="btnCerrarFormulario_Click" CausesValidation="false" /></div>
+                        <div class="op-form-head" style="display:flex; justify-content:space-between; align-items:center;">
+                <h2><asp:Literal ID="litTituloFormulario" runat="server" Text="Nueva oportunidad" /></h2>
+                <div>
+                    <asp:LinkButton ID="btnAbrirWhatsApp" runat="server" CssClass="op-btn op-btn-light" style="color:#16a34a;" OnClick="btnAbrirWhatsApp_Click" CausesValidation="false"><svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg> WhatsApp</asp:LinkButton>
+                    <asp:LinkButton ID="btnAbrirEmail" runat="server" CssClass="op-btn op-btn-light" style="color:#0e7490;" OnClick="btnAbrirEmail_Click" CausesValidation="false"><svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></svg> Email</asp:LinkButton>
+                    <asp:Button ID="btnCerrarFormulario" runat="server" Text="&times;" CssClass="op-btn op-btn-light" OnClick="btnCerrarFormulario_Click" CausesValidation="false" />
+                </div>
+            </div>
             <div class="op-form-body">
                 <asp:Label ID="lblMensaje" runat="server" Visible="false" CssClass="op-message" />
                 <div class="op-section-title">1. Cliente y origen</div>
@@ -118,7 +125,29 @@
                         <div class="op-field"><label>Observaciones de entrega</label><asp:TextBox ID="txtGanadaObservaciones" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
                     </div>
                 </asp:Panel>
-                <div class="op-section-title" style="margin-top:22px">8. Próxima actividad</div>
+                                <asp:Panel ID="pnlCrmComunicaciones" runat="server" CssClass="op-stage-detail" Visible="false" style="border-left-color:#6366f1; background:#f8fafc;">
+                    <div class="op-section-title">Redactar Mensaje</div>
+                    <div class="op-form-grid">
+                        <div class="op-field op-field-full"><label>Destinatario (Email / WhatsApp)</label><asp:TextBox ID="txtCrmDestinatario" runat="server" CssClass="op-input" /></div>
+                        <div class="op-field op-field-full" id="divCrmAsunto" runat="server"><label>Asunto (Solo Email)</label><asp:TextBox ID="txtCrmAsunto" runat="server" CssClass="op-input" /></div>
+                        <div class="op-field op-field-full"><label>Mensaje</label><asp:TextBox ID="txtCrmMensaje" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="5" /></div>
+                        <div class="op-field op-field-full"><label>Archivo Adjunto (Opcional)</label><asp:FileUpload ID="fuCrmAdjunto" runat="server" CssClass="op-input" /></div>
+                    </div>
+                    <div style="margin-top:10px; text-align:right;">
+                        <asp:Button ID="btnCrmCancelar" runat="server" Text="Cancelar" CssClass="op-btn op-btn-light" OnClick="btnCrmCancelar_Click" CausesValidation="false" />
+                        <asp:Button ID="btnCrmEnviarMensaje" runat="server" Text="Enviar Mensaje" CssClass="op-btn op-btn-primary" OnClick="btnCrmEnviarMensaje_Click" CausesValidation="false" />
+                    </div>
+                </asp:Panel>
+
+                <div class="op-section-title" style="margin-top:22px; display:flex; justify-content:space-between; align-items:center;">
+                    <span>8. L&iacute;nea de Tiempo (Historial CRM)</span>
+                    <asp:LinkButton ID="btnSincronizarCorreos" runat="server" CssClass="op-btn op-btn-light" style="font-size:12px; padding:4px 10px;" OnClick="btnSincronizarCorreos_Click" CausesValidation="false"><svg width="12" height="12" fill="currentColor" viewBox="0 0 16 16" style="margin-right:4px;"><path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/><path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/></svg> Sincronizar Entrantes</asp:LinkButton>
+                </div>
+                <div style="background:#fff; border:1px solid #e2e8f0; border-radius:6px; padding:15px; margin-bottom:20px; max-height:400px; overflow-y:auto;">
+                    <asp:Literal ID="litCrmTimeline" runat="server" />
+                </div>
+
+                <div class="op-section-title" style="margin-top:22px">9. Pr&oacute;xima actividad</div>
                 <div class="op-form-grid">
                     <div class="op-field"><label>Fecha</label><asp:TextBox ID="txtFechaActividad" runat="server" CssClass="op-input" TextMode="Date" /></div>
                     <div class="op-field"><label>Hora</label><asp:TextBox ID="txtHoraActividad" runat="server" CssClass="op-input" TextMode="Time" /></div>
