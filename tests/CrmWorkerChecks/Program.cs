@@ -235,7 +235,7 @@ foreach (var servicio in new[] { typeof(SriProvidenciaRobustaService), typeof(Sr
     var buscar = servicio.GetMethod("ObtenerCandidatosAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
     var parametros = servicio == typeof(SriResolucionDevolucionService)
         ? new object[] { page.MainFrame, "documentos", new DateTime(2026, 4, 29), "1090120260570886" }
-        : new object[] { page.MainFrame, "1090120260570886", "documentos", new DateTime(2026, 4, 29) };
+        : new object[] { page.MainFrame, "1090120260570886", "documentos", new DateTime(2026, 4, 29), true };
     var tarea = (Task)buscar.Invoke(null, parametros)!;
     await tarea;
     var candidatos = (System.Collections.IList)tarea.GetType().GetProperty("Result")!.GetValue(tarea)!;
@@ -247,11 +247,18 @@ foreach (var caso in new[] { ("117012026PDEV0009643", "1170120260497826"), ("117
 {
     await page.SetContentAsync($"<table id='providencias'><thead><tr><th>Documento</th><th>Número de Documento</th><th>Fecha Notificación</th><th>Vista Previa del Documento</th><th>Número Trámite</th></tr></thead><tbody><tr><td>Providencia Contestaciones Tramites</td><td>{caso.Item1}</td><td>13/07/2026</td><td><a>PDF</a></td><td>{caso.Item2}</td></tr></tbody></table>");
     var buscar = typeof(SriProvidenciaRobustaService).GetMethod("ObtenerCandidatosAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
-    var tarea = (Task)buscar.Invoke(null, new object[] { page.MainFrame, caso.Item2, "providencias", new DateTime(2025, 8, 29) })!;
+    var tarea = (Task)buscar.Invoke(null, new object[] { page.MainFrame, caso.Item2, "providencias", new DateTime(2025, 8, 29), true })!;
     await tarea;
     var candidatos = (System.Collections.IList)tarea.GetType().GetProperty("Result")!.GetValue(tarea)!;
     if (candidatos.Count != 1) throw new Exception("Excluyó la providencia " + caso.Item1);
 }
+await page.SetContentAsync("<table id='compensaciones'><thead><tr><th>Documento</th><th>Número de Documento</th><th>Fecha Notificación</th><th>Vista Previa del Documento</th></tr></thead><tbody><tr><td>Resolución de Compensación</td><td>DZ9-COZRCMC26-00002992</td><td>06/08/2026</td><td><a>PDF</a></td></tr></tbody></table>");
+var buscarCompensacion = typeof(SriProvidenciaRobustaService).GetMethod("ObtenerCandidatosAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+var tareaCompensacion = (Task)buscarCompensacion.Invoke(null, new object[] { page.MainFrame, "1170120260865393", "compensaciones", new DateTime(2026, 7, 31), false })!;
+await tareaCompensacion;
+var candidatosCompensacion = (System.Collections.IList)tareaCompensacion.GetType().GetProperty("Result")!.GetValue(tareaCompensacion)!;
+if (candidatosCompensacion.Count != 1) throw new Exception("Descartó una resolución de compensación porque la fila no muestra el número de trámite.");
+Console.WriteLine("Compensación: acepta la fila por tipo y valida la pertenencia posteriormente en el PDF.");
 var constructorCompartido = typeof(SriProvidenciaRobustaService).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance,
     null, new[] { typeof(IBrowserContext), typeof(string), typeof(int) }, null)!;
 await ((IAsyncDisposable)constructorCompartido.Invoke(new object[] { contexto, "perfil-prueba", 10 })).DisposeAsync();

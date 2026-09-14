@@ -22,7 +22,8 @@ public sealed class SriInteresesService
         string tramite,
         string? resolucion,
         DateTime? fechaContestacion,
-        decimal? valorAprobado)
+        decimal? valorAprobado,
+        string? carpetaDestino = null)
     {
         _reloj.Restart();
         _pagina = await _contexto.NewPageAsync();
@@ -43,14 +44,20 @@ public sealed class SriInteresesService
 
             if (!fechaContestacion.HasValue || !valorAprobado.HasValue || valorAprobado.Value <= 0)
             {
-                return new(
+                var sinDatos = new ResultadoValorConIntereses(
                     null,
                     "No se encontró una emisión exacta en el buzón y faltan fecha de contestación o valor aprobado para revisar el estado de cuenta.");
+                return await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino) ?? sinDatos;
             }
 
             // Aunque el buzón resulte ambiguo, el estado de cuenta puede desambiguar por
             // movimiento, fecha e importe. No detener la búsqueda antes de revisarlo.
-            return await BuscarCuentaAsync(fechaContestacion.Value, valorAprobado.Value);
+            var cuenta = await BuscarCuentaAsync(fechaContestacion.Value, valorAprobado.Value);
+            if (cuenta.Emision is not null) return cuenta;
+            var compensacion = await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino);
+            return compensacion is null
+                ? cuenta
+                : compensacion with { Mensaje = cuenta.Mensaje + " " + compensacion.Mensaje };
         }
         catch (Exception ex)
         {
@@ -65,6 +72,52 @@ public sealed class SriInteresesService
             }
             catch (PlaywrightException) { }
         }
+    }
+
+    private async Task<ResultadoValorConIntereses?> BuscarCompensacionAsync(
+        string tramite, DateTime? fechaContestacion, string? carpetaDestino)
+    {
+        if (!fechaContestacion.HasValue) return null;
+
+        var carpetaBase = string.IsNullOrWhiteSpace(carpetaDestino)
+            ? Path.Combine(Path.GetTempPath(), "SriCompensacion")
+            : carpetaDestino;
+        var carpeta = Path.Combine(carpetaBase, "compensacion");
+        Console.WriteLine($"[SRI-COMPENSACION] Estado de cuenta sin resultado. Buscando 'Resolución de Compensación' para {tramite} desde {fechaContestacion:dd/MM/yyyy}.");
+        await using var documentos = new SriProvidenciaRobustaService(
+            _contexto, Path.Combine(Path.GetTempPath(), "SriCompensacion"), 15);
+        var resultado = await documentos.BuscarResolucionCompensacionAsync(tramite, carpeta, fechaContestacion.Value);
+        var documento = resultado.Documentos
+            .OrderByDescending(x => x.FechaNotificacion)
+            .FirstOrDefault(x => string.Equals(x.Tipo, "RESOLUCIÓN DE COMPENSACIÓN", StringComparison.Ordinal));
+        if (documento is null)
+        {
+            Console.WriteLine("[SRI-COMPENSACION] No se encontró un PDF compatible. " + resultado.Mensaje);
+            return new(null,
+                "Se ejecutó el último recurso en Documentos notificados electrónicamente, pero no se encontró una Resolución de Compensación que pertenezca al trámite. " +
+                resultado.Mensaje);
+        }
+
+        var compensacion = SriResolucionCompensacion.Leer(documento.RutaPdf, tramite);
+        if (compensacion is null)
+        {
+            Console.WriteLine($"[SRI-COMPENSACION] Se descargó {documento.NumeroDocumento}, pero no se validaron los importes del trámite.");
+            return new(null,
+                $"Se encontró la Resolución de Compensación {documento.NumeroDocumento}, pero no se pudieron validar su deuda y valor de devolución para el trámite.");
+        }
+
+        var emision = new EmisionSri(
+            documento.NumeroDocumento,
+            documento.FechaNotificacion ?? fechaContestacion.Value,
+            compensacion.ValorAntesCompensacion,
+            "RESOLUCION_COMPENSACION");
+        Console.WriteLine($"[SRI-COMPENSACION] OK {documento.NumeroDocumento}: valor antes de compensar USD {compensacion.ValorAntesCompensacion:F2}; deuda USD {compensacion.ValorDeuda:F2}; devolución USD {compensacion.ValorDevolucion:F2}.");
+        return new ResultadoValorConIntereses(
+            emision,
+            $"Resolución de compensación {documento.NumeroDocumento}: valor aprobado más intereses antes de compensar USD {compensacion.ValorAntesCompensacion:F2}; valor pendiente por pagar USD {compensacion.ValorDeuda:F2}; devolución posterior al pago USD {compensacion.ValorDevolucion:F2}.",
+            compensacion.ValorDeuda,
+            compensacion.ValorDevolucion,
+            documento.RutaPdf);
     }
 
     private async Task AbrirAsync(string url)

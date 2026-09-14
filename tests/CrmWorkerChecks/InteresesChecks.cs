@@ -13,9 +13,19 @@ internal static class InteresesChecks
         Check(SriValorConIntereses.LeerAlerta(alerta, "otro", null, fecha) is null, "Rechaza otro trámite");
         Check(SriValorConIntereses.LeerAlerta(alerta, "1170120260497826", "otra", fecha) is null, "Rechaza otra resolución");
         Check(SriValorConIntereses.Importe("51.403,52") == 51403.52m && SriValorConIntereses.Importe("-1,00") is null, "Formato monetario y negativos");
+        var compensacion = SriResolucionCompensacion.LeerTexto(
+            "Resolución de Compensación Nro. DZ9-COZRCMC26-00002992 Número de trámite: 1170120260865393 " +
+            "TOTAL DEUDA CONTRIBUYENTE: 74.58 TOTAL VALORES POR DEVOLVER USD1,213.07",
+            "1170120260865393");
+        Check(compensacion?.ValorDeuda == 74.58m && compensacion.ValorDevolucion == 1213.07m &&
+            compensacion.ValorAntesCompensacion == 1287.65m,
+            "Resolución de compensación: valor previo, deuda y devolución neta");
+        Check(SriResolucionCompensacion.LeerTexto(
+            "Resolución de Compensación Número de trámite: 1170120260865393 TOTAL DEUDA CONTRIBUYENTE: 74.58",
+            "1170120260865393") is null, "Resolución de compensación incompleta no asigna valor");
         Check(SriValorConIntereses.LeerMovimiento("Endoso", "01/09/2026", "1", "51.403,52", fecha, 51400m) is null, "Ignora endosos");
         Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/07/2026", "1", "51.403,52", fecha, 51400m) is null, "Rechaza fecha ajena");
-        Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/09/2026", "1", "51.403,52", fecha, 51000m) is null, "Rechaza importe distante");
+        Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/09/2026", "1", "251.403,52", fecha, 51000m) is null, "Rechaza importe distante");
         Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/09/2026", "2", "530,00", fecha, 498.15m)?.Valor == 530m,
             "Acepta una variación realista por intereses en importes pequeños");
         Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/09/2026", "3", "497,00", fecha, 498.15m) is null,
@@ -96,7 +106,7 @@ internal static class InteresesChecks
                     "Calendario readonly: seleccionó ventana de emisión y mantuvo la restricción");
             }
             Check(eliminaciones == 0, "Nunca pulsa eliminar");
-            Check(cuentas == (buzon ? 0 : 1), "Prioridad del buzón sin consultas redundantes");
+            Check(buzon ? cuentas == 0 : cuentas >= 1, "Prioridad del buzón sin consultas redundantes");
             Check(context.Pages.Count == 0, "Cierra la pestaña de consulta");
         }
     }

@@ -26,7 +26,8 @@ public sealed class SriService : IAsyncDisposable
         _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
             Channel = "chrome",
-            Headless = _headless
+            Headless = false,
+            Args = SriChromeOculto.Argumentos(_headless)
         });
     }
 
@@ -45,9 +46,25 @@ public sealed class SriService : IAsyncDisposable
             {
                 await pagina.GotoAsync(_url, new PageGotoOptions
                 {
-                    WaitUntil = WaitUntilState.DOMContentLoaded,
+                    // El portal del SRI puede dejar recursos secundarios pendientes en modo
+                    // headless. El documento principal ya es suficiente para que Playwright
+                    // espere y complete automáticamente las acciones sobre el formulario.
+                    WaitUntil = WaitUntilState.Commit,
                     Timeout = _timeoutMs
                 });
+
+                try
+                {
+                    await pagina.WaitForLoadStateAsync(LoadState.DOMContentLoaded, new()
+                    {
+                        Timeout = Math.Min(_timeoutMs, 10_000)
+                    });
+                }
+                catch (TimeoutException)
+                {
+                    // Continúa: la página puede ser utilizable aunque el SRI no complete
+                    // todos sus recursos antes de este límite.
+                }
             }
             catch (TimeoutException)
             {

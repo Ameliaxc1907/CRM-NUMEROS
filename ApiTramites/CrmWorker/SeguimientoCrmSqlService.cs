@@ -170,6 +170,12 @@ SET nroProvidencia=COALESCE(@nroProvidencia,nroProvidencia),
         THEN @valorAprobado ELSE COALESCE(@valorAprobado,valorAprobado) END,
     valorAprobadoIntereses=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE valorAprobadoIntereses END,
+    valorDeudaCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE valorDeudaCompensada END,
+    valorDevolucionCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE valorDevolucionCompensada END,
+    pdfResolucionCompensacion=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE pdfResolucionCompensacion END,
     estadoCrm=CASE
       WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION'
       WHEN COALESCE(@nroProvidencia,nroProvidencia) IS NOT NULL OR COALESCE(@pdfProvidencia,pdfProvidencia) IS NOT NULL THEN 'PROVIDENCIA'
@@ -215,6 +221,12 @@ SET nroContestacion=COALESCE(@nroContestacion,nroContestacion),
         THEN @valorAprobado ELSE COALESCE(@valorAprobado,valorAprobado) END,
     valorAprobadoIntereses=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE valorAprobadoIntereses END,
+    valorDeudaCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE valorDeudaCompensada END,
+    valorDevolucionCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE valorDevolucionCompensada END,
+    pdfResolucionCompensacion=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE pdfResolucionCompensacion END,
     estadoCrm=CASE WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION' ELSE estadoCrm END,
     ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
 WHERE sec=@sec;
@@ -284,6 +296,10 @@ BEGIN
 END;
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET valorAprobadoIntereses=COALESCE(@valor,valorAprobadoIntereses),
+    valorDeudaCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @deudaCompensada ELSE valorDeudaCompensada END,
+    valorDevolucionCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @devolucionCompensada ELSE valorDevolucionCompensada END,
+    pdfResolucionCompensacion=CASE WHEN @fuente='RESOLUCION_COMPENSACION'
+        THEN COALESCE(@pdfCompensacion,pdfResolucionCompensacion) ELSE pdfResolucionCompensacion END,
     ultimoError=CASE WHEN @valor IS NULL THEN @mensaje ELSE ultimoError END,
     fechaActualizacion=GETDATE()
 WHERE sec=@sec;
@@ -296,6 +312,15 @@ SELECT @mensaje;", cn);
         valor.Precision = 18;
         valor.Scale = 2;
         valor.Value = (object?)resultado.Emision?.Valor ?? DBNull.Value;
+        var deuda = cmd.Parameters.Add("@deudaCompensada", System.Data.SqlDbType.Decimal);
+        deuda.Precision = 18;
+        deuda.Scale = 2;
+        deuda.Value = (object?)resultado.ValorDeudaCompensada ?? DBNull.Value;
+        var devolucion = cmd.Parameters.Add("@devolucionCompensada", System.Data.SqlDbType.Decimal);
+        devolucion.Precision = 18;
+        devolucion.Scale = 2;
+        devolucion.Value = (object?)resultado.ValorDevolucionCompensada ?? DBNull.Value;
+        AddNullable(cmd, "@pdfCompensacion", resultado.RutaPdfCompensacion);
         cmd.Parameters.Add("@mensaje", System.Data.SqlDbType.NVarChar, 1400).Value = resultado.Mensaje.Length > 1400 ? resultado.Mensaje[..1400] : resultado.Mensaje;
         cmd.Parameters.Add("@tipo", System.Data.SqlDbType.NVarChar, 40).Value = resultado.Emision is null ? "INTERESES_PENDIENTE" : "INTERESES";
         await cn.OpenAsync();

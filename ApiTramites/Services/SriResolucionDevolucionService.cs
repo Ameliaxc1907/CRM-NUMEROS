@@ -26,9 +26,9 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
     private IBrowserContext? _contexto;
 
     public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
-        DateTime? fecha, decimal? aprobado) => new SriInteresesService(
+        DateTime? fecha, decimal? aprobado, string? carpetaDestino = null) => new SriInteresesService(
             _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
-            .BuscarAsync(tramite, resolucion, fecha, aprobado);
+            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino);
 
 
     private sealed record Candidato(
@@ -54,7 +54,8 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
             new BrowserTypeLaunchPersistentContextOptions
             {
                 Channel = "chrome",
-                Headless = _headless,
+                Headless = false,
+                Args = SriChromeOculto.Argumentos(_headless),
                 AcceptDownloads = true,
                 ViewportSize = new ViewportSize { Width = 1366, Height = 850 }
             });

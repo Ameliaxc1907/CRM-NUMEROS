@@ -61,7 +61,7 @@
                     </div>
                     <div class="ta-section-body">
                         <div class="ta-add-row">
-                            <div><label class="ta-modal-label">Nueva observación</label><asp:TextBox ID="txtObservacion" runat="server" CssClass="ta-observacion" TextMode="MultiLine" MaxLength="2000" placeholder="Ej.: Falta copia legible de la cédula del cliente." /><span class="ta-field-help">Cada observación se guarda por separado y permanece en el historial del caso.</span></div>
+                            <div><label class="ta-modal-label">Nueva observación</label><asp:TextBox ID="txtObservacion" runat="server" CssClass="ta-observacion" TextMode="MultiLine" MaxLength="2000" placeholder="Ej.: Falta copia legible de la cédula del cliente." /></div>
                             <asp:Button ID="btnGuardarObservacion" runat="server" Text="Guardar observación" CssClass="ta-btn" CausesValidation="false" OnClick="btnGuardarObservacion_Click" />
                         </div>
                         <div class="ta-table-wrap ta-obs-wrap"><asp:GridView ID="gvObservaciones" runat="server" CssClass="ta-obs-grid" AutoGenerateColumns="false" DataKeyNames="Id" OnRowCommand="gvObservaciones_RowCommand" EmptyDataText="Todavía no hay observaciones registradas."><Columns>
@@ -85,7 +85,7 @@
                             <label class="ta-check-line">
                                 <asp:CheckBox ID="chkTieneNumeroTramite" runat="server" CssClass="ta-check-native" onclick="taAlternarNumeroTramite(this)" />
                                 <span class="ta-check-box" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" /></svg></span>
-                                <span class="ta-check-copy"><strong>El caso ya cuenta con número de trámite SRI</strong><small>Marque esta opción únicamente cuando el SRI ya haya generado el número.</small></span>
+                                <span class="ta-check-copy"><strong>El caso ya cuenta con número de trámite SRI</strong></span>
                             </label>
                             <asp:Panel ID="pnlNumeroTramite" runat="server" ClientIDMode="Static" CssClass="ta-modal-number is-hidden">
                                 <div class="ta-sri-field">
@@ -96,7 +96,7 @@
                                     <label class="ta-check-line ta-check-line--secondary">
                                         <asp:CheckBox ID="chkTramiteEnLinea" runat="server" CssClass="ta-check-native" />
                                         <span class="ta-check-box" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7" /></svg></span>
-                                        <span class="ta-check-copy"><strong>Trámite ingresado en línea</strong><small>Seguimiento utilizará el flujo de Historial de mis trámites.</small></span>
+                                        <span class="ta-check-copy"><strong>Trámite ingresado en línea</strong></span>
                                     </label>
                                 </div>
                             </asp:Panel>

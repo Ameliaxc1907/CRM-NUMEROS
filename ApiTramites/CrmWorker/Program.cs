@@ -56,6 +56,17 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 
+using var bloqueoEjecucion = new Mutex(false, @"Local\NumAs.CrmWorker");
+bool ejecucionAdquirida;
+try { ejecucionAdquirida = bloqueoEjecucion.WaitOne(0); }
+catch (AbandonedMutexException) { ejecucionAdquirida = true; }
+if (!ejecucionAdquirida)
+{
+    Console.Error.WriteLine("Ya existe otro Worker CRM en ejecución.");
+    Environment.ExitCode = 3;
+    return;
+}
+
 var repoRoot = BuscarRaizRepositorio(basePath);
 var webRoot = repoRoot is null ? null : Path.Combine(repoRoot, "AspxMvc");
 var documentosRoot = Environment.GetEnvironmentVariable("CRM_SEGUIMIENTO_DOCUMENTOS")?.Trim();
@@ -203,6 +214,40 @@ foreach (var tramite in tramites)
                 errores++;
                 continue;
             }
+
+            if (!resultado.Encontrado || resultado.Documentos.Count == 0)
+            {
+                Log("La contestación no apareció en Historial. Se probará Consultar Resoluciones de Devolución de impuesto a la renta.");
+                var resultadoRenta = await historial.BuscarResolucionRentaAsync(tramite.NumeroTramite, carpetaTramite);
+                var resolucionRenta = resultadoRenta.Documentos
+                    .OrderByDescending(x => x.FechaNotificacion)
+                    .FirstOrDefault();
+
+                if (resultadoRenta.Encontrada && resolucionRenta is not null)
+                {
+                    await sql.GuardarResultadoEnLineaAsync(
+                        tramite,
+                        resolucionRenta.NumeroDocumento,
+                        RutaWeb(resolucionRenta.RutaPdf, webRoot),
+                        resolucionRenta.FechaNotificacion,
+                        resultadoRenta.Mensaje ?? "Contestación encontrada en Resoluciones de Devolución de impuesto a la renta.",
+                        ValorAprobadoPdf.Leer(resolucionRenta.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
+                    await sql.RegistrarErrorAsync(tramite.Sec, "PROVIDENCIA_PENDIENTE",
+                        "No se pudo confirmar la providencia del trámite en línea, no existe para este caso.");
+                    await CompletarInteresesAsync(tramite,
+                        (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
+                    correctos++;
+                    continue;
+                }
+
+                var detalleRenta = string.IsNullOrWhiteSpace(resultadoRenta.Mensaje)
+                    ? string.Empty
+                    : " " + resultadoRenta.Mensaje;
+                resultado = resultado with
+                {
+                    Mensaje = (resultado.Mensaje ?? "El trámite en línea no fue localizado en Historial de mis trámites.") + detalleRenta
+                };
+            }
             if (!resultado.Encontrado)
             {
                 await sql.RegistrarErrorAsync(tramite.Sec, "HISTORIAL", resultado.Mensaje ?? "El trámite en línea no fue localizado en Historial de mis trámites.");
@@ -224,14 +269,15 @@ foreach (var tramite in tramites)
                 documento.FechaNotificacion,
                 resultado.Mensaje ?? "Contestación del trámite en línea descargada y validada.",
                 ValorAprobadoPdf.Leer(documento.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
-            var providenciasLinea = await historial.BuscarProvidenciasAsync(tramite.NumeroTramite, carpetaTramite, tramite.FechaIngreso);
+            var providenciasLinea = await historial.BuscarProvidenciasAsync(
+                tramite.NumeroTramite, carpetaTramite, resultado.FechaIngreso ?? tramite.FechaIngreso);
             var providenciaLinea = providenciasLinea.Documentos.OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
             if (providenciaLinea is not null)
                 await sql.GuardarProvidenciaAsync(tramite.Sec, providenciaLinea.NumeroDocumento, RutaWeb(providenciaLinea.RutaPdf, webRoot));
             else
                 await sql.RegistrarErrorAsync(tramite.Sec, "PROVIDENCIA_PENDIENTE",
-                    "No se pudo confirmar la providencia del trámite en línea. " + providenciasLinea.Mensaje);
-            await CompletarInteresesAsync(tramite, historial.BuscarValorConInteresesAsync);
+                    "No se pudo confirmar la providencia del trámite en línea, no existe para este caso.");
+            await CompletarInteresesAsync(tramite, (t, r, f, a) => historial.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
             correctos++;
             continue;
         }
@@ -291,7 +337,7 @@ foreach (var tramite in tramites)
                 resolucionDevolucion.FechaNotificacion,
                 resultadoDevolucion.Mensaje ?? "Resolución de Devolución de Impuestos descargada y validada.",
                 ValorAprobadoPdf.Leer(resolucionDevolucion.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
-            await CompletarInteresesAsync(tramite, devolucion.BuscarValorConInteresesAsync);
+            await CompletarInteresesAsync(tramite, (t, r, f, a) => devolucion.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
             correctos++;
             continue;
         }
@@ -345,7 +391,7 @@ foreach (var tramite in tramites)
             resultadoNormal.Mensaje ?? "Documentos del trámite normal descargados y validados.",
             ValorAprobadoPdf.Leer(resolucion?.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
         if (resolucion is not null)
-            await CompletarInteresesAsync(tramite, notificaciones.BuscarValorConInteresesAsync);
+            await CompletarInteresesAsync(tramite, (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
         correctos++;
     }
     catch (Exception ex)
@@ -371,6 +417,8 @@ async Task CompletarInteresesAsync(TramiteCrm tramite,
         var datos = await sql.ObtenerDatosInteresesAsync(tramite.Sec);
         if (datos is null) return;
         var resultado = await buscar(tramite.NumeroTramite, datos.Value.Resolucion, datos.Value.Fecha, datos.Value.Aprobado);
+        if (!string.IsNullOrWhiteSpace(resultado.RutaPdfCompensacion))
+            resultado = resultado with { RutaPdfCompensacion = RutaWeb(resultado.RutaPdfCompensacion, webRoot) };
         Log(await sql.GuardarInteresesAsync(tramite.Sec, resultado));
     }
     catch (Exception ex)
