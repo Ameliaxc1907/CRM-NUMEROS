@@ -1,7 +1,7 @@
 (function (window, document) {
     "use strict";
 
-    var VERSION = "3";
+    var VERSION = "6";
     var MENU_SELECTOR = ".custom-side-menu";
     var ACRONYMS = { "API": true, "CRM": true, "IVA": true, "KPI": true, "KPIS": true, "RRHH": true, "SRI": true };
     var ICONS = {
@@ -13,7 +13,8 @@
         crm: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" /><path d="M12 3V1M12 23v-2M3 12H1m22 0h-2" /></svg>',
         orbit: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M5.4 5.4c3.7-3.7 10.2-3.2 13.2 1.1 3 4.3 1.4 10.3-3.4 12.5-4.8 2.2-10.5-.2-12-5.2" /><path d="m5 15 .2-4 3.8 1.2" /></svg>',
         tasks: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01" /><path d="m2.5 12 1 1 2-2" /></svg>',
-        menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>'
+        menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>',
+        sidebarCollapse: '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6" /></svg>'
     };
 
     function directChildren(element, predicate) {
@@ -61,24 +62,106 @@
         return panel.querySelector(".rmGroup");
     }
 
-    function normalizePath(value) {
-        value = (value || "/").toLowerCase();
-        try { value = decodeURIComponent(value); } catch (ignore) { }
-        value = value.replace(/\/{2,}/g, "/");
-        if (value.length > 1) value = value.replace(/\/$/, "");
-        return value;
+    function getFolderAndFile(p) {
+        if (!p) return { folder: "", file: "" };
+        p = p.toLowerCase();
+        try { p = decodeURIComponent(p); } catch (e) { }
+        p = p.split("?")[0].split("#")[0];
+        p = p.replace(/\\/g, "/");
+        var parts = p.split("/").filter(Boolean);
+        var file = (parts.pop() || "").replace(/\.aspx$/i, "").trim();
+        var folder = (parts.pop() || "").trim();
+        return { folder: folder, file: file };
+    }
+
+    function parseQueryParams(searchStr) {
+        var params = {};
+        if (!searchStr) return params;
+        var q = searchStr.indexOf("?") >= 0 ? searchStr.substring(searchStr.indexOf("?") + 1) : searchStr;
+        q = q.split("#")[0];
+        var parts = q.split("&");
+        for (var i = 0; i < parts.length; i++) {
+            var pair = parts[i].split("=");
+            if (pair[0]) {
+                var k = decodeURIComponent(pair[0]).toLowerCase().trim();
+                var v = pair.length > 1 ? decodeURIComponent(pair[1]).toLowerCase().trim() : "";
+                params[k] = v;
+            }
+        }
+        return params;
+    }
+
+    function getLinkScore(link, currentInfo, currentParams) {
+        if (!link) return 0;
+
+        var raw = (link.getAttribute("href") || "").trim();
+        if (!raw || raw === "#" || /^javascript:/i.test(raw)) return 0;
+
+        var linkInfo = getFolderAndFile(raw);
+        var resolvedPath = link.pathname || "";
+        var resolvedInfo = (resolvedPath && resolvedPath !== raw) ? getFolderAndFile(resolvedPath) : linkInfo;
+
+        var fileMatches = (linkInfo.file && linkInfo.file === currentInfo.file) ||
+                          (resolvedInfo.file && resolvedInfo.file === currentInfo.file);
+        if (!fileMatches || !currentInfo.file) {
+            return 0;
+        }
+
+        if (linkInfo.folder && currentInfo.folder && linkInfo.folder !== currentInfo.folder) {
+            if (resolvedInfo.folder && resolvedInfo.folder !== currentInfo.folder) {
+                return 0;
+            }
+        }
+
+        var rawQuery = raw.indexOf("?") >= 0 ? raw.substring(raw.indexOf("?")) : (link.search || "");
+        var linkParams = parseQueryParams(rawQuery);
+
+        var linkParamKeys = Object.keys(linkParams);
+        if (linkParamKeys.length > 0) {
+            for (var k = 0; k < linkParamKeys.length; k++) {
+                var key = linkParamKeys[k];
+                if (currentParams[key] !== linkParams[key]) {
+                    return 0;
+                }
+            }
+            return 100;
+        }
+
+        var currentKeys = Object.keys(currentParams);
+        for (var c = 0; c < currentKeys.length; c++) {
+            if (/^(modo|op|vista|gestiones)$/i.test(currentKeys[c])) {
+                return 20;
+            }
+        }
+
+        return 60;
+    }
+
+    function findBestMatchingLeaf(root) {
+        var items = root.querySelectorAll(".rmItem");
+        var bestItem = null;
+        var bestScore = 0;
+        var currentInfo = getFolderAndFile(window.location.pathname);
+        var currentParams = parseQueryParams(window.location.search);
+
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i];
+            if (directPanel(item)) continue;
+            var link = directLink(item);
+            if (!link) continue;
+            var score = getLinkScore(link, currentInfo, currentParams);
+            if (score > bestScore) {
+                bestScore = score;
+                bestItem = item;
+            }
+        }
+        return bestScore > 0 ? bestItem : null;
     }
 
     function linkIsCurrent(link) {
-        if (!link) return false;
-        if (link.classList.contains("rmSelected")) return true;
-
-        var raw = (link.getAttribute("href") || "").trim();
-        if (!raw || raw === "#" || /^javascript:/i.test(raw)) return false;
-
-        var resolver = document.createElement("a");
-        resolver.href = link.href;
-        return normalizePath(resolver.pathname) === normalizePath(window.location.pathname);
+        var currentInfo = getFolderAndFile(window.location.pathname);
+        var currentParams = parseQueryParams(window.location.search);
+        return getLinkScore(link, currentInfo, currentParams) > 0;
     }
 
     function slug(value) {
@@ -189,7 +272,7 @@
         }
     }
 
-    function prepareGroup(group, level, parentKey, saved, storageKey, menu) {
+    function prepareGroup(group, level, parentKey, saved, storageKey, menu, bestLeaf) {
         var items = directItems(group);
         var containsCurrent = false;
 
@@ -204,9 +287,7 @@
             text = decorateLink(link, text);
             var itemKey = parentKey + "/" + slug(text) + "-" + i;
             var panel = directPanel(item);
-            var ownCurrent = linkIsCurrent(link) ||
-                item.classList.contains("rmSelected") ||
-                item.classList.contains("rmExpanded");
+            var ownCurrent = (bestLeaf && item === bestLeaf);
 
             item.classList.add("sidebar-nav-item", "sidebar-nav-depth-" + level);
             item.setAttribute("data-sidebar-key", itemKey);
@@ -221,9 +302,9 @@
                 panel.classList.add("sidebar-nav-panel");
 
                 var childCurrent = childGroup
-                    ? prepareGroup(childGroup, level + 1, itemKey, saved, storageKey, menu)
+                    ? prepareGroup(childGroup, level + 1, itemKey, saved, storageKey, menu, bestLeaf)
                     : false;
-                var branchCurrent = ownCurrent || childCurrent;
+                var branchCurrent = childCurrent;
                 item.classList.toggle("is-active-branch", branchCurrent);
                 setExpanded(item, branchCurrent || saved[itemKey] === true);
 
@@ -247,8 +328,15 @@
                 item.classList.add("sidebar-nav-leaf");
                 if (ownCurrent) {
                     item.classList.add("is-current");
+                    link.classList.add("is-current");
                     link.setAttribute("aria-current", "page");
                     containsCurrent = true;
+                } else {
+                    item.classList.remove("is-current");
+                    link.classList.remove("is-current");
+                    link.removeAttribute("aria-current");
+                    item.classList.remove("rmSelected");
+                    link.classList.remove("rmSelected");
                 }
             }
         }
@@ -264,6 +352,79 @@
         return null;
     }
 
+    function updateSidebarToggleButtons() {
+        var collapsed = document.body.classList.contains("app-sidebar-collapsed");
+        var title = collapsed ? "Desplegar menú lateral" : "Ocultar menú lateral";
+        var allBtns = document.querySelectorAll(".sidebar-toggle-btn");
+        for (var b = 0; b < allBtns.length; b++) {
+            allBtns[b].setAttribute("title", title);
+            allBtns[b].setAttribute("aria-label", title);
+        }
+    }
+
+    function initSidebarToggle() {
+        var STORAGE_KEY = "app-sidebar-collapsed";
+
+        try {
+            if (localStorage.getItem(STORAGE_KEY) === "1") {
+                document.body.classList.add("app-sidebar-collapsed");
+            }
+        } catch (e) { }
+
+        var oldTabs = document.querySelectorAll(".sidebar-unfold-tab");
+        for (var t = 0; t < oldTabs.length; t++) {
+            if (oldTabs[t].parentNode) oldTabs[t].parentNode.removeChild(oldTabs[t]);
+        }
+
+        var headings = document.querySelectorAll(".app-sidebar-heading");
+        for (var h = 0; h < headings.length; h++) {
+            var heading = headings[h];
+            var btn = heading.querySelector(".sidebar-toggle-btn");
+            if (!btn) {
+                btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "sidebar-toggle-btn";
+                btn.setAttribute("data-sidebar-action", "toggle");
+                btn.innerHTML = ICONS.sidebarCollapse;
+                heading.appendChild(btn);
+            }
+        }
+        updateSidebarToggleButtons();
+
+        var toggles = document.querySelectorAll("[data-sidebar-action='toggle'], .sidebar-toggle-btn");
+        for (var i = 0; i < toggles.length; i++) {
+            var el = toggles[i];
+            if (el.getAttribute("data-toggle-bound") === VERSION) continue;
+            el.setAttribute("data-toggle-bound", VERSION);
+            el.addEventListener("click", function (evt) {
+                evt.preventDefault();
+                evt.stopPropagation();
+                document.body.classList.toggle("app-sidebar-collapsed");
+                var collapsed = document.body.classList.contains("app-sidebar-collapsed");
+                try {
+                    localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
+                } catch (ex) { }
+                updateSidebarToggleButtons();
+            });
+        }
+
+        var sidebars = document.querySelectorAll(".app-sidebar");
+        for (var s = 0; s < sidebars.length; s++) {
+            var sb = sidebars[s];
+            if (sb.getAttribute("data-expand-bound") === VERSION) continue;
+            sb.setAttribute("data-expand-bound", VERSION);
+            sb.addEventListener("click", function (evt) {
+                if (!document.body.classList.contains("app-sidebar-collapsed")) return;
+                var target = evt.target;
+                if (target && !target.closest(".sidebar-toggle-btn")) {
+                    document.body.classList.remove("app-sidebar-collapsed");
+                    try { localStorage.setItem(STORAGE_KEY, "0"); } catch (ex) { }
+                    updateSidebarToggleButtons();
+                }
+            });
+        }
+    }
+
     function initializeMenu(menu, index) {
         if (!menu) return;
         var root = menu.querySelector(".rmRootGroup");
@@ -273,6 +434,11 @@
         menu.setAttribute("data-sidebar-nav-ready", VERSION);
         menu.removeAttribute("data-dropdown-ready");
         menu.classList.add("sidebar-navigation");
+
+        var staleSelected = menu.querySelectorAll(".rmSelected");
+        for (var s = 0; s < staleSelected.length; s++) {
+            staleSelected[s].classList.remove("rmSelected");
+        }
 
         var moduleClass = "";
         var classes = document.body.className.split(/\s+/);
@@ -290,7 +456,8 @@
             }
         }
 
-        var hasCurrent = prepareGroup(root, 0, "menu-" + index, saved, storageKey, menu);
+        var bestLeaf = findBestMatchingLeaf(root);
+        var hasCurrent = prepareGroup(root, 0, "menu-" + index, saved, storageKey, menu, bestLeaf);
         if (!hasCurrent && !hasSaved) {
             var initial = firstBranch(root);
             if (initial) setExpanded(initial, true);
@@ -299,7 +466,11 @@
         root.classList.add("sidebar-nav-root");
     }
 
+    var isInitialized = false;
     function initializeAll() {
+        if (isInitialized) return;
+        isInitialized = true;
+        initSidebarToggle();
         var menus = document.querySelectorAll(MENU_SELECTOR);
         for (var i = 0; i < menus.length; i++) initializeMenu(menus[i], i);
     }
@@ -317,6 +488,7 @@
             for (var i = 0; i < menus.length; i++) {
                 menus[i].removeAttribute("data-sidebar-nav-ready");
             }
+            isInitialized = false;
             initializeAll();
         });
     }

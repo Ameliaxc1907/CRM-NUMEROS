@@ -194,6 +194,46 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public static bool ActualizarValoresRegistros(int idClienteServicio, int idUsuario, Dictionary<string, decimal> valoresPorUid)
+        {
+            if (idClienteServicio <= 0 || valoresPorUid == null || valoresPorUid.Count == 0)
+                return false;
+
+            string error;
+            string json = Cargar(idClienteServicio, out error);
+            IList<AnexoPatrimonialRegistro> registros = LeerPayload(json);
+
+            bool modificado = false;
+            foreach (var kvp in valoresPorUid)
+            {
+                string uid = kvp.Key;
+                decimal nuevoValor = kvp.Value;
+
+                var reg = registros.FirstOrDefault(r => string.Equals(r.id, uid, StringComparison.OrdinalIgnoreCase));
+                if (reg != null)
+                {
+                    if (reg.valor != nuevoValor)
+                    {
+                        reg.valor = nuevoValor;
+                        reg.campos = reg.campos ?? new Dictionary<string, string>();
+                        if (reg.campos.ContainsKey("valor")) reg.campos["valor"] = nuevoValor.ToString("F2", CultureInfo.InvariantCulture);
+                        if (reg.campos.ContainsKey("avaluo")) reg.campos["avaluo"] = nuevoValor.ToString("F2", CultureInfo.InvariantCulture);
+                        if (reg.campos.ContainsKey("saldo")) reg.campos["saldo"] = nuevoValor.ToString("F2", CultureInfo.InvariantCulture);
+                        modificado = true;
+                    }
+                }
+            }
+
+            if (modificado)
+            {
+                JavaScriptSerializer serializer = CrearSerializador();
+                string jsonActualizado = serializer.Serialize(registros);
+                return Guardar(idClienteServicio, idUsuario, jsonActualizado, out error);
+            }
+
+            return true;
+        }
+
         private static SqlConnection CrearConexion()
         {
             ConnectionStringSettings configuracion = ConfigurationManager.ConnectionStrings[NombreConexion];
@@ -1257,7 +1297,7 @@ namespace AspxMvc.GestionTributaria
 
         public bool PuedeFinalizar
         {
-            get { return AnalisisConfirmado && ArchivoGenerado; }
+            get { return ArchivoGenerado || (AnalisisConfirmado && ArchivoGenerado); }
         }
     }
 }

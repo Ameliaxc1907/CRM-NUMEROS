@@ -3,55 +3,126 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
     <style>
+        /* Extensión dinámica del layout para Análisis / Flujo */
+        body.page-principalflujo .app-shell {
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+
+        body.page-principalflujo .app-workspace {
+            display: grid !important;
+            grid-template-columns: var(--sidebar-width, 286px) minmax(0, 1fr) !important;
+            width: calc(100% - 20px) !important;
+            max-width: 100% !important;
+            margin: 0 10px !important;
+            padding: 10px 0 30px !important;
+            gap: 14px !important;
+        }
+
+        body.page-principalflujo .app-sidebar {
+            width: var(--sidebar-width, 286px) !important;
+            min-width: var(--sidebar-width, 286px) !important;
+        }
+
+        body.page-principalflujo .app-content,
+        body.page-principalflujo .app-main-panel {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        /* Contenedor principal alineado con paleta Celeste / Azul Anexo Patrimonial */
+        .flujo-page-container {
+            width: 100%;
+            max-width: 100%;
+            margin: 4px 0 25px 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            color: #0f172a;
+            box-sizing: border-box;
+        }
+
+        /* Cuando el menú lateral se comprime / colapsa: extensión total de la pantalla */
+        body.page-principalflujo.app-sidebar-collapsed .app-workspace,
+        body.app-sidebar-collapsed.page-principalflujo .app-workspace {
+            grid-template-columns: 72px minmax(0, 1fr) !important;
+            width: calc(100% - 16px) !important;
+            max-width: 100% !important;
+            margin: 0 8px !important;
+            gap: 10px !important;
+        }
+
+        body.page-principalflujo.app-sidebar-collapsed .app-sidebar,
+        body.app-sidebar-collapsed.page-principalflujo .app-sidebar {
+            width: 72px !important;
+            min-width: 72px !important;
+        }
+
+        body.page-principalflujo.app-sidebar-collapsed .app-content,
+        body.app-sidebar-collapsed.page-principalflujo .app-content,
+        body.page-principalflujo.app-sidebar-collapsed .app-main-panel,
+        body.app-sidebar-collapsed.page-principalflujo .app-main-panel {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+            margin: 0 !important;
+        }
+
+        /* Encabezado minimalista corporativo luminoso con borde celeste */
         .header-minimalist {
             background-color: #ffffff;
-            padding: 20px 10px;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0; /* Un borde gris muy suave */
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); /* Sombra casi imperceptible */
-            width: 100%;
-            max-width: 1200px;
+            padding: 18px 24px;
+            border-radius: 10px;
+            border: 1px solid #cce4f5;
+            border-top: 4px solid #0284c7;
+            box-shadow: 0 4px 14px rgba(2, 132, 199, 0.05);
+            margin-bottom: 16px;
             display: flex;
-            justify-content: center;
             align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
             box-sizing: border-box;
-            margin-bottom: 30px;
-            margin: 0 auto;
+            width: 100%;
         }
 
         .header-content {
-            text-align: center;
+            text-align: left;
         }
 
         .header-subtitle {
             display: block;
-            color: #64748b; /* Gris azulado suave */
-            font-size: 0.85rem;
-            font-weight: 600;
+            color: #0284c7;
+            font-size: 0.78rem;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.1em;
+            letter-spacing: 0.08em;
             margin-bottom: 4px;
         }
 
         .main-title {
-            color: #0f172a; /* Azul muy oscuro, casi negro */
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            color: #075985;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
             font-weight: 800;
-            font-size: 2.2rem;
+            font-size: 1.65rem;
             margin: 0;
-            letter-spacing: -0.02em;
+            letter-spacing: -0.01em;
         }
 
         .status-badge {
-            display: inline-block;
-            margin-top: 15px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
             padding: 4px 12px;
-            background-color: #f1f5f9;
-            color: #475569;
+            background-color: #f0f9ff;
+            color: #0369a1;
             border-radius: 9999px;
-            font-size: 0.75rem;
-            font-weight: 500;
-            border: 1px solid #e2e8f0;
+            font-size: 0.76rem;
+            font-weight: 600;
+            border: 1px solid #bae6fd;
         }
     </style>
     <style>
@@ -411,28 +482,6 @@
             display: none;
         }
 
-        .flow-control-select {
-            min-width: 145px !important;
-            width: 100% !important;
-            max-width: none !important;
-            min-height: 38px !important;
-            padding: 7px 10px !important;
-            white-space: normal;
-        }
-
-        .flow-assignment-select {
-            min-width: 175px !important;
-        }
-
-        .flow-grid-shell {
-            width: 100%;
-            overflow-x: auto;
-            overflow-y: hidden;
-        }
-
-        .flow-grid-shell .modern-radgrid {
-            min-width: 1280px;
-        }
     </style>
     <style>
         .password-mask {
@@ -512,79 +561,1168 @@
             margin-bottom: -2px;
         }
 
+        /* BADGES DE ESTADO MODERNOS */
         .quote-approval-box { display: flex; min-width: 118px; flex-direction: column; gap: 5px; align-items: stretch; }
         .quote-approval-label { color: #9a6505; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-        .quote-approval-actions { display: flex; gap: 5px; }
-        .quote-approval-action { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; border-radius: 5px; padding: 0 8px; color: #fff !important; font-size: 11px; font-weight: 750; text-decoration: none !important; }
-        .quote-approval-action.approve { background: #176b4c; }
-        .quote-approval-action.approve:hover { background: #10583e; }
-        .quote-approval-action.reject { background: #ad3d43; }
-        .quote-approval-action.reject:hover { background: #913238; }
+        .quote-approval-actions { display: flex; gap: 6px; margin-top: 6px; }
+        .quote-approval-action { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; border-radius: 6px; padding: 0 10px; color: #fff !important; font-size: 11px; font-weight: 700; text-decoration: none !important; transition: background 0.15s; }
+        .quote-approval-action.approve { background: #059669; }
+        .quote-approval-action.approve:hover { background: #047857; }
+        .quote-approval-action.reject { background: #dc2626; }
+        .quote-approval-action.reject:hover { background: #b91c1c; }
+
         .quote-process-badge,
-        .quote-decision-badge { display: inline-flex; align-items: center; min-height: 28px; border-radius: 999px; padding: 4px 9px; font-size: 10px; font-weight: 800; line-height: 1.2; text-align: center; }
-        .quote-process-badge { border: 1px solid #b9cce5; background: #eef5fd; color: #245078; }
-        .quote-decision-badge { border: 1px solid #d2dce8; background: #f7f9fc; color: #52677d; }
-        .quote-decision-badge.pending { border-color: #e8c887; background: #fff8e8; color: #865d0c; }
-        .quote-decision-badge.approved { border-color: #9dbfe8; background: #edf5ff; color: #174f91; }
-        .quote-decision-badge.rejected { border-color: #e3adb0; background: #fff1f2; color: #98343a; }
-        .quote-decision-badge.converted { border-color: #b8c6d5; background: #edf1f5; color: #3f5266; }
-        .analysis-state-guide { margin: 0 0 14px; border: 1px solid #d7e2ee; border-radius: 9px; background: #f8fbff; color: #29445f; }
-        .analysis-state-guide summary { cursor: pointer; list-style: none; padding: 10px 13px; font-size: 12px; font-weight: 800; }
+        .quote-decision-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 24px;
+            border-radius: 50px;
+            padding: 3px 10px;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-align: center;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+        .quote-process-badge { border: 1px solid #bfdbfe; background: #eff6ff; color: #1e40af; }
+        .quote-decision-badge { border: 1px solid #e2e8f0; background: #f8fafc; color: #475569; }
+        .quote-decision-badge.pending { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+        .quote-decision-badge.pending::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #d97706; display: inline-block; }
+        .quote-decision-badge.approved { border-color: #a7f3d0; background: #f0fdf4; color: #065f46; }
+        .quote-decision-badge.approved::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #059669; display: inline-block; }
+        .quote-decision-badge.rejected { border-color: #fecdd3; background: #fff1f2; color: #9f1239; }
+        .quote-decision-badge.rejected::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #e11d48; display: inline-block; }
+        .quote-decision-badge.converted { border-color: #bfdbfe; background: #eff6ff; color: #1e40af; }
+        .quote-decision-badge.converted::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #2563eb; display: inline-block; }
+
+        /* ==========================================================================
+           SISTEMA DE DISEÑO BANDEJA DE ANÁLISIS - ESTÉTICA ANEXO PATRIMONIAL
+           ========================================================================== */
+
+        /* Barra de etapas / Workflow Tracker - Idéntica a Anexo Patrimonial */
+        .patrimonial-workflow-tracker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid #cce4f5;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.03);
+            overflow-x: auto;
+        }
+        .patrimonial-workflow-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.81rem;
+            font-weight: 600;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        .patrimonial-workflow-pill.is-active {
+            background: #e0f2fe;
+            color: #0284c7;
+            border-color: #38bdf8;
+            font-weight: 750;
+        }
+        .patrimonial-workflow-pill.is-completed {
+            background: #dcfce7;
+            color: #15803d;
+            border-color: #86efac;
+            font-weight: 700;
+        }
+
+        /* Tarjetas de Secciones estilo Luminoso / Celeste */
+        .patrimonial-card {
+            background: #ffffff;
+            border: 1px solid #cce4f5;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(2, 132, 199, 0.04);
+            margin-bottom: 20px;
+        }
+        .patrimonial-card-header {
+            background: linear-gradient(135deg, #e8f4fc 0%, #f4faff 100%);
+            color: #075985;
+            padding: 12px 18px;
+            border-radius: 7px 7px 0 0;
+            border-bottom: 1px solid #cce4f5;
+            border-left: 4px solid #0284c7;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .patrimonial-card-header--primary {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+            border-bottom: 1px solid #bae6fd;
+            border-left: 4px solid #0284c7;
+        }
+        .patrimonial-card-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #075985;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 0.1px;
+        }
+        .patrimonial-icon-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            background: #dbeafe;
+            color: #0284c7;
+            border: 1px solid #bfdbfe;
+            flex-shrink: 0;
+        }
+        .patrimonial-icon-badge svg {
+            width: 15px;
+            height: 15px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Botones Corporativos Celeste / Azul idénticos a Anexo Patrimonial */
+        #RadAjaxPanel1 .btn-action-primary,
+        .btn-action-primary,
+        input[type="submit"].btn-action-primary,
+        input[type="button"].btn-action-primary {
+            background: #0284c7 !important;
+            color: #ffffff !important;
+            border: 1px solid #0369a1 !important;
+            border-radius: 6px !important;
+            padding: 6px 16px !important;
+            font-weight: 600 !important;
+            font-size: 0.85rem !important;
+            cursor: pointer !important;
+            transition: all 0.16s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            text-decoration: none !important;
+            min-height: 32px !important;
+            height: 32px !important;
+            box-shadow: 0 1px 3px rgba(2, 132, 199, 0.2) !important;
+            line-height: normal !important;
+        }
+        #RadAjaxPanel1 .btn-action-primary:hover:not(:disabled),
+        .btn-action-primary:hover:not(:disabled),
+        input[type="submit"].btn-action-primary:hover:not(:disabled) {
+            background: #0369a1 !important;
+            border-color: #075985 !important;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28) !important;
+            color: #ffffff !important;
+        }
+
+        #RadAjaxPanel1 .btn-action-secondary,
+        .btn-action-secondary,
+        input[type="submit"].btn-action-secondary,
+        input[type="button"].btn-action-secondary,
+        a.btn-action-secondary {
+            background: #ffffff !important;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            padding: 6px 14px !important;
+            font-weight: 600 !important;
+            font-size: 0.84rem !important;
+            cursor: pointer !important;
+            transition: all 0.16s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            text-decoration: none !important;
+            min-height: 32px !important;
+            height: 32px !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05) !important;
+            white-space: nowrap !important;
+            line-height: normal !important;
+        }
+        #RadAjaxPanel1 .btn-action-secondary:hover,
+        .btn-action-secondary:hover,
+        input[type="button"].btn-action-secondary:hover,
+        a.btn-action-secondary:hover {
+            background: #f0f9ff !important;
+            color: #0284c7 !important;
+            border-color: #7dd3fc !important;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12) !important;
+        }
+
+        /* Botones de acción dentro de la tabla (Ver especificaciones, Devolver) */
+        #RadAjaxPanel1 .btn-specs-trigger,
+        a.btn-specs-trigger,
+        .btn-specs-trigger {
+            background: #ffffff !important;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            padding: 5px 12px !important;
+            font-weight: 600 !important;
+            font-size: 11.5px !important;
+            cursor: pointer !important;
+            transition: all 0.15s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            text-decoration: none !important;
+            min-height: 28px !important;
+            height: 28px !important;
+            line-height: 1 !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05) !important;
+            white-space: nowrap !important;
+            width: auto !important;
+        }
+        #RadAjaxPanel1 .btn-specs-trigger:hover,
+        a.btn-specs-trigger:hover,
+        .btn-specs-trigger:hover {
+            background: #f0f9ff !important;
+            color: #0284c7 !important;
+            border-color: #7dd3fc !important;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12) !important;
+        }
+        .btn-specs-trigger svg {
+            width: 12px !important;
+            height: 12px !important;
+            fill: #0284c7 !important;
+            flex-shrink: 0 !important;
+        }
+
+        #RadAjaxPanel1 .btn-popover-trigger,
+        a.btn-popover-trigger,
+        .btn-popover-trigger {
+            background: #ffffff !important;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            padding: 5px 12px !important;
+            font-weight: 600 !important;
+            font-size: 11.5px !important;
+            cursor: pointer !important;
+            transition: all 0.15s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 6px !important;
+            text-decoration: none !important;
+            min-height: 28px !important;
+            height: 28px !important;
+            line-height: 1 !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05) !important;
+            white-space: nowrap !important;
+            width: auto !important;
+        }
+        #RadAjaxPanel1 .btn-popover-trigger:hover,
+        a.btn-popover-trigger:hover,
+        .btn-popover-trigger:hover {
+            background: #f0f9ff !important;
+            color: #0284c7 !important;
+            border-color: #7dd3fc !important;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12) !important;
+        }
+        .btn-popover-trigger svg {
+            width: 12px !important;
+            height: 12px !important;
+            fill: #0284c7 !important;
+            flex-shrink: 0 !important;
+        }
+
+        #RadAjaxPanel1 a.btn-claves-trigger,
+        a.btn-claves-trigger,
+        .btn-claves-trigger {
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 5px !important;
+            padding: 3px 9px !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            color: #0369a1 !important;
+            background: #ffffff !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            text-decoration: none !important;
+            white-space: nowrap !important;
+            min-height: 24px !important;
+            height: 24px !important;
+            line-height: 1 !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05) !important;
+            transition: all 0.15s ease !important;
+            margin-top: 3px !important;
+        }
+        #RadAjaxPanel1 a.btn-claves-trigger:hover,
+        a.btn-claves-trigger:hover {
+            background: #f0f9ff !important;
+            color: #0284c7 !important;
+            border-color: #7dd3fc !important;
+            box-shadow: 0 2px 5px rgba(2, 132, 199, 0.12) !important;
+        }
+        .btn-claves-trigger svg,
+        .btn-claves-trigger span {
+            pointer-events: none !important;
+        }
+
+        /* Selects estilizados dentro de la tabla */
+        #RadAjaxPanel1 select.flow-control-select,
+        select.flow-control-select {
+            height: 28px !important;
+            min-height: 28px !important;
+            max-height: 28px !important;
+            padding: 2px 4px !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            background-color: #ffffff !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            color: #0369a1 !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.04) !important;
+            outline: none !important;
+            transition: border-color 0.15s ease !important;
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            cursor: pointer !important;
+            line-height: normal !important;
+            box-sizing: border-box !important;
+        }
+        #RadAjaxPanel1 select.flow-control-select:focus,
+        #RadAjaxPanel1 select.flow-control-select:hover,
+        select.flow-control-select:focus,
+        select.flow-control-select:hover {
+            border-color: #0284c7 !important;
+            background-color: #f0f9ff !important;
+        }
+        #RadAjaxPanel1 select.flow-assignment-select,
+        select.flow-assignment-select {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+
+        /* Tabla estilizada idéntica a Anexo Patrimonial */
+        #RadAjaxPanel1 .flow-grid-shell,
+        .flow-grid-shell {
+            width: 100% !important;
+            overflow-x: auto !important;
+            overflow-y: visible !important;
+            -webkit-overflow-scrolling: touch !important;
+            display: block !important;
+            box-sizing: border-box !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid,
+        .flow-grid-shell .modern-radgrid,
+        .modern-radgrid {
+            overflow: visible !important;
+            width: 100% !important;
+            min-width: 100% !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            border: none !important;
+            background: #ffffff !important;
+            table-layout: fixed !important;
+            box-sizing: border-box !important;
+        }
+        #RadAjaxPanel1 .modern-radgrid .rgMasterTable,
+        .flow-grid-shell table.rgMasterTable,
+        .modern-radgrid table.rgMasterTable,
+        table.rgMasterTable {
+            width: 100% !important;
+            min-width: 100% !important;
+            table-layout: fixed !important;
+            box-sizing: border-box !important;
+        }
+        .modern-radgrid td a[id*="tramiteCol"],
+        .modern-radgrid td:last-child a {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            background: #ffffff !important;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            padding: 3px 6px !important;
+            font-size: 10.5px !important;
+            font-weight: 600 !important;
+            text-decoration: none !important;
+            transition: all 0.15s ease !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05) !important;
+            white-space: nowrap !important;
+            min-height: 25px !important;
+            height: 25px !important;
+            box-sizing: border-box !important;
+        }
+        .modern-radgrid td a[id*="tramiteCol"]:hover,
+        .modern-radgrid td:last-child a:hover {
+            background: #f0f9ff !important;
+            color: #0284c7 !important;
+            border-color: #7dd3fc !important;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12) !important;
+        }
+        #RadAjaxPanel1 .modern-radgrid .rgHeader {
+            background-color: #f0f7fc !important;
+            color: #0369a1 !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.02em !important;
+            padding: 7px 5px !important;
+            border-bottom: 2px solid #bae6fd !important;
+            border-top: none !important;
+            border-left: none !important;
+            border-right: none !important;
+            white-space: nowrap !important;
+            text-align: left !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+        }
+        #RadAjaxPanel1 .modern-radgrid .rgRow td,
+        #RadAjaxPanel1 .modern-radgrid .rgAltRow td {
+            padding: 5px 6px !important;
+            vertical-align: middle !important;
+            border-bottom: 1px solid #eef2f6 !important;
+            border-top: none !important;
+            border-left: none !important;
+            border-right: none !important;
+            font-size: 11px !important;
+            color: #1e293b !important;
+            word-break: break-word !important;
+            overflow-wrap: break-word !important;
+        }
+        #RadAjaxPanel1 .modern-radgrid .rgRow:hover td,
+        #RadAjaxPanel1 .modern-radgrid .rgAltRow:hover td {
+            background-color: #f8fafc !important;
+        }
+
+        /* Enlaces dentro de celdas */
+        .flujo-cliente-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            align-items: flex-start;
+        }
+        .flujo-cliente-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: #0f172a;
+            line-height: 1.3;
+        }
+        .flujo-servicio-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            align-items: flex-start;
+        }
+        .flujo-servicio-link {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0284c7 !important;
+            text-decoration: none !important;
+        }
+        .flujo-servicio-link:hover {
+            text-decoration: underline !important;
+            color: #0369a1 !important;
+        }
+        .analysis-lock-status {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #d97706;
+            margin-top: 1px;
+        }
+        .analysis-lock-release {
+            display: inline-block;
+            margin-left: 6px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #0284c7 !important;
+            text-decoration: none !important;
+        }
+        .analysis-lock-release:hover {
+            text-decoration: underline !important;
+        }
+        .specs-action-wrap {
+            margin-top: 2px;
+        }
+
+        /* Guía de estados estilo Anexo */
+        .analysis-state-guide {
+            margin: 0 0 16px;
+            border: 1px solid #cce4f5;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #334155;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.02);
+            overflow: hidden;
+        }
+        .analysis-state-guide summary {
+            cursor: pointer;
+            list-style: none;
+            padding: 10px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #0369a1;
+            background: #f0f7fc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid transparent;
+        }
         .analysis-state-guide summary::-webkit-details-marker { display: none; }
-        .analysis-state-guide summary::before { content: "\f05a"; margin-right: 8px; color: #1f66b3; font-family: "Font Awesome 5 Free"; font-weight: 900; }
-        .analysis-state-guide[open] summary { border-bottom: 1px solid #d7e2ee; }
-        .analysis-state-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 8px 14px; padding: 12px 14px 8px; font-size: 11px; line-height: 1.35; }
-        .analysis-state-grid strong { color: #173c63; }
-        .analysis-state-note { margin: 0; padding: 2px 14px 12px; color: #60758b; font-size: 11px; }
-        .analysis-lock-status { display: inline-block; margin-top: 5px; color: #9a6700; font-size: 11px; font-weight: 600; }
-        .analysis-lock-release { display: inline-block; margin-left: 8px; color: #1f66b3; font-size: 11px; font-weight: 600; }
-        .management-return-note { max-width: 1200px; margin: 14px auto 0; border: 1px solid #bcd4ef; border-left: 4px solid #1f66b3; border-radius: 9px; padding: 11px 14px; background: #eef6ff; color: #294b70; font-size: 12px; line-height: 1.45; }
-        .management-request { min-width: 220px; white-space: normal; color: #334e68; font-size: 11px; line-height: 1.4; }
-        .management-request-date { display: block; margin-top: 5px; color: #7a8da3; font-size: 10px; font-weight: 700; }
-        .management-grid { min-width: 0 !important; }
+        .analysis-state-guide summary::before {
+            content: "";
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%230284c7'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'%3E%3C/path%3E%3C/svg%3E") no-repeat center;
+            background-size: contain;
+        }
+        .analysis-state-guide[open] summary {
+            border-bottom: 1px solid #bae6fd;
+        }
+        .analysis-state-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 8px 12px;
+            padding: 12px 16px 8px;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+        .analysis-state-grid span {
+            background: #f8fafc;
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        .analysis-state-grid strong {
+            color: #0369a1;
+        }
+        .analysis-state-note {
+            margin: 0;
+            padding: 4px 16px 10px;
+            color: #64748b;
+            font-size: 11px;
+        }
+
+        /* Popover Devolución / Observación flotante */
+        .gestion-popover-container {
+            position: relative;
+            display: inline-block;
+        }
+        .gestion-popover-card {
+            position: fixed;
+            z-index: 999999;
+            width: 320px;
+            background: #ffffff;
+            border: 1.5px solid #bae6fd;
+            border-radius: 10px;
+            box-shadow: 0 16px 36px -4px rgba(2, 132, 199, 0.22), 0 8px 16px -4px rgba(0, 0, 0, 0.08);
+            padding: 14px;
+            text-align: left;
+            box-sizing: border-box;
+        }
+        .gestion-popover-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0f2fe;
+            font-size: 12px;
+            font-weight: 700;
+            color: #0369a1;
+        }
+        .popover-header-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .popover-input-label {
+            display: block;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
         .management-response-input {
             display: block;
             box-sizing: border-box;
             width: 100%;
-            min-width: 220px;
-            margin-bottom: 7px;
-            border: 1px solid #9eb4c8;
-            background: #fff;
+            padding: 8px 10px;
+            border: 1px solid #bae6fd;
+            border-radius: 6px;
+            background: #ffffff;
+            font-size: 12px;
+            color: #1e293b;
+            font-family: inherit;
             resize: vertical;
+            min-height: 64px;
+            margin-bottom: 10px;
+            transition: all 0.15s ease;
+        }
+        .management-response-input:focus {
+            outline: none;
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+            background: #fdfdfd;
+        }
+        .quote-approval-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .quote-approval-action.reject {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #c2410c !important;
+            background: #fff7ed !important;
+            border: 1px solid #fed7aa !important;
+            border-radius: 6px;
+            text-decoration: none !important;
+            transition: all 0.15s ease;
+        }
+        .quote-approval-action.reject:hover {
+            background: #ffedd5 !important;
+            border-color: #fdba74 !important;
+            color: #9a3412 !important;
         }
         .management-return-action {
             display: flex;
             width: 100%;
-            min-width: 180px;
+            justify-content: center;
+            align-items: center;
             padding: 7px 12px;
-            white-space: nowrap;
+            font-size: 11.5px;
+            font-weight: 700;
+            background: #f0fdf4 !important;
+            color: #15803d !important;
+            border: 1px solid #bbf7d0 !important;
+            border-radius: 6px;
+            text-decoration: none !important;
+            transition: all 0.15s ease;
             box-sizing: border-box;
+        }
+        .management-return-action:hover {
+            background: #dcfce7 !important;
+            border-color: #86efac !important;
+            color: #166534 !important;
+        }
+        a.gestion-popover-close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 4px;
+            background: transparent !important;
+            border: none !important;
+            color: #94a3b8 !important;
+            font-size: 16px !important;
+            line-height: 1 !important;
+            cursor: pointer !important;
+            text-decoration: none !important;
+            padding: 0 !important;
+            transition: all 0.15s ease;
+        }
+        a.gestion-popover-close:hover {
+            color: #ef4444 !important;
+            background: #fee2e2 !important;
+        }
+        .management-return-note {
+            max-width: 100%;
+            margin: 10px auto 16px;
+            border: 1px solid #bae6fd;
+            border-left: 4px solid #0284c7;
+            border-radius: 8px;
+            padding: 10px 14px;
+            background: #f0f9ff;
+            color: #0369a1;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+        .management-request {
+            min-width: 0;
+            width: 100%;
+            white-space: normal;
+            color: #334e68;
+            font-size: 11px;
+            line-height: 1.35;
+            box-sizing: border-box;
+        }
+        .management-request-date {
+            display: block;
+            margin-top: 3px;
+            color: #7a8da3;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        /* Modal Especificaciones */
+        .flujo-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .flujo-modal-dialog {
+            background: #ffffff;
+            border-radius: 10px;
+            max-width: 650px;
+            width: 100%;
+            box-shadow: 0 20px 25px -5px rgba(2, 132, 199, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border: 1px solid #cce4f5;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            max-height: 85vh;
+        }
+        .flujo-modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 14px 20px;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+            border-bottom: 1px solid #bae6fd;
+            border-left: 4px solid #0284c7;
+        }
+        .flujo-modal-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            color: #0284c7;
+            background: #dbeafe;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            letter-spacing: 0.03em;
+            border: 1px solid #bfdbfe;
+        }
+        .flujo-modal-title {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #075985;
+        }
+        .flujo-modal-subtitle {
+            font-size: 12px;
+            color: #0369a1;
+            margin-top: 3px;
+            font-weight: 600;
+        }
+        button.flujo-modal-close,
+        button.gestion-popover-close {
+            background: none !important;
+            border: none !important;
+            font-size: 20px !important;
+            line-height: 1 !important;
+            color: #64748b !important;
+            cursor: pointer !important;
+            padding: 0 4px !important;
+            min-height: auto !important;
+            height: auto !important;
+            box-shadow: none !important;
+            width: auto !important;
+        }
+        button.flujo-modal-close:hover,
+        button.gestion-popover-close:hover {
+            color: #0284c7 !important;
+        }
+        .flujo-modal-body {
+            padding: 18px 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .flujo-specs-content {
+            background: #f8fafc;
+            border: 1px solid #cce4f5;
+            border-radius: 6px;
+            padding: 14px;
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: #334155;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .flujo-modal-footer {
+            padding: 12px 20px;
+            background: #f8fafc;
+            border-top: 1px solid #cce4f5;
+            text-align: right;
+        }
+
+        /* Modal Credenciales (RadWindow3) */
+        .claves-modal-wrapper {
+            background: #ffffff;
+            font-family: inherit;
+        }
+        .inst-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+        .inst-sri { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+        .inst-municipio { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .inst-iess { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+        .inst-supercias { background: #f3e8ff; color: #6b21a8; border: 1px solid #e9d5ff; }
+        .inst-default { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
+        .cred-user-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: ui-monospace, monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .cred-pass-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cred-pass-box .password-text {
+            font-family: ui-monospace, monospace;
+            font-size: 13px;
+            font-weight: 600;
+            color: #0f172a;
+            min-width: 70px;
+        }
+
+        /* Resets para botones de Credenciales Modal (RadWindow3) */
+        .btn-action-icon,
+        .btn-copy-mini,
+        .btn-pass-toggle,
+        .btn-copy-cred,
+        button.btn-copy-mini,
+        button.btn-pass-toggle,
+        button.btn-copy-cred {
+            min-height: 26px !important;
+            height: 26px !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05) !important;
+            padding: 2px 8px !important;
+            font-size: 11px !important;
+            line-height: 1 !important;
+            border-radius: 6px !important;
+            cursor: pointer !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-decoration: none !important;
+            transition: all 0.15s ease !important;
+        }
+        .btn-action-icon,
+        .btn-copy-mini {
+            background: #ffffff !important;
+            border: 1px solid #bae6fd !important;
+            color: #0369a1 !important;
+            width: 26px !important;
+            min-width: 26px !important;
+            padding: 0 !important;
+        }
+        .btn-action-icon:hover,
+        .btn-copy-mini:hover {
+            color: #0284c7 !important;
+            background: #f0f9ff !important;
+            border-color: #7dd3fc !important;
+        }
+        .btn-pass-toggle {
+            background: #ffffff !important;
+            border: 1px solid #bae6fd !important;
+            color: #0369a1 !important;
+            width: 26px !important;
+            min-width: 26px !important;
+            padding: 0 !important;
+        }
+        .btn-copy-cred {
+            background: #ffffff !important;
+            border: 1px solid #bae6fd !important;
+            color: #0369a1 !important;
+            gap: 4px !important;
+            padding: 3px 10px !important;
+            font-weight: 600 !important;
+            width: auto !important;
+        }
+        .btn-copy-cred:hover,
+        .btn-pass-toggle:hover {
+            background: #f0f9ff !important;
+            color: #0284c7 !important;
+            border-color: #7dd3fc !important;
+        }
+        .btn-copy-cred.copied {
+            background: #dcfce7 !important;
+            border-color: #86efac !important;
+            color: #15803d !important;
         }
     </style>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
+    <style type="text/css">
+        /* Reglas prioritarias para garantizar la estética de Anexo Patrimonial */
+        .patrimonial-card {
+            overflow: visible !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell,
+        .flow-grid-shell {
+            width: 100% !important;
+            overflow-x: auto !important;
+            overflow-y: visible !important;
+            -webkit-overflow-scrolling: touch !important;
+            display: block !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid,
+        .flow-grid-shell .modern-radgrid,
+        .modern-radgrid {
+            overflow: visible !important;
+            width: 100% !important;
+            min-width: 100% !important;
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            border: none !important;
+            background: #ffffff !important;
+            table-layout: fixed !important;
+            box-sizing: border-box !important;
+        }
+        #RadAjaxPanel1 .modern-radgrid .rgMasterTable,
+        .flow-grid-shell table.rgMasterTable,
+        .modern-radgrid table.rgMasterTable,
+        table.rgMasterTable {
+            width: 100% !important;
+            min-width: 100% !important;
+            table-layout: fixed !important;
+            box-sizing: border-box !important;
+        }
+        #RadAjaxPanel1 a.btn-action-secondary,
+        #RadAjaxPanel1 .btn-specs-trigger,
+        #RadAjaxPanel1 .btn-popover-trigger,
+        a.btn-action-secondary,
+        .btn-specs-trigger,
+        .btn-popover-trigger {
+            background: #ffffff !important;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            padding: 3px 6px !important;
+            font-weight: 600 !important;
+            font-size: 10.5px !important;
+            cursor: pointer !important;
+            transition: all 0.15s ease !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 4px !important;
+            text-decoration: none !important;
+            min-height: 25px !important;
+            height: 25px !important;
+            line-height: 1 !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05) !important;
+            white-space: nowrap !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        #RadAjaxPanel1 a.btn-action-secondary:hover,
+        #RadAjaxPanel1 .btn-specs-trigger:hover,
+        #RadAjaxPanel1 .btn-popover-trigger:hover,
+        a.btn-action-secondary:hover,
+        .btn-specs-trigger:hover,
+        .btn-popover-trigger:hover {
+            background: #f0f9ff !important;
+            color: #0284c7 !important;
+            border-color: #7dd3fc !important;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12) !important;
+        }
+        .btn-specs-trigger svg,
+        .btn-popover-trigger svg {
+            width: 12px !important;
+            height: 12px !important;
+            fill: #0284c7 !important;
+            flex-shrink: 0 !important;
+        }
+        #RadAjaxPanel1 a.btn-claves-trigger,
+        a.btn-claves-trigger,
+        .btn-claves-trigger {
+            background: #ffffff !important;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            padding: 2px 6px !important;
+            font-size: 10.5px !important;
+            font-weight: 600 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            text-decoration: none !important;
+            min-height: 22px !important;
+            height: 22px !important;
+            line-height: 1 !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.05) !important;
+            margin-top: 2px !important;
+            transition: all 0.15s ease !important;
+            cursor: pointer !important;
+            white-space: nowrap !important;
+            box-sizing: border-box !important;
+        }
+        #RadAjaxPanel1 a.btn-claves-trigger:hover,
+        a.btn-claves-trigger:hover {
+            background: #f0f9ff !important;
+            color: #0284c7 !important;
+            border-color: #7dd3fc !important;
+            box-shadow: 0 2px 5px rgba(2, 132, 199, 0.12) !important;
+        }
+        #RadAjaxPanel1 a.btn-claves-trigger *,
+        a.btn-claves-trigger *,
+        .btn-claves-trigger * {
+            pointer-events: none !important;
+        }
+        #RadAjaxPanel1 select.flow-control-select,
+        select.flow-control-select {
+            height: 28px !important;
+            min-height: 28px !important;
+            max-height: 28px !important;
+            padding: 2px 4px !important;
+            border: 1px solid #bae6fd !important;
+            border-radius: 6px !important;
+            background-color: #ffffff !important;
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            color: #0369a1 !important;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.04) !important;
+            outline: none !important;
+            transition: border-color 0.15s ease !important;
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            cursor: pointer !important;
+            line-height: normal !important;
+            box-sizing: border-box !important;
+        }
+        #RadAjaxPanel1 select.flow-control-select:focus,
+        #RadAjaxPanel1 select.flow-control-select:hover,
+        select.flow-control-select:focus,
+        select.flow-control-select:hover {
+            border-color: #0284c7 !important;
+            background-color: #f0f9ff !important;
+        }
+        #RadAjaxPanel1 select.flow-assignment-select,
+        select.flow-assignment-select {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        a.gestion-popover-close {
+            background: transparent !important;
+            border: none !important;
+            color: #64748b !important;
+            font-size: 18px !important;
+            line-height: 1 !important;
+            cursor: pointer !important;
+            padding: 0 4px !important;
+            min-height: auto !important;
+            height: auto !important;
+            box-shadow: none !important;
+            text-decoration: none !important;
+        }
+        a.gestion-popover-close:hover {
+            color: #ef4444 !important;
+            background: transparent !important;
+        }
+        .RadWindow_Bootstrap,
+        .RadWindow_Default {
+            border-radius: 8px !important;
+            box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important;
+            border: 1px solid #bae6fd !important;
+        }
+        .RadWindow_Bootstrap .rwTitleRow,
+        .RadWindow_Default .rwTitleRow {
+            background: #f0f7fc !important;
+            border-bottom: 2px solid #bae6fd !important;
+        }
+        .RadWindow_Bootstrap .rwTitlebar,
+        .RadWindow_Default .rwTitlebar {
+            color: #0369a1 !important;
+            font-weight: 700 !important;
+        }
+        .claves-table .rgHeader,
+        .claves-table th {
+            background-color: #f0f7fc !important;
+            color: #0369a1 !important;
+            font-size: 11px !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.03em !important;
+            padding: 9px 12px !important;
+            border-bottom: 2px solid #bae6fd !important;
+        }
+        .claves-table .rgRow td,
+        .claves-table .rgAltRow td {
+            padding: 8px 12px !important;
+            font-size: 12px !important;
+            border-bottom: 1px solid #eef2f6 !important;
+        }
+    </style>
 
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
     <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-        <div style="height: 30px"></div>
-        <div class="header-minimalist">
-            <div class="header-content">
-                <asp:Label ID="lblFlujoSubtitulo" runat="server" CssClass="header-subtitle" Text="Gestión de Procesos"></asp:Label>
-                <h1 class="main-title"><asp:Label ID="lblFlujoTitulo" runat="server" Text="FLUJO"></asp:Label></h1>
-                <asp:Label ID="lblFlujoEstado" runat="server" CssClass="status-badge" Text="Monitoreo Activo"></asp:Label>
+        <div class="flujo-page-container">
+            <div class="header-minimalist">
+                <div class="header-content">
+                    <asp:Label ID="lblFlujoSubtitulo" runat="server" CssClass="header-subtitle" Text="Gestión de Procesos &bull; Análisis"></asp:Label>
+                    <h1 class="main-title"><asp:Label ID="lblFlujoTitulo" runat="server" Text="Bandeja de Análisis &bull; Flujo"></asp:Label></h1>
+                </div>
+                <div>
+                    <asp:Label ID="lblFlujoEstado" runat="server" CssClass="status-badge" Text="Monitoreo Activo"></asp:Label>
+                </div>
             </div>
-        </div>
 
-        <asp:Panel ID="pnlAvisoGestiones" runat="server" Visible="False" CssClass="management-return-note" role="note">
-            <asp:Label ID="lblAvisoGestiones" runat="server"></asp:Label>
-        </asp:Panel>
 
-        <div class="main-container-modern">
-            <div class="main-container-modern" style="margin-bottom: 20px; padding: 15px;">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; align-items: end;">
+            <asp:Panel ID="pnlAvisoGestiones" runat="server" Visible="False" CssClass="management-return-note" role="note">
+                <asp:Label ID="lblAvisoGestiones" runat="server"></asp:Label>
+            </asp:Panel>
+
+            <!-- FILTRO CARD ESTILO ANEXO PATRIMONIAL -->
+            <div class="patrimonial-card" style="padding: 16px 20px; margin-bottom: 18px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; align-items: end;">
                     
                     <div class="form-group" style="margin: 0;">
-                        <label class="label-modern">Cliente / Razón Social</label>
+                        <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Cliente / Razón Social</label>
                         <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" Width="100%" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Buscar cliente..." OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" OnEntryRemoved="txtNombreC_EntryRemoved" RenderMode="Lightweight" AutoPostBack="true"></telerik:RadAutoCompleteBox>
                         <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
                         <asp:DropDownList ID="cbx_opcion" runat="server" Visible="false">
@@ -594,70 +1732,65 @@
                     </div>
 
                     <div class="form-group" style="margin: 0;">
-                        <label class="label-modern">Nº Proceso</label>
-                        <asp:TextBox ID="txtFiltroProceso" runat="server" CssClass="input-modern-full" placeholder="Ej. 10243"></asp:TextBox>
+                        <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Nº Proceso</label>
+                        <asp:TextBox ID="txtFiltroProceso" runat="server" CssClass="input-modern-full" placeholder="Ej. 10243" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 10px; font-size: 12px;"></asp:TextBox>
                     </div>
 
                     <div id="filtroEstadoContainer" runat="server" class="form-group" style="margin: 0;">
-                        <label class="label-modern">Estado de Proceso</label>
-                        <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="input-modern-full" DataSourceID="sqlEstadoProcFiltro" DataTextField="descripcion" DataValueField="idEstadoProc" AppendDataBoundItems="true">
+                        <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Estado de Proceso</label>
+                        <asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="input-modern-full" DataSourceID="sqlEstadoProcFiltro" DataTextField="descripcion" DataValueField="idEstadoProc" AppendDataBoundItems="true" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
                             <asp:ListItem Value="0">-- Todos --</asp:ListItem>
                         </asp:DropDownList>
                     </div>
 
                     <div class="form-group" style="margin: 0;">
-                        <label class="label-modern">Gestión tomada por</label>
-                        <asp:DropDownList ID="ddlFiltroResponsable" runat="server" CssClass="input-modern-full" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" AppendDataBoundItems="true">
+                        <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Gestión tomada por</label>
+                        <asp:DropDownList ID="ddlFiltroResponsable" runat="server" CssClass="input-modern-full" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" AppendDataBoundItems="true" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
                             <asp:ListItem Value="0">-- Todos --</asp:ListItem>
                         </asp:DropDownList>
                     </div>
 
                     <div class="form-group" style="margin: 0;">
-                        <label class="label-modern">Servicio</label>
-                        <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="input-modern-full" DataSourceID="sqlServicios" DataTextField="descripcion" DataValueField="idServicio" AppendDataBoundItems="true">
+                        <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Servicio</label>
+                        <asp:DropDownList ID="ddlFiltroServicio" runat="server" CssClass="input-modern-full" DataSourceID="sqlServicios" DataTextField="descripcion" DataValueField="idServicio" AppendDataBoundItems="true" style="border: 1px solid #bae6fd; border-radius: 6px; height: 32px; padding: 4px 8px; font-size: 12px;">
                             <asp:ListItem Value="0">-- Todos --</asp:ListItem>
                         </asp:DropDownList>
                     </div>
 
                     <div class="form-group" style="margin: 0;">
-                        <label class="label-modern">Fecha Ingreso Desde</label>
+                        <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Fecha Ingreso Desde</label>
                         <telerik:RadDatePicker ID="dtpFechaDesde" runat="server" Width="100%" RenderMode="Lightweight">
                             <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput>
                         </telerik:RadDatePicker>
                     </div>
 
                     <div class="form-group" style="margin: 0;">
-                        <label class="label-modern">Fecha Ingreso Hasta</label>
+                        <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Fecha Ingreso Hasta</label>
                         <telerik:RadDatePicker ID="dtpFechaHasta" runat="server" Width="100%" RenderMode="Lightweight">
                             <DateInput DateFormat="dd/MM/yyyy" DisplayDateFormat="dd/MM/yyyy"></DateInput>
                         </telerik:RadDatePicker>
                     </div>
 
-                    <div style="grid-column: span 1; text-align: right; display: flex; gap: 10px; justify-content: flex-end;">
-                        <asp:Button ID="btnLimpiarFiltros" runat="server" Text="Limpiar" CssClass="btn-modern btn-wait" OnClick="btnLimpiarFiltros_Click" CausesValidation="False" />
-                        <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="btn-modern btn-primary" OnClick="btnConsultar_Click" CausesValidation="False" />
+                    <div style="grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;">
+                        <asp:Button ID="btnLimpiarFiltros" runat="server" Text="Limpiar" CssClass="btn-action-secondary" OnClick="btnLimpiarFiltros_Click" CausesValidation="False" />
+                        <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="btn-action-primary" OnClick="btnConsultar_Click" CausesValidation="False" />
                     </div>
 
                 </div>
             </div>
 
-            <details class="analysis-state-guide">
-                <summary>Guía rápida de estados del servicio</summary>
-                <div class="analysis-state-grid">
-                    <span><strong>Pendiente:</strong> el servicio está en cola o espera continuar.</span>
-                    <span><strong>Análisis:</strong> el trabajo se encuentra en revisión o ejecución del área de Análisis.</span>
-                    <span><strong>Vendedor:</strong> requiere revisión o información del área Comercial.</span>
-                    <span><strong>Servicio Cliente:</strong> requiere seguimiento del área de Servicio al Cliente.</span>
-                    <span><strong>Baja Servicio:</strong> identifica una gestión de cancelación o baja.</span>
-                    <span><strong>Pre finalizado:</strong> el trabajo terminó, pero aún necesita una revisión final.</span>
-                    <span><strong>Finalizado:</strong> cierra el servicio y lo retira del flujo activo.</span>
-                </div>
-                <p class="analysis-state-note"><strong>Importante:</strong> aquí solo aparecen ventas listas para gestionar. Las finalizadas se ocultan por defecto y pueden consultarse con el filtro Estado de Proceso. Al abrir un servicio, la gestión queda reservada para ese analista hasta liberarla, devolverla o finalizarla.</p>
-                <p class="analysis-state-note"><strong>Flujo:</strong> Análisis puede devolver el caso con una observación a Comercial o Servicio al Cliente. Al finalizar, Comercial recibe la notificación y comienza su plazo de cobro de 10 días.</p>
-            </details>
 
-            <div class="main-container-modern">
-                <div class="flow-grid-shell">
+            <!-- BANDEJA DE ANÁLISIS EN CARD PATRIMONIAL -->
+            <div class="patrimonial-card" style="padding: 0; overflow: visible; margin-bottom: 25px;">
+                <div class="patrimonial-card-header patrimonial-card-header--primary">
+                    <h3 class="patrimonial-card-title">
+                        <span class="patrimonial-icon-badge">
+                            <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                        </span>
+                        Bandeja de Casos en Análisis
+                    </h3>
+                </div>
+                <div class="flow-grid-shell" style="padding: 10px 12px; overflow-x: auto; width: 100%;">
                     <telerik:RadGrid ID="RadGrid1" runat="server" AllowPaging="True"
                         AllowSorting="True"
                         Culture="es-ES"
@@ -665,7 +1798,7 @@
                         OnPageIndexChanged="RadGrid1_PageIndexChanged" OnPageSizeChanged="RadGrid1_PageSizeChanged" OnSortCommand="RadGrid1_SortCommand"
                         OnNeedDataSource="RadGrid1_NeedDataSource" OnItemDataBound="RadGrid1_ItemDataBound">
                     <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                    <MasterTableView DataKeyNames="COD" AutoGenerateColumns="False" HeaderStyle-Font-Bold="true" HeaderStyle-ForeColor="#475569">
+                    <MasterTableView DataKeyNames="COD,Id,IDCLIENTE" AutoGenerateColumns="False" HeaderStyle-Font-Bold="true" HeaderStyle-ForeColor="#0369a1" TableLayout="Fixed">
                         <PagerStyle Mode="NextPrevAndNumeric" PageButtonCount="5"
                              AlwaysVisible="true"
                              PagerTextFormat="{4} página {0} de {1}, registros {2} al {3} de {5}" />
@@ -673,11 +1806,11 @@
                             <div class="management-return-note">No hay ventas pendientes para gestionar en esta bandeja.</div>
                         </NoRecordsTemplate>
                         <Columns>
-                            <telerik:GridBoundColumn DataField="PROCESO" HeaderText="Nº PROCESO" SortExpression="PROCESO" UniqueName="PROCESO"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" SortExpression="VENDEDOR" UniqueName="VENDEDOR"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="ejecutivoCuenta" HeaderText="EJECUTIVO" SortExpression="ejecutivoCuenta" UniqueName="ejecutivoCuenta"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="fechaVenta" HeaderText="INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="ENTREGA MÁX." SortExpression="fechaEntrega" UniqueName="fechaEntrega"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="PROCESO" HeaderText="Nº PROCESO" SortExpression="PROCESO" UniqueName="PROCESO" ItemStyle-Font-Bold="true" ItemStyle-ForeColor="#075985" ItemStyle-Font-Names="ui-monospace, monospace" HeaderStyle-Width="5%" ItemStyle-Width="5%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" SortExpression="VENDEDOR" UniqueName="VENDEDOR" HeaderStyle-Width="6%" ItemStyle-Width="6%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="ejecutivoCuenta" HeaderText="EJECUTIVO" SortExpression="ejecutivoCuenta" UniqueName="ejecutivoCuenta" HeaderStyle-Width="6%" ItemStyle-Width="6%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="fechaVenta" HeaderText="INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta" ItemStyle-ForeColor="#64748b" HeaderStyle-Width="5.5%" ItemStyle-Width="5.5%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="ENTREGA MÁX." SortExpression="fechaEntrega" UniqueName="fechaEntrega" ItemStyle-ForeColor="#64748b" HeaderStyle-Width="5.5%" ItemStyle-Width="5.5%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" HeaderText="D. TRANS" SortExpression="DIASTRANSCURRIDOS" UniqueName="DIASTRANSCURRIDOS" Display="false"></telerik:GridBoundColumn>
 
                             <telerik:GridTemplateColumn DataField="FECHAANALISIS" HeaderText="FECHA ANALISIS" Display="false" UniqueName="FECHAANALISIS">
@@ -691,42 +1824,48 @@
                             <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="IDCLIENTE" HeaderText="COD" UniqueName="IDCLIENTE" Display="false"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn DataField="CLIENTE" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE">
+                            <telerik:GridTemplateColumn DataField="CLIENTE" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE" HeaderStyle-Width="11.5%" ItemStyle-Width="11.5%">
                                 <ItemTemplate>
-                                    <asp:Label ID="lblCliente" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.CLIENTE") %>' Style="font-weight: 600; color: #1e293b;"></asp:Label>
-                                    <div>
-                                        <asp:LinkButton ID="lnkClaves" runat="server" Font-Underline="false" CommandName="Claves" Style="color: darkgoldenrod; font-size: 14px">Ver claves...</asp:LinkButton>
+                                    <div class="flujo-cliente-cell">
+                                        <asp:Label ID="lblCliente" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.CLIENTE") %>' CssClass="flujo-cliente-name"></asp:Label>
+                                        <asp:LinkButton ID="lnkClaves" runat="server" Font-Underline="false" CommandName="Claves" CausesValidation="false" CssClass="btn-claves-trigger" ToolTip="Ver credenciales de acceso del cliente">
+                                            <svg class="key-icon-svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M21 2l-2 2m-1.5 1.5L14 9l-1.5-1.5-3 3 1.5 1.5-4 4H3v4h4l4-4 1.5 1.5 3-3-1.5-1.5 3.5-3.5"></path>
+                                                <circle cx="7.5" cy="7.5" r="2.5"></circle>
+                                            </svg>
+                                            <span>Ver claves</span>
+                                        </asp:LinkButton>
                                     </div>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO">
+                            <telerik:GridTemplateColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO" HeaderStyle-Width="11.5%" ItemStyle-Width="11.5%">
                                 <ItemTemplate>
-                                    <asp:LinkButton ID="lnkServicio" runat="server" CommandName="Ingresar" CssClass="select-link" Font-Bold="true"><%# DataBinder.Eval(Container, "DataItem.SERVICIO") %></asp:LinkButton>
-                                    <div>
-                                        <asp:Label ID="lblBloqueoAnalista" runat="server" CssClass="analysis-lock-status"></asp:Label>
-                                        <asp:LinkButton ID="btnLiberarGestion" runat="server" CommandName="LiberarGestion" CssClass="analysis-lock-release" Text="Liberar gestión" CausesValidation="False"></asp:LinkButton>
-                                    </div>
-                                    <div class="modern-container">
-                                        <input type="checkbox" id='toggle-<%# Container.ItemIndex %>' class="toggle-checkbox">
-
-                                        <label for='toggle-<%# Container.ItemIndex %>' class="label-trigger">
-                                            <span style="color: darkgoldenrod">Ver especificaciones</span>
-                                            <i style="color: darkgoldenrod" class="arrow-icon"></i>
-                                        </label>
-
-                                        <div class="content-panel">
-                                            <div class="inner-content">
-                                                <%# DataBinder.Eval(Container, "DataItem.ESPECIFICACIONES") %>
-                                            </div>
+                                    <div class="flujo-servicio-cell">
+                                        <asp:LinkButton ID="lnkServicio" runat="server" CommandName="Ingresar" CssClass="flujo-servicio-link"><%# DataBinder.Eval(Container, "DataItem.SERVICIO") %></asp:LinkButton>
+                                        <div>
+                                            <asp:Label ID="lblBloqueoAnalista" runat="server" CssClass="analysis-lock-status"></asp:Label>
+                                            <asp:LinkButton ID="btnLiberarGestion" runat="server" CommandName="LiberarGestion" CssClass="analysis-lock-release" Text="Liberar gestión" CausesValidation="False"></asp:LinkButton>
+                                        </div>
+                                        <div class="specs-action-wrap">
+                                            <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-specs-trigger" onclick="abrirModalEspecificaciones(this); return false;"
+                                                data-servicio='<%# Server.HtmlEncode(Convert.ToString(DataBinder.Eval(Container, "DataItem.SERVICIO"))) %>'
+                                                data-proceso='<%# Server.HtmlEncode(Convert.ToString(DataBinder.Eval(Container, "DataItem.PROCESO"))) %>'
+                                                data-cliente='<%# Server.HtmlEncode(Convert.ToString(DataBinder.Eval(Container, "DataItem.CLIENTE"))) %>'>
+                                                <svg class="specs-icon" viewBox="0 0 20 20" width="12" height="12" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd" />
+                                                </svg>
+                                                <span>Ver especificaciones</span>
+                                            </a>
+                                            <div class="specs-raw-content" style="display:none;"><%# DataBinder.Eval(Container, "DataItem.ESPECIFICACIONES") %></div>
                                         </div>
                                     </div>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="PERIODO" HeaderText="PERIODO" UniqueName="PERIODO">
+                            <telerik:GridTemplateColumn DataField="PERIODO" HeaderText="PERIODO" UniqueName="PERIODO" HeaderStyle-Width="5%" ItemStyle-Width="5%">
                                 <ItemTemplate>
-                                    <div style="font-size: 12px; line-height: 1.2; color: #64748b;">
+                                    <div style="font-size: 11.5px; line-height: 1.2; color: #64748b;">
                                         <asp:Label ID="lblAnioDesde" runat="server" Text="Desde:" Visible="false"></asp:Label>
                                         <asp:Label ID="lblAnio" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.anio") %>' Visible="false"></asp:Label>
                                         <asp:Label ID="lblMes" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.mes") %>' Visible="false"></asp:Label>
@@ -738,13 +1877,11 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridBoundColumn DataField="DETALLE" HeaderText="DETALLE" UniqueName="DETALLE"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="DETALLE" HeaderText="DETALLE" UniqueName="DETALLE" HeaderStyle-Width="7%" ItemStyle-Width="7%"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn DataField="ESTADOPROC" HeaderText="ESTADO" UniqueName="ESTADOPROC">
-                                <HeaderStyle Width="155px" />
-                                <ItemStyle Width="155px" />
+                            <telerik:GridTemplateColumn DataField="ESTADOPROC" HeaderText="ESTADO" UniqueName="ESTADOPROC" HeaderStyle-Width="8%" ItemStyle-Width="8%">
                                 <ItemTemplate>
-                                    <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoProc_SelectedIndexChanged" CssClass="grid-select flow-control-select" Visible='<%# !EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>'></asp:DropDownList>
+                                    <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoProc_SelectedIndexChanged" CssClass="flow-control-select" Visible='<%# !EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>'></asp:DropDownList>
                                     <asp:Label ID="lblEstadoRegistroCotizacion" runat="server" CssClass="quote-process-badge" Text="COTIZACIÓN" Visible='<%# EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>' ToolTip="La venta se crea desde el repositorio cuando el cliente acepta la cotización."></asp:Label>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
@@ -772,7 +1909,7 @@
                             <telerik:GridBoundColumn DataField="VENDIDO" Display="false" UniqueName="VENDIDO"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="NUMCOTIZACION" Display="false" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn HeaderText="ESTADO VENTA" UniqueName="aprobacionCotizacion">
+                            <telerik:GridTemplateColumn HeaderText="ESTADO VENTA" UniqueName="aprobacionCotizacion" HeaderStyle-Width="6%" ItemStyle-Width="6%">
                                 <ItemTemplate>
                                     <asp:Label ID="lblEstadoAprobacionVenta" runat="server"
                                         Text='<%# TextoEstadoAprobacionVenta(Eval("ESTADOAPROBACION")) %>'
@@ -792,11 +1929,11 @@
 
                             <telerik:GridTemplateColumn UniqueName="btnMensaje" HeaderText="COMENTARIOS" Display="false">
                                 <ItemTemplate>
-                                    <asp:Button ID="Button1" runat="server" Text="Enviar" CommandName="MensajeEmisor" CssClass="btn-modern btn-primary" Style="padding: 4px 8px;" />
+                                    <asp:Button ID="Button1" runat="server" Text="Enviar" CommandName="MensajeEmisor" CssClass="btn-action-primary" Style="padding: 4px 8px; min-height: 26px; height: 26px;" />
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD DE ANÁLISIS" UniqueName="SOLICITUDGESTION">
+                            <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD DE ANÁLISIS" UniqueName="SOLICITUDGESTION" HeaderStyle-Width="8.5%" ItemStyle-Width="8.5%">
                                 <ItemTemplate>
                                     <div class="management-request">
                                         <%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDGESTION"))) %>
@@ -805,34 +1942,52 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn HeaderText="GESTIÓN / RESPUESTA" UniqueName="devolucionGestion">
+                            <telerik:GridTemplateColumn HeaderText="GESTIÓN / RESPUESTA" UniqueName="devolucionGestion" HeaderStyle-Width="9.5%" ItemStyle-Width="9.5%">
                                 <ItemTemplate>
-                                    <asp:TextBox ID="txtGestionRetorno" runat="server" TextMode="MultiLine" Rows="2" CssClass="grid-select management-response-input" placeholder="Observación o respuesta"></asp:TextBox>
-                                    <div class="quote-approval-actions" runat="server" visible='<%# PuedeDevolverDesdeAnalisis(Eval("estadoProceso")) %>'>
-                                        <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject">Comercial</asp:LinkButton>
-                                        <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject">Servicio cliente</asp:LinkButton>
+                                    <div class="gestion-popover-container">
+                                        <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-popover-trigger" title="Registrar devolución u observación" onclick="toggleGestionPopover(this, event); return false;">
+                                            <svg viewBox="0 0 20 20" width="12" height="12" fill="currentColor">
+                                                <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clip-rule="evenodd" />
+                                            </svg>
+                                            <span>Devolver</span>
+                                        </a>
+                                        <div class="gestion-popover-card" style="display: none;">
+                                            <div class="gestion-popover-header">
+                                                <div class="popover-header-title">
+                                                    <svg viewBox="0 0 20 20" width="13" height="13" fill="#0284c7">
+                                                        <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clip-rule="evenodd" />
+                                                    </svg>
+                                                    <span>Devolución / Observación</span>
+                                                </div>
+                                                <a href="javascript:void(0);" role="button" class="gestion-popover-close" onclick="cerrarGestionPopover(this, event); return false;">&times;</a>
+                                            </div>
+                                            <label class="popover-input-label">Motivo u Observación:</label>
+                                            <asp:TextBox ID="txtGestionRetorno" runat="server" TextMode="MultiLine" Rows="3" CssClass="management-response-input" placeholder="Observación o motivo de devolución..."></asp:TextBox>
+                                            <div class="quote-approval-actions" runat="server" visible='<%# PuedeDevolverDesdeAnalisis(Eval("estadoProceso")) %>'>
+                                                <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject">A Comercial</asp:LinkButton>
+                                                <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject">A Servicio Cliente</asp:LinkButton>
+                                            </div>
+                                            <asp:LinkButton ID="btnRetornarAnalisis" runat="server" CommandName="RetornarAnalisis" CssClass="quote-approval-action approve management-return-action" Visible='<%# PuedeRetornarAAnalisis(Eval("estadoProceso")) %>'>&#10003; Retornar a Análisis</asp:LinkButton>
+                                        </div>
                                     </div>
-                                    <asp:LinkButton ID="btnRetornarAnalisis" runat="server" CommandName="RetornarAnalisis" CssClass="quote-approval-action approve management-return-action" Visible='<%# PuedeRetornarAAnalisis(Eval("estadoProceso")) %>'>Retornar a Análisis</asp:LinkButton>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="ASIGNACION" HeaderText="ASIGNACIÓN" UniqueName="ASIGNACION">
-                                <HeaderStyle Width="190px" />
-                                <ItemStyle Width="190px" />
+                            <telerik:GridTemplateColumn DataField="ASIGNACION" HeaderText="ASIGNACIÓN" UniqueName="ASIGNACION" HeaderStyle-Width="8%" ItemStyle-Width="8%">
                                 <ItemTemplate>
-                                    <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" OnSelectedIndexChanged="ddlAsignacion_SelectedIndexChanged" AutoPostBack="true" CssClass="grid-select flow-control-select flow-assignment-select"></asp:DropDownList>
+                                    <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" OnSelectedIndexChanged="ddlAsignacion_SelectedIndexChanged" AutoPostBack="true" CssClass="flow-control-select flow-assignment-select"></asp:DropDownList>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
                             <telerik:GridBoundColumn DataField="idEjecutivoCuenta" Display="false" UniqueName="idEjecutivoCuenta"></telerik:GridBoundColumn>
-                            <telerik:GridButtonColumn ButtonType="LinkButton" CommandName="tramite" Text="Trámite" HeaderStyle-Width="60px" UniqueName="tramiteCol">
-                                <HeaderStyle Width="60px" />
+                            <telerik:GridButtonColumn ButtonType="LinkButton" CommandName="tramite" Text="Trámite" HeaderStyle-Width="5%" ItemStyle-Width="5%" UniqueName="tramiteCol">
+                                <HeaderStyle Width="5%" />
                             </telerik:GridButtonColumn>
                         </Columns>
-                        <HeaderStyle Font-Bold="True" ForeColor="#475569" />
+                        <HeaderStyle Font-Bold="True" ForeColor="#0369a1" />
                     </MasterTableView>
-                    <HeaderStyle BackColor="#f8fafc" Height="40px" />
-                    <ItemStyle Height="45px" />
+                    <HeaderStyle BackColor="#f0f7fc" Height="36px" />
+                    <ItemStyle Height="36px" />
                     <FilterMenu RenderMode="Lightweight">
                     </FilterMenu>
                     <HeaderContextMenu RenderMode="Lightweight">
@@ -842,10 +1997,9 @@
 
             </div>
 
-            <%-- Resto del código (DataSources, Windows y Script) exactamente igual a tu actualización --%>
         </div>
 
-        <telerik:RadWindow ID="RadWindow1" runat="server" Width="800px" Height="700px" Modal="true" RenderMode="Lightweight" Title="Redactar Mensaje">
+        <telerik:RadWindow ID="RadWindow1" runat="server" Width="800px" Height="700px" Modal="true" RenderMode="Lightweight" Skin="Bootstrap" Title="Redactar Mensaje">
             <ContentTemplate>
                 <div class="window-content-wrapper" style="padding: 20px;">
                     <h3 style="color: #334155; border-left: 4px solid #4B6D80; padding-left: 10px; margin-bottom: 20px; font-size: 1.1rem; font-weight: bold;">REDACTAR NUEVO MENSAJE MULTI-ÁREA
@@ -912,12 +2066,12 @@
             </ContentTemplate>
         </telerik:RadWindow>
 
-        <telerik:RadWindow ID="RadWindow2" runat="server" Width="800px" Height="500px" Modal="true" RenderMode="Lightweight" Title="Historial de Mensajes">
+        <telerik:RadWindow ID="RadWindow2" runat="server" Width="800px" Height="500px" Modal="true" RenderMode="Lightweight" Skin="Bootstrap" Title="Historial de Mensajes">
             <ContentTemplate>
                 <div class="window-content-wrapper" style="padding: 20px;">
                     <h3 style="color: #334155; border-left: 4px solid #4B6D80; padding-left: 10px; margin-bottom: 15px; font-size: 1.1rem; font-weight: bold;">HISTORIAL DE MENSAJES</h3>
 
-                    <telerik:RadGrid ID="rdgMensajes" runat="server" RenderMode="Lightweight" CssClass="modern-radgrid" GridLines="None">
+                    <telerik:RadGrid ID="rdgMensajes" runat="server" RenderMode="Lightweight" Skin="Bootstrap" CssClass="modern-radgrid" GridLines="None">
                         <MasterTableView DataKeyNames="sec" AutoGenerateColumns="False">
                             <Columns>
                                 <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
@@ -936,34 +2090,84 @@
             </ContentTemplate>
         </telerik:RadWindow>
 
-        <telerik:RadWindow ID="RadWindow3" runat="server" Width="800px" Height="500px" Modal="true" RenderMode="Lightweight" Title="Credenciales de Cliente">
-            <ContentTemplate>
-                <div class="window-content-wrapper" style="padding: 20px;">
-                    <h3 style="color: #334155; border-left: 4px solid #f59e0b; padding-left: 10px; margin-bottom: 15px; font-size: 1.1rem; font-weight: bold;">CLAVES DE ACCESO</h3>
+        <!-- Modal para Ver Credenciales / Claves de Acceso -->
+        <div id="modalClaves" class="flujo-modal-overlay" style="display: none;" onclick="cerrarClavesModal(event)">
+            <div class="flujo-modal-dialog" style="max-width: 820px; width: 100%;" onclick="event.stopPropagation();">
+                <div class="flujo-modal-header" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-bottom: 1px solid #bae6fd; border-left: 4px solid #0284c7; padding: 14px 20px;">
+                    <div class="flujo-modal-title-wrap" style="display: flex; align-items: center; gap: 12px;">
+                        <div class="claves-header-icon" style="width: 38px; height: 38px; border-radius: 8px; background: #ffffff; color: #0284c7; border: 1px solid #bae6fd; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="flujo-modal-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #075985;">CREDENCIALES Y CLAVES DE ACCESO</h3>
+                            <div class="flujo-modal-subtitle" style="font-size: 12px; color: #64748b; margin-top: 2px;">Protección de datos activa: credenciales protegidas para uso exclusivo en portales oficiales.</div>
+                        </div>
+                    </div>
+                    <a href="javascript:void(0);" role="button" class="flujo-modal-close" onclick="cerrarClavesModal(); return false;" style="font-size: 24px; color: #64748b; text-decoration: none; line-height: 1;">&times;</a>
+                </div>
 
-                    <telerik:RadGrid ID="rdgClaves" runat="server" RenderMode="Lightweight" CssClass="modern-radgrid" GridLines="None">
+                <div class="flujo-modal-body" style="padding: 20px 24px; max-height: 420px; overflow-y: auto;">
+                    <div class="claves-security-notice" style="display: flex; align-items: center; gap: 10px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: 11.5px; color: #0369a1;">
+                        <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" style="flex-shrink: 0; color: #0284c7;">
+                            <path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clip-rule="evenodd" />
+                        </svg>
+                        <span><strong>Seguridad de Datos:</strong> Por política de confidencialidad, las claves están enmascaradas. Utilice <strong>Copiar</strong> para autenticarse en el portal (SRI). El portapapeles se limpia automáticamente tras 45 segundos.</span>
+                    </div>
+
+                    <telerik:RadGrid ID="rdgClaves" runat="server" RenderMode="Lightweight" Skin="Bootstrap" CssClass="modern-radgrid claves-table" GridLines="None">
                         <MasterTableView DataKeyNames="sec" AutoGenerateColumns="False">
+                            <NoRecordsTemplate>
+                                <div class="claves-empty-state" style="text-align: center; padding: 40px 20px; color: #64748b;">
+                                    <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94a3b8" stroke-width="1.5" style="margin: 0 auto 10px; display: block;">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                    </svg>
+                                    <span style="font-size: 13px; font-weight: 500;">No hay credenciales registradas para este cliente.</span>
+                                </div>
+                            </NoRecordsTemplate>
                             <Columns>
                                 <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="Institucion" HeaderText="Institución" UniqueName="Institucion"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="NombreUsuario" HeaderText="Usuario" UniqueName="NombreUsuario"></telerik:GridBoundColumn>
+                                
+                                <telerik:GridTemplateColumn HeaderText="Institución" UniqueName="Institucion">
+                                    <HeaderStyle Width="160px" />
+                                    <ItemStyle Width="160px" />
+                                    <ItemTemplate>
+                                        <span class='<%# GetInstitucionBadgeClass(Eval("Institucion")) %>'>
+                                            <%# Eval("Institucion") %>
+                                        </span>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+
+                                <telerik:GridTemplateColumn HeaderText="Usuario" UniqueName="NombreUsuario">
+                                    <ItemTemplate>
+                                        <div class="cred-user-box" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                            <span class="cred-user-text" style="font-weight: 600; color: #0f172a;"><%# Eval("NombreUsuario") %></span>
+                                            <a href="javascript:void(0);" role="button" class="btn-action-icon btn-copy-mini" title="Copiar usuario" data-cred='<%# Server.HtmlEncode(Convert.ToString(Eval("NombreUsuario"))) %>' onclick="copiarDatoSeguro(this, 'Usuario'); return false;">
+                                                <svg class="icon-copy-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
 
                                 <telerik:GridTemplateColumn HeaderText="Contraseña" UniqueName="Password">
                                     <ItemTemplate>
-                                        <div style="display: flex; align-items: center; gap: 8px;">
-                                            <span class="password-text" style="-webkit-text-security: disc;"><%# Eval("Password") %></span>
+                                        <div class="cred-pass-box" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                            <span class="password-masked-dots" style="font-family: monospace; font-size: 15px; letter-spacing: 3px; font-weight: 700; color: #64748b; user-select: none; -webkit-user-select: none;">••••••••••••</span>
 
-                                            <asp:LinkButton ID="btnToggle" runat="server"
-                                                OnClientClick="togglePassword(this); return false;"
-                                                Style="text-decoration: none; font-size: 1.1rem;">
-                                        👁️
-                                            </asp:LinkButton>
-
-                                            <button type="button" class="btn-modern"
-                                                onclick="copyToClipboard('<%# Eval("Password") %>', this); return false;"
-                                                style="padding: 2px 8px; font-size: 0.75rem; background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; cursor: pointer;">
-                                                📋 Copiar
-                                            </button>
+                                            <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-copy-cred" title="Copiar contraseña al portapapeles" data-cred='<%# Server.HtmlEncode(Convert.ToString(Eval("Password"))) %>' onclick="copiarDatoSeguro(this, 'Contraseña'); return false;">
+                                                <svg class="icon-copy-svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                                </svg>
+                                                <span class="copy-label">Copiar</span>
+                                            </a>
                                         </div>
                                     </ItemTemplate>
                                 </telerik:GridTemplateColumn>
@@ -971,8 +2175,29 @@
                         </MasterTableView>
                     </telerik:RadGrid>
                 </div>
-            </ContentTemplate>
-        </telerik:RadWindow>
+            </div>
+        </div>
+
+        <!-- Modal para Ver Especificaciones del Servicio -->
+        <div id="modalEspecificaciones" class="flujo-modal-overlay" style="display: none;" onclick="cerrarModalEspecificaciones(event)">
+            <div class="flujo-modal-dialog" onclick="event.stopPropagation();">
+                <div class="flujo-modal-header">
+                    <div class="flujo-modal-title-wrap">
+                        <span class="flujo-modal-badge" id="modalSpecsProceso">PROCESO</span>
+                        <h3 class="flujo-modal-title" id="modalSpecsServicio">Especificaciones del Servicio</h3>
+                        <div class="flujo-modal-subtitle" id="modalSpecsCliente">Cliente</div>
+                    </div>
+                    <a href="javascript:void(0);" role="button" class="flujo-modal-close" onclick="cerrarModalEspecificaciones(); return false;">&times;</a>
+                </div>
+                <div class="flujo-modal-body">
+                    <div class="flujo-specs-content" id="modalSpecsBody">
+                    </div>
+                </div>
+                <div class="flujo-modal-footer">
+                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarModalEspecificaciones(); return false;">Cerrar</a>
+                </div>
+            </div>
+        </div>
 
         <%-- Script y DataSources se mantienen igual --%>
         <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and tipoUsuario in(10, 4)"></asp:SqlDataSource>
@@ -981,33 +2206,172 @@
         <asp:SqlDataSource ID="sqlServicios" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idServicio], [descripcion] FROM [GTSERVICIOS] ORDER BY [descripcion]"></asp:SqlDataSource>
 
         <script>
-            function togglePassword(btn) {
-                var container = btn.parentElement;
-                var span = container.querySelector('.password-text');
-                if (span.style.webkitTextSecurity === 'disc') {
-                    span.style.webkitTextSecurity = 'none';
-                    btn.innerHTML = '🙈';
-                } else {
-                    span.style.webkitTextSecurity = 'disc';
-                    btn.innerHTML = '👁️';
+            // Gestión del modal de Credenciales (modalClaves)
+            function abrirClavesModal() {
+                var modal = document.getElementById('modalClaves');
+                if (modal) {
+                    modal.style.display = 'flex';
                 }
             }
 
-            function copyToClipboard(text, btn) {
-                navigator.clipboard.writeText(text).then(function () {
-                    var originalText = btn.innerHTML;
-                    btn.innerHTML = "✅ ¡Copiado!";
-                    btn.style.color = "#10b981";
+            function cerrarClavesModal(event) {
+                if (event && event.target && event.target.id !== 'modalClaves' && !event.target.classList.contains('flujo-modal-close') && !event.target.classList.contains('btn-modal-dismiss')) {
+                    return;
+                }
+                var modal = document.getElementById('modalClaves');
+                if (modal) {
+                    modal.style.display = 'none';
+                }
+            }
+
+            function copiarDatoSeguro(btn, tipo) {
+                var val = btn.getAttribute('data-cred');
+                if (!val) return;
+
+                // Decodificar si estuviera entity-encoded
+                var temp = document.createElement('textarea');
+                temp.innerHTML = val;
+                var textoReal = temp.value;
+
+                navigator.clipboard.writeText(textoReal).then(function () {
+                    var label = btn.querySelector('.copy-label');
+                    var originalText = label ? label.innerText : '';
+                    btn.classList.add('copied');
+                    if (label) label.innerText = 'Copiado';
+
+                    // Auto-purga de seguridad del portapapeles tras 45 segundos
+                    if (tipo === 'Contraseña') {
+                        if (window._credSecurityTimer) clearTimeout(window._credSecurityTimer);
+                        window._credSecurityTimer = setTimeout(function () {
+                            try {
+                                navigator.clipboard.writeText('');
+                            } catch (e) { }
+                        }, 45000);
+                    }
+
                     setTimeout(function () {
-                        btn.innerHTML = originalText;
-                        btn.style.color = "#64748b";
+                        btn.classList.remove('copied');
+                        if (label) label.innerText = originalText;
                     }, 2000);
                 }).catch(function (err) {
                     console.error('Error al copiar: ', err);
                 });
             }
 
+            function toggleGestionPopover(btn, event) {
+                if (event) {
+                    event.stopPropagation();
+                    event.preventDefault();
+                }
+                var container = btn.closest('.gestion-popover-container');
+                if (!container) return;
+                var card = container.querySelector('.gestion-popover-card');
+                if (!card) return;
+                var isVisible = card.style.display === 'block';
 
+                // Cerrar otros popovers abiertos
+                document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
+                    c.style.display = 'none';
+                });
+
+                if (!isVisible) {
+                    card.style.display = 'block';
+                    card.style.position = 'fixed';
+                    card.style.zIndex = '999999';
+
+                    var rect = btn.getBoundingClientRect();
+                    var cardWidth = 320;
+                    var top = rect.bottom + 6;
+                    var left = rect.right - cardWidth;
+
+                    if (left < 10) left = 10;
+                    if (left + cardWidth > window.innerWidth - 10) {
+                        left = window.innerWidth - cardWidth - 10;
+                    }
+                    if (top + 230 > window.innerHeight && rect.top > 240) {
+                        top = rect.top - 225;
+                    }
+
+                    card.style.top = top + 'px';
+                    card.style.left = left + 'px';
+                    card.style.width = cardWidth + 'px';
+
+                    var textarea = card.querySelector('textarea');
+                    if (textarea) textarea.focus();
+                }
+            }
+
+            function cerrarGestionPopover(btn, event) {
+                if (event) {
+                    event.stopPropagation();
+                    event.preventDefault();
+                }
+                var card = btn.closest('.gestion-popover-card');
+                if (card) card.style.display = 'none';
+            }
+
+            // Cerrar popovers al hacer clic fuera o scroll
+            document.addEventListener('click', function (e) {
+                if (!e.target.closest('.gestion-popover-container') && !e.target.closest('.gestion-popover-card')) {
+                    document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
+                        c.style.display = 'none';
+                    });
+                }
+            });
+
+            window.addEventListener('scroll', function () {
+                document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
+                    c.style.display = 'none';
+                });
+            }, true);
+
+            // Modal de especificaciones
+            function abrirModalEspecificaciones(btn) {
+                var cell = btn.closest('.flujo-servicio-cell');
+                var rawContainer = cell ? cell.querySelector('.specs-raw-content') : null;
+                var rawHtml = rawContainer ? rawContainer.innerHTML : '';
+                var servicio = btn.getAttribute('data-servicio') || 'Servicio';
+                var proceso = btn.getAttribute('data-proceso') || '';
+                var cliente = btn.getAttribute('data-cliente') || '';
+
+                var elProceso = document.getElementById('modalSpecsProceso');
+                var elServicio = document.getElementById('modalSpecsServicio');
+                var elCliente = document.getElementById('modalSpecsCliente');
+                var elBody = document.getElementById('modalSpecsBody');
+
+                if (elProceso) elProceso.innerText = proceso ? 'PROCESO #' + proceso : 'ESPECIFICACIONES';
+                if (elServicio) elServicio.innerText = servicio;
+                if (elCliente) elCliente.innerText = cliente ? 'Cliente: ' + cliente : '';
+                if (elBody) elBody.innerHTML = rawHtml && rawHtml.trim() !== '' ? rawHtml : '<p style="color:#94a3b8;margin:0;">No se registraron especificaciones adicionales para este servicio.</p>';
+
+                var modal = document.getElementById('modalEspecificaciones');
+                if (modal) modal.style.display = 'flex';
+            }
+
+            function cerrarModalEspecificaciones(event) {
+                if (event && event.target && event.target.id !== 'modalEspecificaciones' && !event.target.classList.contains('flujo-modal-close') && !event.target.classList.contains('btn-modal-dismiss')) {
+                    return;
+                }
+                var modal = document.getElementById('modalEspecificaciones');
+                if (modal) modal.style.display = 'none';
+            }
+
+            // Cerrar modales con escape
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    var modal = document.getElementById('modalEspecificaciones');
+                    if (modal && modal.style.display !== 'none') {
+                        modal.style.display = 'none';
+                    }
+                    var modalClaves = document.getElementById('modalClaves');
+                    if (modalClaves && modalClaves.style.display !== 'none') {
+                        modalClaves.style.display = 'none';
+                    }
+                    document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
+                        c.style.display = 'none';
+                    });
+                }
+            });
         </script>
     </telerik:RadAjaxPanel>
     <script type="text/javascript">

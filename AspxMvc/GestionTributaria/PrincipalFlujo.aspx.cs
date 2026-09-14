@@ -634,7 +634,111 @@ namespace AspxMvc.GestionTributaria
                 catch
                 {
                 }
+
+                try
+                {
+                    object valVendedor = DataBinder.Eval(item.DataItem, "VENDEDOR");
+                    string vendedorTexto = valVendedor != null && valVendedor != DBNull.Value
+                        ? valVendedor.ToString()
+                        : item["VENDEDOR"].Text;
+
+                    if (!string.IsNullOrWhiteSpace(vendedorTexto) && vendedorTexto != "&nbsp;")
+                    {
+                        item["VENDEDOR"].Text = FormatearInicialYApellido(vendedorTexto);
+                    }
+
+                    object valEjecutivo = DataBinder.Eval(item.DataItem, "ejecutivoCuenta");
+                    string ejecutivoTexto = valEjecutivo != null && valEjecutivo != DBNull.Value
+                        ? valEjecutivo.ToString()
+                        : item["ejecutivoCuenta"].Text;
+
+                    if (!string.IsNullOrWhiteSpace(ejecutivoTexto) && ejecutivoTexto != "&nbsp;")
+                    {
+                        item["ejecutivoCuenta"].Text = FormatearInicialYApellido(ejecutivoTexto);
+                    }
+                }
+                catch
+                {
+                }
             }
+        }
+
+        public static string NormalizarTextoSinEnie(string texto)
+        {
+            if (string.IsNullOrEmpty(texto))
+                return string.Empty;
+
+            string s = texto
+                .Replace("ñ", "n")
+                .Replace("Ñ", "N")
+                .Replace("á", "a")
+                .Replace("é", "e")
+                .Replace("í", "i")
+                .Replace("ó", "o")
+                .Replace("ú", "u")
+                .Replace("Á", "A")
+                .Replace("É", "E")
+                .Replace("Í", "I")
+                .Replace("Ó", "O")
+                .Replace("Ú", "U")
+                .Replace("ü", "u")
+                .Replace("Ü", "U");
+
+            string normalized = s.Normalize(System.Text.NormalizationForm.FormD);
+            System.Text.StringBuilder sb = new System.Text.StringBuilder(normalized.Length);
+            foreach (char c in normalized)
+            {
+                if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                {
+                    sb.Append(c);
+                }
+            }
+
+            return sb.ToString().Normalize(System.Text.NormalizationForm.FormC)
+                .Replace("ñ", "n")
+                .Replace("Ñ", "N");
+        }
+
+        public static string FormatearInicialYApellido(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+                return string.Empty;
+
+            string limpio = HttpUtility.HtmlDecode(texto).Trim();
+            if (string.IsNullOrWhiteSpace(limpio) || limpio == "&nbsp;")
+                return string.Empty;
+
+            limpio = NormalizarTextoSinEnie(limpio);
+
+            string[] partes = limpio.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (partes.Length == 0)
+                return string.Empty;
+
+            if (partes.Length == 1)
+                return partes[0].ToUpperInvariant();
+
+            if (partes.Length == 2)
+                return (partes[0].Substring(0, 1) + " " + partes[1]).ToUpperInvariant();
+
+            if (partes.Length == 3)
+            {
+                if (partes[0].Length == 1)
+                    return (partes[0] + " " + partes[2]).ToUpperInvariant();
+
+                return (partes[0].Substring(0, 1) + " " + partes[1]).ToUpperInvariant();
+            }
+
+            return (partes[0].Substring(0, 1) + " " + partes[2]).ToUpperInvariant();
+        }
+
+        protected string GetInstitucionBadgeClass(object institucionObj)
+        {
+            string inst = Convert.ToString(institucionObj).ToUpperInvariant();
+            if (inst.Contains("SRI")) return "inst-badge inst-sri";
+            if (inst.Contains("MUNICIP") || inst.Contains("MDMQ") || inst.Contains("QUITO") || inst.Contains("GUAYAQUIL")) return "inst-badge inst-municipio";
+            if (inst.Contains("IESS") || inst.Contains("SEGURO")) return "inst-badge inst-iess";
+            if (inst.Contains("SUPER")) return "inst-badge inst-supercias";
+            return "inst-badge inst-default";
         }
 
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
@@ -783,6 +887,10 @@ namespace AspxMvc.GestionTributaria
                     {
                         Response.Redirect("../GestionTributaria/AnexoPatrimonialAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
                     }
+                    else if (RdepStore.EsRdep(idServParam, descServicio))
+                    {
+                        Response.Redirect("../GestionTributaria/RdepAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
+                    }
                     else
                     {
                         Response.Redirect("../GestionTributaria/Inicio.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
@@ -856,14 +964,57 @@ namespace AspxMvc.GestionTributaria
             }
             if (e.CommandName == "Claves")
             {
-                int cod = v.validaNumInt(item["COD"].Text);
-                int idEjecutivoCuenta = v.validaNumInt(item["idEjecutivoCuenta"].Text);
-                Session["idCliente"] = item["Id"].Text;
+                int cod = v.validaNumInt(item.GetDataKeyValue("COD") != null ? item.GetDataKeyValue("COD").ToString() : item["COD"].Text);
+                int idClienteNum = 0;
+                if (item.GetDataKeyValue("Id") != null)
+                    idClienteNum = v.validaNumInt(item.GetDataKeyValue("Id").ToString());
+                if (idClienteNum == 0 && item.GetDataKeyValue("IDCLIENTE") != null)
+                    idClienteNum = v.validaNumInt(item.GetDataKeyValue("IDCLIENTE").ToString());
+
+                if (idClienteNum == 0)
+                {
+                    try
+                    {
+                        if (item.OwnerTableView.Columns.FindByUniqueNameSafe("Id") != null && !string.IsNullOrEmpty(item["Id"].Text) && item["Id"].Text != "&nbsp;")
+                            idClienteNum = v.validaNumInt(item["Id"].Text.Trim());
+                    }
+                    catch { }
+                }
+
+                if (idClienteNum == 0)
+                {
+                    try
+                    {
+                        if (item.OwnerTableView.Columns.FindByUniqueNameSafe("IDCLIENTE") != null && !string.IsNullOrEmpty(item["IDCLIENTE"].Text) && item["IDCLIENTE"].Text != "&nbsp;")
+                            idClienteNum = v.validaNumInt(item["IDCLIENTE"].Text.Trim());
+                    }
+                    catch { }
+                }
+
+                if (idClienteNum == 0 && cod > 0)
+                {
+                    try
+                    {
+                        using (Datos.DB_9AE444_facturacionAvEntities dbAux = new Datos.DB_9AE444_facturacionAvEntities())
+                        {
+                            var venta = dbAux.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == cod);
+                            if (venta != null && venta.idCliente.HasValue)
+                            {
+                                idClienteNum = venta.idCliente.Value;
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
+                Session["idCliente"] = idClienteNum.ToString();
                 lblIndexGrid.Text = e.Item.ItemIndex.ToString();
-                string consulta = "select sec, Institucion, NombreUsuario,Password from clientePassword where idCliente = " + Session["idCliente"] + "";
+
+                string consulta = "select sec, Institucion, NombreUsuario, Password from clientePassword where idCliente = " + idClienteNum;
                 try
                 {
-                    rdgClaves.DataSource = ObtenerPrimeraTabla(sql.EjecutarConsulta(consulta, null));
+                    DataTable dtClaves = ObtenerPrimeraTabla(sql.EjecutarConsulta(consulta, null));
+                    rdgClaves.DataSource = dtClaves;
                     rdgClaves.DataBind();
                 }
                 catch
@@ -871,8 +1022,8 @@ namespace AspxMvc.GestionTributaria
 
                 }
 
-                string script = "function f(){$find(\"" + RadWindow3.ClientID + "\").show(); Sys.Application.remove_load(f);}Sys.Application.add_load(f);";
-                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "key", script, true);
+                string script = "function f(){ if (typeof abrirClavesModal === 'function') { abrirClavesModal(); } Sys.Application.remove_load(f);} Sys.Application.add_load(f);";
+                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "keyClavesModal_" + Guid.NewGuid().ToString("N"), script, true);
             }
             if (e.CommandName == "tramite")
             {

@@ -1,4 +1,4 @@
-<%@ Page Title="Análisis - Anexo Patrimonial" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="AnexoPatrimonialAnalisis.aspx.cs" Inherits="AspxMvc.GestionTributaria.AnexoPatrimonialAnalisis" %>
+<%@ Page Title="Análisis - Anexo Patrimonial" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="AnexoPatrimonialAnalisis.aspx.cs" Inherits="AspxMvc.GestionTributaria.AnexoPatrimonialAnalisis" MaintainScrollPositionOnPostBack="true" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -446,6 +446,40 @@
             color: #94a3b8;
             margin-top: 2px;
         }
+
+        /* Inputs editables para Valor Año Actual */
+        .pat-edit-val-wrap {
+            display: inline-flex;
+            align-items: center;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 3px 8px;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .pat-edit-val-wrap:focus-within {
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+        }
+        .pat-currency-prefix {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #64748b;
+            margin-right: 4px;
+            user-select: none;
+        }
+        .pat-input-valor-act {
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0f172a;
+            text-align: right;
+            width: 110px;
+            font-family: inherit;
+        }
     </style>
 </asp:Content>
 
@@ -488,8 +522,23 @@
             <asp:Label ID="lblMensajeGeneral" runat="server" />
         </asp:Panel>
 
+        <!-- AVISO SIN SERVICIO ANTERIOR -->
+        <asp:Panel ID="pnlSinServicioAnterior" runat="server" Visible="false" style="margin-bottom: 20px; padding: 14px 18px; border-radius: 8px; background-color: #fefce8; border: 1px solid #fef08a; display: flex; align-items: flex-start; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+            <div style="flex-shrink: 0; margin-top: 2px;">
+                <svg style="width: 22px; height: 22px; stroke: #ca8a04; fill: none; stroke-width: 2;" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <div>
+                <strong style="color: #854d0e; font-size: 0.95rem; display: block; margin-bottom: 2px;">
+                    Aviso: No se registra servicio de Anexo Patrimonial de años pasados
+                </strong>
+                <span style="color: #713f12; font-size: 0.85rem; line-height: 1.4;">
+                    <asp:Label ID="lblAvisoSinServicioAnterior" runat="server" Text="No se encontró un servicio de Anexo Patrimonial registrado para años anteriores de este cliente. Los activos, pasivos y patrimonios declarados se gestionan como incorporaciones nuevas para el presente periodo." />
+                </span>
+            </div>
+        </asp:Panel>
+
         <!-- BANNER DE CONTEXTO DEL AÑO ANTERIOR -->
-        <div id="divReferencia" runat="server" class="patrimonial-reference-box">
+        <div id="divReferencia" runat="server" class="patrimonial-reference-box" style="display: none;">
             <div>
                 <strong>Año Anterior de Referencia:</strong> <asp:Label ID="lblAnioAnteriorTexto" runat="server" Text="2024" />
                 <div style="font-size: 0.82rem; margin-top: 2px;">
@@ -512,6 +561,7 @@
                 </h2>
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <asp:Label ID="lblEstadoInmuebles" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarInmuebles" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarInmuebles_Click" />
                     <asp:Button ID="btnConfirmarInmuebles" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarInmuebles_Click" />
                 </div>
             </div>
@@ -524,9 +574,9 @@
                                     <th>Clave Catastral / ID</th>
                                     <th>Descripción / Tipo</th>
                                     <th>Ubicación</th>
-                                    <th>Estado</th>
-                                    <th style="text-align: right;">Valor Año Ant.</th>
-                                    <th style="text-align: right;">Valor Año Act.</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderInmAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderInmAct" runat="server" Text="Valor Año Act." /></th>
                                     <th style="text-align: right;">Variación ($ / %)</th>
                                 </tr>
                             </thead>
@@ -543,8 +593,20 @@
                                 </span>
                             </td>
                             <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
-                            <td style="text-align: right;"><strong><%# FormatoMoneda(Eval("ValorActual")) %></strong></td>
-                            <td style="text-align: right;" class='<%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
                                 <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
                             </td>
                         </tr>
@@ -579,6 +641,7 @@
                 </h2>
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <asp:Label ID="lblEstadoVehiculos" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarVehiculos" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarVehiculos_Click" />
                     <asp:Button ID="btnConfirmarVehiculos" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarVehiculos_Click" />
                 </div>
             </div>
@@ -591,9 +654,9 @@
                                     <th>Registro / Placa</th>
                                     <th>Descripción / Tipo</th>
                                     <th>Ubicación</th>
-                                    <th>Estado</th>
-                                    <th style="text-align: right;">Valor Año Ant.</th>
-                                    <th style="text-align: right;">Valor Año Act.</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderVehAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderVehAct" runat="server" Text="Valor Año Act." /></th>
                                     <th style="text-align: right;">Variación ($ / %)</th>
                                 </tr>
                             </thead>
@@ -610,8 +673,20 @@
                                 </span>
                             </td>
                             <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
-                            <td style="text-align: right;"><strong><%# FormatoMoneda(Eval("ValorActual")) %></strong></td>
-                            <td style="text-align: right;" class='<%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
                                 <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
                             </td>
                         </tr>
@@ -646,6 +721,7 @@
                 </h2>
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <asp:Label ID="lblEstadoMuebles" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarMuebles" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarMuebles_Click" />
                     <asp:Button ID="btnConfirmarMuebles" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarMuebles_Click" />
                 </div>
             </div>
@@ -658,9 +734,9 @@
                                     <th>Tipo de Bien</th>
                                     <th>Descripción</th>
                                     <th>Ubicación</th>
-                                    <th>Estado</th>
-                                    <th style="text-align: right;">Valor Año Ant.</th>
-                                    <th style="text-align: right;">Valor Año Act.</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderMueAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderMueAct" runat="server" Text="Valor Año Act." /></th>
                                     <th style="text-align: right;">Variación ($ / %)</th>
                                 </tr>
                             </thead>
@@ -677,8 +753,20 @@
                                 </span>
                             </td>
                             <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
-                            <td style="text-align: right;"><strong><%# FormatoMoneda(Eval("ValorActual")) %></strong></td>
-                            <td style="text-align: right;" class='<%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
                                 <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
                             </td>
                         </tr>
@@ -881,7 +969,7 @@
                         </div>
                     </div>
                     <div>
-                        <asp:Button ID="btnDescargarZip" runat="server" Text="Descargar Archivo ZIP" CssClass="btn-action-success" Enabled="false" OnClick="btnDescargarZip_Click" />
+                        <asp:Button ID="btnDescargarZip" runat="server" Text="Descargar Archivo ZIP" CssClass="btn-action-success" Enabled="false" OnClick="btnDescargarZip_Click" OnClientClick="setTimeout(function () { if (window.AppGlobalLoader) { window.AppGlobalLoader.hide(); } }, 2500);" />
                     </div>
                 </div>
             </div>
@@ -916,4 +1004,135 @@
         </div>
 
     </div>
+
+    <script type="text/javascript">
+        function recalcularFilaPatrimonial(inputElem) {
+            if (!inputElem) return;
+            var row = inputElem.closest('tr');
+            if (!row) return;
+
+            var hfAnt = row.querySelector("input[id*='hfValAnt']");
+            var valAnt = hfAnt ? parseFloat(hfAnt.value.replace(/,/g, '')) || 0 : 0;
+
+            var rawAct = inputElem.value.replace(/[^0-9.-]/g, '');
+            var valAct = parseFloat(rawAct) || 0;
+            if (valAct < 0) valAct = 0;
+
+            var varMonto = valAct - valAnt;
+            var varPct = valAnt > 0 ? ((varMonto / valAnt) * 100) : (valAct > 0 ? 100 : 0);
+
+            var cellVar = row.querySelector('.cell-variacion');
+            if (cellVar) {
+                cellVar.classList.remove('variacion-positiva', 'variacion-negativa', 'variacion-neutra');
+                if (varMonto > 0) {
+                    cellVar.classList.add('variacion-positiva');
+                } else if (varMonto < 0) {
+                    cellVar.classList.add('variacion-negativa');
+                } else {
+                    cellVar.classList.add('variacion-neutra');
+                }
+
+                var signo = varMonto > 0 ? '+' : (varMonto < 0 ? '-' : '');
+                var absMonto = Math.abs(varMonto).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                var pctSigno = varPct > 0 ? '+' : (varPct < 0 ? '' : '');
+                var pctStr = pctSigno + varPct.toFixed(2) + '%';
+                cellVar.innerText = signo + '$ ' + absMonto + ' (' + pctStr + ')';
+            }
+
+            var table = row.closest('table');
+            if (table) {
+                var rows = table.querySelectorAll('tbody tr');
+                var totAct = 0;
+                rows.forEach(function (r) {
+                    var input = r.querySelector('.pat-input-valor-act');
+                    if (input) {
+                        var v = parseFloat(input.value.replace(/[^0-9.-]/g, '')) || 0;
+                        totAct += v;
+                    }
+                });
+
+                var tfoot = table.querySelector('tfoot');
+                if (tfoot) {
+                    var spans = tfoot.querySelectorAll('span');
+                    if (spans.length >= 2) {
+                        spans[1].innerText = '$ ' + totAct.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    }
+                }
+            }
+        }
+
+        // Descarga de archivos por iframe sin congelar la pantalla ni bloquear el loader
+        function descargarArchivoEnIframe(url) {
+            if (window.AppGlobalLoader) {
+                window.AppGlobalLoader.hide();
+            }
+            var iframe = document.getElementById('iframeDescargaPatrimonial');
+            if (!iframe) {
+                iframe = document.createElement('iframe');
+                iframe.id = 'iframeDescargaPatrimonial';
+                iframe.style.display = 'none';
+                document.body.appendChild(iframe);
+            }
+            iframe.src = url;
+            setTimeout(function () {
+                if (window.AppGlobalLoader) {
+                    window.AppGlobalLoader.hide();
+                }
+            }, 500);
+            setTimeout(function () {
+                if (window.AppGlobalLoader) {
+                    window.AppGlobalLoader.hide();
+                }
+            }, 1500);
+        }
+
+        // Persistencia de posición de scroll en postbacks (evita subir al tope al confirmar o guardar)
+        (function () {
+            var scrollKey = 'crm_patrimonial_scroll_' + (window.location.search || '');
+
+            function guardarPosicionScroll() {
+                var scrollY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+                var mainEl = document.querySelector('.app-content') || document.querySelector('.app-main-panel');
+                var containerY = mainEl ? mainEl.scrollTop : 0;
+                sessionStorage.setItem(scrollKey, JSON.stringify({ y: scrollY, cy: containerY }));
+            }
+
+            window.addEventListener('beforeunload', guardarPosicionScroll);
+            document.addEventListener('submit', guardarPosicionScroll, true);
+
+            function restaurarPosicionScroll() {
+                var raw = sessionStorage.getItem(scrollKey);
+                if (!raw) return;
+                sessionStorage.removeItem(scrollKey);
+                try {
+                    var data = JSON.parse(raw);
+                    var y = data.y || 0;
+                    var cy = data.cy || 0;
+                    if (y > 0 || cy > 0) {
+                        var aplicar = function () {
+                            if (y > 0) {
+                                window.scrollTo(0, y);
+                                document.documentElement.scrollTop = y;
+                                document.body.scrollTop = y;
+                            }
+                            if (cy > 0) {
+                                var mainEl = document.querySelector('.app-content') || document.querySelector('.app-main-panel');
+                                if (mainEl) mainEl.scrollTop = cy;
+                            }
+                        };
+                        aplicar();
+                        setTimeout(aplicar, 25);
+                        setTimeout(aplicar, 100);
+                        setTimeout(aplicar, 250);
+                    }
+                } catch (e) { }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', restaurarPosicionScroll);
+            } else {
+                restaurarPosicionScroll();
+            }
+        })();
+    </script>
 </asp:Content>

@@ -1449,6 +1449,8 @@
         function setupCategoryIHandlers(form, initialValues) {
             var elTipoAcreedor = form.querySelector("#pat-field-tipoAcreedor");
             var elTipoIdent = form.querySelector("#pat-field-tipoIdentificacion");
+            var elIdent = form.querySelector("#pat-field-identificacion");
+            var elNombre = form.querySelector("#pat-field-nombreAcreedor");
             var elDomicilio = form.querySelector("#pat-field-domicilio");
             var elPais = form.querySelector("#pat-field-pais");
             if (!elTipoAcreedor || !elTipoIdent || !elDomicilio || !elPais) return;
@@ -1457,6 +1459,11 @@
 
             function norm(s) {
                 return String(s || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+            }
+
+            function isIessType(val) {
+                var u = (val || "").toUpperCase();
+                return u.indexOf("IES") >= 0 || u.indexOf("IESS") >= 0 || u.indexOf("BIESS") >= 0;
             }
 
             function syncTipoIdent(savedTipoIdent) {
@@ -1477,10 +1484,11 @@
                 elTipoIdent.disabled = false;
                 elTipoIdent.required = true;
 
+                var isIess = isIessType(taVal);
                 var options = [];
                 if (taVal.indexOf("IFI") >= 0 || taVal.indexOf("FINANCIERA") >= 0) {
                     options = ["RUC", "IDENTIFICACION DEL EXTERIOR"];
-                } else if (taVal.indexOf("IES") >= 0 || taVal.indexOf("IESS") >= 0 || taVal.indexOf("BIESS") >= 0) {
+                } else if (isIess) {
                     options = ["RUC"];
                 } else if (taVal.indexOf("CRE") >= 0 || taVal.indexOf("MUTUO") >= 0) {
                     options = ["PASAPORTE", "CEDULA", "RUC", "IDENTIFICACION DEL EXTERIOR"];
@@ -1515,6 +1523,29 @@
 
                 if (options.length === 1) {
                     elTipoIdent.value = options[0];
+                }
+
+                // Autocompletar RUC y datos sugeridos cuando sea IESS / BIESS (siempre editable)
+                if (isIess) {
+                    if (elIdent) {
+                        if (!elIdent.value || elIdent.value.trim() === "" || elIdent.value === "1760004650001") {
+                            elIdent.value = "1768156470001";
+                        }
+                        elIdent.readOnly = false;
+                        elIdent.disabled = false;
+                    }
+                    if (elNombre && (!elNombre.value || elNombre.value.trim() === "" || elNombre.value === "INSTITUTO ECUATORIANO DE SEGURIDAD SOCIAL - IESS")) {
+                        elNombre.value = "BIESS - BANCO DEL INSTITUTO ECUATORIANO DE SEGURIDAD SOCIAL";
+                    }
+                    if (elDomicilio && (!elDomicilio.value || elDomicilio.value.trim() === "")) {
+                        elDomicilio.value = "ECUADOR - LOCAL";
+                        syncDomicilio("ECUADOR");
+                    }
+                } else {
+                    if (elIdent) {
+                        elIdent.readOnly = false;
+                        elIdent.disabled = false;
+                    }
                 }
             }
 
@@ -1555,7 +1586,33 @@
                 }
             }
 
+            var previousTaVal = (elTipoAcreedor.value || "").toUpperCase().trim();
+
             elTipoAcreedor.addEventListener("change", function () {
+                var currentTaVal = (elTipoAcreedor.value || "").toUpperCase().trim();
+                var wasIess = isIessType(previousTaVal);
+                var nowIess = isIessType(currentTaVal);
+
+                if (nowIess) {
+                    if (elIdent && (!elIdent.value || elIdent.value.trim() === "" || elIdent.value === "1760004650001")) {
+                        elIdent.value = "1768156470001";
+                    }
+                    if (elNombre && (!elNombre.value || elNombre.value.trim() === "" || elNombre.value === "INSTITUTO ECUATORIANO DE SEGURIDAD SOCIAL - IESS")) {
+                        elNombre.value = "BIESS - BANCO DEL INSTITUTO ECUATORIANO DE SEGURIDAD SOCIAL";
+                    }
+                    if (elDomicilio && (!elDomicilio.value || elDomicilio.value.trim() === "")) {
+                        elDomicilio.value = "ECUADOR - LOCAL";
+                        syncDomicilio("ECUADOR");
+                    }
+                } else if (wasIess && !nowIess) {
+                    if (elIdent && (elIdent.value === "1768156470001" || elIdent.value === "1760004650001")) {
+                        elIdent.value = "";
+                    }
+                    if (elNombre && (elNombre.value === "BIESS - BANCO DEL INSTITUTO ECUATORIANO DE SEGURIDAD SOCIAL" || elNombre.value === "INSTITUTO ECUATORIANO DE SEGURIDAD SOCIAL - IESS")) {
+                        elNombre.value = "";
+                    }
+                }
+                previousTaVal = currentTaVal;
                 syncTipoIdent();
             });
 
@@ -1565,6 +1622,11 @@
 
             syncTipoIdent(initVals.tipoIdentificacion);
             syncDomicilio(initVals.pais);
+
+            if (elIdent) {
+                elIdent.readOnly = false;
+                elIdent.disabled = false;
+            }
         }
 
         function openModal(category, record) {

@@ -17,6 +17,8 @@ namespace AspxMvc.GestionTributaria
             get
             {
                 int sec = _validador.validaNumInt(Request.QueryString["idServicio"]);
+                if (sec <= 0)
+                    sec = _validador.validaNumInt(Request.QueryString["id"]);
                 if (sec <= 0 && Session["idServicio"] != null)
                     sec = _validador.validaNumInt(Session["idServicio"].ToString());
                 return sec;
@@ -52,6 +54,9 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        public string AnioAnteriorTexto { get; set; } = "Año Ant.";
+        public string AnioActualTexto { get; set; } = "Año Act.";
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
@@ -66,8 +71,24 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
+            if (Request.QueryString["action"] == "downloadZip")
+            {
+                DescargarZipBinario();
+                return;
+            }
+
             if (!IsPostBack)
             {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var cs = db.GTCLIENTESSERVICIOS.FirstOrDefault(s => s.sec == SecServicio);
+                    if (cs != null && cs.estadoProceso == 1)
+                    {
+                        Response.Redirect("~/GestionTributaria/PrincipalFlujo.aspx");
+                        return;
+                    }
+                }
+
                 CargarDatosAnalisis();
             }
         }
@@ -131,7 +152,9 @@ namespace AspxMvc.GestionTributaria
                     out anioEncontrado);
 
                 int anioEsperado = anioFiscal - 1;
-                lblAnioAnteriorTexto.Text = anioEsperado.ToString(CultureInfo.InvariantCulture);
+                AnioAnteriorTexto = !string.IsNullOrEmpty(anioEncontrado) ? anioEncontrado : anioEsperado.ToString(CultureInfo.InvariantCulture);
+                AnioActualTexto = anioFiscal.ToString(CultureInfo.InvariantCulture);
+                lblAnioAnteriorTexto.Text = AnioAnteriorTexto;
 
                 string errorCarga;
                 string jsonActual = AnexoPatrimonialStore.Cargar(cs.sec, out errorCarga);
@@ -140,7 +163,9 @@ namespace AspxMvc.GestionTributaria
                 IList<AnexoPatrimonialRegistro> listaAnterior = new List<AnexoPatrimonialRegistro>();
                 if (tieneAnterior && secAnterior > 0)
                 {
+                    pnlSinServicioAnterior.Visible = false;
                     divReferencia.Attributes["class"] = "patrimonial-reference-box has-prior";
+                    divReferencia.Style["display"] = "none";
                     lblBadgeReferencia.CssClass = "badge-status badge-continuacion";
                     lblBadgeReferencia.Text = "Declaración previa encontrada (" + anioEncontrado + ")";
                     lblDetalleReferencia.Text = "Contrastando bienes declarados contra el servicio #" + secAnterior + " del periodo " + anioEncontrado + ".";
@@ -150,7 +175,10 @@ namespace AspxMvc.GestionTributaria
                 }
                 else
                 {
+                    pnlSinServicioAnterior.Visible = true;
+                    lblAvisoSinServicioAnterior.Text = "No se encontró un servicio de Anexo Patrimonial registrado para años anteriores de este cliente. Los activos, pasivos y patrimonios declarados se gestionan como incorporaciones nuevas para el presente periodo fiscal " + anioFiscal + ".";
                     divReferencia.Attributes["class"] = "patrimonial-reference-box no-prior";
+                    divReferencia.Style["display"] = "none";
                     lblBadgeReferencia.CssClass = "badge-status badge-nuevo";
                     lblBadgeReferencia.Text = "Sin declaración anterior";
                     lblDetalleReferencia.Text = "No se localizó una declaración registrada para el año " + anioEsperado + ". Los bienes actuales se analizan como nuevas incorporaciones.";
@@ -161,6 +189,7 @@ namespace AspxMvc.GestionTributaria
                 rptInmuebles.DataSource = compInmuebles;
                 rptInmuebles.DataBind();
                 pnlSinInmuebles.Visible = compInmuebles.Count == 0;
+                AsignarCabeceraAnios(rptInmuebles, "litHeaderInmAnt", "litHeaderInmAct");
                 AsignarTotalesFooter(rptInmuebles, compInmuebles, "lblTotInmAnt", "lblTotInmAct", "lblTotInmVar");
 
                 // 2. Vehículos (E)
@@ -168,6 +197,7 @@ namespace AspxMvc.GestionTributaria
                 rptVehiculos.DataSource = compVehiculos;
                 rptVehiculos.DataBind();
                 pnlSinVehiculos.Visible = compVehiculos.Count == 0;
+                AsignarCabeceraAnios(rptVehiculos, "litHeaderVehAnt", "litHeaderVehAct");
                 AsignarTotalesFooter(rptVehiculos, compVehiculos, "lblTotVehAnt", "lblTotVehAct", "lblTotVehVar");
 
                 // 3. Bienes Muebles (D)
@@ -175,6 +205,7 @@ namespace AspxMvc.GestionTributaria
                 rptMuebles.DataSource = compMuebles;
                 rptMuebles.DataBind();
                 pnlSinMuebles.Visible = compMuebles.Count == 0;
+                AsignarCabeceraAnios(rptMuebles, "litHeaderMueAnt", "litHeaderMueAct");
                 AsignarTotalesFooter(rptMuebles, compMuebles, "lblTotMueAnt", "lblTotMueAct", "lblTotMueVar");
 
                 // 4. Variación Patrimonial
@@ -334,6 +365,18 @@ namespace AspxMvc.GestionTributaria
                     btnDescargarZip.Enabled = true;
                     btnDescargarZip.Text = "Descargar ZIP (" + lblNombreArchivoZip.Text + ")";
                     pillArchivo.Attributes["class"] = "patrimonial-workflow-pill is-completed";
+
+                    // Sincronizar análisis como confirmado si ya existe archivo generado
+                    if (!estadoAnalisis.AnalisisConfirmado)
+                    {
+                        estadoAnalisis.AnalisisConfirmado = true;
+                        if (string.IsNullOrWhiteSpace(estadoAnalisis.ConfirmadoPor))
+                            estadoAnalisis.ConfirmadoPor = UsuarioActualNombre;
+                        if (string.IsNullOrWhiteSpace(estadoAnalisis.FechaConfirmacion))
+                            estadoAnalisis.FechaConfirmacion = DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+                        string errSync;
+                        AnexoPatrimonialStore.GuardarEstadoAnalisis(cs.sec, estadoAnalisis, UsuarioActualId, out errSync);
+                    }
                 }
                 else if (estadoAnalisis.AnalisisConfirmado)
                 {
@@ -360,7 +403,7 @@ namespace AspxMvc.GestionTributaria
                     btnFinalizarServicio.Text = "Servicio Finalizado Exitosamente";
                     pillFinalizado.Attributes["class"] = "patrimonial-workflow-pill is-completed";
                 }
-                else if (estadoAnalisis.PuedeFinalizar)
+                else if (estadoAnalisis.PuedeFinalizar || estadoAnalisis.ArchivoGenerado)
                 {
                     lblFinalizadoBadge.CssClass = "badge-continuacion";
                     lblFinalizadoBadge.Text = "Listo para Finalizar";
@@ -465,6 +508,61 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private void AsignarCabeceraAnios(Repeater rpt, string idLitAnt, string idLitAct)
+        {
+            if (rpt != null && rpt.Controls.Count > 0)
+            {
+                Control header = rpt.Controls[0];
+                Literal litAnt = header.FindControl(idLitAnt) as Literal;
+                Literal litAct = header.FindControl(idLitAct) as Literal;
+                if (litAnt != null) litAnt.Text = "VALOR " + AnioAnteriorTexto;
+                if (litAct != null) litAct.Text = "VALOR " + AnioActualTexto;
+            }
+        }
+
+        public static string FormatearValorParaEdicion(object valor)
+        {
+            if (valor == null || valor == DBNull.Value) return "0.00";
+            decimal val;
+            if (valor is decimal)
+                val = (decimal)valor;
+            else if (!decimal.TryParse(valor.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out val))
+                val = 0m;
+            return val.ToString("N2", new CultureInfo("en-US"));
+        }
+
+        private bool GuardarValoresDesdeRepeater(Repeater rpt, string categoria)
+        {
+            if (rpt == null || rpt.Items.Count == 0 || SecServicio <= 0)
+                return false;
+
+            var dictValores = new Dictionary<string, decimal>();
+            foreach (RepeaterItem item in rpt.Items)
+            {
+                HiddenField hfUid = item.FindControl("hfUid") as HiddenField;
+                TextBox txtValor = item.FindControl("txtValorAct") as TextBox;
+                if (hfUid != null && txtValor != null && !string.IsNullOrWhiteSpace(hfUid.Value))
+                {
+                    decimal val = 0m;
+                    string raw = txtValor.Text.Trim().Replace("$", "").Trim();
+                    if (!decimal.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out val))
+                    {
+                        if (!decimal.TryParse(raw.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out val))
+                        {
+                            decimal.TryParse(raw, NumberStyles.Any, new CultureInfo("es-EC"), out val);
+                        }
+                    }
+                    if (val < 0) val = 0m;
+                    dictValores[hfUid.Value.Trim()] = val;
+                }
+            }
+
+            if (dictValores.Count == 0)
+                return false;
+
+            return AnexoPatrimonialStore.ActualizarValoresRegistros(SecServicio, UsuarioActualId, dictValores);
+        }
+
         protected string ObtenerClaseBadge(string estado)
         {
             if (string.Equals(estado, "Continuación", StringComparison.OrdinalIgnoreCase))
@@ -481,8 +579,16 @@ namespace AspxMvc.GestionTributaria
             return "diff-zero";
         }
 
+        protected void btnGuardarInmuebles_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptInmuebles, "G");
+            MostrarMensaje("✓ Valores de Bienes Inmuebles guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
         protected void btnConfirmarInmuebles_Click(object sender, EventArgs e)
         {
+            GuardarValoresDesdeRepeater(rptInmuebles, "G");
             var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
             estado.InmueblesConfirmado = !estado.InmueblesConfirmado;
             if (!estado.InmueblesConfirmado)
@@ -493,8 +599,16 @@ namespace AspxMvc.GestionTributaria
             CargarDatosAnalisis();
         }
 
+        protected void btnGuardarVehiculos_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptVehiculos, "E");
+            MostrarMensaje("✓ Valores de Vehículos guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
         protected void btnConfirmarVehiculos_Click(object sender, EventArgs e)
         {
+            GuardarValoresDesdeRepeater(rptVehiculos, "E");
             var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
             estado.VehiculosConfirmado = !estado.VehiculosConfirmado;
             if (!estado.VehiculosConfirmado)
@@ -505,8 +619,16 @@ namespace AspxMvc.GestionTributaria
             CargarDatosAnalisis();
         }
 
+        protected void btnGuardarMuebles_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptMuebles, "D");
+            MostrarMensaje("✓ Valores de Bienes Muebles guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
         protected void btnConfirmarMuebles_Click(object sender, EventArgs e)
         {
+            GuardarValoresDesdeRepeater(rptMuebles, "D");
             var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
             estado.MueblesConfirmado = !estado.MueblesConfirmado;
             if (!estado.MueblesConfirmado)
@@ -603,9 +725,9 @@ namespace AspxMvc.GestionTributaria
         protected void btnDescargarZip_Click(object sender, EventArgs e)
         {
             var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
-            if (!estado.AnalisisConfirmado)
+            if (!estado.AnalisisConfirmado && !estado.ArchivoGenerado && !estado.PuedeConfirmarAnalisis)
             {
-                MostrarMensaje("Debe confirmar el análisis antes de generar y descargar el archivo ZIP.", false);
+                MostrarMensaje("Debe completar la validación de las categorías antes de generar el archivo ZIP.", false);
                 return;
             }
 
@@ -618,10 +740,47 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            // Marcar como generado
+            // Marcar como generado y análisis confirmado
             estado.ArchivoGenerado = true;
             estado.FechaArchivo = DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+            estado.AnalisisConfirmado = true;
+            if (string.IsNullOrWhiteSpace(estado.ConfirmadoPor))
+                estado.ConfirmadoPor = UsuarioActualNombre;
+            if (string.IsNullOrWhiteSpace(estado.FechaConfirmacion))
+                estado.FechaConfirmacion = DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+
             AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+
+            // Guardar temporalmente en sesión para la descarga inmediata por iframe
+            Session["DecPatZip_" + SecServicio] = zipBytes;
+            Session["DecPatZipName_" + SecServicio] = nombreZip;
+
+            // Recargar datos para que la UI se actualice completamente (se habilite botón finalizar servicio)
+            CargarDatosAnalisis();
+            MostrarMensaje("✓ Archivo ZIP generado exitosamente. Se ha habilitado la opción de finalizar el servicio.", true);
+
+            // Iniciar descarga en cliente mediante iframe invisible (evita que el loader se quede pegado)
+            string downloadUrl = ResolveUrl(string.Format(CultureInfo.InvariantCulture, "~/GestionTributaria/AnexoPatrimonialAnalisis.aspx?idServicio={0}&action=downloadZip", SecServicio));
+            ScriptManager.RegisterStartupScript(this, GetType(), "triggerZipDownload",
+                "descargarArchivoEnIframe('" + downloadUrl + "');", true);
+        }
+
+        private void DescargarZipBinario()
+        {
+            byte[] zipBytes = Session["DecPatZip_" + SecServicio] as byte[];
+            string nombreZip = Session["DecPatZipName_" + SecServicio] as string;
+
+            if (zipBytes == null || string.IsNullOrEmpty(nombreZip))
+            {
+                string error;
+                if (!AnexoPatrimonialStore.GenerarZipDecPat(SecServicio, out nombreZip, out zipBytes, out error))
+                {
+                    Response.Clear();
+                    Response.Write("Error al generar el archivo ZIP: " + error);
+                    Response.End();
+                    return;
+                }
+            }
 
             Response.Clear();
             Response.ContentType = "application/zip";
@@ -634,9 +793,9 @@ namespace AspxMvc.GestionTributaria
         protected void btnFinalizarServicio_Click(object sender, EventArgs e)
         {
             var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
-            if (!estado.PuedeFinalizar)
+            if (!estado.PuedeFinalizar && !estado.ArchivoGenerado)
             {
-                MostrarMensaje("Para finalizar el servicio es obligatorio confirmar el análisis de las 3 categorías y haber generado el archivo ZIP.", false);
+                MostrarMensaje("Para finalizar el servicio es obligatorio haber generado y descargado el archivo ZIP oficial.", false);
                 return;
             }
 
@@ -653,8 +812,8 @@ namespace AspxMvc.GestionTributaria
                     }
                 }
 
-                MostrarMensaje("✓ El Anexo Patrimonial ha sido marcado como Finalizado exitosamente.", true);
-                CargarDatosAnalisis();
+                Response.Redirect("~/GestionTributaria/PrincipalFlujo.aspx");
+                return;
             }
             else
             {

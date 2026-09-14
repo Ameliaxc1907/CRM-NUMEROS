@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -142,6 +142,14 @@ namespace AspxMvc
                 else
                 {
                     item.CssClass = (item.CssClass + " side-menu-leaf").Trim();
+                    if (!string.IsNullOrEmpty(item.NavigateUrl) &&
+                        !item.NavigateUrl.StartsWith("~") &&
+                        !item.NavigateUrl.StartsWith("/") &&
+                        !item.NavigateUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
+                        !item.NavigateUrl.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        item.NavigateUrl = "~/" + item.NavigateUrl;
+                    }
                 }
 
                 if (level > 0)

@@ -1,0 +1,851 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class RdepAnalisis : System.Web.UI.Page
+    {
+        private Clases.sqlMetodos sql = new Clases.sqlMetodos();
+
+        protected int IdClienteServicio
+        {
+            get
+            {
+                if (ViewState["IdClienteServicio"] != null)
+                    return Convert.ToInt32(ViewState["IdClienteServicio"]);
+
+                int id = 0;
+                if (!string.IsNullOrEmpty(Request.QueryString["idServicio"]))
+                    int.TryParse(Request.QueryString["idServicio"], out id);
+                else if (Session["IdServicio"] != null)
+                    int.TryParse(Session["IdServicio"].ToString(), out id);
+
+                ViewState["IdClienteServicio"] = id;
+                return id;
+            }
+        }
+
+        protected int IdCliente
+        {
+            get
+            {
+                if (ViewState["IdCliente"] != null)
+                    return Convert.ToInt32(ViewState["IdCliente"]);
+
+                int id = 0;
+                if (!string.IsNullOrEmpty(Request.QueryString["idCli"]))
+                    int.TryParse(Request.QueryString["idCli"], out id);
+                else if (Session["idCliente"] != null)
+                    int.TryParse(Session["idCliente"].ToString(), out id);
+
+                ViewState["IdCliente"] = id;
+                return id;
+            }
+        }
+
+        private List<RdepRegistro> ListaTrabajadores
+        {
+            get
+            {
+                if (ViewState["Rdep_Trabajadores"] == null)
+                    ViewState["Rdep_Trabajadores"] = new List<RdepRegistro>();
+                return (List<RdepRegistro>)ViewState["Rdep_Trabajadores"];
+            }
+            set
+            {
+                ViewState["Rdep_Trabajadores"] = value;
+            }
+        }
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["userId"] == null)
+            {
+                Response.Redirect("~/Login.aspx");
+                return;
+            }
+
+            if (!IsPostBack)
+            {
+                CargarDatosCliente();
+                CargarRdep();
+                LimpiarFormularioTrabajador();
+                VerificarEstadoServicio();
+            }
+        }
+
+        private void CargarDatosCliente()
+        {
+            lblCodVenta.Text = "#" + IdClienteServicio.ToString();
+
+            try
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    int idCli = IdCliente;
+                    var cli = db.CLIENTES.FirstOrDefault(c => c.codCliente == idCli);
+                    if (cli != null)
+                    {
+                        txtRazonSocial.Text = (cli.nombreRazonSocial ?? "CLIENTE").ToUpperInvariant();
+
+                        string numId = (cli.numeroIdentificacion ?? "").Trim();
+                        if (numId.Length == 10)
+                            txtNumRuc.Text = numId + "001";
+                        else
+                            txtNumRuc.Text = numId;
+                    }
+
+                    int idVenta = IdClienteServicio;
+                    var cs = db.GTCLIENTESSERVICIOS.FirstOrDefault(x => x.sec == idVenta);
+                    if (cs != null && !string.IsNullOrWhiteSpace(cs.anio))
+                    {
+                        txtAnioFiscal.Text = cs.anio.Trim();
+                    }
+                    else
+                    {
+                        txtAnioFiscal.Text = DateTime.Now.Year.ToString();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                txtRazonSocial.Text = "CLIENTE (" + ex.Message + ")";
+                if (string.IsNullOrWhiteSpace(txtAnioFiscal.Text))
+                {
+                    txtAnioFiscal.Text = DateTime.Now.Year.ToString();
+                }
+            }
+
+            ActualizarSbuSegunAnio();
+            ActualizarEnteSeguridadSocial();
+        }
+
+        private void CargarRdep()
+        {
+            string err;
+            RdepCabecera cab;
+            List<RdepRegistro> emps;
+
+            if (RdepStore.Cargar(IdClienteServicio, out cab, out emps, out err))
+            {
+                if (cab != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(cab.numRuc))
+                    {
+                        txtNumRuc.Text = cab.numRuc;
+                    }
+
+                    if (cab.anio > 0)
+                    {
+                        txtAnioFiscal.Text = cab.anio.ToString();
+                    }
+
+                    if (ddlTipoEmpleador.Items.FindByValue(cab.tipoEmpleador) != null)
+                        ddlTipoEmpleador.SelectedValue = cab.tipoEmpleador;
+
+                    chkAnticipada.Checked = cab.anticipada;
+                    ActualizarEnteSeguridadSocial(cab.enteSegSocial);
+
+                    if (cab.sbu <= 470.00m)
+                    {
+                        cab.sbu = 482.00m;
+                    }
+                    hfSbu.Value = cab.sbu.ToString("0.00", CultureInfo.InvariantCulture);
+                }
+                else
+                {
+                    ActualizarSbuSegunAnio();
+                    ActualizarEnteSeguridadSocial();
+                }
+
+                ListaTrabajadores = emps ?? new List<RdepRegistro>();
+                ActualizarTabla();
+            }
+            else
+            {
+                MostrarMensaje("Error al cargar RDEP: " + err, "danger");
+            }
+        }
+
+        private void ActualizarSbuSegunAnio()
+        {
+            hfSbu.Value = "482.00";
+        }
+
+        private void ActualizarEnteSeguridadSocial(string enteDeseado = "")
+        {
+            string tipo = ddlTipoEmpleador.SelectedValue;
+            if (tipo == "PRIVADO_MIXTO")
+            {
+                ddlEnteSegSocial.Items.Clear();
+                ddlEnteSegSocial.Items.Add(new ListItem("IESS", "IESS"));
+                ddlEnteSegSocial.SelectedValue = "IESS";
+                ddlEnteSegSocial.Enabled = false;
+                ddlEnteSegSocial.CssClass = "ctrl-input ctrl-readonly";
+            }
+            else
+            {
+                ddlEnteSegSocial.Items.Clear();
+                ddlEnteSegSocial.Items.Add(new ListItem("IESS", "IESS"));
+                ddlEnteSegSocial.Items.Add(new ListItem("ISSFA/ISSPOL", "ISSFA/ISSPOL"));
+                ddlEnteSegSocial.Enabled = true;
+                ddlEnteSegSocial.CssClass = "ctrl-input";
+                if (!string.IsNullOrWhiteSpace(enteDeseado) && ddlEnteSegSocial.Items.FindByValue(enteDeseado) != null)
+                {
+                    ddlEnteSegSocial.SelectedValue = enteDeseado;
+                }
+            }
+        }
+
+        protected void ddlTipoEmpleador_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            ActualizarEnteSeguridadSocial();
+        }
+
+        protected bool IsFilaActiva(object idObj)
+        {
+            if (idObj == null || string.IsNullOrWhiteSpace(hfTrabajadorId.Value)) return false;
+            return string.Equals(idObj.ToString(), hfTrabajadorId.Value, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void ActualizarTabla(string filtroId = "", string filtroEstab = "")
+        {
+            var list = ListaTrabajadores;
+            RdepCabecera cab = ObtenerCabeceraDesdeFormulario();
+
+            foreach (var r in list)
+            {
+                RdepStore.RecalcularTotalesEmpleado(r, cab);
+            }
+
+            IEnumerable<RdepRegistro> resultado = list;
+
+            if (!string.IsNullOrWhiteSpace(filtroId))
+            {
+                string fId = filtroId.Trim().ToLowerInvariant();
+                resultado = resultado.Where(x => (x.empleado.idRet ?? "").ToLowerInvariant().Contains(fId));
+            }
+
+            if (!string.IsNullOrWhiteSpace(filtroEstab))
+            {
+                string fEst = filtroEstab.Trim().ToLowerInvariant();
+                resultado = resultado.Where(x => (x.empleado.estab ?? "").ToLowerInvariant() == fEst);
+            }
+
+            var listaFinal = resultado.ToList();
+            rptRetenciones.DataSource = listaFinal;
+            rptRetenciones.DataBind();
+
+            lblCoincidencias.Text = string.Format("{0} coincidencias encontradas.", listaFinal.Count);
+            phSinTrabajadores.Visible = (listaFinal.Count == 0);
+            btnNuevoTrabajadorBar.Visible = (listaFinal.Count > 0);
+            btnLimpiarFiltro.Visible = (!string.IsNullOrWhiteSpace(filtroId) || !string.IsNullOrWhiteSpace(filtroEstab));
+            VerificarEstadoServicio();
+        }
+
+        protected void btnBuscarTrabajadores_Click(object sender, EventArgs e)
+        {
+            ActualizarTabla(txtFiltroIdentificacion.Text, txtFiltroEstablecimiento.Text);
+        }
+
+        protected void btnLimpiarFiltro_Click(object sender, EventArgs e)
+        {
+            txtFiltroIdentificacion.Text = string.Empty;
+            txtFiltroEstablecimiento.Text = string.Empty;
+            ActualizarTabla();
+        }
+
+        private RdepCabecera ObtenerCabeceraDesdeFormulario()
+        {
+            decimal sbu = 482m;
+            decimal.TryParse(hfSbu.Value.Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out sbu);
+            if (sbu <= 470m) sbu = 482m;
+
+            int anio = 2026;
+            int.TryParse(txtAnioFiscal.Text.Trim(), out anio);
+            if (anio <= 0) anio = 2026;
+
+            return new RdepCabecera
+            {
+                numRuc = txtNumRuc.Text.Trim(),
+                anio = anio,
+                tipoEmpleador = ddlTipoEmpleador.SelectedValue,
+                enteSegSocial = ddlEnteSegSocial.SelectedValue,
+                sbu = sbu,
+                anticipada = chkAnticipada.Checked
+            };
+        }
+
+        private void MostrarMensaje(string texto, string tipo)
+        {
+            pnlMensajes.Visible = true;
+            string bgColor = tipo == "success" ? "#dcfce7" : (tipo == "danger" ? "#fee2e2" : "#f0f9ff");
+            string borderColor = tipo == "success" ? "#86efac" : (tipo == "danger" ? "#fca5a5" : "#bae6fd");
+            string textColor = tipo == "success" ? "#15803d" : (tipo == "danger" ? "#b91c1c" : "#0369a1");
+            string icono = tipo == "success" ? "fa-check-circle" : (tipo == "danger" ? "fa-exclamation-triangle" : "fa-info-circle");
+
+            lblMensajes.Text = string.Format(
+                "<div style='background:{0}; border:1px solid {1}; color:{2}; padding:12px 16px; border-radius:8px; display:flex; align-items:flex-start; gap:10px; font-size:13px; margin-bottom:12px;'>" +
+                "<i class='fa {3}' style='margin-top:2px; font-size:16px;'></i><div>{4}</div></div>",
+                bgColor, borderColor, textColor, icono, texto);
+        }
+
+        // ==========================================
+        // ACCIONES DE NAVEGACIÓN Y CABECERA
+        // ==========================================
+
+        protected void btnVolverFlujo_Click(object sender, EventArgs e)
+        {
+            Response.Redirect("../GestionTributaria/PrincipalFlujo.aspx");
+        }
+
+        protected void btnGuardarAvance_Click(object sender, EventArgs e)
+        {
+            GuardarDatos(true);
+        }
+
+        private bool GuardarDatos(bool mostrarAviso)
+        {
+            RdepCabecera cab = ObtenerCabeceraDesdeFormulario();
+            int userId = Convert.ToInt32(Session["userId"]);
+            string err;
+
+            bool ok = RdepStore.Guardar(IdClienteServicio, userId, cab, ListaTrabajadores, out err);
+            if (ok)
+            {
+                if (mostrarAviso)
+                    MostrarMensaje("Los datos del Anexo RDEP se guardaron correctamente.", "success");
+            }
+            else
+            {
+                MostrarMensaje("Error al guardar: " + err, "danger");
+            }
+            return ok;
+        }
+
+        protected void btnValidarRdep_Click(object sender, EventArgs e)
+        {
+            RdepCabecera cab = ObtenerCabeceraDesdeFormulario();
+            List<string> errores = RdepStore.ValidarRdep(cab, ListaTrabajadores);
+
+            if (errores.Count == 0)
+            {
+                MostrarMensaje("<strong>¡Validación Exitosa!</strong> Toda la nómina y datos del empleador cumplen con el esquema oficial RDEP. Listo para generar XML para DIMM.", "success");
+            }
+            else
+            {
+                string listaHtml = "<ul style='margin:4px 0 0 16px; padding:0;'>";
+                foreach (string er in errores)
+                {
+                    listaHtml += "<li>" + er + "</li>";
+                }
+                listaHtml += "</ul>";
+                MostrarMensaje("<strong>Se encontraron inconsistencias en la validación RDEP:</strong>" + listaHtml, "danger");
+            }
+        }
+
+        protected void btnGenerarXml_Click(object sender, EventArgs e)
+        {
+            RdepCabecera cab = ObtenerCabeceraDesdeFormulario();
+            List<string> errores = RdepStore.ValidarRdep(cab, ListaTrabajadores);
+
+            if (errores.Count > 0)
+            {
+                string listaHtml = "<ul style='margin:4px 0 0 16px; padding:0;'>";
+                foreach (string er in errores) listaHtml += "<li>" + er + "</li>";
+                listaHtml += "</ul>";
+                MostrarMensaje("<strong>No se puede generar el XML debido a observaciones:</strong>" + listaHtml, "danger");
+                return;
+            }
+
+            GuardarDatos(false);
+            hfGestionTerminada.Value = "1";
+            pnlCierreServicio.Visible = true;
+
+            try
+            {
+                string xmlContent = RdepStore.GenerarXmlRdep(cab, ListaTrabajadores);
+                string rucSafe = string.IsNullOrWhiteSpace(cab.numRuc) ? "EMPLEADOR" : cab.numRuc.Trim();
+                string nombreArchivo = string.Format("RDEP_{0}_{1}.xml", rucSafe, cab.anio);
+
+                Response.Clear();
+                Response.ClearHeaders();
+                Response.Buffer = true;
+                Response.ContentType = "text/xml";
+                Response.AddHeader("Content-Disposition", "attachment; filename=" + nombreArchivo);
+                Response.ContentEncoding = System.Text.Encoding.UTF8;
+                Response.BinaryWrite(System.Text.Encoding.UTF8.GetBytes(xmlContent));
+                Response.Flush();
+                Response.End();
+            }
+            catch (System.Threading.ThreadAbortException)
+            {
+                // Manejo estándar de Response.End()
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("Error al generar XML: " + ex.Message, "danger");
+            }
+        }
+
+        // ==========================================
+        // ADMINISTRACIÓN DE LA FICHA DEL TRABAJADOR
+        // ==========================================
+
+        private void LimpiarFormularioTrabajador()
+        {
+            hfTrabajadorId.Value = string.Empty;
+            lblTituloFicha.Text = "Ficha del Trabajador";
+            lblBadgeEstadoFicha.Text = "Nuevo Registro";
+            lblBadgeEstadoFicha.CssClass = "badge-status badge-status-new";
+            hfTabActiva.Value = "tab1";
+
+            ddlBenGalpg.SelectedValue = "NO";
+            ddlEnfcatastro.SelectedValue = "NO";
+
+            ddlNumCargRebGastPers.SelectedValue = "0";
+            ddlTipIdRet.SelectedValue = "C";
+            txtIdRet.Text = string.Empty;
+            txtApellidoTrab.Text = string.Empty;
+            txtNombreTrab.Text = string.Empty;
+            txtEstab.Text = "001";
+            ddlResidenciaTrab.SelectedValue = "01";
+            txtPaisResidencia.Text = string.Empty;
+            ddlAplicaConvenio.SelectedValue = "";
+
+            ddlTipoTrabajDiscap.SelectedValue = "01";
+            txtPorcentajeDiscap.Text = "0";
+            ddlTipIdDiscap.SelectedValue = "N";
+            txtIdDiscap.Text = string.Empty;
+            ddlSisSalNet.SelectedValue = "1";
+
+            txtSuelSal.Text = "0.00";
+            txtSobSuelComRemu.Text = "0.00";
+            txtPartUtil.Text = "0.00";
+            txtIntGrabGen.Text = "0.00";
+            txtImpRentEmpl.Text = "0.00";
+            txtIngGravConEsteEmpl.Text = "0.00";
+
+            txtDecimTer.Text = "0.00";
+            ddlRegionDecimo4to.SelectedValue = "SIERRA_AMAZONICA";
+            txtDecimCuar.Text = "0.00";
+
+            txtFondoReserva.Text = "0.00";
+            txtSalarioDigno.Text = "0.00";
+            txtOtrosIngRenGrav.Text = "0.00";
+
+            txtApoPerIess.Text = "0.00";
+            txtAporPerIessConOtrosEmpls.Text = "0.00";
+
+            txtDeducVivienda.Text = "0.00";
+            txtDeducSalud.Text = "0.00";
+            txtDeducEducartcult.Text = "0.00";
+            txtDeducAliement.Text = "0.00";
+            txtDeducVestim.Text = "0.00";
+            txtDeduccionTurismo.Text = "0.00";
+
+            txtExoDiscap.Text = "0.00";
+            txtExoTerEd.Text = "0.00";
+            txtBasImp.Text = "0.00";
+            txtImpRentCaus.Text = "0.00";
+            txtRebajaGastosPersonales.Text = "0.00";
+            txtImpuestoRentaRebajaGastosPersonales.Text = "0.00";
+            txtValRetAsuOtrosEmpls.Text = "0.00";
+            txtValImpAsuEsteEmpl.Text = "0.00";
+            txtValRet.Text = "0.00";
+        }
+
+        protected void btnNuevoTrabajador_Click(object sender, EventArgs e)
+        {
+            LimpiarFormularioTrabajador();
+            ActualizarTabla(txtFiltroIdentificacion.Text, txtFiltroEstablecimiento.Text);
+        }
+
+        protected void btnLimpiarFicha_Click(object sender, EventArgs e)
+        {
+            LimpiarFormularioTrabajador();
+            ActualizarTabla(txtFiltroIdentificacion.Text, txtFiltroEstablecimiento.Text);
+        }
+
+        protected void rptRetenciones_ItemCommand(object source, RepeaterCommandEventArgs e)
+        {
+            string id = e.CommandArgument.ToString();
+            var list = ListaTrabajadores;
+            var reg = list.FirstOrDefault(x => x.id == id);
+
+            if (e.CommandName == "Editar" && reg != null)
+            {
+                hfTrabajadorId.Value = reg.id;
+                lblTituloFicha.Text = "Ficha de: " + reg.empleado.apellidoTrab + " " + reg.empleado.nombreTrab;
+                lblBadgeEstadoFicha.Text = "Editando";
+                lblBadgeEstadoFicha.CssClass = "badge-status badge-status-edit";
+                hfTabActiva.Value = "tab1";
+
+                ddlBenGalpg.SelectedValue = reg.empleado.benGalpg == "SI" ? "SI" : "NO";
+                ddlEnfcatastro.SelectedValue = reg.empleado.enfcatastro == "SI" ? "SI" : "NO";
+
+                if (ddlNumCargRebGastPers.Items.FindByValue(reg.empleado.numCargRebGastPers.ToString()) != null)
+                    ddlNumCargRebGastPers.SelectedValue = reg.empleado.numCargRebGastPers.ToString();
+                else
+                    ddlNumCargRebGastPers.SelectedValue = "0";
+
+                ddlTipIdRet.SelectedValue = reg.empleado.tipIdRet ?? "C";
+                txtIdRet.Text = reg.empleado.idRet ?? "";
+                txtApellidoTrab.Text = reg.empleado.apellidoTrab ?? "";
+                txtNombreTrab.Text = reg.empleado.nombreTrab ?? "";
+                txtEstab.Text = reg.empleado.estab ?? "001";
+                ddlResidenciaTrab.SelectedValue = reg.empleado.residenciaTrab ?? "01";
+                if (reg.empleado.residenciaTrab == "02")
+                {
+                    txtPaisResidencia.Text = RdepStore.ObtenerNombrePais(reg.empleado.paisResidencia);
+                    if (!string.IsNullOrWhiteSpace(reg.empleado.aplicaConvenio) && ddlAplicaConvenio.Items.FindByValue(reg.empleado.aplicaConvenio) != null)
+                        ddlAplicaConvenio.SelectedValue = reg.empleado.aplicaConvenio;
+                    else
+                        ddlAplicaConvenio.SelectedValue = "NO";
+                }
+                else
+                {
+                    txtPaisResidencia.Text = string.Empty;
+                    ddlAplicaConvenio.SelectedValue = "";
+                }
+
+                ddlTipoTrabajDiscap.SelectedValue = reg.empleado.tipoTrabajDiscap ?? "01";
+                txtPorcentajeDiscap.Text = reg.empleado.porcentajeDiscap.ToString();
+                ddlTipIdDiscap.SelectedValue = reg.empleado.tipIdDiscap ?? "N";
+                txtIdDiscap.Text = (reg.empleado.idDiscap == "999") ? "" : (reg.empleado.idDiscap ?? "");
+                ddlSisSalNet.SelectedValue = reg.sisSalNet.ToString();
+
+                txtSuelSal.Text = reg.suelSal.ToString("0.00", CultureInfo.InvariantCulture);
+                txtSobSuelComRemu.Text = reg.sobSuelComRemu.ToString("0.00", CultureInfo.InvariantCulture);
+                txtPartUtil.Text = reg.partUtil.ToString("0.00", CultureInfo.InvariantCulture);
+                txtIntGrabGen.Text = reg.intGrabGen.ToString("0.00", CultureInfo.InvariantCulture);
+                txtImpRentEmpl.Text = reg.impRentEmpl.ToString("0.00", CultureInfo.InvariantCulture);
+                txtIngGravConEsteEmpl.Text = reg.ingGravConEsteEmpl.ToString("0.00", CultureInfo.InvariantCulture);
+
+                txtDecimTer.Text = reg.decimTer.ToString("0.00", CultureInfo.InvariantCulture);
+                if (ddlRegionDecimo4to.Items.FindByValue(reg.regionDecimoCuarto) != null)
+                    ddlRegionDecimo4to.SelectedValue = reg.regionDecimoCuarto;
+                else
+                    ddlRegionDecimo4to.SelectedValue = "SIERRA_AMAZONICA";
+
+                txtDecimCuar.Text = reg.decimCuar.ToString("0.00", CultureInfo.InvariantCulture);
+                txtFondoReserva.Text = reg.fondoReserva.ToString("0.00", CultureInfo.InvariantCulture);
+                txtSalarioDigno.Text = reg.salarioDigno.ToString("0.00", CultureInfo.InvariantCulture);
+                txtOtrosIngRenGrav.Text = reg.otrosIngRenGrav.ToString("0.00", CultureInfo.InvariantCulture);
+
+                txtApoPerIess.Text = reg.apoPerIess.ToString("0.00", CultureInfo.InvariantCulture);
+                txtAporPerIessConOtrosEmpls.Text = reg.aporPerIessConOtrosEmpls.ToString("0.00", CultureInfo.InvariantCulture);
+
+                txtDeducVivienda.Text = reg.deducVivienda.ToString("0.00", CultureInfo.InvariantCulture);
+                txtDeducSalud.Text = reg.deducSalud.ToString("0.00", CultureInfo.InvariantCulture);
+                txtDeducEducartcult.Text = reg.deducEducartcult.ToString("0.00", CultureInfo.InvariantCulture);
+                txtDeducAliement.Text = reg.deducAliement.ToString("0.00", CultureInfo.InvariantCulture);
+                txtDeducVestim.Text = reg.deducVestim.ToString("0.00", CultureInfo.InvariantCulture);
+                txtDeduccionTurismo.Text = reg.deduccionTurismo.ToString("0.00", CultureInfo.InvariantCulture);
+
+                txtExoDiscap.Text = reg.exoDiscap.ToString("0.00", CultureInfo.InvariantCulture);
+                txtExoTerEd.Text = reg.exoTerEd.ToString("0.00", CultureInfo.InvariantCulture);
+                txtBasImp.Text = reg.basImp.ToString("0.00", CultureInfo.InvariantCulture);
+                txtImpRentCaus.Text = reg.impRentCaus.ToString("0.00", CultureInfo.InvariantCulture);
+                txtRebajaGastosPersonales.Text = reg.rebajaGastosPersonales.ToString("0.00", CultureInfo.InvariantCulture);
+                txtImpuestoRentaRebajaGastosPersonales.Text = reg.impuestoRentaRebajaGastosPersonales.ToString("0.00", CultureInfo.InvariantCulture);
+
+                txtValRetAsuOtrosEmpls.Text = reg.valRetAsuOtrosEmpls.ToString("0.00", CultureInfo.InvariantCulture);
+                txtValImpAsuEsteEmpl.Text = reg.valImpAsuEsteEmpl.ToString("0.00", CultureInfo.InvariantCulture);
+                txtValRet.Text = reg.valRet.ToString("0.00", CultureInfo.InvariantCulture);
+
+                ActualizarTabla(txtFiltroIdentificacion.Text, txtFiltroEstablecimiento.Text);
+            }
+            else if (e.CommandName == "Eliminar" && reg != null)
+            {
+                list.Remove(reg);
+                ListaTrabajadores = list;
+                if (hfTrabajadorId.Value == reg.id)
+                {
+                    LimpiarFormularioTrabajador();
+                }
+                ActualizarTabla(txtFiltroIdentificacion.Text, txtFiltroEstablecimiento.Text);
+                GuardarDatos(false);
+                MostrarMensaje("Trabajador eliminado de la nómina.", "info");
+            }
+        }
+
+        // ==========================================
+        // CÁLCULOS AUTOMÁTICOS
+        // ==========================================
+
+        private decimal Dec(string txt)
+        {
+            if (string.IsNullOrWhiteSpace(txt)) return 0m;
+            decimal val = 0m;
+            decimal.TryParse(txt.Trim().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out val);
+            return val;
+        }
+
+        private int IntVal(string txt, int defVal = 0)
+        {
+            if (string.IsNullOrWhiteSpace(txt)) return defVal;
+            int val = defVal;
+            int.TryParse(txt.Trim(), out val);
+            return val;
+        }
+
+        protected void btnAutoCalcularDecimo3ro_Click(object sender, EventArgs e)
+        {
+            hfTabActiva.Value = "tab2";
+            decimal baseComp = Dec(txtSuelSal.Text) + Dec(txtSobSuelComRemu.Text);
+            string desglose;
+            decimal decimo = RdepStore.CalcularDecimoTercero(baseComp, 12, 360, out desglose);
+            txtDecimTer.Text = decimo.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        protected void btnAutoCalcularDecimo4to_Click(object sender, EventArgs e)
+        {
+            hfTabActiva.Value = "tab2";
+            string region = ddlRegionDecimo4to.SelectedValue;
+            decimal sbu = Dec(hfSbu.Value);
+            if (sbu <= 0) sbu = 460m;
+
+            string desglose;
+            decimal decimo = RdepStore.CalcularDecimoCuarto(region, sbu, 360, out desglose);
+            txtDecimCuar.Text = decimo.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        protected void btnAutoAporteIess_Click(object sender, EventArgs e)
+        {
+            hfTabActiva.Value = "tab3";
+            decimal baseGrav = Dec(txtSuelSal.Text) + Dec(txtSobSuelComRemu.Text) + Dec(txtPartUtil.Text) + Dec(txtImpRentEmpl.Text);
+            txtIngGravConEsteEmpl.Text = baseGrav.ToString("0.00", CultureInfo.InvariantCulture);
+            decimal apo = RdepStore.CalcularAporteIess(baseGrav);
+            txtApoPerIess.Text = apo.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        protected void btnRecalcularFicha_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrEmpty(hfTabActiva.Value))
+            {
+                hfTabActiva.Value = "tab4";
+            }
+            RecalcularFichaEnPantalla();
+        }
+
+        private void RecalcularFichaEnPantalla()
+        {
+            decimal ingEste = Dec(txtSuelSal.Text) + Dec(txtSobSuelComRemu.Text) + Dec(txtPartUtil.Text) + Dec(txtImpRentEmpl.Text);
+            txtIngGravConEsteEmpl.Text = ingEste.ToString("0.00", CultureInfo.InvariantCulture);
+
+            decimal ingOtros = Dec(txtIntGrabGen.Text);
+            decimal apoEste = Dec(txtApoPerIess.Text);
+            decimal apoOtros = Dec(txtAporPerIessConOtrosEmpls.Text);
+            decimal exoDisc = Dec(txtExoDiscap.Text);
+            decimal exoTer = Dec(txtExoTerEd.Text);
+
+            int anio;
+            if (!int.TryParse(txtAnioFiscal.Text, out anio)) anio = DateTime.Now.Year;
+
+            decimal totalIngresos = ingEste + ingOtros;
+            decimal totalAportes = apoEste + apoOtros;
+            decimal totalExoneraciones = exoDisc + exoTer;
+
+            decimal baseImp = Math.Max(0m, Math.Round(totalIngresos - totalAportes - totalExoneraciones, 2));
+            txtBasImp.Text = baseImp.ToString("0.00", CultureInfo.InvariantCulture);
+
+            decimal impCausado = RdepStore.CalcularImpuestoRenta(anio, baseImp);
+            txtImpRentCaus.Text = impCausado.ToString("0.00", CultureInfo.InvariantCulture);
+
+            decimal totalGastos = Dec(txtDeducVivienda.Text) + Dec(txtDeducSalud.Text) + Dec(txtDeducEducartcult.Text) +
+                                  Dec(txtDeducAliement.Text) + Dec(txtDeducVestim.Text) + Dec(txtDeduccionTurismo.Text);
+
+            int cargas = Convert.ToInt32(ddlNumCargRebGastPers.SelectedValue);
+            bool enfCat = (ddlEnfcatastro.SelectedValue == "SI");
+            decimal rebaja = RdepStore.CalcularRebajaGastosPersonales(anio, cargas, enfCat, totalGastos);
+            txtRebajaGastosPersonales.Text = rebaja.ToString("0.00", CultureInfo.InvariantCulture);
+
+            decimal impTrasRebaja = Math.Max(0m, Math.Round(impCausado - rebaja, 2));
+            txtImpuestoRentaRebajaGastosPersonales.Text = impTrasRebaja.ToString("0.00", CultureInfo.InvariantCulture);
+
+            decimal retOtros = Dec(txtValRetAsuOtrosEmpls.Text);
+            decimal valRetFinal = Math.Max(0m, Math.Round(impTrasRebaja - retOtros, 2));
+            txtValRet.Text = valRetFinal.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        protected void btnGuardarTrabajador_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtIdRet.Text))
+            {
+                hfTabActiva.Value = "tab1";
+                MostrarMensaje("Debe ingresar la identificación del trabajador (Pestaña 1. DATOS DEL TRABAJADOR).", "danger");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(txtApellidoTrab.Text) || string.IsNullOrWhiteSpace(txtNombreTrab.Text))
+            {
+                hfTabActiva.Value = "tab1";
+                MostrarMensaje("Debe ingresar los apellidos y nombres del trabajador (Pestaña 1. DATOS DEL TRABAJADOR).", "danger");
+                return;
+            }
+
+            RecalcularFichaEnPantalla();
+
+            var list = ListaTrabajadores;
+            string uid = hfTrabajadorId.Value;
+            RdepRegistro reg = list.FirstOrDefault(x => x.id == uid);
+
+            if (reg == null)
+            {
+                reg = new RdepRegistro();
+                reg.id = Guid.NewGuid().ToString("N");
+                list.Add(reg);
+            }
+
+            // Mapear campos de identificación exactamente al DIMM
+            reg.empleado.benGalpg = ddlBenGalpg.SelectedValue;
+            reg.empleado.enfcatastro = ddlEnfcatastro.SelectedValue;
+            reg.empleado.numCargRebGastPers = Convert.ToInt32(ddlNumCargRebGastPers.SelectedValue);
+
+            reg.empleado.tipIdRet = ddlTipIdRet.SelectedValue;
+            reg.empleado.idRet = txtIdRet.Text.Trim();
+            reg.empleado.apellidoTrab = txtApellidoTrab.Text.Trim().ToUpperInvariant();
+            reg.empleado.nombreTrab = txtNombreTrab.Text.Trim().ToUpperInvariant();
+            reg.empleado.estab = string.IsNullOrWhiteSpace(txtEstab.Text) ? "001" : txtEstab.Text.Trim();
+            reg.empleado.residenciaTrab = ddlResidenciaTrab.SelectedValue;
+            if (reg.empleado.residenciaTrab == "01")
+            {
+                reg.empleado.paisResidencia = "593";
+                reg.empleado.aplicaConvenio = "NA";
+            }
+            else
+            {
+                reg.empleado.paisResidencia = RdepStore.ObtenerCodigoPais(txtPaisResidencia.Text);
+                reg.empleado.aplicaConvenio = string.IsNullOrWhiteSpace(ddlAplicaConvenio.SelectedValue) ? "NO" : ddlAplicaConvenio.SelectedValue;
+            }
+
+            reg.empleado.tipoTrabajDiscap = ddlTipoTrabajDiscap.SelectedValue;
+            reg.empleado.porcentajeDiscap = IntVal(txtPorcentajeDiscap.Text, 0);
+            reg.empleado.tipIdDiscap = ddlTipIdDiscap.SelectedValue;
+            reg.empleado.idDiscap = string.IsNullOrWhiteSpace(txtIdDiscap.Text) ? "999" : txtIdDiscap.Text.Trim();
+            reg.sisSalNet = Convert.ToInt32(ddlSisSalNet.SelectedValue);
+
+            // Mapear ingresos gravados
+            reg.suelSal = Dec(txtSuelSal.Text);
+            reg.sobSuelComRemu = Dec(txtSobSuelComRemu.Text);
+            reg.partUtil = Dec(txtPartUtil.Text);
+            reg.intGrabGen = Dec(txtIntGrabGen.Text);
+            reg.impRentEmpl = Dec(txtImpRentEmpl.Text);
+            reg.ingGravConEsteEmpl = Dec(txtIngGravConEsteEmpl.Text);
+
+            // Décimos y beneficios
+            reg.decimTer = Dec(txtDecimTer.Text);
+            reg.regionDecimoCuarto = ddlRegionDecimo4to.SelectedValue;
+            reg.decimCuar = Dec(txtDecimCuar.Text);
+
+            reg.fondoReserva = Dec(txtFondoReserva.Text);
+            reg.salarioDigno = Dec(txtSalarioDigno.Text);
+            reg.otrosIngRenGrav = Dec(txtOtrosIngRenGrav.Text);
+
+            // Aportes y deducciones
+            reg.apoPerIess = Dec(txtApoPerIess.Text);
+            reg.aporPerIessConOtrosEmpls = Dec(txtAporPerIessConOtrosEmpls.Text);
+
+            reg.deducVivienda = Dec(txtDeducVivienda.Text);
+            reg.deducSalud = Dec(txtDeducSalud.Text);
+            reg.deducEducartcult = Dec(txtDeducEducartcult.Text);
+            reg.deducAliement = Dec(txtDeducAliement.Text);
+            reg.deducVestim = Dec(txtDeducVestim.Text);
+            reg.deduccionTurismo = Dec(txtDeduccionTurismo.Text);
+
+            // Exoneraciones y liquidación
+            reg.exoDiscap = Dec(txtExoDiscap.Text);
+            reg.exoTerEd = Dec(txtExoTerEd.Text);
+            reg.basImp = Dec(txtBasImp.Text);
+            reg.impRentCaus = Dec(txtImpRentCaus.Text);
+            reg.rebajaGastosPersonales = Dec(txtRebajaGastosPersonales.Text);
+            reg.impuestoRentaRebajaGastosPersonales = Dec(txtImpuestoRentaRebajaGastosPersonales.Text);
+            reg.valRetAsuOtrosEmpls = Dec(txtValRetAsuOtrosEmpls.Text);
+            reg.valImpAsuEsteEmpl = Dec(txtValImpAsuEsteEmpl.Text);
+            reg.valRet = Dec(txtValRet.Text);
+
+            ListaTrabajadores = list;
+            hfTrabajadorId.Value = reg.id;
+            lblTituloFicha.Text = "Ficha de: " + reg.empleado.apellidoTrab + " " + reg.empleado.nombreTrab;
+            lblBadgeEstadoFicha.Text = "Registrado";
+            lblBadgeEstadoFicha.CssClass = "badge-status badge-status-edit";
+
+            ActualizarTabla(txtFiltroIdentificacion.Text, txtFiltroEstablecimiento.Text);
+            GuardarDatos(false);
+
+            MostrarMensaje(string.Format("✓ Trabajador <strong>'{0} {1}'</strong> guardado exitosamente en la nómina superior.", reg.empleado.apellidoTrab, reg.empleado.nombreTrab), "success");
+        }
+
+        private void VerificarEstadoServicio()
+        {
+            try
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    int idServ = IdClienteServicio;
+                    var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(s => s.sec == idServ);
+                    bool yaFinalizado = (venta != null && venta.estadoProceso == 1);
+                    if (yaFinalizado)
+                    {
+                        lblEstadoServicioBadge.Text = "Finalizado";
+                        lblEstadoServicioBadge.CssClass = "badge-status badge-status-new";
+                        btnFinalizarServicio.Enabled = false;
+                        btnFinalizarServicio.Text = "Servicio Ya Finalizado";
+                        pnlCierreServicio.Visible = true;
+                        if (btnFinalizarTop != null) btnFinalizarTop.Visible = false;
+                        if (btnFinalizarDesdeTab4 != null) btnFinalizarDesdeTab4.Visible = false;
+                    }
+                    else
+                    {
+                        lblEstadoServicioBadge.Text = "En Análisis";
+                        lblEstadoServicioBadge.CssClass = "badge-status badge-status-edit";
+                        btnFinalizarServicio.Enabled = true;
+
+                        // Solo mostrar el aviso inferior cuando la gestión esté terminada
+                        bool gestionTerminada = (hfGestionTerminada != null && hfGestionTerminada.Value == "1");
+                        pnlCierreServicio.Visible = gestionTerminada;
+
+                        // Los botones de finalizar al final se habilitan si ya hay trabajadores registrados
+                        bool hayTrabajadores = (ListaTrabajadores != null && ListaTrabajadores.Count > 0);
+                        if (btnFinalizarTop != null) btnFinalizarTop.Visible = hayTrabajadores;
+                        if (btnFinalizarDesdeTab4 != null) btnFinalizarDesdeTab4.Visible = hayTrabajadores;
+                    }
+                }
+            }
+            catch { }
+        }
+
+        protected void btnFinalizarServicio_Click(object sender, EventArgs e)
+        {
+            RdepCabecera cab = ObtenerCabeceraDesdeFormulario();
+            List<string> errores = RdepStore.ValidarRdep(cab, ListaTrabajadores);
+
+            if (errores.Count > 0)
+            {
+                string listaHtml = "<ul style='margin:4px 0 0 16px; padding:0;'>";
+                foreach (string er in errores) listaHtml += "<li>" + er + "</li>";
+                listaHtml += "</ul>";
+                MostrarMensaje("<strong>Para finalizar el servicio debe cumplir con las siguientes validaciones:</strong>" + listaHtml, "danger");
+                return;
+            }
+
+            GuardarDatos(false);
+
+            int userId = Convert.ToInt32(Session["userId"]);
+            if (VentasFlujoService.FinalizarVenta(IdClienteServicio, userId))
+            {
+                MostrarMensaje("✓ Servicio RDEP finalizado exitosamente. Redirigiendo a la bandeja de análisis...", "success");
+                Response.Redirect("../GestionTributaria/PrincipalFlujo.aspx");
+            }
+            else
+            {
+                MostrarMensaje("No fue posible finalizar el servicio en el flujo. Verifique el estado de la venta.", "danger");
+            }
+        }
+    }
+}
