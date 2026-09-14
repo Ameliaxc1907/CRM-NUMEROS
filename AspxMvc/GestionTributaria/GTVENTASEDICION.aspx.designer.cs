@@ -679,6 +679,24 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlMesFinal;
+ 
+        /// <summary>
+        /// Control pnlPatrimonialTipoDecCol.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlPatrimonialTipoDecCol;
+
+        /// <summary>
+        /// Control pnlPatrimonialConyugalCard.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlPatrimonialConyugalCard;
 
         /// <summary>
         /// Control lblValorReclamo.

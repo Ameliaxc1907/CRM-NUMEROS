@@ -227,6 +227,21 @@ END";
                 using (SqlConnection conexion = CrearConexion())
                 {
                     conexion.Open();
+                    // Obtener año fiscal de la venta original como fuente de verdad
+                    if (idClienteServicio > 0)
+                    {
+                        using (SqlCommand cmdVenta = new SqlCommand("SELECT anio FROM dbo.GTCLIENTESSERVICIOS WHERE sec = @id", conexion))
+                        {
+                            cmdVenta.Parameters.Add("@id", SqlDbType.Int).Value = idClienteServicio;
+                            object valAnio = cmdVenta.ExecuteScalar();
+                            int anioVenta;
+                            if (valAnio != null && int.TryParse(valAnio.ToString().Trim(), out anioVenta) && anioVenta > 0)
+                            {
+                                cabecera.anio = anioVenta;
+                            }
+                        }
+                    }
+
                     using (SqlCommand cmd = new SqlCommand(
                         "SELECT TipoRegistro, DatosJson FROM " + NombreTabla +
                         " WHERE IdClienteServicio = @id AND Estado = 'A' ORDER BY Orden, IdDetalle", conexion))
@@ -245,7 +260,13 @@ END";
                                     try
                                     {
                                         var c = serializer.Deserialize<RdepCabecera>(json);
-                                        if (c != null) cabecera = c;
+                                        if (c != null)
+                                        {
+                                            int anioOrig = cabecera.anio;
+                                            cabecera = c;
+                                            if (anioOrig > 0)
+                                                cabecera.anio = anioOrig;
+                                        }
                                     }
                                     catch { }
                                 }
@@ -409,7 +430,21 @@ END";
         {
             if (baseImponible <= 0) return 0m;
 
-            if (anio >= 2024)
+            if (anio >= 2025)
+            {
+                if (baseImponible <= 12081m) return 0m;
+                if (baseImponible <= 15387m) return Math.Round((baseImponible - 12081m) * 0.05m, 2);
+                if (baseImponible <= 19978m) return Math.Round(165m + (baseImponible - 15387m) * 0.10m, 2);
+                if (baseImponible <= 26422m) return Math.Round(624m + (baseImponible - 19978m) * 0.12m, 2);
+                if (baseImponible <= 34770m) return Math.Round(1398m + (baseImponible - 26422m) * 0.15m, 2);
+                if (baseImponible <= 46089m) return Math.Round(2650m + (baseImponible - 34770m) * 0.20m, 2);
+                if (baseImponible <= 61359m) return Math.Round(4914m + (baseImponible - 46089m) * 0.25m, 2);
+                if (baseImponible <= 81817m) return Math.Round(8731m + (baseImponible - 61359m) * 0.30m, 2);
+                if (baseImponible <= 108810m) return Math.Round(14869m + (baseImponible - 81817m) * 0.35m, 2);
+                return Math.Round(24316m + (baseImponible - 108810m) * 0.37m, 2);
+            }
+
+            if (anio == 2024)
             {
                 if (baseImponible <= 11902m) return 0m;
                 if (baseImponible <= 15159m) return Math.Round((baseImponible - 11902m) * 0.05m, 2);
@@ -466,14 +501,15 @@ END";
 
             reg.ingGravConEsteEmpl = Math.Round(reg.suelSal + reg.sobSuelComRemu + reg.partUtil + reg.impRentEmpl, 2);
 
-            if (reg.apoPerIess == 0m && reg.ingGravConEsteEmpl > 0m)
+            decimal materiaGravadaIess = Math.Round(reg.suelSal + reg.sobSuelComRemu, 2);
+            if (reg.apoPerIess == 0m && materiaGravadaIess > 0m)
             {
-                reg.apoPerIess = CalcularAporteIess(reg.ingGravConEsteEmpl);
+                reg.apoPerIess = CalcularAporteIess(materiaGravadaIess);
             }
 
             if (reg.empleado.tipoTrabajDiscap == "02" || reg.empleado.tipoTrabajDiscap == "03")
             {
-                decimal fraccionBasica = cab.anio >= 2024 ? 11902m : 11722m;
+                decimal fraccionBasica = cab.anio >= 2025 ? 12081m : (cab.anio == 2024 ? 11902m : 11722m);
                 decimal porcentajeTabla = 0m;
                 int p = reg.empleado.porcentajeDiscap;
                 if (p >= 85) porcentajeTabla = 1.00m;
@@ -503,6 +539,34 @@ END";
             {
                 reg.valRet = Math.Max(0m, Math.Round(reg.impuestoRentaRebajaGastosPersonales - reg.valRetAsuOtrosEmpls, 2));
             }
+        }
+
+        public static bool ValidarCedula(string cedula)
+        {
+            if (string.IsNullOrWhiteSpace(cedula)) return false;
+            cedula = cedula.Trim();
+            if (cedula.Length != 10) return false;
+            long val;
+            if (!long.TryParse(cedula, out val)) return false;
+
+            int prov;
+            if (!int.TryParse(cedula.Substring(0, 2), out prov)) return false;
+            if ((prov < 1 || prov > 24) && prov != 30) return false;
+
+            int tercerDigito = cedula[2] - '0';
+            if (tercerDigito >= 6) return false;
+
+            int[] coeficientes = { 2, 1, 2, 1, 2, 1, 2, 1, 2 };
+            int suma = 0;
+            for (int i = 0; i < 9; i++)
+            {
+                int mult = (cedula[i] - '0') * coeficientes[i];
+                if (mult >= 10) mult -= 9;
+                suma += mult;
+            }
+
+            int digitoVerificador = (10 - (suma % 10)) % 10;
+            return digitoVerificador == (cedula[9] - '0');
         }
 
         // ==========================================
@@ -553,9 +617,20 @@ END";
                 else
                 {
                     string idClean = emp.empleado.idRet.Trim();
-                    if (emp.empleado.tipIdRet == "C" && idClean.Length != 10)
+                    if (emp.empleado.tipIdRet == "C")
                     {
-                        errores.Add(string.Format("{0}: La cédula '{1}' debe contener exactamente 10 dígitos.", refEmp, idClean));
+                        if (idClean.Length != 10)
+                        {
+                            errores.Add(string.Format("{0}: La cédula '{1}' debe contener exactamente 10 dígitos.", refEmp, idClean));
+                        }
+                        else if (!ValidarCedula(idClean))
+                        {
+                            errores.Add(string.Format("{0}: La cédula '{1}' no es válida (falló la verificación módulo 10 para cédulas ecuatorianas).", refEmp, idClean));
+                        }
+                    }
+                    else if (emp.empleado.tipIdRet == "R" && idClean.Length != 13)
+                    {
+                        errores.Add(string.Format("{0}: El RUC '{1}' debe contener exactamente 13 dígitos.", refEmp, idClean));
                     }
                 }
 
@@ -581,6 +656,21 @@ END";
                         refEmp, emp.ingGravConEsteEmpl, sumaCalc));
                 }
 
+                decimal materiaGravada = Math.Round(emp.suelSal + emp.sobSuelComRemu, 2);
+                decimal maxAporte = Math.Round(materiaGravada * 0.0945m + 0.05m, 2);
+                if (emp.apoPerIess > maxAporte)
+                {
+                    errores.Add(string.Format("{0}: El aporte personal al IESS (${1:F2}) no puede ser superior al 9.45% de la materia gravada (sueldos + sobretiempos = ${2:F2}). Máximo permitido: ${3:F2}.",
+                        refEmp, emp.apoPerIess, materiaGravada, Math.Round(materiaGravada * 0.0945m, 2)));
+                }
+
+                decimal impEsperado = CalcularImpuestoRenta(cab.anio, emp.basImp);
+                if (Math.Abs(emp.impRentCaus - impEsperado) > 0.05m)
+                {
+                    errores.Add(string.Format("{0}: El impuesto causado (${1:F2}) no coincide con la tabla oficial {2} para la base imponible ${3:F2} (debe ser ${4:F2}).",
+                        refEmp, emp.impRentCaus, cab.anio, emp.basImp, impEsperado));
+                }
+
                 if (emp.basImp < 0m)
                 {
                     errores.Add(string.Format("{0}: La base imponible no puede ser negativa.", refEmp));
@@ -597,6 +687,36 @@ END";
         private static string Fmt(decimal val)
         {
             return val.ToString("0.00", CultureInfo.InvariantCulture);
+        }
+
+        public static string LimpiarTextoDimm(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+                return string.Empty;
+
+            string s = texto.Trim().ToUpperInvariant();
+            s = s.Replace("Á", "A")
+                 .Replace("É", "E")
+                 .Replace("Í", "I")
+                 .Replace("Ó", "O")
+                 .Replace("Ú", "U")
+                 .Replace("Ü", "U")
+                 .Replace("À", "A")
+                 .Replace("È", "E")
+                 .Replace("Ì", "I")
+                 .Replace("Ò", "O")
+                 .Replace("Ù", "U");
+
+            var sb = new StringBuilder();
+            foreach (char c in s)
+            {
+                if ((c >= 'A' && c <= 'Z') || c == ' ' || c == 'Ñ')
+                {
+                    sb.Append(c);
+                }
+            }
+
+            return System.Text.RegularExpressions.Regex.Replace(sb.ToString().Trim(), @"\s+", " ");
         }
 
         public static string GenerarXmlRdep(RdepCabecera cab, List<RdepRegistro> empleados)
@@ -626,8 +746,8 @@ END";
                         new XElement("numCargRebGastPers", emp.numCargRebGastPers),
                         new XElement("tipIdRet", emp.tipIdRet ?? "C"),
                         new XElement("idRet", (emp.idRet ?? "").Trim()),
-                        new XElement("apellidoTrab", (emp.apellidoTrab ?? "").Trim().ToUpperInvariant()),
-                        new XElement("nombreTrab", (emp.nombreTrab ?? "").Trim().ToUpperInvariant()),
+                        new XElement("apellidoTrab", LimpiarTextoDimm(emp.apellidoTrab)),
+                        new XElement("nombreTrab", LimpiarTextoDimm(emp.nombreTrab)),
                         new XElement("estab", (emp.estab ?? "001").Trim()),
                         new XElement("residenciaTrab", emp.residenciaTrab ?? "01"),
                         new XElement("paisResidencia", emp.residenciaTrab == "02" ? ObtenerCodigoPais(emp.paisResidencia) : "593"),

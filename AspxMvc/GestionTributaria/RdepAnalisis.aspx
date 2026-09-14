@@ -1,6 +1,7 @@
 <%@ Page Title="Análisis - Anexo Relación Dependencia" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="RdepAnalisis.aspx.cs" Inherits="AspxMvc.GestionTributaria.RdepAnalisis" MaintainScrollPositionOnPostBack="true" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <link rel="stylesheet" href="../css/font-awesome.css" />
     <style>
         .rdep-page-container {
             width: 100%;
@@ -1012,20 +1013,26 @@
                 </div>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <asp:LinkButton ID="btnVolverFlujo" runat="server" CssClass="btn-action-secondary" OnClick="btnVolverFlujo_Click">
-                    <i class="fa fa-arrow-left"></i> Volver a Bandeja
+                <asp:LinkButton ID="btnVolverFlujo" runat="server" CssClass="btn-action-secondary" OnClick="btnVolverFlujo_Click" Style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-weight: 600;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    <span>Volver a Bandeja</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnGuardarAvance" runat="server" CssClass="btn-action-secondary" OnClick="btnGuardarAvance_Click">
-                    <i class="fa fa-save"></i> Guardar Avance
+                <span style="height: 24px; width: 1px; background: #cbd5e1; margin: 0 4px;"></span>
+                <asp:LinkButton ID="btnGuardarAvance" runat="server" CssClass="btn-action-secondary" OnClick="btnGuardarAvance_Click" Style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-weight: 600;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                    <span>Guardar Avance</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnValidarRdep" runat="server" CssClass="btn-action-secondary" OnClick="btnValidarRdep_Click">
-                    <i class="fa fa-check-circle"></i> Validar RDEP
+                <asp:LinkButton ID="btnValidarRdep" runat="server" CssClass="btn-action-secondary" OnClick="btnValidarRdep_Click" Style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-weight: 600;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    <span>Validar RDEP</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnGenerarXml" runat="server" CssClass="btn-action-primary" OnClick="btnGenerarXml_Click">
-                    <i class="fa fa-file-code-o"></i> Generar XML para DIMM
+                <asp:LinkButton ID="btnGenerarXml" runat="server" CssClass="btn-action-primary" OnClick="btnGenerarXml_Click" Style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-weight: 700;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span>Generar XML para DIMM</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnFinalizarTop" runat="server" CssClass="btn-action-primary" Style="background: #16a34a !important; border-color: #15803d !important;" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio de Relación de Dependencia? Esta acción registrará el cierre en el flujo de análisis.');" Visible="false">
-                    <i class="fa fa-flag-checkered"></i> Finalizar Servicio
+                <asp:LinkButton ID="btnFinalizarTop" runat="server" CssClass="btn-action-primary" Style="background: #16a34a !important; border-color: #15803d !important; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-weight: 700;" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio de Relación de Dependencia? Esta acción registrará el cierre en el flujo de análisis.');" Visible="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                    <span>Finalizar Servicio</span>
                 </asp:LinkButton>
             </div>
         </div>
@@ -1163,11 +1170,13 @@
                                     <td style="text-align: right; font-family: monospace;"><%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00}", Eval("impRentCaus")) %></td>
                                     <td style="text-align: right; font-family: monospace; font-weight: 700; color: #075985;"><%# string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00}", Eval("valRet")) %></td>
                                     <td style="text-align: center; white-space: nowrap;">
-                                        <asp:LinkButton ID="btnEditar" runat="server" CommandName="Editar" CommandArgument='<%# Eval("id") %>' CssClass="btn-action-secondary" Style="padding: 2px 8px; font-size: 11px; height: 26px; min-height: 26px;">
-                                            <i class="fa fa-pencil"></i> Editar
+                                        <asp:LinkButton ID="btnEditar" runat="server" CommandName="Editar" CommandArgument='<%# Eval("id") %>' CssClass="btn-action-secondary" Style="padding: 2px 8px; font-size: 11px; height: 26px; min-height: 26px; display: inline-flex; align-items: center; gap: 4px;">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                            <span>Editar</span>
                                         </asp:LinkButton>
-                                        <asp:LinkButton ID="btnEliminar" runat="server" CommandName="Eliminar" CommandArgument='<%# Eval("id") %>' CssClass="btn-action-danger" OnClientClick="return confirm('¿Está seguro de eliminar este trabajador?');">
-                                            <i class="fa fa-trash"></i>
+                                        <asp:LinkButton ID="btnEliminar" runat="server" CommandName="Eliminar" CommandArgument='<%# Eval("id") %>' CssClass="btn-action-danger" Style="padding: 2px 8px; font-size: 11px; height: 26px; min-height: 26px; display: inline-flex; align-items: center; gap: 4px;" OnClientClick="return confirm('¿Está seguro de eliminar este trabajador de la nómina?');" title="Eliminar trabajador">
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                                            <span>Eliminar</span>
                                         </asp:LinkButton>
                                     </td>
                                 </tr>
@@ -1211,14 +1220,17 @@
                     <asp:Label ID="lblBadgeEstadoFicha" runat="server" CssClass="badge-status badge-status-new" Text="Nuevo Registro"></asp:Label>
                 </div>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                    <asp:LinkButton ID="btnRecalcularFichaTop" runat="server" CssClass="btn-action-secondary" OnClick="btnRecalcularFicha_Click">
-                        <i class="fa fa-calculator"></i> Recalcular Ficha
+                    <asp:LinkButton ID="btnLimpiarFichaTop" runat="server" CssClass="btn-action-secondary" OnClick="btnLimpiarFicha_Click" Style="display: inline-flex; align-items: center; gap: 5px;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span>Limpiar / Nuevo</span>
                     </asp:LinkButton>
-                    <asp:LinkButton ID="btnLimpiarFichaTop" runat="server" CssClass="btn-action-secondary" OnClick="btnLimpiarFicha_Click">
-                        <i class="fa fa-plus"></i> Limpiar / Nuevo
+                    <asp:LinkButton ID="btnRecalcularFichaTop" runat="server" CssClass="btn-action-secondary" OnClick="btnRecalcularFicha_Click" Style="display: inline-flex; align-items: center; gap: 5px;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="18"></line><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01"></path></svg>
+                        <span>Recalcular Ficha</span>
                     </asp:LinkButton>
-                    <asp:LinkButton ID="btnGuardarTrabajadorTop" runat="server" CssClass="btn-action-primary" OnClick="btnGuardarTrabajador_Click">
-                        <i class="fa fa-check"></i> Guardar Trabajador en Nómina
+                    <asp:LinkButton ID="btnGuardarTrabajadorTop" runat="server" CssClass="btn-action-primary" OnClick="btnGuardarTrabajador_Click" Style="display: inline-flex; align-items: center; gap: 5px;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        <span>Guardar Trabajador en Nómina</span>
                     </asp:LinkButton>
                 </div>
             </div>
@@ -1277,7 +1289,7 @@
                                 <asp:ListItem Value="2">2</asp:ListItem>
                                 <asp:ListItem Value="3">3</asp:ListItem>
                                 <asp:ListItem Value="4">4</asp:ListItem>
-                                <asp:ListItem Value="5">5</asp:ListItem>
+                                <asp:ListItem Value="5">5 o más</asp:ListItem>
                             </asp:DropDownList>
                         </div>
                     </div>

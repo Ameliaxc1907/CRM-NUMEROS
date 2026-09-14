@@ -1580,6 +1580,8 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlAnexoPatrimonial;
+        protected global::System.Web.UI.WebControls.Panel pnlPatrimonialTipoDecCol;
+        protected global::System.Web.UI.WebControls.Panel pnlPatrimonialConyugalCard;
 
         /// <summary>
         /// Control hfPatrimonialData.

@@ -726,7 +726,7 @@
             vertical-align: middle !important;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260908-conyugal2" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260914-pat2" />
     <style>        html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad label[for$='chkConfirmarRequisitosSociedad'],
         html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rfdCheckboxUnchecked,
         html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rfdCheckboxChecked {
@@ -1854,55 +1854,59 @@
                                         </div>
 
                                         <!-- TIPO DE DECLARACIÓN (ANEXO PATRIMONIAL ESTILO DIMM SRI) -->
-                                        <div id="divPatrimonialTipoDecCol" class="patrimonial-tipo-dec-field" style="display: none; align-items: center; gap: 10px;">
-                                            <label for="patTopXmlTipoDec" class="label-modern" style="white-space: nowrap; font-weight: bold; color: #004b87;">Tipo declaraci&oacute;n: <span style="color:red;">*</span></label>
-                                            <select id="patTopXmlTipoDec" class="input-modern-full patrimonial-top-select">
-                                                <option value="IND" selected>Individual</option>
-                                                <option value="CON">Sociedad conyugal o uni&oacute;n de hecho</option>
-                                                <option value="SOC">Sociedad</option>
-                                            </select>
-                                        </div>
+                                        <asp:Panel ID="pnlPatrimonialTipoDecCol" runat="server" Visible="False">
+                                            <div id="divPatrimonialTipoDecCol" class="patrimonial-tipo-dec-field" style="display: flex; align-items: center; gap: 10px;">
+                                                <label for="patTopXmlTipoDec" class="label-modern" style="white-space: nowrap; font-weight: bold; color: #004b87;">Tipo declaraci&oacute;n: <span style="color:red;">*</span></label>
+                                                <select id="patTopXmlTipoDec" class="input-modern-full patrimonial-top-select">
+                                                    <option value="IND" selected>Individual</option>
+                                                    <option value="CON">Sociedad conyugal o uni&oacute;n de hecho</option>
+                                                    <option value="SOC">Sociedad</option>
+                                                </select>
+                                            </div>
+                                        </asp:Panel>
                                     </div>
                                 </div>
 
                                 <!-- DESPLIEGUE CONYUGAL ESTILO DIMM SRI (ANEXO PATRIMONIAL) -->
-                                <div id="divPatrimonialConyugalCard" class="patrimonial-conyugal-card" style="display: none;">
-                                    <div class="patrimonial-conyugal-header">
-                                        <span class="patrimonial-conyugal-title">&iquest;Posee c&oacute;nyuge o conviviente?</span>
-                                        <div class="patrimonial-radio-wrap">
-                                            <label class="patrimonial-radio-item">
-                                                <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeSi" value="SI" checked />
-                                                <span>S&iacute;</span>
-                                            </label>
-                                            <label class="patrimonial-radio-item">
-                                                <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeNo" value="NO" />
-                                                <span>No</span>
-                                            </label>
+                                <asp:Panel ID="pnlPatrimonialConyugalCard" runat="server" Visible="False">
+                                    <div id="divPatrimonialConyugalCard" class="patrimonial-conyugal-card" style="display: none;">
+                                        <div class="patrimonial-conyugal-header">
+                                            <span class="patrimonial-conyugal-title">&iquest;Posee c&oacute;nyuge o conviviente?</span>
+                                            <div class="patrimonial-radio-wrap">
+                                                <label class="patrimonial-radio-item">
+                                                    <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeSi" value="SI" checked />
+                                                    <span>S&iacute;</span>
+                                                </label>
+                                                <label class="patrimonial-radio-item">
+                                                    <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeNo" value="NO" />
+                                                    <span>No</span>
+                                                </label>
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    <div id="divPatrimonialConyugeCampos" class="patrimonial-conyuge-body">
-                                        <div class="patrimonial-conyuge-kicker">C&oacute;nyuge</div>
-                                        <div class="patrimonial-conyuge-grid">
-                                            <div class="patrimonial-conyuge-field">
-                                                <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Tipo de identificaci&oacute;n</label>
-                                                <select id="patConyugeTipoIdent" class="input-modern-full">
-                                                    <option value="C" selected>C&eacute;dula</option>
-                                                    <option value="R">RUC</option>
-                                                    <option value="P">Pasaporte</option>
-                                                </select>
-                                            </div>
-                                            <div class="patrimonial-conyuge-field">
-                                                <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">N&uacute;mero de identificaci&oacute;n <span style="color: red;">*</span></label>
-                                                <input type="text" id="patConyugeNumIdent" class="input-modern-full" placeholder="Ej: 1712345678" maxlength="20" />
-                                            </div>
-                                            <div class="patrimonial-conyuge-field patrimonial-conyuge-field--wide">
-                                                <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Apellidos y Nombres <span style="color: red;">*</span></label>
-                                                <input type="text" id="patConyugeNombre" class="input-modern-full" placeholder="Apellidos y nombres completos" maxlength="150" />
+                                        <div id="divPatrimonialConyugeCampos" class="patrimonial-conyuge-body">
+                                            <div class="patrimonial-conyuge-kicker">C&oacute;nyuge</div>
+                                            <div class="patrimonial-conyuge-grid">
+                                                <div class="patrimonial-conyuge-field">
+                                                    <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Tipo de identificaci&oacute;n</label>
+                                                    <select id="patConyugeTipoIdent" class="input-modern-full">
+                                                        <option value="C" selected>C&eacute;dula</option>
+                                                        <option value="R">RUC</option>
+                                                        <option value="P">Pasaporte</option>
+                                                    </select>
+                                                </div>
+                                                <div class="patrimonial-conyuge-field">
+                                                    <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">N&uacute;mero de identificaci&oacute;n <span style="color: red;">*</span></label>
+                                                    <input type="text" id="patConyugeNumIdent" class="input-modern-full" placeholder="Ej: 1712345678" maxlength="20" />
+                                                </div>
+                                                <div class="patrimonial-conyuge-field patrimonial-conyuge-field--wide">
+                                                    <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Apellidos y Nombres <span style="color: red;">*</span></label>
+                                                    <input type="text" id="patConyugeNombre" class="input-modern-full" placeholder="Apellidos y nombres completos" maxlength="150" />
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
+                                </asp:Panel>
                             </asp:Panel>
                             
                             <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" style="margin-bottom: 20px;">

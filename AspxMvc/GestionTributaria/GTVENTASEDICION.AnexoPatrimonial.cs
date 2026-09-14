@@ -83,6 +83,8 @@ namespace AspxMvc.GestionTributaria
 
             bool activo = EsAnexoPatrimonialActivo();
             pnlAnexoPatrimonial.Visible = activo;
+            pnlPatrimonialTipoDecCol.Visible = activo;
+            pnlPatrimonialConyugalCard.Visible = activo;
 
             if (!activo)
                 return;

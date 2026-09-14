@@ -2433,9 +2433,7 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline
 
 /* Anexo Patrimonial - Encabezado Fiscal Tipo Declaración y Cónyuge DIMM (Espacioso y Descomprimido) */
 .app-content .main-card-service.sales-service-card .sales-service-config > .patrimonial-period-panel,
-.app-content .main-card-service.sales-service-card .sales-service-config > .service-period-panel:has(#divPatrimonialTipoDecCol),
 .app-content .commercial-workflow--sales .sales-service-card .service-config-col > .patrimonial-period-panel,
-.app-content .commercial-workflow--sales .sales-service-card .service-config-col > .service-period-panel:has(#divPatrimonialTipoDecCol),
 .app-content .service-period-panel.patrimonial-period-panel {
     grid-column: 1 / -1 !important;
     width: 100% !important;
@@ -2450,8 +2448,7 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline
 }
 
 /* Fila de controles Año fiscal y Tipo de declaración */
-.patrimonial-period-panel > div[style*="grid-template-columns"],
-.service-period-panel:has(#divPatrimonialTipoDecCol) > div[style*="grid-template-columns"] {
+.patrimonial-period-panel > div[style*="grid-template-columns"] {
     display: flex !important;
     flex-wrap: wrap !important;
     align-items: center !important;
@@ -2459,8 +2456,7 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline
     margin-bottom: 4px !important;
 }
 
-.patrimonial-period-panel > div[style*="grid-template-columns"] > div,
-.service-period-panel:has(#divPatrimonialTipoDecCol) > div[style*="grid-template-columns"] > div {
+.patrimonial-period-panel > div[style*="grid-template-columns"] > div {
     display: flex !important;
     flex-direction: row !important;
     align-items: center !important;
@@ -2468,8 +2464,7 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline
     width: auto !important;
 }
 
-.patrimonial-period-panel > div[style*="grid-template-columns"] > div > div,
-.service-period-panel:has(#divPatrimonialTipoDecCol) > div[style*="grid-template-columns"] > div > div {
+.patrimonial-period-panel > div[style*="grid-template-columns"] > div > div {
     display: flex !important;
     align-items: center !important;
     gap: 10px !important;
@@ -2477,8 +2472,7 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline
 }
 
 /* Año fiscal */
-.patrimonial-period-panel #lblAnioInicio,
-.service-period-panel:has(#divPatrimonialTipoDecCol) #lblAnioInicio {
+.patrimonial-period-panel #lblAnioInicio {
     min-width: auto !important;
     font-size: .86rem !important;
     font-weight: 800 !important;
@@ -2487,8 +2481,7 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline
     margin: 0 !important;
 }
 
-.patrimonial-period-panel select[id$="txtAnioInicio"],
-.service-period-panel:has(#divPatrimonialTipoDecCol) select[id$="txtAnioInicio"] {
+.patrimonial-period-panel select[id$="txtAnioInicio"] {
     width: 180px !important;
     min-width: 160px !important;
     height: 38px !important;
@@ -2503,14 +2496,18 @@ html body .commercial-workflow .patrimonial-panel .patrimonial-dimm-total-inline
     outline: none !important;
 }
 
-.patrimonial-period-panel select[id$="txtAnioInicio"]:focus,
-.service-period-panel:has(#divPatrimonialTipoDecCol) select[id$="txtAnioInicio"]:focus {
+.patrimonial-period-panel select[id$="txtAnioInicio"]:focus {
     border-color: #2869b8 !important;
     box-shadow: 0 0 0 3px rgba(40, 105, 184, .18) !important;
 }
 
-/* Tipo declaración */
+/* Tipo declaración: oculto por defecto, visible ÚNICAMENTE en Anexo Patrimonial */
 #divPatrimonialTipoDecCol {
+    display: none !important;
+}
+
+.patrimonial-period-panel #divPatrimonialTipoDecCol,
+.patrimonial-period-panel.service-period-panel #divPatrimonialTipoDecCol {
     display: inline-flex !important;
     align-items: center !important;
     gap: 12px !important;
