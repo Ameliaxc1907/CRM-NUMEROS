@@ -386,7 +386,7 @@ namespace AspxMvc
 
         private void NormalizarMenuLateral()
         {
-            PromoverHijosPorTexto(RadMenu1.Items, "CRM Comercial");
+            // PromoverHijosPorTexto(RadMenu1.Items, "CRM Comercial");
             PromoverHijosPorTexto(RadMenu1.Items, "Nueva Venta");
             EliminarItemPorTexto(RadMenu1.Items, "Nueva Venta");
 

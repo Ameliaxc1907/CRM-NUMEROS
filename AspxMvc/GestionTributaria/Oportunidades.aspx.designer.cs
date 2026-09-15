@@ -52,7 +52,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlDetallePropuesta;
         protected global::System.Web.UI.WebControls.TextBox txtPropuestaFecha;
         protected global::System.Web.UI.WebControls.TextBox txtPropuestaVigencia;
-        protected global::System.Web.UI.WebControls.DropDownList ddlPropuestaMedio;
+        protected global::System.Web.UI.WebControls.DropDownList ddlPropuestaMetodo;
         protected global::System.Web.UI.WebControls.TextBox txtPropuestaAlcance;
         protected global::System.Web.UI.WebControls.TextBox txtPropuestaCondiciones;
         protected global::System.Web.UI.WebControls.TextBox txtPropuestaObservaciones;
@@ -98,5 +98,16 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnCrmEnviarMensaje;
         protected global::System.Web.UI.WebControls.Literal litCrmTimeline;
         protected global::System.Web.UI.WebControls.LinkButton btnSincronizarCorreos;
+            protected global::System.Web.UI.WebControls.TextBox txtCrmNota;
+        protected global::System.Web.UI.WebControls.Button btnCrmGuardarNota;
+        protected global::System.Web.UI.WebControls.TextBox txtCrmMensajeWA;
+        protected global::System.Web.UI.WebControls.FileUpload fuCrmEnviadoWA;
+        protected global::System.Web.UI.WebControls.Button btnRegistrarWAEnviado;
+        protected global::System.Web.UI.WebControls.TextBox txtCrmRespuestaWA;
+        protected global::System.Web.UI.WebControls.FileUpload fuCrmRecibidoWA;
+        protected global::System.Web.UI.WebControls.Button btnCrmGuardarRespuestaWA;
+        protected global::System.Web.UI.WebControls.DropDownList ddlCrmIndicadorLlamada;
+        protected global::System.Web.UI.WebControls.TextBox txtCrmLlamadaObservacion;
+        protected global::System.Web.UI.WebControls.Button btnCrmGuardarLlamada;
     }
 }

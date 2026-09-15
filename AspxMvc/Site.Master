@@ -769,8 +769,8 @@
                 </div>
             </div>
         </div>
-        <!-- Modal de Alerta de Inactividad Detectada -->
-        <div id="modalInactividad" class="app-modal" style="z-index: 99999;">
+        <!-- Modal de Alerta de Inactividad Detectada activar cuando funcione talento humano-->
+      <%--  <div id="modalInactividad" class="app-modal" style="z-index: 99999;">
             <div class="app-modal-content" style="max-width: 420px; border: 2px solid #ef4444;">
                 <div class="app-modal-header" style="background: #fef2f2; border-bottom-color: #fca5a5;">
                     <h3 style="color: #ef4444">⚠️ Detección de Inactividad</h3>
@@ -792,7 +792,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div>--%>
         <!-- Modal Mensajes -->
         <div id="modalMensajes" class="app-modal">
             <div class="app-modal-content" style="max-width: 550px;">
