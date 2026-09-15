@@ -406,7 +406,16 @@ foreach (var tramite in tramites)
     }
 }
 
-Log($"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; claves por actualizar: {clavesPorActualizar}; errores: {errores}.");
+var resumenFinal = $"Fin Worker CRM. Con documento: {correctos}; no notificados: {noNotificados}; sin documento: {pendientes}; claves por actualizar: {clavesPorActualizar}; errores: {errores}.";
+Log(resumenFinal);
+RegistrarNotificacionFinalizacion(
+    tramites.Count,
+    correctos,
+    noNotificados,
+    pendientes,
+    clavesPorActualizar,
+    errores,
+    webRoot);
 Environment.ExitCode = 0;
 
 async Task CompletarInteresesAsync(TramiteCrm tramite,
@@ -467,6 +476,46 @@ static string? RutaWeb(string? rutaFisica, string? webRoot)
     var webFull = Path.GetFullPath(webRoot);
     if (!full.StartsWith(webFull, StringComparison.OrdinalIgnoreCase)) return full;
     return "~/" + Path.GetRelativePath(webFull, full).Replace('\\', '/');
+}
+
+static void RegistrarNotificacionFinalizacion(
+    int total,
+    int correctos,
+    int noNotificados,
+    int pendientes,
+    int clavesPorActualizar,
+    int errores,
+    string? webRoot)
+{
+    var ruta = Environment.GetEnvironmentVariable("CRM_WORKER_NOTIFICATION_FILE")?.Trim();
+    if (string.IsNullOrWhiteSpace(ruta) && !string.IsNullOrWhiteSpace(webRoot))
+        ruta = Path.Combine(webRoot, "App_Data", "CrmWorkerFinalizacion.json");
+    if (string.IsNullOrWhiteSpace(ruta)) return;
+
+    var procesados = Math.Max(0, total);
+    var mensaje = errores == 0 && clavesPorActualizar == 0
+        ? $"La revisión de {procesados} trámite(s) finalizó correctamente."
+        : $"La revisión de {procesados} trámite(s) finalizó. Correctos: {correctos}; no notificados: {noNotificados}; pendientes: {pendientes}; claves por actualizar: {clavesPorActualizar}; errores: {errores}.";
+
+    var temporal = ruta + "." + Guid.NewGuid().ToString("N") + ".tmp";
+    try
+    {
+        var directorio = Path.GetDirectoryName(ruta);
+        if (!string.IsNullOrWhiteSpace(directorio)) Directory.CreateDirectory(directorio);
+        var contenido = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            id = Guid.NewGuid().ToString("N"),
+            fechaUtc = DateTime.UtcNow.ToString("O"),
+            mensaje
+        });
+        File.WriteAllText(temporal, contenido, System.Text.Encoding.UTF8);
+        File.Move(temporal, ruta, true);
+    }
+    catch (Exception ex)
+    {
+        try { if (File.Exists(temporal)) File.Delete(temporal); } catch { }
+        Log("No se pudo publicar la notificación de finalización: " + ex.Message);
+    }
 }
 
 static void Log(string mensaje) => Console.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {mensaje}");

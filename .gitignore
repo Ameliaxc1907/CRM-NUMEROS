@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Estado efímero de finalización del Worker CRM
+AspxMvc/App_Data/CrmWorkerFinalizacion.json
