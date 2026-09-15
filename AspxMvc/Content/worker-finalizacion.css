@@ -1,0 +1,82 @@
+.crm-worker-toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 50000;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: min(420px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 16px 18px;
+    border: 1px solid #a7e0bb;
+    border-left: 5px solid #179447;
+    border-radius: 12px;
+    background: #f4fff7;
+    color: #163b25;
+    box-shadow: 0 16px 40px rgba(15, 52, 31, .24);
+    font-family: "Segoe UI", Arial, sans-serif;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(16px);
+    transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+}
+
+.crm-worker-toast.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.crm-worker-toast-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #179447;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.crm-worker-toast-copy {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.crm-worker-toast-copy strong {
+    color: #0b5128;
+    font-size: 15px;
+}
+
+.crm-worker-toast-copy span {
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.crm-worker-toast-close {
+    margin: -5px -7px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #426b50;
+    font-size: 23px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.crm-worker-toast-close:hover {
+    color: #123d21;
+}
+
+@media (max-width: 600px) {
+    .crm-worker-toast {
+        right: 16px;
+        bottom: 16px;
+    }
+}

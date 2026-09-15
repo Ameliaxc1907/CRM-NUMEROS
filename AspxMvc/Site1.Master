@@ -12,8 +12,9 @@
     <link href="~/Content/theme-polish.css?v=20260907-blue-buttons5" rel="stylesheet" runat="server" />
     <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
+    <link href="~/Content/worker-finalizacion.css?v=20260915b" rel="stylesheet" runat="server" />
     <link href="~/Content/commercial-workflow.css?v=20260716-ref5" rel="stylesheet" runat="server" />
-    <link href="~/Content/sidebar-navigation.css?v=20260910-sidebar-v8" rel="stylesheet" runat="server" />
+    <link href="~/Content/sidebar-navigation.css?v=20260901-sidebar-border" rel="stylesheet" runat="server" />
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
     <style>
         /* --- ESTILOS DE BOTONES EN LA CABECERA --- */
@@ -555,7 +556,9 @@
             });
         }());
     </script>
-    <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260910-sidebar-v7") %>" defer></script>
+    <script type="text/javascript">window.crmWorkerCompletionEndpoint = '<%= ResolveUrl("~/GestionTributaria/WorkerFinalizacion.ashx") %>';</script>
+    <script src="<%= ResolveUrl("~/Scripts/worker-finalizacion.js?v=20260915c") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260901-sidebar-refresh") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
 </body>

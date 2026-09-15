@@ -18,6 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
+    <link rel="stylesheet" href="~/Content/worker-finalizacion.css?v=20260915b" />
     <style>
         :root {
             --home-navy: #082a58;
@@ -1416,5 +1417,7 @@
         }
 
     </script>
+    <script>window.crmWorkerCompletionEndpoint = '@Url.Content("~/GestionTributaria/WorkerFinalizacion.ashx")';</script>
+    <script src="@Url.Content("~/Scripts/worker-finalizacion.js?v=20260915c")"></script>
 </body>
 </html>

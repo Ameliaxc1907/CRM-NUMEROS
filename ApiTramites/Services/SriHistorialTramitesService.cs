@@ -24,9 +24,16 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
     private IBrowserContext? _contexto;
 
     public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
-        DateTime? fecha, decimal? aprobado) => new SriInteresesService(
+        DateTime? fecha, decimal? aprobado, string? carpetaDestino = null) => new SriInteresesService(
             _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
-            .BuscarAsync(tramite, resolucion, fecha, aprobado);
+            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino);
+
+    public Task<ResultadoBusquedaProvidencia> BuscarResolucionRentaAsync(
+        string numeroTramite, string carpetaDestino) => new SriResolucionRentaService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."),
+            _perfilChrome,
+            _timeoutMs)
+            .BuscarAsync(numeroTramite, carpetaDestino);
 
 
     public async Task<ResultadoBusquedaProvidencia> BuscarProvidenciasAsync(string tramite, string carpeta, DateTime fechaIngreso)
@@ -66,7 +73,8 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             new BrowserTypeLaunchPersistentContextOptions
             {
                 Channel = "chrome",
-                Headless = _headless,
+                Headless = false,
+                Args = SriChromeOculto.Argumentos(_headless),
                 AcceptDownloads = true,
                 ViewportSize = new ViewportSize { Width = 1366, Height = 850 }
             });
@@ -140,7 +148,10 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                 Console.WriteLine($"[SRI-HISTORIAL] El trámite no está en estado NOTIFICADO (Estado actual: '{filaPrincipal.Estado}'). No se realiza descarga.");
                 return new(true, true, numeroTramite,
                     DetalleFila: detalleFila,
-                    Mensaje: $"Trámite encontrado con estado '{filaPrincipal.Estado}'. No se descarga porque no está NOTIFICADO.");
+                    Mensaje: $"Trámite encontrado con estado '{filaPrincipal.Estado}'. No se descarga porque no está NOTIFICADO.")
+                {
+                    FechaIngreso = filaPrincipal.FechaIngreso
+                };
             }
 
             Console.WriteLine("[SRI-HISTORIAL] 6. Trámite NOTIFICADO. Procediendo a descargar contestación...");
@@ -154,6 +165,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             Console.WriteLine($"[SRI-HISTORIAL] Carpeta del cliente: {carpetaCliente}");
 
             var descargados = new List<DocumentoHistorialTramiteDescargado>();
+            var documentosRevisados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var fila in filasTramite)
             {
                 if (fila.VistaPrevia is null)
@@ -163,6 +175,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                 }
 
                 var numDoc = !string.IsNullOrWhiteSpace(fila.NumeroContestacion) ? fila.NumeroContestacion : numeroTramite;
+                if (!documentosRevisados.Add(numDoc)) continue;
                 Console.WriteLine($"[SRI-HISTORIAL] Descargando contestación {numDoc}...");
                 var rutaPdf = Path.Combine(carpetaCliente, $"{Sanitizar(numDoc)}.pdf");
                 if (File.Exists(rutaPdf) && new FileInfo(rutaPdf).Length >= 500 &&
@@ -199,6 +212,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                 detalleFila,
                 $"Trámite NOTIFICADO. Se descargaron y validaron {descargados.Count} documento(s) del trámite en línea.")
             {
+                FechaIngreso = filaPrincipal.FechaIngreso,
                 Documentos = descargados
             };
         }
@@ -867,10 +881,20 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                 {
                     try
                     {
-                        await control.ClickAsync(new() { Timeout = 1500 });
+                        await control.ClickAsync(new() { Timeout = 3500 });
                         pulsado = true;
                     }
-                    catch (PlaywrightException) { }
+                    catch (Exception)
+                    {
+                        // El menú de Angular puede estar visible mientras termina su animación.
+                        // El clic DOM evita abortar el recorrido por ese estado transitorio.
+                        try
+                        {
+                            await control.EvaluateAsync("element => element.click()");
+                            pulsado = true;
+                        }
+                        catch (Exception) { }
+                    }
                 }
             }
             await Task.Delay(250);
