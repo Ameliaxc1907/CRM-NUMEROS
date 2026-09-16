@@ -275,6 +275,8 @@
     <Content Include="GestionTributaria\GTVENTAS.aspx" />
     <Content Include="GestionTributaria\AnexoPatrimonialAnalisis.aspx" />
     <Content Include="GestionTributaria\RdepAnalisis.aspx" />
+    <Content Include="GestionTributaria\HerenciaAnalisis.aspx" />
+    <Content Include="GTHERENCIADETALLE.sql" />
     <Content Include="GestionTributaria\Xperticia360.aspx" />
     <Content Include="db\20260805_001_xperticia360_atenciones.sql" />
     <Content Include="db\20260805_002_xperticia360_estado.sql" />
@@ -1683,6 +1685,14 @@
       <DependentUpon>RdepAnalisis.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\RdepStore.cs" />
+    <Compile Include="GestionTributaria\HerenciaStore.cs" />
+    <Compile Include="GestionTributaria\HerenciaAnalisis.aspx.cs">
+      <DependentUpon>HerenciaAnalisis.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\HerenciaAnalisis.aspx.designer.cs">
+      <DependentUpon>HerenciaAnalisis.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\Xperticia360.aspx.cs">
       <DependentUpon>Xperticia360.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

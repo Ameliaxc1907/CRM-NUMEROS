@@ -891,6 +891,10 @@ namespace AspxMvc.GestionTributaria
                     {
                         Response.Redirect("../GestionTributaria/RdepAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
                     }
+                    else if (HerenciaStore.EsHerencia(idServParam, descServicio))
+                    {
+                        Response.Redirect("../GestionTributaria/HerenciaAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod);
+                    }
                     else
                     {
                         Response.Redirect("../GestionTributaria/Inicio.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
@@ -1361,6 +1365,17 @@ namespace AspxMvc.GestionTributaria
                         int idServicioVta = vta.idServicio ?? 0;
                         var srvVta = dbVenta.GTSERVICIOS.FirstOrDefault(s => s.idServicio == idServicioVta);
                         string descVta = srvVta != null ? (srvVta.descripcion ?? "") : "";
+                        if (HerenciaStore.EsHerencia(idServicioVta, descVta))
+                        {
+                            string errorHerencia;
+                            if (!HerenciaStore.PuedeFinalizar(cod, out errorHerencia))
+                            {
+                                ScriptManager.RegisterClientScriptBlock(this, GetType(), "bloqueoFinalizarHerencia",
+                                    "alert(" + HerenciaStore.Serializador().Serialize(errorHerencia).Replace("<", "\\u003c") + ");", true);
+                                RadGrid1.Rebind();
+                                return;
+                            }
+                        }
                         if (AnexoPatrimonialStore.EsAnexoPatrimonial(idServicioVta, descVta))
                         {
                             var estadoAnalisis = AnexoPatrimonialStore.ObtenerEstadoAnalisis(cod);

@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Text;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -66,6 +69,12 @@ namespace AspxMvc.GestionTributaria
             if (Session["userId"] == null)
             {
                 Response.Redirect("~/Login.aspx");
+                return;
+            }
+
+            if (Request.QueryString["action"] == "downloadZip")
+            {
+                DescargarZipBinario();
                 return;
             }
 
@@ -409,20 +418,94 @@ namespace AspxMvc.GestionTributaria
             GuardarDatos(false);
             hfGestionTerminada.Value = "1";
             pnlCierreServicio.Visible = true;
+            if (btnFinalizarTop != null) btnFinalizarTop.Visible = true;
+            if (btnFinalizarDesdeTab4 != null) btnFinalizarDesdeTab4.Visible = true;
 
             try
             {
                 string xmlContent = RdepStore.GenerarXmlRdep(cab, ListaTrabajadores);
                 string rucSafe = string.IsNullOrWhiteSpace(cab.numRuc) ? "EMPLEADOR" : cab.numRuc.Trim();
-                string nombreArchivo = string.Format("RDEP_{0}_{1}.xml", rucSafe, cab.anio);
+                string nombreXmlInterno = string.Format("RDEP_{0}_{1}.xml", rucSafe, cab.anio);
 
+                // Obtener razón social del cliente para el nombre del archivo ZIP
+                string razonSocial = (txtRazonSocial != null && !string.IsNullOrWhiteSpace(txtRazonSocial.Text))
+                    ? txtRazonSocial.Text.Trim()
+                    : "";
+
+                if (string.IsNullOrWhiteSpace(razonSocial))
+                {
+                    try
+                    {
+                        using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                        {
+                            var cli = db.CLIENTES.FirstOrDefault(c => c.codCliente == IdCliente);
+                            if (cli != null && !string.IsNullOrWhiteSpace(cli.nombreRazonSocial))
+                                razonSocial = cli.nombreRazonSocial.Trim();
+                        }
+                    }
+                    catch { }
+                }
+
+                string nombreLimpio = SanitizarNombreArchivo(razonSocial);
+                string nombreArchivoZip = nombreLimpio + ".zip";
+
+                // Empaquetar el XML generado dentro del archivo ZIP
+                byte[] zipBytes;
+                using (var memoryStream = new MemoryStream())
+                {
+                    using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, true))
+                    {
+                        var entry = archive.CreateEntry(nombreXmlInterno, CompressionLevel.Optimal);
+                        using (var entryStream = entry.Open())
+                        using (var writer = new StreamWriter(entryStream, new UTF8Encoding(false)))
+                        {
+                            writer.Write(xmlContent);
+                        }
+                    }
+                    zipBytes = memoryStream.ToArray();
+                }
+
+                // Guardar en sesión para la descarga inmediata por iframe invisible
+                Session["RdepZip_" + IdClienteServicio] = zipBytes;
+                Session["RdepZipName_" + IdClienteServicio] = nombreArchivoZip;
+
+                // Mensaje visible indicando generación exitosa y solicitando finalizar caso
+                MostrarMensaje("<strong>¡Archivo generado con éxito!</strong> Se ha descargado el archivo comprimido <code>" + nombreArchivoZip + "</code> (paquete ZIP conteniendo el XML para DIMM). Por favor proceda a <strong>finalizar el caso</strong> o servicio.", "success");
+
+                // Iniciar descarga en el cliente mediante iframe invisible (evita que la pantalla quede cargando)
+                string downloadUrl = ResolveUrl(string.Format(CultureInfo.InvariantCulture,
+                    "~/GestionTributaria/RdepAnalisis.aspx?idServicio={0}&idCli={1}&action=downloadZip", IdClienteServicio, IdCliente));
+
+                ScriptManager.RegisterStartupScript(this, GetType(), "triggerRdepZipDownload",
+                    "descargarArchivoEnIframe('" + downloadUrl + "');", true);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("Error al generar paquete ZIP/XML: " + ex.Message, "danger");
+            }
+        }
+
+        private void DescargarZipBinario()
+        {
+            byte[] zipBytes = Session["RdepZip_" + IdClienteServicio] as byte[];
+            string nombreZip = Session["RdepZipName_" + IdClienteServicio] as string;
+
+            if (zipBytes == null || string.IsNullOrEmpty(nombreZip))
+            {
+                Response.Clear();
+                Response.Write("No se encontró el archivo ZIP generado en la sesión.");
+                Response.End();
+                return;
+            }
+
+            try
+            {
                 Response.Clear();
                 Response.ClearHeaders();
                 Response.Buffer = true;
-                Response.ContentType = "text/xml";
-                Response.AddHeader("Content-Disposition", "attachment; filename=" + nombreArchivo);
-                Response.ContentEncoding = System.Text.Encoding.UTF8;
-                Response.BinaryWrite(System.Text.Encoding.UTF8.GetBytes(xmlContent));
+                Response.ContentType = "application/zip";
+                Response.AddHeader("Content-Disposition", "attachment; filename=\"" + nombreZip + "\"");
+                Response.BinaryWrite(zipBytes);
                 Response.Flush();
                 Response.End();
             }
@@ -430,10 +513,23 @@ namespace AspxMvc.GestionTributaria
             {
                 // Manejo estándar de Response.End()
             }
-            catch (Exception ex)
+        }
+
+        private static string SanitizarNombreArchivo(string nombre)
+        {
+            if (string.IsNullOrWhiteSpace(nombre))
+                return "CLIENTE";
+
+            string s = nombre.Trim().ToUpperInvariant();
+            s = s.Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U").Replace("Ñ", "N");
+            foreach (char c in Path.GetInvalidFileNameChars())
             {
-                MostrarMensaje("Error al generar XML: " + ex.Message, "danger");
+                s = s.Replace(c, '_');
             }
+            s = s.Replace(' ', '_').Replace('.', '_').Replace(',', '_').Replace('-', '_');
+            while (s.Contains("__"))
+                s = s.Replace("__", "_");
+            return s.Trim('_');
         }
 
         // ==========================================

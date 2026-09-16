@@ -997,6 +997,35 @@
                 actualizarVisibilidadDecimos();
             });
         }
+        // Descarga de archivos por iframe sin congelar la pantalla ni bloquear el loader
+        function descargarArchivoEnIframe(url) {
+            if (window.AppGlobalLoader) {
+                window.AppGlobalLoader.hide(true);
+            }
+            var iframe = document.getElementById('iframeDescargaRdep');
+            if (!iframe) {
+                iframe = document.createElement('iframe');
+                iframe.id = 'iframeDescargaRdep';
+                iframe.style.display = 'none';
+                document.body.appendChild(iframe);
+            }
+            iframe.src = url;
+            setTimeout(function () {
+                if (window.AppGlobalLoader) {
+                    window.AppGlobalLoader.hide(true);
+                }
+            }, 500);
+            setTimeout(function () {
+                if (window.AppGlobalLoader) {
+                    window.AppGlobalLoader.hide(true);
+                }
+            }, 1500);
+            setTimeout(function () {
+                if (window.AppGlobalLoader) {
+                    window.AppGlobalLoader.hide(true);
+                }
+            }, 3000);
+        }
     </script>
 </asp:Content>
 
@@ -1026,7 +1055,7 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                     <span>Validar RDEP</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnGenerarXml" runat="server" CssClass="btn-action-primary" OnClick="btnGenerarXml_Click" Style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-weight: 700;">
+                <asp:LinkButton ID="btnGenerarXml" runat="server" CssClass="btn-action-primary" OnClick="btnGenerarXml_Click" OnClientClick="setTimeout(function () { if (window.AppGlobalLoader) { window.AppGlobalLoader.hide(true); } }, 2500);" Style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-weight: 700;">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                     <span>Generar XML para DIMM</span>
                 </asp:LinkButton>
