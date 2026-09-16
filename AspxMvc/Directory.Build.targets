@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Content Include="Content\worker-finalizacion.css" />
+    <Content Include="Scripts\worker-finalizacion.js" />
+    <Content Include="GestionTributaria\WorkerFinalizacion.ashx" />
+    <Compile Include="GestionTributaria\WorkerFinalizacion.ashx.cs">
+      <DependentUpon>WorkerFinalizacion.ashx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+</Project>

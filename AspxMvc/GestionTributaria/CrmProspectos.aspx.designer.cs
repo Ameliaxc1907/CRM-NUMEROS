@@ -18,5 +18,14 @@
         protected global::System.Web.UI.WebControls.TextBox txtNecesidad;
         protected global::System.Web.UI.WebControls.Button btnCancelarOportunidad;
         protected global::System.Web.UI.WebControls.Button btnGuardarOportunidad;
+            protected global::System.Web.UI.WebControls.Panel pnlModalGestion;
+        protected global::System.Web.UI.WebControls.HiddenField hfGestionId;
+        protected global::System.Web.UI.WebControls.TextBox txtGestionProspecto;
+        protected global::System.Web.UI.WebControls.DropDownList ddlIndicador;
+        protected global::System.Web.UI.WebControls.TextBox txtObservacion;
+        protected global::System.Web.UI.WebControls.Button btnCancelarGestion;
+        protected global::System.Web.UI.WebControls.Button btnGuardarGestionNuevo;
+        protected global::System.Web.UI.WebControls.Button btnGuardarGestionPosponer;
+        protected global::System.Web.UI.WebControls.Button btnGuardarGestionDescartar;
     }
 }

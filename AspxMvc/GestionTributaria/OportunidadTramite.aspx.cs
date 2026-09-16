@@ -65,7 +65,12 @@ namespace AspxMvc.GestionTributaria
 
             string filtro = (txtBuscar.Text ?? string.Empty).Trim();
             string consulta = @"SELECT o.Id,o.Id AS NumeroProceso,c.nombreRazonSocial AS Cliente,s.descripcion AS Servicio,
-                RIGHT('0'+CONVERT(VARCHAR(2),o.MesDesde),2)+'/'+CONVERT(VARCHAR(4),o.AnioDesde)+' a '+RIGHT('0'+CONVERT(VARCHAR(2),o.MesHasta),2)+'/'+CONVERT(VARCHAR(4),o.AnioHasta) AS Periodo,
+                CASE
+                  WHEN o.AnioDesde BETWEEN 1900 AND 2200 AND o.AnioDesde=o.AnioHasta THEN CONVERT(VARCHAR(4),o.AnioDesde)
+                  WHEN o.AnioDesde BETWEEN 1900 AND 2200 AND o.AnioHasta BETWEEN 1900 AND 2200
+                       THEN RIGHT('0'+CONVERT(VARCHAR(2),o.MesDesde),2)+'/'+CONVERT(VARCHAR(4),o.AnioDesde)+' a '+RIGHT('0'+CONVERT(VARCHAR(2),o.MesHasta),2)+'/'+CONVERT(VARCHAR(4),o.AnioHasta)
+                  ELSE CONVERT(VARCHAR(4),YEAR(o.FechaIngreso))
+                END AS Periodo,
                 CONVERT(VARCHAR(10),o.FechaIngreso,103) AS FechaIngreso,CONVERT(VARCHAR(10),o.FechaEntrega,103) AS FechaEntrega
                 FROM dbo.AnalisisOportunidadTramite o
                 INNER JOIN CLIENTES c ON c.codCliente=o.ClienteId

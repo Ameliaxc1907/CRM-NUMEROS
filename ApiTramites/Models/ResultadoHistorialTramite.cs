@@ -7,6 +7,8 @@ public sealed record ResultadoHistorialTramite(
     string? DetalleFila = null,
     string? Mensaje = null)
 {
+    public DateTime? FechaIngreso { get; init; }
+
     public IReadOnlyList<DocumentoHistorialTramiteDescargado> Documentos { get; init; } =
         Array.Empty<DocumentoHistorialTramiteDescargado>();
 }

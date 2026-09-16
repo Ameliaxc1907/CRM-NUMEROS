@@ -1,4 +1,4 @@
-<%@ Page Title="Descubrimiento de Prospectos" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="CrmProspectos.aspx.cs" Inherits="AspxMvc.GestionTributaria.CrmProspectos" %>
+<%@ Page Title="Descubrimiento de Prospectos" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="CrmProspectos.aspx.cs" Inherits="AspxMvc.GestionTributaria.CrmProspectos" %>
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
@@ -19,10 +19,29 @@
                     <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
+                        <telerik:AjaxSetting AjaxControlID="btnGuardarGestionNuevo">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlModalGestion" />
+                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
+            <telerik:AjaxSetting AjaxControlID="btnGuardarGestionPosponer">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlModalGestion" />
+                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
+            <telerik:AjaxSetting AjaxControlID="btnGuardarGestionDescartar">
+                <UpdatedControls>
+                    <telerik:AjaxUpdatedControl ControlID="pnlModalGestion" />
+                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
+                </UpdatedControls>
+            </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="rgProspectos">
                 <UpdatedControls>
-                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
+                                        <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
                     <telerik:AjaxUpdatedControl ControlID="pnlModalOportunidad" />
+                    <telerik:AjaxUpdatedControl ControlID="pnlModalGestion" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="btnGuardarOportunidad">
@@ -39,7 +58,7 @@
     <div class="row">
         <div class="col-md-12">
             <h2>Descubrimiento de Prospectos</h2>
-            <p>Convierta los registros de la Superintendencia en oportunidades de venta bas·ndose en sus indicadores financieros.</p>
+            <p>Convierta los registros de la Superintendencia en oportunidades de venta bas√°ndose en sus indicadores financieros.</p>
         </div>
     </div>
 
@@ -48,7 +67,7 @@
             <label>Estado del Prospecto:</label><br />
             <asp:DropDownList ID="ddlEstadoFiltro" runat="server" CssClass="form-control" Width="180px">
                 <asp:ListItem Value="NUEVO">Nuevos</asp:ListItem>
-                <asp:ListItem Value="CONTACTAR_LUEGO">Para DespuÈs</asp:ListItem>
+                <asp:ListItem Value="CONTACTAR_LUEGO">Para Despu√©s</asp:ListItem>
                 <asp:ListItem Value="CONVERTIDO">Convertidos</asp:ListItem>
                 <asp:ListItem Value="DESCARTADO">Descartados</asp:ListItem>
             </asp:DropDownList>
@@ -67,32 +86,72 @@
         <MasterTableView DataKeyNames="idClienteSuperintendencia, ruc, nombre, email1, telf1" CommandItemDisplay="None">
             <Columns>
                 <telerik:GridBoundColumn DataField="ruc" HeaderText="RUC" UniqueName="ruc"></telerik:GridBoundColumn>
-                <telerik:GridBoundColumn DataField="nombre" HeaderText="RazÛn Social" UniqueName="nombre"></telerik:GridBoundColumn>
-                <telerik:GridBoundColumn DataField="Telefonos" HeaderText="TelÈfonos" UniqueName="Telefonos"></telerik:GridBoundColumn>
+                <telerik:GridBoundColumn DataField="nombre" HeaderText="Raz√≥n Social" UniqueName="nombre"></telerik:GridBoundColumn>
+                <telerik:GridBoundColumn DataField="Telefonos" HeaderText="Tel√©fonos" UniqueName="Telefonos"></telerik:GridBoundColumn>
                 <telerik:GridBoundColumn DataField="situacionLegal" HeaderText="Estado Legal" UniqueName="situacionLegal"></telerik:GridBoundColumn>
-                <telerik:GridNumericColumn DataField="creditoTributarioIva" HeaderText="CrÈdito IVA" DataFormatString="{0:C}" UniqueName="creditoTributarioIva"></telerik:GridNumericColumn>
-                <telerik:GridNumericColumn DataField="creditoTributarioRenta" HeaderText="CrÈdito Renta" DataFormatString="{0:C}" UniqueName="creditoTributarioRenta"></telerik:GridNumericColumn>
-                <telerik:GridTemplateColumn HeaderText="Indicador" UniqueName="Indicador">
+                <telerik:GridNumericColumn DataField="creditoTributarioIva" HeaderText="Cr√©dito IVA" DataFormatString="{0:C}" UniqueName="creditoTributarioIva"></telerik:GridNumericColumn>
+                <telerik:GridNumericColumn DataField="creditoTributarioRenta" HeaderText="Cr√©dito Renta" DataFormatString="{0:C}" UniqueName="creditoTributarioRenta"></telerik:GridNumericColumn>
+                                <telerik:GridTemplateColumn HeaderText="Indicador" UniqueName="Indicador">
                     <ItemTemplate>
                         <asp:Label ID="lblSemaforo" runat="server"></asp:Label>
                     </ItemTemplate>
                 </telerik:GridTemplateColumn>
+                <telerik:GridBoundColumn DataField="CrmIndicador" HeaderText="Resultado Llamada" UniqueName="CrmIndicador"></telerik:GridBoundColumn>
+                <telerik:GridBoundColumn DataField="CrmObservacion" HeaderText="Observaci√≥n" UniqueName="CrmObservacion"></telerik:GridBoundColumn>
                 <telerik:GridTemplateColumn HeaderText="Acciones" UniqueName="Acciones">
                     <ItemTemplate>
+                        <asp:Button ID="btnGestionar" runat="server" CommandName="Gestionar" Text="Gestionar Llamada" CssClass="op-btn-later" />
                         <asp:Button ID="btnConvert" runat="server" CommandName="Convertir" Text="Convertir a Oport." CssClass="op-btn-convert" />
-                        <asp:Button ID="btnLater" runat="server" CommandName="Posponer" Text="DespuÈs" CssClass="op-btn-later" />
-                        <asp:Button ID="btnDiscard" runat="server" CommandName="Descartar" Text="Descartar" CssClass="op-btn-discard" OnClientClick="return confirm('øSeguro que desea descartar este prospecto?');" />
                     </ItemTemplate>
                 </telerik:GridTemplateColumn>
             </Columns>
         </MasterTableView>
     </telerik:RadGrid>
 
-    <!-- Modal de ConversiÛn (Simulado con Panel) -->
+        <!-- Modal de Gestion de Llamada -->
+    <asp:Panel ID="pnlModalGestion" runat="server" Visible="false" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; justify-content:center; align-items:center;">
+        <div style="background:white; padding:20px; border-radius:8px; width:500px; max-width:90%; box-shadow:0 4px 6px rgba(0,0,0,0.1);">
+            <h4 style="margin-top:0;">Gestionar Llamada</h4>
+            <p>Registre el resultado del contacto telef√≥nico con este prospecto.</p>
+            
+            <asp:HiddenField ID="hfGestionId" runat="server" />
+
+            <div class="form-group">
+                <label>Prospecto:</label>
+                <asp:TextBox ID="txtGestionProspecto" runat="server" CssClass="form-control" ReadOnly="true"></asp:TextBox>
+            </div>
+            
+            <div class="form-group">
+                <label>Resultado / Indicador:</label>
+                <asp:DropDownList ID="ddlIndicador" runat="server" CssClass="form-control">
+                    <asp:ListItem Value="">Seleccione un resultado...</asp:ListItem>
+                    <asp:ListItem Value="No Contesta">No Contesta</asp:ListItem>
+                    <asp:ListItem Value="Volver a Llamar">Volver a Llamar</asp:ListItem>
+                    <asp:ListItem Value="Equivocado / No Existe">Equivocado / No Existe</asp:ListItem>
+                    <asp:ListItem Value="Interesado">Interesado</asp:ListItem>
+                    <asp:ListItem Value="Rechazado / No Interesado">Rechazado / No Interesado</asp:ListItem>
+                </asp:DropDownList>
+            </div>
+
+            <div class="form-group">
+                <label>Observaci√≥n (Opcional):</label>
+                <asp:TextBox ID="txtObservacion" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" placeholder="Detalles de la llamada..."></asp:TextBox>
+            </div>
+
+            <div style="text-align:right; margin-top:20px;">
+                <asp:Button ID="btnCancelarGestion" runat="server" Text="Cancelar" CssClass="btn btn-default" OnClick="btnCancelarGestion_Click" CausesValidation="false" />
+                <asp:Button ID="btnGuardarGestionNuevo" runat="server" Text="Solo Guardar" CssClass="btn btn-primary" OnClick="btnGuardarGestion_Click" CommandArgument="NUEVO" />
+                <asp:Button ID="btnGuardarGestionPosponer" runat="server" Text="Posponer" CssClass="btn btn-warning" OnClick="btnGuardarGestion_Click" CommandArgument="CONTACTAR_LUEGO" />
+                <asp:Button ID="btnGuardarGestionDescartar" runat="server" Text="Descartar" CssClass="btn btn-danger" OnClick="btnGuardarGestion_Click" CommandArgument="DESCARTADO" OnClientClick="return confirm('¬øSeguro que desea descartar el prospecto?');" />
+            </div>
+        </div>
+    </asp:Panel>
+
+    <!-- Modal de Conversi√≥n (Simulado con Panel) -->
     <asp:Panel ID="pnlModalOportunidad" runat="server" Visible="false" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; justify-content:center; align-items:center;">
         <div style="background:white; padding:20px; border-radius:8px; width:500px; max-width:90%; box-shadow:0 4px 6px rgba(0,0,0,0.1);">
             <h4 style="margin-top:0;">Convertir Prospecto en Oportunidad</h4>
-            <p>Se crear· el cliente potencial y su oportunidad de negocio asociada.</p>
+            <p>Se crear√°√° el cliente potencial y su oportunidad de negocio asociada.</p>
             
             <asp:HiddenField ID="hfProspectoId" runat="server" />
             <asp:HiddenField ID="hfRuc" runat="server" />
@@ -106,7 +165,7 @@
             </div>
             
             <div class="form-group">
-                <label>Servicio de InterÈs Principal:</label>
+                <label>Servicio de Inter√©s Principal:</label>
                 <asp:DropDownList ID="ddlServicio" runat="server" CssClass="form-control" AppendDataBoundItems="true">
                     <asp:ListItem Value="">Seleccione un servicio...</asp:ListItem>
                 </asp:DropDownList>

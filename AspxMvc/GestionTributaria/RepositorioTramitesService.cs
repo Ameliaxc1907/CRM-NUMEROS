@@ -72,15 +72,40 @@ BEGIN
     SELECT v.sec,v.idCliente,0,ISNULL(v.lineaServicio,''),v.idServicio,
            CAST(COALESCE(v.FechaVenta,v.fechaRegistro,GETDATE()) AS DATE),
            CAST(COALESCE(v.FechaEntrega,DATEADD(DAY,5,COALESCE(v.FechaVenta,v.fechaRegistro,GETDATE()))) AS DATE),
-           CASE WHEN TRY_CONVERT(TINYINT,v.mes) BETWEEN 1 AND 12 THEN TRY_CONVERT(TINYINT,v.mes) ELSE MONTH(COALESCE(v.FechaVenta,v.fechaRegistro,GETDATE())) END,
-           COALESCE(TRY_CONVERT(SMALLINT,v.anio),YEAR(COALESCE(v.FechaVenta,v.fechaRegistro,GETDATE()))),
-           CASE WHEN TRY_CONVERT(TINYINT,v.mesHasta) BETWEEN 1 AND 12 THEN TRY_CONVERT(TINYINT,v.mesHasta) ELSE MONTH(COALESCE(v.FechaEntrega,v.FechaVenta,v.fechaRegistro,GETDATE())) END,
-           COALESCE(TRY_CONVERT(SMALLINT,v.anioHasta),YEAR(COALESCE(v.FechaEntrega,v.FechaVenta,v.fechaRegistro,GETDATE()))),
+           CASE WHEN TRY_CONVERT(TINYINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.mes))),'')) BETWEEN 1 AND 12
+                THEN TRY_CONVERT(TINYINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.mes))),''))
+                ELSE MONTH(COALESCE(v.FechaVenta,v.fechaRegistro,GETDATE())) END,
+           CASE WHEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anio))),'')) BETWEEN 1900 AND 2200
+                THEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anio))),''))
+                ELSE YEAR(COALESCE(v.FechaVenta,v.fechaRegistro,GETDATE())) END,
+           CASE WHEN TRY_CONVERT(TINYINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.mesHasta))),'')) BETWEEN 1 AND 12
+                THEN TRY_CONVERT(TINYINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.mesHasta))),''))
+                ELSE MONTH(COALESCE(v.FechaEntrega,v.FechaVenta,v.fechaRegistro,GETDATE())) END,
+           CASE WHEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anioHasta))),'')) BETWEEN 1900 AND 2200
+                THEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anioHasta))),''))
+                WHEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anio))),'')) BETWEEN 1900 AND 2200
+                THEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anio))),''))
+                ELSE YEAR(COALESCE(v.FechaEntrega,v.FechaVenta,v.fechaRegistro,GETDATE())) END,
            ISNULL(v.valorReclamo,0),ISNULL(v.TasaDevolucion,0),'REPOSITORIO',COALESCE(v.idUser,@usuario)
     FROM GTCLIENTESSERVICIOS v WHERE v.sec=@venta;
 END
 
-IF NOT EXISTS (SELECT 1 FROM dbo.AnalisisOportunidadTramite WHERE VentaId=@venta AND Estado IN ('EN_ANALISIS','GESTIONADO'))
+-- Corrige oportunidades existentes creadas antes de esta validación. En SQL Server
+-- TRY_CONVERT(SMALLINT,'') devuelve 0, por eso antes podían quedar años 0.
+UPDATE o
+SET AnioDesde = CASE WHEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anio))),'')) BETWEEN 1900 AND 2200
+                     THEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anio))),''))
+                     ELSE YEAR(COALESCE(v.FechaVenta,v.fechaRegistro,o.FechaIngreso,GETDATE())) END,
+    AnioHasta = CASE WHEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anioHasta))),'')) BETWEEN 1900 AND 2200
+                     THEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anioHasta))),''))
+                     WHEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anio))),'')) BETWEEN 1900 AND 2200
+                     THEN TRY_CONVERT(SMALLINT,NULLIF(LTRIM(RTRIM(CONVERT(VARCHAR(20),v.anio))),''))
+                     ELSE YEAR(COALESCE(v.FechaEntrega,v.FechaVenta,v.fechaRegistro,o.FechaEntrega,o.FechaIngreso,GETDATE())) END
+FROM dbo.AnalisisOportunidadTramite o
+INNER JOIN dbo.GTCLIENTESSERVICIOS v ON v.sec=o.VentaId
+WHERE o.VentaId=@venta AND (o.AnioDesde NOT BETWEEN 1900 AND 2200 OR o.AnioHasta NOT BETWEEN 1900 AND 2200);
+
+IF NOT EXISTS (SELECT 1 FROM dbo.AnalisisOportunidadTramite WHERE VentaId=@venta AND Estado IN ('EN_ANALISIS','GESTIONADO','EN_SEGUIMIENTO'))
     UPDATE GTCLIENTESSERVICIOS SET estado='REPOSITORIO_TRAMITE',estadoProceso=8 WHERE sec=@venta;");
                         insertar.Parameters.AddWithValue("@venta", ventaId);
                         insertar.Parameters.AddWithValue("@usuario", usuarioId > 0 ? (object)usuarioId : DBNull.Value);

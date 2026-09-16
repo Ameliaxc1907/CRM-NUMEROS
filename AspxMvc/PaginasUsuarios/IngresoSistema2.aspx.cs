@@ -12,17 +12,11 @@ namespace AspxMvc.PaginasUsuarios2
 
         protected void Button1_Click(object sender, EventArgs e)
         {
-            //ValidaLicencia vl = new ValidaLicencia();
-            //if (vl.validaAcceso() == false) {
-            //    ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Error con el número de licencias, por favor comuníquese con Enlace Central para solucionar el inconveniente, www.enlacecentral.net - 0983315159');", true);
-            //    return;
-            //}
             valida v = new valida();
             Administracion ingreso = new Administracion();
             int userId = ingreso.datosLogin(userName.Text, password.Text);
             if (userId == 0)
             {
-
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "mensaje", "alert('Usuario o clave invalidos');", true);
             }
             else
@@ -43,7 +37,6 @@ namespace AspxMvc.PaginasUsuarios2
                     Session["ambiente"] = em.TIPO_AMBIENTE;
                     Session["emision"] = em.tipoEmision;
                     Session["idEmpresa"] = Convert.ToInt32(em.idEmpresa);
-
                 }
 
                 int idCaja = 0;
@@ -73,15 +66,10 @@ namespace AspxMvc.PaginasUsuarios2
                 }
                 Datos.PARAMETROSGLOBALES online = db.PARAMETROSGLOBALES.Single();
                 Session["online"] = online.online;
-                //Session.Add("Sucursal", Valor);
-               // if (cargaAlertas() == false)
-                    Response.Redirect("../Home/Index");
-                //else
-                //    Response.Redirect("/GestionTributaria/Alertas.aspx");
-                //Response.Redirect("empresa.aspx");
-
+                Response.Redirect("../Home/Index");
             }
         }
+
         Boolean cargaAlertas()
         {
             int idUser = (int)Session["userId"];
@@ -94,15 +82,11 @@ namespace AspxMvc.PaginasUsuarios2
                             " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente where idReceptor = " + idUser;
 
             dt = sql.EjecutarConsulta(consulta, null).Tables[0];
-            if (dt.Rows.Count > 0)
-            {
-                return true;
-            }
-            return false;
+            return dt.Rows.Count > 0;
         }
+
         protected void RadioButton1_CheckedChanged(object sender, EventArgs e)
         {
-
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -110,6 +94,12 @@ namespace AspxMvc.PaginasUsuarios2
             Encriptar en = new Encriptar();
             if (Page.IsPostBack == false)
             {
+                ClientScript.RegisterStartupScript(
+                    GetType(),
+                    "loginTopWindow",
+                    "if(window.top!==window.self){window.top.location.replace(window.location.href);}",
+                    true);
+
                 Session.Clear();
                 if (Request.QueryString["user"] != null)
                 {
@@ -117,11 +107,7 @@ namespace AspxMvc.PaginasUsuarios2
                     password.Text = en.DesencriptarCadenaDeCaracteres(Request.QueryString["id"], "perishairport");
                     Button1_Click(null, null);
                 }
-
             }
         }
-
-
-
     }
 }

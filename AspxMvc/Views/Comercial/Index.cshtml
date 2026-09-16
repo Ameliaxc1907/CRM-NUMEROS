@@ -24,6 +24,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="~/Content/modern-style.css">
     <link rel="stylesheet" href="~/Content/tailwind.generated.css?v=20260601">
+    <link rel="stylesheet" href="~/Content/worker-finalizacion.css?v=20260915b">
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
     <style>
                 /* Optimizaciones de UI para el sistema de correos y general */
@@ -1306,8 +1307,8 @@
             </div>
         </div>
     </div>
-    <!-- Modal de Alerta de Inactividad Detectada -->
-    <div id="modalInactividad" class="modal" style="z-index: 9999;">
+    <!-- Modal de Alerta de Inactividad Detectada activar cuando esté funcionando talento humano-->
+    @*<div id="modalInactividad" class="modal" style="z-index: 9999;">
         <div class="modal-content" style="max-width: 420px; border: 2px solid var(--danger);">
             <div class="modal-header" style="background: var(--danger-light); border-bottom-color: #fca5a5;">
                 <h3 style="color: var(--danger)">⚠️ Detección de Inactividad</h3>
@@ -1329,7 +1330,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </div>*@
     <!-- =================================================== -->
     <!-- MODALES EXISTENTES -->
     <!-- =================================================== -->
@@ -1912,5 +1913,7 @@
         </div>
     </div>
     <audio id="alertSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="none"></audio>
+    <script>window.crmWorkerCompletionEndpoint = '@Url.Content("~/GestionTributaria/WorkerFinalizacion.ashx")';</script>
+    <script src="@Url.Content("~/Scripts/worker-finalizacion.js?v=20260915c")"></script>
 </body>
 </html>

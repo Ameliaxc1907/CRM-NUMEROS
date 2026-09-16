@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -58,6 +58,9 @@ namespace AspxMvc.GestionTributaria
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
                 return;
             }
+            
+            lblMensaje.Text = "";
+            lblMensaje.Visible = false;
 
             pnlTablero.Visible = !VistaFormulario;
 
@@ -533,7 +536,7 @@ namespace AspxMvc.GestionTributaria
             {
                 exito = await crm.EnviarWhatsApp(UsuarioActual, OportunidadActual, txtCrmDestinatario.Text, txtCrmMensaje.Text, fileBytes, fileName);
             }
-            else if (btnCrmEnviarMensaje.CommandName == "EMAIL")
+            else if (btnCrmEnviarMensaje.Text == "Enviar Correo")
             {
                 exito = crm.EnviarCorreo(UsuarioActual, OportunidadActual, txtCrmDestinatario.Text, txtCrmAsunto.Text, txtCrmMensaje.Text, fileBytes, fileName);
             }
@@ -552,7 +555,7 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarTimelineCrm(int oportunidadId)
         {
-            DataTable dt = Consultar("SELECT TipoInteraccion, FechaRegistro, Destinatario, Mensaje, EstadoEnvio, u.usu_nombre FROM GTCrmInteracciones i LEFT JOIN Usuario u ON i.IdUsuario=u.usu_secuencial WHERE IdOportunidad=@id ORDER BY FechaRegistro DESC", new SqlParameter("@id", oportunidadId));
+            DataTable dt = Consultar("SELECT TipoInteraccion, FechaRegistro, Destinatario, Mensaje, EstadoEnvio, u.usu_nombre, ArchivosAdjuntos FROM GTCrmInteracciones i LEFT JOIN Usuario u ON i.IdUsuario=u.usu_secuencial WHERE IdOportunidad=@id ORDER BY FechaRegistro DESC", new SqlParameter("@id", oportunidadId));
             if (dt.Rows.Count == 0) {
                 litCrmTimeline.Text = "<p style='color:#64748b; font-size:12px; margin:0;'>No hay interacciones recientes.</p>";
                 return;
@@ -560,7 +563,7 @@ namespace AspxMvc.GestionTributaria
             System.Text.StringBuilder sb = new System.Text.StringBuilder("<ul style='list-style:none; padding:0; margin:0;'>");
             foreach(DataRow row in dt.Rows) {
                 string tipo = Convert.ToString(row["TipoInteraccion"]);
-                string color = tipo == "WHATSAPP" ? "#16a34a" : (tipo == "EMAIL" ? "#0e7490" : "#64748b");
+                string color = tipo.Contains("WHATSAPP") ? "#16a34a" : (tipo == "EMAIL" ? "#0e7490" : "#64748b");
                 string fecha = Convert.ToDateTime(row["FechaRegistro"]).ToString("dd/MMM/yyyy HH:mm");
                 string estado = Convert.ToString(row["EstadoEnvio"]);
                 string estadoStyle = estado == "ERROR" ? "color:#ef4444;" : "color:#10b981;";
@@ -569,6 +572,20 @@ namespace AspxMvc.GestionTributaria
                 sb.Append($"<div style='display:flex; justify-content:space-between; margin-bottom:4px;'><strong style='color:{color}; font-size:12px;'>{tipo} - {Convert.ToString(row["usu_nombre"])}</strong><span style='font-size:11px; color:#94a3b8;'>{fecha}</span></div>");
                 sb.Append($"<div style='font-size:11px; color:#64748b; margin-bottom:4px;'>Para: {Convert.ToString(row["Destinatario"])} <span style='{estadoStyle} margin-left:10px;'>[{estado}]</span></div>");
                 sb.Append($"<div style='font-size:12px; color:#334155;'>{Convert.ToString(row["Mensaje"]).Replace("\n", "<br/>")}</div>");
+                
+                string adjuntos = Convert.ToString(row["ArchivosAdjuntos"]);
+                if (!string.IsNullOrEmpty(adjuntos))
+                {
+                    string[] archivos = adjuntos.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries);
+                    sb.Append("<div style='margin-top:6px;'>");
+                    foreach (string archivo in archivos)
+                    {
+                        string nombreArchivo = System.IO.Path.GetFileName(archivo);
+                        sb.Append($"<a href='{archivo}' target='_blank' style='display:inline-block; font-size:11px; color:#3b82f6; text-decoration:none; background:#eff6ff; padding:2px 6px; border-radius:4px; margin-right:4px; border:1px solid #bfdbfe;'>? {nombreArchivo}</a>");
+                    }
+                    sb.Append("</div>");
+                }
+                
                 sb.Append("</li>");
             }
             sb.Append("</ul>");
@@ -719,10 +736,10 @@ namespace AspxMvc.GestionTributaria
                 txtPropuestaVigencia, txtPropuestaAlcance, txtPropuestaCondiciones, txtPropuestaObservaciones,
                 txtCotizacionSeguimiento, txtCotizacionContacto, txtCotizacionComentarios, txtGanadaFecha,
                 txtGanadaFormaPago, txtGanadaInicio, txtGanadaMotivo, txtGanadaObservaciones })
-                control.Text = "";
-            ddlCitaModalidad.SelectedIndex = 0;
-            ddlPropuestaMedio.SelectedIndex = 0;
-            ddlCotizacionEstado.SelectedValue = "PENDIENTE";
+                if(control != null) control.Text = "";
+            if(ddlCitaModalidad != null) ddlCitaModalidad.SelectedIndex = 0;
+            if(ddlPropuestaMetodo != null) ddlPropuestaMetodo.SelectedIndex = 0;
+            if(ddlCotizacionEstado != null) ddlCotizacionEstado.SelectedValue = "PENDIENTE";
         }
 
         private void CargarDetalleEtapas(int oportunidadId)
@@ -736,20 +753,20 @@ namespace AspxMvc.GestionTributaria
             txtCitaLugar.Text = Convert.ToString(fila["CitaLugar"]);
             txtCitaObjetivo.Text = Convert.ToString(fila["CitaObjetivo"]);
             txtReunionFecha.Text = FechaParaControl(fila["ReunionFecha"], true);
-            txtReunionAsistentes.Text = Convert.ToString(fila["ReunionAsistentes"]);
-            txtReunionPresupuesto.Text = fila["ReunionPresupuesto"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ReunionPresupuesto"]).ToString("0.##", CultureInfo.InvariantCulture);
-            txtReunionNecesidades.Text = Convert.ToString(fila["ReunionNecesidades"]);
-            txtReunionDecision.Text = Convert.ToString(fila["ReunionDecision"]);
+            if (txtReunionAsistentes != null) txtReunionAsistentes.Text = Convert.ToString(fila["ReunionAsistentes"]);
+            if (txtReunionPresupuesto != null) txtReunionPresupuesto.Text = fila["ReunionPresupuesto"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ReunionPresupuesto"]).ToString("0.##", CultureInfo.InvariantCulture);
+            if (txtReunionNecesidades != null) txtReunionNecesidades.Text = Convert.ToString(fila["ReunionNecesidades"]);
+            if (txtReunionDecision != null) txtReunionDecision.Text = Convert.ToString(fila["ReunionDecision"]);
             txtReunionAcuerdos.Text = Convert.ToString(fila["ReunionAcuerdos"]);
             txtPropuestaFecha.Text = FechaParaControl(fila["PropuestaFecha"], false);
-            txtPropuestaVigencia.Text = FechaParaControl(fila["PropuestaVigencia"], false);
-            Seleccionar(ddlPropuestaMedio, Convert.ToString(fila["PropuestaMedio"]));
-            txtPropuestaAlcance.Text = Convert.ToString(fila["PropuestaAlcance"]);
-            txtPropuestaCondiciones.Text = Convert.ToString(fila["PropuestaCondiciones"]);
-            txtPropuestaObservaciones.Text = Convert.ToString(fila["PropuestaObservaciones"]);
+            if (txtPropuestaVigencia != null) txtPropuestaVigencia.Text = FechaParaControl(fila["PropuestaVigencia"], false);
+            Seleccionar(ddlPropuestaMetodo, Convert.ToString(fila["PropuestaMedio"]));
+            if (txtPropuestaAlcance != null) txtPropuestaAlcance.Text = Convert.ToString(fila["PropuestaAlcance"]);
+            if (txtPropuestaCondiciones != null) txtPropuestaCondiciones.Text = Convert.ToString(fila["PropuestaCondiciones"]);
+            if (txtPropuestaObservaciones != null) txtPropuestaObservaciones.Text = Convert.ToString(fila["PropuestaObservaciones"]);
             Seleccionar(ddlCotizacionEstado, Convert.ToString(fila["CotizacionEstado"]));
-            txtCotizacionSeguimiento.Text = FechaParaControl(fila["CotizacionSeguimiento"], true);
-            txtCotizacionContacto.Text = Convert.ToString(fila["CotizacionContacto"]);
+            if (txtCotizacionSeguimiento != null) txtCotizacionSeguimiento.Text = FechaParaControl(fila["CotizacionSeguimiento"], true);
+            if (txtCotizacionContacto != null) txtCotizacionContacto.Text = Convert.ToString(fila["CotizacionContacto"]);
             txtCotizacionComentarios.Text = Convert.ToString(fila["CotizacionComentarios"]);
             txtGanadaFecha.Text = FechaParaControl(fila["GanadaFecha"], false);
             txtGanadaFormaPago.Text = Convert.ToString(fila["GanadaFormaPago"]);
@@ -784,31 +801,31 @@ namespace AspxMvc.GestionTributaria
                          @propuestaCondiciones,@propuestaObservaciones,@cotizacionEstado,@cotizacionSeguimiento,@cotizacionContacto,@cotizacionComentarios,
                          @ganadaFecha,@ganadaFormaPago,@ganadaInicio,@ganadaMotivo,@ganadaObservaciones)");
             comando.Parameters.AddWithValue("@id", oportunidadId);
-            AgregarParametro(comando, "@citaFecha", FechaDb(txtCitaFecha.Text));
-            AgregarParametro(comando, "@citaModalidad", TextoDb(ddlCitaModalidad.SelectedValue));
-            AgregarParametro(comando, "@citaLugar", TextoDb(txtCitaLugar.Text));
-            AgregarParametro(comando, "@citaObjetivo", TextoDb(txtCitaObjetivo.Text));
-            AgregarParametro(comando, "@reunionFecha", FechaDb(txtReunionFecha.Text));
-            AgregarParametro(comando, "@reunionAsistentes", TextoDb(txtReunionAsistentes.Text));
-            AgregarParametro(comando, "@reunionPresupuesto", DecimalDb(txtReunionPresupuesto.Text));
-            AgregarParametro(comando, "@reunionNecesidades", TextoDb(txtReunionNecesidades.Text));
-            AgregarParametro(comando, "@reunionDecision", TextoDb(txtReunionDecision.Text));
-            AgregarParametro(comando, "@reunionAcuerdos", TextoDb(txtReunionAcuerdos.Text));
-            AgregarParametro(comando, "@propuestaFecha", FechaDb(txtPropuestaFecha.Text));
-            AgregarParametro(comando, "@propuestaVigencia", FechaDb(txtPropuestaVigencia.Text));
-            AgregarParametro(comando, "@propuestaMedio", TextoDb(ddlPropuestaMedio.SelectedValue));
-            AgregarParametro(comando, "@propuestaAlcance", TextoDb(txtPropuestaAlcance.Text));
-            AgregarParametro(comando, "@propuestaCondiciones", TextoDb(txtPropuestaCondiciones.Text));
-            AgregarParametro(comando, "@propuestaObservaciones", TextoDb(txtPropuestaObservaciones.Text));
-            AgregarParametro(comando, "@cotizacionEstado", TextoDb(ddlCotizacionEstado.SelectedValue));
-            AgregarParametro(comando, "@cotizacionSeguimiento", FechaDb(txtCotizacionSeguimiento.Text));
-            AgregarParametro(comando, "@cotizacionContacto", TextoDb(txtCotizacionContacto.Text));
-            AgregarParametro(comando, "@cotizacionComentarios", TextoDb(txtCotizacionComentarios.Text));
-            AgregarParametro(comando, "@ganadaFecha", FechaDb(txtGanadaFecha.Text));
-            AgregarParametro(comando, "@ganadaFormaPago", TextoDb(txtGanadaFormaPago.Text));
-            AgregarParametro(comando, "@ganadaInicio", FechaDb(txtGanadaInicio.Text));
-            AgregarParametro(comando, "@ganadaMotivo", TextoDb(txtGanadaMotivo.Text));
-            AgregarParametro(comando, "@ganadaObservaciones", TextoDb(txtGanadaObservaciones.Text));
+            AgregarParametro(comando, "@citaFecha", FechaDb(txtCitaFecha != null ? txtCitaFecha.Text : null));
+            AgregarParametro(comando, "@citaModalidad", TextoDb(ddlCitaModalidad != null ? ddlCitaModalidad.SelectedValue : null));
+            AgregarParametro(comando, "@citaLugar", TextoDb(txtCitaLugar != null ? txtCitaLugar.Text : null));
+            AgregarParametro(comando, "@citaObjetivo", TextoDb(txtCitaObjetivo != null ? txtCitaObjetivo.Text : null));
+            AgregarParametro(comando, "@reunionFecha", FechaDb(txtReunionFecha != null ? txtReunionFecha.Text : null));
+            AgregarParametro(comando, "@reunionAsistentes", TextoDb(txtReunionAsistentes != null ? txtReunionAsistentes.Text : null));
+            AgregarParametro(comando, "@reunionPresupuesto", DecimalDb(txtReunionPresupuesto != null ? txtReunionPresupuesto.Text : null));
+            AgregarParametro(comando, "@reunionNecesidades", TextoDb(txtReunionNecesidades != null ? txtReunionNecesidades.Text : null));
+            AgregarParametro(comando, "@reunionDecision", TextoDb(txtReunionDecision != null ? txtReunionDecision.Text : null));
+            AgregarParametro(comando, "@reunionAcuerdos", TextoDb(txtReunionAcuerdos != null ? txtReunionAcuerdos.Text : null));
+            AgregarParametro(comando, "@propuestaFecha", FechaDb(txtPropuestaFecha != null ? txtPropuestaFecha.Text : null));
+            AgregarParametro(comando, "@propuestaVigencia", FechaDb(txtPropuestaVigencia != null ? txtPropuestaVigencia.Text : null));
+            AgregarParametro(comando, "@propuestaMedio", TextoDb(ddlPropuestaMetodo != null ? ddlPropuestaMetodo.SelectedValue : null));
+            AgregarParametro(comando, "@propuestaAlcance", TextoDb(txtPropuestaAlcance != null ? txtPropuestaAlcance.Text : null));
+            AgregarParametro(comando, "@propuestaCondiciones", TextoDb(txtPropuestaCondiciones != null ? txtPropuestaCondiciones.Text : null));
+            AgregarParametro(comando, "@propuestaObservaciones", TextoDb(txtPropuestaObservaciones != null ? txtPropuestaObservaciones.Text : null));
+            AgregarParametro(comando, "@cotizacionEstado", TextoDb(ddlCotizacionEstado != null ? ddlCotizacionEstado.SelectedValue : null));
+            AgregarParametro(comando, "@cotizacionSeguimiento", FechaDb(txtCotizacionSeguimiento != null ? txtCotizacionSeguimiento.Text : null));
+            AgregarParametro(comando, "@cotizacionContacto", TextoDb(txtCotizacionContacto != null ? txtCotizacionContacto.Text : null));
+            AgregarParametro(comando, "@cotizacionComentarios", TextoDb(txtCotizacionComentarios != null ? txtCotizacionComentarios.Text : null));
+            AgregarParametro(comando, "@ganadaFecha", FechaDb(txtGanadaFecha != null ? txtGanadaFecha.Text : null));
+            AgregarParametro(comando, "@ganadaFormaPago", TextoDb(txtGanadaFormaPago != null ? txtGanadaFormaPago.Text : null));
+            AgregarParametro(comando, "@ganadaInicio", FechaDb(txtGanadaInicio != null ? txtGanadaInicio.Text : null));
+            AgregarParametro(comando, "@ganadaMotivo", TextoDb(txtGanadaMotivo != null ? txtGanadaMotivo.Text : null));
+            AgregarParametro(comando, "@ganadaObservaciones", TextoDb(txtGanadaObservaciones != null ? txtGanadaObservaciones.Text : null));
             comando.ExecuteNonQuery();
         }
 
@@ -818,9 +835,9 @@ namespace AspxMvc.GestionTributaria
             DateTime fecha;
             if (etapa == "CITA_AGENDADA" && (!DateTime.TryParse(txtCitaFecha.Text, out fecha) || string.IsNullOrWhiteSpace(ddlCitaModalidad.SelectedValue) || string.IsNullOrWhiteSpace(txtCitaObjetivo.Text)))
                 error = "Complete fecha y hora, modalidad y objetivo de la cita antes de avanzar.";
-            else if (etapa == "PRIMERA_REUNION" && (!DateTime.TryParse(txtReunionFecha.Text, out fecha) || string.IsNullOrWhiteSpace(txtReunionNecesidades.Text) || string.IsNullOrWhiteSpace(txtReunionAcuerdos.Text)))
+            else if (etapa == "PRIMERA_REUNION" && (!DateTime.TryParse(txtReunionFecha.Text, out fecha) || (txtReunionNecesidades != null && string.IsNullOrWhiteSpace(txtReunionNecesidades.Text)) || string.IsNullOrWhiteSpace(txtReunionAcuerdos.Text)))
                 error = "Complete fecha, necesidades detectadas y próximos pasos de la primera reunión.";
-            else if (etapa == "PROPUESTA" && (!DateTime.TryParse(txtPropuestaFecha.Text, out fecha) || string.IsNullOrWhiteSpace(txtPropuestaAlcance.Text) || string.IsNullOrWhiteSpace(txtPropuestaCondiciones.Text)))
+            else if (etapa == "PROPUESTA" && (!DateTime.TryParse(txtPropuestaFecha.Text, out fecha) || (txtPropuestaAlcance != null && string.IsNullOrWhiteSpace(txtPropuestaAlcance.Text)) || (txtPropuestaCondiciones != null && string.IsNullOrWhiteSpace(txtPropuestaCondiciones.Text))))
                 error = "Complete fecha de envío, alcance y condiciones de la propuesta.";
             else if (etapa == "COTIZACION" && ddlCotizacionEstado.SelectedValue != "ACEPTADA")
                 error = "Marque la cotización como aceptada antes de cerrar la oportunidad como ganada.";
@@ -1104,7 +1121,7 @@ namespace AspxMvc.GestionTributaria
 
         private static void Seleccionar(ListControl control, string valor)
         {
-            if (control.Items.FindByValue(valor) != null) control.SelectedValue = valor;
+            if (control != null && control.Items.FindByValue(valor) != null) control.SelectedValue = valor;
         }
 
         private static void SeleccionarMultiples(ListBox control, string valores)
@@ -1128,5 +1145,107 @@ namespace AspxMvc.GestionTributaria
         }
 
         private static string Encode(string texto) { return HttpUtility.HtmlEncode(texto ?? ""); }
-    }
-}
+            protected void btnCrmGuardarNota_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0 || string.IsNullOrWhiteSpace(txtCrmNota.Text)) return;
+            CrmComunicaciones crm = new CrmComunicaciones();
+            crm.RegistrarInteraccionPublica(OportunidadActual, UsuarioActual, "NOTA", "", "Nota Interna", txtCrmNota.Text, "COMPLETADO");
+            txtCrmNota.Text = "";
+            CargarTimelineCrm(OportunidadActual);
+        }
+
+        protected void btnRegistrarWAEnviado_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0) return;
+            
+            string adjuntosSaved = "";
+            if (fuCrmEnviadoWA.HasFile)
+            {
+                string saveDir = Server.MapPath("~/DocumentosCRM/WhatsApp/");
+                if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
+                
+                string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + fuCrmEnviadoWA.FileName;
+                string fullPath = System.IO.Path.Combine(saveDir, fileName);
+                fuCrmEnviadoWA.SaveAs(fullPath);
+                adjuntosSaved = "/DocumentosCRM/WhatsApp/" + fileName;
+            }
+            
+            if (string.IsNullOrWhiteSpace(txtCrmMensajeWA.Text) && string.IsNullOrEmpty(adjuntosSaved)) return;
+
+            CrmComunicaciones crm = new CrmComunicaciones();
+            string msgLog = !string.IsNullOrEmpty(adjuntosSaved) ? $"{txtCrmMensajeWA.Text}\n[Adjunto enviado]" : txtCrmMensajeWA.Text;
+            crm.RegistrarInteraccionPublica(OportunidadActual, UsuarioActual, "WHATSAPP_OUT", txtClientePotencialTelefono.Text, "WhatsApp Enviado", msgLog, "ENVIADO", adjuntosSaved);
+            txtCrmMensajeWA.Text = "";
+            CargarTimelineCrm(OportunidadActual);
+        }
+
+        protected void btnCrmGuardarRespuestaWA_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0) return;
+            
+            string adjuntosSaved = "";
+            if (fuCrmRecibidoWA.HasFile)
+            {
+                string saveDir = Server.MapPath("~/DocumentosCRM/WhatsApp/");
+                if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
+                
+                string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + fuCrmRecibidoWA.FileName;
+                string fullPath = System.IO.Path.Combine(saveDir, fileName);
+                fuCrmRecibidoWA.SaveAs(fullPath);
+                adjuntosSaved = "/DocumentosCRM/WhatsApp/" + fileName;
+            }
+            
+            if (string.IsNullOrWhiteSpace(txtCrmRespuestaWA.Text) && string.IsNullOrEmpty(adjuntosSaved)) return;
+
+            CrmComunicaciones crm = new CrmComunicaciones();
+            crm.RegistrarInteraccionPublica(OportunidadActual, UsuarioActual, "WHATSAPP_IN", txtClientePotencialTelefono.Text, "WhatsApp Recibido", txtCrmRespuestaWA.Text, "RECIBIDO", adjuntosSaved);
+            txtCrmRespuestaWA.Text = "";
+            CargarTimelineCrm(OportunidadActual);
+        }
+
+                protected void btnCrmGuardarActividad_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0)
+            {
+                MostrarMensaje("Debe guardar la oportunidad primero antes de programar actividades.", true);
+                return;
+            }
+            string tipo = ddlTipoActividad.SelectedValue;
+            string fecha = txtFechaActividad.Text + " " + txtHoraActividad.Text;
+            string responsable = ddlResponsableActividad.SelectedItem != null ? ddlResponsableActividad.SelectedItem.Text : "";
+            string nota = txtNotaActividad.Text;
+            
+            if (string.IsNullOrEmpty(tipo))
+            {
+                MostrarMensaje("Por favor seleccione un Tipo de actividad.", true);
+                return;
+            }
+            
+            string msj = $"Programada para: {fecha}\nResponsable: {responsable}\nNota: {nota}";
+            
+            CrmComunicaciones crm = new CrmComunicaciones();
+            crm.RegistrarInteraccionPublica(OportunidadActual, UsuarioActual, "ACTIVIDAD", "", "Actividad: " + tipo, msj, "PENDIENTE");
+            
+            txtFechaActividad.Text = "";
+            txtHoraActividad.Text = "";
+            ddlTipoActividad.SelectedIndex = 0;
+            txtNotaActividad.Text = "";
+            CargarTimelineCrm(OportunidadActual);
+        }
+protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
+        {
+            if (OportunidadActual <= 0) return;
+            string indic = ddlCrmIndicadorLlamada.SelectedValue;
+            string obs = txtCrmLlamadaObservacion.Text;
+            if (string.IsNullOrEmpty(indic) && string.IsNullOrWhiteSpace(obs)) return;
+            
+            string msj = "Indicador: " + indic + (string.IsNullOrWhiteSpace(obs) ? "" : "\nObservaciones: " + obs);
+            
+            CrmComunicaciones crm = new CrmComunicaciones();
+            crm.RegistrarInteraccionPublica(OportunidadActual, UsuarioActual, "LLAMADA", txtClientePotencialTelefono.Text, "Llamada Telefónica", msj, "COMPLETADO");
+            
+            ddlCrmIndicadorLlamada.SelectedIndex = 0;
+            txtCrmLlamadaObservacion.Text = "";
+            CargarTimelineCrm(OportunidadActual);
+        } 
+} }

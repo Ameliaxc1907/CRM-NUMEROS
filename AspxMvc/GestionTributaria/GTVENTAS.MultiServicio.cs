@@ -44,7 +44,7 @@ namespace AspxMvc
             public string Detalle { get; set; }
             public string Especificaciones { get; set; }
             public DateTime? FechaEntrega { get; set; }
-            public int IdVendedor1 { get; set; }
+            public int? IdVendedor1 { get; set; }
             public int IdVendedor2 { get; set; }
             public int IdEjecutivoCuenta { get; set; }
             public int Periodicidad { get; set; }
@@ -274,7 +274,7 @@ namespace AspxMvc
                 Detalle = txtDetalle.Text,
                 Especificaciones = txtEspecificaciones.Text,
                 FechaEntrega = txtFechaEntrega.SelectedDate,
-                IdVendedor1 = v.validaNumInt(lblIdVendedor.Text),
+                IdVendedor1 = ObtenerIdVendedorPrincipal(),
                 IdVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue),
                 IdEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue),
                 Periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue),

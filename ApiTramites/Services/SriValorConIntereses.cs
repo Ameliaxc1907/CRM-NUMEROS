@@ -5,7 +5,12 @@ using System.Text.RegularExpressions;
 namespace ApiTramites.Services;
 
 public sealed record EmisionSri(string Codigo, DateTime Fecha, decimal Valor, string Fuente);
-public sealed record ResultadoValorConIntereses(EmisionSri? Emision, string Mensaje);
+public sealed record ResultadoValorConIntereses(
+    EmisionSri? Emision,
+    string Mensaje,
+    decimal? ValorDeudaCompensada = null,
+    decimal? ValorDevolucionCompensada = null,
+    string? RutaPdfCompensacion = null);
 
 public static class SriValorConIntereses
 {
@@ -61,8 +66,8 @@ public static class SriValorConIntereses
 
     public static DateTime? Fecha(string texto)
     {
-        var fecha = Regex.Match(texto ?? string.Empty, @"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b").Value;
-        return DateTime.TryParseExact(fecha, new[] { "yyyy-MM-dd", "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy" },
+        var fecha = Regex.Match(texto ?? string.Empty, @"\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}/\d{1,2}/\d{4})\b").Value;
+        return DateTime.TryParseExact(fecha, new[] { "yyyy-MM-dd", "yyyy/M/d", "yyyy/MM/dd", "dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy" },
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var valor) ? valor.Date : null;
     }
 
@@ -132,13 +137,12 @@ public static class SriValorConIntereses
         var saldo = Importe(saldoFinal);
         var candidatos = new List<EmisionSri>(2);
 
-        // Para aprobado + intereses, SALDO FINAL puede contener el total que necesitamos,
-        // mientras MONTO DEL MOVIMIENTO puede representar solo el principal. Se conservan
-        // ambos como candidatos y el resolver decide usando fecha/importe.
+        // SALDO FINAL es la fuente del total aprobado más intereses. El monto del
+        // movimiento se usa únicamente cuando la fila no contiene un saldo válido.
         if (saldo.HasValue && EsValorCompatible(saldo.Value, aprobado))
-            candidatos.Add(new EmisionSri(codigo.Trim(), dia.Value, saldo.Value, "ESTADO_CUENTA_SALDO"));
-        if (monto.HasValue && EsValorCompatible(monto.Value, aprobado))
-            candidatos.Add(new EmisionSri(codigo.Trim(), dia.Value, monto.Value, "ESTADO_CUENTA_MONTO"));
+            candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, saldo.Value, "ESTADO_CUENTA_SALDO"));
+        else if (monto.HasValue && EsValorCompatible(monto.Value, aprobado))
+            candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, monto.Value, "ESTADO_CUENTA_MONTO"));
 
         return candidatos
             .GroupBy(x => new { x.Codigo, x.Fecha, x.Valor })
@@ -184,10 +188,9 @@ public static class SriValorConIntereses
 
                 if (saldo is not null && monto is not null)
                 {
-                    // Si el saldo es mayor al monto y sigue dentro del margen, es el candidato
-                    // natural a "aprobado + intereses". Si son iguales cualquiera es válido.
-                    if (saldo.Valor >= monto.Valor - 0.02m) return saldo;
-                    return monto;
+                    // El saldo final representa el importe neto vigente del título valor;
+                    // el monto del movimiento puede incluir un valor distinto al aprobado.
+                    return saldo;
                 }
                 return saldo ?? monto ?? g.First();
             })
@@ -197,9 +200,11 @@ public static class SriValorConIntereses
             .ThenBy(e => e.Codigo, StringComparer.Ordinal)
             .ToList();
 
-        var mejor = porMovimiento[0];
-        var extra = porMovimiento.Count > 1
-            ? $" Se evaluaron {porMovimiento.Count} emisiones del estado de cuenta y se seleccionó la más cercana al trámite."
+        var exactas = porMovimiento.Where(e => Math.Abs(e.Valor - aprobado) <= 0.02m).ToList();
+        var seleccionables = exactas.Count > 0 ? exactas : porMovimiento;
+        var mejor = seleccionables[0];
+        var extra = seleccionables.Count > 1
+            ? $" Se evaluaron {seleccionables.Count} emisiones del estado de cuenta y se seleccionó la más cercana al trámite."
             : string.Empty;
 
         return new(mejor,

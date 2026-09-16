@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -92,8 +92,18 @@ namespace AspxMvc.GestionTributaria
                     smtp.Disconnect(true);
                 }
 
-                string msgLog = adjuntoBytes != null ? $"{mensaje}\n[Adjunto: {adjuntoNombre}]" : mensaje;
-                RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, msgLog, "ENVIADO");
+                string adjuntoUrl = "";
+                if (adjuntoBytes != null && adjuntoBytes.Length > 0 && !string.IsNullOrEmpty(adjuntoNombre))
+                {
+                    string saveDir = System.Web.HttpContext.Current.Server.MapPath("~/DocumentosCRM/Correos/");
+                    if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
+                    string fileName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + adjuntoNombre.Replace(" ", "_");
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(saveDir, fileName), adjuntoBytes);
+                    adjuntoUrl = "/DocumentosCRM/Correos/" + fileName;
+                }
+
+                string msgLog = adjuntoBytes != null ? $"{mensaje}\n[Adjunto enviado]" : mensaje;
+                RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, msgLog, "ENVIADO", adjuntoUrl);
                 return true;
             }
             catch (Exception ex)
@@ -180,7 +190,26 @@ namespace AspxMvc.GestionTributaria
 
                         if (idOportunidad > 0)
                         {
-                            RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL_IN", sender, subject, body, "RECIBIDO");
+                            System.Collections.Generic.List<string> adjuntosUrls = new System.Collections.Generic.List<string>();
+                            foreach (var attachment in message.Attachments)
+                            {
+                                if (attachment is MimePart mimePart)
+                                {
+                                    string fileName = mimePart.FileName;
+                                    if (string.IsNullOrEmpty(fileName)) fileName = "adjunto_" + Guid.NewGuid().ToString().Substring(0, 4);
+                                    string saveDir = System.Web.HttpContext.Current.Server.MapPath("~/DocumentosCRM/Correos/");
+                                    if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
+                                    string saveName = Guid.NewGuid().ToString().Substring(0, 8) + "_" + fileName.Replace(" ", "_");
+                                    
+                                    using (var stream = System.IO.File.Create(System.IO.Path.Combine(saveDir, saveName)))
+                                    {
+                                        mimePart.Content.DecodeTo(stream);
+                                    }
+                                    adjuntosUrls.Add("/DocumentosCRM/Correos/" + saveName);
+                                }
+                            }
+                            string urlsStr = adjuntosUrls.Count > 0 ? string.Join("|", adjuntosUrls) : null;
+                            RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL_IN", sender, subject, body, "RECIBIDO", urlsStr);
                         }
                         
                         inbox.AddFlags(uid, MessageFlags.Seen, true);
@@ -300,12 +329,17 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private void RegistrarInteraccion(int idOportunidad, int idUsuario, string tipo, string destinatario, string asunto, string mensaje, string estado)
+        public void RegistrarInteraccionPublica(int idOportunidad, int idUsuario, string tipo, string destinatario, string asunto, string mensaje, string estado, string archivosAdjuntos = null)
+        {
+            RegistrarInteraccion(idOportunidad, idUsuario, tipo, destinatario, asunto, mensaje, estado, archivosAdjuntos);
+        }
+
+        private void RegistrarInteraccion(int idOportunidad, int idUsuario, string tipo, string destinatario, string asunto, string mensaje, string estado, string archivosAdjuntos = null)
         {
             try {
             using (SqlConnection conn = new SqlConnection(connString))
             {
-                string sql = "INSERT INTO GTCrmInteracciones (IdOportunidad, IdUsuario, TipoInteraccion, Destinatario, Asunto, Mensaje, EstadoEnvio) VALUES (@op, @usu, @tipo, @dest, @asunto, @msg, @est)";
+                string sql = "INSERT INTO GTCrmInteracciones (IdOportunidad, IdUsuario, TipoInteraccion, Destinatario, Asunto, Mensaje, EstadoEnvio, ArchivosAdjuntos) VALUES (@op, @usu, @tipo, @dest, @asunto, @msg, @est, @adj)";
                 using (SqlCommand cmd = new SqlCommand(sql, conn))
                 {
                     cmd.Parameters.AddWithValue("@op", idOportunidad);
@@ -315,11 +349,12 @@ namespace AspxMvc.GestionTributaria
                     cmd.Parameters.AddWithValue("@asunto", string.IsNullOrEmpty(asunto) ? (object)DBNull.Value : asunto);
                     cmd.Parameters.AddWithValue("@msg", string.IsNullOrEmpty(mensaje) ? (object)DBNull.Value : mensaje);
                     cmd.Parameters.AddWithValue("@est", string.IsNullOrEmpty(estado) ? (object)DBNull.Value : estado);
+                    cmd.Parameters.AddWithValue("@adj", string.IsNullOrEmpty(archivosAdjuntos) ? (object)DBNull.Value : archivosAdjuntos);
                     conn.Open();
                     cmd.ExecuteNonQuery();
                 }
             }
-            } catch (Exception) { /* ignored to prevent crashing the catch blocks */ }
+            } catch (Exception) { }
+        }
         }
     }
-}

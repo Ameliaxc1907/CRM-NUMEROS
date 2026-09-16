@@ -12,6 +12,7 @@ public sealed class SriInteresesService
     private readonly IBrowserContext _contexto;
     private readonly Stopwatch _reloj = new();
     private IPage _pagina = null!;
+    private int _filasMovimientosLeidas;
 
     private sealed record Tabla(IFrame Frame, ILocator Elemento, int[] Columnas);
     private sealed record AccesoMovimientos(IFrame Frame, ILocator Accion);
@@ -22,9 +23,11 @@ public sealed class SriInteresesService
         string tramite,
         string? resolucion,
         DateTime? fechaContestacion,
-        decimal? valorAprobado)
+        decimal? valorAprobado,
+        string? carpetaDestino = null)
     {
         _reloj.Restart();
+        _filasMovimientosLeidas = 0;
         _pagina = await _contexto.NewPageAsync();
         _pagina.SetDefaultTimeout(3000);
 
@@ -43,14 +46,20 @@ public sealed class SriInteresesService
 
             if (!fechaContestacion.HasValue || !valorAprobado.HasValue || valorAprobado.Value <= 0)
             {
-                return new(
+                var sinDatos = new ResultadoValorConIntereses(
                     null,
                     "No se encontró una emisión exacta en el buzón y faltan fecha de contestación o valor aprobado para revisar el estado de cuenta.");
+                return await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino) ?? sinDatos;
             }
 
             // Aunque el buzón resulte ambiguo, el estado de cuenta puede desambiguar por
             // movimiento, fecha e importe. No detener la búsqueda antes de revisarlo.
-            return await BuscarCuentaAsync(fechaContestacion.Value, valorAprobado.Value);
+            var cuenta = await BuscarCuentaAsync(fechaContestacion.Value, valorAprobado.Value);
+            if (cuenta.Emision is not null) return cuenta;
+            var compensacion = await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino);
+            return compensacion is null
+                ? cuenta
+                : compensacion with { Mensaje = cuenta.Mensaje + " " + compensacion.Mensaje };
         }
         catch (Exception ex)
         {
@@ -65,6 +74,52 @@ public sealed class SriInteresesService
             }
             catch (PlaywrightException) { }
         }
+    }
+
+    private async Task<ResultadoValorConIntereses?> BuscarCompensacionAsync(
+        string tramite, DateTime? fechaContestacion, string? carpetaDestino)
+    {
+        if (!fechaContestacion.HasValue) return null;
+
+        var carpetaBase = string.IsNullOrWhiteSpace(carpetaDestino)
+            ? Path.Combine(Path.GetTempPath(), "SriCompensacion")
+            : carpetaDestino;
+        var carpeta = Path.Combine(carpetaBase, "compensacion");
+        Console.WriteLine($"[SRI-COMPENSACION] Estado de cuenta sin resultado. Buscando 'Resolución de Compensación' para {tramite} desde {fechaContestacion:dd/MM/yyyy}.");
+        await using var documentos = new SriProvidenciaRobustaService(
+            _contexto, Path.Combine(Path.GetTempPath(), "SriCompensacion"), 15);
+        var resultado = await documentos.BuscarResolucionCompensacionAsync(tramite, carpeta, fechaContestacion.Value);
+        var documento = resultado.Documentos
+            .OrderByDescending(x => x.FechaNotificacion)
+            .FirstOrDefault(x => string.Equals(x.Tipo, "RESOLUCIÓN DE COMPENSACIÓN", StringComparison.Ordinal));
+        if (documento is null)
+        {
+            Console.WriteLine("[SRI-COMPENSACION] No se encontró un PDF compatible. " + resultado.Mensaje);
+            return new(null,
+                "Se ejecutó el último recurso en Documentos notificados electrónicamente, pero no se encontró una Resolución de Compensación que pertenezca al trámite. " +
+                resultado.Mensaje);
+        }
+
+        var compensacion = SriResolucionCompensacion.Leer(documento.RutaPdf, tramite);
+        if (compensacion is null)
+        {
+            Console.WriteLine($"[SRI-COMPENSACION] Se descargó {documento.NumeroDocumento}, pero no se validaron los importes del trámite.");
+            return new(null,
+                $"Se encontró la Resolución de Compensación {documento.NumeroDocumento}, pero no se pudieron validar su deuda y valor de devolución para el trámite.");
+        }
+
+        var emision = new EmisionSri(
+            documento.NumeroDocumento,
+            documento.FechaNotificacion ?? fechaContestacion.Value,
+            compensacion.ValorAntesCompensacion,
+            "RESOLUCION_COMPENSACION");
+        Console.WriteLine($"[SRI-COMPENSACION] OK {documento.NumeroDocumento}: valor antes de compensar USD {compensacion.ValorAntesCompensacion:F2}; deuda USD {compensacion.ValorDeuda:F2}; devolución USD {compensacion.ValorDevolucion:F2}.");
+        return new ResultadoValorConIntereses(
+            emision,
+            $"Resolución de compensación {documento.NumeroDocumento}: valor aprobado más intereses antes de compensar USD {compensacion.ValorAntesCompensacion:F2}; valor pendiente por pagar USD {compensacion.ValorDeuda:F2}; devolución posterior al pago USD {compensacion.ValorDevolucion:F2}.",
+            compensacion.ValorDeuda,
+            compensacion.ValorDevolucion,
+            documento.RutaPdf);
     }
 
     private async Task AbrirAsync(string url)
@@ -136,7 +191,18 @@ public sealed class SriInteresesService
                 .ToArray();
 
             if (indices.All(c => c >= 0))
-                return new Tabla(frame, tabla, indices);
+            {
+                // PrimeFaces separa cabecera y filas en dos tablas cuando hay scroll.
+                var cuerpo = tabla;
+                if (await tabla.Locator(":scope > tbody").CountAsync() == 0 ||
+                    await tabla.Locator(":scope > tbody > tr > td").CountAsync() == 0)
+                {
+                    var contenedor = tabla.Locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' ui-datatable ') or contains(concat(' ',normalize-space(@class),' '),' p-datatable ')][1]");
+                    var cuerpos = contenedor.Locator(".ui-datatable-scrollable-body table:visible,.p-datatable-scrollable-body table:visible");
+                    if (await cuerpos.CountAsync() == 1) cuerpo = cuerpos.First;
+                }
+                return new Tabla(frame, cuerpo, indices);
+            }
         }
 
         return null;
@@ -475,9 +541,11 @@ public sealed class SriInteresesService
 
         var diagnostico =
             $" Bloques/títulos revisados: {bloquesRevisados} de {(totalBloques == 0 ? 1 : totalBloques)}; " +
-            $"emisiones candidatas: {movimientosUnicos}" +
+            $"filas leídas: {_filasMovimientosLeidas}; emisiones candidatas: {movimientosUnicos}" +
             (bloquesConError > 0 ? $"; bloques no legibles: {bloquesConError}." : ".");
 
+        if (bloquesConError > 0)
+            return new(null, "La consulta de movimientos quedó incompleta; no se asignó un importe." + diagnostico);
         return resultado with { Mensaje = resultado.Mensaje + diagnostico };
     }
 
@@ -529,7 +597,7 @@ public sealed class SriInteresesService
         }
 
         if (tabla is null)
-            return new List<EmisionSri>();
+            throw new InvalidOperationException("No se identificaron las columnas de la tabla de movimientos; no se considera una consulta sin emisiones.");
 
         var emisiones = new List<EmisionSri>();
         var paginas = new HashSet<string>();
@@ -541,25 +609,32 @@ public sealed class SriInteresesService
             var firma = System.Text.Json.JsonSerializer.Serialize(filas);
 
             if (!paginas.Add(firma))
-                break;
+                throw new InvalidOperationException("La tabla repitió una página; la consulta de emisiones quedó incompleta.");
+            _filasMovimientosLeidas += filas.Length;
 
             foreach (var fila in filas.Where(f => f.Length > tabla.Columnas.Max()))
             {
-                emisiones.AddRange(SriValorConIntereses.LeerMovimientos(
-                    fila[tabla.Columnas[2]],
-                    fila[tabla.Columnas[0]],
-                    fila[tabla.Columnas[1]],
-                    fila[tabla.Columnas[3]],
-                    fila[tabla.Columnas[4]],
+                var nombre = fila[tabla.Columnas[2]];
+                var fechaMovimiento = fila[tabla.Columnas[0]];
+                var codigo = fila[tabla.Columnas[1]];
+                var monto = fila[tabla.Columnas[3]];
+                var saldo = fila[tabla.Columnas[4]];
+                var leidas = SriValorConIntereses.LeerMovimientos(
+                    nombre,
+                    fechaMovimiento,
+                    codigo,
+                    monto,
+                    saldo,
                     fecha,
-                    aprobado));
+                    aprobado);
+                emisiones.AddRange(leidas);
             }
 
             if (!await SiguienteAsync(tabla))
-                break;
+                return emisiones;
         }
 
-        return emisiones;
+        throw new InvalidOperationException("Se alcanzó el límite de páginas del estado de cuenta; consulta incompleta.");
     }
 
     private static async Task LlenarFechaAsync(IFrame frame, string etiqueta, DateTime fecha)
@@ -840,11 +915,21 @@ public sealed class SriInteresesService
         {
             // Algunos componentes del SRI actualizan la tabla localmente. No repetir el clic.
         }
+        foreach (var frame in _pagina.Frames)
+        {
+            await frame.WaitForFunctionAsync(@"() => {
+                const jq=window.jQuery;
+                const queue=window.PrimeFaces && PrimeFaces.ajax && PrimeFaces.ajax.Queue;
+                return (!jq || !jq.active) && (!queue || typeof queue.isEmpty !== 'function' || queue.isEmpty());
+            }", null, new() { Timeout = 15000 });
+            await frame.EvaluateAsync("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+        }
     }
 
     private async Task<bool> SiguienteAsync(Tabla tabla)
     {
-        var zona = tabla.Elemento.Locator("xpath=parent::*");
+        var zona = tabla.Elemento.Locator("xpath=ancestor::*[contains(concat(' ',normalize-space(@class),' '),' ui-datatable ') or contains(concat(' ',normalize-space(@class),' '),' p-datatable ')][1]");
+        if (await zona.CountAsync() == 0) zona = tabla.Elemento.Locator("xpath=parent::*");
         var siguiente = zona
             .Locator(".ui-paginator-next,.p-paginator-next,[aria-label='Next Page'],[aria-label='Siguiente página'],[title='Siguiente página']")
             .First;
@@ -870,6 +955,6 @@ public sealed class SriInteresesService
             await Task.Delay(150);
         }
 
-        return false;
+        throw new InvalidOperationException("El paginador no cambió los registros; la búsqueda de emisiones quedó incompleta.");
     }
 }

@@ -2698,11 +2698,6 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE EL NÚMERO DEL PROCESO");
                 return false;
             }
-            if (v.validaNumInt(lblIdVendedor.Text) == 0)
-            {
-                mostrarMensaje("EL CLIENTE NO TIENE VENDEDOR ASIGNADO");
-                return false;
-            }
             if (v.validaNumInt(ddlEjecutivoCuenta.SelectedValue) == 0)
             {
                 mostrarMensaje("SELECCIONE UN EJECUTIVO DE CUENTA");
@@ -2847,6 +2842,12 @@ namespace AspxMvc
             return true;
         }
 
+        private int? ObtenerIdVendedorPrincipal()
+        {
+            int idVendedor = v.validaNumInt(lblIdVendedor.Text);
+            return idVendedor > 0 ? (int?)idVendedor : null;
+        }
+
         void limpiarDespuesDeGuardar()
         {
             string idCliente = lblIdCliente.Text;
@@ -2909,7 +2910,7 @@ namespace AspxMvc
 
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
+                c.idVendedor1 = ObtenerIdVendedorPrincipal();
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
                 c.porcentajeIva = PorcentajeIvaCotizacionActual();
                 c.aprobacion = "NO AUTORIZADO";
@@ -3828,7 +3829,7 @@ namespace AspxMvc
 
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
+                c.idVendedor1 = ObtenerIdVendedorPrincipal();
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
                 c.porcentajeIva = PorcentajeIvaCotizacionActual();
 
@@ -4204,7 +4205,7 @@ namespace AspxMvc
 
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                c.idVendedor1 = v.validaNumInt(lblIdVendedor.Text);
+                c.idVendedor1 = ObtenerIdVendedorPrincipal();
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
                 c.porcentajeIva = PorcentajeIvaCotizacionActual();
 

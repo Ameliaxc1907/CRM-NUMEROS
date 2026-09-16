@@ -52,7 +52,7 @@ namespace AspxMvc.GestionTributaria
                 string sql = @"
                     SELECT c.idClienteSuperintendencia, c.ruc, c.nombre, c.telf1, c.celular1, c.email1,
                            ISNULL(c.telf1, '') + ' ' + ISNULL(c.celular1, '') AS Telefonos,
-                           ISNULL(c.CrmEstado, 'NUEVO') AS CrmEstado, 
+                           ISNULL(c.CrmEstado, 'NUEVO') AS CrmEstado, c.CrmIndicador, c.CrmObservacion, 
                            t.situacionLegal, ISNULL(t.creditoTributarioIva, 0) AS creditoTributarioIva, ISNULL(t.creditoTributarioRenta, 0) AS creditoTributarioRenta
                     FROM GTSUPERINTENDENCIACLIENTES c
                     LEFT JOIN GTSUPERINTENDENCIATRIBUTARIO t ON c.idClienteSuperintendencia = t.idClienteSuperintendencia
@@ -120,15 +120,21 @@ namespace AspxMvc.GestionTributaria
             {
                 int idProspecto = (int)dataItem.GetDataKeyValue("idClienteSuperintendencia");
                 
-                if (e.CommandName == "Posponer")
+                                if (e.CommandName == "Gestionar")
                 {
-                    CambiarEstadoProspecto(idProspecto, "CONTACTAR_LUEGO");
-                    rgProspectos.Rebind();
-                }
-                else if (e.CommandName == "Descartar")
-                {
-                    CambiarEstadoProspecto(idProspecto, "DESCARTADO");
-                    rgProspectos.Rebind();
+                    hfGestionId.Value = idProspecto.ToString();
+                    txtGestionProspecto.Text = dataItem.GetDataKeyValue("ruc")?.ToString() + " - " + dataItem.GetDataKeyValue("nombre")?.ToString();
+                    
+                    // Cargar valores previos
+                    string ind = (dataItem["CrmIndicador"].Text == "&nbsp;") ? "" : dataItem["CrmIndicador"].Text;
+                    string obs = (dataItem["CrmObservacion"].Text == "&nbsp;") ? "" : dataItem["CrmObservacion"].Text;
+                    
+                    if (ddlIndicador.Items.FindByValue(ind) != null) ddlIndicador.SelectedValue = ind;
+                    else ddlIndicador.SelectedIndex = 0;
+                    
+                    txtObservacion.Text = obs;
+                    
+                    pnlModalGestion.Visible = true;
                 }
                 else if (e.CommandName == "Convertir")
                 {
@@ -148,19 +154,42 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private void CambiarEstadoProspecto(int id, string estado)
+                private void CambiarEstadoProspecto(int id, string estado, string indicador = null, string observacion = null)
         {
             using (SqlConnection conn = new SqlConnection(connString))
             {
-                string sql = "UPDATE GTSUPERINTENDENCIACLIENTES SET CrmEstado = @est, CrmFechaGestion = GETDATE() WHERE idClienteSuperintendencia = @id";
+                string sql = "UPDATE GTSUPERINTENDENCIACLIENTES SET CrmEstado = @est, CrmFechaGestion = GETDATE()";
+                if (indicador != null) sql += ", CrmIndicador = @ind";
+                if (observacion != null) sql += ", CrmObservacion = @obs";
+                sql += " WHERE idClienteSuperintendencia = @id";
+                
                 using (SqlCommand cmd = new SqlCommand(sql, conn))
                 {
                     cmd.Parameters.AddWithValue("@est", estado);
                     cmd.Parameters.AddWithValue("@id", id);
+                    if (indicador != null) cmd.Parameters.AddWithValue("@ind", indicador);
+                    if (observacion != null) cmd.Parameters.AddWithValue("@obs", observacion);
                     conn.Open();
                     cmd.ExecuteNonQuery();
                 }
             }
+        }
+
+                protected void btnCancelarGestion_Click(object sender, EventArgs e)
+        {
+            pnlModalGestion.Visible = false;
+        }
+
+        protected void btnGuardarGestion_Click(object sender, EventArgs e)
+        {
+            Button btn = sender as Button;
+            string estadoDestino = btn.CommandArgument; // NUEVO, CONTACTAR_LUEGO, DESCARTADO
+            int idProspecto = int.Parse(hfGestionId.Value);
+            
+            CambiarEstadoProspecto(idProspecto, estadoDestino, ddlIndicador.SelectedValue, txtObservacion.Text);
+            
+            pnlModalGestion.Visible = false;
+            rgProspectos.Rebind();
         }
 
         protected void btnCancelarOportunidad_Click(object sender, EventArgs e)
@@ -237,7 +266,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             // 3. Cambiar estado del prospecto a CONVERTIDO
-            CambiarEstadoProspecto(idProspecto, "CONVERTIDO");
+            CambiarEstadoProspecto(idProspecto, "CONVERTIDO", null, null);
 
             pnlModalOportunidad.Visible = false;
             rgProspectos.Rebind();

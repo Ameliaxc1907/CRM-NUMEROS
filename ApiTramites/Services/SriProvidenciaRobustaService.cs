@@ -25,9 +25,14 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     private IBrowserContext? _contexto;
 
     public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
-        DateTime? fecha, decimal? aprobado) => new SriInteresesService(
+        DateTime? fecha, decimal? aprobado, string? carpetaDestino = null) => new SriInteresesService(
             _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
-            .BuscarAsync(tramite, resolucion, fecha, aprobado);
+            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino);
+
+    public Task<ResultadoBusquedaProvidencia> BuscarResolucionCompensacionAsync(
+        string numeroTramite, string carpetaDestino, DateTime fechaDesde) =>
+        BuscarProvidenciaAsync(string.Empty, string.Empty, numeroTramite, carpetaDestino, fechaDesde,
+            "RESOLUCION DE COMPENSACION");
 
 
     private enum EstadoLogin { Correcto, Rechazado, Indeterminado }
@@ -64,7 +69,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             new BrowserTypeLaunchPersistentContextOptions
             {
                 Channel = "chrome",
-                Headless = _headless,
+                Headless = false,
+                Args = SriChromeOculto.Argumentos(_headless),
                 AcceptDownloads = true,
                 ViewportSize = new ViewportSize { Width = 1366, Height = 850 }
             });
@@ -75,7 +81,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         string clave,
         string numeroTramite,
         string carpetaDestino,
-        DateTime? fechaIngresoConsultada = null)
+        DateTime? fechaIngresoConsultada = null,
+        string? tipoDocumentoObjetivo = null)
     {
         if (_contexto is null)
             throw new InvalidOperationException("SriProvidenciaRobustaService no fue inicializado.");
@@ -240,7 +247,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 while (paginaTabla <= 50)
                 {
                     var candidatos = await ObtenerCandidatosAsync(
-                        frame, numeroTramite, idTabla, fechaIngresoTramite.Value);
+                        frame, numeroTramite, idTabla, fechaIngresoTramite.Value,
+                        string.IsNullOrWhiteSpace(tipoDocumentoObjetivo));
                     await GuardarCandidatosAsync(
                         candidatos, diagnostico, numeroTramite, idTabla, indiceTabla + 1, paginaTabla);
                     Console.WriteLine(
@@ -248,11 +256,15 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                         $"{candidatos.Count} providencia(s)/resolución(es) candidata(s).");
 
                     foreach (var candidato in candidatos.Where(x =>
-                        (!_sesionCompartida || Normalizar(x.Texto).Contains("PROVIDENCIA")) && revisados.Add(x.NumeroDocumento)))
+                        (string.IsNullOrWhiteSpace(tipoDocumentoObjetivo)
+                            ? (!_sesionCompartida || Normalizar(x.Texto).Contains("PROVIDENCIA"))
+                            : Normalizar(x.Texto).Contains(tipoDocumentoObjetivo, StringComparison.Ordinal)) &&
+                        revisados.Add(x.NumeroDocumento)))
                     {
-                        var tipo = Normalizar(candidato.Texto).Contains("RESOLUCION")
-                            ? "RESOLUCIÓN"
-                            : "PROVIDENCIA";
+                        var textoCandidato = Normalizar(candidato.Texto);
+                        var tipo = textoCandidato.Contains("COMPENSACION")
+                            ? "RESOLUCIÓN DE COMPENSACIÓN"
+                            : textoCandidato.Contains("RESOLUCION") ? "RESOLUCIÓN" : "PROVIDENCIA";
                         Console.WriteLine($"[SRI] Probando {tipo} {candidato.NumeroDocumento} ({candidato.Fecha:dd/MM/yyyy})...");
 
                         var nombre = SanitizarNombre(candidato.NumeroDocumento);
@@ -462,7 +474,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         return string.Empty;
     }
 
-    private static async Task<List<CandidatoProvidencia>> ObtenerCandidatosAsync(IFrame frame, string numeroTramite, string idTabla, DateTime fechaIngresoTramite)
+    private static async Task<List<CandidatoProvidencia>> ObtenerCandidatosAsync(IFrame frame, string numeroTramite,
+        string idTabla, DateTime fechaIngresoTramite, bool validarTramiteEnFila = true)
     {
         var resultado = new List<CandidatoProvidencia>();
         var anioTramite = ExtraerAnio(numeroTramite);
@@ -490,18 +503,24 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             var celdas = fila.Locator(":scope > td");
             var totalCeldas = await celdas.CountAsync();
             if (totalCeldas <= indiceVista || totalCeldas <= indiceFechaNotificacion) continue;
-            if (indiceTramite >= 0 && await celdas.CountAsync() > indiceTramite)
+            if (validarTramiteEnFila && indiceTramite >= 0 && await celdas.CountAsync() > indiceTramite)
             {
                 var tramiteFila = (await celdas.Nth(indiceTramite).InnerTextAsync()).Trim();
                 if (!string.IsNullOrEmpty(tramiteFila) && !Regex.IsMatch(tramiteFila, @"(?<!\d)" + Regex.Escape(numeroTramite) + @"(?!\d)")) continue;
             }
             var tipoFila = Regex.Replace(Normalizar(await celdas.First.InnerTextAsync()), @"\s+", " ");
-            var esDocumentoPermitido = tipoFila is "PROVIDENCIA CONTESTACIONES TRAMITES" or "RESOLUCION CONTESTACIONES TRAMITES" or "RESOLUCION DE DEVOLUCION DE IMPUESTOS" or "RESOLUCION DE RECLAMO" or "PROVIDENCIA DE REQUERIMIENTO DE INFORMACION" or "PROVIDENCIA DE DEVOLUCION DE IMPUESTOS";
+            var esDocumentoPermitido = tipoFila is "PROVIDENCIA CONTESTACIONES TRAMITES" or "RESOLUCION CONTESTACIONES TRAMITES" or "RESOLUCION DE DEVOLUCION DE IMPUESTOS" or "RESOLUCION DE RECLAMO" or "PROVIDENCIA DE REQUERIMIENTO DE INFORMACION" or "PROVIDENCIA DE DEVOLUCION DE IMPUESTOS"
+                || tipoFila.Contains("RESOLUCION DE COMPENSACION", StringComparison.Ordinal);
             if (!esDocumentoPermitido) continue;
             var numero = await ExtraerNumeroDocumentoAsync(fila);
-            if (string.IsNullOrWhiteSpace(numero)) continue;
             var fecha = ExtraerFecha(await celdas.Nth(indiceFechaNotificacion).InnerTextAsync());
             if (!fecha.HasValue || fecha.Value.Date < fechaIngresoTramite.Date) continue;
+            // Las resoluciones de compensación pueden dividir su código en elementos que
+            // el navegador no expone como un único texto. Se descarga la fila igual y el
+            // PDF valida el número de trámite antes de aceptar cualquier resultado.
+            if (string.IsNullOrWhiteSpace(numero) && !validarTramiteEnFila)
+                numero = "COMPENSACION-" + fecha.Value.ToString("yyyyMMdd") + "-" + f;
+            if (string.IsNullOrWhiteSpace(numero)) continue;
             var mismoAnio = !string.IsNullOrWhiteSpace(anioTramite) && string.Equals(anioTramite, ExtraerAnio(numero), StringComparison.Ordinal);
             resultado.Add(new(fila, celdas.Nth(indiceVista), numero, fecha, textoFila, mismoAnio));
         }
@@ -550,7 +569,8 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
         for (var i = 0; i < total; i++)
         {
             var valor = Regex.Replace((await celdas.Nth(i).InnerTextAsync()).Trim(), @"\s+", string.Empty).ToUpperInvariant();
-            if (Regex.IsMatch(valor, @"^\d{8,}[A-Z]{2,}\d+$")) return valor;
+            var numero = Regex.Match(valor, @"(?:\d{8,}[A-Z]{2,}\d+|[A-Z]{2,}\d+(?:-[A-Z0-9]+)+)").Value;
+            if (!string.IsNullOrWhiteSpace(numero)) return numero;
         }
         return string.Empty;
     }

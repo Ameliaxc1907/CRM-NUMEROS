@@ -170,6 +170,12 @@ SET nroProvidencia=COALESCE(@nroProvidencia,nroProvidencia),
         THEN @valorAprobado ELSE COALESCE(@valorAprobado,valorAprobado) END,
     valorAprobadoIntereses=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE valorAprobadoIntereses END,
+    valorDeudaCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE valorDeudaCompensada END,
+    valorDevolucionCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE valorDevolucionCompensada END,
+    pdfResolucionCompensacion=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE pdfResolucionCompensacion END,
     estadoCrm=CASE
       WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION'
       WHEN COALESCE(@nroProvidencia,nroProvidencia) IS NOT NULL OR COALESCE(@pdfProvidencia,pdfProvidencia) IS NOT NULL THEN 'PROVIDENCIA'
@@ -215,6 +221,12 @@ SET nroContestacion=COALESCE(@nroContestacion,nroContestacion),
         THEN @valorAprobado ELSE COALESCE(@valorAprobado,valorAprobado) END,
     valorAprobadoIntereses=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE valorAprobadoIntereses END,
+    valorDeudaCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE valorDeudaCompensada END,
+    valorDevolucionCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE valorDevolucionCompensada END,
+    pdfResolucionCompensacion=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE pdfResolucionCompensacion END,
     estadoCrm=CASE WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION' ELSE estadoCrm END,
     ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
 WHERE sec=@sec;
@@ -269,33 +281,32 @@ VALUES(@sec,@tipo,@mensaje);";
     {
         await using var cn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(@"
-IF @fuente='ESTADO_CUENTA' AND EXISTS (
-    SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITES otro
-    INNER JOIN dbo.GTSEGUIMIENTOTRAMITES actual ON actual.sec=@sec AND actual.idCliente=otro.idCliente
-    WHERE otro.sec<>@sec AND otro.fechaContestacion<=@fechaEmision
-      AND otro.fechaContestacion>=DATEADD(day,-30,@fechaEmision)
-      AND otro.valorAprobado>0
-      AND ABS(otro.valorAprobado-@valor)<=CASE WHEN otro.valorAprobado*0.01<5 THEN 5
-          WHEN otro.valorAprobado*0.01>25 THEN 25 ELSE otro.valorAprobado*0.01 END)
-BEGIN
-    SET @valor=NULL;
-    SET @tipo='INTERESES_PENDIENTE';
-    SET @mensaje='La emisión del estado de cuenta también coincide con otro trámite del cliente; se requiere revisión.';
-END;
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET valorAprobadoIntereses=COALESCE(@valor,valorAprobadoIntereses),
+    valorDeudaCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @deudaCompensada ELSE valorDeudaCompensada END,
+    valorDevolucionCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @devolucionCompensada ELSE valorDevolucionCompensada END,
+    pdfResolucionCompensacion=CASE WHEN @fuente='RESOLUCION_COMPENSACION'
+        THEN COALESCE(@pdfCompensacion,pdfResolucionCompensacion) ELSE pdfResolucionCompensacion END,
     ultimoError=CASE WHEN @valor IS NULL THEN @mensaje ELSE ultimoError END,
     fechaActualizacion=GETDATE()
 WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@sec,@tipo,@mensaje);
 SELECT @mensaje;", cn);
         cmd.Parameters.AddWithValue("@sec", sec);
-        cmd.Parameters.AddWithValue("@fuente", resultado.Emision?.Fuente ?? "");
-        cmd.Parameters.Add("@fechaEmision", System.Data.SqlDbType.DateTime).Value = (object?)resultado.Emision?.Fecha ?? DBNull.Value;
+        cmd.Parameters.Add("@fuente", System.Data.SqlDbType.NVarChar, 40).Value = resultado.Emision?.Fuente ?? string.Empty;
         var valor = cmd.Parameters.Add("@valor", System.Data.SqlDbType.Decimal);
         valor.Precision = 18;
         valor.Scale = 2;
         valor.Value = (object?)resultado.Emision?.Valor ?? DBNull.Value;
+        var deuda = cmd.Parameters.Add("@deudaCompensada", System.Data.SqlDbType.Decimal);
+        deuda.Precision = 18;
+        deuda.Scale = 2;
+        deuda.Value = (object?)resultado.ValorDeudaCompensada ?? DBNull.Value;
+        var devolucion = cmd.Parameters.Add("@devolucionCompensada", System.Data.SqlDbType.Decimal);
+        devolucion.Precision = 18;
+        devolucion.Scale = 2;
+        devolucion.Value = (object?)resultado.ValorDevolucionCompensada ?? DBNull.Value;
+        AddNullable(cmd, "@pdfCompensacion", resultado.RutaPdfCompensacion);
         cmd.Parameters.Add("@mensaje", System.Data.SqlDbType.NVarChar, 1400).Value = resultado.Mensaje.Length > 1400 ? resultado.Mensaje[..1400] : resultado.Mensaje;
         cmd.Parameters.Add("@tipo", System.Data.SqlDbType.NVarChar, 40).Value = resultado.Emision is null ? "INTERESES_PENDIENTE" : "INTERESES";
         await cn.OpenAsync();
