@@ -36,8 +36,6 @@ dotnet build .\ApiTramites\CrmWorker\ApiTramites.CrmWorker.csproj
 powershell.exe -ExecutionPolicy Bypass -File .\ApiTramites\CrmWorker\bin\Debug\net8.0\playwright.ps1 install chrome
 ```
 
-Si el script de Playwright instala Chromium en lugar de Chrome, puede usarse la instalación de Chrome del equipo porque los servicios existentes lanzan `Channel = "chrome"`.
-
 ## 3. Configurar conexión sin guardar secretos
 
 En la misma consola:
@@ -60,6 +58,33 @@ dotnet run --project .\ApiTramites\CrmWorker\ApiTramites.CrmWorker.csproj
 ```
 
 Solo procesará trámites cuyo `estadoSri` sea `NOTIFICADO`.
+
+## Publicar junto al sitio web
+
+El servidor publicado no ejecuta el proyecto fuente mediante `dotnet run`. Genere una publicación de Windows autosuficiente desde la raíz del repositorio:
+
+```powershell
+dotnet publish .\ApiTramites\CrmWorker\ApiTramites.CrmWorker.csproj -c Release -r win-x64 --self-contained true -o C:\Users\eaber\Desktop\PublicadoUltimo\App_Data\CrmWorker
+$env:PLAYWRIGHT_BROWSERS_PATH="C:\Users\eaber\Desktop\PublicadoUltimo\App_Data\CrmWorker\pw-browsers"
+powershell.exe -ExecutionPolicy Bypass -File C:\Users\eaber\Desktop\PublicadoUltimo\App_Data\CrmWorker\playwright.ps1 install chromium
+Copy-Item -LiteralPath "C:\Program Files\Google\Chrome\Application" -Destination "C:\Users\eaber\Desktop\PublicadoUltimo\App_Data\CrmWorker\google-chrome" -Recurse -Force
+```
+
+Después de publicar el sitio web, suba con FileZilla la carpeta completa:
+
+`PublicadoUltimo\App_Data\CrmWorker` → `App_Data/CrmWorker`
+
+Debe incluir `ApiTramites.CrmWorker.exe`, `ApiTramites.CrmWorker.dll`, `appsettings.json`, todas las DLL generadas y la carpeta `pw-browsers`. `google-chrome` se conserva como respaldo opcional. No suba únicamente el `.exe` ni la carpeta con el código fuente.
+
+En el servidor también se requiere:
+
+- Permiso de ejecución sobre `App_Data/CrmWorker`.
+- Permiso de escritura sobre `App_Data/CrmWorkerData`, `App_Data/CrmWorkerFinalizacion.json` y `Documentos/SeguimientoTramites`.
+- En IIS, `Load User Profile = True` para el grupo de aplicaciones.
+
+En IIS, el Worker usa primero el Chromium de `pw-browsers` con agente de usuario normal de Chrome y sin las marcas de automatización que interfieren con la autenticación del SRI. `google-chrome` queda como respaldo para instalaciones sin Chromium. El modo headless real se activa automáticamente porque IIS no dispone de escritorio interactivo.
+
+La aplicación usa primero el ejecutable publicado. Si no existe, en desarrollo local conserva el recorrido anterior mediante `dotnet run`.
 
 ## Prueba recomendada
 

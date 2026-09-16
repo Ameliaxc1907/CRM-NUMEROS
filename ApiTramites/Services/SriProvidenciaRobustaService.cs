@@ -68,12 +68,17 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
             _perfilChrome,
             new BrowserTypeLaunchPersistentContextOptions
             {
-                Channel = "chrome",
-                Headless = false,
+                Channel = SriChromeOculto.CanalNavegador(),
+                ExecutablePath = SriChromeOculto.RutaEjecutableNavegador(),
+                Headless = SriChromeOculto.UsarHeadlessReal(_headless),
                 Args = SriChromeOculto.Argumentos(_headless),
+                IgnoreDefaultArgs = SriChromeOculto.ArgumentosIgnorados(_headless),
+                UserAgent = SriChromeOculto.AgenteUsuario(_headless),
+                Locale = "es-EC",
                 AcceptDownloads = true,
                 ViewportSize = new ViewportSize { Width = 1366, Height = 850 }
             });
+        await SriChromeOculto.PrepararContextoAsync(_contexto);
     }
 
     public async Task<ResultadoBusquedaProvidencia> BuscarProvidenciaAsync(
@@ -137,30 +142,38 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
                 var entrada = await EsperarLoginOPerfilAsync(pagina);
                 if (entrada != EstadoLogin.Correcto)
                 {
-                    if (!await EsperarFormularioLoginAsync(pagina))
-                        return new(false, false, numeroTramite, Mensaje: $"No apareció el login. URL: {pagina.Url}");
+                    var formularioVisible = await EsperarFormularioLoginAsync(pagina);
+                    if (!formularioVisible && await EsPerfilAutenticadoAsync(pagina))
+                        entrada = EstadoLogin.Correcto;
+                    else if (!formularioVisible)
+                        return new(false, false, numeroTramite,
+                            Mensaje: $"SRI_NO_DISPONIBLE_TEMPORALMENTE: El portal del SRI no terminó de cargar el acceso ni confirmó la sesión autenticada. URL: {pagina.Url}");
 
-                    var inputs = pagina.Locator("input:visible:not([type='password']):not([type='hidden']):not([type='submit']):not([type='button'])");
-                    var password = pagina.Locator("input[type='password']:visible").First;
-                    if (await inputs.CountAsync() == 0 || await password.CountAsync() == 0)
-                        return new(false, false, numeroTramite, Mensaje: "No se identificaron usuario/clave. No se envió el login.");
+                    if (entrada != EstadoLogin.Correcto)
+                    {
+                        var inputs = pagina.Locator("input:visible:not([type='password']):not([type='hidden']):not([type='submit']):not([type='button'])");
+                        var password = pagina.Locator("input[type='password']:visible").First;
+                        if (await inputs.CountAsync() == 0 || await password.CountAsync() == 0)
+                            return new(false, false, numeroTramite, Mensaje: "SRI_NO_DISPONIBLE_TEMPORALMENTE: El formulario de acceso del SRI cargó de forma incompleta.");
 
-                    await inputs.First.FillAsync(usuario);
-                    await password.FillAsync(clave);
+                        await inputs.First.FillAsync(usuario);
+                        await password.FillAsync(clave);
 
-                    var ingresar = pagina.Locator("input[type='submit'][value='Ingresar']:visible").First;
-                    if (await ingresar.CountAsync() == 0)
-                        ingresar = pagina.GetByRole(AriaRole.Button, new() { Name = "Ingresar", Exact = false }).First;
-                    if (await ingresar.CountAsync() == 0)
-                        return new(false, false, numeroTramite, Mensaje: "No se encontró el botón Ingresar.");
+                        var ingresar = pagina.Locator("input[type='submit'][value='Ingresar']:visible").First;
+                        if (await ingresar.CountAsync() == 0)
+                            ingresar = pagina.GetByRole(AriaRole.Button, new() { Name = "Ingresar", Exact = false }).First;
+                        if (await ingresar.CountAsync() == 0)
+                            return new(false, false, numeroTramite, Mensaje: "SRI_NO_DISPONIBLE_TEMPORALMENTE: El formulario del SRI no mostró el botón Ingresar.");
 
-                    // Un solo envío de clave por ejecución.
-                    await ingresar.ClickAsync();
-                    var login = await EsperarPerfilEstableAsync(pagina);
-                    if (login == EstadoLogin.Rechazado)
-                        return new(false, false, numeroTramite, Mensaje: "El SRI rechazó la autenticación. No se reintentó la clave.");
-                    if (login != EstadoLogin.Correcto)
-                        return new(false, false, numeroTramite, Mensaje: $"No se confirmó el perfil autenticado. URL: {pagina.Url}");
+                        // Un solo envío de clave por ejecución.
+                        await ingresar.ClickAsync();
+                        var login = await EsperarPerfilEstableAsync(pagina);
+                        if (login == EstadoLogin.Rechazado)
+                            return new(false, false, numeroTramite, Mensaje: "El SRI rechazó la autenticación. No se reintentó la clave.");
+                        if (login != EstadoLogin.Correcto)
+                            return new(false, false, numeroTramite,
+                                Mensaje: $"SRI_NO_DISPONIBLE_TEMPORALMENTE: El SRI recibió el acceso, pero no terminó de cargar el perfil. URL: {pagina.Url}");
+                    }
                 }
             }
 
@@ -838,23 +851,56 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     {
         await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
         if (EsPantallaLogin(pagina)) return false;
-        if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return false;
+        try
+        {
+            if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return false;
+        }
+        catch { }
         if (!pagina.Url.Contains("/sri-en-linea/", StringComparison.OrdinalIgnoreCase)) return false;
+
+        // Keycloak redirige exclusivamente a esta ruta después de autenticar. El texto
+        // interno cambia entre versiones del portal y no siempre contiene RUC o razón social.
+        if (pagina.Url.Contains("/sri-en-linea/contribuyente/perfil", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        try
+        {
+            var ruc = pagina.Locator(".sri-ruc-cabecera:visible").First;
+            if (await ruc.CountAsync() > 0)
+            {
+                var textoRuc = (await ruc.InnerTextAsync()).Trim();
+                if (textoRuc.Count(char.IsDigit) >= 10) return true;
+            }
+        }
+        catch { }
+
+        try
+        {
+            var salir = pagina.Locator("a[href*='salir']:visible, [title*='Cerrar sesi' i]:visible, [aria-label*='Cerrar sesi' i]:visible").First;
+            if (await salir.CountAsync() > 0) return true;
+        }
+        catch { }
+
         try
         {
             var body = Normalizar(await pagina.Locator("body").InnerTextAsync());
-            return body.Contains("CAMBIO DE CLAVE") || body.Contains("LISTADO DE OBLIGACIONES TRIBUTARIAS") || body.Contains("CREAR Y ADMINISTRAR USUARIOS ADICIONALES");
+            if (body.Contains("CAMBIO DE CLAVE") || body.Contains("LISTADO DE OBLIGACIONES TRIBUTARIAS") ||
+                body.Contains("CREAR Y ADMINISTRAR USUARIOS ADICIONALES"))
+                return true;
+
+            return false;
         }
         catch { return false; }
     }
 
     private static async Task<bool> EsperarFormularioLoginAsync(IPage pagina)
     {
-        var limite = DateTime.UtcNow.AddSeconds(20);
+        var limite = DateTime.UtcNow.AddSeconds(30);
         while (DateTime.UtcNow < limite)
         {
             await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return true;
+            if (await EsPerfilAutenticadoAsync(pagina)) return false;
             await Task.Delay(300);
         }
         return false;

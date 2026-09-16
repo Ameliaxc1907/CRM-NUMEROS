@@ -53,12 +53,17 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
             _perfilChrome,
             new BrowserTypeLaunchPersistentContextOptions
             {
-                Channel = "chrome",
-                Headless = false,
+                Channel = SriChromeOculto.CanalNavegador(),
+                ExecutablePath = SriChromeOculto.RutaEjecutableNavegador(),
+                Headless = SriChromeOculto.UsarHeadlessReal(_headless),
                 Args = SriChromeOculto.Argumentos(_headless),
+                IgnoreDefaultArgs = SriChromeOculto.ArgumentosIgnorados(_headless),
+                UserAgent = SriChromeOculto.AgenteUsuario(_headless),
+                Locale = "es-EC",
                 AcceptDownloads = true,
                 ViewportSize = new ViewportSize { Width = 1366, Height = 850 }
             });
+        await SriChromeOculto.PrepararContextoAsync(_contexto);
     }
 
     public async Task<ResultadoBusquedaProvidencia> BuscarAsync(
@@ -290,6 +295,7 @@ public sealed class SriResolucionDevolucionService : IAsyncDisposable
         await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
         if (pagina.Url.Contains("login-actions", StringComparison.OrdinalIgnoreCase)) return false;
         if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return false;
+        if (pagina.Url.Contains("/sri-en-linea/contribuyente/perfil", StringComparison.OrdinalIgnoreCase)) return true;
         try
         {
             var body = Normalizar(await pagina.Locator("body").InnerTextAsync());

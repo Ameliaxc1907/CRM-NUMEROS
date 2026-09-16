@@ -44,11 +44,17 @@ public sealed class SriCambioClaveService : IAsyncDisposable
             _perfilChrome,
             new BrowserTypeLaunchPersistentContextOptions
             {
-                Channel = "chrome",
-                Headless = _headless,
+                Channel = SriChromeOculto.CanalNavegador(),
+                ExecutablePath = SriChromeOculto.RutaEjecutableNavegador(),
+                Headless = SriChromeOculto.UsarHeadlessReal(_headless),
+                Args = SriChromeOculto.Argumentos(_headless),
+                IgnoreDefaultArgs = SriChromeOculto.ArgumentosIgnorados(_headless),
+                UserAgent = SriChromeOculto.AgenteUsuario(_headless),
+                Locale = "es-EC",
                 AcceptDownloads = true,
                 ViewportSize = new ViewportSize { Width = 1366, Height = 850 }
             });
+        await SriChromeOculto.PrepararContextoAsync(_contexto);
     }
 
     public async Task<ResultadoValidacionAccesoSri> VerificarAsync(string usuario, string clave)

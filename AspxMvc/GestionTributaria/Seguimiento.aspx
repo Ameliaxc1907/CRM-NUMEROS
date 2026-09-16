@@ -428,26 +428,47 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
     private ProcessStartInfo CrearInicioWorker(bool redirigirSalida)
     {
         string webRoot = Server.MapPath("~").TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        DirectoryInfo parent = Directory.GetParent(webRoot);
-        if (parent == null) throw new InvalidOperationException("No se pudo localizar la raíz del repositorio.");
-
-        string repoRoot = parent.FullName;
-        string workerRoot = Path.Combine(repoRoot, "ApiTramites", "CrmWorker");
-        string proyecto = Path.Combine(workerRoot, "ApiTramites.CrmWorker.csproj");
-        if (!File.Exists(proyecto))
-            throw new FileNotFoundException("No se encontró ApiTramites/CrmWorker/ApiTramites.CrmWorker.csproj.", proyecto);
-
         string documentos = Server.MapPath("~/Documentos/SeguimientoTramites");
         string archivoNotificacion = Server.MapPath("~/App_Data/CrmWorkerFinalizacion.json");
-        string perfiles = Path.Combine(repoRoot, "ApiTramites", "data", "ChromeProfileSriCRM");
+        string workerPublicado = Server.MapPath("~/App_Data/CrmWorker");
+        string ejecutablePublicado = Path.Combine(workerPublicado, "ApiTramites.CrmWorker.exe");
+        string dllPublicada = Path.Combine(workerPublicado, "ApiTramites.CrmWorker.dll");
+        string navegadoresPlaywright = Path.Combine(workerPublicado, "pw-browsers");
+        string perfiles = Server.MapPath("~/App_Data/CrmWorkerData/ChromeProfileSriCRM");
         Directory.CreateDirectory(documentos);
         Directory.CreateDirectory(Path.GetDirectoryName(archivoNotificacion));
         Directory.CreateDirectory(perfiles);
 
         ProcessStartInfo psi = new ProcessStartInfo();
-        psi.FileName = "dotnet";
-        psi.Arguments = "run --project \"" + proyecto + "\" --configuration Debug";
-        psi.WorkingDirectory = workerRoot;
+        if (File.Exists(ejecutablePublicado))
+        {
+            psi.FileName = ejecutablePublicado;
+            psi.Arguments = string.Empty;
+            psi.WorkingDirectory = workerPublicado;
+        }
+        else if (File.Exists(dllPublicada))
+        {
+            psi.FileName = "dotnet";
+            psi.Arguments = "\"" + dllPublicada + "\"";
+            psi.WorkingDirectory = workerPublicado;
+        }
+        else
+        {
+            DirectoryInfo parent = Directory.GetParent(webRoot);
+            string repoRoot = parent == null ? string.Empty : parent.FullName;
+            string workerRoot = Path.Combine(repoRoot, "ApiTramites", "CrmWorker");
+            string proyecto = Path.Combine(workerRoot, "ApiTramites.CrmWorker.csproj");
+            if (!File.Exists(proyecto))
+                throw new FileNotFoundException(
+                    "No se encontró el Worker CRM publicado. Suba su publicación completa a App_Data/CrmWorker.",
+                    ejecutablePublicado);
+
+            psi.FileName = "dotnet";
+            psi.Arguments = "run --project \"" + proyecto + "\" --configuration Debug";
+            psi.WorkingDirectory = workerRoot;
+            perfiles = Path.Combine(repoRoot, "ApiTramites", "data", "ChromeProfileSriCRM");
+            Directory.CreateDirectory(perfiles);
+        }
         psi.UseShellExecute = false;
         psi.CreateNoWindow = true;
         psi.WindowStyle = ProcessWindowStyle.Hidden;
@@ -457,6 +478,8 @@ WHERE activo=1 AND estadoCrm<>'FINALIZADO'
         psi.EnvironmentVariables["CRM_SEGUIMIENTO_DOCUMENTOS"] = documentos;
         psi.EnvironmentVariables["CRM_WORKER_NOTIFICATION_FILE"] = archivoNotificacion;
         psi.EnvironmentVariables["CRM_CHROME_PROFILE_ROOT"] = perfiles;
+        if (Directory.Exists(navegadoresPlaywright))
+            psi.EnvironmentVariables["PLAYWRIGHT_BROWSERS_PATH"] = navegadoresPlaywright;
         psi.EnvironmentVariables["CRM_CLIENTE_FILTRO"] = ClienteLote.HasValue ? ClienteLote.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
         psi.EnvironmentVariables["CRM_TRAMITES_PAGINA"] = paginaRevision ?? string.Empty;
         return psi;

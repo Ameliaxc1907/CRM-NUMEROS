@@ -72,41 +72,56 @@ public static class SriDescargaPdf
                 destinoOriginal = await formulario.GetAttributeAsync("target", new() { Timeout = 1500 });
                 await formulario.EvaluateAsync("form => form.target = '_blank'", null, new() { Timeout = 1500 });
             }
-            // Un solo clic; el evento puede pertenecer a la pestaña nueva que Chrome cierra al descargar.
-            try { await control.ClickAsync(new() { Timeout = 5000 }); }
-            catch (PlaywrightException) { }
-            catch (TimeoutException) { }
-            var limite = DateTime.UtcNow.AddSeconds(12);
-            while (DateTime.UtcNow < limite)
+            // La vista previa del SRI a veces abre una pestaña sin entregar el PDF. El
+            // segundo intento es seguro porque solo vuelve a solicitar el mismo documento.
+            for (var intento = 1; intento <= 2; intento++)
             {
-                if (resultado.Task.IsCompletedSuccessfully) return await resultado.Task;
-                foreach (var page in contexto.Pages.Where(p => !p.IsClosed && (!originales.Contains(p) || p == pagina)).ToArray())
+                try { await control.ClickAsync(new() { Timeout = 5000 }); }
+                catch (PlaywrightException) { }
+                catch (TimeoutException) { }
+
+                var limite = DateTime.UtcNow.AddSeconds(12);
+                while (DateTime.UtcNow < limite)
                 {
-                    try
+                    if (resultado.Task.IsCompletedSuccessfully) return await resultado.Task;
+                    foreach (var page in contexto.Pages.Where(p => !p.IsClosed && (!originales.Contains(p) || p == pagina)).ToArray())
                     {
-                        var urls = await page.Locator("embed[src],object[data],iframe[src]").EvaluateAllAsync<string[]>("els => els.map(e => e.src || e.data).filter(Boolean)");
-                        if (!originales.Contains(page) && page.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) urls = urls.Append(page.Url).ToArray();
-                        foreach (var url in urls.Where(u => u.StartsWith("http", StringComparison.OrdinalIgnoreCase) || u.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)))
+                        try
                         {
-                            if (DateTime.UtcNow >= limite) break;
-                            if (!enlaces.Add(url)) continue;
-                            if (url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                            var urls = await page.Locator("embed[src],object[data],iframe[src]").EvaluateAllAsync<string[]>("els => els.map(e => e.src || e.data).filter(Boolean)");
+                            if (!originales.Contains(page) && page.Url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) urls = urls.Append(page.Url).ToArray();
+                            foreach (var url in urls.Where(u => u.StartsWith("http", StringComparison.OrdinalIgnoreCase) || u.StartsWith("blob:", StringComparison.OrdinalIgnoreCase)))
                             {
-                                var bytes = await page.EvaluateAsync<byte[]>("async url => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer()))", url);
-                                Aceptar(bytes);
+                                if (DateTime.UtcNow >= limite) break;
+                                if (!enlaces.Add(url)) continue;
+                                if (url.StartsWith("blob:", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    var bytes = await page.EvaluateAsync<byte[]>("async url => Array.from(new Uint8Array(await (await fetch(url)).arrayBuffer()))", url);
+                                    Aceptar(bytes);
+                                }
+                                else
+                                {
+                                    var response = await contexto.APIRequest.GetAsync(url, new() { Timeout = 5000, FailOnStatusCode = false });
+                                    try { if (response.Ok) Aceptar(await response.BodyAsync()); }
+                                    finally { await response.DisposeAsync(); }
+                                }
+                                if (resultado.Task.IsCompletedSuccessfully) return await resultado.Task;
                             }
-                            else
-                            {
-                                var response = await contexto.APIRequest.GetAsync(url, new() { Timeout = 2000, FailOnStatusCode = false });
-                                try { if (response.Ok) Aceptar(await response.BodyAsync()); }
-                                finally { await response.DisposeAsync(); }
-                            }
-                            if (resultado.Task.IsCompletedSuccessfully) return await resultado.Task;
                         }
+                        catch (PlaywrightException) { }
                     }
-                    catch (PlaywrightException) { }
+                    await Task.WhenAny(resultado.Task, Task.Delay(200));
                 }
-                await Task.WhenAny(resultado.Task, Task.Delay(200));
+
+                if (resultado.Task.IsCompletedSuccessfully) return await resultado.Task;
+                if (intento == 1)
+                {
+                    foreach (var nuevaPagina in contexto.Pages.Where(p => !p.IsClosed && !originales.Contains(p)).ToArray())
+                    {
+                        try { await nuevaPagina.CloseAsync(); } catch (PlaywrightException) { }
+                    }
+                    await Task.Delay(500);
+                }
             }
             return resultado.Task.IsCompletedSuccessfully ? await resultado.Task : null;
         }
