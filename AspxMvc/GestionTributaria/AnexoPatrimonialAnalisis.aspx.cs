@@ -184,15 +184,39 @@ namespace AspxMvc.GestionTributaria
                     lblDetalleReferencia.Text = "No se localizó una declaración registrada para el año " + anioEsperado + ". Los bienes actuales se analizan como nuevas incorporaciones.";
                 }
 
-                // 1. Bienes Inmuebles (G)
-                var compInmuebles = AnexoPatrimonialStore.CompararCategoria("G", listaActual, listaAnterior);
-                rptInmuebles.DataSource = compInmuebles;
-                rptInmuebles.DataBind();
-                pnlSinInmuebles.Visible = compInmuebles.Count == 0;
-                AsignarCabeceraAnios(rptInmuebles, "litHeaderInmAnt", "litHeaderInmAct");
-                AsignarTotalesFooter(rptInmuebles, compInmuebles, "lblTotInmAnt", "lblTotInmAct", "lblTotInmVar");
+                // 1. Dinero en Efectivo e Inversiones (A)
+                var compDinero = AnexoPatrimonialStore.CompararCategoria("A", listaActual, listaAnterior);
+                rptDinero.DataSource = compDinero;
+                rptDinero.DataBind();
+                pnlSinDinero.Visible = compDinero.Count == 0;
+                AsignarCabeceraAnios(rptDinero, "litHeaderDinAnt", "litHeaderDinAct");
+                AsignarTotalesFooter(rptDinero, compDinero, "lblTotDinAnt", "lblTotDinAct", "lblTotDinVar");
 
-                // 2. Vehículos (E)
+                // 2. Capital y Participaciones (B)
+                var compCapital = AnexoPatrimonialStore.CompararCategoria("B", listaActual, listaAnterior);
+                rptCapital.DataSource = compCapital;
+                rptCapital.DataBind();
+                pnlSinCapital.Visible = compCapital.Count == 0;
+                AsignarCabeceraAnios(rptCapital, "litHeaderCapAnt", "litHeaderCapAct");
+                AsignarTotalesFooter(rptCapital, compCapital, "lblTotCapAnt", "lblTotCapAct", "lblTotCapVar");
+
+                // 3. Cuentas y Documentos por Cobrar (C)
+                var compCobrar = AnexoPatrimonialStore.CompararCategoria("C", listaActual, listaAnterior);
+                rptCobrar.DataSource = compCobrar;
+                rptCobrar.DataBind();
+                pnlSinCobrar.Visible = compCobrar.Count == 0;
+                AsignarCabeceraAnios(rptCobrar, "litHeaderCobAnt", "litHeaderCobAct");
+                AsignarTotalesFooter(rptCobrar, compCobrar, "lblTotCobAnt", "lblTotCobAct", "lblTotCobVar");
+
+                // 4. Bienes Muebles (D)
+                var compMuebles = AnexoPatrimonialStore.CompararCategoria("D", listaActual, listaAnterior);
+                rptMuebles.DataSource = compMuebles;
+                rptMuebles.DataBind();
+                pnlSinMuebles.Visible = compMuebles.Count == 0;
+                AsignarCabeceraAnios(rptMuebles, "litHeaderMueAnt", "litHeaderMueAct");
+                AsignarTotalesFooter(rptMuebles, compMuebles, "lblTotMueAnt", "lblTotMueAct", "lblTotMueVar");
+
+                // 5. Vehículos (E)
                 var compVehiculos = AnexoPatrimonialStore.CompararCategoria("E", listaActual, listaAnterior);
                 rptVehiculos.DataSource = compVehiculos;
                 rptVehiculos.DataBind();
@@ -200,13 +224,37 @@ namespace AspxMvc.GestionTributaria
                 AsignarCabeceraAnios(rptVehiculos, "litHeaderVehAnt", "litHeaderVehAct");
                 AsignarTotalesFooter(rptVehiculos, compVehiculos, "lblTotVehAnt", "lblTotVehAct", "lblTotVehVar");
 
-                // 3. Bienes Muebles (D)
-                var compMuebles = AnexoPatrimonialStore.CompararCategoria("D", listaActual, listaAnterior);
-                rptMuebles.DataSource = compMuebles;
-                rptMuebles.DataBind();
-                pnlSinMuebles.Visible = compMuebles.Count == 0;
-                AsignarCabeceraAnios(rptMuebles, "litHeaderMueAnt", "litHeaderMueAct");
-                AsignarTotalesFooter(rptMuebles, compMuebles, "lblTotMueAnt", "lblTotMueAct", "lblTotMueVar");
+                // 6. Derechos (F)
+                var compDerechos = AnexoPatrimonialStore.CompararCategoria("F", listaActual, listaAnterior);
+                rptDerechos.DataSource = compDerechos;
+                rptDerechos.DataBind();
+                pnlSinDerechos.Visible = compDerechos.Count == 0;
+                AsignarCabeceraAnios(rptDerechos, "litHeaderDerAnt", "litHeaderDerAct");
+                AsignarTotalesFooter(rptDerechos, compDerechos, "lblTotDerAnt", "lblTotDerAct", "lblTotDerVar");
+
+                // 7. Bienes Inmuebles (G)
+                var compInmuebles = AnexoPatrimonialStore.CompararCategoria("G", listaActual, listaAnterior);
+                rptInmuebles.DataSource = compInmuebles;
+                rptInmuebles.DataBind();
+                pnlSinInmuebles.Visible = compInmuebles.Count == 0;
+                AsignarCabeceraAnios(rptInmuebles, "litHeaderInmAnt", "litHeaderInmAct");
+                AsignarTotalesFooter(rptInmuebles, compInmuebles, "lblTotInmAnt", "lblTotInmAct", "lblTotInmVar");
+
+                // 8. Otros Activos (H)
+                var compOtrosActivos = AnexoPatrimonialStore.CompararCategoria("H", listaActual, listaAnterior);
+                rptOtrosActivos.DataSource = compOtrosActivos;
+                rptOtrosActivos.DataBind();
+                pnlSinOtrosActivos.Visible = compOtrosActivos.Count == 0;
+                AsignarCabeceraAnios(rptOtrosActivos, "litHeaderOtrAnt", "litHeaderOtrAct");
+                AsignarTotalesFooter(rptOtrosActivos, compOtrosActivos, "lblTotOtrAnt", "lblTotOtrAct", "lblTotOtrVar");
+
+                // 9. Deudas y Pasivos (I)
+                var compPasivos = AnexoPatrimonialStore.CompararCategoria("I", listaActual, listaAnterior);
+                rptPasivos.DataSource = compPasivos;
+                rptPasivos.DataBind();
+                pnlSinPasivos.Visible = compPasivos.Count == 0;
+                AsignarCabeceraAnios(rptPasivos, "litHeaderPasAnt", "litHeaderPasAct");
+                AsignarTotalesFooter(rptPasivos, compPasivos, "lblTotPasAnt", "lblTotPasAct", "lblTotPasVar");
 
                 // 4. Variación Patrimonial
                 decimal patActual, patAnterior, patCrecimiento, patDecrecimiento;
@@ -287,27 +335,47 @@ namespace AspxMvc.GestionTributaria
                 estadoAnalisis.RequiereJustificacion = requiereJustificacion;
                 estadoAnalisis.JustificacionVariacion = justificacionActual;
 
-                ActualizarUIEstadoCategoria(estadoAnalisis.InmueblesConfirmado, lblEstadoInmuebles, btnConfirmarInmuebles, lblResumenEstInm);
-                ActualizarUIEstadoCategoria(estadoAnalisis.VehiculosConfirmado, lblEstadoVehiculos, btnConfirmarVehiculos, lblResumenEstVeh);
+                // Si una categoría no tiene registros ni actuales ni anteriores, se considera validada por defecto
+                if (compDinero.Count == 0 && !estadoAnalisis.DineroConfirmado) estadoAnalisis.DineroConfirmado = true;
+                if (compCapital.Count == 0 && !estadoAnalisis.CapitalConfirmado) estadoAnalisis.CapitalConfirmado = true;
+                if (compCobrar.Count == 0 && !estadoAnalisis.CobrarConfirmado) estadoAnalisis.CobrarConfirmado = true;
+                if (compMuebles.Count == 0 && !estadoAnalisis.MueblesConfirmado) estadoAnalisis.MueblesConfirmado = true;
+                if (compVehiculos.Count == 0 && !estadoAnalisis.VehiculosConfirmado) estadoAnalisis.VehiculosConfirmado = true;
+                if (compDerechos.Count == 0 && !estadoAnalisis.DerechosConfirmado) estadoAnalisis.DerechosConfirmado = true;
+                if (compInmuebles.Count == 0 && !estadoAnalisis.InmueblesConfirmado) estadoAnalisis.InmueblesConfirmado = true;
+                if (compOtrosActivos.Count == 0 && !estadoAnalisis.OtrosActivosConfirmado) estadoAnalisis.OtrosActivosConfirmado = true;
+                if (compPasivos.Count == 0 && !estadoAnalisis.PasivosConfirmado) estadoAnalisis.PasivosConfirmado = true;
+
+                ActualizarUIEstadoCategoria(estadoAnalisis.DineroConfirmado, lblEstadoDinero, btnConfirmarDinero, lblResumenEstDin);
+                ActualizarUIEstadoCategoria(estadoAnalisis.CapitalConfirmado, lblEstadoCapital, btnConfirmarCapital, lblResumenEstCap);
+                ActualizarUIEstadoCategoria(estadoAnalisis.CobrarConfirmado, lblEstadoCobrar, btnConfirmarCobrar, lblResumenEstCob);
                 ActualizarUIEstadoCategoria(estadoAnalisis.MueblesConfirmado, lblEstadoMuebles, btnConfirmarMuebles, lblResumenEstMue);
+                ActualizarUIEstadoCategoria(estadoAnalisis.VehiculosConfirmado, lblEstadoVehiculos, btnConfirmarVehiculos, lblResumenEstVeh);
+                ActualizarUIEstadoCategoria(estadoAnalisis.DerechosConfirmado, lblEstadoDerechos, btnConfirmarDerechos, lblResumenEstDer);
+                ActualizarUIEstadoCategoria(estadoAnalisis.InmueblesConfirmado, lblEstadoInmuebles, btnConfirmarInmuebles, lblResumenEstInm);
+                ActualizarUIEstadoCategoria(estadoAnalisis.OtrosActivosConfirmado, lblEstadoOtrosActivos, btnConfirmarOtrosActivos, lblResumenEstOtr);
+                ActualizarUIEstadoCategoria(estadoAnalisis.PasivosConfirmado, lblEstadoPasivos, btnConfirmarPasivos, lblResumenEstPas);
 
                 // Valores resumen
-                decimal valInmAct = compInmuebles.Where(i => i.EstadoComparativo != "Dado de baja").Sum(i => i.ValorActual);
-                int cantInmAct = compInmuebles.Count(i => i.EstadoComparativo != "Dado de baja");
-                lblResumenCantInm.Text = cantInmAct.ToString(CultureInfo.InvariantCulture);
-                lblResumenValInm.Text = FormatoMoneda(valInmAct);
+                Action<List<AnexoPatrimonialComparacionItem>, Label, Label> asignarResumen = (comp, lblCant, lblVal) =>
+                {
+                    decimal val = comp.Where(i => i.EstadoComparativo != "Dado de baja").Sum(i => i.ValorActual);
+                    int cant = comp.Count(i => i.EstadoComparativo != "Dado de baja");
+                    lblCant.Text = cant.ToString(CultureInfo.InvariantCulture);
+                    lblVal.Text = FormatoMoneda(val);
+                };
 
-                decimal valVehAct = compVehiculos.Where(i => i.EstadoComparativo != "Dado de baja").Sum(i => i.ValorActual);
-                int cantVehAct = compVehiculos.Count(i => i.EstadoComparativo != "Dado de baja");
-                lblResumenCantVeh.Text = cantVehAct.ToString(CultureInfo.InvariantCulture);
-                lblResumenValVeh.Text = FormatoMoneda(valVehAct);
+                asignarResumen(compDinero, lblResumenCantDin, lblResumenValDin);
+                asignarResumen(compCapital, lblResumenCantCap, lblResumenValCap);
+                asignarResumen(compCobrar, lblResumenCantCob, lblResumenValCob);
+                asignarResumen(compMuebles, lblResumenCantMue, lblResumenValMue);
+                asignarResumen(compVehiculos, lblResumenCantVeh, lblResumenValVeh);
+                asignarResumen(compDerechos, lblResumenCantDer, lblResumenValDer);
+                asignarResumen(compInmuebles, lblResumenCantInm, lblResumenValInm);
+                asignarResumen(compOtrosActivos, lblResumenCantOtr, lblResumenValOtr);
+                asignarResumen(compPasivos, lblResumenCantPas, lblResumenValPas);
 
-                decimal valMueAct = compMuebles.Where(i => i.EstadoComparativo != "Dado de baja").Sum(i => i.ValorActual);
-                int cantMueAct = compMuebles.Count(i => i.EstadoComparativo != "Dado de baja");
-                lblResumenCantMue.Text = cantMueAct.ToString(CultureInfo.InvariantCulture);
-                lblResumenValMue.Text = FormatoMoneda(valMueAct);
-
-                // Bloque 5: Confirmación del Análisis
+                // Bloque 11: Confirmación del Análisis
                 bool todasConfirmadas = estadoAnalisis.PuedeConfirmarAnalisis;
                 if (estadoAnalisis.AnalisisConfirmado)
                 {
@@ -329,7 +397,7 @@ namespace AspxMvc.GestionTributaria
                         lblResumenBadge.CssClass = "badge-confirmado";
                         lblResumenBadge.Text = "Validación Completa";
                         lblAnalisisEstadoTitulo.Text = "Listo para Confirmar Análisis";
-                        lblAnalisisEstadoDetalle.Text = "Las 3 categorías patrimoniales y la variación patrimonial han sido validadas. Haga clic para confirmar el análisis.";
+                        lblAnalisisEstadoDetalle.Text = "Todas las categorías patrimoniales y la variación patrimonial han sido validadas. Haga clic para confirmar el análisis.";
                         btnConfirmarAnalisis.Enabled = true;
 
                         pillValidacion.Attributes["class"] = "patrimonial-workflow-pill is-completed";
@@ -348,7 +416,7 @@ namespace AspxMvc.GestionTributaria
                         else
                         {
                             lblAnalisisEstadoTitulo.Text = "Faltan categorías por validar";
-                            lblAnalisisEstadoDetalle.Text = "Revise y confirme las 3 categorías requeridas (Inmuebles, Vehículos y Muebles) para desbloquear la confirmación del análisis.";
+                            lblAnalisisEstadoDetalle.Text = "Revise y confirme las categorías patrimoniales pendientes para desbloquear la confirmación del análisis.";
                         }
 
                         btnConfirmarAnalisis.Enabled = false;
@@ -579,19 +647,77 @@ namespace AspxMvc.GestionTributaria
             return "diff-zero";
         }
 
-        protected void btnGuardarInmuebles_Click(object sender, EventArgs e)
+        // --- CATEGORÍA A: DINERO E INVERSIONES ---
+        protected void btnGuardarDinero_Click(object sender, EventArgs e)
         {
-            GuardarValoresDesdeRepeater(rptInmuebles, "G");
-            MostrarMensaje("✓ Valores de Bienes Inmuebles guardados correctamente.", true);
+            GuardarValoresDesdeRepeater(rptDinero, "A");
+            MostrarMensaje("✓ Valores de Dinero e Inversiones guardados correctamente.", true);
             CargarDatosAnalisis();
         }
 
-        protected void btnConfirmarInmuebles_Click(object sender, EventArgs e)
+        protected void btnConfirmarDinero_Click(object sender, EventArgs e)
         {
-            GuardarValoresDesdeRepeater(rptInmuebles, "G");
+            GuardarValoresDesdeRepeater(rptDinero, "A");
             var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
-            estado.InmueblesConfirmado = !estado.InmueblesConfirmado;
-            if (!estado.InmueblesConfirmado)
+            estado.DineroConfirmado = !estado.DineroConfirmado;
+            if (!estado.DineroConfirmado) estado.AnalisisConfirmado = false;
+            string error;
+            AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+            CargarDatosAnalisis();
+        }
+
+        // --- CATEGORÍA B: CAPITAL Y PARTICIPACIONES ---
+        protected void btnGuardarCapital_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptCapital, "B");
+            MostrarMensaje("✓ Valores de Capital y Participaciones guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
+        protected void btnConfirmarCapital_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptCapital, "B");
+            var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
+            estado.CapitalConfirmado = !estado.CapitalConfirmado;
+            if (!estado.CapitalConfirmado) estado.AnalisisConfirmado = false;
+            string error;
+            AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+            CargarDatosAnalisis();
+        }
+
+        // --- CATEGORÍA C: CUENTAS POR COBRAR ---
+        protected void btnGuardarCobrar_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptCobrar, "C");
+            MostrarMensaje("✓ Valores de Cuentas por Cobrar guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
+        protected void btnConfirmarCobrar_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptCobrar, "C");
+            var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
+            estado.CobrarConfirmado = !estado.CobrarConfirmado;
+            if (!estado.CobrarConfirmado) estado.AnalisisConfirmado = false;
+            string error;
+            AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+            CargarDatosAnalisis();
+        }
+
+        // --- CATEGORÍA D: BIENES MUEBLES ---
+        protected void btnGuardarMuebles_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptMuebles, "D");
+            MostrarMensaje("✓ Valores de Bienes Muebles guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
+        protected void btnConfirmarMuebles_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptMuebles, "D");
+            var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
+            estado.MueblesConfirmado = !estado.MueblesConfirmado;
+            if (!estado.MueblesConfirmado)
                 estado.AnalisisConfirmado = false;
 
             string error;
@@ -599,6 +725,7 @@ namespace AspxMvc.GestionTributaria
             CargarDatosAnalisis();
         }
 
+        // --- CATEGORÍA E: VEHÍCULOS ---
         protected void btnGuardarVehiculos_Click(object sender, EventArgs e)
         {
             GuardarValoresDesdeRepeater(rptVehiculos, "E");
@@ -619,23 +746,118 @@ namespace AspxMvc.GestionTributaria
             CargarDatosAnalisis();
         }
 
-        protected void btnGuardarMuebles_Click(object sender, EventArgs e)
+        // --- CATEGORÍA F: DERECHOS ---
+        protected void btnGuardarDerechos_Click(object sender, EventArgs e)
         {
-            GuardarValoresDesdeRepeater(rptMuebles, "D");
-            MostrarMensaje("✓ Valores de Bienes Muebles guardados correctamente.", true);
+            GuardarValoresDesdeRepeater(rptDerechos, "F");
+            MostrarMensaje("✓ Valores de Derechos guardados correctamente.", true);
             CargarDatosAnalisis();
         }
 
-        protected void btnConfirmarMuebles_Click(object sender, EventArgs e)
+        protected void btnConfirmarDerechos_Click(object sender, EventArgs e)
         {
-            GuardarValoresDesdeRepeater(rptMuebles, "D");
+            GuardarValoresDesdeRepeater(rptDerechos, "F");
             var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
-            estado.MueblesConfirmado = !estado.MueblesConfirmado;
-            if (!estado.MueblesConfirmado)
+            estado.DerechosConfirmado = !estado.DerechosConfirmado;
+            if (!estado.DerechosConfirmado) estado.AnalisisConfirmado = false;
+            string error;
+            AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+            CargarDatosAnalisis();
+        }
+
+        // --- CATEGORÍA G: BIENES INMUEBLES ---
+        protected void btnGuardarInmuebles_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptInmuebles, "G");
+            MostrarMensaje("✓ Valores de Bienes Inmuebles guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
+        protected void btnConfirmarInmuebles_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptInmuebles, "G");
+            var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
+            estado.InmueblesConfirmado = !estado.InmueblesConfirmado;
+            if (!estado.InmueblesConfirmado)
                 estado.AnalisisConfirmado = false;
 
             string error;
             AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+            CargarDatosAnalisis();
+        }
+
+        // --- CATEGORÍA H: OTROS ACTIVOS ---
+        protected void btnGuardarOtrosActivos_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptOtrosActivos, "H");
+            MostrarMensaje("✓ Valores de Otros Activos guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
+        protected void btnConfirmarOtrosActivos_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptOtrosActivos, "H");
+            var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
+            estado.OtrosActivosConfirmado = !estado.OtrosActivosConfirmado;
+            if (!estado.OtrosActivosConfirmado) estado.AnalisisConfirmado = false;
+            string error;
+            AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+            CargarDatosAnalisis();
+        }
+
+        // --- CATEGORÍA I: DEUDAS Y PASIVOS ---
+        protected void btnGuardarPasivos_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptPasivos, "I");
+            MostrarMensaje("✓ Valores de Deudas y Pasivos guardados correctamente.", true);
+            CargarDatosAnalisis();
+        }
+
+        protected void btnConfirmarPasivos_Click(object sender, EventArgs e)
+        {
+            GuardarValoresDesdeRepeater(rptPasivos, "I");
+            var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
+            estado.PasivosConfirmado = !estado.PasivosConfirmado;
+            if (!estado.PasivosConfirmado) estado.AnalisisConfirmado = false;
+            string error;
+            AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+            CargarDatosAnalisis();
+        }
+
+        protected void btnConfirmarTodoVacio_Click(object sender, EventArgs e)
+        {
+            string error;
+            string jsonAct = AnexoPatrimonialStore.Cargar(SecServicio, out error);
+            var lAct = AnexoPatrimonialStore.LeerPayload(jsonAct);
+
+            int secAnt = 0;
+            string anioEnc = string.Empty;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var cs = db.GTCLIENTESSERVICIOS.FirstOrDefault(s => s.sec == SecServicio);
+                if (cs != null)
+                {
+                    int anioF = 0;
+                    int.TryParse(cs.anio, out anioF);
+                    AnexoPatrimonialStore.ObtenerServicioAnterior(cs.idCliente ?? 0, cs.idServicio ?? 0, anioF, out secAnt, out anioEnc);
+                }
+            }
+            var lAnt = secAnt > 0 ? AnexoPatrimonialStore.LeerPayload(AnexoPatrimonialStore.Cargar(secAnt, out error)) : new List<AnexoPatrimonialRegistro>();
+
+            var estado = AnexoPatrimonialStore.ObtenerEstadoAnalisis(SecServicio);
+
+            if (!lAct.Any(r => r.categoria == "A") && !lAnt.Any(r => r.categoria == "A")) estado.DineroConfirmado = true;
+            if (!lAct.Any(r => r.categoria == "B") && !lAnt.Any(r => r.categoria == "B")) estado.CapitalConfirmado = true;
+            if (!lAct.Any(r => r.categoria == "C") && !lAnt.Any(r => r.categoria == "C")) estado.CobrarConfirmado = true;
+            if (!lAct.Any(r => r.categoria == "D") && !lAnt.Any(r => r.categoria == "D")) estado.MueblesConfirmado = true;
+            if (!lAct.Any(r => r.categoria == "E") && !lAnt.Any(r => r.categoria == "E")) estado.VehiculosConfirmado = true;
+            if (!lAct.Any(r => r.categoria == "F") && !lAnt.Any(r => r.categoria == "F")) estado.DerechosConfirmado = true;
+            if (!lAct.Any(r => r.categoria == "G") && !lAnt.Any(r => r.categoria == "G")) estado.InmueblesConfirmado = true;
+            if (!lAct.Any(r => r.categoria == "H") && !lAnt.Any(r => r.categoria == "H")) estado.OtrosActivosConfirmado = true;
+            if (!lAct.Any(r => r.categoria == "I") && !lAnt.Any(r => r.categoria == "I")) estado.PasivosConfirmado = true;
+
+            AnexoPatrimonialStore.GuardarEstadoAnalisis(SecServicio, estado, UsuarioActualId, out error);
+            MostrarMensaje("✓ Se han confirmado todas las categorías que no registran bienes ni deudas.", true);
             CargarDatosAnalisis();
         }
 
@@ -693,9 +915,32 @@ namespace AspxMvc.GestionTributaria
                 estado.RequiereJustificacion = reqJust;
                 estado.JustificacionVariacion = justAct;
 
-                if (!estado.InmueblesConfirmado || !estado.VehiculosConfirmado || !estado.MueblesConfirmado)
+                // Las categorías sin registros se consideran validadas automáticamente
+                var compDin = AnexoPatrimonialStore.CompararCategoria("A", lAct, lAnt);
+                var compCap = AnexoPatrimonialStore.CompararCategoria("B", lAct, lAnt);
+                var compCob = AnexoPatrimonialStore.CompararCategoria("C", lAct, lAnt);
+                var compMue = AnexoPatrimonialStore.CompararCategoria("D", lAct, lAnt);
+                var compVeh = AnexoPatrimonialStore.CompararCategoria("E", lAct, lAnt);
+                var compDer = AnexoPatrimonialStore.CompararCategoria("F", lAct, lAnt);
+                var compInm = AnexoPatrimonialStore.CompararCategoria("G", lAct, lAnt);
+                var compOtr = AnexoPatrimonialStore.CompararCategoria("H", lAct, lAnt);
+                var compPas = AnexoPatrimonialStore.CompararCategoria("I", lAct, lAnt);
+
+                if (compDin.Count == 0) estado.DineroConfirmado = true;
+                if (compCap.Count == 0) estado.CapitalConfirmado = true;
+                if (compCob.Count == 0) estado.CobrarConfirmado = true;
+                if (compMue.Count == 0) estado.MueblesConfirmado = true;
+                if (compVeh.Count == 0) estado.VehiculosConfirmado = true;
+                if (compDer.Count == 0) estado.DerechosConfirmado = true;
+                if (compInm.Count == 0) estado.InmueblesConfirmado = true;
+                if (compOtr.Count == 0) estado.OtrosActivosConfirmado = true;
+                if (compPas.Count == 0) estado.PasivosConfirmado = true;
+
+                if (!estado.DineroConfirmado || !estado.CapitalConfirmado || !estado.CobrarConfirmado ||
+                    !estado.MueblesConfirmado || !estado.VehiculosConfirmado || !estado.DerechosConfirmado ||
+                    !estado.InmueblesConfirmado || !estado.OtrosActivosConfirmado || !estado.PasivosConfirmado)
                 {
-                    MostrarMensaje("Debe confirmar primero la valoración de las 3 categorías (Inmuebles, Vehículos y Muebles).", false);
+                    MostrarMensaje("Debe confirmar la valoración de todas las categorías patrimoniales requeridas.", false);
                     return;
                 }
 

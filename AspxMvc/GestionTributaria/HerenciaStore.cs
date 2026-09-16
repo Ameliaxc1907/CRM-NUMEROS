@@ -12,6 +12,7 @@ namespace AspxMvc.GestionTributaria
     public sealed class HerenciaDocumento
     {
         public string Modalidad { get; set; } = "HERENCIA";
+        public int PasoActual { get; set; } = 1;
         public Dictionary<string, string> Datos { get; set; } = new Dictionary<string, string>();
         public Dictionary<string, List<HerenciaFila>> Tablas { get; set; } = new Dictionary<string, List<HerenciaFila>>();
         public Dictionary<string, decimal> Totales { get; set; } = new Dictionary<string, decimal>();
@@ -40,6 +41,7 @@ namespace AspxMvc.GestionTributaria
         public string Tipo { get; set; }
         public string Condicion { get; set; }
         public string[] Opciones { get; set; }
+        public bool Multiple { get; set; }
         public HerenciaCampo(string nombre, string etiqueta, string tipo = "text", string condicion = "")
         { Nombre = nombre; Etiqueta = etiqueta; Tipo = tipo; Condicion = condicion; }
     }
@@ -107,6 +109,7 @@ namespace AspxMvc.GestionTributaria
             new HerenciaCampo("Nombres", "Nombres"), new HerenciaCampo("EstadoCivil", "Estado civil"),
             new HerenciaCampo("FechaDefuncion", "Fecha de defunción", "date", "HERENCIA"),
             new HerenciaCampo("FechaAceptacion", "Fecha de posesión efectiva / aceptación de herencia o legado", "date", "HERENCIA"),
+            new HerenciaCampo("FechaDonacion", "Fecha de celebración del contrato de donación", "date", "DONACION"),
             new HerenciaCampo("Parentesco", "Parentesco"), new HerenciaCampo("Discapacidad", "Discapacidad", "sino"),
             new HerenciaCampo("PorcentajeDiscapacidad", "Porcentaje de discapacidad", "percent", "Discapacidad"),
             new HerenciaCampo("Testamento", "Testamento", "sino", "HERENCIA"),
@@ -164,7 +167,8 @@ namespace AspxMvc.GestionTributaria
                     string clave;
                     if (campo.Nombre == "TipoId") campo.Opciones = Catalogos["D"];
                     if (campo.Nombre == "Ubicacion") campo.Opciones = Catalogos["F"];
-                    if (campo.Nombre == "Tipo" && tipos.TryGetValue(tabla.Codigo, out clave)) campo.Opciones = Catalogos[clave];
+                    if (campo.Nombre == "Tipo" && tipos.TryGetValue(tabla.Codigo, out clave))
+                    { campo.Opciones = Catalogos[clave]; campo.Multiple = true; }
                 }
         }
 
@@ -184,6 +188,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (campo.Condicion == "") return true;
             if (campo.Condicion == "HERENCIA") return doc.Modalidad == "HERENCIA";
+            if (campo.Condicion == "DONACION") return doc.Modalidad == "DONACION";
             if (campo.Condicion == "Representante") return Valor(doc.Datos, "Representante") != "" && Valor(doc.Datos, "Representante") != "NINGUNO";
             if ((campo.Condicion == "Testamento" || campo.Condicion == "SucesionIndivisa") && doc.Modalidad != "HERENCIA") return false;
             return Valor(doc.Datos, campo.Condicion) == "SI";
@@ -194,7 +199,24 @@ namespace AspxMvc.GestionTributaria
             string valor = Valor(datos, campo.Nombre);
             if (valor.Length > 500) throw new InvalidOperationException(campo.Etiqueta + ": máximo 500 caracteres.");
             if (valor == "") { if (requerido) throw new InvalidOperationException("Complete " + campo.Etiqueta + "."); return; }
-            if (campo.Opciones != null && !campo.Opciones.Contains(valor)) throw new InvalidOperationException(campo.Etiqueta + ": opción inválida.");
+            if (campo.Opciones != null)
+            {
+                // Se conservan las opciones individuales guardadas; solo los tipos admiten una lista.
+                string[] seleccion = new[] { valor };
+                if (campo.Multiple && valor.StartsWith("[", StringComparison.Ordinal))
+                {
+                    try
+                    {
+                        var lista = Serializador().DeserializeObject(valor) as object[];
+                        seleccion = lista != null && lista.All(opcion => opcion is string) ? lista.Cast<string>().ToArray() : null;
+                    }
+                    catch (ArgumentException) { throw new InvalidOperationException(campo.Etiqueta + ": opciones inválidas."); }
+                    catch (InvalidOperationException) { throw new InvalidOperationException(campo.Etiqueta + ": opciones inválidas."); }
+                }
+                if (seleccion == null || seleccion.Length == 0 || seleccion.Length > campo.Opciones.Length ||
+                    seleccion.Distinct().Count() != seleccion.Length || seleccion.Any(opcion => !campo.Opciones.Contains(opcion)))
+                    throw new InvalidOperationException(campo.Etiqueta + ": opción inválida.");
+            }
             DateTime fecha; decimal numero;
             if (campo.Tipo == "date" && (!DateTime.TryParseExact(valor, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha) || fecha > DateTime.Today))
                 throw new InvalidOperationException(campo.Etiqueta + ": ingrese una fecha válida que no sea futura.");
@@ -216,7 +238,10 @@ namespace AspxMvc.GestionTributaria
             foreach (var campo in CamposDatos)
             {
                 if (!Visible(campo, doc)) { doc.Datos.Remove(campo.Nombre); continue; }
-                bool requerido = finalizar && (new[] { "TipoId", "NumeroId", "Nombres", "EstadoCivil", "FechaDefuncion", "FechaAceptacion", "Parentesco", "Discapacidad", "Testamento", "TotalHerederos", "Representante", "BienesExterior", "SucesionIndivisa", "PrimerGrado" }.Contains(campo.Nombre) || campo.Condicion != "");
+                bool requerido = finalizar && (
+                    (doc.Modalidad == "HERENCIA" && new[] { "TipoId", "NumeroId", "Nombres", "EstadoCivil", "FechaDefuncion", "FechaAceptacion", "Parentesco", "Discapacidad", "Testamento", "TotalHerederos", "Representante", "BienesExterior", "SucesionIndivisa", "PrimerGrado" }.Contains(campo.Nombre))
+                    || (doc.Modalidad == "DONACION" && new[] { "TipoId", "NumeroId", "Nombres", "EstadoCivil", "FechaDonacion", "Parentesco", "Discapacidad", "Representante", "BienesExterior", "PrimerGrado" }.Contains(campo.Nombre))
+                    || campo.Condicion != "");
                 ValidarCampo(campo, doc.Datos, requerido);
             }
             if (Valor(doc.Datos, "Discapacidad") == "SI" && Valor(doc.Datos, "PorcentajeDiscapacidad") != "" && decimal.Parse(Valor(doc.Datos, "PorcentajeDiscapacidad"), CultureInfo.InvariantCulture) == 0)
@@ -248,17 +273,17 @@ namespace AspxMvc.GestionTributaria
             ValidarCampo(new HerenciaCampo("PorcionExterior", "Porción proveniente del exterior", "money"), doc.Datos, false);
             ValidarCampo(new HerenciaCampo("DeudaExterior", "Deudas heredadas provenientes del exterior", "money"), doc.Datos, false);
             decimal ingresos = Tablas.Where(t => t.Codigo.StartsWith("3")).Sum(t => doc.Totales[t.Codigo]);
-            decimal deducibles = doc.Totales["431"] + doc.Totales["432"];
+            decimal deducibles = doc.Modalidad == "HERENCIA" ? (doc.Totales["431"] + doc.Totales["432"]) : 0m;
             doc.Totales["Ingresos"] = ingresos; doc.Totales["Deducibles"] = deducibles;
             doc.BaseGravada = Math.Max(0m, ingresos - deducibles - doc.Totales["EX"]);
             doc.ImpuestoCalculado = null; doc.Reduccion = null; doc.ImpuestoCausado = null;
-            doc.AvisoCalculo = doc.Modalidad == "DONACION"
-                ? "Falta definir el ejercicio aplicable para Donación con respaldo oficial."
-                : "Ingrese la fecha de defunción para determinar el ejercicio tributario.";
-            string fechaDefuncion = Valor(doc.Datos, "FechaDefuncion");
-            if (doc.Modalidad == "HERENCIA" && fechaDefuncion != "")
+            string fechaHecho = doc.Modalidad == "HERENCIA" ? Valor(doc.Datos, "FechaDefuncion") : Valor(doc.Datos, "FechaDonacion");
+            doc.AvisoCalculo = doc.Modalidad == "HERENCIA"
+                ? "Ingrese la fecha de defunción para determinar el ejercicio tributario."
+                : "Ingrese la fecha de donación para determinar el ejercicio tributario.";
+            if (fechaHecho != "")
             {
-                int anio = DateTime.ParseExact(fechaDefuncion, "yyyy-MM-dd", CultureInfo.InvariantCulture).Year;
+                int anio = DateTime.ParseExact(fechaHecho, "yyyy-MM-dd", CultureInfo.InvariantCulture).Year;
                 string aviso;
                 doc.ImpuestoCalculado = CalcularImpuesto(anio, doc.BaseGravada, out aviso);
                 doc.AvisoCalculo = aviso;

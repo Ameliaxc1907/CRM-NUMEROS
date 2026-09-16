@@ -511,7 +511,7 @@
         <div class="patrimonial-workflow-tracker">
             <span class="patrimonial-workflow-pill is-completed">&#10003; 1. Registro</span>
             <span class="patrimonial-workflow-pill is-active">&#9654; 2. Análisis y Comparación</span>
-            <span id="pillValidacion" runat="server" class="patrimonial-workflow-pill">3. Validación (3 Categorías)</span>
+            <span id="pillValidacion" runat="server" class="patrimonial-workflow-pill">3. Validación de Categorías</span>
             <span id="pillConfirmacion" runat="server" class="patrimonial-workflow-pill">4. Confirmación del Análisis</span>
             <span id="pillArchivo" runat="server" class="patrimonial-workflow-pill">5. Archivo ZIP</span>
             <span id="pillFinalizado" runat="server" class="patrimonial-workflow-pill">6. Finalizado</span>
@@ -550,33 +550,33 @@
             </div>
         </div>
 
-        <!-- 1. BIENES INMUEBLES (CATEGORÍA G) -->
+        <!-- 1. DINERO EN EFECTIVO E INVERSIONES FINANCIERAS (CATEGORÍA A) -->
         <div class="patrimonial-card">
             <div class="patrimonial-card-header">
                 <h2 class="patrimonial-card-title">
                     <span class="patrimonial-icon-badge">
-                        <svg viewBox="0 0 24 24"><path d="M3 21h18M3 9l9-7 9 7v12H3V9z"/><path d="M9 21V12h6v9"/></svg>
+                        <svg viewBox="0 0 24 24"><path d="M2 7h20M2 17h20M5 12h14"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
                     </span>
-                    1. Bienes Inmuebles (Categoría G)
+                    1. Dinero en Efectivo e Inversiones Financieras (Categoría A)
                 </h2>
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <asp:Label ID="lblEstadoInmuebles" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
-                    <asp:Button ID="btnGuardarInmuebles" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarInmuebles_Click" />
-                    <asp:Button ID="btnConfirmarInmuebles" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarInmuebles_Click" />
+                    <asp:Label ID="lblEstadoDinero" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarDinero" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarDinero_Click" />
+                    <asp:Button ID="btnConfirmarDinero" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarDinero_Click" />
                 </div>
             </div>
             <div class="patrimonial-card-body">
-                <asp:Repeater ID="rptInmuebles" runat="server">
+                <asp:Repeater ID="rptDinero" runat="server">
                     <HeaderTemplate>
                         <table class="patrimonial-table">
                             <thead>
                                 <tr>
-                                    <th>Clave Catastral / ID</th>
+                                    <th>Institución / Depositario</th>
                                     <th>Descripción / Tipo</th>
                                     <th>Ubicación</th>
                                     <th>Novedades</th>
-                                    <th style="text-align: right;"><asp:Literal ID="litHeaderInmAnt" runat="server" Text="Valor Año Ant." /></th>
-                                    <th style="text-align: right;"><asp:Literal ID="litHeaderInmAct" runat="server" Text="Valor Año Act." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderDinAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderDinAct" runat="server" Text="Valor Año Act." /></th>
                                     <th style="text-align: right;">Variación ($ / %)</th>
                                 </tr>
                             </thead>
@@ -615,48 +615,48 @@
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="4" style="text-align: right;">Totales Inmuebles:</td>
-                                    <td style="text-align: right;"><asp:Label ID="lblTotInmAnt" runat="server" /></td>
-                                    <td style="text-align: right;"><asp:Label ID="lblTotInmAct" runat="server" /></td>
-                                    <td style="text-align: right;"><asp:Label ID="lblTotInmVar" runat="server" /></td>
+                                    <td colspan="4" style="text-align: right;">Totales Dinero e Inversiones:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotDinAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotDinAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotDinVar" runat="server" /></td>
                                 </tr>
                             </tfoot>
                         </table>
                     </FooterTemplate>
                 </asp:Repeater>
-                <asp:Panel ID="pnlSinInmuebles" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
-                    No se registran bienes inmuebles en la declaración patrimonial actual ni anterior.
+                <asp:Panel ID="pnlSinDinero" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registra dinero en efectivo ni inversiones financieras en la declaración patrimonial actual ni anterior.
                 </asp:Panel>
             </div>
         </div>
 
-        <!-- 2. VEHÍCULOS (CATEGORÍA E) -->
+        <!-- 2. DERECHOS REPRESENTATIVOS DE CAPITAL (CATEGORÍA B) -->
         <div class="patrimonial-card">
             <div class="patrimonial-card-header">
                 <h2 class="patrimonial-card-title">
                     <span class="patrimonial-icon-badge">
-                        <svg viewBox="0 0 24 24"><path d="M5 17h14M5 17a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.5L8 4h8l1.5 3H19a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0zm10 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"/></svg>
+                        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
                     </span>
-                    2. Vehículos Motorizados, Naves y Aeronaves (Categoría E)
+                    2. Derechos Representativos de Capital (Categoría B)
                 </h2>
                 <div style="display: flex; align-items: center; gap: 10px;">
-                    <asp:Label ID="lblEstadoVehiculos" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
-                    <asp:Button ID="btnGuardarVehiculos" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarVehiculos_Click" />
-                    <asp:Button ID="btnConfirmarVehiculos" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarVehiculos_Click" />
+                    <asp:Label ID="lblEstadoCapital" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarCapital" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarCapital_Click" />
+                    <asp:Button ID="btnConfirmarCapital" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarCapital_Click" />
                 </div>
             </div>
             <div class="patrimonial-card-body">
-                <asp:Repeater ID="rptVehiculos" runat="server">
+                <asp:Repeater ID="rptCapital" runat="server">
                     <HeaderTemplate>
                         <table class="patrimonial-table">
                             <thead>
                                 <tr>
-                                    <th>Registro / Placa</th>
-                                    <th>Descripción / Tipo</th>
+                                    <th>Sociedad / Entidad</th>
+                                    <th>Tipo Inversión / Participación</th>
                                     <th>Ubicación</th>
                                     <th>Novedades</th>
-                                    <th style="text-align: right;"><asp:Literal ID="litHeaderVehAnt" runat="server" Text="Valor Año Ant." /></th>
-                                    <th style="text-align: right;"><asp:Literal ID="litHeaderVehAct" runat="server" Text="Valor Año Act." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderCapAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderCapAct" runat="server" Text="Valor Año Act." /></th>
                                     <th style="text-align: right;">Variación ($ / %)</th>
                                 </tr>
                             </thead>
@@ -695,29 +695,109 @@
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="4" style="text-align: right;">Totales Vehículos:</td>
-                                    <td style="text-align: right;"><asp:Label ID="lblTotVehAnt" runat="server" /></td>
-                                    <td style="text-align: right;"><asp:Label ID="lblTotVehAct" runat="server" /></td>
-                                    <td style="text-align: right;"><asp:Label ID="lblTotVehVar" runat="server" /></td>
+                                    <td colspan="4" style="text-align: right;">Totales Capital y Participaciones:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotCapAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotCapAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotCapVar" runat="server" /></td>
                                 </tr>
                             </tfoot>
                         </table>
                     </FooterTemplate>
                 </asp:Repeater>
-                <asp:Panel ID="pnlSinVehiculos" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
-                    No se registran vehículos en la declaración patrimonial actual ni anterior.
+                <asp:Panel ID="pnlSinCapital" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran derechos representativos de capital en la declaración patrimonial actual ni anterior.
                 </asp:Panel>
             </div>
         </div>
 
-        <!-- 3. BIENES MUEBLES (CATEGORÍA D) -->
+        <!-- 3. CUENTAS Y DOCUMENTOS POR COBRAR (CATEGORÍA C) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                    </span>
+                    3. Cuentas y Documentos por Cobrar (Categoría C)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoCobrar" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarCobrar" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarCobrar_Click" />
+                    <asp:Button ID="btnConfirmarCobrar" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarCobrar_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptCobrar" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Deudor / Identificación</th>
+                                    <th>Tipo Deudor / Descripción</th>
+                                    <th>Ubicación</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderCobAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderCobAct" runat="server" Text="Valor Año Act." /></th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Cuentas por Cobrar:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotCobAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotCobAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotCobVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinCobrar" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran cuentas ni documentos por cobrar en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 4. BIENES MUEBLES (CATEGORÍA D) -->
         <div class="patrimonial-card">
             <div class="patrimonial-card-header">
                 <h2 class="patrimonial-card-title">
                     <span class="patrimonial-icon-badge">
                         <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
                     </span>
-                    3. Bienes Muebles y Construcciones en Curso (Categoría D)
+                    4. Bienes Muebles y Construcciones en Curso (Categoría D)
                 </h2>
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <asp:Label ID="lblEstadoMuebles" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
@@ -790,14 +870,414 @@
             </div>
         </div>
 
-        <!-- 4. VARIACIÓN PATRIMONIAL (AÑO ACTUAL VS. AÑO ANTERIOR) -->
+        <!-- 5. VEHÍCULOS (CATEGORÍA E) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M5 17h14M5 17a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.5L8 4h8l1.5 3H19a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2M5 17a2 2 0 1 0 4 0 2 2 0 0 0-4 0zm10 0a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"/></svg>
+                    </span>
+                    5. Vehículos Motorizados, Naves y Aeronaves (Categoría E)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoVehiculos" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarVehiculos" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarVehiculos_Click" />
+                    <asp:Button ID="btnConfirmarVehiculos" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarVehiculos_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptVehiculos" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Registro / Placa</th>
+                                    <th>Descripción / Tipo</th>
+                                    <th>Ubicación</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderVehAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderVehAct" runat="server" Text="Valor Año Act." /></th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Vehículos:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotVehAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotVehAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotVehVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinVehiculos" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran vehículos en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 6. DERECHOS (CATEGORÍA F) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+                    </span>
+                    6. Derechos (Categoría F)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoDerechos" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarDerechos" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarDerechos_Click" />
+                    <asp:Button ID="btnConfirmarDerechos" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarDerechos_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptDerechos" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Tipo de Derecho</th>
+                                    <th>Descripción / Detalle</th>
+                                    <th>Ubicación</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderDerAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderDerAct" runat="server" Text="Valor Año Act." /></th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Derechos:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotDerAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotDerAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotDerVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinDerechos" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran derechos en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 7. BIENES INMUEBLES (CATEGORÍA G) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><path d="M3 21h18M3 9l9-7 9 7v12H3V9z"/><path d="M9 21V12h6v9"/></svg>
+                    </span>
+                    7. Bienes Inmuebles (Categoría G)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoInmuebles" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarInmuebles" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarInmuebles_Click" />
+                    <asp:Button ID="btnConfirmarInmuebles" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarInmuebles_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptInmuebles" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Clave Catastral / ID</th>
+                                    <th>Descripción / Tipo</th>
+                                    <th>Ubicación</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderInmAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderInmAct" runat="server" Text="Valor Año Act." /></th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Inmuebles:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotInmAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotInmAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotInmVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinInmuebles" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran bienes inmuebles en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 8. OTROS ACTIVOS (CATEGORÍA H) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    </span>
+                    8. Otros Activos (Categoría H)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoOtrosActivos" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarOtrosActivos" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarOtrosActivos_Click" />
+                    <asp:Button ID="btnConfirmarOtrosActivos" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarOtrosActivos_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptOtrosActivos" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Descripción del Activo</th>
+                                    <th>Detalle / Especificación</th>
+                                    <th>Ubicación</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderOtrAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderOtrAct" runat="server" Text="Valor Año Act." /></th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Otros Activos:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotOtrAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotOtrAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotOtrVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinOtrosActivos" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran otros activos en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 9. DEUDAS Y PASIVOS (CATEGORÍA I) -->
+        <div class="patrimonial-card">
+            <div class="patrimonial-card-header">
+                <h2 class="patrimonial-card-title">
+                    <span class="patrimonial-icon-badge">
+                        <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                    </span>
+                    9. Deudas y Pasivos (Categoría I)
+                </h2>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <asp:Label ID="lblEstadoPasivos" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
+                    <asp:Button ID="btnGuardarPasivos" runat="server" Text="Guardar Valores" CssClass="btn-action-secondary" OnClick="btnGuardarPasivos_Click" />
+                    <asp:Button ID="btnConfirmarPasivos" runat="server" Text="Confirmar Valoración" CssClass="btn-action-primary" OnClick="btnConfirmarPasivos_Click" />
+                </div>
+            </div>
+            <div class="patrimonial-card-body">
+                <asp:Repeater ID="rptPasivos" runat="server">
+                    <HeaderTemplate>
+                        <table class="patrimonial-table">
+                            <thead>
+                                <tr>
+                                    <th>Acreedor / Identificación</th>
+                                    <th>Tipo Acreedor / Obligación</th>
+                                    <th>Domicilio / País</th>
+                                    <th>Novedades</th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderPasAnt" runat="server" Text="Valor Año Ant." /></th>
+                                    <th style="text-align: right;"><asp:Literal ID="litHeaderPasAct" runat="server" Text="Valor Año Act." /></th>
+                                    <th style="text-align: right;">Variación ($ / %)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <tr>
+                            <td><strong><%# Eval("Identificador") %></strong></td>
+                            <td><%# Eval("Descripcion") %></td>
+                            <td><%# Eval("Ubicacion") %></td>
+                            <td>
+                                <span class='badge-status <%# ObtenerClaseBadge(Eval("EstadoComparativo").ToString()) %>'>
+                                    <%# Eval("EstadoComparativo") %>
+                                </span>
+                            </td>
+                            <td style="text-align: right;"><%# FormatoMoneda(Eval("ValorAnterior")) %></td>
+                            <td style="text-align: right;" class="cell-editable-val">
+                                <asp:HiddenField ID="hfUid" runat="server" Value='<%# Eval("Uid") %>' />
+                                <asp:HiddenField ID="hfValAnt" runat="server" Value='<%# Eval("ValorAnterior") %>' />
+                                <div class="pat-edit-val-wrap">
+                                    <span class="pat-currency-prefix">$</span>
+                                    <asp:TextBox ID="txtValorAct" runat="server"
+                                        Text='<%# FormatearValorParaEdicion(Eval("ValorActual")) %>'
+                                        CssClass="pat-input-valor-act"
+                                        oninput="recalcularFilaPatrimonial(this)"
+                                        onfocus="this.select();"
+                                        autocomplete="off" />
+                                </div>
+                            </td>
+                            <td style="text-align: right;" class='cell-variacion <%# ObtenerClaseVariacion((decimal)Eval("VariacionMonto")) %>'>
+                                <%# FormatoVariacion(Eval("VariacionMonto"), Eval("VariacionPorcentaje")) %>
+                            </td>
+                        </tr>
+                    </ItemTemplate>
+                    <FooterTemplate>
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" style="text-align: right;">Totales Deudas y Pasivos:</td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotPasAnt" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotPasAct" runat="server" /></td>
+                                    <td style="text-align: right;"><asp:Label ID="lblTotPasVar" runat="server" /></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </FooterTemplate>
+                </asp:Repeater>
+                <asp:Panel ID="pnlSinPasivos" runat="server" Visible="false" style="padding: 16px; text-align: center; color: #64748b; background: #f8fafc; border-radius: 8px;">
+                    No se registran deudas ni pasivos en la declaración patrimonial actual ni anterior.
+                </asp:Panel>
+            </div>
+        </div>
+
+        <!-- 10. VARIACIÓN PATRIMONIAL (AÑO ACTUAL VS. AÑO ANTERIOR) -->
         <div class="patrimonial-card">
             <div class="patrimonial-card-header">
                 <h2 class="patrimonial-card-title">
                     <span class="patrimonial-icon-badge">
                         <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
                     </span>
-                    4. Variación Patrimonial (Año Actual vs. Año Anterior)
+                    10. Variación Patrimonial (Año Actual vs. Año Anterior)
                 </h2>
                 <asp:Label ID="lblEstadoVariacion" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
             </div>
@@ -882,14 +1362,14 @@
             </div>
         </div>
 
-        <!-- 5. RESUMEN Y CONFIRMACIÓN DEL ANÁLISIS -->
+        <!-- 11. RESUMEN Y CONFIRMACIÓN DEL ANÁLISIS -->
         <div class="patrimonial-card">
             <div class="patrimonial-card-header patrimonial-card-header--primary">
                 <h2 class="patrimonial-card-title">
                     <span class="patrimonial-icon-badge">
                         <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="m9 14 2 2 4-4"/></svg>
                     </span>
-                    5. Resumen y Confirmación del Análisis
+                    11. Resumen y Confirmación del Análisis
                 </h2>
                 <asp:Label ID="lblResumenBadge" runat="server" CssClass="badge-pendiente" Text="Validación Incompleta" />
             </div>
@@ -905,25 +1385,61 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td><strong>1. Bienes Inmuebles</strong></td>
-                            <td style="text-align: center;"><asp:Label ID="lblResumenCantInm" runat="server" Text="0" /></td>
-                            <td style="text-align: right;"><asp:Label ID="lblResumenValInm" runat="server" Text="$ 0.00" /></td>
-                            <td style="text-align: center;"><asp:Label ID="lblResumenEstInm" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                            <td><strong>1. Dinero e Inversiones (Cat. A)</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantDin" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValDin" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstDin" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
                         </tr>
                         <tr>
-                            <td><strong>2. Vehículos Motorizados</strong></td>
-                            <td style="text-align: center;"><asp:Label ID="lblResumenCantVeh" runat="server" Text="0" /></td>
-                            <td style="text-align: right;"><asp:Label ID="lblResumenValVeh" runat="server" Text="$ 0.00" /></td>
-                            <td style="text-align: center;"><asp:Label ID="lblResumenEstVeh" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                            <td><strong>2. Capital y Participaciones (Cat. B)</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantCap" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValCap" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstCap" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
                         </tr>
                         <tr>
-                            <td><strong>3. Bienes Muebles</strong></td>
+                            <td><strong>3. Cuentas por Cobrar (Cat. C)</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantCob" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValCob" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstCob" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>4. Bienes Muebles (Cat. D)</strong></td>
                             <td style="text-align: center;"><asp:Label ID="lblResumenCantMue" runat="server" Text="0" /></td>
                             <td style="text-align: right;"><asp:Label ID="lblResumenValMue" runat="server" Text="$ 0.00" /></td>
                             <td style="text-align: center;"><asp:Label ID="lblResumenEstMue" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
                         </tr>
                         <tr>
-                            <td><strong>4. Variación Patrimonial</strong></td>
+                            <td><strong>5. Vehículos Motorizados (Cat. E)</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantVeh" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValVeh" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstVeh" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>6. Derechos (Cat. F)</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantDer" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValDer" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstDer" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>7. Bienes Inmuebles (Cat. G)</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantInm" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValInm" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstInm" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>8. Otros Activos (Cat. H)</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantOtr" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValOtr" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstOtr" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>9. Deudas y Pasivos (Cat. I)</strong></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenCantPas" runat="server" Text="0" /></td>
+                            <td style="text-align: right;"><asp:Label ID="lblResumenValPas" runat="server" Text="$ 0.00" /></td>
+                            <td style="text-align: center;"><asp:Label ID="lblResumenEstPas" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
+                        </tr>
+                        <tr>
+                            <td><strong>10. Variación Patrimonial</strong></td>
                             <td style="text-align: center;"><asp:Label ID="lblResumenDetVar" runat="server" Text="-" /></td>
                             <td style="text-align: right;"><asp:Label ID="lblResumenValVar" runat="server" Text="$ 0.00" /></td>
                             <td style="text-align: center;"><asp:Label ID="lblResumenEstVar" runat="server" CssClass="badge-pendiente" Text="Pendiente" /></td>
@@ -937,24 +1453,25 @@
                             <asp:Label ID="lblAnalisisEstadoTitulo" runat="server" Text="Estado del Análisis: Pendiente de Confirmación" />
                         </div>
                         <div style="font-size: 0.84rem; color: #607285; margin-top: 3px;">
-                            <asp:Label ID="lblAnalisisEstadoDetalle" runat="server" Text="El botón de confirmación se habilitará automáticamente al validar las 3 categorías requeridas y la justificación si aplica." />
+                            <asp:Label ID="lblAnalisisEstadoDetalle" runat="server" Text="El botón de confirmación se habilitará automáticamente al validar las categorías requeridas y la justificación si aplica." />
                         </div>
                     </div>
-                    <div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <asp:Button ID="btnConfirmarTodoVacio" runat="server" Text="Confirmar Categorías Vacías" CssClass="btn-action-secondary" style="padding: 9px 16px; font-size: 0.88rem;" OnClick="btnConfirmarTodoVacio_Click" />
                         <asp:Button ID="btnConfirmarAnalisis" runat="server" Text="Confirmar Análisis" CssClass="btn-action-primary" style="padding: 9px 22px; font-size: 0.92rem;" Enabled="false" OnClick="btnConfirmarAnalisis_Click" />
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- 6. GENERACIÓN DEL ARCHIVO ZIP -->
+        <!-- 12. GENERACIÓN DEL ARCHIVO ZIP -->
         <div class="patrimonial-card">
             <div class="patrimonial-card-header patrimonial-card-header--success">
                 <h2 class="patrimonial-card-title">
                     <span class="patrimonial-icon-badge">
                         <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     </span>
-                    6. Generación del Archivo Oficial para Entrega (.zip)
+                    12. Generación del Archivo Oficial para Entrega (.zip)
                 </h2>
                 <asp:Label ID="lblArchivoBadge" runat="server" CssClass="badge-pendiente" Text="Pendiente" />
             </div>
@@ -975,14 +1492,14 @@
             </div>
         </div>
 
-        <!-- 7. FINALIZACIÓN DEL SERVICIO -->
+        <!-- 13. FINALIZACIÓN DEL SERVICIO -->
         <div class="patrimonial-card">
             <div class="patrimonial-card-header patrimonial-card-header--slate">
                 <h2 class="patrimonial-card-title">
                     <span class="patrimonial-icon-badge">
                         <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                     </span>
-                    7. Finalización del Servicio
+                    13. Finalización del Servicio
                 </h2>
                 <asp:Label ID="lblFinalizadoBadge" runat="server" CssClass="badge-pendiente" Text="No Finalizado" />
             </div>
