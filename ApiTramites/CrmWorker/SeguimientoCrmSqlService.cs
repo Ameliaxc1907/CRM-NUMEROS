@@ -293,6 +293,7 @@ WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@sec,@tipo,@mensaje);
 SELECT @mensaje;", cn);
         cmd.Parameters.AddWithValue("@sec", sec);
+        cmd.Parameters.Add("@fuente", System.Data.SqlDbType.NVarChar, 40).Value = resultado.Emision?.Fuente ?? string.Empty;
         var valor = cmd.Parameters.Add("@valor", System.Data.SqlDbType.Decimal);
         valor.Precision = 18;
         valor.Scale = 2;
