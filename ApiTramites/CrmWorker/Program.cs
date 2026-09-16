@@ -5,6 +5,32 @@ using Microsoft.Extensions.Configuration;
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var basePath = AppContext.BaseDirectory;
+var navegadoresPlaywright = Path.Combine(basePath, "pw-browsers");
+var chromeEmpaquetado = Path.Combine(basePath, "google-chrome", "chrome.exe");
+var runtimeRoot = Path.Combine(basePath, "data", "Runtime");
+var runtimeTemp = Path.Combine(runtimeRoot, "Temp");
+var runtimeLocal = Path.Combine(runtimeRoot, "LocalAppData");
+Directory.CreateDirectory(runtimeTemp);
+Directory.CreateDirectory(runtimeLocal);
+Environment.SetEnvironmentVariable("TEMP", runtimeTemp);
+Environment.SetEnvironmentVariable("TMP", runtimeTemp);
+Environment.SetEnvironmentVariable("LOCALAPPDATA", runtimeLocal);
+if (Directory.Exists(navegadoresPlaywright) &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH")))
+{
+    Environment.SetEnvironmentVariable("PLAYWRIGHT_BROWSERS_PATH", navegadoresPlaywright);
+}
+if (Directory.Exists(navegadoresPlaywright) &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CRM_USE_BUNDLED_CHROMIUM")))
+{
+    Environment.SetEnvironmentVariable("CRM_USE_BUNDLED_CHROMIUM", "true");
+}
+if (File.Exists(chromeEmpaquetado) &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CRM_CHROME_HEADLESS")))
+{
+    Environment.SetEnvironmentVariable("CRM_CHROME_HEADLESS", "true");
+}
+
 var configuracion = new ConfigurationBuilder()
     .SetBasePath(basePath)
     .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
@@ -187,8 +213,9 @@ foreach (var tramite in tramites)
             continue;
         }
 
-        var carpetaPerfil = tramite.TramiteEnLinea ? "Historial" : esDevolucion ? "Devoluciones" : "Notificaciones";
-        var perfilCliente = Path.Combine(perfilRoot, Sanitizar(credencial.Usuario), carpetaPerfil);
+        // Todos los recorridos del mismo contribuyente deben compartir cookies y sesión.
+        // Separar Historial/Notificaciones hacía que cada tipo de trámite volviera a autenticarse.
+        var perfilCliente = Path.Combine(perfilRoot, Sanitizar(credencial.Usuario), "PortalSri");
         var carpetaTramite = Path.Combine(documentosRoot, Sanitizar(tramite.NumeroTramite));
         Directory.CreateDirectory(perfilCliente);
         Directory.CreateDirectory(carpetaTramite);
@@ -210,7 +237,8 @@ foreach (var tramite in tramites)
                     clavesPorActualizar++;
                     continue;
                 }
-                await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultado.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
+                var mensajeAcceso = resultado.Mensaje ?? "No fue posible autenticar al cliente en el SRI.";
+                await sql.RegistrarErrorAsync(tramite.Sec, ClasificarErrorAcceso(mensajeAcceso), mensajeAcceso);
                 errores++;
                 continue;
             }
@@ -309,7 +337,8 @@ foreach (var tramite in tramites)
                     clavesPorActualizar++;
                     continue;
                 }
-                await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultadoDevolucion.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
+                var mensajeAcceso = resultadoDevolucion.Mensaje ?? "No fue posible autenticar al cliente en el SRI.";
+                await sql.RegistrarErrorAsync(tramite.Sec, ClasificarErrorAcceso(mensajeAcceso), mensajeAcceso);
                 errores++;
                 continue;
             }
@@ -366,7 +395,8 @@ foreach (var tramite in tramites)
                 clavesPorActualizar++;
                 continue;
             }
-            await sql.RegistrarErrorAsync(tramite.Sec, "CREDENCIALES", resultadoNormal.Mensaje ?? "No fue posible autenticar al cliente en el SRI.");
+            var mensajeAcceso = resultadoNormal.Mensaje ?? "No fue posible autenticar al cliente en el SRI.";
+            await sql.RegistrarErrorAsync(tramite.Sec, ClasificarErrorAcceso(mensajeAcceso), mensajeAcceso);
             errores++;
             continue;
         }
@@ -401,9 +431,10 @@ foreach (var tramite in tramites)
     }
     catch (Exception ex)
     {
-        try { await sql.RegistrarErrorAsync(tramite.Sec, "EXCEPCION_WORKER", ex.Message); } catch { }
+        var mensajeError = ResumirError(ex);
+        try { await sql.RegistrarErrorAsync(tramite.Sec, "EXCEPCION_WORKER", mensajeError); } catch { }
         errores++;
-        Log($"ERROR {tramite.NumeroTramite}: {ex.Message}");
+        Log($"ERROR {tramite.NumeroTramite}: {mensajeError}");
     }
     finally
     {
@@ -437,9 +468,43 @@ async Task CompletarInteresesAsync(TramiteCrm tramite,
     }
     catch (Exception ex)
     {
-        await sql.RegistrarErrorAsync(tramite.Sec, "INTERESES_PENDIENTE", ex.Message);
-        Log("Consulta de intereses pendiente: " + ex.Message);
+        var mensajeError = ResumirError(ex);
+        await sql.RegistrarErrorAsync(tramite.Sec, "INTERESES_PENDIENTE", mensajeError);
+        Log("Consulta de intereses pendiente: " + mensajeError);
     }
+}
+
+static string ResumirError(Exception ex)
+{
+    var mensaje = ex.Message ?? ex.GetType().Name;
+    if (!mensaje.Contains("Browser logs:", StringComparison.OrdinalIgnoreCase))
+        return mensaje.Length > 1400 ? mensaje[^1400..] : mensaje;
+
+    var lineas = mensaje.Replace("\r", string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+    var detalle = lineas
+        .Where(linea => !linea.Contains("<launching>", StringComparison.OrdinalIgnoreCase) &&
+                        !linea.Contains("--user-data-dir", StringComparison.OrdinalIgnoreCase))
+        .TakeLast(14);
+    var textoDetalle = string.Join(" | ", detalle.Select(linea => linea.Trim()));
+    var resumen = string.IsNullOrWhiteSpace(textoDetalle)
+        ? "El navegador se cerró durante el arranque y no devolvió un código de salida."
+        : lineas[0].Trim() + " " + textoDetalle;
+    return resumen.Length > 1400 ? resumen[^1400..] : resumen;
+}
+
+static string ClasificarErrorAcceso(string mensaje)
+{
+    if (mensaje.Contains("CLAVE_SRI_VENCIDA", StringComparison.OrdinalIgnoreCase))
+        return "CLAVE_SRI_VENCIDA";
+    if (mensaje.Contains("CREDENCIALES_RECHAZADAS", StringComparison.OrdinalIgnoreCase) ||
+        mensaje.Contains("rechazó la autenticación", StringComparison.OrdinalIgnoreCase))
+        return "CREDENCIALES";
+    if (mensaje.Contains("SRI_NO_DISPONIBLE_TEMPORALMENTE", StringComparison.OrdinalIgnoreCase) ||
+        mensaje.Contains("Error de navegación SRI", StringComparison.OrdinalIgnoreCase) ||
+        mensaje.Contains("Timeout", StringComparison.OrdinalIgnoreCase) ||
+        mensaje.Contains("Target page, context or browser has been closed", StringComparison.OrdinalIgnoreCase))
+        return "SRI_NO_DISPONIBLE";
+    return "ACCESO_SRI";
 }
 
 static string? BuscarRaizRepositorio(string inicio)

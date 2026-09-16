@@ -72,12 +72,17 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             _perfilChrome,
             new BrowserTypeLaunchPersistentContextOptions
             {
-                Channel = "chrome",
-                Headless = false,
+                Channel = SriChromeOculto.CanalNavegador(),
+                ExecutablePath = SriChromeOculto.RutaEjecutableNavegador(),
+                Headless = SriChromeOculto.UsarHeadlessReal(_headless),
                 Args = SriChromeOculto.Argumentos(_headless),
+                IgnoreDefaultArgs = SriChromeOculto.ArgumentosIgnorados(_headless),
+                UserAgent = SriChromeOculto.AgenteUsuario(_headless),
+                Locale = "es-EC",
                 AcceptDownloads = true,
                 ViewportSize = new ViewportSize { Width = 1366, Height = 850 }
             });
+        await SriChromeOculto.PrepararContextoAsync(_contexto);
     }
 
     public async Task<ResultadoHistorialTramite> BuscarAsync(
@@ -109,7 +114,8 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             {
                 Console.WriteLine("[SRI-HISTORIAL] 2. Autenticando en el SRI...");
                 if (!await RealizarLoginAsync(pagina, usuario, clave))
-                    return new(false, false, numeroTramite, Mensaje: "No se pudo completar la autenticación en el SRI.");
+                    return new(false, false, numeroTramite,
+                        Mensaje: $"SRI_NO_DISPONIBLE_TEMPORALMENTE: El portal del SRI no terminó de cargar el acceso o el perfil autenticado. URL: {pagina.Url}");
             }
 
             Console.WriteLine("[SRI-HISTORIAL] 3. Perfil autenticado.");
@@ -266,7 +272,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         }
 
         if (await EsperarLoginOPerfilAsync(pagina) == EstadoLogin.Correcto) return true;
-        if (!await EsperarFormularioLoginAsync(pagina)) return false;
+        if (!await EsperarFormularioLoginAsync(pagina)) return await EsPerfilAutenticadoAsync(pagina);
 
         var usuarioInput = pagina.Locator("input:visible:not([type='password']):not([type='hidden']):not([type='submit']):not([type='button'])").First;
         var claveInput = pagina.Locator("input[type='password']:visible").First;
@@ -733,6 +739,9 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         }
         catch { }
 
+        if (pagina.Url.Contains("/sri-en-linea/contribuyente/perfil", StringComparison.OrdinalIgnoreCase))
+            return true;
+
         // 1. Cabecera con RUC autenticado
         try
         {
@@ -762,6 +771,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                 if (body.Contains("CAMBIO DE CLAVE") || body.Contains("LISTADO DE OBLIGACIONES TRIBUTARIAS") ||
                     body.Contains("CREAR Y ADMINISTRAR USUARIOS ADICIONALES"))
                     return true;
+
             }
         }
         catch { }
@@ -782,11 +792,12 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
     private static async Task<bool> EsperarFormularioLoginAsync(IPage pagina)
     {
-        var limite = DateTime.UtcNow.AddSeconds(20);
+        var limite = DateTime.UtcNow.AddSeconds(30);
         while (DateTime.UtcNow < limite)
         {
             await SriCambioClaveService.DetenerSiCredencialesRechazadasAsync(pagina);
             if (await pagina.Locator("input[type='password']:visible").CountAsync() > 0) return true;
+            if (await EsPerfilAutenticadoAsync(pagina)) return false;
             await Task.Delay(300);
         }
         return false;

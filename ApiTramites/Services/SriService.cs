@@ -25,9 +25,11 @@ public sealed class SriService : IAsyncDisposable
         _playwright = await Playwright.CreateAsync();
         _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
         {
-            Channel = "chrome",
-            Headless = false,
-            Args = SriChromeOculto.Argumentos(_headless)
+            Channel = SriChromeOculto.CanalNavegador(),
+            ExecutablePath = SriChromeOculto.RutaEjecutableNavegador(),
+            Headless = SriChromeOculto.UsarHeadlessReal(_headless),
+            Args = SriChromeOculto.Argumentos(_headless),
+            IgnoreDefaultArgs = SriChromeOculto.ArgumentosIgnorados(_headless)
         });
     }
 
@@ -36,7 +38,12 @@ public sealed class SriService : IAsyncDisposable
         if (_browser is null)
             throw new InvalidOperationException("SriService no fue inicializado.");
 
-        await using var contexto = await _browser.NewContextAsync();
+        await using var contexto = await _browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            UserAgent = SriChromeOculto.AgenteUsuario(_headless),
+            Locale = "es-EC"
+        });
+        await SriChromeOculto.PrepararContextoAsync(contexto);
         var pagina = await contexto.NewPageAsync();
         pagina.SetDefaultTimeout(_timeoutMs);
 

@@ -182,6 +182,20 @@ await page.SetContentAsync("<h1>Cambiar clave</h1><p>Actualice la clave</p>");
 if (!await SriCambioClaveService.EsCambioClaveObligatorioAsync(page)) throw new Exception("No detectó clave vencida");
 Console.WriteLine("Navegación: modal aislado, menú demorado sin doble clic y clave vencida correctos.");
 
+await page.Context.RouteAsync("https://sri-perfil-prueba.invalid/**", route => route.FulfillAsync(new()
+{
+    ContentType = "text/html",
+    Body = "<main>Portal SRI cargado</main>"
+}));
+await page.GotoAsync("https://sri-perfil-prueba.invalid/sri-en-linea/contribuyente/perfil");
+foreach (var servicio in new[] { typeof(SriHistorialTramitesService), typeof(SriProvidenciaRobustaService), typeof(SriResolucionDevolucionService) })
+{
+    var detectarPerfil = servicio.GetMethod("EsPerfilAutenticadoAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+    if (!await (Task<bool>)detectarPerfil.Invoke(null, new object[] { page })!)
+        throw new Exception($"{servicio.Name} no reconoció el perfil autenticado del SRI.");
+}
+Console.WriteLine("Perfil SRI: la ruta /contribuyente/perfil se reconoce como sesión autenticada.");
+
 var contexto = page.Context;
 var fixture = Directory.EnumerateFiles("AspxMvc/Documentos/SeguimientoTramites", "*RDEV*.pdf", SearchOption.AllDirectories).First();
 var pdfPrueba = await File.ReadAllBytesAsync(fixture);
