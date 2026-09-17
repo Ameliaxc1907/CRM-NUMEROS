@@ -12,34 +12,22 @@
         .op-btn-discard { background: #ef4444; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; margin-left: 5px; }
     </style>
 
-    <telerik:RadAjaxManager ID="RadAjaxManager1" runat="server">
+<%--    <telerik:RadAjaxManager ID="RadAjaxManager1" runat="server">
         <AjaxSettings>
             <telerik:AjaxSetting AjaxControlID="btnFiltrar">
                 <UpdatedControls>
-                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
+                    <telerik:AjaxUpdatedControl ControlID="pnlGridProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
-                        <telerik:AjaxSetting AjaxControlID="btnGuardarGestionNuevo">
+            <telerik:AjaxSetting AjaxControlID="btnGuardarGestion">
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="pnlModalGestion" />
-                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
-                </UpdatedControls>
-            </telerik:AjaxSetting>
-            <telerik:AjaxSetting AjaxControlID="btnGuardarGestionPosponer">
-                <UpdatedControls>
-                    <telerik:AjaxUpdatedControl ControlID="pnlModalGestion" />
-                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
-                </UpdatedControls>
-            </telerik:AjaxSetting>
-            <telerik:AjaxSetting AjaxControlID="btnGuardarGestionDescartar">
-                <UpdatedControls>
-                    <telerik:AjaxUpdatedControl ControlID="pnlModalGestion" />
-                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
+                    <telerik:AjaxUpdatedControl ControlID="pnlGridProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
             <telerik:AjaxSetting AjaxControlID="rgProspectos">
                 <UpdatedControls>
-                                        <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
+                                        <telerik:AjaxUpdatedControl ControlID="pnlGridProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
                     <telerik:AjaxUpdatedControl ControlID="pnlModalOportunidad" />
                     <telerik:AjaxUpdatedControl ControlID="pnlModalGestion" />
                 </UpdatedControls>
@@ -47,14 +35,16 @@
             <telerik:AjaxSetting AjaxControlID="btnGuardarOportunidad">
                 <UpdatedControls>
                     <telerik:AjaxUpdatedControl ControlID="pnlModalOportunidad" />
-                    <telerik:AjaxUpdatedControl ControlID="rgProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
+                    <telerik:AjaxUpdatedControl ControlID="pnlGridProspectos" LoadingPanelID="RadAjaxLoadingPanel1" />
                 </UpdatedControls>
             </telerik:AjaxSetting>
         </AjaxSettings>
     </telerik:RadAjaxManager>
-    
+   
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Bootstrap"></telerik:RadAjaxLoadingPanel>
-
+--%> 
+     <asp:UpdatePanel ID="UpdatePanel1" runat="server">
+     <ContentTemplate>
     <div class="row">
         <div class="col-md-12">
             <h2>Descubrimiento de Prospectos</h2>
@@ -66,8 +56,9 @@
         <div>
             <label>Estado del Prospecto:</label><br />
             <asp:DropDownList ID="ddlEstadoFiltro" runat="server" CssClass="form-control" Width="180px">
+                <asp:ListItem Value="TODOS">Todas</asp:ListItem>
                 <asp:ListItem Value="NUEVO">Nuevos</asp:ListItem>
-                <asp:ListItem Value="CONTACTAR_LUEGO">Para Después</asp:ListItem>
+                <asp:ListItem Value="CONTACTAR_LUEGO">Reagendadas</asp:ListItem>
                 <asp:ListItem Value="CONVERTIDO">Convertidos</asp:ListItem>
                 <asp:ListItem Value="DESCARTADO">Descartados</asp:ListItem>
             </asp:DropDownList>
@@ -77,13 +68,14 @@
             <asp:TextBox ID="txtBusqueda" runat="server" CssClass="form-control" Width="250px" placeholder="Buscar..."></asp:TextBox>
         </div>
         <div>
-            <asp:Button ID="btnFiltrar" runat="server" Text="Buscar" CssClass="btn btn-primary" OnClick="btnFiltrar_Click" />
+            <asp:Button ID="btnFiltrar" runat="server" Text="Buscar" CssClass="btn btn-primary" OnClick="btnFiltrar_Click"  />
         </div>
     </div>
 
-    <telerik:RadGrid ID="rgProspectos" runat="server" AutoGenerateColumns="False" AllowPaging="True" PageSize="20"
-        OnNeedDataSource="rgProspectos_NeedDataSource" OnItemCommand="rgProspectos_ItemCommand" Skin="Bootstrap" OnItemDataBound="rgProspectos_ItemDataBound">
-        <MasterTableView DataKeyNames="idClienteSuperintendencia, ruc, nombre, email1, telf1" CommandItemDisplay="None">
+    <asp:Panel ID="pnlGridProspectos" runat="server">
+        <telerik:RadGrid ID="rgProspectos" runat="server" AutoGenerateColumns="False" AllowPaging="True" PageSize="20"
+            OnNeedDataSource="rgProspectos_NeedDataSource" OnItemCommand="rgProspectos_ItemCommand" Skin="Bootstrap" OnItemDataBound="rgProspectos_ItemDataBound">
+            <MasterTableView DataKeyNames="idClienteSuperintendencia, ruc, nombre, email1, telf1" CommandItemDisplay="None">
             <Columns>
                 <telerik:GridBoundColumn DataField="ruc" HeaderText="RUC" UniqueName="ruc"></telerik:GridBoundColumn>
                 <telerik:GridBoundColumn DataField="nombre" HeaderText="Razón Social" UniqueName="nombre"></telerik:GridBoundColumn>
@@ -107,6 +99,7 @@
             </Columns>
         </MasterTableView>
     </telerik:RadGrid>
+    </asp:Panel>
 
         <!-- Modal de Gestion de Llamada -->
     <asp:Panel ID="pnlModalGestion" runat="server" Visible="false" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; justify-content:center; align-items:center;">
@@ -122,8 +115,8 @@
             </div>
             
             <div class="form-group">
-                <label>Resultado / Indicador:</label>
-                <asp:DropDownList ID="ddlIndicador" runat="server" CssClass="form-control">
+                <label>Resultado de la llamada:</label>
+                <asp:DropDownList ID="ddlIndicador" runat="server" CssClass="form-control" onchange="toggleProximaLlamada(this.value)">
                     <asp:ListItem Value="">Seleccione un resultado...</asp:ListItem>
                     <asp:ListItem Value="No Contesta">No Contesta</asp:ListItem>
                     <asp:ListItem Value="Volver a Llamar">Volver a Llamar</asp:ListItem>
@@ -138,14 +131,32 @@
                 <asp:TextBox ID="txtObservacion" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="3" placeholder="Detalles de la llamada..."></asp:TextBox>
             </div>
 
+            <div class="form-group" id="divProximaLlamada">
+                <label>Programar Siguiente Llamada (Si aplica):</label>
+                <div style="display:flex; gap:10px;">
+                    <asp:TextBox ID="txtFechaProximaLlamada" runat="server" CssClass="form-control" TextMode="Date"></asp:TextBox>
+                    <asp:TextBox ID="txtHoraProximaLlamada" runat="server" CssClass="form-control" TextMode="Time"></asp:TextBox>
+                </div>
+            </div>
+
             <div style="text-align:right; margin-top:20px;">
                 <asp:Button ID="btnCancelarGestion" runat="server" Text="Cancelar" CssClass="btn btn-default" OnClick="btnCancelarGestion_Click" CausesValidation="false" />
-                <asp:Button ID="btnGuardarGestionNuevo" runat="server" Text="Solo Guardar" CssClass="btn btn-primary" OnClick="btnGuardarGestion_Click" CommandArgument="NUEVO" />
-                <asp:Button ID="btnGuardarGestionPosponer" runat="server" Text="Posponer" CssClass="btn btn-warning" OnClick="btnGuardarGestion_Click" CommandArgument="CONTACTAR_LUEGO" />
-                <asp:Button ID="btnGuardarGestionDescartar" runat="server" Text="Descartar" CssClass="btn btn-danger" OnClick="btnGuardarGestion_Click" CommandArgument="DESCARTADO" OnClientClick="return confirm('¿Seguro que desea descartar el prospecto?');" />
+                <asp:Button ID="btnGuardarGestion" runat="server" Text="Grabar" CssClass="btn btn-primary" OnClick="btnGuardarGestion_Click" />
             </div>
         </div>
     </asp:Panel>
+    
+    <script type="text/javascript">
+        function toggleProximaLlamada(indicador) {
+            var divDate = document.getElementById('divProximaLlamada');
+            if (!divDate) return;
+            if (indicador === 'Equivocado / No Existe' || indicador === 'Rechazado / No Interesado') {
+                divDate.style.display = 'none';
+            } else {
+                divDate.style.display = 'block';
+            }
+        }
+    </script>
 
     <!-- Modal de Conversión (Simulado con Panel) -->
     <asp:Panel ID="pnlModalOportunidad" runat="server" Visible="false" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; justify-content:center; align-items:center;">
@@ -187,5 +198,6 @@
             </div>
         </div>
     </asp:Panel>
-
+         </ContentTemplate>
+</asp:UpdatePanel>
 </asp:Content>

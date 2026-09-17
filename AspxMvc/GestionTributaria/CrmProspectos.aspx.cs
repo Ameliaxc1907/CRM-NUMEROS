@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -17,6 +17,10 @@ namespace AspxMvc.GestionTributaria
             if (!IsPostBack)
             {
                 CargarServicios();
+                if (Request.QueryString["filtro"] == "reagendadas")
+                {
+                    ddlEstadoFiltro.SelectedValue = "CONTACTAR_LUEGO";
+                }
             }
         }
 
@@ -56,12 +60,14 @@ namespace AspxMvc.GestionTributaria
                            t.situacionLegal, ISNULL(t.creditoTributarioIva, 0) AS creditoTributarioIva, ISNULL(t.creditoTributarioRenta, 0) AS creditoTributarioRenta
                     FROM GTSUPERINTENDENCIACLIENTES c
                     LEFT JOIN GTSUPERINTENDENCIATRIBUTARIO t ON c.idClienteSuperintendencia = t.idClienteSuperintendencia
-                    WHERE ISNULL(c.CrmEstado, 'NUEVO') = @estado order by c.nombre";
+                    WHERE (ISNULL(c.CrmEstado, 'NUEVO') = @estado OR @estado = 'TODOS')";
 
                 if (!string.IsNullOrWhiteSpace(txtBusqueda.Text))
                 {
                     sql += " AND (c.nombre LIKE @busq OR c.ruc LIKE @busq)";
                 }
+                
+                sql += " ORDER BY c.CrmFechaProximaLlamada ASC, c.nombre ASC";
 
                 using (SqlCommand cmd = new SqlCommand(sql, conn))
                 {
@@ -154,13 +160,15 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-                private void CambiarEstadoProspecto(int id, string estado, string indicador = null, string observacion = null)
+                private void CambiarEstadoProspecto(int id, string estado, string indicador = null, string observacion = null, DateTime? fechaProximaLlamada = null)
         {
             using (SqlConnection conn = new SqlConnection(connString))
             {
                 string sql = "UPDATE GTSUPERINTENDENCIACLIENTES SET CrmEstado = @est, CrmFechaGestion = GETDATE()";
                 if (indicador != null) sql += ", CrmIndicador = @ind";
                 if (observacion != null) sql += ", CrmObservacion = @obs";
+                if (fechaProximaLlamada != null) sql += ", CrmFechaProximaLlamada = @prox";
+                else sql += ", CrmFechaProximaLlamada = NULL"; // Clear it if not postponed
                 sql += " WHERE idClienteSuperintendencia = @id";
                 
                 using (SqlCommand cmd = new SqlCommand(sql, conn))
@@ -169,6 +177,7 @@ namespace AspxMvc.GestionTributaria
                     cmd.Parameters.AddWithValue("@id", id);
                     if (indicador != null) cmd.Parameters.AddWithValue("@ind", indicador);
                     if (observacion != null) cmd.Parameters.AddWithValue("@obs", observacion);
+                    if (fechaProximaLlamada != null) cmd.Parameters.AddWithValue("@prox", fechaProximaLlamada.Value);
                     conn.Open();
                     cmd.ExecuteNonQuery();
                 }
@@ -182,11 +191,30 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnGuardarGestion_Click(object sender, EventArgs e)
         {
-            Button btn = sender as Button;
-            string estadoDestino = btn.CommandArgument; // NUEVO, CONTACTAR_LUEGO, DESCARTADO
             int idProspecto = int.Parse(hfGestionId.Value);
+            string indicador = ddlIndicador.SelectedValue;
             
-            CambiarEstadoProspecto(idProspecto, estadoDestino, ddlIndicador.SelectedValue, txtObservacion.Text);
+            // Lgica Inteligente de Mapeo de Estado
+            string estadoDestino = "NUEVO";
+            if (indicador == "Equivocado / No Existe" || indicador == "Rechazado / No Interesado")
+            {
+                estadoDestino = "DESCARTADO";
+            }
+            else if (indicador == "No Contesta" || indicador == "Volver a Llamar" || indicador == "Interesado")
+            {
+                estadoDestino = "CONTACTAR_LUEGO";
+            }
+            
+            DateTime? proxima = null;
+            if (estadoDestino == "CONTACTAR_LUEGO")
+            {
+                if (DateTime.TryParse(txtFechaProximaLlamada.Text + " " + txtHoraProximaLlamada.Text, out DateTime parsed))
+                {
+                    proxima = parsed;
+                }
+            }
+            
+            CambiarEstadoProspecto(idProspecto, estadoDestino, indicador, txtObservacion.Text, proxima);
             
             pnlModalGestion.Visible = false;
             rgProspectos.Rebind();

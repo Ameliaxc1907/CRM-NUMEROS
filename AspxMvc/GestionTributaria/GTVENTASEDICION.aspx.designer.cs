@@ -105,22 +105,13 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblEstadoApro;
 
         /// <summary>
-        /// Control rdgServiciosPeriodicos.
+        /// Control ddlServiciosPeriodicos.
         /// </summary>
         /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// Campo generado automticamente.
+        /// Para modificarlo, mueva la declaracin del campo del archivo del diseador al archivo de cdigo subyacente.
         /// </remarks>
-        protected global::Telerik.Web.UI.RadGrid rdgServiciosPeriodicos;
-
-        /// <summary>
-        /// Control txtFechaVenta.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::Telerik.Web.UI.RadDatePicker txtFechaVenta;
+        protected global::System.Web.UI.WebControls.DropDownList ddlServiciosPeriodicos;
 
         /// <summary>
         /// Control lblIdServicio.
@@ -157,60 +148,6 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblIdEjecutivoCuenta;
-
-        /// <summary>
-        /// Control cbxVendedor.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList cbxVendedor;
-
-        /// <summary>
-        /// Control lblVendedor.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblVendedor;
-
-        /// <summary>
-        /// Control lblIdCliente.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblIdCliente;
-
-        /// <summary>
-        /// Control lblIdVendedor.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblIdVendedor;
-
-        /// <summary>
-        /// Control lblIdPeriodo.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblIdPeriodo;
-
-        /// <summary>
-        /// Control lblIdVenta.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblIdVenta;
 
         /// <summary>
         /// Control cbxVendedor2.
@@ -679,7 +616,7 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlMesFinal;
- 
+
         /// <summary>
         /// Control pnlPatrimonialTipoDecCol.
         /// </summary>
@@ -825,6 +762,69 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblSaldo;
 
         /// <summary>
+        /// Control txtFechaVenta.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::Telerik.Web.UI.RadDatePicker txtFechaVenta;
+
+        /// <summary>
+        /// Control cbxVendedor.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList cbxVendedor;
+
+        /// <summary>
+        /// Control lblVendedor.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblVendedor;
+
+        /// <summary>
+        /// Control lblIdCliente.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblIdCliente;
+
+        /// <summary>
+        /// Control lblIdVendedor.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblIdVendedor;
+
+        /// <summary>
+        /// Control lblIdPeriodo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblIdPeriodo;
+
+        /// <summary>
+        /// Control lblIdVenta.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblIdVenta;
+
+        /// <summary>
         /// Control txtDetalle.
         /// </summary>
         /// <remarks>
@@ -860,7 +860,6 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlRequisitos;
 
-
         /// <summary>
         /// Control rdgRequisitos.
         /// </summary>
@@ -870,16 +869,58 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::Telerik.Web.UI.RadGrid rdgRequisitos;
 
+        /// <summary>
+        /// Control pnlContratoRequerido.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlContratoRequerido;
 
+        /// <summary>
+        /// Control rblContratoFirmado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.RadioButtonList rblContratoFirmado;
 
+        /// <summary>
+        /// Control lnkDescargarFormatoContrato.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.HyperLink lnkDescargarFormatoContrato;
 
+        /// <summary>
+        /// Control fuContratoFirmado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.FileUpload fuContratoFirmado;
 
+        /// <summary>
+        /// Control hlContratoFirmado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.HyperLink hlContratoFirmado;
 
+        /// <summary>
+        /// Control lblEstadoContrato.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblEstadoContrato;
 
         /// <summary>

@@ -15,11 +15,6 @@ namespace AspxMvc
     {
 
         /// <summary>
-        /// Control hdnPasoCliente.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.HiddenField hdnPasoCliente;
-
-        /// <summary>
         /// Control UpdatePanel1.
         /// </summary>
         /// <remarks>
@@ -36,6 +31,15 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnGuardarSuperior;
+
+        /// <summary>
+        /// Control hdnPasoCliente.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdnPasoCliente;
 
         /// <summary>
         /// Control LinkButton1.
@@ -162,7 +166,23 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList txtGrupo;
+
+        /// <summary>
+        /// Control txtNuevoGrupo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNuevoGrupo;
+
+        /// <summary>
+        /// Control btnToggleGrupo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.ImageButton btnToggleGrupo;
 
         /// <summary>
@@ -823,23 +843,31 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtActividadSoc;
 
         /// <summary>
-        /// Control txtPersonaContactoSoc.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtNombresContactoSoc;
-        protected global::System.Web.UI.WebControls.TextBox txtApellidosContactoSoc;
-
-        /// <summary>
-        /// Control txtCargoSoc.
+        /// Control ddlCargoSoc.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlCargoSoc;
+
+        /// <summary>
+        /// Control txtNombresContactoSoc.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtNombresContactoSoc;
+
+        /// <summary>
+        /// Control txtApellidosContactoSoc.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtApellidosContactoSoc;
 
         /// <summary>
         /// Control txtDireccionSoc.
@@ -976,6 +1004,13 @@ namespace AspxMvc
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNomInst;
 
+        /// <summary>
+        /// Control ddlInstitucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlInstitucion;
 
         /// <summary>
@@ -991,19 +1026,10 @@ namespace AspxMvc
         /// Control txtAdicional.
         /// </summary>
         /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del diseÃ±ador al archivo de cÃ³digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtAdicional;
-
-        /// <summary>
-        /// Control ImageButton3.
-        /// </summary>
-        /// <remarks>
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.ImageButton ImageButton3;
+        protected global::System.Web.UI.WebControls.TextBox txtAdicional;
 
         /// <summary>
         /// Control txtContrasena.
@@ -1013,6 +1039,15 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtContrasena;
+
+        /// <summary>
+        /// Control ImageButton3.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.ImageButton ImageButton3;
 
         /// <summary>
         /// Control lblIdClaves.

@@ -1764,14 +1764,48 @@ namespace AspxMvc
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             try
             {
-                rdgServiciosPeriodicos.DataSource = sql.EjecutarConsulta("select sec, (SELECT descripcion tipo FROM GTIVAPERIODICIDAD where GTIVAPERIODICIDAD.idPeriodicidad = GTCLIENTEPERIODSERV.idPeriodicidad) as Periodicidad,(SELECT descripcion FROM GTSERVICIOTIPO where GTSERVICIOTIPO.idTipoServicio = GTCLIENTEPERIODSERV.idServicioTipo) as ServicioTipo,(SELECT descripcion FROM GTSERVICIOS where GTSERVICIOS.idServicio = GTCLIENTEPERIODSERV.idServicio) as Servicio from GTCLIENTEPERIODSERV where idCliente = " + lblIdCliente.Text + " and estado = 'true'", null).Tables[0];
-                rdgServiciosPeriodicos.DataBind();
+                string query = "select sec, (SELECT descripcion FROM GTIVAPERIODICIDAD where GTIVAPERIODICIDAD.idPeriodicidad = GTCLIENTEPERIODSERV.idPeriodicidad) as Periodicidad,(SELECT descripcion FROM GTSERVICIOTIPO where GTSERVICIOTIPO.idTipoServicio = GTCLIENTEPERIODSERV.idServicioTipo) as ServicioTipo,(SELECT descripcion FROM GTSERVICIOS where GTSERVICIOS.idServicio = GTCLIENTEPERIODSERV.idServicio) as Servicio, (SELECT linea FROM GTSERVICIOS where GTSERVICIOS.idServicio = GTCLIENTEPERIODSERV.idServicio) as LineaServicio, idServicio from GTCLIENTEPERIODSERV where idCliente = " + lblIdCliente.Text + " and estado = 'true'";
+                DataTable dt = sql.EjecutarConsulta(query, null).Tables[0];
+                
+                ddlServiciosPeriodicos.Items.Clear();
+                ddlServiciosPeriodicos.Items.Add(new ListItem("Seleccione servicio periódico", ""));
+                
+                foreach (DataRow row in dt.Rows)
+                {
+                    string texto = row["Servicio"].ToString() + " - " + row["Periodicidad"].ToString();
+                    string valor = row["LineaServicio"].ToString() + "|" + row["idServicio"].ToString();
+                    ddlServiciosPeriodicos.Items.Add(new ListItem(texto, valor));
+                }
             }
             catch
             {
-
             }
             ddlPeriodicidad.SelectedIndex = 0;
+        }
+
+        protected void ddlServiciosPeriodicos_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (!string.IsNullOrEmpty(ddlServiciosPeriodicos.SelectedValue))
+            {
+                string[] partes = ddlServiciosPeriodicos.SelectedValue.Split('|');
+                if (partes.Length == 2)
+                {
+                    string idServicioTipo = partes[0];
+                    string idServicio = partes[1];
+
+                    if (ddlServicioLinea.Items.FindByValue(idServicioTipo) != null)
+                    {
+                        ddlServicioLinea.SelectedValue = idServicioTipo;
+                        ddlServicio_SelectedIndexChanged(null, null);
+                        
+                        if (ddlServicios.Items.FindByValue(idServicio) != null)
+                        {
+                            ddlServicios.SelectedValue = idServicio;
+                            cbxServicios_SelectedIndexChanged(null, null);
+                        }
+                    }
+                }
+            }
         }
 
         void cargaEjecutivo()

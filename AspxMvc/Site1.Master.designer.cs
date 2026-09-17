@@ -1,4 +1,4 @@
-﻿//------------------------------------------------------------------------------
+//------------------------------------------------------------------------------
 // <generado automáticamente>
 //     Este código fue generado por una herramienta.
 //
@@ -58,6 +58,8 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadMenu RadMenu1;
+
+        protected global::System.Web.UI.WebControls.Literal litAlertasCRM;
 
         /// <summary>
         /// Control MainContent.
