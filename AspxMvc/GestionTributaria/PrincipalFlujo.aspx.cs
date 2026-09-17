@@ -435,6 +435,12 @@ namespace AspxMvc.GestionTributaria
             return estado == 7 ? EsPerfilComercial(tipoUsuario) : estado == 3 && (tipoUsuario == 5 || tipoUsuario == 8);
         }
 
+        // Usuarios activos autorizados para la asignación de Análisis: Mayra y Bri.
+        static bool EsAsignacionAnalisisPermitida(int idUsuario)
+        {
+            return idUsuario == 0 || idUsuario == 85 || idUsuario == 82;
+        }
+
         bool IntentarTomarGestion(int idVenta, int idUsuario, out string analistaAsignado)
         {
             analistaAsignado = string.Empty;
@@ -444,6 +450,11 @@ namespace AspxMvc.GestionTributaria
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
+                // Mantener el acceso existente sin asignar automáticamente otros responsables.
+                if (!EsAsignacionAnalisisPermitida(idUsuario))
+                    return !db.GTCLIENTESSERVICIOS.Any(a => a.sec == idVenta &&
+                        a.asignacionUsuario > 0 && a.asignacionUsuario != idUsuario);
+
                 int filas = db.Database.ExecuteSqlCommand(@"
                     UPDATE GTCLIENTESSERVICIOS WITH (UPDLOCK, ROWLOCK)
                        SET asignacionUsuario = @usuario
@@ -919,7 +930,14 @@ namespace AspxMvc.GestionTributaria
                 Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
                 p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
                 p.estadoProceso = idEstadoProc;
-                p.asignacionUsuario = v.validaNumInt(ddlAsignacion.SelectedValue);
+                int asignacion = v.validaNumInt(ddlAsignacion.SelectedValue);
+                if (!EsAsignacionAnalisisPermitida(asignacion) || (asignacion > 0 &&
+                    !db.Usuario.Any(a => a.usu_secuencial == asignacion && a.usu_estado == "A")))
+                {
+                    RadGrid1.Rebind();
+                    return;
+                }
+                p.asignacionUsuario = asignacion == 0 ? (int?)null : asignacion;
                 p.asignacionNovedades = v.validaNumInt(ddlNovedades.SelectedValue);
                 db.SaveChanges();
             }
@@ -1428,8 +1446,16 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
-                p.asignacionUsuario = v.validaNumInt(ddlAsignacion.SelectedValue);
+                int asignacion = v.validaNumInt(ddlAsignacion.SelectedValue);
+                if (!EsAsignacionAnalisisPermitida(asignacion) || (asignacion > 0 &&
+                    !db.Usuario.Any(a => a.usu_secuencial == asignacion && a.usu_estado == "A")))
+                {
+                    RadGrid1.Rebind();
+                    return;
+                }
+                p.asignacionUsuario = asignacion == 0 ? (int?)null : asignacion;
                 db.SaveChanges();
+                RadGrid1.Rebind();
             }
         }
         protected void ddlNovedades_SelectedIndexChanged(object sender, EventArgs e)

@@ -2200,7 +2200,7 @@
         </div>
 
         <%-- Script y DataSources se mantienen igual --%>
-        <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and tipoUsuario in(10, 4)"></asp:SqlDataSource>
+        <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and usu_secuencial in (85, 82) ORDER BY CASE WHEN usu_secuencial = 85 THEN 0 ELSE 1 END"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] WHERE estado = 'true' AND UPPER(LTRIM(RTRIM(descripcion))) IN ('ANALISIS','FINALIZADO','PENDIENTE') ORDER BY idEstadoProc"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlEstadoProcFiltro" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] WHERE estado = 'true' AND UPPER(LTRIM(RTRIM(descripcion))) IN ('ANALISIS','FINALIZADO','PENDIENTE') ORDER BY idEstadoProc"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlServicios" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idServicio], [descripcion] FROM [GTSERVICIOS] ORDER BY [descripcion]"></asp:SqlDataSource>

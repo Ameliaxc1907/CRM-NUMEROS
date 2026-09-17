@@ -7,6 +7,7 @@ namespace AspxMvc.GestionTributaria
     public partial class HerenciaAnalisis : System.Web.UI.Page
     {
         private bool puedeEditar;
+        private string beneficiarioNombre = "", beneficiarioId = "";
         private int IdClienteServicio
         {
             get { int id; return int.TryParse(Request.QueryString["idServicio"] ?? Convert.ToString(Session["IdServicio"]), out id) ? id : 0; }
@@ -45,6 +46,8 @@ namespace AspxMvc.GestionTributaria
                     if (int.TryParse(Request.QueryString["idCli"], out clienteParam) && clienteParam != venta.idCliente)
                         throw new InvalidOperationException("El cliente no corresponde a esta venta.");
                     var cliente = db.CLIENTES.FirstOrDefault(c => c.codCliente == venta.idCliente);
+                    beneficiarioNombre = cliente == null ? "" : cliente.nombreRazonSocial;
+                    beneficiarioId = cliente == null ? "" : cliente.numeroIdentificacion;
                     lblCliente.Text = HttpUtility.HtmlEncode(cliente == null ? "Cliente" : cliente.nombreRazonSocial);
                     lblRuc.Text = HttpUtility.HtmlEncode(cliente == null ? "" : cliente.numeroIdentificacion);
                     lblVenta.Text = IdClienteServicio.ToString();
@@ -56,8 +59,12 @@ namespace AspxMvc.GestionTributaria
                         HerenciaDocumento doc; string error;
                         if (!HerenciaStore.Cargar(IdClienteServicio, out doc, out error))
                         { Mensaje(error, false); return; }
-                        doc = doc ?? new HerenciaDocumento();
-                        HerenciaStore.RecalcularYValidar(doc, false);
+                        doc = doc ?? new HerenciaDocumento { VersionFlujo = 2 };
+                        if (!doc.Datos.ContainsKey("InformarValores")) doc.Datos["InformarValores"] = "SI";
+                        if (!doc.Datos.ContainsKey("TipoDeclaracion")) doc.Datos["TipoDeclaracion"] = "ORIGINAL";
+                        PrecargarBeneficiario(doc);
+                        try { HerenciaStore.RecalcularYValidar(doc, false); }
+                        catch (InvalidOperationException ex) { Mensaje("Revise el borrador: " + ex.Message, false); }
                         hfDocumento.Value = HerenciaStore.Serializador().Serialize(doc);
                         lblEstado.Text = venta.estadoProceso == 1 ? "Caso finalizado" : doc.DeclaradoSri ? "Declaración SRI registrada; pendiente de finalizar" : "Pendiente de declaración en el SRI";
                     }
@@ -76,7 +83,8 @@ namespace AspxMvc.GestionTributaria
             finally
             {
                 hfConfiguracion.Value = HerenciaStore.Serializador().Serialize(new {
-                    Campos = HerenciaStore.CamposDatos, Tablas = HerenciaStore.Tablas, Tarifas = HerenciaStore.Tarifas.ToDictionary(t => t.Key.ToString(), t => t.Value)
+                    Campos = HerenciaStore.CamposDatos, Tablas = HerenciaStore.Tablas, Tarifas = HerenciaStore.Tarifas.ToDictionary(t => t.Key.ToString(), t => t.Value),
+                    Beneficiario = new { Nombres = beneficiarioNombre, Identificacion = beneficiarioId }
                 });
             }
         }
@@ -90,6 +98,8 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 var doc = HerenciaStore.Serializador().Deserialize<HerenciaDocumento>(hfDocumento.Value);
+                if (doc == null) throw new InvalidOperationException("Información incompleta.");
+                PrecargarBeneficiario(doc);
                 HerenciaStore.RecalcularYValidar(doc, finalizar);
                 string error;
                 if (!HerenciaStore.Guardar(IdClienteServicio, UsuarioId, doc, out error))
@@ -116,5 +126,12 @@ namespace AspxMvc.GestionTributaria
 
         private void Mensaje(string texto, bool correcto)
         { lblMensaje.Text = HttpUtility.HtmlEncode(texto); lblMensaje.CssClass = correcto ? "alert alert-success" : "alert alert-danger"; }
+
+        private void PrecargarBeneficiario(HerenciaDocumento doc)
+        {
+            if (doc.Datos == null) throw new InvalidOperationException("Información incompleta.");
+            doc.Datos["BeneficiarioNombre"] = beneficiarioNombre ?? "";
+            doc.Datos["BeneficiarioId"] = beneficiarioId ?? "";
+        }
     }
 }
