@@ -467,6 +467,7 @@
                     </div>
                 </aside>
                 <main class="app-content app-main-panel">
+                    <asp:Literal ID="litAlertasCRM" runat="server"></asp:Literal>
                     <asp:ContentPlaceHolder ID="MainContent" runat="server">
                     </asp:ContentPlaceHolder>
                 </main>

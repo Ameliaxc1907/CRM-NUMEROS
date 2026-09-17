@@ -106,6 +106,11 @@ namespace AspxMvc
                     CompletarAccesoOportunidadTramite();
                     OcultarCierreDiaCobranza();
                     PrepararMenuLateral(RadMenu1.Items, 0);
+                    
+                    if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
+                    {
+                        MostrarAlertasCRM();
+                    }
 
                     string url = (string)Session["url"];
                     RadMenuItem item = RadMenu1.FindItemByUrl(url);
@@ -133,6 +138,35 @@ namespace AspxMvc
             OcultarCierreDiaCobranza();
             base.OnPreRender(e);
         }
+
+        private void MostrarAlertasCRM()
+        {
+            try
+            {
+                int pendingCalls = 0;
+                string connString = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                using (System.Data.SqlClient.SqlConnection conn = new System.Data.SqlClient.SqlConnection(connString))
+                {
+                    string sql = "SELECT COUNT(1) FROM GTSUPERINTENDENCIACLIENTES WHERE CrmEstado = 'CONTACTAR_LUEGO' AND CAST(CrmFechaProximaLlamada AS DATE) <= CAST(GETDATE() AS DATE)";
+                    using (System.Data.SqlClient.SqlCommand cmd = new System.Data.SqlClient.SqlCommand(sql, conn))
+                    {
+                        conn.Open();
+                        pendingCalls = Convert.ToInt32(cmd.ExecuteScalar());
+                    }
+                }
+                
+                if (pendingCalls > 0)
+                {
+                    litAlertasCRM.Text = $@"
+                        <div style='background-color:#fee2e2; border-left:4px solid #ef4444; color:#b91c1c; padding:10px 15px; margin:15px; border-radius:4px; display:flex; justify-content:space-between; align-items:center;'>
+                            <div><strong>Atención!</strong> Tienes {pendingCalls} prospectos reagendados pendientes de llamar hoy.</div>
+                            <a href='/GestionTributaria/CrmProspectos.aspx?filtro=reagendadas' style='background:#ef4444; color:white; padding:5px 12px; text-decoration:none; border-radius:4px; font-size:13px; font-weight:bold;'>Ver Llamadas</a>
+                        </div>";
+                }
+            }
+            catch { }
+        }
+
         private void cargaMenu()
         {
             EnlazarMenu(ObtenerMenuUsuario());

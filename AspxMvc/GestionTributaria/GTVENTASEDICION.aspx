@@ -1,25 +1,25 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" MaintainScrollPositionOnPostBack="true" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" MaintainScrollPositionOnPostback="true" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-<script type="text/javascript">
-    function permitirNumeroDecimal(e, input) {
-        var key = e.key || String.fromCharCode(e.which || e.keyCode);
-        if (key === "Backspace" || key === "Tab" || key === "Delete" || key === "ArrowLeft" || key === "ArrowRight") return true;
-        if (!/[0-9.,]/.test(key)) return false;
-        if ((key === "." || key === ",") && (input.value.indexOf(".") >= 0 || input.value.indexOf(",") >= 0)) return false;
-        return true;
-    }
+    <script type="text/javascript">
+        function permitirNumeroDecimal(e, input) {
+            var key = e.key || String.fromCharCode(e.which || e.keyCode);
+            if (key === "Backspace" || key === "Tab" || key === "Delete" || key === "ArrowLeft" || key === "ArrowRight") return true;
+            if (!/[0-9.,]/.test(key)) return false;
+            if ((key === "." || key === ",") && (input.value.indexOf(".") >= 0 || input.value.indexOf(",") >= 0)) return false;
+            return true;
+        }
 
-    function filtrarNumeroDecimal(input) {
-        input.value = input.value.replace(/[^0-9.,]/g, "");
-    }
+        function filtrarNumeroDecimal(input) {
+            input.value = input.value.replace(/[^0-9.,]/g, "");
+        }
 
-    function marcarContratoFirmado(input) {
-        if (!input || !input.files || input.files.length === 0) return;
-        var opcionSi = document.querySelector('input[name="<%= rblContratoFirmado.UniqueID %>"][value="SI"]');
-        if (opcionSi) opcionSi.checked = true;
-    }
-</script>
+        function marcarContratoFirmado(input) {
+            if (!input || !input.files || input.files.length === 0) return;
+            var opcionSi = document.querySelector('input[name="<%= rblContratoFirmado.UniqueID %>"][value="SI"]');
+            if (opcionSi) opcionSi.checked = true;
+        }
+    </script>
     <style>
         .header-minimalist {
             background-color: #ffffff;
@@ -436,1350 +436,1387 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-        <div class="commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar" style="margin: 0 auto; background-color: white">
-            <div class="header-minimalist crm-page-header">
-                <div class="header-content">
-                    <span class="header-subtitle crm-page-kicker">Gesti&oacute;n de Operaciones</span>
-                    <h2 class="main-title">Editar Venta de Servicios</h2>
-                    <p class="crm-page-description">Localice el registro, actualice su configuraci&oacute;n y confirme los valores antes de guardar los cambios.</p>
-                    <asp:Label ID="lblPago" runat="server" Visible="false" CssClass="status-badge"></asp:Label>
-                </div>
-            </div>
-            <div class="main-container-modern">
-
-                <div class="crm-stage-flow crm-stepper" role="list" aria-label="Etapas de actualizaci&oacute;n de la venta">
-                    <div class="crm-stage-item" role="listitem">
-                        <strong>1 Selecci&oacute;n</strong>
-                        <span>Venta y cliente</span>
-                    </div>
-                    <div class="crm-stage-item" role="listitem">
-                        <strong>2 Servicio</strong>
-                        <span>Detalle contratado</span>
-                    </div>
-                    <div class="crm-stage-item" role="listitem">
-                        <strong>3 Valores</strong>
-                        <span>IVA y saldo</span>
-                    </div>
-                    <div class="crm-stage-item" role="listitem">
-                        <strong>4 Confirmaci&oacute;n</strong>
-                        <span>Guardar o enviar</span>
+            <div class="commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar" style="margin: 0 auto; background-color: white">
+                <div class="header-minimalist crm-page-header">
+                    <div class="header-content">
+                        <span class="header-subtitle crm-page-kicker">Gesti&oacute;n de Operaciones</span>
+                        <h2 class="main-title">Editar Venta de Servicios</h2>
+                        <p class="crm-page-description">Localice el registro, actualice su configuraci&oacute;n y confirme los valores antes de guardar los cambios.</p>
+                        <asp:Label ID="lblPago" runat="server" Visible="false" CssClass="status-badge"></asp:Label>
                     </div>
                 </div>
+                <div class="main-container-modern">
 
-                <section class="crm-section crm-section--client" aria-labelledby="crmEdicionClienteTitulo">
-                    <div class="crm-section-header">
-                        <div>
-                            <h3 id="crmEdicionClienteTitulo">Venta y cliente</h3>
-                            <p>Seleccione la orden o busque al cliente para cargar la operaci&oacute;n que desea actualizar.</p>
+                    <div class="crm-stage-flow crm-stepper" role="list" aria-label="Etapas de actualizaci&oacute;n de la venta">
+                        <div class="crm-stage-item" role="listitem">
+                            <strong>1 Selecci&oacute;n</strong>
+                            <span>Venta y cliente</span>
+                        </div>
+                        <div class="crm-stage-item" role="listitem">
+                            <strong>2 Servicio</strong>
+                            <span>Detalle contratado</span>
+                        </div>
+                        <div class="crm-stage-item" role="listitem">
+                            <strong>3 Valores</strong>
+                            <span>IVA y saldo</span>
+                        </div>
+                        <div class="crm-stage-item" role="listitem">
+                            <strong>4 Confirmaci&oacute;n</strong>
+                            <span>Guardar o enviar</span>
                         </div>
                     </div>
-                    <div class="crm-section-body">
-                <div class="row-flex crm-action-bar">
-                    <div class="col-20">
-                        <asp:LinkButton ID="LinkButton2" runat="server" OnClick="LinkButton2_Click" CssClass="btn-modern-action" aria-haspopup="dialog">Seleccionar Orden</asp:LinkButton>
-                    </div>
-                </div>
 
-                <div class="row-grid client-search-row crm-form-grid">
-                    <div class="form-group col-main">
-                        <label class="label-modern">Filtro de busqueda por nombre:</label>
-                        <asp:LinkButton ID="LinkButton1" runat="server" OnClick="LinkButton1_Click" Visible="False" CssClass="link-small">Ver clientes sin servicio seleccionado en este mes</asp:LinkButton>
-
-                        <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AutoPostBack="True" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%">
-                        </telerik:RadAutoCompleteBox>
-
-                        <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
-
-                        <asp:DropDownList ID="cbx_opcion" runat="server" AutoPostBack="True" Visible="False" Width="100%" CssClass="input-modern">
-                            <asp:ListItem Value="N">NOMBRE</asp:ListItem>
-                            <asp:ListItem Value="C">CEDULA/RUC</asp:ListItem>
-                        </asp:DropDownList>
-                    </div>
-
-                    <div class="form-group col-side">
-                        <div class="form-item">
-                            <label class="label-modern">N Cotización:</label>
-                            <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                    <section class="crm-section crm-section--client" aria-labelledby="crmEdicionClienteTitulo">
+                        <div class="crm-section-header">
+                            <div>
+                                <h3 id="crmEdicionClienteTitulo">Venta y cliente</h3>
+                                <p>Seleccione la orden o busque al cliente para cargar la operaci&oacute;n que desea actualizar.</p>
+                            </div>
                         </div>
-                        <div class="form-item">
-                            <label class="label-modern">Numero del proceso: *</label>
-                            <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
-                        </div>
-                    </div>
-                </div>
-                    </div>
-                </section>
+                        <div class="crm-section-body">
+                            <div class="row-flex crm-action-bar">
+                                <div class="col-20">
+                                    <asp:LinkButton ID="LinkButton2" runat="server" OnClick="LinkButton2_Click" CssClass="btn-modern-action" aria-haspopup="dialog">Seleccionar Orden</asp:LinkButton>
+                                </div>
+                            </div>
 
-                <%--<div class="section-divider">
+                            <div class="row-grid client-search-row crm-form-grid">
+                                <div class="form-group col-main">
+                                    <label class="label-modern">Filtro de busqueda por nombre:</label>
+                                    <asp:LinkButton ID="LinkButton1" runat="server" OnClick="LinkButton1_Click" Visible="False" CssClass="link-small">Ver clientes sin servicio seleccionado en este mes</asp:LinkButton>
+
+                                    <telerik:RadAutoCompleteBox ID="txtNombreC" runat="server" AutoPostBack="True" AllowCustomEntry="False" InputType="Token" OnClientEntryAdding="commercialSingleClientEntryAdding" Culture="es-ES" DataSourceID="SqlDataSource1" DataTextField="nombreRazonSocial" DataValueField="codCliente" EmptyMessage="Seleccione Cliente" OnDataSourceSelect="txtNombreC_DataSourceSelect1" OnEntryAdded="txtNombreC_EntryAdded1" Width="100%">
+                                    </telerik:RadAutoCompleteBox>
+
+                                    <asp:SqlDataSource ID="SqlDataSource1" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [codCliente], [nombreRazonSocial] FROM [CLIENTES]"></asp:SqlDataSource>
+
+                                    <asp:DropDownList ID="cbx_opcion" runat="server" AutoPostBack="True" Visible="False" Width="100%" CssClass="input-modern">
+                                        <asp:ListItem Value="N">NOMBRE</asp:ListItem>
+                                        <asp:ListItem Value="C">CEDULA/RUC</asp:ListItem>
+                                    </asp:DropDownList>
+                                </div>
+
+                                <div class="form-group col-side">
+                                    <div class="form-item">
+                                        <label class="label-modern">N Cotización:</label>
+                                        <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern"></asp:TextBox>
+                                    </div>
+                                    <div class="form-item">
+                                        <label class="label-modern">Numero del proceso: *</label>
+                                        <asp:TextBox ID="lblNumProceso" runat="server" CssClass="controlPersonalizado input-modern" aria-required="true"></asp:TextBox>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <%--<div class="section-divider">
                     <span>Servicios con periodicidad</span>
                 </div>--%>
 
-                <section class="crm-section crm-section--assignment" aria-labelledby="crmEdicionAsignacionTitulo">
-                    <div class="crm-section-header">
-                        <div>
-                            <h3 id="crmEdicionAsignacionTitulo">Asignaci&oacute;n comercial</h3>
-                            <p>Revise la fecha, la periodicidad y los responsables asociados a la venta.</p>
-                        </div>
-                    </div>
-                    <div class="crm-section-body">
-                <div class="row-grid service-period-row crm-form-grid">
-                    <div class="col-main">
-                        <label class="label-modern">Servicios con periodicidad:</label>
-                        <div class="grid-container-modern">
-                            <asp:Label ID="lblEstadoApro" runat="server" Visible="False"></asp:Label>
-                            <telerik:RadGrid ID="rdgServiciosPeriodicos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="50" ShowHeader="false">
-                                <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                                <MasterTableView AutoGenerateColumns="False" DataKeyNames="sec">
-                                    <Columns>
-                                        <telerik:GridBoundColumn DataField="sec" DataType="System.Int32" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="Servicio" HeaderText="Servicio" UniqueName="Servicio"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="Periodicidad" HeaderText="IdCli" ReadOnly="True" UniqueName="Periodicidad"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="ServicioTipo" Display="false" UniqueName="ServicioTipo"></telerik:GridBoundColumn>
-                                    </Columns>
-                                </MasterTableView>
-                            </telerik:RadGrid>
-                        </div>
-                    </div>
-
-                    <div class="col-side">  
-                        <div class="form-group">
-                            <label class="label-modern">Fecha de venta:</label>
-                            <telerik:RadDatePicker ID="txtFechaVenta" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" Width="100%"></telerik:RadDatePicker>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="label-modern">
-                                <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
-                                Ejecutivo de Cuenta:
-                            </label>
-                            <asp:Label ID="lblEjecutivoCuenta" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
-                            <asp:DropDownList ID="ddlEjecutivoCuenta" runat="server" Width="100%" CssClass="input-modern" Visible="False"></asp:DropDownList>
-                            <asp:Label ID="lblIdEjecutivoCuenta" runat="server" Visible="False"></asp:Label>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="label-modern">Vendedor:</label>
-                            <asp:DropDownList ID="cbxVendedor" runat="server" Width="100%" Visible="False" CssClass="input-modern"></asp:DropDownList>
-                            <asp:Label ID="lblVendedor" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
-                            <asp:Label ID="lblIdCliente" runat="server" Visible="False"></asp:Label>
-                            <asp:Label ID="lblIdVendedor" runat="server" Visible="False"></asp:Label>
-                            <asp:Label ID="lblIdPeriodo" runat="server" Visible="False"></asp:Label>
-                            <asp:Label ID="lblIdVenta" runat="server" Visible="False"></asp:Label>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="label-modern">Vendedor compartido:</label>
-                            <asp:DropDownList ID="cbxVendedor2" runat="server" Width="100%" CssClass="input-modern"></asp:DropDownList>
-                            <span class="text-help">*Sujeto a autorizacion</span>
-                        </div>
-                    </div>
-                </div>
-                    </div>
-                </section>
-
-                <div class="main-card-service sales-service-card sales-service-card--edit crm-section" aria-labelledby="crmEdicionServicioTitulo">
-                    <div class="section-header-modern crm-section-header">
-                        <div>
-                            <h3 id="crmEdicionServicioTitulo">Servicio, configuraci&oacute;n y valores</h3>
-                            <p>Actualice el alcance del servicio y verifique el total, el anticipo y el saldo.</p>
-                        </div>
-                    </div>
-
-                    <div class="sales-service-layout crm-section-body">
-                        <div class="sales-service-config">
-
-                            <div class="form-item">
-                                <label class="label-modern">Seleccione linea de servicio</label>
-                                <div class="flex-row">
-                                    <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" CssClass="input-modern-full">
-                                    </asp:DropDownList>
-                                    <asp:Label ID="lblAprobado" runat="server" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" Visible="False" CssClass="input-modern-full">
-                                    </asp:DropDownList>
-                                </div>
+                    <section class="crm-section crm-section--assignment" aria-labelledby="crmEdicionAsignacionTitulo">
+                        <div class="crm-section-header">
+                            <div>
+                                <h3 id="crmEdicionAsignacionTitulo">Asignaci&oacute;n comercial</h3>
+                                <p>Revise la fecha, la periodicidad y los responsables asociados a la venta.</p>
                             </div>
-
-                            <div class="form-item">
-                                <label class="label-modern">Escoja el servicio a realizar</label>
-                                <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
-                                </asp:DropDownList>
-                                <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
-                            </div>
-
-                            <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item">
-                                <label class="label-modern">Condiciones de pago</label>
-                                <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
-                                <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
-                                <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
-                            </asp:Panel>
-
-                            <asp:Panel ID="pnlAnexoGastos" runat="server" Visible="False" CssClass="service-parameter-panel crm-section">
-                                <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
-                                <div class="service-parameter-grid">
-                                    <div class="form-item">
-                                        <label class="label-modern">Tipo de servicio / plan</label>
-                                        <asp:DropDownList ID="ddlAnexoGastosPlan" runat="server" AutoPostBack="True"
-                                            OnSelectedIndexChanged="anexoGastosPlan_Changed" CssClass="input-modern-full"></asp:DropDownList>
-                                        <span class="service-parameter-help">B&aacute;sica: 0 cargas · Intermedia: 1 a 3 · Completa: 4 a 5 · Especial: enfermedad.</span>
+                        </div>
+                        <div class="crm-section-body">
+                            <div class="row-grid service-period-row crm-form-grid">
+                                <div class="col-main">
+                                    <label class="label-modern">Servicios con periodicidad:</label>
+                                    <div class="grid-container-modern">
+                                        <asp:Label ID="lblEstadoApro" runat="server" Visible="False"></asp:Label>
+                                        <asp:DropDownList ID="ddlServiciosPeriodicos" runat="server" CssClass="input-modern-full" AutoPostBack="True" OnSelectedIndexChanged="ddlServiciosPeriodicos_SelectedIndexChanged">
+                                        </asp:DropDownList>
                                     </div>
                                 </div>
-                            </asp:Panel>
+
+                                <div class="col-side" style="display :none">
 
 
-
-                            <asp:Panel ID="pnlFacturacionElectronica" runat="server" Visible="False" CssClass="service-parameter-panel efact-config crm-section">
-                                <asp:HiddenField ID="hfFacturacionElectronicaPlan" runat="server" />
-                                <div class="efact-heading">
-                                    <div>
-                                        <span class="service-parameter-heading">Plan / Recarga e-fact</span>
-                                        <span class="service-parameter-help">Seleccione la cantidad de documentos. Los precios mostrados ya incluyen IVA.</span>
+                                    <div class="form-group"   style="display: none">
+                                        <label class="label-modern">
+                                            <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
+                                            Ejecutivo de Cuenta:
+                                        </label>
+                                        <asp:Label ID="lblEjecutivoCuenta" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
+                                        <asp:DropDownList ID="ddlEjecutivoCuenta" runat="server" Width="100%" CssClass="input-modern" Visible="False"></asp:DropDownList>
+                                        <asp:Label ID="lblIdEjecutivoCuenta" runat="server" Visible="False"></asp:Label>
                                     </div>
-                                    <span class="efact-badge">Facturaci&oacute;n electr&oacute;nica</span>
+
+
+
+                                    <div class="form-group"   style="display: none">
+                                        <label class="label-modern">Vendedor compartido:</label>
+                                        <asp:DropDownList ID="cbxVendedor2" runat="server" Width="100%" CssClass="input-modern"></asp:DropDownList>
+                                        <span class="text-help">*Sujeto a autorizacion</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="main-card-service sales-service-card sales-service-card--edit crm-section" aria-labelledby="crmEdicionServicioTitulo">
+                        <div class="section-header-modern crm-section-header">
+                            <div>
+                                <h3 id="crmEdicionServicioTitulo">Servicio, configuraci&oacute;n y valores</h3>
+                                <p>Actualice el alcance del servicio y verifique el total, el anticipo y el saldo.</p>
+                            </div>
+                        </div>
+
+                        <div class="sales-service-layout crm-section-body">
+                            <div class="sales-service-config">
+
+                                <div class="form-item">
+                                    <label class="label-modern">Seleccione linea de servicio</label>
+                                    <div class="flex-row">
+                                        <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" CssClass="input-modern-full">
+                                        </asp:DropDownList>
+                                        <asp:Label ID="lblAprobado" runat="server" Visible="False"></asp:Label>
+                                        <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" Visible="False" CssClass="input-modern-full">
+                                        </asp:DropDownList>
+                                    </div>
                                 </div>
 
-                                <div class="efact-plan-grid" role="group" aria-label="Planes de recarga e-fact">
-                                    <asp:LinkButton ID="btnEfact25" runat="server" CssClass="efact-plan-card"
-                                        CommandArgument="25" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
+                                <div class="form-item">
+                                    <label class="label-modern">Escoja el servicio a realizar</label>
+                                    <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
+                                    </asp:DropDownList>
+                                    <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
+                                </div>
+
+                                <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item">
+                                    <label class="label-modern">Condiciones de pago</label>
+                                    <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
+                                    <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
+                                    <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
+                                </asp:Panel>
+
+                                <asp:Panel ID="pnlAnexoGastos" runat="server" Visible="False" CssClass="service-parameter-panel crm-section">
+                                    <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
+                                    <div class="service-parameter-grid">
+                                        <div class="form-item">
+                                            <label class="label-modern">Tipo de servicio / plan</label>
+                                            <asp:DropDownList ID="ddlAnexoGastosPlan" runat="server" AutoPostBack="True"
+                                                OnSelectedIndexChanged="anexoGastosPlan_Changed" CssClass="input-modern-full">
+                                            </asp:DropDownList>
+                                            <span class="service-parameter-help">B&aacute;sica: 0 cargas · Intermedia: 1 a 3 · Completa: 4 a 5 · Especial: enfermedad.</span>
+                                        </div>
+                                    </div>
+                                </asp:Panel>
+
+
+
+                                <asp:Panel ID="pnlFacturacionElectronica" runat="server" Visible="False" CssClass="service-parameter-panel efact-config crm-section">
+                                    <asp:HiddenField ID="hfFacturacionElectronicaPlan" runat="server" />
+                                    <div class="efact-heading">
+                                        <div>
+                                            <span class="service-parameter-heading">Plan / Recarga e-fact</span>
+                                            <span class="service-parameter-help">Seleccione la cantidad de documentos. Los precios mostrados ya incluyen IVA.</span>
+                                        </div>
+                                        <span class="efact-badge">Facturaci&oacute;n electr&oacute;nica</span>
+                                    </div>
+
+                                    <div class="efact-plan-grid" role="group" aria-label="Planes de recarga e-fact">
+                                        <asp:LinkButton ID="btnEfact25" runat="server" CssClass="efact-plan-card"
+                                            CommandArgument="25" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
                                         <span class="efact-plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5V3z"/><path d="M10 8h4m-4 4h4m-4 4h3"/></svg></span>
                                         <strong class="efact-plan-quantity">25</strong>
                                         <span class="efact-plan-unit">documentos</span>
                                         <span class="efact-plan-price">USD $11.50</span>
                                         <span class="efact-plan-copy">Recarga inicial</span>
-                                    </asp:LinkButton>
-                                    <asp:LinkButton ID="btnEfact120" runat="server" CssClass="efact-plan-card"
-                                        CommandArgument="120" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
+                                        </asp:LinkButton>
+                                        <asp:LinkButton ID="btnEfact120" runat="server" CssClass="efact-plan-card"
+                                            CommandArgument="120" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
                                         <span class="efact-plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
                                         <strong class="efact-plan-quantity">120</strong>
                                         <span class="efact-plan-unit">documentos</span>
                                         <span class="efact-plan-price">USD $31.74</span>
                                         <span class="efact-plan-copy">Recomendado</span>
-                                    </asp:LinkButton>
-                                    <asp:LinkButton ID="btnEfact600" runat="server" CssClass="efact-plan-card"
-                                        CommandArgument="600" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
+                                        </asp:LinkButton>
+                                        <asp:LinkButton ID="btnEfact600" runat="server" CssClass="efact-plan-card"
+                                            CommandArgument="600" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
                                         <span class="efact-plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 17l8 4 8-4"/></svg></span>
                                         <strong class="efact-plan-quantity">600</strong>
                                         <span class="efact-plan-unit">documentos</span>
                                         <span class="efact-plan-price">USD $69.00</span>
                                         <span class="efact-plan-copy">Operaci&oacute;n constante</span>
-                                    </asp:LinkButton>
-                                    <asp:LinkButton ID="btnEfactIlimitado" runat="server" CssClass="efact-plan-card"
-                                        CommandArgument="ILIMITADO" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
+                                        </asp:LinkButton>
+                                        <asp:LinkButton ID="btnEfactIlimitado" runat="server" CssClass="efact-plan-card"
+                                            CommandArgument="ILIMITADO" OnCommand="facturacionElectronicaPlan_Command" CausesValidation="False">
                                         <span class="efact-plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.5 8.5c-2.2 0-4 1.6-4 3.5s1.8 3.5 4 3.5c4 0 5-7 9-7 2.2 0 4 1.6 4 3.5s-1.8 3.5-4 3.5c-4 0-5-7-9-7z"/></svg></span>
                                         <strong class="efact-plan-quantity efact-plan-quantity--word">Ilimitados</strong>
                                         <span class="efact-plan-unit">durante 1 a&ntilde;o</span>
                                         <span class="efact-plan-price">USD $90.00</span>
                                         <span class="efact-plan-copy">Mayor ahorro</span>
-                                    </asp:LinkButton>
-                                </div>
+                                        </asp:LinkButton>
+                                    </div>
 
-                                <div class="efact-custom-panel">
-                                    <div class="efact-custom-heading">
+                                    <div class="efact-custom-panel">
+                                        <div class="efact-custom-heading">
+                                            <div>
+                                                <strong>Recarga personalizada</strong>
+                                                <span>Ingrese documentos o dinero; el otro valor se calcular&aacute; autom&aacute;ticamente al salir del campo.</span>
+                                            </div>
+                                            <span class="efact-custom-bulk">Desde USD $65: $0.06 por documento</span>
+                                        </div>
+                                        <div class="efact-custom-fields">
+                                            <div class="form-item">
+                                                <label class="label-modern" for="<%= txtEfactDocumentosPersonalizados.ClientID %>">Cantidad de documentos</label>
+                                                <asp:TextBox ID="txtEfactDocumentosPersonalizados" runat="server" AutoPostBack="True"
+                                                    OnTextChanged="facturacionElectronicaDocumentos_Changed"
+                                                    CssClass="input-modern-full efact-custom-input" inputmode="numeric"
+                                                    oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)"></asp:TextBox>
+                                                <span class="service-parameter-help">M&iacute;nimo operativo: 10 documentos.</span>
+                                            </div>
+                                            <span class="efact-custom-exchange" aria-hidden="true">&#8644;</span>
+                                            <div class="form-item">
+                                                <label class="label-modern" for="<%= txtEfactMontoPersonalizado.ClientID %>">Valor de recarga (USD, IVA incluido)</label>
+                                                <asp:TextBox ID="txtEfactMontoPersonalizado" runat="server" AutoPostBack="True"
+                                                    OnTextChanged="facturacionElectronicaMonto_Changed"
+                                                    CssClass="input-modern-full efact-custom-input" inputmode="decimal"
+                                                    oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)"></asp:TextBox>
+                                                <span class="service-parameter-help">M&iacute;nimo de recarga: USD $4.60.</span>
+                                            </div>
+                                            <div class="efact-custom-rate">
+                                                <span>Tarifa calculada</span>
+                                                <asp:Label ID="lblEfactTarifa" runat="server"></asp:Label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="efact-selection-summary" aria-live="polite">
+                                        <div class="efact-selection-main">
+                                            <span class="efact-summary-icon" aria-hidden="true">&#9638;</span>
+                                            <div>
+                                                <span class="efact-summary-label">Documentos de la recarga</span>
+                                                <asp:Label ID="lblEfactDocumentos" runat="server" CssClass="efact-summary-value"></asp:Label>
+                                                <asp:Label ID="lblEfactDescripcion" runat="server" CssClass="efact-summary-help"></asp:Label>
+                                            </div>
+                                        </div>
+                                        <div class="efact-amounts">
+                                            <div><span>Subtotal</span><asp:Label ID="lblEfactSubtotal" runat="server"></asp:Label></div>
+                                            <div><span>IVA 15%</span><asp:Label ID="lblEfactIva" runat="server"></asp:Label></div>
+                                            <div class="efact-amount-total"><span>Total a cobrar</span><asp:Label ID="lblEfactTotal" runat="server"></asp:Label></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="efact-note" role="note">
+                                        <span aria-hidden="true">&#10003;</span>
+                                        <div><strong>La recarga no caduca.</strong> El cliente podr&aacute; adquirir nuevas recargas cuando las necesite.</div>
+                                    </div>
+                                </asp:Panel>
+
+                                <asp:Panel ID="pnlDeclaracionIva" runat="server" Visible="False" CssClass="service-parameter-panel declaration-iva-config crm-section">
+                                    <div class="declaration-iva-heading">
                                         <div>
-                                            <strong>Recarga personalizada</strong>
-                                            <span>Ingrese documentos o dinero; el otro valor se calcular&aacute; autom&aacute;ticamente al salir del campo.</span>
+                                            <span class="service-parameter-heading">Informaci&oacute;n del servicio</span>
+                                            <span class="service-parameter-help">Actualice la frecuencia y el volumen estimado de la declaraci&oacute;n.</span>
                                         </div>
-                                        <span class="efact-custom-bulk">Desde USD $65: $0.06 por documento</span>
+                                        <span class="declaration-iva-badge">Declaraci&oacute;n de IVA</span>
                                     </div>
-                                    <div class="efact-custom-fields">
-                                        <div class="form-item">
-                                            <label class="label-modern" for="<%= txtEfactDocumentosPersonalizados.ClientID %>">Cantidad de documentos</label>
-                                            <asp:TextBox ID="txtEfactDocumentosPersonalizados" runat="server" AutoPostBack="True"
-                                                OnTextChanged="facturacionElectronicaDocumentos_Changed"
-                                                CssClass="input-modern-full efact-custom-input" inputmode="numeric"
-                                                oninput="filtrarNumeroEntero(this)" onkeypress="return permitirNumeroEntero(event)"></asp:TextBox>
-                                            <span class="service-parameter-help">M&iacute;nimo operativo: 10 documentos.</span>
+                                    <div class="declaration-iva-body">
+                                        <div class="declaration-iva-periodicity">
+                                            <label class="label-modern">Periodicidad del servicio <span class="required-mark">*</span></label>
+                                            <asp:RadioButtonList ID="rblDeclaracionIvaPeriodicidad" runat="server"
+                                                AutoPostBack="True" OnSelectedIndexChanged="declaracionIva_Changed"
+                                                RepeatDirection="Horizontal" RepeatLayout="Table"
+                                                CssClass="iva-periodicity-options">
+                                                <asp:ListItem Text="Mensual" Value="MENSUAL"></asp:ListItem>
+                                                <asp:ListItem Text="Semestral" Value="SEMESTRAL"></asp:ListItem>
+                                                <asp:ListItem Text="Ocasional" Value="OCASIONAL"></asp:ListItem>
+                                            </asp:RadioButtonList>
                                         </div>
-                                        <span class="efact-custom-exchange" aria-hidden="true">&#8644;</span>
-                                        <div class="form-item">
-                                            <label class="label-modern" for="<%= txtEfactMontoPersonalizado.ClientID %>">Valor de recarga (USD, IVA incluido)</label>
-                                            <asp:TextBox ID="txtEfactMontoPersonalizado" runat="server" AutoPostBack="True"
-                                                OnTextChanged="facturacionElectronicaMonto_Changed"
-                                                CssClass="input-modern-full efact-custom-input" inputmode="decimal"
-                                                oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)"></asp:TextBox>
-                                            <span class="service-parameter-help">M&iacute;nimo de recarga: USD $4.60.</span>
-                                        </div>
-                                        <div class="efact-custom-rate">
-                                            <span>Tarifa calculada</span>
-                                            <asp:Label ID="lblEfactTarifa" runat="server"></asp:Label>
+                                        <div class="declaration-iva-movements form-item">
+                                            <label class="label-modern">Movimientos estimados <span class="required-mark">*</span></label>
+                                            <asp:TextBox ID="txtDeclaracionIvaMovimientos" runat="server"
+                                                AutoPostBack="True" Text="30"
+                                                OnTextChanged="declaracionIva_Changed"
+                                                CssClass="input-modern-full declaration-iva-movements-input"
+                                                inputmode="numeric" pattern="[0-9]*"></asp:TextBox>
+                                            <span class="service-parameter-help">Cantidad estimada de comprobantes o movimientos de compra y venta. Este valor determina una sola tarifa por rango; no se multiplica por el precio.</span>
                                         </div>
                                     </div>
-                                </div>
+                                </asp:Panel>
 
-                                <div class="efact-selection-summary" aria-live="polite">
-                                    <div class="efact-selection-main">
-                                        <span class="efact-summary-icon" aria-hidden="true">&#9638;</span>
+
+
+                                <asp:Panel ID="pnlDeclaracionRenta" runat="server" Visible="False" CssClass="service-parameter-panel declaration-income-tax-config crm-section">
+                                    <div class="declaration-income-tax-heading">
                                         <div>
-                                            <span class="efact-summary-label">Documentos de la recarga</span>
-                                            <asp:Label ID="lblEfactDocumentos" runat="server" CssClass="efact-summary-value"></asp:Label>
-                                            <asp:Label ID="lblEfactDescripcion" runat="server" CssClass="efact-summary-help"></asp:Label>
+                                            <span class="service-parameter-heading">Informaci&oacute;n del servicio</span>
+                                            <span class="service-parameter-help">Complete los datos en orden; el precio se calcular&aacute; al finalizar el campo de horas.</span>
                                         </div>
-                                    </div>
-                                    <div class="efact-amounts">
-                                        <div><span>Subtotal</span><asp:Label ID="lblEfactSubtotal" runat="server"></asp:Label></div>
-                                        <div><span>IVA 15%</span><asp:Label ID="lblEfactIva" runat="server"></asp:Label></div>
-                                        <div class="efact-amount-total"><span>Total a cobrar</span><asp:Label ID="lblEfactTotal" runat="server"></asp:Label></div>
-                                    </div>
-                                </div>
-
-                                <div class="efact-note" role="note">
-                                    <span aria-hidden="true">&#10003;</span>
-                                    <div><strong>La recarga no caduca.</strong> El cliente podr&aacute; adquirir nuevas recargas cuando las necesite.</div>
-                                </div>
-                            </asp:Panel>
-
-                            <asp:Panel ID="pnlDeclaracionIva" runat="server" Visible="False" CssClass="service-parameter-panel declaration-iva-config crm-section">
-                                <div class="declaration-iva-heading">
-                                    <div>
-                                        <span class="service-parameter-heading">Informaci&oacute;n del servicio</span>
-                                        <span class="service-parameter-help">Actualice la frecuencia y el volumen estimado de la declaraci&oacute;n.</span>
-                                    </div>
-                                    <span class="declaration-iva-badge">Declaraci&oacute;n de IVA</span>
-                                </div>
-                                <div class="declaration-iva-body">
-                                    <div class="declaration-iva-periodicity">
-                                        <label class="label-modern">Periodicidad del servicio <span class="required-mark">*</span></label>
-                                        <asp:RadioButtonList ID="rblDeclaracionIvaPeriodicidad" runat="server"
-                                            AutoPostBack="True" OnSelectedIndexChanged="declaracionIva_Changed"
-                                            RepeatDirection="Horizontal" RepeatLayout="Table"
-                                            CssClass="iva-periodicity-options">
-                                            <asp:ListItem Text="Mensual" Value="MENSUAL"></asp:ListItem>
-                                            <asp:ListItem Text="Semestral" Value="SEMESTRAL"></asp:ListItem>
-                                            <asp:ListItem Text="Ocasional" Value="OCASIONAL"></asp:ListItem>
-                                        </asp:RadioButtonList>
-                                    </div>
-                                    <div class="declaration-iva-movements form-item">
-                                        <label class="label-modern">Movimientos estimados <span class="required-mark">*</span></label>
-                                        <asp:TextBox ID="txtDeclaracionIvaMovimientos" runat="server"
-                                            AutoPostBack="True" Text="30"
-                                            OnTextChanged="declaracionIva_Changed"
-                                            CssClass="input-modern-full declaration-iva-movements-input"
-                                            inputmode="numeric" pattern="[0-9]*"></asp:TextBox>
-                                        <span class="service-parameter-help">Cantidad estimada de comprobantes o movimientos de compra y venta. Este valor determina una sola tarifa por rango; no se multiplica por el precio.</span>
-                                    </div>
-                                </div>
-                            </asp:Panel>
-
-
-
-                            <asp:Panel ID="pnlDeclaracionRenta" runat="server" Visible="False" CssClass="service-parameter-panel declaration-income-tax-config crm-section">
-                                <div class="declaration-income-tax-heading">
-                                    <div>
-                                        <span class="service-parameter-heading">Informaci&oacute;n del servicio</span>
-                                        <span class="service-parameter-help">Complete los datos en orden; el precio se calcular&aacute; al finalizar el campo de horas.</span>
-                                    </div>
-                                    <span class="declaration-income-tax-badge">Declaraci&oacute;n de Renta</span>
-                                </div>
-
-                                <div class="declaration-income-tax-grid">
-                                    <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7M5 9l5-4 4 7 4-5"/></svg></span>
-                                        <div class="income-tax-field-copy">
-                                            <span class="income-tax-field-title">Fuentes de ingresos <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Cantidad de fuentes de ingreso que posee el cliente.</span>
-                                        </div>
-                                        <asp:TextBox ID="txtDeclaracionRentaFuentes" runat="server" Text="1" TextMode="Number"
-                                            min="1" step="1" inputmode="numeric" aria-label="Cantidad de fuentes de ingresos"
-                                            CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
+                                        <span class="declaration-income-tax-badge">Declaraci&oacute;n de Renta</span>
                                     </div>
 
-                                    <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-2.8 7.8-7 10-4.2-2.2-7-5.4-7-10V6l7-3z"/><path d="M9 12l2 2 4-5"/></svg></span>
-                                        <div class="income-tax-field-copy">
-                                            <span class="income-tax-field-title">Tiene exoneraciones <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Tercera edad, discapacidad u otra exoneraci&oacute;n aplicable.</span>
-                                        </div>
-                                        <asp:DropDownList ID="ddlDeclaracionRentaExoneraciones" runat="server"
-                                            CssClass="input-modern-full income-tax-select" aria-label="Tiene exoneraciones">
-                                            <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
-                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
-                                        </asp:DropDownList>
-                                    </div>
-
-                                    <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5V3z"/><path d="M10 8h4m-4 4h4m-4 4h3"/></svg></span>
-                                        <div class="income-tax-field-copy">
-                                            <span class="income-tax-field-title">Uso de gastos personales <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Indica si el cliente utiliza gastos personales en su declaraci&oacute;n.</span>
-                                        </div>
-                                        <asp:DropDownList ID="ddlDeclaracionRentaGastosPersonales" runat="server"
-                                            CssClass="input-modern-full income-tax-select" aria-label="Uso de gastos personales">
-                                            <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
-                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
-                                        </asp:DropDownList>
-                                    </div>
-
-                                    <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l2 2v15H6V6l2-2z"/><path d="M9 4v3h6V4m-6 9l2 2 4-4"/></svg></span>
-                                        <div class="income-tax-field-copy">
-                                            <span class="income-tax-field-title">Revisi&oacute;n documental: actas de finiquito <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Revisa si existen actas de finiquito que deban registrarse como ingreso.</span>
-                                        </div>
-                                        <asp:DropDownList ID="ddlDeclaracionRentaActaFiniquito" runat="server"
-                                            CssClass="input-modern-full income-tax-select" aria-label="Revisión documental de actas de finiquito">
-                                            <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
-                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
-                                        </asp:DropDownList>
-                                    </div>
-
-                                    <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v8"/><path d="M15 3v4h4M6 3v18h7"/><circle cx="16.5" cy="17.5" r="3.5"/><path d="M19 20l2 2"/></svg></span>
-                                        <div class="income-tax-field-copy">
-                                            <span class="income-tax-field-title">Revisi&oacute;n documental: gastos por Anexo RDEP <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Indica si deben revisarse gastos relacionados con el Anexo RDEP.</span>
-                                        </div>
-                                        <asp:DropDownList ID="ddlDeclaracionRentaRdep" runat="server"
-                                            CssClass="input-modern-full income-tax-select" aria-label="Revisión documental de gastos por Anexo RDEP">
-                                            <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
-                                            <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
-                                        </asp:DropDownList>
-                                    </div>
-
-                                    <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16V8m5 8v-5m5 5v-2"/><path d="M5 5l5 4 4-3 5 4"/></svg></span>
-                                        <div class="income-tax-field-copy">
-                                            <span class="income-tax-field-title">Depreciaci&oacute;n por unidad <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Cantidad de unidades que requieren c&aacute;lculo de depreciaci&oacute;n.</span>
-                                        </div>
-                                        <asp:TextBox ID="txtDeclaracionRentaDepreciaciones" runat="server" Text="0" TextMode="Number"
-                                            min="0" step="1" inputmode="numeric" aria-label="Depreciaciones por unidad"
-                                            CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
-                                    </div>
-
-                                    <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M9 20v-6h6v6"/><path d="M16 7h3V4h-3"/></svg></span>
-                                        <div class="income-tax-field-copy">
-                                            <span class="income-tax-field-title">Aval&uacute;os de bienes por unidad <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Cantidad de bienes que requieren aval&uacute;o.</span>
-                                        </div>
-                                        <asp:TextBox ID="txtDeclaracionRentaAvaluos" runat="server" Text="0" TextMode="Number"
-                                            min="0" step="1" inputmode="numeric" aria-label="Avalúos de bienes por unidad"
-                                            CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
-                                    </div>
-
-                                    <div class="income-tax-field">
-                                        <span class="income-tax-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6l4 2"/></svg></span>
-                                        <div class="income-tax-field-copy">
-                                            <span class="income-tax-field-title">Horas de an&aacute;lisis previa carga al sistema <span class="required-mark">*</span></span>
-                                            <span class="income-tax-field-help">Horas estimadas de revisi&oacute;n antes de cargar la informaci&oacute;n.</span>
-                                        </div>
-                                        <div class="income-tax-hours-control">
-                                            <asp:TextBox ID="txtDeclaracionRentaHoras" runat="server" TextMode="Number"
-                                                AutoPostBack="True" OnTextChanged="declaracionRenta_Changed"
-                                                min="0" step="0.5" inputmode="decimal" placeholder="Ingrese las horas"
-                                                aria-label="Horas de análisis previa carga al sistema"
+                                    <div class="declaration-income-tax-grid">
+                                        <div class="income-tax-field">
+                                            <span class="income-tax-field-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M4 19h16M6 16V9m4 7V5m4 11v-4m4 4V7M5 9l5-4 4 7 4-5" />
+                                                </svg></span>
+                                            <div class="income-tax-field-copy">
+                                                <span class="income-tax-field-title">Fuentes de ingresos <span class="required-mark">*</span></span>
+                                                <span class="income-tax-field-help">Cantidad de fuentes de ingreso que posee el cliente.</span>
+                                            </div>
+                                            <asp:TextBox ID="txtDeclaracionRentaFuentes" runat="server" Text="1" TextMode="Number"
+                                                min="1" step="1" inputmode="numeric" aria-label="Cantidad de fuentes de ingresos"
                                                 CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
-                                            <span>horas</span>
                                         </div>
-                                    </div>
-                                </div>
 
-                                <div class="declaration-income-tax-note">
-                                    Complete los campos en orden. El precio se calcular&aacute; una sola vez al finalizar las horas de an&aacute;lisis; la fecha m&aacute;xima se obtiene del noveno d&iacute;gito de la identificaci&oacute;n.
-                                </div>
-                            </asp:Panel>
-
-                            <asp:Panel ID="pnlRelacionDependencia" runat="server" Visible="False" CssClass="service-parameter-panel relation-dependency-config crm-section">
-                                <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
-                                <div class="service-parameter-grid">
-                                    <div class="form-item">
-                                        <label class="label-modern">Cantidad de empleados <span class="required-mark">*</span></label>
-                                        <asp:TextBox ID="txtRelacionDependenciaEmpleados" runat="server" AutoPostBack="True" Text="1"
-                                            OnTextChanged="relacionDependenciaEmpleados_Changed"
-                                            CssClass="input-modern-full relation-employee-input"
-                                            inputmode="numeric" pattern="[0-9]*"></asp:TextBox>
-                                        <span class="service-parameter-help">La tarifa es $20 por el primer empleado y $10 por cada empleado adicional.</span>
-                                    </div>
-                                </div>
-                            </asp:Panel>
-
-                            <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel">
-                                <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
-                                <div class="flex-row-wrap">
-                                    <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False"></asp:Label>
-                                    <asp:Label ID="lblAnioInicio" runat="server" Text="Anio:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="txtAnioInicio" runat="server" CssClass="input-modern-small service-year-select" Visible="False" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
-                                    <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-mid" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
-
-                                    <span class="spacer"></span>
-
-                                    <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False"></asp:Label>
-                                    <asp:Label ID="lblAnioHasta" runat="server" Text="Anio:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small service-year-select"></asp:DropDownList>
-                                    <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
-                                    <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
-
-                                    <!-- TIPO DE DECLARACIÓN (ANEXO PATRIMONIAL ESTILO DIMM SRI) -->
-                                    <asp:Panel ID="pnlPatrimonialTipoDecCol" runat="server" Visible="False">
-                                        <div id="divPatrimonialTipoDecCol" class="patrimonial-tipo-dec-field" style="display: flex; align-items: center; gap: 10px;">
-                                            <label for="patTopXmlTipoDec" class="label-modern" style="white-space: nowrap; font-weight: bold; color: #004b87;">Tipo declaraci&oacute;n: <span style="color:red;">*</span></label>
-                                            <select id="patTopXmlTipoDec" class="input-modern-full patrimonial-top-select">
-                                                <option value="IND" selected>Individual</option>
-                                                <option value="CON">Sociedad conyugal o uni&oacute;n de hecho</option>
-                                                <option value="SOC">Sociedad</option>
-                                            </select>
+                                        <div class="income-tax-field">
+                                            <span class="income-tax-field-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M12 3l7 3v5c0 4.6-2.8 7.8-7 10-4.2-2.2-7-5.4-7-10V6l7-3z" />
+                                                    <path d="M9 12l2 2 4-5" />
+                                                </svg></span>
+                                            <div class="income-tax-field-copy">
+                                                <span class="income-tax-field-title">Tiene exoneraciones <span class="required-mark">*</span></span>
+                                                <span class="income-tax-field-help">Tercera edad, discapacidad u otra exoneraci&oacute;n aplicable.</span>
+                                            </div>
+                                            <asp:DropDownList ID="ddlDeclaracionRentaExoneraciones" runat="server"
+                                                CssClass="input-modern-full income-tax-select" aria-label="Tiene exoneraciones">
+                                                <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
+                                                <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                            </asp:DropDownList>
                                         </div>
-                                    </asp:Panel>
-                                </div>
 
-                                <!-- DESPLIEGUE CONYUGAL ESTILO DIMM SRI (ANEXO PATRIMONIAL) -->
-                                <asp:Panel ID="pnlPatrimonialConyugalCard" runat="server" Visible="False">
-                                    <div id="divPatrimonialConyugalCard" class="patrimonial-conyugal-card" style="display: none;">
-                                        <div class="patrimonial-conyugal-header">
-                                            <span class="patrimonial-conyugal-title">&iquest;Posee c&oacute;nyuge o conviviente?</span>
-                                            <div class="patrimonial-radio-wrap">
-                                                <label class="patrimonial-radio-item">
-                                                    <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeSi" value="SI" checked />
-                                                    <span>S&iacute;</span>
-                                                </label>
-                                                <label class="patrimonial-radio-item">
-                                                    <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeNo" value="NO" />
-                                                    <span>No</span>
-                                                </label>
+                                        <div class="income-tax-field">
+                                            <span class="income-tax-field-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5V3z" />
+                                                    <path d="M10 8h4m-4 4h4m-4 4h3" />
+                                                </svg></span>
+                                            <div class="income-tax-field-copy">
+                                                <span class="income-tax-field-title">Uso de gastos personales <span class="required-mark">*</span></span>
+                                                <span class="income-tax-field-help">Indica si el cliente utiliza gastos personales en su declaraci&oacute;n.</span>
+                                            </div>
+                                            <asp:DropDownList ID="ddlDeclaracionRentaGastosPersonales" runat="server"
+                                                CssClass="input-modern-full income-tax-select" aria-label="Uso de gastos personales">
+                                                <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
+                                                <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                            </asp:DropDownList>
+                                        </div>
+
+                                        <div class="income-tax-field">
+                                            <span class="income-tax-field-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M8 4h8l2 2v15H6V6l2-2z" />
+                                                    <path d="M9 4v3h6V4m-6 9l2 2 4-4" />
+                                                </svg></span>
+                                            <div class="income-tax-field-copy">
+                                                <span class="income-tax-field-title">Revisi&oacute;n documental: actas de finiquito <span class="required-mark">*</span></span>
+                                                <span class="income-tax-field-help">Revisa si existen actas de finiquito que deban registrarse como ingreso.</span>
+                                            </div>
+                                            <asp:DropDownList ID="ddlDeclaracionRentaActaFiniquito" runat="server"
+                                                CssClass="input-modern-full income-tax-select" aria-label="Revisión documental de actas de finiquito">
+                                                <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
+                                                <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                            </asp:DropDownList>
+                                        </div>
+
+                                        <div class="income-tax-field">
+                                            <span class="income-tax-field-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M6 3h9l3 3v8" />
+                                                    <path d="M15 3v4h4M6 3v18h7" />
+                                                    <circle cx="16.5" cy="17.5" r="3.5" />
+                                                    <path d="M19 20l2 2" />
+                                                </svg></span>
+                                            <div class="income-tax-field-copy">
+                                                <span class="income-tax-field-title">Revisi&oacute;n documental: gastos por Anexo RDEP <span class="required-mark">*</span></span>
+                                                <span class="income-tax-field-help">Indica si deben revisarse gastos relacionados con el Anexo RDEP.</span>
+                                            </div>
+                                            <asp:DropDownList ID="ddlDeclaracionRentaRdep" runat="server"
+                                                CssClass="input-modern-full income-tax-select" aria-label="Revisión documental de gastos por Anexo RDEP">
+                                                <asp:ListItem Text="No" Value="NO" Selected="True"></asp:ListItem>
+                                                <asp:ListItem Text="S&iacute;" Value="SI"></asp:ListItem>
+                                            </asp:DropDownList>
+                                        </div>
+
+                                        <div class="income-tax-field">
+                                            <span class="income-tax-field-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M4 19h16M6 16V8m5 8v-5m5 5v-2" />
+                                                    <path d="M5 5l5 4 4-3 5 4" />
+                                                </svg></span>
+                                            <div class="income-tax-field-copy">
+                                                <span class="income-tax-field-title">Depreciaci&oacute;n por unidad <span class="required-mark">*</span></span>
+                                                <span class="income-tax-field-help">Cantidad de unidades que requieren c&aacute;lculo de depreciaci&oacute;n.</span>
+                                            </div>
+                                            <asp:TextBox ID="txtDeclaracionRentaDepreciaciones" runat="server" Text="0" TextMode="Number"
+                                                min="0" step="1" inputmode="numeric" aria-label="Depreciaciones por unidad"
+                                                CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
+                                        </div>
+
+                                        <div class="income-tax-field">
+                                            <span class="income-tax-field-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M3 11l9-7 9 7" />
+                                                    <path d="M5 10v10h14V10M9 20v-6h6v6" />
+                                                    <path d="M16 7h3V4h-3" />
+                                                </svg></span>
+                                            <div class="income-tax-field-copy">
+                                                <span class="income-tax-field-title">Aval&uacute;os de bienes por unidad <span class="required-mark">*</span></span>
+                                                <span class="income-tax-field-help">Cantidad de bienes que requieren aval&uacute;o.</span>
+                                            </div>
+                                            <asp:TextBox ID="txtDeclaracionRentaAvaluos" runat="server" Text="0" TextMode="Number"
+                                                min="0" step="1" inputmode="numeric" aria-label="Avalúos de bienes por unidad"
+                                                CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
+                                        </div>
+
+                                        <div class="income-tax-field">
+                                            <span class="income-tax-field-icon" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <circle cx="12" cy="12" r="9" />
+                                                    <path d="M12 7v6l4 2" />
+                                                </svg></span>
+                                            <div class="income-tax-field-copy">
+                                                <span class="income-tax-field-title">Horas de an&aacute;lisis previa carga al sistema <span class="required-mark">*</span></span>
+                                                <span class="income-tax-field-help">Horas estimadas de revisi&oacute;n antes de cargar la informaci&oacute;n.</span>
+                                            </div>
+                                            <div class="income-tax-hours-control">
+                                                <asp:TextBox ID="txtDeclaracionRentaHoras" runat="server" TextMode="Number"
+                                                    AutoPostBack="True" OnTextChanged="declaracionRenta_Changed"
+                                                    min="0" step="0.5" inputmode="decimal" placeholder="Ingrese las horas"
+                                                    aria-label="Horas de análisis previa carga al sistema"
+                                                    CssClass="input-modern-full income-tax-number-input"></asp:TextBox>
+                                                <span>horas</span>
                                             </div>
                                         </div>
+                                    </div>
 
-                                        <div id="divPatrimonialConyugeCampos" class="patrimonial-conyuge-body">
-                                            <div class="patrimonial-conyuge-kicker">C&oacute;nyuge</div>
-                                            <div class="patrimonial-conyuge-grid">
-                                                <div class="patrimonial-conyuge-field">
-                                                    <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Tipo de identificaci&oacute;n</label>
-                                                    <select id="patConyugeTipoIdent" class="input-modern-full">
-                                                        <option value="C" selected>C&eacute;dula</option>
-                                                        <option value="R">RUC</option>
-                                                        <option value="P">Pasaporte</option>
-                                                    </select>
-                                                </div>
-                                                <div class="patrimonial-conyuge-field">
-                                                    <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">N&uacute;mero de identificaci&oacute;n <span style="color: red;">*</span></label>
-                                                    <input type="text" id="patConyugeNumIdent" class="input-modern-full" placeholder="Ej: 1712345678" maxlength="20" />
-                                                </div>
-                                                <div class="patrimonial-conyuge-field patrimonial-conyuge-field--wide">
-                                                    <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Apellidos y Nombres <span style="color: red;">*</span></label>
-                                                    <input type="text" id="patConyugeNombre" class="input-modern-full" placeholder="Apellidos y nombres completos" maxlength="150" />
-                                                </div>
-                                            </div>
+                                    <div class="declaration-income-tax-note">
+                                        Complete los campos en orden. El precio se calcular&aacute; una sola vez al finalizar las horas de an&aacute;lisis; la fecha m&aacute;xima se obtiene del noveno d&iacute;gito de la identificaci&oacute;n.
+                                    </div>
+                                </asp:Panel>
+
+                                <asp:Panel ID="pnlRelacionDependencia" runat="server" Visible="False" CssClass="service-parameter-panel relation-dependency-config crm-section">
+                                    <span class="service-parameter-heading">Configuraci&oacute;n del servicio</span>
+                                    <div class="service-parameter-grid">
+                                        <div class="form-item">
+                                            <label class="label-modern">Cantidad de empleados <span class="required-mark">*</span></label>
+                                            <asp:TextBox ID="txtRelacionDependenciaEmpleados" runat="server" AutoPostBack="True" Text="1"
+                                                OnTextChanged="relacionDependenciaEmpleados_Changed"
+                                                CssClass="input-modern-full relation-employee-input"
+                                                inputmode="numeric" pattern="[0-9]*"></asp:TextBox>
+                                            <span class="service-parameter-help">La tarifa es $20 por el primer empleado y $10 por cada empleado adicional.</span>
                                         </div>
                                     </div>
                                 </asp:Panel>
-                            </asp:Panel>
 
-                            <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico de la venta">
-                                <div class="price-row">
-                                    <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
-                                    <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row">
-                                    <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
-                                    <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row">
-                                    <label>
-                                        <asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
-                                    <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row">
-                                    <label>Descuento (%):</label>
-                                    <asp:TextBox ID="txtDescuento" runat="server" Text="0" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtDescuento_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row">
-                                    <label>Cargo extra:</label>
-                                    <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </div>
-                                <div class="price-row highlight-iva">
-                                    <label>
-                                        Iva %:
-                                    <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList></label>
-                                    <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold"></asp:Label>
-                                </div>
-                                <div class="price-row total-row">
-                                    <label>Total:</label>
-                                    <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
-                                </div>
-                                 <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
-                                    <label>Anticipo:</label>
-                                    <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                </asp:Panel>
-                                
-                                <div class="price-row saldo">
-                                    <label>Saldo a pagar:</label>
-                                    <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
-                                </div>
-                            </div>
+                                <asp:Panel ID="pnlPeriodosContenedor" runat="server" CssClass="period-box service-period-panel">
+                                    <asp:Label ID="lblPeriodo" runat="server" Text="Periodo:" Visible="False" CssClass="label-modern-bold"></asp:Label>
+                                    <div class="flex-row-wrap">
+                                        <asp:Label ID="lblDesde" runat="server" Text="Desde:" Visible="False"></asp:Label>
+                                        <asp:Label ID="lblAnioInicio" runat="server" Text="Anio:" Visible="False"></asp:Label>
+                                        <asp:DropDownList ID="txtAnioInicio" runat="server" CssClass="input-modern-small service-year-select" Visible="False" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
+                                        <asp:Label ID="lblMesInicio" runat="server" Text="Mes:" Visible="False"></asp:Label>
+                                        <asp:DropDownList ID="ddlMesInicio" runat="server" Visible="False" CssClass="input-modern-mid" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed"></asp:DropDownList>
 
-                        </div>
+                                        <span class="spacer"></span>
 
-                        <div class="sales-service-details">
-                            <div class="form-item">
-                                <label class="label-modern">Detalle del Servicio:</label>
-                                <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
-                            </div>
+                                        <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False"></asp:Label>
+                                        <asp:Label ID="lblAnioHasta" runat="server" Text="Anio:" Visible="False"></asp:Label>
+                                        <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-small service-year-select"></asp:DropDownList>
+                                        <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False"></asp:Label>
+                                        <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-mid"></asp:DropDownList>
 
-                            <div class="form-item">
-                                <label class="label-modern">Especificaciones del caso:</label>
-                                <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
-                            </div>
-
-                            <div class="form-item">
-                                <label class="label-modern">Fecha Entrega:</label>
-                                <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%"></telerik:RadDatePicker>
-                            </div>
-
-                            <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section">
-                                <div class="req-title crm-section-header">REQUISITOS</div>
-                                <div class="req-content crm-section-body crm-scroll-region">
-                                    <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
-                                        <MasterTableView AutoGenerateColumns="False" DataKeyNames="Id">
-                                            <Columns>
-                                                <telerik:GridTemplateColumn HeaderText="SI" UniqueName="SI">
-                                                    <ItemTemplate>
-                                                        <asp:RadioButton ID="rdgSI" runat="server" GroupName="grid" />
-                                                    </ItemTemplate>
-                                                </telerik:GridTemplateColumn>
-                                                <telerik:GridTemplateColumn HeaderText="N/A" UniqueName="NA">
-                                                    <ItemTemplate>
-                                                        <asp:RadioButton ID="rdgNA" runat="server" GroupName="grid" />
-                                                    </ItemTemplate>
-                                                </telerik:GridTemplateColumn>
-                                <telerik:GridBoundColumn DataField="Descripcion" HeaderText="Descripcion" UniqueName="Descripcion"></telerik:GridBoundColumn>
-                                                <telerik:GridBoundColumn DataField="Id" Display="false" UniqueName="Id"></telerik:GridBoundColumn>
-                                            </Columns>
-                                        </MasterTableView>
-                                    </telerik:RadGrid>
-                                    <asp:Panel ID="pnlContratoRequerido" runat="server" Visible="False" CssClass="contract-requirement">
-                                        <div class="contract-requirement-title">Contrato firmado</div>
-                                        <asp:RadioButtonList ID="rblContratoFirmado" runat="server" RepeatDirection="Horizontal" CssClass="contract-requirement-options">
-                                            <asp:ListItem Value="SI">Sí</asp:ListItem>
-                                            <asp:ListItem Value="NO" Selected="True">No</asp:ListItem>
-                                        </asp:RadioButtonList>
-                                        <asp:HyperLink ID="lnkDescargarFormatoContrato" runat="server" Target="_blank" CssClass="contract-requirement-download">Descargar formato de contrato (PDF)</asp:HyperLink>
-                                        <asp:FileUpload ID="fuContratoFirmado" runat="server" CssClass="contract-requirement-upload" onchange="marcarContratoFirmado(this)" />
-                                        <asp:HyperLink ID="hlContratoFirmado" runat="server" Target="_blank" Visible="False" CssClass="contract-requirement-download">Ver contrato firmado</asp:HyperLink>
-                                        <asp:Label ID="lblEstadoContrato" runat="server" CssClass="contract-requirement-status"></asp:Label>
-                                    </asp:Panel>
-                                    <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
-                                </div>
-                            </asp:Panel>
-
-
-                            <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
-                                <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
-                                <div>
-                                    <strong>Informaci&oacute;n importante</strong>
-                                    <p>Para elaborar correctamente el Anexo de Relaci&oacute;n de Dependencia, verifique la informaci&oacute;n de ingresos, IESS, d&eacute;cimos, utilidades y discapacidad de cada empleado.</p>
-                                </div>
-                            </asp:Panel>
-
-
-
-                        </div>
-
-                        <asp:Panel ID="pnlAnexoPatrimonial" runat="server" Visible="False" CssClass="patrimonial-panel crm-section">
-                            <asp:HiddenField ID="hfPatrimonialData" runat="server" Value="[]" />
-                            <asp:HiddenField ID="hfPatrimonialLoadedFor" runat="server" />
-                            <asp:Button ID="btnPatrimonialRecalcular" runat="server" Text="Recalcular anexo"
-                                OnClick="btnPatrimonialRecalcular_Click" CssClass="patrimonial-server-trigger" UseSubmitBehavior="False" />
-
-
-                            <!-- PESTAÑAS PRINCIPALES DIMM / SRI -->
-                            <div class="patrimonial-main-tabs" role="tablist" aria-label="Secciones del Anexo Patrimonial">
-                                <button type="button" class="patrimonial-main-tab is-active" data-patrimonial-main-tab="activos" role="tab" aria-selected="true">
-                                    <span class="patrimonial-main-tab-num">1</span>
-                                    <span>Activos</span>
-                                    <span class="patrimonial-main-tab-badge" data-summary="activos">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-main-tab" data-patrimonial-main-tab="pasivos" role="tab" aria-selected="false">
-                                    <span class="patrimonial-main-tab-num">2</span>
-                                    <span>Pasivos</span>
-                                    <span class="patrimonial-main-tab-badge" data-summary="pasivos">$ 0,00</span>
-                                </button>
-                                <button type="button" class="patrimonial-main-tab" data-patrimonial-main-tab="patrimonio" role="tab" aria-selected="false">
-                                    <span class="patrimonial-main-tab-num">3</span>
-                                    <span>Patrimonio</span>
-                                    <span class="patrimonial-main-tab-badge" data-summary="patrimonio">$ 0,00</span>
-                                </button>
-                            </div>
-
-                            <asp:Label ID="lblPatrimonialEstado" runat="server" Visible="False" CssClass="patrimonial-status"></asp:Label>
-
-                            <!-- CONTENIDO 1: ACTIVOS -->
-                            <div class="patrimonial-section-view" data-tab-view="activos">
-                                <div class="patrimonial-header">
-                                    <div>
-                                        <span class="patrimonial-eyebrow">Activos del declarante</span>
-                                        <h4>Categorías de Activos (A – H)</h4>
-                                        <p>Seleccione una categoría para registrar, revisar o actualizar bienes y derechos.</p>
-                                    </div>
-                                    <span class="patrimonial-progress-label">A–H · 8 categorías de activos</span>
-                                </div>
-
-                                <!-- TABLA DE RESUMEN OFICIAL DIMM SRI (ACTIVOS) -->
-                                <div class="patrimonial-dimm-summary-box">
-                                    <div class="patrimonial-dimm-summary-header">
-                                        <div>
-                                            <span class="patrimonial-grid-kicker">Resumen General DIMM SRI</span>
-                                            <h5 class="patrimonial-dimm-summary-title">Tipo de Activo y Valor Acumulado</h5>
-                                        </div>
-                                        <span class="patrimonial-dimm-hint">Haga clic en una categoría para agregar o modificar registros</span>
-                                    </div>
-                                    <div class="patrimonial-grid-wrap patrimonial-dimm-table-wrap">
-                                        <table class="patrimonial-dimm-summary-table">
-                                            <thead>
-                                                <tr>
-                                                    <th style="width: 44px; text-align: center;">Cód</th>
-                                                    <th>Tipo de activo</th>
-                                                    <th style="width: 100px; text-align: center;">Registros</th>
-                                                    <th style="width: 160px; text-align: right;">Valor</th>
-                                                    <th style="width: 100px; text-align: center;">Acción</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <tr data-cat-row="A" class="is-selected">
-                                                    <td class="text-center"><span class="dimm-cat-tag">A</span></td>
-                                                    <td class="patrimonial-cat-name-cell">Dinero en efectivo e inversiones en instituciones financieras y otras del país y del exterior</td>
-                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="A">0</span></td>
-                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="A">$ 0,00</span></td>
-                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="A">Modificar</button></td>
-                                                </tr>
-                                                <tr data-cat-row="B">
-                                                    <td class="text-center"><span class="dimm-cat-tag">B</span></td>
-                                                    <td class="patrimonial-cat-name-cell">Derechos representativos de capital</td>
-                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="B">0</span></td>
-                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="B">$ 0,00</span></td>
-                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="B">Modificar</button></td>
-                                                </tr>
-                                                <tr data-cat-row="C">
-                                                    <td class="text-center"><span class="dimm-cat-tag">C</span></td>
-                                                    <td class="patrimonial-cat-name-cell">Cuentas y documentos por cobrar</td>
-                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="C">0</span></td>
-                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="C">$ 0,00</span></td>
-                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="C">Modificar</button></td>
-                                                </tr>
-                                                <tr data-cat-row="D">
-                                                    <td class="text-center"><span class="dimm-cat-tag">D</span></td>
-                                                    <td class="patrimonial-cat-name-cell">Bienes muebles</td>
-                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="D">0</span></td>
-                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="D">$ 0,00</span></td>
-                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="D">Modificar</button></td>
-                                                </tr>
-                                                <tr data-cat-row="E">
-                                                    <td class="text-center"><span class="dimm-cat-tag">E</span></td>
-                                                    <td class="patrimonial-cat-name-cell">Vehículos motorizados terrestres, naves y aeronaves</td>
-                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="E">0</span></td>
-                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="E">$ 0,00</span></td>
-                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="E">Modificar</button></td>
-                                                </tr>
-                                                <tr data-cat-row="F">
-                                                    <td class="text-center"><span class="dimm-cat-tag">F</span></td>
-                                                    <td class="patrimonial-cat-name-cell">Derechos</td>
-                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="F">0</span></td>
-                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="F">$ 0,00</span></td>
-                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="F">Modificar</button></td>
-                                                </tr>
-                                                <tr data-cat-row="G">
-                                                    <td class="text-center"><span class="dimm-cat-tag">G</span></td>
-                                                    <td class="patrimonial-cat-name-cell">Bienes inmuebles</td>
-                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="G">0</span></td>
-                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="G">$ 0,00</span></td>
-                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="G">Modificar</button></td>
-                                                </tr>
-                                                <tr data-cat-row="H">
-                                                    <td class="text-center"><span class="dimm-cat-tag">H</span></td>
-                                                    <td class="patrimonial-cat-name-cell">Otros activos</td>
-                                                    <td class="text-center"><span class="dimm-count-badge" data-summary-count="H">0</span></td>
-                                                    <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="H">$ 0,00</span></td>
-                                                    <td class="text-center"><button type="button" class="patrimonial-mini-btn" data-select-category="H">Modificar</button></td>
-                                                </tr>
-                                            </tbody>
-                                            <tfoot>
-                                                <tr class="patrimonial-dimm-total-row">
-                                                    <td colspan="3" class="text-right"><strong>Total Activo:</strong></td>
-                                                    <td class="text-right">
-                                                        <span class="patrimonial-dimm-total-box" data-summary-activos-table-val>$ 0,00</span>
-                                                    </td>
-                                                    <td></td>
-                                                </tr>
-                                            </tfoot>
-                                        </table>
-                                    </div>
-                                </div>
-
-                                <div class="patrimonial-cards" role="tablist" aria-label="Categorías de Activos">
-                                    <button type="button" class="patrimonial-card" data-patrimonial-category="A" aria-pressed="false">
-                                        <span class="patrimonial-card-letter">A</span>
-                                        <span class="patrimonial-card-title">Dinero e Inversiones</span>
-                                        <span class="patrimonial-card-count">0 registros</span>
-                                        <span class="patrimonial-card-amount">$ 0,00</span>
-                                    </button>
-                                    <button type="button" class="patrimonial-card" data-patrimonial-category="B" aria-pressed="false">
-                                        <span class="patrimonial-card-letter">B</span>
-                                        <span class="patrimonial-card-title">Capital</span>
-                                        <span class="patrimonial-card-count">0 registros</span>
-                                        <span class="patrimonial-card-amount">$ 0,00</span>
-                                    </button>
-                                    <button type="button" class="patrimonial-card" data-patrimonial-category="C" aria-pressed="false">
-                                        <span class="patrimonial-card-letter">C</span>
-                                        <span class="patrimonial-card-title">Ctas. por Cobrar</span>
-                                        <span class="patrimonial-card-count">0 registros</span>
-                                        <span class="patrimonial-card-amount">$ 0,00</span>
-                                    </button>
-                                    <button type="button" class="patrimonial-card" data-patrimonial-category="D" aria-pressed="false">
-                                        <span class="patrimonial-card-letter">D</span>
-                                        <span class="patrimonial-card-title">Bienes Muebles</span>
-                                        <span class="patrimonial-card-count">0 registros</span>
-                                        <span class="patrimonial-card-amount">$ 0,00</span>
-                                    </button>
-                                    <button type="button" class="patrimonial-card" data-patrimonial-category="E" aria-pressed="false">
-                                        <span class="patrimonial-card-letter">E</span>
-                                        <span class="patrimonial-card-title">Vehículos</span>
-                                        <span class="patrimonial-card-count">0 registros</span>
-                                        <span class="patrimonial-card-amount">$ 0,00</span>
-                                    </button>
-                                    <button type="button" class="patrimonial-card" data-patrimonial-category="F" aria-pressed="false">
-                                        <span class="patrimonial-card-letter">F</span>
-                                        <span class="patrimonial-card-title">Derechos</span>
-                                        <span class="patrimonial-card-count">0 registros</span>
-                                        <span class="patrimonial-card-amount">$ 0,00</span>
-                                    </button>
-                                    <button type="button" class="patrimonial-card" data-patrimonial-category="G" aria-pressed="false">
-                                        <span class="patrimonial-card-letter">G</span>
-                                        <span class="patrimonial-card-title">Inmuebles</span>
-                                        <span class="patrimonial-card-count">0 registros</span>
-                                        <span class="patrimonial-card-amount">$ 0,00</span>
-                                    </button>
-                                    <button type="button" class="patrimonial-card" data-patrimonial-category="H" aria-pressed="false">
-                                        <span class="patrimonial-card-letter">H</span>
-                                        <span class="patrimonial-card-title">Otros Activos</span>
-                                        <span class="patrimonial-card-count">0 registros</span>
-                                        <span class="patrimonial-card-amount">$ 0,00</span>
-                                    </button>
-                                </div>
-
-                                <section class="patrimonial-grid-section" aria-live="polite">
-                                    <div class="patrimonial-grid-toolbar">
-                                        <div>
-                                            <span class="patrimonial-grid-kicker">Detalle registrado</span>
-                                            <h5 class="patrimonial-grid-title">A. Dinero e inversiones en instituciones financieras</h5>
-                                        </div>
-                                        <button type="button" class="patrimonial-add-button" data-patrimonial-add>
-                                            <span aria-hidden="true">＋</span> Agregar registro
-                                        </button>
-                                    </div>
-                                    <div class="patrimonial-grid-wrap">
-                                        <table class="patrimonial-grid">
-                                            <thead></thead>
-                                            <tbody></tbody>
-                                        </table>
-                                    </div>
-                                    <div class="patrimonial-empty">
-                                        <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
-                                        <strong>Aún no hay registros en esta categoría</strong>
-                                        <span>Seleccione “Agregar registro” para ingresar la información.</span>
-                                    </div>
-                                </section>
-
-                                <div class="patrimonial-nav-row">
-                                    <span></span>
-                                    <button type="button" class="patrimonial-primary-button patrimonial-nav-button" data-nav-to="pasivos">
-                                        Ingresar información de pasivos →
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- CONTENIDO 2: PASIVOS -->
-                            <div class="patrimonial-section-view" data-tab-view="pasivos" hidden>
-                                <div class="patrimonial-header">
-                                    <div>
-                                        <span class="patrimonial-eyebrow">Pasivos y obligaciones</span>
-                                        <h4>Deudas con Instituciones Financieras y Otros Acreedores</h4>
-                                        <p>Registro detallado de acreedores, tipo de obligación, domicilio, país y saldo de la deuda.</p>
-                                    </div>
-                                    <div class="patrimonial-pasivos-summary-badge">
-                                        <span class="patrimonial-pasivos-summary-label">Total Pasivos (B)</span>
-                                        <strong class="patrimonial-pasivos-summary-val" data-summary-pasivos-val>$ 0,00</strong>
-                                    </div>
-                                </div>
-
-                                <section class="patrimonial-grid-section" aria-live="polite">
-                                    <div class="patrimonial-grid-toolbar">
-                                        <div>
-                                            <span class="patrimonial-grid-kicker">Detalle de pasivos registrados</span>
-                                            <h5 class="patrimonial-pasivos-grid-title">I. Deudas y pasivos</h5>
-                                        </div>
-                                        <button type="button" class="patrimonial-add-button" data-patrimonial-add-pasivo>
-                                            <span aria-hidden="true">＋</span> Nuevo pasivo
-                                        </button>
-                                    </div>
-                                    <div class="patrimonial-grid-wrap patrimonial-pasivos-grid-wrap">
-                                        <table class="patrimonial-pasivos-grid">
-                                            <thead>
-                                                <tr>
-                                                    <th>Tipo acreedor</th>
-                                                    <th>Tipo identificación</th>
-                                                    <th>Número identificación</th>
-                                                    <th>Nombre del acreedor</th>
-                                                    <th>Domicilio / País</th>
-                                                    <th>Reg. Banco Central</th>
-                                                    <th>Saldo (USD)</th>
-                                                    <th>Relacionada</th>
-                                                    <th class="patrimonial-actions-col">Acciones</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody></tbody>
-                                        </table>
-                                    </div>
-                                    <div class="patrimonial-empty patrimonial-pasivos-empty">
-                                        <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
-                                        <strong>Aún no hay pasivos registrados</strong>
-                                        <span>Haga clic en “Nuevo pasivo” para ingresar deudas u obligaciones con acreedores.</span>
+                                        <!-- TIPO DE DECLARACIÓN (ANEXO PATRIMONIAL ESTILO DIMM SRI) -->
+                                        <asp:Panel ID="pnlPatrimonialTipoDecCol" runat="server" Visible="False">
+                                            <div id="divPatrimonialTipoDecCol" class="patrimonial-tipo-dec-field" style="display: flex; align-items: center; gap: 10px;">
+                                                <label for="patTopXmlTipoDec" class="label-modern" style="white-space: nowrap; font-weight: bold; color: #004b87;">Tipo declaraci&oacute;n: <span style="color: red;">*</span></label>
+                                                <select id="patTopXmlTipoDec" class="input-modern-full patrimonial-top-select">
+                                                    <option value="IND" selected>Individual</option>
+                                                    <option value="CON">Sociedad conyugal o uni&oacute;n de hecho</option>
+                                                    <option value="SOC">Sociedad</option>
+                                                </select>
+                                            </div>
+                                        </asp:Panel>
                                     </div>
 
-                                    <!-- BARRA INFERIOR DE PASIVOS AL ESTILO DIMM -->
-                                    <div class="patrimonial-dimm-table-footer">
-                                        <div class="patrimonial-dimm-total-inline">
-                                            <label>Total:</label>
-                                            <span class="patrimonial-dimm-total-box" data-summary-pasivos-footer-val>$ 0,00</span>
-                                        </div>
-                                    </div>
-                                </section>
-
-                                <div class="patrimonial-nav-row">
-                                    <button type="button" class="patrimonial-secondary-button" data-nav-to="activos">
-                                        ← Volver a Activos
-                                    </button>
-                                    <button type="button" class="patrimonial-primary-button patrimonial-nav-button" data-nav-to="patrimonio">
-                                        Ingresar información del patrimonio →
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- CONTENIDO 3: PATRIMONIO -->
-                            <div class="patrimonial-section-view" data-tab-view="patrimonio" hidden>
-                                <div class="patrimonial-header">
-                                    <div>
-                                        <span class="patrimonial-eyebrow">Declaración Patrimonial SRI</span>
-                                        <h4>Patrimonio Neto, Distribución y Declaración DIMM</h4>
-                                        <p>Verifique los cálculos patrimoniales, complete la distribución adicional y descargue el XML oficial.</p>
-                                    </div>
-                                    <div class="patrimonial-actions-toolbar">
-                                        <button type="button" class="patrimonial-primary-button" data-patrimonial-save-patrimonio>
-                                            <span aria-hidden="true">💾</span> Guardar datos
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <!-- PANELES OFICIALES DIMM SRI (4 BLOQUES) -->
-                                <div class="patrimonial-dimm-panels">
-
-                                    <!-- BLOQUE 1: CÁLCULO DEL PATRIMONIO ACTUAL -->
-                                    <div class="patrimonial-dimm-panel">
-                                        <div class="patrimonial-dimm-panel-header">
-                                            <span class="patrimonial-dimm-bullet">▾</span>
-                                            <h5>Cálculo del patrimonio actual</h5>
-                                        </div>
-                                        <div class="patrimonial-dimm-panel-body">
-                                            <div class="patrimonial-calc-grid">
-                                                <div class="patrimonial-calc-item">
-                                                    <label>Total activo (A):</label>
-                                                    <input type="text" id="patCalcTotalActivo" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
-                                                </div>
-                                                <div class="patrimonial-calc-item">
-                                                    <label>Total pasivo (B):</label>
-                                                    <input type="text" id="patCalcTotalPasivo" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
-                                                </div>
-                                                <div class="patrimonial-calc-item patrimonial-calc-item--highlight">
-                                                    <label>Total patrimonio (A - B):</label>
-                                                    <input type="text" id="patCalcTotalPatrimonio" class="patrimonial-calc-input is-highlight is-readonly" readonly value="$ 0,00" />
+                                    <!-- DESPLIEGUE CONYUGAL ESTILO DIMM SRI (ANEXO PATRIMONIAL) -->
+                                    <asp:Panel ID="pnlPatrimonialConyugalCard" runat="server" Visible="False">
+                                        <div id="divPatrimonialConyugalCard" class="patrimonial-conyugal-card" style="display: none;">
+                                            <div class="patrimonial-conyugal-header">
+                                                <span class="patrimonial-conyugal-title">&iquest;Posee c&oacute;nyuge o conviviente?</span>
+                                                <div class="patrimonial-radio-wrap">
+                                                    <label class="patrimonial-radio-item">
+                                                        <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeSi" value="SI" checked />
+                                                        <span>S&iacute;</span>
+                                                    </label>
+                                                    <label class="patrimonial-radio-item">
+                                                        <input type="radio" name="patPoseeConyuge" id="patPoseeConyugeNo" value="NO" />
+                                                        <span>No</span>
+                                                    </label>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </div>
 
-                                    <!-- BLOQUE 2: INFORMACIÓN ADICIONAL SOBRE EL PATRIMONIO -->
-                                    <div class="patrimonial-dimm-panel">
-                                        <div class="patrimonial-dimm-panel-header">
-                                            <span class="patrimonial-dimm-bullet">▾</span>
-                                            <h5>Información adicional sobre el patrimonio para personas naturales, unión de hecho o sociedad conyugal</h5>
-                                        </div>
-                                        <div class="patrimonial-dimm-panel-body">
-                                            <div class="patrimonial-calc-grid">
-                                                <div class="patrimonial-calc-item">
-                                                    <label for="patAtribuibleHijos">Patrimonio atribuible a hijos no emancipados:</label>
-                                                    <input type="number" step="0.01" min="0" id="patAtribuibleHijos" name="atribuibleHijos" class="patrimonial-calc-input" value="0.00" />
-                                                </div>
-                                                <div class="patrimonial-calc-item">
-                                                    <label for="patSociedadConyugal">Patrimonio de la sociedad conyugal o unión de hecho:</label>
-                                                    <input type="number" step="0.01" min="0" id="patSociedadConyugal" name="sociedadConyugal" class="patrimonial-calc-input" value="0.00" />
-                                                </div>
-                                                <div class="patrimonial-calc-item">
-                                                    <label for="patIndividual">Patrimonio individual del declarante:</label>
-                                                    <div class="patrimonial-input-with-action">
-                                                        <input type="number" step="0.01" min="0" id="patIndividual" name="individual" class="patrimonial-calc-input" value="0.00" />
-                                                        <button type="button" class="patrimonial-mini-btn patrimonial-primary-button" id="btnAutoCuadrarIndividual" title="Asignar automáticamente el remanente al individual">Auto-cuadrar</button>
+                                            <div id="divPatrimonialConyugeCampos" class="patrimonial-conyuge-body">
+                                                <div class="patrimonial-conyuge-kicker">C&oacute;nyuge</div>
+                                                <div class="patrimonial-conyuge-grid">
+                                                    <div class="patrimonial-conyuge-field">
+                                                        <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Tipo de identificaci&oacute;n</label>
+                                                        <select id="patConyugeTipoIdent" class="input-modern-full">
+                                                            <option value="C" selected>C&eacute;dula</option>
+                                                            <option value="R">RUC</option>
+                                                            <option value="P">Pasaporte</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="patrimonial-conyuge-field">
+                                                        <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">N&uacute;mero de identificaci&oacute;n <span style="color: red;">*</span></label>
+                                                        <input type="text" id="patConyugeNumIdent" class="input-modern-full" placeholder="Ej: 1712345678" maxlength="20" />
+                                                    </div>
+                                                    <div class="patrimonial-conyuge-field patrimonial-conyuge-field--wide">
+                                                        <label class="label-modern" style="font-size: 12px; font-weight: 700; color: #17477f;">Apellidos y Nombres <span style="color: red;">*</span></label>
+                                                        <input type="text" id="patConyugeNombre" class="input-modern-full" placeholder="Apellidos y nombres completos" maxlength="150" />
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div class="patrimonial-balance-alert" id="patrimonialBalanceAlert" hidden></div>
                                         </div>
+                                    </asp:Panel>
+                                </asp:Panel>
+
+                                <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico de la venta">
+                                    <div class="price-row">
+                                        <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
+                                        <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </div>
-
-                                    <!-- BLOQUE 3: VARIACIÓN PATRIMONIAL -->
-                                    <div class="patrimonial-dimm-panel">
-                                        <div class="patrimonial-dimm-panel-header">
-                                            <span class="patrimonial-dimm-bullet">▾</span>
-                                            <h5>Variación patrimonial para personas naturales, unión de hecho o sociedad conyugal</h5>
-                                        </div>
-                                        <div class="patrimonial-dimm-panel-body">
-                                            <div class="patrimonial-calc-grid">
-                                                <div class="patrimonial-calc-item">
-                                                    <label>Patrimonio actual:</label>
-                                                    <input type="text" id="patVarActual" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
-                                                </div>
-                                                <div class="patrimonial-calc-item">
-                                                    <label for="patAnioAnterior">Patrimonio del año anterior:</label>
-                                                    <input type="number" step="0.01" min="0" id="patAnioAnterior" name="anioAnterior" class="patrimonial-calc-input" value="0.00" />
-                                                </div>
-                                                <div class="patrimonial-calc-item">
-                                                    <label>Crecimiento patrimonial:</label>
-                                                    <input type="text" id="patVarCrecimiento" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
-                                                </div>
-                                                <div class="patrimonial-calc-item">
-                                                    <label>Decrecimiento patrimonial:</label>
-                                                    <input type="text" id="patVarDecrecimiento" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
-                                                </div>
-                                                <div class="patrimonial-calc-item patrimonial-calc-item--full" id="boxJustificVariacion">
-                                                    <label for="patJustificVariacion">Justificación de la variación patrimonial: <span class="patrimonial-required-mark">*</span></label>
-                                                    <select id="patJustificVariacion" name="justificVariacion" class="patrimonial-calc-input">
-                                                        <option value="">Seleccione motivo de justificación</option>
-                                                        <option value="1">1. Herencia, legado o donación</option>
-                                                        <option value="2">2. Rifa, lotería o similares</option>
-                                                        <option value="3">3. Ingresos exentos / no gravados</option>
-                                                        <option value="4">4. Variación por avalúo / ajuste contable</option>
-                                                        <option value="5">5. Otros motivos justificados</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </div>
+                                    <div class="price-row">
+                                        <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
+                                        <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </div>
-
-                                    <!-- BLOQUE 4: IDENTIFICACIÓN DE LA DECLARACIÓN SRI DIMM (AUTODETECTADA) -->
-                                    <div class="patrimonial-dimm-panel">
-                                        <div class="patrimonial-dimm-panel-header">
-                                            <span class="patrimonial-dimm-bullet">▾</span>
-                                            <h5>Identificación de la declaración SRI DIMM</h5>
-                                        </div>
-                                        <div class="patrimonial-dimm-panel-body">
-                                            <div class="patrimonial-declarante-summary">
-                                                <div class="patrimonial-meta-item">
-                                                    <span class="patrimonial-meta-label">Año fiscal:</span>
-                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewAnio">—</strong>
-                                                </div>
-                                                <div class="patrimonial-meta-item">
-                                                    <span class="patrimonial-meta-label">Tipo identificación:</span>
-                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewTipoIdent">RUC</strong>
-                                                </div>
-                                                <div class="patrimonial-meta-item">
-                                                    <span class="patrimonial-meta-label">Número de identificación:</span>
-                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewNumIdent">—</strong>
-                                                </div>
-                                                <div class="patrimonial-meta-item patrimonial-meta-item--wide">
-                                                    <span class="patrimonial-meta-label">Declarante / Razón Social:</span>
-                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewNombre">—</strong>
-                                                </div>
-                                                <div class="patrimonial-meta-item">
-                                                    <span class="patrimonial-meta-label">Tipo declaración:</span>
-                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewTipoDec">Individual</strong>
-                                                </div>
-                                                <div class="patrimonial-meta-item patrimonial-meta-item--wide" id="divPatXmlPreviewConyugeRow" style="display: none;">
-                                                    <span class="patrimonial-meta-label">C&oacute;nyuge / Conviviente:</span>
-                                                    <strong class="patrimonial-meta-val" id="patXmlPreviewConyuge">—</strong>
-                                                </div>
-                                            </div>
-                                            <p class="patrimonial-dimm-note">✓ Los datos del declarante y cónyuge se vinculan desde la configuración fiscal superior y la ficha del cliente.</p>
-
-                                            <!-- Campos ocultos sincronizados para persistencia y generación de XML oficial -->
-                                            <input type="hidden" id="patXmlAnio" name="xmlAnio" />
-                                            <input type="hidden" id="patXmlTipoDec" name="xmlTipoDec" value="IND" />
-                                            <input type="hidden" id="patXmlPoseeConyuge" name="xmlPoseeConyuge" value="SI" />
-                                            <input type="hidden" id="patXmlTipoIdentConyuge" name="xmlTipoIdentConyuge" value="C" />
-                                            <input type="hidden" id="patXmlNumIdentConyuge" name="xmlNumIdentConyuge" />
-                                            <input type="hidden" id="patXmlNombreConyuge" name="xmlNombreConyuge" />
-                                            <input type="hidden" id="patXmlTipoIdent" name="xmlTipoIdent" value="R" />
-                                            <input type="hidden" id="patXmlNumIdent" name="xmlNumIdent" />
-                                            <input type="hidden" id="patXmlNombre" name="xmlNombre" />
-                                            <input type="hidden" id="patXmlRegularizacion" name="xmlRegularizacion" value="2" />
-                                        </div>
+                                    <div class="price-row">
+                                        <label>
+                                            <asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
+                                        <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </div>
+                                    <div class="price-row">
+                                        <label>Descuento (%):</label>
+                                        <asp:TextBox ID="txtDescuento" runat="server" Text="0" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtDescuento_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </div>
+                                    <div class="price-row">
+                                        <label>Cargo extra:</label>
+                                        <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </div>
+                                    <div class="price-row highlight-iva">
+                                        <label>
+                                            Iva %:
+                                    <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList></label>
+                                        <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold"></asp:Label>
+                                    </div>
+                                    <div class="price-row total-row">
+                                        <label>Total:</label>
+                                        <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
+                                    </div>
+                                    <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
+                                        <label>Anticipo:</label>
+                                        <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </asp:Panel>
 
+                                    <div class="price-row saldo">
+                                        <label>Saldo a pagar:</label>
+                                        <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
+                                    </div>
                                 </div>
 
-                                <div class="patrimonial-nav-row">
-                                    <button type="button" class="patrimonial-secondary-button" data-nav-to="pasivos">
-                                        ← Volver a Pasivos
+                            </div>
+
+                            <div class="sales-service-details">
+                                <div class="form-group">
+                                    <label class="label-modern">Fecha de venta:</label>
+                                    <telerik:RadDatePicker ID="txtFechaVenta" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" Width="100%"></telerik:RadDatePicker>
+                                </div>
+                                <div class="form-group">
+                                    <label class="label-modern">Vendedor:</label>
+                                    <asp:DropDownList ID="cbxVendedor" runat="server" Width="100%" Visible="False" CssClass="input-modern"></asp:DropDownList>
+                                    <asp:Label ID="lblVendedor" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
+                                    <asp:Label ID="lblIdCliente" runat="server" Visible="False"></asp:Label>
+                                    <asp:Label ID="lblIdVendedor" runat="server" Visible="False"></asp:Label>
+                                    <asp:Label ID="lblIdPeriodo" runat="server" Visible="False"></asp:Label>
+                                    <asp:Label ID="lblIdVenta" runat="server" Visible="False"></asp:Label>
+                                </div>
+                                <div class="form-item">
+                                    <label class="label-modern">Detalle del Servicio:</label>
+                                    <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
+                                </div>
+
+                                <div class="form-item">
+                                    <label class="label-modern">Especificaciones del caso:</label>
+                                    <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
+                                </div>
+
+                                <div class="form-item">
+                                    <label class="label-modern">Fecha Entrega:</label>
+                                    <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%"></telerik:RadDatePicker>
+                                </div>
+
+                                <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section">
+                                    <div class="req-title crm-section-header">REQUISITOS</div>
+                                    <div class="req-content crm-section-body crm-scroll-region">
+                                        <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
+                                            <MasterTableView AutoGenerateColumns="False" DataKeyNames="Id">
+                                                <Columns>
+                                                    <telerik:GridTemplateColumn HeaderText="SI" UniqueName="SI">
+                                                        <ItemTemplate>
+                                                            <asp:RadioButton ID="rdgSI" runat="server" GroupName="grid" />
+                                                        </ItemTemplate>
+                                                    </telerik:GridTemplateColumn>
+                                                    <telerik:GridTemplateColumn HeaderText="N/A" UniqueName="NA">
+                                                        <ItemTemplate>
+                                                            <asp:RadioButton ID="rdgNA" runat="server" GroupName="grid" />
+                                                        </ItemTemplate>
+                                                    </telerik:GridTemplateColumn>
+                                                    <telerik:GridBoundColumn DataField="Descripcion" HeaderText="Descripcion" UniqueName="Descripcion"></telerik:GridBoundColumn>
+                                                    <telerik:GridBoundColumn DataField="Id" Display="false" UniqueName="Id"></telerik:GridBoundColumn>
+                                                </Columns>
+                                            </MasterTableView>
+                                        </telerik:RadGrid>
+                                        <asp:Panel ID="pnlContratoRequerido" runat="server" Visible="False" CssClass="contract-requirement">
+                                            <div class="contract-requirement-title">Contrato firmado</div>
+                                            <asp:RadioButtonList ID="rblContratoFirmado" runat="server" RepeatDirection="Horizontal" CssClass="contract-requirement-options">
+                                                <asp:ListItem Value="SI">Sí</asp:ListItem>
+                                                <asp:ListItem Value="NO" Selected="True">No</asp:ListItem>
+                                            </asp:RadioButtonList>
+                                            <asp:HyperLink ID="lnkDescargarFormatoContrato" runat="server" Target="_blank" CssClass="contract-requirement-download">Descargar formato de contrato (PDF)</asp:HyperLink>
+                                            <asp:FileUpload ID="fuContratoFirmado" runat="server" CssClass="contract-requirement-upload" onchange="marcarContratoFirmado(this)" />
+                                            <asp:HyperLink ID="hlContratoFirmado" runat="server" Target="_blank" Visible="False" CssClass="contract-requirement-download">Ver contrato firmado</asp:HyperLink>
+                                            <asp:Label ID="lblEstadoContrato" runat="server" CssClass="contract-requirement-status"></asp:Label>
+                                        </asp:Panel>
+                                        <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
+                                    </div>
+                                </asp:Panel>
+
+
+                                <asp:Panel ID="pnlRelacionDependenciaAyuda" runat="server" Visible="False" CssClass="relation-dependency-info" role="note">
+                                    <span class="relation-dependency-info-icon" aria-hidden="true">i</span>
+                                    <div>
+                                        <strong>Informaci&oacute;n importante</strong>
+                                        <p>Para elaborar correctamente el Anexo de Relaci&oacute;n de Dependencia, verifique la informaci&oacute;n de ingresos, IESS, d&eacute;cimos, utilidades y discapacidad de cada empleado.</p>
+                                    </div>
+                                </asp:Panel>
+
+
+
+                            </div>
+
+                            <asp:Panel ID="pnlAnexoPatrimonial" runat="server" Visible="False" CssClass="patrimonial-panel crm-section">
+                                <asp:HiddenField ID="hfPatrimonialData" runat="server" Value="[]" />
+                                <asp:HiddenField ID="hfPatrimonialLoadedFor" runat="server" />
+                                <asp:Button ID="btnPatrimonialRecalcular" runat="server" Text="Recalcular anexo"
+                                    OnClick="btnPatrimonialRecalcular_Click" CssClass="patrimonial-server-trigger" UseSubmitBehavior="False" />
+
+
+                                <!-- PESTAÑAS PRINCIPALES DIMM / SRI -->
+                                <div class="patrimonial-main-tabs" role="tablist" aria-label="Secciones del Anexo Patrimonial">
+                                    <button type="button" class="patrimonial-main-tab is-active" data-patrimonial-main-tab="activos" role="tab" aria-selected="true">
+                                        <span class="patrimonial-main-tab-num">1</span>
+                                        <span>Activos</span>
+                                        <span class="patrimonial-main-tab-badge" data-summary="activos">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-main-tab" data-patrimonial-main-tab="pasivos" role="tab" aria-selected="false">
+                                        <span class="patrimonial-main-tab-num">2</span>
+                                        <span>Pasivos</span>
+                                        <span class="patrimonial-main-tab-badge" data-summary="pasivos">$ 0,00</span>
+                                    </button>
+                                    <button type="button" class="patrimonial-main-tab" data-patrimonial-main-tab="patrimonio" role="tab" aria-selected="false">
+                                        <span class="patrimonial-main-tab-num">3</span>
+                                        <span>Patrimonio</span>
+                                        <span class="patrimonial-main-tab-badge" data-summary="patrimonio">$ 0,00</span>
                                     </button>
                                 </div>
-                            </div>
 
-                            <div class="patrimonial-modal" hidden>
-                                <div class="patrimonial-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="patrimonialModalTitle">
-                                    <div class="patrimonial-modal-header">
+                                <asp:Label ID="lblPatrimonialEstado" runat="server" Visible="False" CssClass="patrimonial-status"></asp:Label>
+
+                                <!-- CONTENIDO 1: ACTIVOS -->
+                                <div class="patrimonial-section-view" data-tab-view="activos">
+                                    <div class="patrimonial-header">
                                         <div>
-                                            <span class="patrimonial-modal-subtitle"></span>
-                                            <h4 id="patrimonialModalTitle" class="patrimonial-modal-title">Nuevo registro</h4>
+                                            <span class="patrimonial-eyebrow">Activos del declarante</span>
+                                            <h4>Categorías de Activos (A – H)</h4>
+                                            <p>Seleccione una categoría para registrar, revisar o actualizar bienes y derechos.</p>
                                         </div>
-                                        <button type="button" class="patrimonial-modal-close" data-patrimonial-close aria-label="Cerrar">×</button>
+                                        <span class="patrimonial-progress-label">A–H · 8 categorías de activos</span>
                                     </div>
-                                    <div class="patrimonial-modal-form"></div>
-                                    <div class="patrimonial-modal-footer">
-                                        <button type="button" class="patrimonial-secondary-button" data-patrimonial-close>Cancelar</button>
-                                        <button type="button" class="patrimonial-primary-button" data-patrimonial-save>Guardar registro</button>
+
+                                    <!-- TABLA DE RESUMEN OFICIAL DIMM SRI (ACTIVOS) -->
+                                    <div class="patrimonial-dimm-summary-box">
+                                        <div class="patrimonial-dimm-summary-header">
+                                            <div>
+                                                <span class="patrimonial-grid-kicker">Resumen General DIMM SRI</span>
+                                                <h5 class="patrimonial-dimm-summary-title">Tipo de Activo y Valor Acumulado</h5>
+                                            </div>
+                                            <span class="patrimonial-dimm-hint">Haga clic en una categoría para agregar o modificar registros</span>
+                                        </div>
+                                        <div class="patrimonial-grid-wrap patrimonial-dimm-table-wrap">
+                                            <table class="patrimonial-dimm-summary-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 44px; text-align: center;">Cód</th>
+                                                        <th>Tipo de activo</th>
+                                                        <th style="width: 100px; text-align: center;">Registros</th>
+                                                        <th style="width: 160px; text-align: right;">Valor</th>
+                                                        <th style="width: 100px; text-align: center;">Acción</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr data-cat-row="A" class="is-selected">
+                                                        <td class="text-center"><span class="dimm-cat-tag">A</span></td>
+                                                        <td class="patrimonial-cat-name-cell">Dinero en efectivo e inversiones en instituciones financieras y otras del país y del exterior</td>
+                                                        <td class="text-center"><span class="dimm-count-badge" data-summary-count="A">0</span></td>
+                                                        <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="A">$ 0,00</span></td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="patrimonial-mini-btn" data-select-category="A">Modificar</button></td>
+                                                    </tr>
+                                                    <tr data-cat-row="B">
+                                                        <td class="text-center"><span class="dimm-cat-tag">B</span></td>
+                                                        <td class="patrimonial-cat-name-cell">Derechos representativos de capital</td>
+                                                        <td class="text-center"><span class="dimm-count-badge" data-summary-count="B">0</span></td>
+                                                        <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="B">$ 0,00</span></td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="patrimonial-mini-btn" data-select-category="B">Modificar</button></td>
+                                                    </tr>
+                                                    <tr data-cat-row="C">
+                                                        <td class="text-center"><span class="dimm-cat-tag">C</span></td>
+                                                        <td class="patrimonial-cat-name-cell">Cuentas y documentos por cobrar</td>
+                                                        <td class="text-center"><span class="dimm-count-badge" data-summary-count="C">0</span></td>
+                                                        <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="C">$ 0,00</span></td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="patrimonial-mini-btn" data-select-category="C">Modificar</button></td>
+                                                    </tr>
+                                                    <tr data-cat-row="D">
+                                                        <td class="text-center"><span class="dimm-cat-tag">D</span></td>
+                                                        <td class="patrimonial-cat-name-cell">Bienes muebles</td>
+                                                        <td class="text-center"><span class="dimm-count-badge" data-summary-count="D">0</span></td>
+                                                        <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="D">$ 0,00</span></td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="patrimonial-mini-btn" data-select-category="D">Modificar</button></td>
+                                                    </tr>
+                                                    <tr data-cat-row="E">
+                                                        <td class="text-center"><span class="dimm-cat-tag">E</span></td>
+                                                        <td class="patrimonial-cat-name-cell">Vehículos motorizados terrestres, naves y aeronaves</td>
+                                                        <td class="text-center"><span class="dimm-count-badge" data-summary-count="E">0</span></td>
+                                                        <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="E">$ 0,00</span></td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="patrimonial-mini-btn" data-select-category="E">Modificar</button></td>
+                                                    </tr>
+                                                    <tr data-cat-row="F">
+                                                        <td class="text-center"><span class="dimm-cat-tag">F</span></td>
+                                                        <td class="patrimonial-cat-name-cell">Derechos</td>
+                                                        <td class="text-center"><span class="dimm-count-badge" data-summary-count="F">0</span></td>
+                                                        <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="F">$ 0,00</span></td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="patrimonial-mini-btn" data-select-category="F">Modificar</button></td>
+                                                    </tr>
+                                                    <tr data-cat-row="G">
+                                                        <td class="text-center"><span class="dimm-cat-tag">G</span></td>
+                                                        <td class="patrimonial-cat-name-cell">Bienes inmuebles</td>
+                                                        <td class="text-center"><span class="dimm-count-badge" data-summary-count="G">0</span></td>
+                                                        <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="G">$ 0,00</span></td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="patrimonial-mini-btn" data-select-category="G">Modificar</button></td>
+                                                    </tr>
+                                                    <tr data-cat-row="H">
+                                                        <td class="text-center"><span class="dimm-cat-tag">H</span></td>
+                                                        <td class="patrimonial-cat-name-cell">Otros activos</td>
+                                                        <td class="text-center"><span class="dimm-count-badge" data-summary-count="H">0</span></td>
+                                                        <td class="text-right font-bold patrimonial-val-cell"><span data-summary-val="H">$ 0,00</span></td>
+                                                        <td class="text-center">
+                                                            <button type="button" class="patrimonial-mini-btn" data-select-category="H">Modificar</button></td>
+                                                    </tr>
+                                                </tbody>
+                                                <tfoot>
+                                                    <tr class="patrimonial-dimm-total-row">
+                                                        <td colspan="3" class="text-right"><strong>Total Activo:</strong></td>
+                                                        <td class="text-right">
+                                                            <span class="patrimonial-dimm-total-box" data-summary-activos-table-val>$ 0,00</span>
+                                                        </td>
+                                                        <td></td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <div class="patrimonial-cards" role="tablist" aria-label="Categorías de Activos">
+                                        <button type="button" class="patrimonial-card" data-patrimonial-category="A" aria-pressed="false">
+                                            <span class="patrimonial-card-letter">A</span>
+                                            <span class="patrimonial-card-title">Dinero e Inversiones</span>
+                                            <span class="patrimonial-card-count">0 registros</span>
+                                            <span class="patrimonial-card-amount">$ 0,00</span>
+                                        </button>
+                                        <button type="button" class="patrimonial-card" data-patrimonial-category="B" aria-pressed="false">
+                                            <span class="patrimonial-card-letter">B</span>
+                                            <span class="patrimonial-card-title">Capital</span>
+                                            <span class="patrimonial-card-count">0 registros</span>
+                                            <span class="patrimonial-card-amount">$ 0,00</span>
+                                        </button>
+                                        <button type="button" class="patrimonial-card" data-patrimonial-category="C" aria-pressed="false">
+                                            <span class="patrimonial-card-letter">C</span>
+                                            <span class="patrimonial-card-title">Ctas. por Cobrar</span>
+                                            <span class="patrimonial-card-count">0 registros</span>
+                                            <span class="patrimonial-card-amount">$ 0,00</span>
+                                        </button>
+                                        <button type="button" class="patrimonial-card" data-patrimonial-category="D" aria-pressed="false">
+                                            <span class="patrimonial-card-letter">D</span>
+                                            <span class="patrimonial-card-title">Bienes Muebles</span>
+                                            <span class="patrimonial-card-count">0 registros</span>
+                                            <span class="patrimonial-card-amount">$ 0,00</span>
+                                        </button>
+                                        <button type="button" class="patrimonial-card" data-patrimonial-category="E" aria-pressed="false">
+                                            <span class="patrimonial-card-letter">E</span>
+                                            <span class="patrimonial-card-title">Vehículos</span>
+                                            <span class="patrimonial-card-count">0 registros</span>
+                                            <span class="patrimonial-card-amount">$ 0,00</span>
+                                        </button>
+                                        <button type="button" class="patrimonial-card" data-patrimonial-category="F" aria-pressed="false">
+                                            <span class="patrimonial-card-letter">F</span>
+                                            <span class="patrimonial-card-title">Derechos</span>
+                                            <span class="patrimonial-card-count">0 registros</span>
+                                            <span class="patrimonial-card-amount">$ 0,00</span>
+                                        </button>
+                                        <button type="button" class="patrimonial-card" data-patrimonial-category="G" aria-pressed="false">
+                                            <span class="patrimonial-card-letter">G</span>
+                                            <span class="patrimonial-card-title">Inmuebles</span>
+                                            <span class="patrimonial-card-count">0 registros</span>
+                                            <span class="patrimonial-card-amount">$ 0,00</span>
+                                        </button>
+                                        <button type="button" class="patrimonial-card" data-patrimonial-category="H" aria-pressed="false">
+                                            <span class="patrimonial-card-letter">H</span>
+                                            <span class="patrimonial-card-title">Otros Activos</span>
+                                            <span class="patrimonial-card-count">0 registros</span>
+                                            <span class="patrimonial-card-amount">$ 0,00</span>
+                                        </button>
+                                    </div>
+
+                                    <section class="patrimonial-grid-section" aria-live="polite">
+                                        <div class="patrimonial-grid-toolbar">
+                                            <div>
+                                                <span class="patrimonial-grid-kicker">Detalle registrado</span>
+                                                <h5 class="patrimonial-grid-title">A. Dinero e inversiones en instituciones financieras</h5>
+                                            </div>
+                                            <button type="button" class="patrimonial-add-button" data-patrimonial-add>
+                                                <span aria-hidden="true">＋</span> Agregar registro
+                                            </button>
+                                        </div>
+                                        <div class="patrimonial-grid-wrap">
+                                            <table class="patrimonial-grid">
+                                                <thead></thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                        <div class="patrimonial-empty">
+                                            <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
+                                            <strong>Aún no hay registros en esta categoría</strong>
+                                            <span>Seleccione “Agregar registro” para ingresar la información.</span>
+                                        </div>
+                                    </section>
+
+                                    <div class="patrimonial-nav-row">
+                                        <span></span>
+                                        <button type="button" class="patrimonial-primary-button patrimonial-nav-button" data-nav-to="pasivos">
+                                            Ingresar información de pasivos →
+                                        </button>
                                     </div>
                                 </div>
+
+                                <!-- CONTENIDO 2: PASIVOS -->
+                                <div class="patrimonial-section-view" data-tab-view="pasivos" hidden>
+                                    <div class="patrimonial-header">
+                                        <div>
+                                            <span class="patrimonial-eyebrow">Pasivos y obligaciones</span>
+                                            <h4>Deudas con Instituciones Financieras y Otros Acreedores</h4>
+                                            <p>Registro detallado de acreedores, tipo de obligación, domicilio, país y saldo de la deuda.</p>
+                                        </div>
+                                        <div class="patrimonial-pasivos-summary-badge">
+                                            <span class="patrimonial-pasivos-summary-label">Total Pasivos (B)</span>
+                                            <strong class="patrimonial-pasivos-summary-val" data-summary-pasivos-val>$ 0,00</strong>
+                                        </div>
+                                    </div>
+
+                                    <section class="patrimonial-grid-section" aria-live="polite">
+                                        <div class="patrimonial-grid-toolbar">
+                                            <div>
+                                                <span class="patrimonial-grid-kicker">Detalle de pasivos registrados</span>
+                                                <h5 class="patrimonial-pasivos-grid-title">I. Deudas y pasivos</h5>
+                                            </div>
+                                            <button type="button" class="patrimonial-add-button" data-patrimonial-add-pasivo>
+                                                <span aria-hidden="true">＋</span> Nuevo pasivo
+                                            </button>
+                                        </div>
+                                        <div class="patrimonial-grid-wrap patrimonial-pasivos-grid-wrap">
+                                            <table class="patrimonial-pasivos-grid">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Tipo acreedor</th>
+                                                        <th>Tipo identificación</th>
+                                                        <th>Número identificación</th>
+                                                        <th>Nombre del acreedor</th>
+                                                        <th>Domicilio / País</th>
+                                                        <th>Reg. Banco Central</th>
+                                                        <th>Saldo (USD)</th>
+                                                        <th>Relacionada</th>
+                                                        <th class="patrimonial-actions-col">Acciones</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                        <div class="patrimonial-empty patrimonial-pasivos-empty">
+                                            <span class="patrimonial-empty-icon" aria-hidden="true">＋</span>
+                                            <strong>Aún no hay pasivos registrados</strong>
+                                            <span>Haga clic en “Nuevo pasivo” para ingresar deudas u obligaciones con acreedores.</span>
+                                        </div>
+
+                                        <!-- BARRA INFERIOR DE PASIVOS AL ESTILO DIMM -->
+                                        <div class="patrimonial-dimm-table-footer">
+                                            <div class="patrimonial-dimm-total-inline">
+                                                <label>Total:</label>
+                                                <span class="patrimonial-dimm-total-box" data-summary-pasivos-footer-val>$ 0,00</span>
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <div class="patrimonial-nav-row">
+                                        <button type="button" class="patrimonial-secondary-button" data-nav-to="activos">
+                                            ← Volver a Activos
+                                        </button>
+                                        <button type="button" class="patrimonial-primary-button patrimonial-nav-button" data-nav-to="patrimonio">
+                                            Ingresar información del patrimonio →
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- CONTENIDO 3: PATRIMONIO -->
+                                <div class="patrimonial-section-view" data-tab-view="patrimonio" hidden>
+                                    <div class="patrimonial-header">
+                                        <div>
+                                            <span class="patrimonial-eyebrow">Declaración Patrimonial SRI</span>
+                                            <h4>Patrimonio Neto, Distribución y Declaración DIMM</h4>
+                                            <p>Verifique los cálculos patrimoniales, complete la distribución adicional y descargue el XML oficial.</p>
+                                        </div>
+                                        <div class="patrimonial-actions-toolbar">
+                                            <button type="button" class="patrimonial-primary-button" data-patrimonial-save-patrimonio>
+                                                <span aria-hidden="true">💾</span> Guardar datos
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- PANELES OFICIALES DIMM SRI (4 BLOQUES) -->
+                                    <div class="patrimonial-dimm-panels">
+
+                                        <!-- BLOQUE 1: CÁLCULO DEL PATRIMONIO ACTUAL -->
+                                        <div class="patrimonial-dimm-panel">
+                                            <div class="patrimonial-dimm-panel-header">
+                                                <span class="patrimonial-dimm-bullet">▾</span>
+                                                <h5>Cálculo del patrimonio actual</h5>
+                                            </div>
+                                            <div class="patrimonial-dimm-panel-body">
+                                                <div class="patrimonial-calc-grid">
+                                                    <div class="patrimonial-calc-item">
+                                                        <label>Total activo (A):</label>
+                                                        <input type="text" id="patCalcTotalActivo" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                    </div>
+                                                    <div class="patrimonial-calc-item">
+                                                        <label>Total pasivo (B):</label>
+                                                        <input type="text" id="patCalcTotalPasivo" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                    </div>
+                                                    <div class="patrimonial-calc-item patrimonial-calc-item--highlight">
+                                                        <label>Total patrimonio (A - B):</label>
+                                                        <input type="text" id="patCalcTotalPatrimonio" class="patrimonial-calc-input is-highlight is-readonly" readonly value="$ 0,00" />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- BLOQUE 2: INFORMACIÓN ADICIONAL SOBRE EL PATRIMONIO -->
+                                        <div class="patrimonial-dimm-panel">
+                                            <div class="patrimonial-dimm-panel-header">
+                                                <span class="patrimonial-dimm-bullet">▾</span>
+                                                <h5>Información adicional sobre el patrimonio para personas naturales, unión de hecho o sociedad conyugal</h5>
+                                            </div>
+                                            <div class="patrimonial-dimm-panel-body">
+                                                <div class="patrimonial-calc-grid">
+                                                    <div class="patrimonial-calc-item">
+                                                        <label for="patAtribuibleHijos">Patrimonio atribuible a hijos no emancipados:</label>
+                                                        <input type="number" step="0.01" min="0" id="patAtribuibleHijos" name="atribuibleHijos" class="patrimonial-calc-input" value="0.00" />
+                                                    </div>
+                                                    <div class="patrimonial-calc-item">
+                                                        <label for="patSociedadConyugal">Patrimonio de la sociedad conyugal o unión de hecho:</label>
+                                                        <input type="number" step="0.01" min="0" id="patSociedadConyugal" name="sociedadConyugal" class="patrimonial-calc-input" value="0.00" />
+                                                    </div>
+                                                    <div class="patrimonial-calc-item">
+                                                        <label for="patIndividual">Patrimonio individual del declarante:</label>
+                                                        <div class="patrimonial-input-with-action">
+                                                            <input type="number" step="0.01" min="0" id="patIndividual" name="individual" class="patrimonial-calc-input" value="0.00" />
+                                                            <button type="button" class="patrimonial-mini-btn patrimonial-primary-button" id="btnAutoCuadrarIndividual" title="Asignar automáticamente el remanente al individual">Auto-cuadrar</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="patrimonial-balance-alert" id="patrimonialBalanceAlert" hidden></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- BLOQUE 3: VARIACIÓN PATRIMONIAL -->
+                                        <div class="patrimonial-dimm-panel">
+                                            <div class="patrimonial-dimm-panel-header">
+                                                <span class="patrimonial-dimm-bullet">▾</span>
+                                                <h5>Variación patrimonial para personas naturales, unión de hecho o sociedad conyugal</h5>
+                                            </div>
+                                            <div class="patrimonial-dimm-panel-body">
+                                                <div class="patrimonial-calc-grid">
+                                                    <div class="patrimonial-calc-item">
+                                                        <label>Patrimonio actual:</label>
+                                                        <input type="text" id="patVarActual" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                    </div>
+                                                    <div class="patrimonial-calc-item">
+                                                        <label for="patAnioAnterior">Patrimonio del año anterior:</label>
+                                                        <input type="number" step="0.01" min="0" id="patAnioAnterior" name="anioAnterior" class="patrimonial-calc-input" value="0.00" />
+                                                    </div>
+                                                    <div class="patrimonial-calc-item">
+                                                        <label>Crecimiento patrimonial:</label>
+                                                        <input type="text" id="patVarCrecimiento" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                    </div>
+                                                    <div class="patrimonial-calc-item">
+                                                        <label>Decrecimiento patrimonial:</label>
+                                                        <input type="text" id="patVarDecrecimiento" class="patrimonial-calc-input is-readonly" readonly value="$ 0,00" />
+                                                    </div>
+                                                    <div class="patrimonial-calc-item patrimonial-calc-item--full" id="boxJustificVariacion">
+                                                        <label for="patJustificVariacion">Justificación de la variación patrimonial: <span class="patrimonial-required-mark">*</span></label>
+                                                        <select id="patJustificVariacion" name="justificVariacion" class="patrimonial-calc-input">
+                                                            <option value="">Seleccione motivo de justificación</option>
+                                                            <option value="1">1. Herencia, legado o donación</option>
+                                                            <option value="2">2. Rifa, lotería o similares</option>
+                                                            <option value="3">3. Ingresos exentos / no gravados</option>
+                                                            <option value="4">4. Variación por avalúo / ajuste contable</option>
+                                                            <option value="5">5. Otros motivos justificados</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- BLOQUE 4: IDENTIFICACIÓN DE LA DECLARACIÓN SRI DIMM (AUTODETECTADA) -->
+                                        <div class="patrimonial-dimm-panel">
+                                            <div class="patrimonial-dimm-panel-header">
+                                                <span class="patrimonial-dimm-bullet">▾</span>
+                                                <h5>Identificación de la declaración SRI DIMM</h5>
+                                            </div>
+                                            <div class="patrimonial-dimm-panel-body">
+                                                <div class="patrimonial-declarante-summary">
+                                                    <div class="patrimonial-meta-item">
+                                                        <span class="patrimonial-meta-label">Año fiscal:</span>
+                                                        <strong class="patrimonial-meta-val" id="patXmlPreviewAnio">—</strong>
+                                                    </div>
+                                                    <div class="patrimonial-meta-item">
+                                                        <span class="patrimonial-meta-label">Tipo identificación:</span>
+                                                        <strong class="patrimonial-meta-val" id="patXmlPreviewTipoIdent">RUC</strong>
+                                                    </div>
+                                                    <div class="patrimonial-meta-item">
+                                                        <span class="patrimonial-meta-label">Número de identificación:</span>
+                                                        <strong class="patrimonial-meta-val" id="patXmlPreviewNumIdent">—</strong>
+                                                    </div>
+                                                    <div class="patrimonial-meta-item patrimonial-meta-item--wide">
+                                                        <span class="patrimonial-meta-label">Declarante / Razón Social:</span>
+                                                        <strong class="patrimonial-meta-val" id="patXmlPreviewNombre">—</strong>
+                                                    </div>
+                                                    <div class="patrimonial-meta-item">
+                                                        <span class="patrimonial-meta-label">Tipo declaración:</span>
+                                                        <strong class="patrimonial-meta-val" id="patXmlPreviewTipoDec">Individual</strong>
+                                                    </div>
+                                                    <div class="patrimonial-meta-item patrimonial-meta-item--wide" id="divPatXmlPreviewConyugeRow" style="display: none;">
+                                                        <span class="patrimonial-meta-label">C&oacute;nyuge / Conviviente:</span>
+                                                        <strong class="patrimonial-meta-val" id="patXmlPreviewConyuge">—</strong>
+                                                    </div>
+                                                </div>
+                                                <p class="patrimonial-dimm-note">✓ Los datos del declarante y cónyuge se vinculan desde la configuración fiscal superior y la ficha del cliente.</p>
+
+                                                <!-- Campos ocultos sincronizados para persistencia y generación de XML oficial -->
+                                                <input type="hidden" id="patXmlAnio" name="xmlAnio" />
+                                                <input type="hidden" id="patXmlTipoDec" name="xmlTipoDec" value="IND" />
+                                                <input type="hidden" id="patXmlPoseeConyuge" name="xmlPoseeConyuge" value="SI" />
+                                                <input type="hidden" id="patXmlTipoIdentConyuge" name="xmlTipoIdentConyuge" value="C" />
+                                                <input type="hidden" id="patXmlNumIdentConyuge" name="xmlNumIdentConyuge" />
+                                                <input type="hidden" id="patXmlNombreConyuge" name="xmlNombreConyuge" />
+                                                <input type="hidden" id="patXmlTipoIdent" name="xmlTipoIdent" value="R" />
+                                                <input type="hidden" id="patXmlNumIdent" name="xmlNumIdent" />
+                                                <input type="hidden" id="patXmlNombre" name="xmlNombre" />
+                                                <input type="hidden" id="patXmlRegularizacion" name="xmlRegularizacion" value="2" />
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                    <div class="patrimonial-nav-row">
+                                        <button type="button" class="patrimonial-secondary-button" data-nav-to="pasivos">
+                                            ← Volver a Pasivos
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="patrimonial-modal" hidden>
+                                    <div class="patrimonial-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="patrimonialModalTitle">
+                                        <div class="patrimonial-modal-header">
+                                            <div>
+                                                <span class="patrimonial-modal-subtitle"></span>
+                                                <h4 id="patrimonialModalTitle" class="patrimonial-modal-title">Nuevo registro</h4>
+                                            </div>
+                                            <button type="button" class="patrimonial-modal-close" data-patrimonial-close aria-label="Cerrar">×</button>
+                                        </div>
+                                        <div class="patrimonial-modal-form"></div>
+                                        <div class="patrimonial-modal-footer">
+                                            <button type="button" class="patrimonial-secondary-button" data-patrimonial-close>Cancelar</button>
+                                            <button type="button" class="patrimonial-primary-button" data-patrimonial-save>Guardar registro</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </asp:Panel>
+                        </div>
+                    </div>
+                    <div class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmEdicionServiciosTitulo">
+                        <div class="section-divider-center crm-section-header">
+                            <span id="crmEdicionServiciosTitulo">Resumen de Servicios Almacenados</span>
+                        </div>
+
+                        <div class="grids-layout crm-section-body">
+                            <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios pendientes o en proceso">
+                                <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" OnItemDataBound="RadGrid_ItemDataBoundDeclaracionIva" CssClass="modern-radgrid">
+                                    <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                                    <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
+                                        <Columns>
+                                            <telerik:GridBoundColumn DataField="PROCESO" HeaderText="FECHA DEL PROCESO" SortExpression="PROCESO" UniqueName="PROCESO"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="NUMCOTIZACION" HeaderText="N.º COTIZACIÓN" SortExpression="NUMCOTIZACION" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" HeaderText="VENDEDOR SERVICIO" SortExpression="VENDEDOR" UniqueName="VENDEDOR"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="fechaVenta" Display="false" HeaderText="FECHA INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" Display="false" HeaderText="DIAS TRANSCURRIDOS" SortExpression="DIASTRANSCURRIDOS" UniqueName="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="COD" Display="false" HeaderText="COD" SortExpression="COD" UniqueName="COD"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="CLIENTE" Display="false" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE"></telerik:GridBoundColumn>
+
+                                            <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO"></telerik:GridBoundColumn>
+
+                                            <telerik:GridBoundColumn DataField="DETALLE" Display="false" HeaderText="DETALLE" SortExpression="DETALLE" UniqueName="DETALLE"></telerik:GridBoundColumn>
+
+                                            <telerik:GridTemplateColumn DataField="ASIGNACION" Display="false" HeaderText="ASIGNACION" SortExpression="ASIGNACION" UniqueName="ASIGNACION">
+                                                <ItemTemplate>
+                                                    <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" CssClass="grid-select"></asp:DropDownList>
+                                                </ItemTemplate>
+                                            </telerik:GridTemplateColumn>
+
+                                            <telerik:GridBoundColumn DataField="ESPECIFICACIONES" Display="false" HeaderText="ESPECIFICACIONES DEL CASO" SortExpression="ESPECIFICACIONES" UniqueName="ESPECIFICACIONES"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="OBSERVACION" Display="false" HeaderText="OBSERVACIONES ADICIONALES" SortExpression="OBSERVACION" UniqueName="OBSERVACION"></telerik:GridBoundColumn>
+
+                                            <telerik:GridBoundColumn DataField="TIPOREGISTRO" HeaderText="Tipo" SortExpression="TIPOREGISTRO" UniqueName="TIPOREGISTRO"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" SortExpression="periodicidad" UniqueName="periodicidad"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="DETALLEREGISTRO" HeaderText="Detalle" SortExpression="DETALLEREGISTRO" UniqueName="DETALLEREGISTRO"></telerik:GridBoundColumn>
+
+                                            <telerik:GridTemplateColumn DataField="ESTADOPROC" Display="false" HeaderText="ESTADO PROCESO" SortExpression="ESTADOPROC" UniqueName="ESTADOPROC">
+                                                <ItemTemplate>
+                                                    <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" CssClass="grid-select"></asp:DropDownList>
+                                                </ItemTemplate>
+                                            </telerik:GridTemplateColumn>
+
+                                            <telerik:GridTemplateColumn DataField="OBSANALISIS" Display="false" HeaderText="OBSERVACIONES ANALISIS" SortExpression="OBSANALISIS" UniqueName="OBSANALISIS">
+                                                <ItemTemplate>
+                                                    <asp:TextBox ID="txtObsAnalisis" runat="server" TextMode="MultiLine" CssClass="grid-textarea"></asp:TextBox>
+                                                </ItemTemplate>
+                                            </telerik:GridTemplateColumn>
+
+                                            <telerik:GridTemplateColumn DataField="fechaObs" Display="false" HeaderText="FECHA OBSERVACIONES" SortExpression="fechaObs" UniqueName="fechaObs">
+                                                <ItemTemplate>
+                                                    <telerik:RadDatePicker ID="txtFechaObs" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                                                </ItemTemplate>
+                                            </telerik:GridTemplateColumn>
+
+                                            <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="Fecha de Entrega" SortExpression="fechaEntrega" UniqueName="fechaEntrega"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="ESTADOAPROBADO" HeaderText="ESTADO SERVICIO" SortExpression="ESTADOAPROBADO" UniqueName="ESTADOAPROBADO"></telerik:GridBoundColumn>
+
+                                            <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" Text="Editar" UniqueName="Editar"></telerik:GridButtonColumn>
+                                            <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Aprobar" ImageUrl="~/imagenes/Ok.ico" Text="Aprobar" UniqueName="Aprobar" Display="false"></telerik:GridButtonColumn>
+                                            <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" Text="Eliminar" UniqueName="DeleteColumn" Display="false"></telerik:GridButtonColumn>
+                                        </Columns>
+                                    </MasterTableView>
+                                </telerik:RadGrid>
+
+                                <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>
+                                <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
                             </div>
-                        </asp:Panel>
-                    </div>
-                </div>
-                <div class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmEdicionServiciosTitulo">
-                    <div class="section-divider-center crm-section-header">
-                        <span id="crmEdicionServiciosTitulo">Resumen de Servicios Almacenados</span>
-                    </div>
 
-                    <div class="grids-layout crm-section-body">
-                        <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios pendientes o en proceso">
-                            <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand" OnItemDataBound="RadGrid_ItemDataBoundDeclaracionIva" CssClass="modern-radgrid">
-                                <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                                <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
-                                    <Columns>
-                                        <telerik:GridBoundColumn DataField="PROCESO" HeaderText="FECHA DEL PROCESO" SortExpression="PROCESO" UniqueName="PROCESO"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="NUMCOTIZACION" HeaderText="N.º COTIZACIÓN" SortExpression="NUMCOTIZACION" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" HeaderText="VENDEDOR SERVICIO" SortExpression="VENDEDOR" UniqueName="VENDEDOR"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="fechaVenta" Display="false" HeaderText="FECHA INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" Display="false" HeaderText="DIAS TRANSCURRIDOS" SortExpression="DIASTRANSCURRIDOS" UniqueName="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="COD" Display="false" HeaderText="COD" SortExpression="COD" UniqueName="COD"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="CLIENTE" Display="false" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE"></telerik:GridBoundColumn>
+                            <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios aprobados">
+                                <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" OnItemDataBound="RadGrid_ItemDataBoundDeclaracionIva" Visible="False" CssClass="modern-radgrid">
+                                    <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                                    <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
+                                        <Columns>
+                                            <telerik:GridBoundColumn DataField="PROCESO" HeaderText="FECHA DEL PROCESO" UniqueName="PROCESO" SortExpression="PROCESO"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="NUMCOTIZACION" HeaderText="N.º COTIZACIÓN" UniqueName="NUMCOTIZACION" SortExpression="NUMCOTIZACION"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" UniqueName="VENDEDOR" SortExpression="VENDEDOR"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="fechaVenta" Display="false" UniqueName="fechaVenta" SortExpression="fechaVenta"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" Display="false" UniqueName="DIASTRANSCURRIDOS" SortExpression="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD" SortExpression="COD"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="CLIENTE" Display="false" UniqueName="CLIENTE" SortExpression="CLIENTE"></telerik:GridBoundColumn>
 
-                                        <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" UniqueName="SERVICIO" SortExpression="SERVICIO"></telerik:GridBoundColumn>
 
-                                        <telerik:GridBoundColumn DataField="DETALLE" Display="false" HeaderText="DETALLE" SortExpression="DETALLE" UniqueName="DETALLE"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="DETALLE" Display="false" UniqueName="DETALLE" SortExpression="DETALLE"></telerik:GridBoundColumn>
 
-                                <telerik:GridTemplateColumn DataField="ASIGNACION" Display="false" HeaderText="ASIGNACION" SortExpression="ASIGNACION" UniqueName="ASIGNACION">
-                                            <ItemTemplate>
-                                                <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" CssClass="grid-select"></asp:DropDownList>
-                                            </ItemTemplate>
-                                        </telerik:GridTemplateColumn>
+                                            <telerik:GridTemplateColumn DataField="ASIGNACION" Display="false" HeaderText="ASIGNACION" SortExpression="ASIGNACION" UniqueName="ASIGNACION">
+                                                <ItemTemplate>
+                                                    <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial"></asp:DropDownList>
+                                                </ItemTemplate>
+                                            </telerik:GridTemplateColumn>
 
-                                        <telerik:GridBoundColumn DataField="ESPECIFICACIONES" Display="false" HeaderText="ESPECIFICACIONES DEL CASO" SortExpression="ESPECIFICACIONES" UniqueName="ESPECIFICACIONES"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="OBSERVACION" Display="false" HeaderText="OBSERVACIONES ADICIONALES" SortExpression="OBSERVACION" UniqueName="OBSERVACION"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="ESPECIFICACIONES" Display="false" UniqueName="ESPECIFICACIONES" SortExpression="ESPECIFICACIONES"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="OBSERVACION" Display="false" UniqueName="OBSERVACION" SortExpression="OBSERVACION"></telerik:GridBoundColumn>
 
-                                        <telerik:GridBoundColumn DataField="TIPOREGISTRO" HeaderText="Tipo" SortExpression="TIPOREGISTRO" UniqueName="TIPOREGISTRO"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" SortExpression="periodicidad" UniqueName="periodicidad"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="DETALLEREGISTRO" HeaderText="Detalle" SortExpression="DETALLEREGISTRO" UniqueName="DETALLEREGISTRO"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="TIPOREGISTRO" HeaderText="Tipo" UniqueName="TIPOREGISTRO" SortExpression="TIPOREGISTRO"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" UniqueName="periodicidad" SortExpression="periodicidad"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="DETALLEREGISTRO" HeaderText="Detalle" UniqueName="DETALLEREGISTRO" SortExpression="DETALLEREGISTRO"></telerik:GridBoundColumn>
 
-                                        <telerik:GridTemplateColumn DataField="ESTADOPROC" Display="false" HeaderText="ESTADO PROCESO" SortExpression="ESTADOPROC" UniqueName="ESTADOPROC">
-                                            <ItemTemplate>
-                                                <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" CssClass="grid-select"></asp:DropDownList>
-                                            </ItemTemplate>
-                                        </telerik:GridTemplateColumn>
+                                            <telerik:GridTemplateColumn DataField="ESTADOPROC" Display="false" HeaderText="ESTADO PROCESO" UniqueName="ESTADOPROC" SortExpression="ESTADOPROC">
+                                                <ItemTemplate>
+                                                    <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc"></asp:DropDownList>
+                                                </ItemTemplate>
+                                            </telerik:GridTemplateColumn>
 
-                                        <telerik:GridTemplateColumn DataField="OBSANALISIS" Display="false" HeaderText="OBSERVACIONES ANALISIS" SortExpression="OBSANALISIS" UniqueName="OBSANALISIS">
-                                            <ItemTemplate>
-                                                <asp:TextBox ID="txtObsAnalisis" runat="server" TextMode="MultiLine" CssClass="grid-textarea"></asp:TextBox>
-                                            </ItemTemplate>
-                                        </telerik:GridTemplateColumn>
+                                            <telerik:GridTemplateColumn DataField="OBSANALISIS" Display="false" HeaderText="OBSERVACIONES ANALISIS" UniqueName="OBSANALISIS" SortExpression="OBSANALISIS">
+                                                <ItemTemplate>
+                                                    <asp:TextBox ID="txtObsAnalisis" runat="server" TextMode="MultiLine"></asp:TextBox>
+                                                </ItemTemplate>
+                                            </telerik:GridTemplateColumn>
 
-                                        <telerik:GridTemplateColumn DataField="fechaObs" Display="false" HeaderText="FECHA OBSERVACIONES" SortExpression="fechaObs" UniqueName="fechaObs">
-                                            <ItemTemplate>
-                                                <telerik:RadDatePicker ID="txtFechaObs" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
-                                            </ItemTemplate>
-                                        </telerik:GridTemplateColumn>
+                                            <telerik:GridTemplateColumn DataField="fechaObs" Display="false" HeaderText="FECHA OBSERVACIONES" UniqueName="fechaObs" SortExpression="fechaObs">
+                                                <ItemTemplate>
+                                                    <telerik:RadDatePicker ID="txtFechaObs" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                                                </ItemTemplate>
+                                            </telerik:GridTemplateColumn>
 
-                                        <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="Fecha de Entrega" SortExpression="fechaEntrega" UniqueName="fechaEntrega"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="ESTADOAPROBADO" HeaderText="ESTADO SERVICIO" SortExpression="ESTADOAPROBADO" UniqueName="ESTADOAPROBADO"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="Fecha de Entrega" UniqueName="fechaEntrega" SortExpression="fechaEntrega"></telerik:GridBoundColumn>
+                                            <telerik:GridBoundColumn DataField="ESTADOAPROBADO" HeaderText="ESTADO SERVICIO" UniqueName="ESTADOAPROBADO" SortExpression="ESTADOAPROBADO"></telerik:GridBoundColumn>
 
-                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" Text="Editar" UniqueName="Editar" ></telerik:GridButtonColumn>
-                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Aprobar" ImageUrl="~/imagenes/Ok.ico" Text="Aprobar" UniqueName="Aprobar" Display="false"></telerik:GridButtonColumn>
-                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" Text="Eliminar" UniqueName="DeleteColumn" Display="false"></telerik:GridButtonColumn>
-                                    </Columns>
-                                </MasterTableView>
-                            </telerik:RadGrid>
+                                            <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" Text="Editar" UniqueName="Editar"></telerik:GridButtonColumn>
+                                            <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Desaprobar" ImageUrl="~/imagenes/retorno.png" Text="Desaprobar" UniqueName="Desaprobar"></telerik:GridButtonColumn>
+                                            <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" Text="Eliminar" UniqueName="DeleteColumn"></telerik:GridButtonColumn>
+                                        </Columns>
+                                    </MasterTableView>
+                                </telerik:RadGrid>
 
-                            <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>
-                            <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
+                                <asp:SqlDataSource ID="SqlDataSource2" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>
+                                <asp:SqlDataSource ID="SqlDataSource3" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
+                            </div>
                         </div>
 
-                        <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios aprobados">
-                            <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_ItemCommand" OnItemDataBound="RadGrid_ItemDataBoundDeclaracionIva" Visible="False" CssClass="modern-radgrid">
-                                <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                                <MasterTableView AutoGenerateColumns="False" DataKeyNames="COD">
-                                    <Columns>
-                                        <telerik:GridBoundColumn DataField="PROCESO" HeaderText="FECHA DEL PROCESO" UniqueName="PROCESO" SortExpression="PROCESO"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="NUMCOTIZACION" HeaderText="N.º COTIZACIÓN" UniqueName="NUMCOTIZACION" SortExpression="NUMCOTIZACION"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="VENDEDOR" Display="false" UniqueName="VENDEDOR" SortExpression="VENDEDOR"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="fechaVenta" Display="false" UniqueName="fechaVenta" SortExpression="fechaVenta"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" Display="false" UniqueName="DIASTRANSCURRIDOS" SortExpression="DIASTRANSCURRIDOS"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD" SortExpression="COD"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="CLIENTE" Display="false" UniqueName="CLIENTE" SortExpression="CLIENTE"></telerik:GridBoundColumn>
-
-                                        <telerik:GridBoundColumn DataField="SERVICIO" HeaderText="SERVICIO" UniqueName="SERVICIO" SortExpression="SERVICIO"></telerik:GridBoundColumn>
-
-                                        <telerik:GridBoundColumn DataField="DETALLE" Display="false" UniqueName="DETALLE" SortExpression="DETALLE"></telerik:GridBoundColumn>
-
-                                <telerik:GridTemplateColumn DataField="ASIGNACION" Display="false" HeaderText="ASIGNACION" SortExpression="ASIGNACION" UniqueName="ASIGNACION">
-                                            <ItemTemplate>
-                                                <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial"></asp:DropDownList>
-                                            </ItemTemplate>
-                                        </telerik:GridTemplateColumn>
-
-                                        <telerik:GridBoundColumn DataField="ESPECIFICACIONES" Display="false" UniqueName="ESPECIFICACIONES" SortExpression="ESPECIFICACIONES"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="OBSERVACION" Display="false" UniqueName="OBSERVACION" SortExpression="OBSERVACION"></telerik:GridBoundColumn>
-
-                                        <telerik:GridBoundColumn DataField="TIPOREGISTRO" HeaderText="Tipo" UniqueName="TIPOREGISTRO" SortExpression="TIPOREGISTRO"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" UniqueName="periodicidad" SortExpression="periodicidad"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="DETALLEREGISTRO" HeaderText="Detalle" UniqueName="DETALLEREGISTRO" SortExpression="DETALLEREGISTRO"></telerik:GridBoundColumn>
-
-                                        <telerik:GridTemplateColumn DataField="ESTADOPROC" Display="false" HeaderText="ESTADO PROCESO" UniqueName="ESTADOPROC" SortExpression="ESTADOPROC">
-                                            <ItemTemplate>
-                                                <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc"></asp:DropDownList>
-                                            </ItemTemplate>
-                                        </telerik:GridTemplateColumn>
-
-                                        <telerik:GridTemplateColumn DataField="OBSANALISIS" Display="false" HeaderText="OBSERVACIONES ANALISIS" UniqueName="OBSANALISIS" SortExpression="OBSANALISIS">
-                                            <ItemTemplate>
-                                                <asp:TextBox ID="txtObsAnalisis" runat="server" TextMode="MultiLine"></asp:TextBox>
-                                            </ItemTemplate>
-                                        </telerik:GridTemplateColumn>
-
-                                        <telerik:GridTemplateColumn DataField="fechaObs" Display="false" HeaderText="FECHA OBSERVACIONES" UniqueName="fechaObs" SortExpression="fechaObs">
-                                            <ItemTemplate>
-                                                <telerik:RadDatePicker ID="txtFechaObs" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
-                                            </ItemTemplate>
-                                        </telerik:GridTemplateColumn>
-
-                                        <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="Fecha de Entrega" UniqueName="fechaEntrega" SortExpression="fechaEntrega"></telerik:GridBoundColumn>
-                                        <telerik:GridBoundColumn DataField="ESTADOAPROBADO" HeaderText="ESTADO SERVICIO" UniqueName="ESTADOAPROBADO" SortExpression="ESTADOAPROBADO"></telerik:GridBoundColumn>
-
-                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/editar.png" Text="Editar" UniqueName="Editar"></telerik:GridButtonColumn>
-                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Desaprobar" ImageUrl="~/imagenes/retorno.png" Text="Desaprobar" UniqueName="Desaprobar"></telerik:GridButtonColumn>
-                                        <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Eliminar" ConfirmText="Eliminar registro?" ImageUrl="~/imagenes/delete.png" Text="Eliminar" UniqueName="DeleteColumn"></telerik:GridButtonColumn>
-                                    </Columns>
-                                </MasterTableView>
-                            </telerik:RadGrid>
-
-                            <asp:SqlDataSource ID="SqlDataSource2" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A'"></asp:SqlDataSource>
-                            <asp:SqlDataSource ID="SqlDataSource3" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] where estado = 'true' ORDER BY idEstadoProc"></asp:SqlDataSource>
-                        </div>
                     </div>
-
-                </div>
-                <div class="actions-footer crm-action-bar" role="group" aria-label="Acciones de actualizaci&oacute;n de la venta">
-                    <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
-                            <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Guardar incompleta" CssClass="btn-modern btn-wait" />
-                            <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Guardar y enviar al flujo" CssClass="btn-modern btn-flow" />
-                    <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn-modern btn-update" />
-                    <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn-modern btn-cancel" />
+                    <div class="actions-footer crm-action-bar" role="group" aria-label="Acciones de actualizaci&oacute;n de la venta">
+                        <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
+                        <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Guardar incompleta" CssClass="btn-modern btn-wait" />
+                        <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Guardar y enviar al flujo" CssClass="btn-modern btn-flow" />
+                        <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn-modern btn-update" />
+                        <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn-modern btn-cancel" />
+                    </div>
                 </div>
             </div>
-        </div>
-        <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"
-                        Width="1050px" Height="600px" Modal="true" Title="Generacion de Servicios" Behaviors="Close, Move">
-            <ContentTemplate>
-                <div class="window-content-wrapper crm-section">
-                    <telerik:RadGrid ID="RadGrid3" runat="server" AllowPaging="True" AllowSorting="True"
-                        Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="50" CssClass="modern-radgrid">
-                        <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                        <MasterTableView AutoGenerateColumns="False" DataKeyNames="IdServCli">
-                            <Columns>
-                                <telerik:GridBoundColumn DataField="IdServCli" DataType="System.Int32" Display="false" UniqueName="IdServCli"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="IdCli" DataType="System.Int32" Display="false" UniqueName="IdCli"></telerik:GridBoundColumn>
+            <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"
+                Width="1050px" Height="600px" Modal="true" Title="Generacion de Servicios" Behaviors="Close, Move">
+                <ContentTemplate>
+                    <div class="window-content-wrapper crm-section">
+                        <telerik:RadGrid ID="RadGrid3" runat="server" AllowPaging="True" AllowSorting="True"
+                            Culture="es-ES" OnItemCommand="RadGrid3_ItemCommand" PageSize="50" CssClass="modern-radgrid">
+                            <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                            <MasterTableView AutoGenerateColumns="False" DataKeyNames="IdServCli">
+                                <Columns>
+                                    <telerik:GridBoundColumn DataField="IdServCli" DataType="System.Int32" Display="false" UniqueName="IdServCli"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="IdCli" DataType="System.Int32" Display="false" UniqueName="IdCli"></telerik:GridBoundColumn>
 
-                                <telerik:GridBoundColumn DataField="nombre" HeaderText="Nombre Cliente" UniqueName="nombre"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" UniqueName="periodicidad"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="TipoServ" HeaderText="Tipo de Servicio" UniqueName="TipoServ"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="servicio" HeaderText="Servicio" UniqueName="servicio"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="preServicio" HeaderText="Existente" UniqueName="preServicio"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="nombre" HeaderText="Nombre Cliente" UniqueName="nombre"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="periodicidad" HeaderText="Periodicidad" UniqueName="periodicidad"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="TipoServ" HeaderText="Tipo de Servicio" UniqueName="TipoServ"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="servicio" HeaderText="Servicio" UniqueName="servicio"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="preServicio" HeaderText="Existente" UniqueName="preServicio"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn DataField="Obs" HeaderText="Observacion" UniqueName="Obs">
-                                    <ItemTemplate>
-                                        <asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" Rows="2"
-                                            CssClass="grid-textarea-light" Text='<%# DataBinder.Eval(Container, "DataItem.observacion") %>'></asp:TextBox>
-                                    </ItemTemplate>
-                                </telerik:GridTemplateColumn>
+                                    <telerik:GridTemplateColumn DataField="Obs" HeaderText="Observacion" UniqueName="Obs">
+                                        <ItemTemplate>
+                                            <asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" Rows="2"
+                                                CssClass="grid-textarea-light" Text='<%# DataBinder.Eval(Container, "DataItem.observacion") %>'></asp:TextBox>
+                                        </ItemTemplate>
+                                    </telerik:GridTemplateColumn>
 
-                                <telerik:GridTemplateColumn DataField="Generar" HeaderText="Generar" UniqueName="Generar">
-                                    <ItemTemplate>
-                                        <div class="checkbox-wrapper">
-                                            <asp:CheckBox ID="chkGenerar" runat="server" />
-                                        </div>
-                                    </ItemTemplate>
-                                </telerik:GridTemplateColumn>
-                            </Columns>
-                        </MasterTableView>
-                    </telerik:RadGrid>
+                                    <telerik:GridTemplateColumn DataField="Generar" HeaderText="Generar" UniqueName="Generar">
+                                        <ItemTemplate>
+                                            <div class="checkbox-wrapper">
+                                                <asp:CheckBox ID="chkGenerar" runat="server" />
+                                            </div>
+                                        </ItemTemplate>
+                                    </telerik:GridTemplateColumn>
+                                </Columns>
+                            </MasterTableView>
+                        </telerik:RadGrid>
 
-                    <div class="modal-footer-actions crm-action-bar" role="group" aria-label="Acciones de generaci&oacute;n de servicios">
-                        <asp:Button ID="btnGenerar" runat="server" Text="Generar Servicios Seleccionados"
-                            OnClick="btnGenerar_Click" CssClass="btn-modern btn-flow" />
+                        <div class="modal-footer-actions crm-action-bar" role="group" aria-label="Acciones de generaci&oacute;n de servicios">
+                            <asp:Button ID="btnGenerar" runat="server" Text="Generar Servicios Seleccionados"
+                                OnClick="btnGenerar_Click" CssClass="btn-modern btn-flow" />
+                        </div>
                     </div>
-                </div>
-            </ContentTemplate>
-        </telerik:RadWindow>
-        <telerik:RadWindow ID="RadWindow2" runat="server" Width="950px" Height="600px" Modal="true"
-                    Title="Consulta de Ordenes" Behaviors="Close, Move">
-            <ContentTemplate>
-                <div class="window-content-wrapper crm-section">
-                    <asp:Label ID="lblIdOrden" runat="server" CssClass="id-label-hidden"></asp:Label>
+                </ContentTemplate>
+            </telerik:RadWindow>
+            <telerik:RadWindow ID="RadWindow2" runat="server" Width="950px" Height="600px" Modal="true"
+                Title="Consulta de Ordenes" Behaviors="Close, Move">
+                <ContentTemplate>
+                    <div class="window-content-wrapper crm-section">
+                        <asp:Label ID="lblIdOrden" runat="server" CssClass="id-label-hidden"></asp:Label>
 
-                    <div class="section-divider-center crm-section-header">
-                                <span>&Oacute;rdenes Registradas</span>
+                        <div class="section-divider-center crm-section-header">
+                            <span>&Oacute;rdenes Registradas</span>
+                        </div>
+
+                        <telerik:RadGrid ID="rdgOrdenes" runat="server" Culture="es-ES" OnItemCommand="rdgOrdenes_ItemCommand"
+                            CssClass="modern-radgrid">
+                            <GroupingSettings CollapseAllTooltip="Collapse all groups" />
+                            <MasterTableView AutoGenerateColumns="False">
+                                <Columns>
+                                    <telerik:GridBoundColumn Display="false" DataField="sec" UniqueName="sec"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="ASESOR" HeaderText="Asesor" UniqueName="ASESOR"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="AGENCIA" HeaderText="Agencia" UniqueName="AGENCIA"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="apellidoPaterno" HeaderText="Apellido Paterno" UniqueName="apellidoPaterno"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="apellidoMaterno" HeaderText="Apellido Materno" UniqueName="apellidoMaterno"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="Nombre1" HeaderText="Nombre" UniqueName="Nombre1"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="Nombre2" Display="false" UniqueName="Nombre2"></telerik:GridBoundColumn>
+
+                                    <telerik:GridBoundColumn DataField="fecha" DataType="System.DateTime" HeaderText="Fecha"
+                                        DataFormatString="{0:dd/MM/yyyy}" UniqueName="fecha">
+                                    </telerik:GridBoundColumn>
+
+                                    <telerik:GridBoundColumn DataField="Servicio" HeaderText="Servicio" UniqueName="Servicio"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="periodos" HeaderText="Periodos" UniqueName="periodos"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="valor" DataType="System.Decimal" HeaderText="Valor"
+                                        DataFormatString="{0:C}" UniqueName="valor">
+                                    </telerik:GridBoundColumn>
+
+                                    <%-- Columnas Ocultas para CodeBehind --%>
+                                    <telerik:GridBoundColumn DataField="estado" Display="false" UniqueName="estado"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="obs" Display="false" UniqueName="obs"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="fechaObs" Display="false" UniqueName="fechaObs"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="horaObs" Display="false" UniqueName="horaObs"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="Obs2" Display="false" UniqueName="Obs2"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="cargadoSRI" Display="false" UniqueName="cargadoSRI"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="fechaCarga" Display="false" UniqueName="fechaCarga"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="pagoRealizado" Display="false" UniqueName="pagoRealizado"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="usu_nombre" Display="false" UniqueName="usu_nombre"></telerik:GridBoundColumn>
+                                    <telerik:GridBoundColumn DataField="idCliente" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
+
+                                    <telerik:GridButtonColumn ButtonType="LinkButton" Text="Seleccionar" CommandName="Seleccionar"
+                                        HeaderStyle-Width="100px" ItemStyle-CssClass="select-link">
+                                    </telerik:GridButtonColumn>
+                                </Columns>
+                            </MasterTableView>
+                        </telerik:RadGrid>
                     </div>
 
-                    <telerik:RadGrid ID="rdgOrdenes" runat="server" Culture="es-ES" OnItemCommand="rdgOrdenes_ItemCommand"
-                        CssClass="modern-radgrid">
-                        <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                        <MasterTableView AutoGenerateColumns="False">
-                            <Columns>
-                                <telerik:GridBoundColumn Display="false" DataField="sec" UniqueName="sec"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="ASESOR" HeaderText="Asesor" UniqueName="ASESOR"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="AGENCIA" HeaderText="Agencia" UniqueName="AGENCIA"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="apellidoPaterno" HeaderText="Apellido Paterno" UniqueName="apellidoPaterno"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="apellidoMaterno" HeaderText="Apellido Materno" UniqueName="apellidoMaterno"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="Nombre1" HeaderText="Nombre" UniqueName="Nombre1"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="Nombre2" Display="false" UniqueName="Nombre2"></telerik:GridBoundColumn>
-
-                                <telerik:GridBoundColumn DataField="fecha" DataType="System.DateTime" HeaderText="Fecha"
-                                    DataFormatString="{0:dd/MM/yyyy}" UniqueName="fecha">
-                                </telerik:GridBoundColumn>
-
-                                <telerik:GridBoundColumn DataField="Servicio" HeaderText="Servicio" UniqueName="Servicio"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="periodos" HeaderText="Periodos" UniqueName="periodos"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="valor" DataType="System.Decimal" HeaderText="Valor"
-                                    DataFormatString="{0:C}" UniqueName="valor">
-                                </telerik:GridBoundColumn>
-
-                                <%-- Columnas Ocultas para CodeBehind --%>
-                                <telerik:GridBoundColumn DataField="estado" Display="false" UniqueName="estado"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="obs" Display="false" UniqueName="obs"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="fechaObs" Display="false" UniqueName="fechaObs"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="horaObs" Display="false" UniqueName="horaObs"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="Obs2" Display="false" UniqueName="Obs2"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="cargadoSRI" Display="false" UniqueName="cargadoSRI"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="fechaCarga" Display="false" UniqueName="fechaCarga"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="pagoRealizado" Display="false" UniqueName="pagoRealizado"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="usu_nombre" Display="false" UniqueName="usu_nombre"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="idCliente" Display="false" UniqueName="idCliente"></telerik:GridBoundColumn>
-
-                                <telerik:GridButtonColumn ButtonType="LinkButton" Text="Seleccionar" CommandName="Seleccionar"
-                                    HeaderStyle-Width="100px" ItemStyle-CssClass="select-link">
-                                </telerik:GridButtonColumn>
-                            </Columns>
-                        </MasterTableView>
-                    </telerik:RadGrid>
-                </div>
-
-            </ContentTemplate>
-        </telerik:RadWindow>
-    </ContentTemplate>
+                </ContentTemplate>
+            </telerik:RadWindow>
+        </ContentTemplate>
         <Triggers>
+            <asp:AsyncPostBackTrigger ControlID="ddlServiciosPeriodicos" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="cbx_opcion" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlServicioLinea" EventName="SelectedIndexChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlPeriodicidad" EventName="SelectedIndexChanged" />
