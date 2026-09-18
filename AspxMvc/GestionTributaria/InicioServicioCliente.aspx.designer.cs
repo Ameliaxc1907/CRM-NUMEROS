@@ -40,6 +40,8 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.GridView gvCasos;
         protected global::System.Web.UI.WebControls.Repeater rptClientesAtencion;
         protected global::System.Web.UI.WebControls.Repeater rptPendientesCliente;
+        protected global::System.Web.UI.UpdatePanel upAgenda;
+        protected global::System.Web.UI.Timer tmrAgenda;
         protected global::System.Web.UI.WebControls.Repeater rptTareas;
         protected global::System.Web.UI.WebControls.Repeater rptMensajes;
     }

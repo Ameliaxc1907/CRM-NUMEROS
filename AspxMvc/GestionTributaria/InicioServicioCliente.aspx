@@ -737,19 +737,24 @@
             </article>
 
             <article id="agenda-dia" class="sc-card sc-panel">
-                <div class="sc-panel-head"><h2 class="sc-panel-title">Agenda del día</h2><a class="sc-panel-link" href="<%= ResolveUrl("~/GestionTributaria/gtToDo.aspx") %>">Ver agenda completa</a></div>
+                <div class="sc-panel-head"><h2 class="sc-panel-title">Agenda de la semana</h2><a class="sc-panel-link" href="<%= ResolveUrl("~/GestionTributaria/gtToDo.aspx") %>">Ver agenda completa</a></div>
+                <asp:UpdatePanel ID="upAgenda" runat="server" UpdateMode="Conditional">
+                    <ContentTemplate>
+                    <asp:Timer ID="tmrAgenda" runat="server" Interval="10000" OnTick="tmrAgenda_Tick" />
                 <div class="sc-agenda-list">
                     <asp:Repeater ID="rptTareas" runat="server">
                         <ItemTemplate>
                             <div class="sc-agenda-item">
-                                <div class="sc-agenda-time"><%# Eval("FechaAgenda", "{0:HH:mm}") %></div><span class="sc-agenda-dot"></span>
+                                <div class="sc-agenda-time" title='<%# Eval("FechaAgenda", "{0:dd/MM/yyyy HH:mm}") %>'><%# Eval("FechaAgenda", "{0:dd/MM}") %><br /><%# Eval("FechaAgenda", "{0:HH:mm}") %></div><span class="sc-agenda-dot"></span>
                                 <div><div class="sc-item-title"><%# Server.HtmlEncode(Convert.ToString(Eval("Asunto"))) %></div><div class="sc-item-subtitle"><%# Server.HtmlEncode(Convert.ToString(Eval("Detalle"))) %></div></div>
                                 <span class='<%# GetStatusCss(Eval("Estado")) %>'><%# Server.HtmlEncode(Convert.ToString(Eval("Estado"))) %></span>
                             </div>
                         </ItemTemplate>
-                        <FooterTemplate><asp:Label ID="lblSinAgenda" runat="server" Visible='<%# rptTareas.Items.Count == 0 %>' CssClass="sc-empty" Text="No hay actividades pendientes en la agenda."></asp:Label></FooterTemplate>
+                        <FooterTemplate><asp:Label ID="lblSinAgenda" runat="server" Visible='<%# rptTareas.Items.Count == 0 %>' CssClass="sc-empty" Text="No tienes actividades pendientes para esta semana."></asp:Label></FooterTemplate>
                     </asp:Repeater>
                 </div>
+                    </ContentTemplate>
+                </asp:UpdatePanel>
             </article>
 
             <article id="pendientes-cliente" class="sc-card sc-panel">
@@ -817,4 +822,16 @@
             </div>
         </details>
     </div>
+    <script>
+        (function () {
+            function actualizarAgenda() {
+                if (document.hidden || typeof __doPostBack !== 'function') return;
+                if (typeof Sys !== 'undefined' && Sys.WebForms &&
+                    Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack()) return;
+                __doPostBack('<%= tmrAgenda.UniqueID %>', '');
+            }
+            window.addEventListener('focus', actualizarAgenda);
+            document.addEventListener('visibilitychange', actualizarAgenda);
+        })();
+    </script>
 </asp:Content>

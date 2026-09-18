@@ -65,6 +65,20 @@ namespace AspxMvc.GestionTributaria
             EjecutarCargaDashboard();
         }
 
+        protected void tmrAgenda_Tick(object sender, EventArgs e)
+        {
+            if (Session["userName"] == null) return;
+
+            try
+            {
+                CargarTareas(ObtenerEnteroSesion("userId"));
+            }
+            catch (Exception ex)
+            {
+                Trace.Warn("ServicioClienteAgenda", ex.Message, ex);
+            }
+        }
+
         protected string GetRiskCss(object value)
         {
             string riesgo = Convert.ToString(value);
@@ -566,20 +580,29 @@ namespace AspxMvc.GestionTributaria
         private void CargarTareas(int idUsuario)
         {
             const string consulta = @"
+                DECLARE @Ahora datetime = GETDATE();
+                DECLARE @InicioDia date = CONVERT(date, @Ahora);
+                DECLARE @InicioSemana date = DATEADD(day, -(DATEDIFF(day, CONVERT(date, '19000101', 112), @InicioDia) % 7), @InicioDia);
+                DECLARE @FinSemana date = DATEADD(day, 7, @InicioSemana);
+
                 SELECT TOP (5)
                     ISNULL(tar_asunto, 'Tarea sin asunto') AS Asunto,
                     ISNULL(tar_descripcion, 'Seguimiento programado') AS Detalle,
                     CASE
-                        WHEN tar_fin IS NOT NULL AND tar_fin < GETDATE() THEN 'Vencida'
+                        WHEN tar_fin IS NOT NULL AND tar_fin < @Ahora THEN 'Vencida'
+                        WHEN COALESCE(tar_inicio, tar_fin) < @InicioDia THEN 'En curso'
                         ELSE 'Programada'
                     END AS Estado,
-                    COALESCE(tar_inicio, tar_fin, GETDATE()) AS FechaAgenda
+                    COALESCE(tar_inicio, tar_fin) AS FechaAgenda
                 FROM Tarea
                 WHERE usu_asignado = @IdUsuario
                   AND ISNULL(tar_estado, '') NOT IN ('Completada', 'Eliminado')
+                  AND COALESCE(tar_inicio, tar_fin) < @FinSemana
+                  AND (COALESCE(tar_inicio, tar_fin) >= @InicioSemana OR tar_fin > @InicioSemana)
                 ORDER BY
-                    CASE WHEN CAST(COALESCE(tar_inicio, tar_fin, GETDATE()) AS date) = CONVERT(date, GETDATE()) THEN 0 ELSE 1 END,
-                    COALESCE(tar_inicio, tar_fin, GETDATE()) ASC";
+                    CASE WHEN tar_fin IS NOT NULL AND tar_fin < @Ahora THEN 0 ELSE 1 END,
+                    COALESCE(tar_inicio, tar_fin) ASC,
+                    tar_secuencial ASC";
 
             rptTareas.DataSource = EjecutarTablaConUsuario(consulta, idUsuario, false);
             rptTareas.DataBind();
