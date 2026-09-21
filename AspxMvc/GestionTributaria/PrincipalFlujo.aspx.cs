@@ -105,7 +105,7 @@ namespace AspxMvc.GestionTributaria
 
             Page.Title = "Gestiones devueltas";
             lblFlujoSubtitulo.Text = comercial ? "Gestión Comercial" : "Servicio al Cliente";
-            lblFlujoTitulo.Text = "GESTIONES";
+            lblFlujoTitulo.Text = "VENTAS DEVUELTAS";
             lblFlujoEstado.Text = estado > 0 ? "Ventas devueltas por Análisis" : "Bandeja no disponible";
             pnlAvisoGestiones.Visible = true;
             lblAvisoGestiones.Text = estado > 0

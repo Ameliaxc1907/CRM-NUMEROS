@@ -14,6 +14,12 @@ if (args.Contains("--solo-correspondencia"))
     return;
 }
 
+if (args.Contains("--solo-respaldo-normal"))
+{
+    await RespaldoNormalChecks.RunAsync();
+    return;
+}
+
 var extractor = typeof(SriService).Assembly.GetType("ApiTramites.CrmWorker.ValorAprobadoPdf")!.GetMethod("Extraer")!;
 if (args.Contains("--pdf-locales"))
 {

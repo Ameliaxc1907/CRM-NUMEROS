@@ -115,14 +115,19 @@ public static class SriValorConIntereses
         return Math.Max(500m, Math.Min(100000m, aprobado * 2.00m));
     }
 
-    public static bool EsValorCompatible(decimal valor, decimal aprobado)
+    public static bool EsValorCompatible(decimal valor, decimal aprobado, bool referenciaEsValorSolicitado = false)
     {
-        if (aprobado <= 0 || valor < aprobado - 0.02m) return false;
+        if (aprobado <= 0) return false;
+        var toleranciaInferior = referenciaEsValorSolicitado
+            ? Math.Max(1m, Math.Min(50m, aprobado * 0.005m))
+            : 0.02m;
+        if (valor < aprobado - toleranciaInferior) return false;
         return valor - aprobado <= MargenIntereses(aprobado);
     }
 
     public static IReadOnlyList<EmisionSri> LeerMovimientos(string nombre, string fecha, string codigo,
-        string montoMovimiento, string saldoFinal, DateTime referencia, decimal aprobado)
+        string montoMovimiento, string saldoFinal, DateTime referencia, decimal aprobado,
+        bool referenciaEsValorSolicitado = false)
     {
         var nombreNormalizado = Normalizar(nombre);
         if (!nombreNormalizado.Contains("EMISION", StringComparison.Ordinal) ||
@@ -139,9 +144,9 @@ public static class SriValorConIntereses
 
         // SALDO FINAL es la fuente del total aprobado más intereses. El monto del
         // movimiento se usa únicamente cuando la fila no contiene un saldo válido.
-        if (saldo.HasValue && EsValorCompatible(saldo.Value, aprobado))
+        if (saldo.HasValue && EsValorCompatible(saldo.Value, aprobado, referenciaEsValorSolicitado))
             candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, saldo.Value, "ESTADO_CUENTA_SALDO"));
-        else if (monto.HasValue && EsValorCompatible(monto.Value, aprobado))
+        else if (monto.HasValue && EsValorCompatible(monto.Value, aprobado, referenciaEsValorSolicitado))
             candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, monto.Value, "ESTADO_CUENTA_MONTO"));
 
         return candidatos
@@ -161,10 +166,11 @@ public static class SriValorConIntereses
     public static ResultadoValorConIntereses ResolverEstadoCuenta(
         IEnumerable<EmisionSri> emisiones,
         DateTime referencia,
-        decimal aprobado)
+        decimal aprobado,
+        bool referenciaEsValorSolicitado = false)
     {
         var compatibles = emisiones
-            .Where(e => EsValorCompatible(e.Valor, aprobado) && FechaCercana(e.Fecha, referencia))
+            .Where(e => EsValorCompatible(e.Valor, aprobado, referenciaEsValorSolicitado) && FechaCercana(e.Fecha, referencia))
             .GroupBy(e => new { e.Codigo, e.Fecha, e.Valor })
             .Select(g => g.OrderBy(x => PrioridadFuente(x.Fuente)).First())
             .ToList();

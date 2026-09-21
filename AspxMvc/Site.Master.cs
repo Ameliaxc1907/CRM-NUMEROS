@@ -86,6 +86,7 @@ namespace AspxMvc
                     CompletarMenuGestiones();
                     CompletarMenuCobranza();
                     ReubicarRenovacionEnServicioCliente();
+                    ConfigurarDashboardServicioCliente();
                     ConservarSoloModuloCobranza();
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
@@ -211,12 +212,15 @@ namespace AspxMvc
         private void CompletarMenuGestiones()
         {
             string modulo = ObtenerModuloActual().ToUpperInvariant();
-            string bandeja;
-            if (modulo.Contains("COMERCIAL"))
-                bandeja = "COMERCIAL";
-            else if (modulo.Contains("EXPERTICIA"))
-                bandeja = "SERVICIO_CLIENTE";
-            else
+            if (modulo.Contains("EXPERTICIA"))
+            {
+                EliminarItemPorTexto(RadMenu1.Items, "GESTIONES");
+                AgregarItemSiNoExiste(RadMenu1.Items, "VENTAS DEVUELTAS",
+                    "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE");
+                return;
+            }
+
+            if (!modulo.Contains("COMERCIAL"))
                 return;
 
             RadMenuItem gestiones = BuscarItemPorTexto(RadMenu1.Items, "GESTIONES");
@@ -227,10 +231,9 @@ namespace AspxMvc
             }
             gestiones.NavigateUrl = string.Empty;
             AgregarItemSiNoExiste(gestiones.Items, "VENTAS DEVUELTAS",
-                "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=" + bandeja);
-            if (modulo.Contains("COMERCIAL"))
-                AgregarItemSiNoExiste(gestiones.Items, "REGISTRO DE PAGOS",
-                    "~/GestionTributaria/Cobranza/RegistroPago.aspx");
+                "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=COMERCIAL");
+            AgregarItemSiNoExiste(gestiones.Items, "REGISTRO DE PAGOS",
+                "~/GestionTributaria/Cobranza/RegistroPago.aspx");
         }
 
         private void CompletarMenuCobranza()
@@ -280,8 +283,26 @@ namespace AspxMvc
                 return;
             }
 
-            if (modulo.Contains("EXPERTICIA"))
-                AgregarItemSiNoExiste(RadMenu1.Items, "Renovación", urlRenovacion);
+        }
+
+        private void ConfigurarDashboardServicioCliente()
+        {
+            if (!ObtenerModuloActual().ToUpperInvariant().Contains("EXPERTICIA"))
+                return;
+
+            RadMenuItem dashboard = BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AL CLIENTE");
+            if (dashboard == null)
+            {
+                dashboard = new RadMenuItem();
+                RadMenu1.Items.Insert(0, dashboard);
+            }
+
+            dashboard.Text = "DASHBOARD";
+            dashboard.NavigateUrl = "~/GestionTributaria/InicioServicioCliente.aspx";
+            dashboard.Items.Clear();
+
+            EliminarItemPorTexto(RadMenu1.Items, "Renovacion");
+            EliminarItemPorTexto(RadMenu1.Items, "Renovación");
         }
 
         private void ConservarSoloModuloCobranza()

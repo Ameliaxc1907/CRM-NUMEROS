@@ -216,6 +216,7 @@
     <Content Include="Content\bootstrap.min.css" />
     <Content Include="Content\app-loader.css" />
     <Content Include="Content\worker-finalizacion.css" />
+    <Content Include="Content\ventas-devueltas.css" />
     <Content Include="Content\cobranza-operaciones.css" />
     <Content Include="Content\commercial-workflow.css" />
     <Content Include="Content\flujo-analisis.css" />

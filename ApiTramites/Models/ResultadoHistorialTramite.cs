@@ -9,6 +9,10 @@ public sealed record ResultadoHistorialTramite(
 {
     public DateTime? FechaIngreso { get; init; }
 
+    public string? NumeroContestacion { get; init; }
+
+    public DateTime? FechaNotificacion { get; init; }
+
     public IReadOnlyList<DocumentoHistorialTramiteDescargado> Documentos { get; init; } =
         Array.Empty<DocumentoHistorialTramiteDescargado>();
 }
