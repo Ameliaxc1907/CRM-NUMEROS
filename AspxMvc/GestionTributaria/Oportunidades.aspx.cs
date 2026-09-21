@@ -436,7 +436,7 @@ namespace AspxMvc.GestionTributaria
 
             SqlCommand insertar = CrearComando(conexion, transaccion, @"INSERT INTO CLIENTES
                 (nombreRazonSocial,celular,correo,estado,usuario,fechaIngreso,observaciones)
-                VALUES (@nombre,@telefono,@correo,'A',@usuario,GETDATE(),'Cliente provisional creado desde una oportunidad para cotización');
+                VALUES (UPPER(@nombre),@telefono,@correo,'A',@usuario,GETDATE(),'Cliente provisional creado desde una oportunidad para cotización');
                 SELECT CAST(SCOPE_IDENTITY() AS INT);");
             insertar.Parameters.AddWithValue("@nombre", nombre);
             insertar.Parameters.AddWithValue("@telefono", telefono);
@@ -711,7 +711,7 @@ namespace AspxMvc.GestionTributaria
         private static void ActualizarClienteProvisional(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId, string nombre, string correo, string telefono)
         {
             SqlCommand actualizar = CrearComando(conexion, transaccion, @"UPDATE c
-                SET c.nombreRazonSocial=@nombre,c.correo=@correo,c.celular=@telefono
+                SET c.nombreRazonSocial=UPPER(@nombre),c.correo=@correo,c.celular=@telefono
                 FROM CLIENTES c
                 INNER JOIN ComercialOportunidad o ON o.ClienteId=c.codCliente
                 WHERE o.Id=@id

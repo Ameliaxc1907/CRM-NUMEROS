@@ -1966,7 +1966,7 @@ namespace AspxMvc
         {
             sqlMetodos sql = new sqlMetodos();
             DataTable dt;
-            dt = sql.EjecutarConsulta("select usu_nombre, usu_secuencial from usuario where tipoUsuario in(2,3)", null).Tables[0];
+            dt = sql.EjecutarConsulta("select usu_nombre, usu_secuencial from usuario where tipoUsuario in(2,3,6,13) and usu_estado = 'A' order by usu_nombre", null).Tables[0];
             cbxVendedor2.DataTextField = "usu_nombre";
             cbxVendedor2.DataValueField = "usu_secuencial";
             cbxVendedor2.DataSource = dt;

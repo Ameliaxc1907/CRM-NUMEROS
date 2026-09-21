@@ -891,6 +891,7 @@
     <Compile Include="Datos\CLIENTES.cs">
       <DependentUpon>Model1.tt</DependentUpon>
     </Compile>
+    <Compile Include="Datos\ClienteNombreNormalization.cs" />
     <Compile Include="Datos\CLIENTESDESCUENTO.cs">
       <DependentUpon>Model1.tt</DependentUpon>
     </Compile>

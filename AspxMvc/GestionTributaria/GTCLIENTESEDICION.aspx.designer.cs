@@ -951,6 +951,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel Panel2;
 
         /// <summary>
+        /// Control ddlInstitucion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlInstitucion;
+
+        /// <summary>
         /// Control txtNomInst.
         /// </summary>
         /// <remarks>
@@ -959,7 +968,14 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNomInst;
 
-        protected global::System.Web.UI.WebControls.DropDownList ddlInstitucion;
+        /// <summary>
+        /// Control ddlSistemaFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlSistemaFacturacion;
 
         /// <summary>
         /// Control txtUsuario.
@@ -974,19 +990,10 @@ namespace AspxMvc.GestionTributaria
         /// Control txtAdicional.
         /// </summary>
         /// <remarks>
-        /// Campo generado automÃ¡ticamente.
-        /// Para modificarlo, mueva la declaraciÃ³n del campo del archivo del diseÃ±ador al archivo de cÃ³digo subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtAdicional;
-
-        /// <summary>
-        /// Control ImageButton3.
-        /// </summary>
-        /// <remarks>
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.ImageButton ImageButton3;
+        protected global::System.Web.UI.WebControls.TextBox txtAdicional;
 
         /// <summary>
         /// Control txtContrasena.
@@ -996,6 +1003,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtContrasena;
+
+        /// <summary>
+        /// Control ImageButton3.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.ImageButton ImageButton3;
 
         /// <summary>
         /// Control lblIdClaves.
