@@ -50,7 +50,7 @@ namespace AspxMvc.Clases
             try
             {
                 Datos.Usuario us = new Datos.Usuario();
-                us = db.Usuario.Single(a => a.usu_userName == userName && a.usu_usuPassword == pass);
+                us = db.Usuario.Single(a => a.usu_userName == userName && a.usu_usuPassword == pass && a.usu_estado == "A");
                 return us.usu_secuencial;
             }
             catch(Exception ex)

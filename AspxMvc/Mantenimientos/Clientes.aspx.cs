@@ -24,6 +24,8 @@ namespace AspxMvc
 {
     public partial class Formulario_web1 : System.Web.UI.Page
     {
+        private const string ValorOtraInstitucion = "__OTROS__";
+        private const string SeparadorSistemaFacturacion = " | Sistema de facturacion: ";
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
         private string urlContinuacionOportunidad;
@@ -504,6 +506,8 @@ namespace AspxMvc
         void AgregarClaveMemoria()
         {
             int sec = v.validaNumInt(lblIdClaves.Text);
+            if (!InstitucionCredencialCompleta() || txtUsuario.Text.Trim() == "" || (txtContrasena.Text.Trim() == "" && sec <= 0))
+                return;
             DataTable dt = TablaPendiente(PendClavesKey);
             DataRow row = sec != 0 ? FilaPorSec(dt, sec) : null;
             if (row == null)
@@ -918,6 +922,7 @@ namespace AspxMvc
 
         bool AsegurarClienteParaDetalle()
         {
+            NormalizarCamposNombreCliente();
             if (v.validaNumInt(lblIdCliente.Text) > 0)
                 return true;
 
@@ -1068,7 +1073,7 @@ namespace AspxMvc
             sqlMetodos sql = new sqlMetodos();
             DataTable dt;
             string idUser = Session["userId"].ToString();
-            dt = sql.EjecutarConsulta("select usu_nombre, usu_secuencial from usuario where tipoUsuario in(2,3)", null).Tables[0];
+            dt = sql.EjecutarConsulta("select usu_nombre, usu_secuencial from usuario where tipoUsuario in(2,3,6,13) and usu_estado = 'A' order by usu_nombre", null).Tables[0];
             cbxVendedor.DataTextField = "usu_nombre";
             cbxVendedor.DataValueField = "usu_secuencial";
             cbxVendedor.DataSource = dt;
@@ -1160,27 +1165,84 @@ namespace AspxMvc
         void SeleccionarInstitucion(string institucion)
         {
             string valor = NormalizarInstitucion(institucion);
-            for (int i = ddlInstitucion.Items.Count - 1; i >= 0; i--)
+            string nombreInstitucion = valor;
+            string sistemaFacturacion = "";
+            int separador = valor.IndexOf(SeparadorSistemaFacturacion, StringComparison.OrdinalIgnoreCase);
+            if (separador >= 0)
             {
-                if (ddlInstitucion.Items[i].Value != "" && NormalizarInstitucion(ddlInstitucion.Items[i].Value) == "")
-                    ddlInstitucion.Items.RemoveAt(i);
+                nombreInstitucion = valor.Substring(0, separador).Trim();
+                sistemaFacturacion = valor.Substring(separador + SeparadorSistemaFacturacion.Length).Trim();
             }
-            txtNomInst.Text = valor;
-            if (ddlInstitucion.Items.FindByValue(valor) == null && valor != "")
-                ddlInstitucion.Items.Add(new ListItem(valor, valor));
-            ddlInstitucion.SelectedValue = valor;
+
+            ListItem opcion = ddlInstitucion.Items.Cast<ListItem>().FirstOrDefault(a =>
+                a.Value != "" && a.Value != ValorOtraInstitucion &&
+                string.Equals(NormalizarInstitucion(a.Value), nombreInstitucion, StringComparison.OrdinalIgnoreCase));
+
+            ddlSistemaFacturacion.SelectedIndex = 0;
+            if (opcion != null || valor == "")
+            {
+                ddlInstitucion.SelectedValue = opcion == null ? "" : opcion.Value;
+                txtNomInst.Text = opcion == null ? "" : opcion.Value;
+                return;
+            }
+
+            if (sistemaFacturacion == "" && EsSistemaFacturacion(nombreInstitucion))
+            {
+                sistemaFacturacion = nombreInstitucion;
+                nombreInstitucion = "Sistema de facturacion";
+            }
+
+            ddlInstitucion.SelectedValue = ValorOtraInstitucion;
+            txtNomInst.Text = nombreInstitucion;
+            ListItem sistema = ddlSistemaFacturacion.Items.Cast<ListItem>().FirstOrDefault(a =>
+                string.Equals(a.Value, sistemaFacturacion, StringComparison.OrdinalIgnoreCase));
+            if (sistema != null)
+                ddlSistemaFacturacion.SelectedValue = sistema.Value;
         }
 
         string InstitucionSeleccionada()
         {
-            string valor = NormalizarInstitucion(ddlInstitucion.SelectedValue);
-            txtNomInst.Text = valor;
-            return valor;
+            if (ddlInstitucion.SelectedValue != ValorOtraInstitucion)
+            {
+                string valor = NormalizarInstitucion(ddlInstitucion.SelectedValue);
+                txtNomInst.Text = valor;
+                return valor;
+            }
+
+            string nombreInstitucion = NormalizarInstitucion(txtNomInst.Text);
+            string sistemaFacturacion = NormalizarInstitucion(ddlSistemaFacturacion.SelectedValue);
+            if (nombreInstitucion == "")
+                return "";
+            return sistemaFacturacion == ""
+                ? nombreInstitucion
+                : nombreInstitucion + SeparadorSistemaFacturacion + sistemaFacturacion;
+        }
+
+        bool InstitucionCredencialCompleta()
+        {
+            if (ddlInstitucion.SelectedValue == ValorOtraInstitucion)
+                return NormalizarInstitucion(txtNomInst.Text) != "" && ddlSistemaFacturacion.SelectedValue != "";
+            return ddlInstitucion.SelectedValue != "";
+        }
+
+        static bool EsSistemaFacturacion(string valor)
+        {
+            return new[] { "Iconta", "Contifico", "Perseo", "Fenix" }
+                .Any(a => string.Equals(a, valor, StringComparison.OrdinalIgnoreCase));
         }
 
         static string NormalizarInstitucion(string institucion)
         {
             return HttpUtility.HtmlDecode(institucion ?? "").Replace("\u00A0", " ").Trim();
+        }
+
+        void NormalizarCamposNombreCliente()
+        {
+            txtApellidoP.Text = (txtApellidoP.Text ?? "").Trim().ToUpperInvariant();
+            txtApellidoM.Text = (txtApellidoM.Text ?? "").Trim().ToUpperInvariant();
+            txtNombre1.Text = (txtNombre1.Text ?? "").Trim().ToUpperInvariant();
+            txtNombre2.Text = (txtNombre2.Text ?? "").Trim().ToUpperInvariant();
+            txtRazonSocialSoc.Text = (txtRazonSocialSoc.Text ?? "").Trim().ToUpperInvariant();
         }
         void cargaActividades()
         {
@@ -1417,9 +1479,11 @@ namespace AspxMvc
         {
             if (InstitucionSeleccionada() == "" && txtUsuario.Text.Trim() == "" && txtContrasena.Text.Trim() == "")
                 return true;
-            if (InstitucionSeleccionada() == "" || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
+            if (!InstitucionCredencialCompleta() || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
             {
-                Mensaje("Es necesario llenar los tres campos de claves y contraseñas");
+                Mensaje(ddlInstitucion.SelectedValue == ValorOtraInstitucion
+                    ? "Ingrese la institución, seleccione el sistema de facturación y complete usuario y contraseña"
+                    : "Es necesario llenar institución, usuario y contraseña");
                 return false;
             }
             return true;
@@ -1460,6 +1524,7 @@ namespace AspxMvc
 
         Boolean grabarClienteGeneral()
         {
+            NormalizarCamposNombreCliente();
             Datos.validaciones va = new Datos.validaciones();
             bool requiereDatosCompletos = !OmitirValidacionesFormularioTemporalmente || EsClienteDesdeOportunidad();
             if (requiereDatosCompletos)
@@ -2886,9 +2951,12 @@ namespace AspxMvc
 
         protected void ImageButton3_Click(object sender, ImageClickEventArgs e)
         {
-            if (InstitucionSeleccionada() == "" || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
+            if (!InstitucionCredencialCompleta() || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
             {
-                ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Es necesario llenar los tres campos con información para registrar la operación.')", true);
+                string mensaje = ddlInstitucion.SelectedValue == ValorOtraInstitucion
+                    ? "Ingrese la institución, seleccione el sistema de facturación y complete usuario y contraseña."
+                    : "Es necesario llenar institución, usuario y contraseña.";
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('" + mensaje + "')", true);
                 return;
             }
             AgregarClaveMemoria();

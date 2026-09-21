@@ -3,6 +3,34 @@
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
+        function actualizarCamposInstitucion(select, limpiar) {
+            var esOtros = select && select.value === "__OTROS__";
+            var grupoNombre = document.getElementById("grupoOtraInstitucion");
+            var grupoSistema = document.getElementById("grupoSistemaFacturacion");
+            var nombre = document.getElementById("<%= txtNomInst.ClientID %>");
+            var sistema = document.getElementById("<%= ddlSistemaFacturacion.ClientID %>");
+
+            if (grupoNombre) grupoNombre.style.display = esOtros ? "block" : "none";
+            if (grupoSistema) grupoSistema.style.display = esOtros ? "block" : "none";
+            if (!nombre || !sistema) return;
+
+            if (esOtros) {
+                if (limpiar) {
+                    nombre.value = "";
+                    sistema.selectedIndex = 0;
+                }
+                if (limpiar) nombre.focus();
+            } else {
+                nombre.value = select ? select.value : "";
+                sistema.selectedIndex = 0;
+            }
+        }
+
+        function inicializarCamposInstitucion() {
+            var select = document.getElementById("<%= ddlInstitucion.ClientID %>");
+            if (select) actualizarCamposInstitucion(select, false);
+        }
+
         function bindIdentificacionValidation(ddlId, txtId) {
             var ddl = document.getElementById(ddlId);
             var txt = document.getElementById(txtId);
@@ -49,8 +77,11 @@
                 Sys.Application.add_load(function() {
                     bindIdentificacionValidation('<%= cbxTIdentNat.ClientID %>', '<%= txtNIdentNat.ClientID %>');
                     bindIdentificacionValidation('<%= ddlTipoIdSoc.ClientID %>', '<%= txtNumIdSoc.ClientID %>');
+                    inicializarCamposInstitucion();
                 });
             }
+
+            inicializarCamposInstitucion();
         });
 
         function formatearReferidos(texto) {
@@ -89,6 +120,11 @@
             Sys.WebForms.PageRequestManager.getInstance().add_endRequest(inicializarReferidos);
         }
     </script>
+    <style>
+        .client-name-uppercase {
+            text-transform: uppercase;
+        }
+    </style>
     <style>
         .header-minimalist {
             background-color: #ffffff;
@@ -1003,12 +1039,12 @@
 
                                         <div class="form-group">
                                             <label class="label-modern">Apellido Paterno:</label>
-                                            <asp:TextBox ID="txtApellidoP" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                            <asp:TextBox ID="txtApellidoP" runat="server" CssClass="input-modern-full client-name-uppercase" oninput="this.value=this.value.toLocaleUpperCase('es-EC');"></asp:TextBox>
                                         </div>
 
                                         <div class="form-group">
                                             <label class="label-modern">Apellido Materno:</label>
-                                            <asp:TextBox ID="txtApellidoM" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                            <asp:TextBox ID="txtApellidoM" runat="server" CssClass="input-modern-full client-name-uppercase" oninput="this.value=this.value.toLocaleUpperCase('es-EC');"></asp:TextBox>
                                             <asp:TextBox ID="txtNombre" runat="server" Visible="False" CssClass="input-modern-full"></asp:TextBox>
                                         </div>
 
@@ -1029,12 +1065,12 @@
 
                                         <div class="form-group">
                                             <label class="label-modern">Primer Nombre:</label>
-                                            <asp:TextBox ID="txtNombre1" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                            <asp:TextBox ID="txtNombre1" runat="server" CssClass="input-modern-full client-name-uppercase" oninput="this.value=this.value.toLocaleUpperCase('es-EC');"></asp:TextBox>
                                         </div>
 
                                         <div class="form-group">
                                             <label class="label-modern">Segundo Nombre:</label>
-                                            <asp:TextBox ID="txtNombre2" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                            <asp:TextBox ID="txtNombre2" runat="server" CssClass="input-modern-full client-name-uppercase" oninput="this.value=this.value.toLocaleUpperCase('es-EC');"></asp:TextBox>
                                         </div>
 
                                         <div class="form-group">
@@ -1201,7 +1237,7 @@
                                     <div style="padding: 0 25px 25px 25px;">
                                         <div class="form-group">
                                             <label class="label-modern">Razon Social</label>
-                                            <asp:TextBox ID="txtRazonSocialSoc" runat="server" CssClass="input-modern-full"></asp:TextBox>
+                                            <asp:TextBox ID="txtRazonSocialSoc" runat="server" CssClass="input-modern-full client-name-uppercase" oninput="this.value=this.value.toLocaleUpperCase('es-EC');"></asp:TextBox>
                                         </div>
 
                                         <div class="row-grid" style="grid-template-columns: 1fr 2fr;">
@@ -1384,15 +1420,32 @@
 
                                             <div class="form-group">
                                                 <label class="label-modern">Institución / Empresa</label>
-                                                <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="100%" style="display:none;"></asp:TextBox>
-                                                <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="100%" onchange="document.getElementById('<%= txtNomInst.ClientID %>').value=this.value;">
+                                                <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="100%" onchange="actualizarCamposInstitucion(this, true);">
                                                     <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
+                                                    <asp:ListItem Value="IESS Patronal">IESS Patronal</asp:ListItem>
+                                                    <asp:ListItem Value="IESS Domestico">IESS Domestico</asp:ListItem>
                                                     <asp:ListItem Value="Servicio de Rentas Internas (SRI)">Servicio de Rentas Internas (SRI)</asp:ListItem>
-                                                    <asp:ListItem Value="IESS">IESS</asp:ListItem>
                                                     <asp:ListItem Value="Municipio del DMQ">Municipio del DMQ</asp:ListItem>
                                                     <asp:ListItem Value="Superintendencia de Compañias">Superintendencia de Compañias</asp:ListItem>
+                                                    <asp:ListItem Value="Salarios en Linea">Salarios en Linea</asp:ListItem>
+                                                    <asp:ListItem Value="Ministerio de trabajo">Ministerio de trabajo</asp:ListItem>
+                                                    <asp:ListItem Value="__OTROS__">Otros</asp:ListItem>
+                                                </asp:DropDownList>
+                                            </div>
+
+                                            <div id="grupoOtraInstitucion" class="form-group" style="display:none;">
+                                                <label class="label-modern">Nombre de la institución</label>
+                                                <asp:TextBox ID="txtNomInst" runat="server" CssClass="input-modern-full" Width="100%" placeholder="Escriba la institución"></asp:TextBox>
+                                            </div>
+
+                                            <div id="grupoSistemaFacturacion" class="form-group" style="display:none;">
+                                                <label class="label-modern">Sistema de facturación</label>
+                                                <asp:DropDownList ID="ddlSistemaFacturacion" runat="server" CssClass="input-modern-full" Width="100%">
+                                                    <asp:ListItem Value="">Seleccione un sistema</asp:ListItem>
                                                     <asp:ListItem Value="Iconta">Iconta</asp:ListItem>
                                                     <asp:ListItem Value="Contifico">Contifico</asp:ListItem>
+                                                    <asp:ListItem Value="Perseo">Perseo</asp:ListItem>
+                                                    <asp:ListItem Value="Fenix">Fenix</asp:ListItem>
                                                 </asp:DropDownList>
                                             </div>
 
