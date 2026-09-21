@@ -15,7 +15,7 @@
     <link href="~/Content/worker-finalizacion.css?v=20260915b" rel="stylesheet" runat="server" />
     <link href="~/Content/commercial-workflow.css?v=20260716-ref5" rel="stylesheet" runat="server" />
     <link href="~/Content/sidebar-navigation.css?v=20260910-sidebar-v8" rel="stylesheet" runat="server" />
-    <link href="~/Content/ventas-devueltas.css?v=20260918a" rel="stylesheet" runat="server" />
+    <link href="~/Content/ventas-devueltas.css?v=20260921b" rel="stylesheet" runat="server" />
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
     <style>
         /* --- ESTILOS DE BOTONES EN LA CABECERA --- */
