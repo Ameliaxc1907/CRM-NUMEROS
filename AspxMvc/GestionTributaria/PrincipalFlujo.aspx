@@ -1,4 +1,4 @@
-﻿<%@ Page Language="C#" Title="" AutoEventWireup="true" MasterPageFile="~/Site1.Master" CodeBehind="PrincipalFlujo.aspx.cs" Inherits="AspxMvc.GestionTributaria.PrincipalFlujo" %>
+<%@ Page Language="C#" Title="" AutoEventWireup="true" MasterPageFile="~/Site1.Master" CodeBehind="PrincipalFlujo.aspx.cs" Inherits="AspxMvc.GestionTributaria.PrincipalFlujo" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
@@ -1608,7 +1608,10 @@
         }
         #RadAjaxPanel1 a.btn-claves-trigger *,
         a.btn-claves-trigger *,
-        .btn-claves-trigger * {
+        .btn-claves-trigger *,
+        #RadAjaxPanel1 a.flujo-telefono-link *,
+        a.flujo-telefono-link *,
+        .flujo-telefono-link * {
             pointer-events: none !important;
         }
         #RadAjaxPanel1 select.flow-control-select,
@@ -1847,6 +1850,14 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
+                            <telerik:GridTemplateColumn DataField="TELEFONO" HeaderText="TELÉFONO" SortExpression="TELEFONO" UniqueName="TELEFONO" HeaderStyle-Width="7.5%" ItemStyle-Width="7.5%">
+                                <ItemTemplate>
+                                    <div class="flujo-telefono-cell">
+                                        <%# RenderTelefonoCliente(Eval("TELEFONO"), Eval("IDCLIENTE"), Eval("Id")) %>
+                                    </div>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
+
                             <telerik:GridTemplateColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO" HeaderStyle-Width="11.5%" ItemStyle-Width="11.5%">
                                 <ItemTemplate>
                                     <div class="flujo-servicio-cell">
@@ -1991,6 +2002,20 @@
                             <telerik:GridButtonColumn ButtonType="LinkButton" CommandName="tramite" Text="Trámite" HeaderStyle-Width="5%" ItemStyle-Width="5%" UniqueName="tramiteCol">
                                 <HeaderStyle Width="5%" />
                             </telerik:GridButtonColumn>
+
+                            <telerik:GridTemplateColumn UniqueName="opcionesCol" HeaderText="" HeaderStyle-Width="44px" ItemStyle-Width="44px" ItemStyle-HorizontalAlign="Center" HeaderStyle-HorizontalAlign="Center">
+                                <ItemTemplate>
+                                    <div class="row-options-container">
+                                        <a href="javascript:void(0);" role="button" class="btn-dots-trigger" title="Opciones del cliente" onclick='abrirModalOpcionesCliente("<%# Eval("IDCLIENTE") %>", "<%# Server.HtmlEncode(Convert.ToString(Eval("CLIENTE")).Replace("\"", "").Replace("'", "")) %>"); return false;'>
+                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                                                <circle cx="12" cy="5" r="2.2"></circle>
+                                                <circle cx="12" cy="12" r="2.2"></circle>
+                                                <circle cx="12" cy="19" r="2.2"></circle>
+                                            </svg>
+                                        </a>
+                                    </div>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
                         </Columns>
                         <HeaderStyle Font-Bold="True" ForeColor="#0369a1" />
                     </MasterTableView>
@@ -2207,6 +2232,42 @@
             </div>
         </div>
 
+        <!-- Modal Popup para Opciones del Cliente -->
+        <div id="modalOpcionesCliente" class="flujo-modal-overlay" style="display: none;" onclick="cerrarModalOpcionesCliente(event)">
+            <div class="flujo-modal-dialog" style="max-width: 380px; width: 100%;" onclick="event.stopPropagation();">
+                <div class="flujo-modal-header" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-bottom: 1px solid #bae6fd; border-left: 4px solid #0284c7; padding: 12px 18px;">
+                    <div class="flujo-modal-title-wrap">
+                        <span class="flujo-modal-badge">OPCIONES</span>
+                        <h3 class="flujo-modal-title" style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #075985;">Gestión del Cliente</h3>
+                        <div class="flujo-modal-subtitle" id="modalOpcionesClienteNombre" style="font-size: 12px; color: #64748b; margin-top: 2px;"></div>
+                    </div>
+                    <a href="javascript:void(0);" role="button" class="flujo-modal-close" onclick="cerrarModalOpcionesCliente(); return false;" style="font-size: 22px; color: #64748b; text-decoration: none; line-height: 1;">&times;</a>
+                </div>
+                <div class="flujo-modal-body" style="padding: 18px 20px;">
+                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                        <a id="btnModalEditarPass" href="javascript:void(0);" onclick="redirigirEditarPass();" class="btn-action-primary" style="display: flex; align-items: center; justify-content: center; gap: 9px; padding: 10px 16px; text-decoration: none; font-size: 0.88rem; font-weight: 700; border-radius: 6px;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 20h9"></path>
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                            </svg>
+                            <span>Editar contraseña</span>
+                        </a>
+                        <a id="btnModalVer360" href="javascript:void(0);" onclick="redirigirVer360();" class="btn-action-secondary" style="display: flex; align-items: center; justify-content: center; gap: 9px; padding: 10px 16px; text-decoration: none; font-size: 0.88rem; font-weight: 600; border-radius: 6px;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polygon points="12 8 8 12 12 16 12 8"></polygon>
+                                <polygon points="12 8 16 12 12 16 12 8"></polygon>
+                            </svg>
+                            <span>Ver en Cliente 360</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="flujo-modal-footer" style="padding: 10px 18px; border-top: 1px solid #f1f5f9; text-align: right;">
+                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarModalOpcionesCliente(); return false;">Cerrar</a>
+                </div>
+            </div>
+        </div>
+
         <%-- Script y DataSources se mantienen igual --%>
         <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and usu_secuencial in (85, 82) ORDER BY CASE WHEN usu_secuencial = 85 THEN 0 ELSE 1 END"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] WHERE estado = 'true' AND UPPER(LTRIM(RTRIM(descripcion))) IN ('ANALISIS','FINALIZADO','PENDIENTE') ORDER BY idEstadoProc"></asp:SqlDataSource>
@@ -2318,6 +2379,46 @@
                 if (card) card.style.display = 'none';
             }
 
+            var _opcionesClienteId = 0;
+
+            function abrirModalOpcionesCliente(idCliente, clienteNombre) {
+                _opcionesClienteId = idCliente;
+                var modal = document.getElementById('modalOpcionesCliente');
+                if (!modal) return;
+
+                var lblNombre = document.getElementById('modalOpcionesClienteNombre');
+                if (lblNombre) lblNombre.innerText = clienteNombre || '';
+
+                modal.style.display = 'flex';
+            }
+
+            function cerrarModalOpcionesCliente(event) {
+                if (event && event.target && event.target.id !== 'modalOpcionesCliente' && !event.target.classList.contains('flujo-modal-close') && !event.target.classList.contains('btn-modal-dismiss')) {
+                    return;
+                }
+                var modal = document.getElementById('modalOpcionesCliente');
+                if (modal) modal.style.display = 'none';
+            }
+
+            function redirigirEditarPass() {
+                if (_opcionesClienteId) {
+                    window.location.href = 'GTCLIENTESEDICION.aspx?nhcl=' + _opcionesClienteId + '#seccion-credenciales';
+                }
+            }
+
+            function redirigirVer360() {
+                if (_opcionesClienteId) {
+                    window.location.href = 'Xperticia360.aspx?idCliente=' + _opcionesClienteId;
+                }
+            }
+
+            function redirigirFichaCliente(idCliente) {
+                if (idCliente && idCliente !== '0') {
+                    window.location.href = 'GTCLIENTESEDICION.aspx?nhcl=' + encodeURIComponent(idCliente);
+                }
+            }
+            window.redirigirFichaCliente = redirigirFichaCliente;
+
             // Cerrar popovers al hacer clic fuera o scroll
             document.addEventListener('click', function (e) {
                 if (!e.target.closest('.gestion-popover-container') && !e.target.closest('.gestion-popover-card')) {
@@ -2374,6 +2475,10 @@
                     var modalClaves = document.getElementById('modalClaves');
                     if (modalClaves && modalClaves.style.display !== 'none') {
                         modalClaves.style.display = 'none';
+                    }
+                    var modalOpciones = document.getElementById('modalOpcionesCliente');
+                    if (modalOpciones && modalOpciones.style.display !== 'none') {
+                        modalOpciones.style.display = 'none';
                     }
                     document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
                         c.style.display = 'none';

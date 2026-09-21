@@ -1298,7 +1298,7 @@
                         </div>
                     </asp:Panel>
                     <asp:Panel ID="Panel2" runat="server" CssClass="commercial-client-related commercial-client-related--credentials">
-                        <div class="main-container-modern commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales">
+                        <div id="seccion-credenciales" class="main-container-modern commercial-section commercial-section--credentials crm-section" data-commercial-section="credenciales">
                             <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
                                 <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3 class="label label-info" style="font-size: 14px">ACCESOS Y CREDENCIALES</h3>

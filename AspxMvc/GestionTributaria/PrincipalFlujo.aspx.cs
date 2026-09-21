@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -93,10 +93,20 @@ namespace AspxMvc.GestionTributaria
             foreach (string nombreColumna in columnasSoloFlujo)
                 RadGrid1.MasterTableView.GetColumn(nombreColumna).Display = false;
 
-            RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").HeaderStyle.Width = Unit.Pixel(230);
-            RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").ItemStyle.Width = Unit.Pixel(230);
-            RadGrid1.MasterTableView.GetColumn("devolucionGestion").HeaderStyle.Width = Unit.Pixel(250);
-            RadGrid1.MasterTableView.GetColumn("devolucionGestion").ItemStyle.Width = Unit.Pixel(250);
+            RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").HeaderStyle.Width = Unit.Pixel(210);
+            RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").ItemStyle.Width = Unit.Pixel(210);
+            RadGrid1.MasterTableView.GetColumn("devolucionGestion").HeaderStyle.Width = Unit.Pixel(220);
+            RadGrid1.MasterTableView.GetColumn("devolucionGestion").ItemStyle.Width = Unit.Pixel(220);
+            if (RadGrid1.MasterTableView.GetColumnSafe("TELEFONO") != null)
+            {
+                RadGrid1.MasterTableView.GetColumnSafe("TELEFONO").HeaderStyle.Width = Unit.Pixel(105);
+                RadGrid1.MasterTableView.GetColumnSafe("TELEFONO").ItemStyle.Width = Unit.Pixel(105);
+            }
+            if (RadGrid1.MasterTableView.GetColumnSafe("opcionesCol") != null)
+            {
+                RadGrid1.MasterTableView.GetColumnSafe("opcionesCol").HeaderStyle.Width = Unit.Pixel(44);
+                RadGrid1.MasterTableView.GetColumnSafe("opcionesCol").ItemStyle.Width = Unit.Pixel(44);
+            }
             RadGrid1.CssClass += " management-grid";
 
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
@@ -187,6 +197,7 @@ namespace AspxMvc.GestionTributaria
     + " GTCLIENTESSERVICIOS.SEC AS COD,"
     + " CLIENTES.codCliente as IDCLIENTE,"
     + " CLIENTES.nombreRazonSocial as CLIENTE,"
+    + " COALESCE(NULLIF(LTRIM(RTRIM(CLIENTES.celular)), ''), NULLIF(LTRIM(RTRIM(CLIENTES.telefonoConvencional)), ''), NULLIF(LTRIM(RTRIM(CLIENTES.telefonoOfi)), ''), '') AS TELEFONO,"
     + " GTSERVICIOS.descripcion AS SERVICIO, "
     + " DETALLE,"
     + " ESPECIFICACIONES,"
@@ -365,6 +376,28 @@ namespace AspxMvc.GestionTributaria
             bool convertida = Convert.ToBoolean(vendido == DBNull.Value ? false : vendido) ||
                 aprobacion == "CONVERTIDA" || decision.StartsWith("CONVERTIDA");
             return registro == "COTIZACION" && aprobacion == "PENDIENTE" && !convertida;
+        }
+
+        protected string RenderTelefonoCliente(object telefonoObj, object idClienteObj, object idObj)
+        {
+            string telefono = Convert.ToString(telefonoObj ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(telefono))
+            {
+                return "<span class=\"flujo-telefono-empty\">Sin registrar</span>";
+            }
+
+            string idCliente = Convert.ToString(idClienteObj ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(idCliente) || idCliente == "0")
+            {
+                idCliente = Convert.ToString(idObj ?? string.Empty).Trim();
+            }
+
+            string telEncoded = HttpUtility.HtmlEncode(telefono);
+            string idClean = idCliente.Replace("\"", "").Replace("'", "").Trim();
+
+            return "<a href=\"javascript:void(0);\" role=\"button\" onclick=\"redirigirFichaCliente('" + idClean + "'); return false;\" class=\"flujo-telefono-link\" title=\"Ver ficha del cliente en el sistema: " + telEncoded + "\">" +
+                   "<svg class=\"phone-icon-svg\" viewBox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"></path></svg>" +
+                   "<span>" + telEncoded + "</span></a>";
         }
 
         protected bool EsRegistroCotizacion(object estadoRegistro)

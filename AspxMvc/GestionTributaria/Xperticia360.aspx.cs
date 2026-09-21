@@ -57,7 +57,16 @@ namespace AspxMvc.GestionTributaria
             {
                 CargarTiposDeAtencion();
                 CargarEstados();
-                MostrarVacio();
+                int idClienteQS = 0;
+                if (!string.IsNullOrEmpty(Request.QueryString["idCliente"]))
+                    int.TryParse(Request.QueryString["idCliente"], out idClienteQS);
+                else if (!string.IsNullOrEmpty(Request.QueryString["nhcl"]))
+                    int.TryParse(Request.QueryString["nhcl"], out idClienteQS);
+
+                if (idClienteQS > 0)
+                    MostrarCliente(idClienteQS);
+                else
+                    MostrarVacio();
             }
         }
 

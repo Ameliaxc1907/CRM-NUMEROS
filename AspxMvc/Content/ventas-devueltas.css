@@ -374,3 +374,133 @@ body.page-principalflujo .management-return-note + .patrimonial-card + .patrimon
         grid-column: 1 !important;
     }
 }
+
+/* =====================================================================
+   Teléfono del cliente y menú de 3 puntos (Opciones) en RadGrid
+   ===================================================================== */
+.flujo-telefono-cell {
+    display: flex;
+    align-items: center;
+    font-size: 0.81rem;
+    color: #334155;
+    font-variant-numeric: tabular-nums;
+    min-height: 24px;
+}
+.flujo-telefono-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #0284c7;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.15s, background-color 0.15s;
+    cursor: pointer !important;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+.flujo-telefono-link:hover {
+    color: #0369a1;
+    background-color: #f0f9ff;
+    text-decoration: underline;
+}
+.flujo-telefono-link * {
+    pointer-events: none !important;
+}
+.phone-icon-svg {
+    flex-shrink: 0;
+    color: #0284c7;
+}
+.flujo-telefono-empty {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    background: #f1f5f9;
+    border-radius: 4px;
+    font-style: italic;
+}
+
+/* Menú de 3 puntos */
+.row-options-container {
+    position: relative;
+    display: inline-block;
+}
+.btn-dots-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: #64748b;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.btn-dots-trigger:hover {
+    background: #e0f2fe;
+    color: #0284c7;
+    border-color: #bae6fd;
+}
+.options-popover-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    min-width: 185px;
+    padding: 6px 0;
+    font-family: inherit;
+    text-align: left;
+}
+.options-popover-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 4px;
+}
+.options-popover-close {
+    font-size: 16px;
+    line-height: 1;
+    color: #94a3b8;
+    text-decoration: none;
+    cursor: pointer;
+}
+.options-popover-close:hover {
+    color: #ef4444;
+}
+.options-popover-body {
+    display: flex;
+    flex-direction: column;
+}
+.options-popover-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 12px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: #334155;
+    text-decoration: none;
+    transition: background 0.12s, color 0.12s;
+    cursor: pointer;
+    border: none;
+    background: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+.options-popover-item svg {
+    color: #0284c7;
+    flex-shrink: 0;
+}
+.options-popover-item:hover {
+    background: #f0f9ff;
+    color: #0369a1;
+}

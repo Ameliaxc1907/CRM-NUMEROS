@@ -306,10 +306,10 @@
             outline: 2px solid #0284c7;
         }
 
-        /* 1. TOP TIER: 6 KPI METRIC CARDS (FILA SUPERIOR DE INDICADORES) */
+        /* 1. TOP TIER: 5 KPI METRIC CARDS (FILA SUPERIOR DE INDICADORES) */
         #scPage .h-kpi-grid {
             display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 12px;
             margin-bottom: 14px;
         }
@@ -921,7 +921,9 @@
             <!-- 1. Tareas pendientes (Gestiones) -->
             <div class="h-kpi-card">
                 <div class="h-kpi-top">
-                    <span class="h-kpi-icon icon-purple">TP</span>
+                    <span class="h-kpi-icon icon-purple">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="m9 14 2 2 4-4"></path></svg>
+                    </span>
                     <span class="h-kpi-title">Tareas pendientes</span>
                 </div>
                 <div class="h-kpi-value"><asp:Label ID="lblTareasPendientes" runat="server" Text="0"></asp:Label></div>
@@ -931,7 +933,9 @@
             <!-- 2. Clientes que requieren atención -->
             <div class="h-kpi-card">
                 <div class="h-kpi-top">
-                    <span class="h-kpi-icon icon-blue">CA</span>
+                    <span class="h-kpi-icon icon-blue">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                    </span>
                     <span class="h-kpi-title">Clientes que requieren atenci&oacute;n</span>
                 </div>
                 <div class="h-kpi-value"><asp:Label ID="lblClientesAtencion" runat="server" Text="0"></asp:Label></div>
@@ -941,7 +945,9 @@
             <!-- 3. Casos vencidos -->
             <div class="h-kpi-card">
                 <div class="h-kpi-top">
-                    <span class="h-kpi-icon icon-red">VE</span>
+                    <span class="h-kpi-icon icon-red">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    </span>
                     <span class="h-kpi-title">Casos vencidos</span>
                 </div>
                 <div class="h-kpi-value"><asp:Label ID="lblVencidos" runat="server" Text="0"></asp:Label></div>
@@ -951,7 +957,9 @@
             <!-- 4. Vencimientos próximos -->
             <div class="h-kpi-card">
                 <div class="h-kpi-top">
-                    <span class="h-kpi-icon icon-amber">VP</span>
+                    <span class="h-kpi-icon icon-amber">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    </span>
                     <span class="h-kpi-title">Vencimientos pr&oacute;ximos</span>
                 </div>
                 <div class="h-kpi-value"><asp:Label ID="lblProximos" runat="server" Text="0"></asp:Label></div>
@@ -961,22 +969,16 @@
             <!-- 5. Mensajes sin atender -->
             <div class="h-kpi-card">
                 <div class="h-kpi-top">
-                    <span class="h-kpi-icon icon-cyan">MS</span>
+                    <span class="h-kpi-icon icon-cyan">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                    </span>
                     <span class="h-kpi-title">Mensajes por responder</span>
                 </div>
                 <div class="h-kpi-value"><asp:Label ID="lblMensajes" runat="server" Text="0"></asp:Label></div>
                 <a href="#conversaciones-section" class="h-kpi-link">Ver detalle &rarr;</a>
             </div>
 
-            <!-- 6. Servicios periódicos activos -->
-            <div class="h-kpi-card">
-                <div class="h-kpi-top">
-                    <span class="h-kpi-icon icon-pink">PR</span>
-                    <span class="h-kpi-title">Servicios peri&oacute;dicos activos</span>
-                </div>
-                <div class="h-kpi-value"><asp:Label ID="lblPeriodicos" runat="server" Text="0"></asp:Label></div>
-                <a href="#area-indicadores" class="h-kpi-link">Ver detalle &rarr;</a>
-            </div>
+            <asp:Label ID="lblPeriodicos" runat="server" Text="0" Visible="false"></asp:Label>
         </section>
 
         <!-- 2. FILA INTERMEDIA: 3 COLUMNAS (TAREAS PENDIENTES | AGENDA DE LA SEMANA | PENDIENTES POR CLIENTE) -->
