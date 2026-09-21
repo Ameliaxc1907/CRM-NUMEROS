@@ -533,7 +533,6 @@ namespace AspxMvc.GestionTributaria
                 string idAsignacion = item["asignacionUsuario"].Text;
                 string idNovedades = item["asignacionNovedades"].Text;
                 string estadoProceso = item["estadoProceso"].Text;
-                string fechaObsAnalisisTexto = item["fechaObsAnalisis"].Text;
 
                 DropDownList ddlAsignacion = (DropDownList)item.FindControl("ddlAsignacion");
                 DropDownList ddlNovedades = (DropDownList)item.FindControl("ddlNovedades");
@@ -542,7 +541,6 @@ namespace AspxMvc.GestionTributaria
                 LinkButton lnkClaves = (LinkButton)item.FindControl("lnkClaves");
                 LinkButton btnLiberarGestion = (LinkButton)item.FindControl("btnLiberarGestion");
                 Label lblBloqueoAnalista = (Label)item.FindControl("lblBloqueoAnalista");
-                RadDatePicker txtFechaObs = (RadDatePicker)item.FindControl("txtFechaObs");
                 RadDatePicker fechaAnalisis = (RadDatePicker)item.FindControl("txtFechaAnalisis");
                 Clases.sqlMetodos sql = new Clases.sqlMetodos();
                 object fechaAnalisisValor = DataBinder.Eval(item.DataItem, "fechaAnalisis");
@@ -633,14 +631,6 @@ namespace AspxMvc.GestionTributaria
                     ddlEstadoProc.SelectedValue = "2";
                     ddlEstadoProc.SelectedValue = estadoProceso;
                     ddlEstadoProc.Enabled = PuedeDevolverDesdeAnalisis(estadoProceso) && !bloqueadaPorOtro;
-                }
-                catch
-                {
-                }
-
-                try
-                {
-                    txtFechaObs.SelectedDate = Convert.ToDateTime(fechaObsAnalisisTexto);
                 }
                 catch
                 {

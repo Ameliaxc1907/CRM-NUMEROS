@@ -23,11 +23,12 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnLimpiar;
         protected global::System.Web.UI.WebControls.Button btnFiltrar;
         protected global::System.Web.UI.WebControls.Button btnFiltrarAvanzado;
-        protected global::System.Web.UI.WebControls.Label lblCasosActivos;
+        protected global::System.Web.UI.WebControls.Label lblFiltrosActivos;
+        protected global::System.Web.UI.WebControls.Label lblTareasPendientes;
         protected global::System.Web.UI.WebControls.Label lblSinAsignar;
         protected global::System.Web.UI.WebControls.Label lblVencidos;
         protected global::System.Web.UI.WebControls.Label lblProximos;
-        protected global::System.Web.UI.WebControls.Label lblNovedades;
+        protected global::System.Web.UI.WebControls.Label lblClientesAtencion;
         protected global::System.Web.UI.WebControls.Label lblMensajes;
         protected global::System.Web.UI.WebControls.Label lblPeriodicos;
         protected global::System.Web.UI.WebControls.Label lblTiempoRespuesta;
@@ -38,11 +39,13 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl barNivelServicio;
         protected global::System.Web.UI.WebControls.Label lblResultados;
         protected global::System.Web.UI.WebControls.GridView gvCasos;
-        protected global::System.Web.UI.WebControls.Repeater rptClientesAtencion;
+        protected global::System.Web.UI.WebControls.Repeater rptTareasPendientes;
         protected global::System.Web.UI.WebControls.Repeater rptPendientesCliente;
         protected global::System.Web.UI.UpdatePanel upAgenda;
         protected global::System.Web.UI.Timer tmrAgenda;
+        protected global::System.Web.UI.WebControls.Label lblAgendaResumen;
         protected global::System.Web.UI.WebControls.Repeater rptTareas;
+        protected global::System.Web.UI.WebControls.Repeater rptMensajesPendientes;
         protected global::System.Web.UI.WebControls.Repeater rptMensajes;
     }
 }

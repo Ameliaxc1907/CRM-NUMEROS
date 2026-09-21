@@ -170,6 +170,7 @@ namespace AspxMvc.GestionTributaria
 
             lblAlcance.Text = esGlobal ? "Alcance: todos los casos" : "Alcance: mis asignaciones";
             lblActualizacion.Text = "Actualizado " + DateTime.Now.ToString("dd/MM/yyyy HH:mm");
+            MostrarFiltrosActivos();
 
             DataTable casos = ObtenerCasos(idUsuario, tipoUsuario);
             if (gvCasos.PageIndex > 0 && gvCasos.PageIndex * gvCasos.PageSize >= casos.Rows.Count)
@@ -182,8 +183,8 @@ namespace AspxMvc.GestionTributaria
             lblResultados.Text = casos.Rows.Count == 1 ? "1 caso" : casos.Rows.Count + " casos";
 
             CargarIndicadores(casos, idUsuario, esGlobal);
-            CargarClientesAtencion(casos);
-            CargarPendientesCliente(casos);
+            DataTable tareasPendientes = CargarTareasPendientes(idUsuario, tipoUsuario);
+            CargarPendientesCliente(tareasPendientes);
             CargarTareas(idUsuario);
             CargarMensajes(idUsuario, esGlobal);
         }
@@ -196,6 +197,7 @@ namespace AspxMvc.GestionTributaria
                     ISNULL(NULLIF(LTRIM(RTRIM(S.proceso)), ''), CAST(S.sec AS varchar(20))) AS Proceso,
                     COALESCE(S.fechaVenta, S.fechaRegistro) AS FechaIngreso,
                     S.FechaEntrega AS FechaLimite,
+                    C.codCliente AS IdCliente,
                     ISNULL(C.nombreRazonSocial, '') AS Cliente,
                     ISNULL(C.numeroIdentificacion, '') AS Identificacion,
                     ISNULL(SV.descripcion, 'Sin servicio') AS Servicio,
@@ -422,21 +424,18 @@ namespace AspxMvc.GestionTributaria
             int sinAsignar = 0;
             int vencidos = 0;
             int proximos = 0;
-            int novedades = 0;
             int periodicos = 0;
             int casosHoy = 0;
-            HashSet<string> clientesActivos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<int> clientesActivos = new HashSet<int>();
 
             foreach (DataRow row in casos.Rows)
             {
                 sinAsignar += ObtenerEntero(row, "EsSinAsignar");
                 vencidos += ObtenerEntero(row, "EsVencido");
                 proximos += ObtenerEntero(row, "EsProximo");
-                novedades += ObtenerEntero(row, "EsNovedad");
                 periodicos += ObtenerEntero(row, "EsPeriodico");
 
-                string cliente = Convert.ToString(row["Cliente"]).Trim();
-                if (!string.IsNullOrEmpty(cliente)) clientesActivos.Add(cliente);
+                clientesActivos.Add(ObtenerEntero(row, "IdCliente"));
 
                 if (row["FechaIngreso"] != DBNull.Value && Convert.ToDateTime(row["FechaIngreso"]).Date == DateTime.Today)
                 {
@@ -444,22 +443,18 @@ namespace AspxMvc.GestionTributaria
                 }
             }
 
-            int mensajesPendientes;
             int atendidosHoy;
             decimal? minutosPromedio;
-            ObtenerResumenConversaciones(idUsuario, esGlobal, out mensajesPendientes, out atendidosHoy, out minutosPromedio);
+            ObtenerResumenConversaciones(idUsuario, esGlobal, out atendidosHoy, out minutosPromedio);
 
             int nivelServicio = casos.Rows.Count == 0
-                ? 100
+                ? 0
                 : Convert.ToInt32(Math.Round(((casos.Rows.Count - vencidos) * 100m) / casos.Rows.Count, MidpointRounding.AwayFromZero));
             nivelServicio = Math.Max(0, Math.Min(100, nivelServicio));
 
-            lblCasosActivos.Text = clientesActivos.Count.ToString("N0");
             lblSinAsignar.Text = sinAsignar.ToString("N0");
             lblVencidos.Text = vencidos.ToString("N0");
             lblProximos.Text = proximos.ToString("N0");
-            lblNovedades.Text = novedades.ToString("N0");
-            lblMensajes.Text = mensajesPendientes.ToString("N0");
             lblPeriodicos.Text = periodicos.ToString("N0");
             lblTiempoRespuesta.Text = FormatearDuracion(minutosPromedio);
             lblCasosHoy.Text = casosHoy.ToString("N0");
@@ -469,20 +464,12 @@ namespace AspxMvc.GestionTributaria
             barNivelServicio.Style["width"] = nivelServicio + "%";
         }
 
-        private void ObtenerResumenConversaciones(int idUsuario, bool esGlobal, out int pendientes, out int atendidosHoy, out decimal? minutosPromedio)
+        private void ObtenerResumenConversaciones(int idUsuario, bool esGlobal, out int atendidosHoy, out decimal? minutosPromedio)
         {
-            pendientes = 0;
             atendidosHoy = 0;
             minutosPromedio = null;
 
             string consulta = @"
-                SELECT COUNT(*)
-                FROM GTFLUJOESTADO
-                WHERE estado = 'PENDIENTE'
-                  AND ISNULL(atendido, 0) = 0
-                  AND ISNULL(origen, 'FLUJO') = 'FLUJO'
-                  AND (@EsGlobal = 1 OR idReceptor = @IdUsuario);
-
                 SELECT AVG(CAST(DATEDIFF(minute, fechaEmisor, fechaReceptor) AS decimal(18,2)))
                 FROM GTFLUJOESTADO
                 WHERE fechaEmisor IS NOT NULL
@@ -510,11 +497,6 @@ namespace AspxMvc.GestionTributaria
                 {
                     if (reader.Read() && !reader.IsDBNull(0))
                     {
-                        pendientes = Convert.ToInt32(reader[0]);
-                    }
-
-                    if (reader.NextResult() && reader.Read() && !reader.IsDBNull(0))
-                    {
                         minutosPromedio = Convert.ToDecimal(reader[0]);
                     }
 
@@ -526,51 +508,104 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private void CargarClientesAtencion(DataTable casos)
+        private DataTable CargarTareasPendientes(int idUsuario, int tipoUsuario)
         {
-            DataTable principales = casos.Clone();
-            foreach (DataRow row in casos.Rows.Cast<DataRow>().Take(5))
+            string consulta = @"
+                SELECT S.sec AS COD,
+                       C.codCliente AS IdCliente,
+                       ISNULL(NULLIF(LTRIM(RTRIM(S.proceso)), ''), CAST(S.sec AS varchar(20))) AS Proceso,
+                       ISNULL(C.nombreRazonSocial, '') AS Cliente,
+                       ISNULL(SV.descripcion, 'Sin servicio') AS Servicio,
+                       LTRIM(SUBSTRING(F.mensajeEmisor, LEN('Devuelto a Servicio al Cliente:') + 1, 2000)) AS Solicitud,
+                       F.fechaEmisor AS FechaSolicitud,
+                       ISNULL(NULLIF(UR.usu_nombre, ''), 'Sin destinatario') AS Destinatario
+                FROM GTCLIENTESSERVICIOS S
+                INNER JOIN CLIENTES C ON C.codCliente = S.idCliente
+                LEFT JOIN GTSERVICIOS SV ON SV.idServicio = S.idServicio
+                CROSS APPLY (
+                    SELECT TOP (1) FE.mensajeEmisor, FE.fechaEmisor, FE.idReceptor
+                    FROM GTFLUJOESTADO FE
+                    WHERE FE.idServicioFlujo = S.sec
+                      AND ISNULL(FE.origen, 'FLUJO') = 'FLUJO'
+                      AND FE.estado = 'PENDIENTE'
+                      AND ISNULL(FE.atendido, 0) = 0
+                      AND FE.mensajeEmisor LIKE 'Devuelto a Servicio al Cliente:%'
+                      AND (@EsGlobal = 1 OR FE.idReceptor = @IdUsuario)
+                    ORDER BY FE.sec DESC
+                ) F
+                LEFT JOIN Usuario UR ON UR.usu_secuencial = F.idReceptor
+                WHERE S.estadoProceso = 3
+                  AND ISNULL(S.ESTADO, '') <> 'ELIMINADO'
+                  AND ISNULL(S.estadoEliminado, 'NO') <> 'SI'
+                  AND (UPPER(ISNULL(S.estadoAprobado, '')) = 'APROBADO' OR UPPER(ISNULL(S.estadoAprobado, '')) LIKE 'PENDIENTE%')
+                  AND (@EsGlobal = 1 OR @EsServicioCliente = 1)
+                " + ConstruirFiltrosPantalla() + @"
+                ORDER BY F.fechaEmisor ASC, S.sec ASC";
+
+            DataTable tareas = new DataTable();
+            using (SqlConnection conn = new SqlConnection(connStr))
+            using (SqlCommand cmd = new SqlCommand(consulta, conn))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
             {
-                principales.ImportRow(row);
+                cmd.Parameters.Add("@IdUsuario", SqlDbType.Int).Value = idUsuario;
+                cmd.Parameters.Add("@EsGlobal", SqlDbType.Bit).Value = EsPerfilGlobal(tipoUsuario);
+                cmd.Parameters.Add("@EsServicioCliente", SqlDbType.Bit).Value = tipoUsuario == 5 || tipoUsuario == 8;
+                AgregarParametrosFiltros(cmd);
+                da.Fill(tareas);
             }
 
-            rptClientesAtencion.DataSource = principales;
-            rptClientesAtencion.DataBind();
+            int totalGestiones = tareas.Rows.Count;
+            int totalClientes = tareas.AsEnumerable()
+                .Select(row => row.Field<int>("IdCliente"))
+                .Distinct()
+                .Count();
+            lblTareasPendientes.Text = totalGestiones.ToString("N0") + (totalGestiones == 1 ? " gestión" : " gestiones");
+            lblClientesAtencion.Text = totalClientes.ToString("N0") + (totalClientes == 1 ? " cliente" : " clientes");
+            rptTareasPendientes.DataSource = tareas;
+            rptTareasPendientes.DataBind();
+            return tareas;
         }
 
-        private void CargarPendientesCliente(DataTable casos)
+        private void CargarPendientesCliente(DataTable tareas)
         {
-            Dictionary<string, ResumenClientePendiente> resumen = new Dictionary<string, ResumenClientePendiente>(StringComparer.OrdinalIgnoreCase);
-            foreach (DataRow row in casos.Rows)
+            Dictionary<int, ResumenClientePendiente> resumen = new Dictionary<int, ResumenClientePendiente>();
+            foreach (DataRow row in tareas.Rows)
             {
-                string cliente = Convert.ToString(row["Cliente"]).Trim();
-                if (string.IsNullOrEmpty(cliente)) cliente = "Cliente sin identificar";
-
+                int idCliente = row.Field<int>("IdCliente");
                 ResumenClientePendiente item;
-                if (!resumen.TryGetValue(cliente, out item))
+                if (!resumen.TryGetValue(idCliente, out item))
                 {
-                    item = new ResumenClientePendiente { Cliente = cliente };
-                    resumen[cliente] = item;
+                    string cliente = Convert.ToString(row["Cliente"]).Trim();
+                    item = new ResumenClientePendiente { Cliente = string.IsNullOrEmpty(cliente) ? "Cliente sin identificar" : cliente };
+                    resumen[idCliente] = item;
                 }
 
                 item.Total++;
-                item.Vencidos += ObtenerEntero(row, "EsVencido");
                 string servicio = Convert.ToString(row["Servicio"]).Trim();
                 if (!string.IsNullOrEmpty(servicio)) item.Servicios.Add(servicio);
+                if (row["FechaSolicitud"] != DBNull.Value)
+                {
+                    DateTime fecha = Convert.ToDateTime(row["FechaSolicitud"]);
+                    if (!item.FechaMasAntigua.HasValue || fecha < item.FechaMasAntigua.Value)
+                        item.FechaMasAntigua = fecha;
+                }
             }
 
             DataTable tabla = new DataTable();
             tabla.Columns.Add("Cliente", typeof(string));
+            tabla.Columns.Add("IdCliente", typeof(int));
             tabla.Columns.Add("Total", typeof(int));
-            tabla.Columns.Add("Vencidos", typeof(int));
-            tabla.Columns.Add("Porcentaje", typeof(int));
             tabla.Columns.Add("Servicios", typeof(string));
+            tabla.Columns.Add("FechaMasAntigua", typeof(DateTime));
+            tabla.Columns.Add("FechaTexto", typeof(string));
 
-            foreach (ResumenClientePendiente item in resumen.Values.OrderByDescending(x => x.Vencidos).ThenByDescending(x => x.Total).Take(3))
+            foreach (KeyValuePair<int, ResumenClientePendiente> grupo in resumen.OrderBy(x => x.Value.FechaMasAntigua ?? DateTime.MaxValue).ThenByDescending(x => x.Value.Total))
             {
-                int porcentaje = item.Total == 0 ? 100 : Convert.ToInt32(Math.Round(((item.Total - item.Vencidos) * 100m) / item.Total));
-                string servicios = string.Join(", ", item.Servicios.Take(2));
-                tabla.Rows.Add(item.Cliente, item.Total, item.Vencidos, porcentaje, servicios);
+                ResumenClientePendiente item = grupo.Value;
+                string servicios = string.Join(", ", item.Servicios.OrderBy(x => x));
+                tabla.Rows.Add(item.Cliente, grupo.Key, item.Total, servicios,
+                    item.FechaMasAntigua.HasValue ? (object)item.FechaMasAntigua.Value : DBNull.Value,
+                    item.FechaMasAntigua.HasValue ? "Desde " + item.FechaMasAntigua.Value.ToString("dd/MM/yyyy") : "Sin fecha");
             }
 
             rptPendientesCliente.DataSource = tabla;
@@ -585,7 +620,7 @@ namespace AspxMvc.GestionTributaria
                 DECLARE @InicioSemana date = DATEADD(day, -(DATEDIFF(day, CONVERT(date, '19000101', 112), @InicioDia) % 7), @InicioDia);
                 DECLARE @FinSemana date = DATEADD(day, 7, @InicioSemana);
 
-                SELECT TOP (5)
+                SELECT
                     ISNULL(tar_asunto, 'Tarea sin asunto') AS Asunto,
                     ISNULL(tar_descripcion, 'Seguimiento programado') AS Detalle,
                     CASE
@@ -600,17 +635,50 @@ namespace AspxMvc.GestionTributaria
                   AND COALESCE(tar_inicio, tar_fin) < @FinSemana
                   AND (COALESCE(tar_inicio, tar_fin) >= @InicioSemana OR tar_fin > @InicioSemana)
                 ORDER BY
-                    CASE WHEN tar_fin IS NOT NULL AND tar_fin < @Ahora THEN 0 ELSE 1 END,
+                    CASE
+                        WHEN CONVERT(date, COALESCE(tar_inicio, tar_fin)) = @InicioDia THEN 0
+                        WHEN COALESCE(tar_inicio, tar_fin) > @InicioDia THEN 1
+                        ELSE 2
+                    END,
                     COALESCE(tar_inicio, tar_fin) ASC,
                     tar_secuencial ASC";
 
-            rptTareas.DataSource = EjecutarTablaConUsuario(consulta, idUsuario, false);
+            DataTable agenda = EjecutarTablaConUsuario(consulta, idUsuario, false);
+            int hoy = agenda.AsEnumerable().Count(row => row.Field<DateTime>("FechaAgenda").Date == DateTime.Today);
+            int otras = agenda.Rows.Count - hoy;
+            lblAgendaResumen.Text = hoy.ToString("N0") + " hoy · " + otras.ToString("N0") + (otras == 1 ? " otra de la semana" : " otras de la semana");
+            rptTareas.DataSource = PrimerasFilas(agenda, 5);
             rptTareas.DataBind();
         }
 
         private void CargarMensajes(int idUsuario, bool esGlobal)
         {
-            const string consulta = @"
+            const string pendientes = @"
+                SELECT F.sec AS IdFlujo,
+                    S.sec AS COD,
+                    ISNULL(C.nombreRazonSocial, 'Cliente sin identificar') AS Cliente,
+                    LEFT(COALESCE(NULLIF(F.mensajeEmisor, ''), 'Mensaje de seguimiento'), 300) AS Mensaje,
+                    F.fechaEmisor AS Fecha,
+                    ISNULL(UR.usu_nombre, 'Sin destinatario') AS Destinatario
+                FROM GTFLUJOESTADO F
+                INNER JOIN GTCLIENTESSERVICIOS S ON S.sec = F.idServicioFlujo
+                INNER JOIN CLIENTES C ON C.codCliente = S.idCliente
+                LEFT JOIN Usuario UR ON UR.usu_secuencial = F.idReceptor
+                WHERE ISNULL(F.origen, 'FLUJO') = 'FLUJO'
+                  AND F.estado = 'PENDIENTE'
+                  AND ISNULL(F.atendido, 0) = 0
+                  AND (@EsGlobal = 1 OR F.idReceptor = @IdUsuario)
+                  AND ISNULL(S.ESTADO, '') <> 'ELIMINADO'
+                  AND ISNULL(S.estadoEliminado, 'NO') <> 'SI'
+                  AND NOT (S.estadoProceso = 3 AND ISNULL(F.mensajeEmisor, '') LIKE 'Devuelto a Servicio al Cliente:%')
+                ORDER BY F.fechaEmisor DESC, F.sec DESC";
+
+            DataTable porResponder = EjecutarTablaConUsuario(pendientes, idUsuario, esGlobal);
+            lblMensajes.Text = porResponder.Rows.Count.ToString("N0");
+            rptMensajesPendientes.DataSource = porResponder;
+            rptMensajesPendientes.DataBind();
+
+            const string recientes = @"
                 SELECT TOP (5)
                     ISNULL(C.nombreRazonSocial, 'Cliente sin identificar') AS Cliente,
                     LEFT(COALESCE(NULLIF(F.mensajeReceptor, ''), NULLIF(F.mensajeEmisor, ''), 'Mensaje de seguimiento'), 160) AS Mensaje,
@@ -629,8 +697,30 @@ namespace AspxMvc.GestionTributaria
                   AND (@EsGlobal = 1 OR F.idReceptor = @IdUsuario OR F.idEmisor = @IdUsuario)
                 ORDER BY COALESCE(F.fechaReceptor, F.fechaEmisor) DESC, F.sec DESC";
 
-            rptMensajes.DataSource = EjecutarTablaConUsuario(consulta, idUsuario, esGlobal);
+            rptMensajes.DataSource = EjecutarTablaConUsuario(recientes, idUsuario, esGlobal);
             rptMensajes.DataBind();
+        }
+
+        private static DataTable PrimerasFilas(DataTable tabla, int cantidad)
+        {
+            DataTable primeras = tabla.Clone();
+            foreach (DataRow row in tabla.Rows.Cast<DataRow>().Take(cantidad)) primeras.ImportRow(row);
+            return primeras;
+        }
+
+        private void MostrarFiltrosActivos()
+        {
+            List<string> filtros = new List<string>();
+            if (!string.IsNullOrWhiteSpace(txtBusqueda.Text)) filtros.Add("Búsqueda: " + txtBusqueda.Text.Trim());
+            if (ddlEstado.SelectedValue != "0") filtros.Add("Estado: " + ddlEstado.SelectedItem.Text);
+            if (ddlServicio.SelectedValue != "0") filtros.Add("Servicio: " + ddlServicio.SelectedItem.Text);
+            if (ddlResponsable.SelectedValue != "0") filtros.Add("Responsable: " + ddlResponsable.SelectedItem.Text);
+            DateTime fecha;
+            if (TryParseHtmlDate(txtFechaDesde.Text, out fecha)) filtros.Add("Venta desde: " + fecha.ToString("dd/MM/yyyy"));
+            if (TryParseHtmlDate(txtFechaHasta.Text, out fecha)) filtros.Add("Venta hasta: " + fecha.ToString("dd/MM/yyyy"));
+            lblFiltrosActivos.Text = filtros.Count == 0
+                ? "Sin filtros aplicados"
+                : "Filtros aplicados: " + Server.HtmlEncode(string.Join(" · ", filtros));
         }
 
         private DataTable EjecutarTablaConUsuario(string consulta, int idUsuario, bool esGlobal)
@@ -655,7 +745,7 @@ namespace AspxMvc.GestionTributaria
         {
             public string Cliente { get; set; }
             public int Total { get; set; }
-            public int Vencidos { get; set; }
+            public DateTime? FechaMasAntigua { get; set; }
             public HashSet<string> Servicios { get; private set; }
 
             public ResumenClientePendiente()
