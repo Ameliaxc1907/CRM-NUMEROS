@@ -314,7 +314,8 @@ namespace AspxMvc
 
             ddlServicios.SelectedValue = idServicio.ToString();
             cbxServicios_SelectedIndexChanged(ddlServicios, EventArgs.Empty);
-            txtDetalle.Text = Convert.ToString(ViewState["OportunidadDescripcion"]);
+            txtDetalle.Text = string.Empty;
+            txtDetalle.ReadOnly = false;
 
             AplicarPrioridadOportunidad();
             calculoTotal();
@@ -3090,6 +3091,8 @@ namespace AspxMvc
             AplicarRestriccionesPagoServicio();
             ConfigurarPanelLegal();
             calculoTotal();
+            txtDetalle.Text = string.Empty;
+            txtDetalle.ReadOnly = false;
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
         {

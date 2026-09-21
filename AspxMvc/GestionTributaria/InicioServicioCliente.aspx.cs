@@ -89,6 +89,35 @@ namespace AspxMvc.GestionTributaria
             return "sc-badge sc-badge--muted";
         }
 
+        protected string GetValuePriorityCss(object value)
+        {
+            return "sc-value-priority sc-value-priority--" + Convert.ToString(value).Trim().ToLowerInvariant();
+        }
+
+        protected string GetValuePriorityText(object value)
+        {
+            string nivel = Convert.ToString(value).Trim().ToUpperInvariant();
+            if (nivel == "CRITICO") return "Crítica";
+            if (nivel == "ALTO") return "Alta";
+            if (nivel == "MEDIO") return "Media";
+            return "Baja";
+        }
+
+        protected string FormatClientValue(object value)
+        {
+            decimal total;
+            return decimal.TryParse(Convert.ToString(value), out total) ? "$ " + total.ToString("N2") : "$ 0,00";
+        }
+
+        protected void gvCasos_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType != DataControlRowType.DataRow)
+                return;
+
+            string nivel = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "NivelPrioridadValor")).Trim().ToLowerInvariant();
+            e.Row.CssClass = (e.Row.CssClass + " sc-value-row sc-value-row--" + nivel).Trim();
+        }
+
         protected string GetStatusCss(object value)
         {
             string estado = Convert.ToString(value).ToUpperInvariant();
@@ -192,6 +221,27 @@ namespace AspxMvc.GestionTributaria
         private DataTable ObtenerCasos(int idUsuario, int tipoUsuario)
         {
             string consulta = @"
+                ;WITH ValoresCliente AS (
+                    SELECT
+                        VS.idCliente,
+                        SUM(CASE
+                            WHEN ISNULL(VS.total, 0) > 0 THEN VS.total
+                            WHEN ISNULL(VS.valor, 0) > 0 THEN VS.valor
+                            ELSE ISNULL(VS.Tarifa, 0)
+                        END) AS ValorCliente
+                    FROM GTCLIENTESSERVICIOS VS
+                    WHERE UPPER(LTRIM(RTRIM(ISNULL(VS.estado, '')))) = 'PROCESADO'
+                      AND ISNULL(VS.estadoEliminado, 'NO') <> 'SI'
+                      AND ISNULL(VS.estadoProceso, 0) <> 1
+                    GROUP BY VS.idCliente
+                ),
+                PrioridadCliente AS (
+                    SELECT
+                        idCliente,
+                        ValorCliente,
+                        PERCENT_RANK() OVER (ORDER BY ValorCliente) AS PercentilValor
+                    FROM ValoresCliente
+                )
                 SELECT
                     S.sec AS COD,
                     ISNULL(NULLIF(LTRIM(RTRIM(S.proceso)), ''), CAST(S.sec AS varchar(20))) AS Proceso,
@@ -203,6 +253,13 @@ namespace AspxMvc.GestionTributaria
                     ISNULL(SV.descripcion, 'Sin servicio') AS Servicio,
                     ISNULL(NULLIF(EP.descripcion, ''), 'Sin estado') AS EstadoProceso,
                     COALESCE(NULLIF(UA.usu_nombre, ''), NULLIF(UN.usu_nombre, ''), NULLIF(UR.usu_nombre, ''), 'Sin asignar') AS Responsable,
+                    ISNULL(PC.ValorCliente, 0) AS ValorCliente,
+                    CASE
+                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.90 THEN 'CRITICO'
+                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.75 THEN 'ALTO'
+                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.50 THEN 'MEDIO'
+                        ELSE 'BAJO'
+                    END AS NivelPrioridadValor,
                     CASE
                         WHEN S.FechaEntrega IS NULL THEN 'Sin fecha'
                         WHEN CAST(S.FechaEntrega AS date) < CONVERT(date, GETDATE()) THEN 'Vencido'
@@ -243,6 +300,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN GTESTADOPROCESO EP ON EP.idEstadoProc = S.estadoProceso
                 LEFT JOIN Usuario UA ON UA.usu_secuencial = S.asignacionUsuario
                 LEFT JOIN Usuario UN ON UN.usu_secuencial = S.asignacionNovedades
+                LEFT JOIN PrioridadCliente PC ON PC.idCliente = S.idCliente
                 OUTER APPLY (
                     SELECT TOP (1)
                         FF.idReceptor,
@@ -261,6 +319,13 @@ namespace AspxMvc.GestionTributaria
                   AND (UPPER(ISNULL(S.estadoAprobado, '')) = 'APROBADO' OR UPPER(ISNULL(S.estadoAprobado, '')) LIKE 'PENDIENTE%')
                   AND " + ConstruirFiltroAlcance(tipoUsuario) + ConstruirFiltrosPantalla() + @"
                 ORDER BY
+                    CASE
+                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.90 THEN 4
+                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.75 THEN 3
+                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.50 THEN 2
+                        ELSE 1
+                    END DESC,
+                    ISNULL(PC.ValorCliente, 0) DESC,
                     CASE
                         WHEN S.FechaEntrega IS NOT NULL AND CAST(S.FechaEntrega AS date) < CONVERT(date, GETDATE()) THEN 0
                         WHEN S.FechaEntrega IS NOT NULL AND CAST(S.FechaEntrega AS date) <= DATEADD(day, 3, CONVERT(date, GETDATE())) THEN 1

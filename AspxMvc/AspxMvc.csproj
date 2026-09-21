@@ -2640,6 +2640,7 @@
     <None Include="db\20260730_configurar_espacio.sql" />
     <None Include="db\20260730_002_archivos_mi_espacio.sql" />
     <None Include="db\20260730_003_sincronizar_asignaciones_mi_espacio.sql" />
+    <None Include="db\20260921_001_datos_adicionales_claves.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

@@ -19,6 +19,7 @@ namespace AspxMvc.Datos
         public string Institucion { get; set; }
         public string NombreUsuario { get; set; }
         public string adicional { get; set; }
+        public string DatosAdicionales { get; set; }
         public string Password { get; set; }
     }
 }

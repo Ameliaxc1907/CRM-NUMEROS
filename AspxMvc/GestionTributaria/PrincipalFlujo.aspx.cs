@@ -188,7 +188,16 @@ namespace AspxMvc.GestionTributaria
             //       + joinVendedorNormalizado()
             //       + " where " + FiltroEstadoAprobadoFlujo() + " AND estadoProceso <> 1 " + cond + " order by fechaVenta desc";
 
-            return "SET ARITHABORT ON; SELECT "
+            return "SET ARITHABORT ON; WITH ValoresCliente AS ("
+    + " SELECT VS.idCliente, SUM(CASE WHEN ISNULL(VS.total,0) > 0 THEN VS.total"
+    + " WHEN ISNULL(VS.valor,0) > 0 THEN VS.valor ELSE ISNULL(VS.Tarifa,0) END) AS ValorCliente"
+    + " FROM GTCLIENTESSERVICIOS VS"
+    + " WHERE UPPER(LTRIM(RTRIM(ISNULL(VS.estado,'')))) = 'PROCESADO'"
+    + " AND ISNULL(VS.estadoEliminado,'NO') <> 'SI' AND ISNULL(VS.estadoProceso,0) <> 1"
+    + " GROUP BY VS.idCliente),"
+    + " PrioridadCliente AS (SELECT idCliente,ValorCliente,"
+    + " PERCENT_RANK() OVER (ORDER BY ValorCliente) AS PercentilValor FROM ValoresCliente)"
+    + " SELECT "
    + " proceso as PROCESO,"
     + " " + selectVendedorNormalizado() + ","
     + " CONVERT(varchar, fechaVenta, 103) as fechaVenta,"
@@ -198,6 +207,10 @@ namespace AspxMvc.GestionTributaria
     + " CLIENTES.codCliente as IDCLIENTE,"
     + " CLIENTES.nombreRazonSocial as CLIENTE,"
     + " COALESCE(NULLIF(LTRIM(RTRIM(CLIENTES.celular)), ''), NULLIF(LTRIM(RTRIM(CLIENTES.telefonoConvencional)), ''), NULLIF(LTRIM(RTRIM(CLIENTES.telefonoOfi)), ''), '') AS TELEFONO,"
+    + " ISNULL(PC.ValorCliente,0) AS VALORCLIENTE,"
+    + " CASE WHEN ISNULL(PC.PercentilValor,0) >= 0.90 THEN 'CRITICO'"
+    + " WHEN ISNULL(PC.PercentilValor,0) >= 0.75 THEN 'ALTO'"
+    + " WHEN ISNULL(PC.PercentilValor,0) >= 0.50 THEN 'MEDIO' ELSE 'BAJO' END AS PRIORIDADVALOR,"
     + " GTSERVICIOS.descripcion AS SERVICIO, "
     + " DETALLE,"
     + " ESPECIFICACIONES,"
@@ -236,10 +249,15 @@ namespace AspxMvc.GestionTributaria
 + " FROM GTCLIENTESSERVICIOS"
 + " INNER JOIN GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio"
 + " INNER JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente"
++ " LEFT OUTER JOIN PrioridadCliente PC ON PC.idCliente = GTCLIENTESSERVICIOS.idCliente"
 + " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
 + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
-  + " " + cond + " ORDER BY fechaRegistro desc";
+  + " " + cond
+  + " ORDER BY CASE WHEN ISNULL(PC.PercentilValor,0) >= 0.90 THEN 4"
+  + " WHEN ISNULL(PC.PercentilValor,0) >= 0.75 THEN 3"
+  + " WHEN ISNULL(PC.PercentilValor,0) >= 0.50 THEN 2 ELSE 1 END DESC,"
+  + " ISNULL(PC.ValorCliente,0) DESC, fechaRegistro DESC";
 
         }
         protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
@@ -442,6 +460,26 @@ namespace AspxMvc.GestionTributaria
             return "quote-decision-badge";
         }
 
+        protected string CssPrioridadValor(object prioridad)
+        {
+            return "value-priority-badge value-priority-" + Convert.ToString(prioridad).Trim().ToLowerInvariant();
+        }
+
+        protected string TextoPrioridadValor(object prioridad)
+        {
+            string nivel = Convert.ToString(prioridad).Trim().ToUpperInvariant();
+            if (nivel == "CRITICO") return "Crítica";
+            if (nivel == "ALTO") return "Alta";
+            if (nivel == "MEDIO") return "Media";
+            return "Baja";
+        }
+
+        protected string FormatearValorCliente(object valor)
+        {
+            decimal total;
+            return decimal.TryParse(Convert.ToString(valor), out total) ? "$ " + total.ToString("N2") : "$ 0,00";
+        }
+
         protected bool MostrarEstadoAprobacionVenta(object estadoRegistro, object estadoAprobacion)
         {
             return !EsRegistroCotizacion(estadoRegistro);
@@ -562,6 +600,8 @@ namespace AspxMvc.GestionTributaria
             if (e.Item is GridDataItem)
             {
                 GridDataItem item = (GridDataItem)e.Item;
+                string prioridadValor = Convert.ToString(DataBinder.Eval(item.DataItem, "PRIORIDADVALOR")).Trim().ToLowerInvariant();
+                item.CssClass = (item.CssClass + " value-priority-row value-priority-row-" + prioridadValor).Trim();
                 string COD = item["COD"].Text;
                 string idAsignacion = item["asignacionUsuario"].Text;
                 string idNovedades = item["asignacionNovedades"].Text;

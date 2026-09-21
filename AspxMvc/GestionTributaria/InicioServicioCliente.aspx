@@ -686,6 +686,29 @@
             background: #f8fafc;
         }
 
+        #scPage .sc-value-priority {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 62px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 0.69rem;
+            font-weight: 850;
+            line-height: 1;
+        }
+
+        #scPage .sc-value-priority--bajo { background: #dcfce7; color: #15803d; }
+        #scPage .sc-value-priority--medio { background: #fef3c7; color: #a16207; }
+        #scPage .sc-value-priority--alto { background: #fee2e2; color: #b91c1c; }
+        #scPage .sc-value-priority--critico { background: #f3e8ff; color: #7e22ce; }
+        #scPage .sc-value-amount { display: block; margin-top: 4px; color: #64748b; font-size: 0.69rem; font-weight: 750; white-space: nowrap; }
+        #scPage .sc-value-row td:first-child { border-left: 4px solid transparent; }
+        #scPage .sc-value-row--bajo td:first-child { border-left-color: #22c55e; }
+        #scPage .sc-value-row--medio td:first-child { border-left-color: #eab308; }
+        #scPage .sc-value-row--alto td:first-child { border-left-color: #ef4444; }
+        #scPage .sc-value-row--critico td:first-child { border-left-color: #8b5cf6; }
+
         /* INDICADORES DEL ÁREA: CUADRÍCULA 3x2 */
         #scPage .h-area-grid {
             display: grid;
@@ -1263,8 +1286,14 @@
                 <span style="font-size:.78rem;font-weight:700;color:#0284c7;">Abrir bandeja &darr;</span>
             </summary>
             <div class="h-table-wrap">
-                <asp:GridView ID="gvCasos" runat="server" AutoGenerateColumns="false" CssClass="h-table" GridLines="None" AllowPaging="true" PageSize="15" OnPageIndexChanging="gvCasos_PageIndexChanging">
+                <asp:GridView ID="gvCasos" runat="server" AutoGenerateColumns="false" CssClass="h-table" GridLines="None" AllowPaging="true" PageSize="15" OnPageIndexChanging="gvCasos_PageIndexChanging" OnRowDataBound="gvCasos_RowDataBound">
                     <Columns>
+                        <asp:TemplateField HeaderText="Prioridad">
+                            <ItemTemplate>
+                                <span class='<%# GetValuePriorityCss(Eval("NivelPrioridadValor")) %>'><%# GetValuePriorityText(Eval("NivelPrioridadValor")) %></span>
+                                <span class="sc-value-amount"><%# FormatClientValue(Eval("ValorCliente")) %></span>
+                            </ItemTemplate>
+                        </asp:TemplateField>
                         <asp:TemplateField HeaderText="Proceso">
                             <ItemTemplate>
                                 <asp:HyperLink ID="lnkProceso" runat="server" Text='<%# Eval("Proceso") %>' NavigateUrl='<%# "~/GestionTributaria/PrincipalFlujo.aspx?servicio=" + Eval("COD") %>' Font-Bold="true" ForeColor="#0284c7"></asp:HyperLink>
@@ -1306,10 +1335,10 @@
                 <a class="radPreventDecorate h-btn-secondary" href="<%= ResolveUrl("~/GestionTributaria/gtToDo.aspx") %>">
                     + Nueva tarea
                 </a>
-                <a class="radPreventDecorate h-btn-secondary" href="<%= ResolveUrl("~/Mantenimientos/Clientes.aspx") %>">
+                <a class="radPreventDecorate h-btn-secondary" href="<%= ResolveUrl("~/GestionTributaria/Oportunidades.aspx?vista=crear") %>">
                     + Nuevo cliente
                 </a>
-                <a class="radPreventDecorate h-btn-secondary" href="<%= ResolveUrl("~/GestionTributaria/GTVENTAS.aspx") %>">
+                <a class="radPreventDecorate h-btn-secondary" href="<%= ResolveUrl("~/GestionTributaria/Oportunidades.aspx") %>">
                     + Nueva venta
                 </a>
             </div>

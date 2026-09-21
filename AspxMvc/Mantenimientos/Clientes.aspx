@@ -295,15 +295,23 @@
         .credentials-form-grid {
             display: grid;
             width: 100%;
-            grid-template-columns: minmax(200px, 1.15fr) repeat(3, minmax(160px, 1fr)) 48px;
-            gap: 15px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            column-gap: 20px;
+            row-gap: 18px;
             align-items: flex-end;
-            padding: 25px;
+            padding: 20px 12px 10px;
             box-sizing: border-box;
         }
 
         .credentials-form-grid > .form-group {
             min-width: 0;
+            margin-bottom: 0;
+        }
+
+        .credentials-form-grid .input-modern-full {
+            box-sizing: border-box;
+            height: 42px !important;
+            min-height: 42px;
         }
 
         .credentials-add-action {
@@ -312,6 +320,8 @@
             align-items: flex-end;
             justify-content: flex-end;
             align-self: end;
+            grid-column: -2 / -1;
+            min-height: 42px;
         }
 
         .label-modern {
@@ -414,9 +424,8 @@
             }
 
             .credentials-add-action {
-                grid-column: 1 / -1;
-                justify-self: end;
-                width: auto;
+                grid-column: -2 / -1;
+                width: 100%;
             }
         }
 
@@ -427,6 +436,10 @@
 
             .credentials-form-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .credentials-add-action {
+                grid-column: 1;
             }
         }
     </style>
@@ -1455,8 +1468,13 @@
                                             </div>
 
                                             <div class="form-group">
-                                                <label class="label-modern">Adicional:</label>
+                                                <label class="label-modern">Usuario Adicional:</label>
                                                 <asp:TextBox ID="txtAdicional" runat="server" CssClass="input-modern-full" MaxLength="50" Width="100%"></asp:TextBox>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label class="label-modern">Datos adicionales:</label>
+                                                <asp:TextBox ID="txtDatosAdicionales" runat="server" CssClass="input-modern-full" MaxLength="100" Width="100%"></asp:TextBox>
                                             </div>
 
                                             <div class="form-group">
@@ -1491,6 +1509,9 @@
                                                         </telerik:GridBoundColumn>
 
                                                         <telerik:GridBoundColumn DataField="adicional" FilterControlAltText="Filter adicional column" HeaderText="Adicional" SortExpression="adicional" UniqueName="adicional">
+                                                        </telerik:GridBoundColumn>
+
+                                                        <telerik:GridBoundColumn DataField="datosadicionales" FilterControlAltText="Filter datosadicionales column" HeaderText="Datos adicionales" SortExpression="datosadicionales" UniqueName="datosadicionales">
                                                         </telerik:GridBoundColumn>
 
                                                         <telerik:GridBoundColumn DataField="password" FilterControlAltText="Filter password column" HeaderText="Contrasena" SortExpression="password" UniqueName="password">

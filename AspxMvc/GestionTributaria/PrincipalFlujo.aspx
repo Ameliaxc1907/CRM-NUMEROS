@@ -1012,6 +1012,29 @@
             background-color: #f8fafc !important;
         }
 
+        .value-priority-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 58px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .value-priority-bajo { background: #dcfce7; color: #15803d; }
+        .value-priority-medio { background: #fef3c7; color: #a16207; }
+        .value-priority-alto { background: #fee2e2; color: #b91c1c; }
+        .value-priority-critico { background: #f3e8ff; color: #7e22ce; }
+        .value-priority-amount { display: block; margin-top: 3px; color: #64748b; font-size: 9px; font-weight: 700; white-space: nowrap; }
+        #RadAjaxPanel1 .modern-radgrid .value-priority-row td:first-child { border-left: 4px solid transparent !important; }
+        #RadAjaxPanel1 .modern-radgrid .value-priority-row-bajo td:first-child { border-left-color: #22c55e !important; }
+        #RadAjaxPanel1 .modern-radgrid .value-priority-row-medio td:first-child { border-left-color: #eab308 !important; }
+        #RadAjaxPanel1 .modern-radgrid .value-priority-row-alto td:first-child { border-left-color: #ef4444 !important; }
+        #RadAjaxPanel1 .modern-radgrid .value-priority-row-critico td:first-child { border-left-color: #8b5cf6 !important; }
+
         /* Enlaces dentro de celdas */
         .flujo-cliente-cell {
             display: flex;
@@ -1809,6 +1832,12 @@
                             <div class="management-return-note">No hay ventas pendientes para gestionar en esta bandeja.</div>
                         </NoRecordsTemplate>
                         <Columns>
+                            <telerik:GridTemplateColumn DataField="PRIORIDADVALOR" HeaderText="PRIORIDAD" SortExpression="VALORCLIENTE" UniqueName="PRIORIDADVALOR" HeaderStyle-Width="6%" ItemStyle-Width="6%">
+                                <ItemTemplate>
+                                    <span class='<%# CssPrioridadValor(Eval("PRIORIDADVALOR")) %>'><%# TextoPrioridadValor(Eval("PRIORIDADVALOR")) %></span>
+                                    <span class="value-priority-amount"><%# FormatearValorCliente(Eval("VALORCLIENTE")) %></span>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
                             <telerik:GridBoundColumn DataField="PROCESO" HeaderText="Nº PROCESO" SortExpression="PROCESO" UniqueName="PROCESO" ItemStyle-Font-Bold="true" ItemStyle-ForeColor="#075985" ItemStyle-Font-Names="ui-monospace, monospace" HeaderStyle-Width="5%" ItemStyle-Width="5%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" SortExpression="VENDEDOR" UniqueName="VENDEDOR" HeaderStyle-Width="6%" ItemStyle-Width="6%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="ejecutivoCuenta" HeaderText="EJECUTIVO" SortExpression="ejecutivoCuenta" UniqueName="ejecutivoCuenta" HeaderStyle-Width="6%" ItemStyle-Width="6%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>

@@ -260,6 +260,7 @@ namespace AspxMvc
             ConfiguraAutoAgregado(txtMovilSoc, btnTelfMovil0, txtNombresContactoSoc, txtMovilSoc);
             ConfiguraAutoAgregadoSoloEnter(txtUsuario, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtAdicional, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
+            ConfiguraAutoAgregadoSoloEnter(txtDatosAdicionales, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtContrasena, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtObs, ImageButton5, ddlPeriodicidad, cbxServicios, txtInicioServicio);
         }
@@ -336,6 +337,8 @@ namespace AspxMvc
             {
                 if (key == PendClavesKey && !dt.Columns.Contains("adicional"))
                     dt.Columns.Add("adicional", typeof(string));
+                if (key == PendClavesKey && !dt.Columns.Contains("datosadicionales"))
+                    dt.Columns.Add("datosadicionales", typeof(string));
                 return dt;
             }
 
@@ -361,6 +364,7 @@ namespace AspxMvc
                 dt.Columns.Add("institucion", typeof(string));
                 dt.Columns.Add("nombreusuario", typeof(string));
                 dt.Columns.Add("adicional", typeof(string));
+                dt.Columns.Add("datosadicionales", typeof(string));
                 dt.Columns.Add("password", typeof(string));
             }
             if (key == PendContactosKey)
@@ -520,11 +524,13 @@ namespace AspxMvc
             row["institucion"] = InstitucionSeleccionada();
             row["nombreusuario"] = txtUsuario.Text.Trim();
             row["adicional"] = txtAdicional.Text.Trim();
+            row["datosadicionales"] = txtDatosAdicionales.Text.Trim();
             row["password"] = txtContrasena.Text.Trim();
             cargarUsuarios();
             SeleccionarInstitucion("");
             txtUsuario.Text = "";
             txtAdicional.Text = "";
+            txtDatosAdicionales.Text = "";
             txtContrasena.Text = "";
             lblIdClaves.Text = "";
         }
@@ -740,6 +746,7 @@ namespace AspxMvc
                 c.Institucion = row["institucion"].ToString();
                 c.NombreUsuario = row["nombreusuario"].ToString();
                 c.adicional = row["adicional"].ToString();
+                c.DatosAdicionales = row["datosadicionales"].ToString();
                 c.Password = row["password"].ToString();
                 c.idCliente = idCliente;
             }
@@ -843,6 +850,29 @@ namespace AspxMvc
             }
             mensaje = "";
             return true;
+        }
+
+        bool ValidaIdentificacionParaGuardar()
+        {
+            string mensaje;
+            if (cbxTCliente.SelectedValue == "1")
+            {
+                if (IdentificacionValida(cbxTIdentNat, txtNIdentNat.Text, out mensaje))
+                    return true;
+            }
+            else if (cbxTCliente.SelectedValue == "2")
+            {
+                if (IdentificacionValida(ddlTipoIdSoc, txtNumIdSoc.Text, out mensaje))
+                    return true;
+            }
+            else
+            {
+                Mensaje("Seleccione Tipo Cliente");
+                return false;
+            }
+
+            Mensaje(mensaje);
+            return false;
         }
 
         int ClienteExistentePorIdentificacion(string numeroIdentificacion, int idClienteActual)
@@ -1525,6 +1555,8 @@ namespace AspxMvc
         Boolean grabarClienteGeneral()
         {
             NormalizarCamposNombreCliente();
+            if (!ValidaIdentificacionParaGuardar())
+                return false;
             Datos.validaciones va = new Datos.validaciones();
             bool requiereDatosCompletos = !OmitirValidacionesFormularioTemporalmente || EsClienteDesdeOportunidad();
             if (requiereDatosCompletos)
@@ -2303,6 +2335,8 @@ namespace AspxMvc
                 txtUsuario.Text = item["nombreusuario"].Text;
                 string adicional = HttpUtility.HtmlDecode(item["adicional"].Text);
                 txtAdicional.Text = adicional == "\u00A0" ? "" : adicional;
+                string datosAdicionales = HttpUtility.HtmlDecode(item["datosadicionales"].Text);
+                txtDatosAdicionales.Text = datosAdicionales == "\u00A0" ? "" : datosAdicionales;
                 SeleccionarInstitucion(HttpUtility.HtmlDecode(item["institucion"].Text));
             }
             if (e.CommandName == "Eliminar")
@@ -2335,14 +2369,15 @@ namespace AspxMvc
             datos.Columns.Add("institucion", typeof(string));
             datos.Columns.Add("nombreusuario", typeof(string));
             datos.Columns.Add("adicional", typeof(string));
+            datos.Columns.Add("datosadicionales", typeof(string));
             datos.Columns.Add("password", typeof(string));
             try
             {
                 if (v.validaNumInt(lblIdCliente.Text) > 0)
                 {
-                    DataTable existentes = sql.EjecutarConsulta("select sec, Institucion as institucion, nombreusuario, adicional, Password as password from CLIENTEPASSWORD where idCliente = " + lblIdCliente.Text + "", null).Tables[0];
+                    DataTable existentes = sql.EjecutarConsulta("select sec, Institucion as institucion, nombreusuario, adicional, DatosAdicionales as datosadicionales, Password as password from CLIENTEPASSWORD where idCliente = " + lblIdCliente.Text + "", null).Tables[0];
                     foreach (DataRow row in existentes.Rows)
-                        datos.Rows.Add(v.validaNumInt(row["sec"].ToString()), row["institucion"].ToString(), row["nombreusuario"].ToString(), row["adicional"].ToString(), row["password"].ToString());
+                        datos.Rows.Add(v.validaNumInt(row["sec"].ToString()), row["institucion"].ToString(), row["nombreusuario"].ToString(), row["adicional"].ToString(), row["datosadicionales"].ToString(), row["password"].ToString());
                 }
             }
             catch
@@ -2350,7 +2385,7 @@ namespace AspxMvc
 
             }
             foreach (DataRow row in TablaPendiente(PendClavesKey).Rows)
-                datos.Rows.Add(v.validaNumInt(row["sec"].ToString()), row["institucion"].ToString(), row["nombreusuario"].ToString(), row["adicional"].ToString(), row["password"].ToString());
+                datos.Rows.Add(v.validaNumInt(row["sec"].ToString()), row["institucion"].ToString(), row["nombreusuario"].ToString(), row["adicional"].ToString(), row["datosadicionales"].ToString(), row["password"].ToString());
             RadGrid2.DataSource = datos;
             RadGrid2.DataBind();
         }

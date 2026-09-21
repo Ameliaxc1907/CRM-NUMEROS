@@ -1070,6 +1070,8 @@ namespace AspxMvc.GestionTributaria
                 }
             }
             AplicarRestriccionesPagoServicio();
+            txtDetalle.Text = string.Empty;
+            txtDetalle.ReadOnly = false;
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
         {

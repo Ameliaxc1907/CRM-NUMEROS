@@ -1,0 +1,6 @@
+IF COL_LENGTH('dbo.CLIENTEPASSWORD', 'DatosAdicionales') IS NULL
+BEGIN
+    ALTER TABLE dbo.CLIENTEPASSWORD
+        ADD DatosAdicionales VARCHAR(100) NULL;
+END;
+GO
