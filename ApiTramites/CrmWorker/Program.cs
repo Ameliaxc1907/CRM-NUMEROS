@@ -402,13 +402,97 @@ foreach (var tramite in tramites)
         }
         if (!resultadoNormal.Encontrada || resultadoNormal.Documentos.Count == 0)
         {
-                if (resultadoNormal.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true)
+            Log("No se encontraron documentos electrónicos. Se consultará el Historial y, si corresponde, las notificaciones físicas.");
+            var resultadoHistorial = await notificaciones.BuscarHistorialAsync(
+                credencial.Usuario, credencial.Password, tramite.NumeroTramite, carpetaTramite);
+            var contestacionHistorial = resultadoHistorial.Documentos
+                .OrderByDescending(x => x.FechaNotificacion)
+                .FirstOrDefault();
+            var numeroContestacion = contestacionHistorial?.NumeroDocumento ?? resultadoHistorial.NumeroContestacion;
+            var fechaContestacion = contestacionHistorial?.FechaNotificacion ?? resultadoHistorial.FechaNotificacion;
+
+            if (resultadoHistorial.LoginCorrecto && resultadoHistorial.Encontrado &&
+                !string.IsNullOrWhiteSpace(numeroContestacion))
+            {
+                var resultadoFisico = await notificaciones.BuscarProvidenciaFisicaAsync(
+                    tramite.NumeroTramite,
+                    numeroContestacion,
+                    carpetaTramite,
+                    resultadoHistorial.FechaIngreso ?? estado.FechaIngreso ?? tramite.FechaIngreso,
+                    fechaContestacion);
+                var mensajeFallback = string.Join(" ", new[]
                 {
-                    await sql.RegistrarErrorAsync(tramite.Sec, "POSIBLE_RECORRIDO_INCORRECTO", resultadoNormal.Mensaje);
-                    pendientes++;
-                    continue;
-                }
-            await sql.MarcarSinDocumentoAsync(tramite.Sec, resultadoNormal.Mensaje ?? "No se localizaron documentos relacionados con el trámite.", "NOTIFICACIONES");
+                    resultadoHistorial.Mensaje,
+                    resultadoFisico.Mensaje
+                }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                var pdfContestacion = contestacionHistorial?.RutaPdf;
+
+                await sql.GuardarResultadoNormalAsync(
+                    tramite,
+                    resultadoFisico.NumeroProvidencia,
+                    RutaWeb(resultadoFisico.RutaPdf, webRoot),
+                    numeroContestacion,
+                    RutaWeb(pdfContestacion, webRoot),
+                    fechaContestacion,
+                    mensajeFallback,
+                    ValorAprobadoPdf.Leer(pdfContestacion, tramite.NumeroTramite, tramite.ValorSolicitado));
+                await CompletarInteresesAsync(tramite,
+                    (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(
+                        t,
+                        r,
+                        f,
+                        a ?? tramite.ValorSolicitado,
+                        carpetaTramite,
+                        !a.HasValue && tramite.ValorSolicitado.HasValue));
+                correctos++;
+                continue;
+            }
+
+            Log("El recorrido normal y el Historial no entregaron una contestación. Se probará Consultar Resoluciones de Devolución de impuesto a la renta.");
+            var resultadoRenta = await notificaciones.BuscarResolucionRentaAsync(
+                tramite.NumeroTramite, carpetaTramite);
+            var resolucionRenta = resultadoRenta.Documentos
+                .OrderByDescending(x => x.FechaNotificacion)
+                .FirstOrDefault();
+
+            if (resultadoRenta.Encontrada && resolucionRenta is not null)
+            {
+                await sql.GuardarResultadoNormalAsync(
+                    tramite,
+                    null,
+                    null,
+                    resolucionRenta.NumeroDocumento,
+                    RutaWeb(resolucionRenta.RutaPdf, webRoot),
+                    resolucionRenta.FechaNotificacion,
+                    resultadoRenta.Mensaje ?? "Contestación encontrada en Resoluciones de Devolución de impuesto a la renta.",
+                    ValorAprobadoPdf.Leer(resolucionRenta.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
+                await sql.RegistrarErrorAsync(tramite.Sec, "PROVIDENCIA_PENDIENTE",
+                    "No se pudo confirmar la providencia del trámite en línea, no existe para este caso.");
+                await CompletarInteresesAsync(tramite,
+                    (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(
+                        t, r, f, a, carpetaTramite));
+                correctos++;
+                continue;
+            }
+
+            var mensajeSinDocumento = string.Join(" ", new[]
+            {
+                resultadoNormal.Mensaje,
+                resultadoHistorial.Mensaje,
+                resultadoRenta.Mensaje
+            }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            if (resultadoNormal.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true)
+            {
+                await sql.RegistrarErrorAsync(tramite.Sec, "POSIBLE_RECORRIDO_INCORRECTO", mensajeSinDocumento);
+                pendientes++;
+                continue;
+            }
+            await sql.MarcarSinDocumentoAsync(
+                tramite.Sec,
+                string.IsNullOrWhiteSpace(mensajeSinDocumento)
+                    ? "No se localizaron documentos relacionados con el trámite."
+                    : mensajeSinDocumento,
+                "NOTIFICACIONES");
             pendientes++;
             continue;
         }

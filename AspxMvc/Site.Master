@@ -1369,7 +1369,7 @@
                     //sin simulador
                     const limit = 15 * 60 * 1000;
                     const timeDiff = Date.now() - lastActivityTime;
-                    if (timeDiff > limit) activarAlertaInactividad();
+                    // if (timeDiff > limit) activarAlertaInactividad();
                 }, 1000);
             }
             function resetInactivityTimer() {

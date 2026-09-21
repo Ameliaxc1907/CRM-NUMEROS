@@ -42,17 +42,28 @@ internal sealed class SriResolucionRentaService
         try
         {
             Console.WriteLine("[SRI-RENTA] Consultando Resoluciones de Devolución como recorrido alternativo...");
-            pagina = await AbrirModuloRentaAsync(pagina) ?? pagina;
-            if (EsPantallaLogin(pagina))
-                return new(false, false, numeroTramite,
-                    Mensaje: "La sesión del SRI terminó antes de consultar las resoluciones de devolución de renta.");
-
-            await AceptarAvisoAsync(pagina);
-            var tabla = await EsperarTablaAsync(_contexto, pagina, 8);
-            if (tabla is null)
+            TablaResoluciones? tabla = null;
+            for (var intento = 1; intento <= 2 && tabla is null; intento++)
             {
-                await ClickOpcionConsultaAsync(pagina);
-                tabla = await EsperarTablaAsync(_contexto, pagina, 20);
+                var modulo = await AbrirModuloRentaAsync(pagina);
+                if (modulo is null)
+                {
+                    Console.WriteLine($"[SRI-RENTA] Intento {intento}: no se abrió el módulo de devolución de renta.");
+                    continue;
+                }
+
+                pagina = modulo;
+                if (EsPantallaLogin(pagina))
+                    return new(false, false, numeroTramite,
+                        Mensaje: "La sesión del SRI terminó antes de consultar las resoluciones de devolución de renta.");
+
+                await AceptarAvisoAsync(pagina);
+                tabla = await EsperarTablaAsync(_contexto, pagina, 5);
+                if (tabla is null && await ClickOpcionConsultaAsync(pagina))
+                    tabla = await EsperarTablaAsync(_contexto, pagina, 20);
+
+                if (tabla is null && intento < 2)
+                    Console.WriteLine("[SRI-RENTA] La consulta no abrió en el primer intento; se reiniciará el recorrido desde el perfil.");
             }
 
             if (tabla is null)
@@ -330,7 +341,7 @@ internal sealed class SriResolucionRentaService
         {
             foreach (var frame in pagina.Frames)
             {
-                var controles = frame.Locator("a:visible,button:visible,input[type='button']:visible,input[type='submit']:visible,[role='button']:visible");
+                var controles = frame.Locator("a:visible,button:visible,input[type='button']:visible,input[type='submit']:visible,[role='button']:visible,[onclick]:visible");
                 var total = Math.Min(await controles.CountAsync(), 80);
                 for (var i = 0; i < total; i++)
                 {
@@ -341,7 +352,15 @@ internal sealed class SriResolucionRentaService
                         await control.ClickAsync(new() { Timeout = 4000 });
                         return true;
                     }
-                    catch { }
+                    catch
+                    {
+                        try
+                        {
+                            await control.EvaluateAsync("element => element.click()");
+                            return true;
+                        }
+                        catch { }
+                    }
                 }
             }
             await Task.Delay(300);

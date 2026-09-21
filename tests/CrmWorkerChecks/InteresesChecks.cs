@@ -31,6 +31,10 @@ internal static class InteresesChecks
             "Acepta una variación realista por intereses en importes pequeños");
         Check(SriValorConIntereses.LeerMovimiento("Emisión", "01/09/2026", "3", "497,00", fecha, 498.15m) is null,
             "Rechaza un total inferior al aprobado");
+        Check(SriValorConIntereses.LeerMovimientos(
+                "Emisión", "03/07/2026", "4", "31.153,45", "31.153,45",
+                new DateTime(2026, 6, 18), 31153.55m, true).Single().Valor == 31153.45m,
+            "Acepta una variación mínima cuando la referencia disponible es el valor solicitado");
         Check(SriValorConIntereses.Resolver(new[] { emision!, emision! with { Codigo = "2" } }, "BUZON").Emision is null, "No elige entre dos emisiones");
 
         using var playwright = await Playwright.CreateAsync();

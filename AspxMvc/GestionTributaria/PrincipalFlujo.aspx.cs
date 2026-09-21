@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -105,7 +105,7 @@ namespace AspxMvc.GestionTributaria
 
             Page.Title = "Gestiones devueltas";
             lblFlujoSubtitulo.Text = comercial ? "Gestión Comercial" : "Servicio al Cliente";
-            lblFlujoTitulo.Text = "GESTIONES";
+            lblFlujoTitulo.Text = "VENTAS DEVUELTAS";
             lblFlujoEstado.Text = estado > 0 ? "Ventas devueltas por Análisis" : "Bandeja no disponible";
             pnlAvisoGestiones.Visible = true;
             lblAvisoGestiones.Text = estado > 0
@@ -228,7 +228,7 @@ namespace AspxMvc.GestionTributaria
 + " LEFT OUTER JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OR GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.idUsuario"
 + " LEFT OUTER JOIN Usuario UsuarioVendedor ON GTCLIENTESSERVICIOS.idVendedor1 = UsuarioVendedor.usu_secuencial"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
-  + " " + cond + " ORDER BY fechaVenta desc";
+  + " " + cond + " ORDER BY fechaRegistro desc";
 
         }
         protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)

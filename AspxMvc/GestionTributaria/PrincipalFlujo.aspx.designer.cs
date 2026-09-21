@@ -35,41 +35,47 @@ namespace AspxMvc.GestionTributaria
         /// <summary>
         /// Control lblFlujoSubtitulo.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblFlujoSubtitulo;
 
         /// <summary>
         /// Control lblFlujoTitulo.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblFlujoTitulo;
 
         /// <summary>
         /// Control lblFlujoEstado.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblFlujoEstado;
 
         /// <summary>
         /// Control pnlAvisoGestiones.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlAvisoGestiones;
 
         /// <summary>
         /// Control lblAvisoGestiones.
         /// </summary>
-        protected global::System.Web.UI.WebControls.Label lblAvisoGestiones;
-
-        /// <summary>
-        /// Control filtroEstadoContainer.
-        /// </summary>
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl filtroEstadoContainer;
-
-        /// <summary>
-        /// Control cbx_opcion.
-        /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList cbx_opcion;
+        protected global::System.Web.UI.WebControls.Label lblAvisoGestiones;
 
         /// <summary>
         /// Control txtNombreC.
@@ -88,6 +94,96 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource SqlDataSource1;
+
+        /// <summary>
+        /// Control cbx_opcion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList cbx_opcion;
+
+        /// <summary>
+        /// Control txtFiltroProceso.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFiltroProceso;
+
+        /// <summary>
+        /// Control filtroEstadoContainer.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl filtroEstadoContainer;
+
+        /// <summary>
+        /// Control ddlFiltroEstado.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEstado;
+
+        /// <summary>
+        /// Control ddlFiltroResponsable.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroResponsable;
+
+        /// <summary>
+        /// Control ddlFiltroServicio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroServicio;
+
+        /// <summary>
+        /// Control dtpFechaDesde.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::Telerik.Web.UI.RadDatePicker dtpFechaDesde;
+
+        /// <summary>
+        /// Control dtpFechaHasta.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::Telerik.Web.UI.RadDatePicker dtpFechaHasta;
+
+        /// <summary>
+        /// Control btnLimpiarFiltros.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnLimpiarFiltros;
+
+        /// <summary>
+        /// Control btnConsultar.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnConsultar;
 
         /// <summary>
         /// Control RadGrid1.
@@ -197,7 +293,6 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button Button2;
 
-
         /// <summary>
         /// Control rdgClaves.
         /// </summary>
@@ -235,48 +330,12 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.SqlDataSource sqlEstadoProcFiltro;
 
         /// <summary>
-        /// Control txtFiltroProceso.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.TextBox txtFiltroProceso;
-
-        /// <summary>
-        /// Control ddlFiltroEstado.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEstado;
-
-        /// <summary>
-        /// Control ddlFiltroResponsable.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroResponsable;
-
-        /// <summary>
-        /// Control dtpFechaDesde.
-        /// </summary>
-        protected global::Telerik.Web.UI.RadDatePicker dtpFechaDesde;
-
-        /// <summary>
-        /// Control dtpFechaHasta.
-        /// </summary>
-        protected global::Telerik.Web.UI.RadDatePicker dtpFechaHasta;
-
-        /// <summary>
-        /// Control btnLimpiarFiltros.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Button btnLimpiarFiltros;
-
-        /// <summary>
-        /// Control btnConsultar.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.Button btnConsultar;
-
-        /// <summary>
-        /// Control ddlFiltroServicio.
-        /// </summary>
-        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroServicio;
-
-        /// <summary>
         /// Control sqlServicios.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource sqlServicios;
     }
 }

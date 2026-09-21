@@ -25,14 +25,47 @@ public sealed class SriProvidenciaRobustaService : IAsyncDisposable
     private IBrowserContext? _contexto;
 
     public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
-        DateTime? fecha, decimal? aprobado, string? carpetaDestino = null) => new SriInteresesService(
+        DateTime? fecha, decimal? aprobado, string? carpetaDestino = null,
+        bool referenciaEsValorSolicitado = false) => new SriInteresesService(
             _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
-            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino);
+            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino, referenciaEsValorSolicitado);
 
     public Task<ResultadoBusquedaProvidencia> BuscarResolucionCompensacionAsync(
         string numeroTramite, string carpetaDestino, DateTime fechaDesde) =>
         BuscarProvidenciaAsync(string.Empty, string.Empty, numeroTramite, carpetaDestino, fechaDesde,
             "RESOLUCION DE COMPENSACION");
+
+    public async Task<ResultadoHistorialTramite> BuscarHistorialAsync(
+        string usuario, string clave, string numeroTramite, string carpetaDestino)
+    {
+        await using var historial = new SriHistorialTramitesService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."),
+            _perfilChrome,
+            _timeoutMs / 1000);
+        return await historial.BuscarAsync(usuario, clave, numeroTramite, carpetaDestino);
+    }
+
+    public Task<ResultadoBusquedaProvidencia> BuscarResolucionRentaAsync(
+        string numeroTramite, string carpetaDestino) => new SriResolucionRentaService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."),
+            _perfilChrome,
+            _timeoutMs)
+            .BuscarAsync(numeroTramite, carpetaDestino);
+
+    public async Task<ResultadoBusquedaProvidencia> BuscarProvidenciaFisicaAsync(
+        string numeroTramite,
+        string? numeroContestacion,
+        string carpetaDestino,
+        DateTime fechaIngreso,
+        DateTime? fechaContestacion)
+    {
+        await using var historial = new SriHistorialTramitesService(
+            _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."),
+            _perfilChrome,
+            _timeoutMs / 1000);
+        return await historial.BuscarProvidenciaFisicaAsync(
+            numeroTramite, numeroContestacion, carpetaDestino, fechaIngreso, fechaContestacion);
+    }
 
 
     private enum EstadoLogin { Correcto, Rechazado, Indeterminado }

@@ -24,7 +24,8 @@ public sealed class SriInteresesService
         string? resolucion,
         DateTime? fechaContestacion,
         decimal? valorAprobado,
-        string? carpetaDestino = null)
+        string? carpetaDestino = null,
+        bool referenciaEsValorSolicitado = false)
     {
         _reloj.Restart();
         _filasMovimientosLeidas = 0;
@@ -54,7 +55,8 @@ public sealed class SriInteresesService
 
             // Aunque el buzón resulte ambiguo, el estado de cuenta puede desambiguar por
             // movimiento, fecha e importe. No detener la búsqueda antes de revisarlo.
-            var cuenta = await BuscarCuentaAsync(fechaContestacion.Value, valorAprobado.Value);
+            var cuenta = await BuscarCuentaAsync(
+                fechaContestacion.Value, valorAprobado.Value, referenciaEsValorSolicitado);
             if (cuenta.Emision is not null) return cuenta;
             var compensacion = await BuscarCompensacionAsync(tramite, fechaContestacion, carpetaDestino);
             return compensacion is null
@@ -447,7 +449,8 @@ public sealed class SriInteresesService
         });
     }
 
-    private async Task<ResultadoValorConIntereses> BuscarCuentaAsync(DateTime fecha, decimal aprobado)
+    private async Task<ResultadoValorConIntereses> BuscarCuentaAsync(
+        DateTime fecha, decimal aprobado, bool referenciaEsValorSolicitado)
     {
         // La pantalla de estado de cuenta puede mostrar varios títulos valor para el mismo
         // cliente. Cada uno tiene su propio "Ver movimientos". La implementación anterior
@@ -470,7 +473,8 @@ public sealed class SriInteresesService
                     "No se encontraron títulos valor con 'Ver movimientos' ni un formulario directo de movimientos en el estado de cuenta.");
             }
 
-            emisiones.AddRange(await LeerBloqueMovimientosAsync(frameDirecto, fecha, aprobado));
+            emisiones.AddRange(await LeerBloqueMovimientosAsync(
+                frameDirecto, fecha, aprobado, referenciaEsValorSolicitado));
             bloquesRevisados = 1;
         }
         else
@@ -519,7 +523,8 @@ public sealed class SriInteresesService
                         continue;
                     }
 
-                    var encontradas = await LeerBloqueMovimientosAsync(frame, fecha, aprobado);
+                    var encontradas = await LeerBloqueMovimientosAsync(
+                        frame, fecha, aprobado, referenciaEsValorSolicitado);
                     emisiones.AddRange(encontradas);
                     bloquesRevisados++;
                 }
@@ -534,7 +539,8 @@ public sealed class SriInteresesService
             }
         }
 
-        var resultado = SriValorConIntereses.ResolverEstadoCuenta(emisiones, fecha, aprobado);
+        var resultado = SriValorConIntereses.ResolverEstadoCuenta(
+            emisiones, fecha, aprobado, referenciaEsValorSolicitado);
         var movimientosUnicos = emisiones
             .GroupBy(x => new { x.Codigo, x.Fecha, x.Valor })
             .Count();
@@ -552,7 +558,8 @@ public sealed class SriInteresesService
     private async Task<List<EmisionSri>> LeerBloqueMovimientosAsync(
         IFrame frame,
         DateTime fecha,
-        decimal aprobado)
+        decimal aprobado,
+        bool referenciaEsValorSolicitado)
     {
         VerificarTiempo();
 
@@ -626,7 +633,8 @@ public sealed class SriInteresesService
                     monto,
                     saldo,
                     fecha,
-                    aprobado);
+                    aprobado,
+                    referenciaEsValorSolicitado);
                 emisiones.AddRange(leidas);
             }
 

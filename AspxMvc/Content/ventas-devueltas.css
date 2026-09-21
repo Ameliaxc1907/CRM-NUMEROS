@@ -1,0 +1,376 @@
+/* =====================================================================
+   Ventas devueltas - presentación de filtros y bandeja
+   Solo estilos visuales. No altera eventos, consultas ni lógica del flujo.
+   ===================================================================== */
+
+body.page-principalflujo .management-return-note + .patrimonial-card {
+    position: relative;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin-bottom: 14px !important;
+    border: 1px solid #c9dfed !important;
+    border-radius: 10px !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(14, 116, 144, 0.055) !important;
+}
+
+/* Cabecera compacta del bloque de filtros */
+body.page-principalflujo .management-return-note + .patrimonial-card::before {
+    content: "Filtros de búsqueda";
+    display: block;
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 11px 16px 10px 52px;
+    color: #0c4a6e;
+    font-size: 0.90rem;
+    font-weight: 800;
+    line-height: 20px;
+    letter-spacing: 0.005em;
+    background: linear-gradient(135deg, #f3f9fd 0%, #ffffff 78%);
+    border-bottom: 1px solid #d9e8f2;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card::after {
+    content: "";
+    position: absolute;
+    top: 9px;
+    left: 15px;
+    width: 27px;
+    height: 27px;
+    border: 1px solid #b9def2;
+    border-radius: 7px;
+    background-color: #e7f5fd;
+    background-image:
+        linear-gradient(#0369a1, #0369a1),
+        linear-gradient(#0369a1, #0369a1),
+        linear-gradient(#0369a1, #0369a1);
+    background-repeat: no-repeat;
+    background-size: 14px 2px, 9px 2px, 5px 2px;
+    background-position: 6px 7px, 9px 13px, 11px 19px;
+}
+
+/*
+   Orden visual:
+   Fila 1: Cliente | Proceso | Servicio | Responsable
+   Fila 2: Estado (si aplica) | Desde | Hasta | Acciones
+
+   Se usa :has() para identificar cada control por su ID sin tocar el
+   code-behind ni depender de la posición que tenga en el HTML.
+*/
+body.page-principalflujo .management-return-note + .patrimonial-card > div {
+    display: grid !important;
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    align-items: end !important;
+    gap: 11px 12px !important;
+    padding: 13px 14px 14px !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+/* Primera fila */
+body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="txtNombreC"]) {
+    order: 1;
+    grid-column: span 4 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="txtFiltroProceso"]) {
+    order: 2;
+    grid-column: span 2 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroServicio"]) {
+    order: 3;
+    grid-column: span 3 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroResponsable"]) {
+    order: 4;
+    grid-column: span 3 !important;
+}
+
+/* Segunda fila */
+body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroEstado"]) {
+    order: 5;
+    grid-column: span 3 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="dtpFechaDesde"]) {
+    order: 6;
+    grid-column: span 2 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="dtpFechaHasta"]) {
+    order: 7;
+    grid-column: span 2 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card > div > div:last-child {
+    order: 8;
+    grid-column: span 8 !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
+    min-height: 38px !important;
+    margin: 0 !important;
+}
+
+/* Cuando Estado de proceso está presente, la segunda fila ocupa 12 columnas exactas. */
+body.page-principalflujo .management-return-note + .patrimonial-card > div:has([id*="ddlFiltroEstado"]) > div:last-child {
+    grid-column: span 5 !important;
+}
+
+/* Etiquetas más compactas y uniformes */
+body.page-principalflujo .management-return-note + .patrimonial-card .label-modern {
+    display: block !important;
+    min-height: 14px !important;
+    margin: 0 0 5px !important;
+    color: #36566b !important;
+    font-size: 0.66rem !important;
+    font-weight: 800 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+}
+
+/* Inputs y selects */
+body.page-principalflujo .management-return-note + .patrimonial-card .input-modern-full,
+body.page-principalflujo .management-return-note + .patrimonial-card select.input-modern-full {
+    width: 100% !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    box-sizing: border-box !important;
+    padding: 0 10px !important;
+    color: #223746 !important;
+    font-size: 0.78rem !important;
+    background: #ffffff !important;
+    border: 1px solid #c8dce9 !important;
+    border-radius: 7px !important;
+    outline: none !important;
+    box-shadow: none !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .input-modern-full:hover,
+body.page-principalflujo .management-return-note + .patrimonial-card select.input-modern-full:hover {
+    border-color: #8fc9e5 !important;
+    background: #fcfeff !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .input-modern-full:focus,
+body.page-principalflujo .management-return-note + .patrimonial-card select.input-modern-full:focus {
+    border-color: #2695c5 !important;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.08) !important;
+}
+
+/* Telerik AutoComplete */
+body.page-principalflujo .management-return-note + .patrimonial-card .RadAutoCompleteBox {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadAutoCompleteBox .racTokenList {
+    width: 100% !important;
+    min-height: 38px !important;
+    box-sizing: border-box !important;
+    padding: 3px 8px !important;
+    background: #ffffff !important;
+    border: 1px solid #c8dce9 !important;
+    border-radius: 7px !important;
+    box-shadow: none !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadAutoCompleteBox .racTokenList:hover {
+    border-color: #8fc9e5 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadAutoCompleteBox .racTokenList:focus-within {
+    border-color: #2695c5 !important;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.08) !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadAutoCompleteBox .racInput {
+    height: 30px !important;
+    padding: 0 2px !important;
+    color: #223746 !important;
+    font-size: 0.78rem !important;
+}
+
+/* Telerik DatePicker */
+body.page-principalflujo .management-return-note + .patrimonial-card .RadPicker {
+    width: 100% !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadPicker table {
+    width: 100% !important;
+    height: 38px !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadPicker td {
+    height: 38px !important;
+    padding: 0 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadPicker .riTextBox {
+    width: 100% !important;
+    height: 38px !important;
+    box-sizing: border-box !important;
+    padding: 0 10px !important;
+    color: #223746 !important;
+    font-size: 0.78rem !important;
+    background: #ffffff !important;
+    border: 1px solid #c8dce9 !important;
+    border-right: 0 !important;
+    border-radius: 7px 0 0 7px !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadPicker .rcCalPopup {
+    width: 40px !important;
+    height: 38px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    background-color: #f5faff !important;
+    border: 1px solid #c8dce9 !important;
+    border-radius: 0 7px 7px 0 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card .RadPicker:focus-within .riTextBox,
+body.page-principalflujo .management-return-note + .patrimonial-card .RadPicker:focus-within .rcCalPopup {
+    border-color: #2695c5 !important;
+}
+
+/* Acciones pegadas a los filtros, no flotando lejos del formulario */
+body.page-principalflujo .management-return-note + .patrimonial-card > div > div:last-child .btn-action-primary,
+body.page-principalflujo .management-return-note + .patrimonial-card > div > div:last-child .btn-action-secondary {
+    min-width: 92px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    border-radius: 7px !important;
+    padding: 6px 14px !important;
+    font-size: 0.78rem !important;
+}
+
+/* Aviso superior más discreto para no competir con los filtros */
+body.page-principalflujo .management-return-note {
+    margin: 0 0 11px !important;
+    padding: 8px 11px !important;
+    border: 1px solid #d3e6f2 !important;
+    border-left: 3px solid #38a3d1 !important;
+    border-radius: 7px !important;
+    background: #f8fcfe !important;
+    color: #466779 !important;
+    font-size: 10.8px !important;
+    line-height: 1.4 !important;
+}
+
+/* Bandeja de resultados */
+body.page-principalflujo .management-return-note + .patrimonial-card + .patrimonial-card {
+    border-radius: 10px !important;
+    box-shadow: 0 4px 14px rgba(14, 116, 144, 0.05) !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card + .patrimonial-card .patrimonial-card-header {
+    min-height: 42px !important;
+    box-sizing: border-box !important;
+    padding: 8px 13px !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card + .patrimonial-card .patrimonial-card-title {
+    font-size: 0 !important;
+}
+
+body.page-principalflujo .management-return-note + .patrimonial-card + .patrimonial-card .patrimonial-card-title::after {
+    content: "Bandeja de ventas devueltas";
+    font-size: 0.90rem;
+}
+
+/* Responsive */
+@media (max-width: 1180px) {
+    body.page-principalflujo .management-return-note + .patrimonial-card > div {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="txtNombreC"]) {
+        grid-column: span 3 !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="txtFiltroProceso"]) {
+        grid-column: span 1 !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroServicio"]) {
+        grid-column: span 2 !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroResponsable"]),
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroEstado"]) {
+        grid-column: span 2 !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="dtpFechaDesde"]),
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="dtpFechaHasta"]) {
+        grid-column: span 2 !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > div:last-child,
+    body.page-principalflujo .management-return-note + .patrimonial-card > div:has([id*="ddlFiltroEstado"]) > div:last-child {
+        grid-column: span 2 !important;
+    }
+}
+
+@media (max-width: 760px) {
+    body.page-principalflujo .management-return-note + .patrimonial-card > div {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        padding: 12px !important;
+        gap: 10px !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="txtNombreC"]),
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroServicio"]),
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroResponsable"]),
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="ddlFiltroEstado"]) {
+        grid-column: span 2 !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="txtFiltroProceso"]),
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="dtpFechaDesde"]),
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group:has([id*="dtpFechaHasta"]) {
+        grid-column: span 1 !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > div:last-child,
+    body.page-principalflujo .management-return-note + .patrimonial-card > div:has([id*="ddlFiltroEstado"]) > div:last-child {
+        grid-column: span 2 !important;
+        justify-content: stretch !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > div:last-child .btn-action-primary,
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > div:last-child .btn-action-secondary {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+    }
+}
+
+@media (max-width: 480px) {
+    body.page-principalflujo .management-return-note + .patrimonial-card > div {
+        grid-template-columns: 1fr !important;
+    }
+
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > .form-group,
+    body.page-principalflujo .management-return-note + .patrimonial-card > div > div:last-child,
+    body.page-principalflujo .management-return-note + .patrimonial-card > div:has([id*="ddlFiltroEstado"]) > div:last-child {
+        grid-column: 1 !important;
+    }
+}

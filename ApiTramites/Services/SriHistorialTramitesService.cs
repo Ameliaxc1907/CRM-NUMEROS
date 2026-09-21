@@ -16,17 +16,21 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 {
     private const string UrlHistorialTramites =
         "https://srienlinea.sri.gob.ec/tuportal-internet/accederAplicacion.jspa?redireccion=138&idGrupo=136";
+    private const string UrlDocumentosFisicos =
+        "https://srienlinea.sri.gob.ec/gestion-documentos-internet/pages/notificacionInterna.xhtml";
     private readonly string _inicioUrl;
     private readonly string _perfilChrome;
     private readonly int _timeoutMs;
     private readonly bool _headless;
+    private readonly bool _sesionCompartida;
     private IPlaywright? _playwright;
     private IBrowserContext? _contexto;
 
     public Task<ResultadoValorConIntereses> BuscarValorConInteresesAsync(string tramite, string? resolucion,
-        DateTime? fecha, decimal? aprobado, string? carpetaDestino = null) => new SriInteresesService(
+        DateTime? fecha, decimal? aprobado, string? carpetaDestino = null,
+        bool referenciaEsValorSolicitado = false) => new SriInteresesService(
             _contexto ?? throw new InvalidOperationException("No existe sesión SRI activa."))
-            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino);
+            .BuscarAsync(tramite, resolucion, fecha, aprobado, carpetaDestino, referenciaEsValorSolicitado);
 
     public Task<ResultadoBusquedaProvidencia> BuscarResolucionRentaAsync(
         string numeroTramite, string carpetaDestino) => new SriResolucionRentaService(
@@ -56,12 +60,21 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
         string TipoTramite,
         string TextoFila);
 
+    private sealed record CandidatoDocumentoFisico(string NumeroDocumento, DateTime? FechaNotificacion);
+
     public SriHistorialTramitesService(string inicioUrl, string perfilChrome, int timeoutSegundos, bool headless)
     {
         _inicioUrl = inicioUrl;
         _perfilChrome = perfilChrome;
         _timeoutMs = timeoutSegundos * 1000;
         _headless = headless;
+    }
+
+    internal SriHistorialTramitesService(IBrowserContext contexto, string perfilChrome, int timeoutSegundos)
+        : this("https://srienlinea.sri.gob.ec/sri-en-linea/contribuyente/perfil", perfilChrome, timeoutSegundos, true)
+    {
+        _contexto = contexto;
+        _sesionCompartida = true;
     }
 
     public async Task InicializarAsync()
@@ -156,7 +169,9 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
                     DetalleFila: detalleFila,
                     Mensaje: $"Trámite encontrado con estado '{filaPrincipal.Estado}'. No se descarga porque no está NOTIFICADO.")
                 {
-                    FechaIngreso = filaPrincipal.FechaIngreso
+                    FechaIngreso = filaPrincipal.FechaIngreso,
+                    NumeroContestacion = filaPrincipal.NumeroContestacion,
+                    FechaNotificacion = filaPrincipal.FechaNotificacion
                 };
             }
 
@@ -174,22 +189,24 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             var documentosRevisados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var fila in filasTramite)
             {
-                if (fila.VistaPrevia is null)
-                {
-                    Console.WriteLine("[SRI-HISTORIAL]   La fila no contiene botón de vista previa / contestación.");
-                    continue;
-                }
-
                 var numDoc = !string.IsNullOrWhiteSpace(fila.NumeroContestacion) ? fila.NumeroContestacion : numeroTramite;
                 if (!documentosRevisados.Add(numDoc)) continue;
-                Console.WriteLine($"[SRI-HISTORIAL] Descargando contestación {numDoc}...");
                 var rutaPdf = Path.Combine(carpetaCliente, $"{Sanitizar(numDoc)}.pdf");
                 if (File.Exists(rutaPdf) && new FileInfo(rutaPdf).Length >= 500 &&
                     PdfArchivoContieneTramite(rutaPdf, numeroTramite))
                 {
                     descargados.Add(new(numDoc, rutaPdf, fila.FechaNotificacion));
+                    Console.WriteLine("[SRI-HISTORIAL]   El PDF local existente se validó contra el trámite.");
                     continue;
                 }
+
+                if (fila.VistaPrevia is null)
+                {
+                    Console.WriteLine("[SRI-HISTORIAL]   Contestación identificada sin botón de descarga.");
+                    continue;
+                }
+
+                Console.WriteLine($"[SRI-HISTORIAL] Descargando contestación {numDoc}...");
 
                 var bytes = await CapturarPdfAsync(
                     _contexto, historial, fila.VistaPrevia, numDoc, diagnostico);
@@ -211,14 +228,21 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             }
 
             if (descargados.Count == 0)
-                return await ErrorAsync(historial, diagnostico, numeroTramite,
-                    "El trámite y su contestación se encontraron en el SRI, pero falló la descarga o la validación del PDF. No cambie el recorrido por este error.");
+                return new(true, true, numeroTramite, detalleFila,
+                    "El trámite y su contestación se encontraron en el Historial, pero el SRI no ofrece un PDF descargable para esta fila.")
+                {
+                    FechaIngreso = filaPrincipal.FechaIngreso,
+                    NumeroContestacion = filaPrincipal.NumeroContestacion,
+                    FechaNotificacion = filaPrincipal.FechaNotificacion
+                };
 
             return new(true, true, numeroTramite,
                 detalleFila,
                 $"Trámite NOTIFICADO. Se descargaron y validaron {descargados.Count} documento(s) del trámite en línea.")
             {
                 FechaIngreso = filaPrincipal.FechaIngreso,
+                NumeroContestacion = filaPrincipal.NumeroContestacion,
+                FechaNotificacion = filaPrincipal.FechaNotificacion,
                 Documentos = descargados
             };
         }
@@ -233,6 +257,271 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
             return new(false, false, numeroTramite, Mensaje: $"Error buscando el trámite en línea: {ex.Message}");
         }
     }
+
+    public async Task<ResultadoBusquedaProvidencia> BuscarProvidenciaFisicaAsync(
+        string numeroTramite,
+        string? numeroContestacion,
+        string carpetaDestino,
+        DateTime fechaIngreso,
+        DateTime? fechaContestacion)
+    {
+        if (_contexto is null)
+            throw new InvalidOperationException("SriHistorialTramitesService no fue inicializado.");
+
+        var prefijo = PrefijoProvidencia(numeroContestacion);
+        if (string.IsNullOrWhiteSpace(prefijo))
+            return new(true, false, numeroTramite,
+                Mensaje: "La contestación fue identificada, pero su numeración no permite relacionar una providencia física de forma segura.");
+
+        Directory.CreateDirectory(carpetaDestino);
+        var diagnostico = Path.Combine(carpetaDestino, "diagnostico-documentos-fisicos");
+        Directory.CreateDirectory(diagnostico);
+        var pagina = _contexto.Pages.LastOrDefault(p => !p.IsClosed) ?? await _contexto.NewPageAsync();
+        pagina.SetDefaultTimeout(_timeoutMs);
+
+        try
+        {
+            var modulo = await AbrirDocumentosFisicosAsync(_contexto, pagina);
+            if (modulo is null)
+                return new(true, false, numeroTramite,
+                    Mensaje: "No se pudo abrir Documentos notificados físicamente y/o correos electrónicos.");
+
+            pagina = modulo;
+            var frame = await ResolverFrameDocumentosFisicosAsync(pagina);
+            if (frame is null)
+                return new(true, false, numeroTramite,
+                    Mensaje: "El módulo de documentos físicos abrió, pero no apareció su tabla.");
+
+            var candidatos = new List<CandidatoDocumentoFisico>();
+            foreach (var idTabla in await ObtenerTablasDocumentosFisicosAsync(frame))
+            {
+                var paginaTabla = 1;
+                while (paginaTabla <= 50)
+                {
+                    candidatos.AddRange(await ObtenerCandidatosFisicosAsync(
+                        frame, idTabla, prefijo, fechaIngreso, fechaContestacion));
+                    if (!await AvanzarPaginaFisicosAsync(frame, idTabla)) break;
+                    paginaTabla++;
+                }
+            }
+
+            var candidato = candidatos
+                .GroupBy(x => x.NumeroDocumento, StringComparer.OrdinalIgnoreCase)
+                .Select(x => x.OrderByDescending(y => y.FechaNotificacion).First())
+                .OrderByDescending(x => x.FechaNotificacion ?? DateTime.MinValue)
+                .FirstOrDefault();
+            if (candidato is null)
+                return new(true, false, numeroTramite,
+                    Mensaje: $"No se encontró una providencia física de la serie {prefijo} dentro de las fechas del trámite.");
+
+            var rutaLocal = BuscarPdfLocal(carpetaDestino, candidato.NumeroDocumento, numeroTramite);
+            var mensaje = rutaLocal is null
+                ? $"Providencia {candidato.NumeroDocumento} identificada en documentos notificados físicamente. El SRI no ofrece descarga en esa pantalla."
+                : $"Providencia {candidato.NumeroDocumento} identificada en documentos físicos y validada con el PDF local existente.";
+            var resultado = new ResultadoBusquedaProvidencia(
+                true, true, numeroTramite, candidato.NumeroDocumento, rutaLocal,
+                candidato.FechaNotificacion, mensaje);
+            if (rutaLocal is not null)
+                resultado = resultado with
+                {
+                    Documentos = new[]
+                    {
+                        new DocumentoTramiteDescargado("PROVIDENCIA", candidato.NumeroDocumento, rutaLocal,
+                            candidato.FechaNotificacion)
+                    }
+                };
+            return resultado;
+        }
+        catch (PlaywrightException ex)
+        {
+            try { await GuardarDiagnosticoAsync(pagina, diagnostico, "error-documentos-fisicos"); } catch { }
+            return new(true, false, numeroTramite,
+                Mensaje: "Error navegando por documentos físicos del SRI: " + ex.Message);
+        }
+    }
+
+    private static async Task<IPage?> AbrirDocumentosFisicosAsync(IBrowserContext contexto, IPage pagina)
+    {
+        try
+        {
+            await pagina.GotoAsync(UrlDocumentosFisicos, new()
+            {
+                WaitUntil = WaitUntilState.DOMContentLoaded,
+                Timeout = 30_000
+            });
+        }
+        catch (PlaywrightException) { }
+
+        var modulo = await EsperarModuloDocumentosFisicosAsync(contexto, 18);
+        if (modulo is not null) return modulo;
+
+        if (!await AbrirSidebarAsync(pagina)) return null;
+        await ClickMenuTextoAsync(pagina, "Trámites y Notificaciones", false);
+        await ClickMenuTextoAsync(pagina, "Notificaciones", true);
+        var textos = new[]
+        {
+            "Documentos notificados físicamente y/o correos electrónicos",
+            "Documentos notificados fisicamente y/o correos electronicos"
+        };
+        var clic = await ClickMenuTextoAsync(pagina, textos[0], false) ||
+                   await ClickMenuTextoAsync(pagina, textos[1], false);
+        if (!clic)
+        {
+            var buscador = pagina.Locator("input[placeholder*='Buscar servicios' i]:visible").First;
+            if (await buscador.CountAsync() > 0)
+            {
+                await buscador.FillAsync(textos[0]);
+                clic = await ClickMenuTextoAsync(pagina, textos[0], false) ||
+                       await ClickMenuTextoAsync(pagina, textos[1], false);
+            }
+        }
+        return clic ? await EsperarModuloDocumentosFisicosAsync(contexto, 25) : null;
+    }
+
+    private static async Task<IPage?> EsperarModuloDocumentosFisicosAsync(IBrowserContext contexto, int timeoutSegundos)
+    {
+        var limite = DateTime.UtcNow.AddSeconds(timeoutSegundos);
+        while (DateTime.UtcNow < limite)
+        {
+            foreach (var pagina in contexto.Pages.Where(x => !x.IsClosed).Reverse())
+            {
+                foreach (var frame in pagina.Frames)
+                {
+                    try
+                    {
+                        var body = Normalizar(await frame.Locator("body").InnerTextAsync(new() { Timeout = 1500 }));
+                        if (body.Contains("NUMERO DEL DOCUMENTO NOTIFICADO FISICAMENTE") &&
+                            body.Contains("FECHA DE NOTIFICACION DEL DOCUMENTO"))
+                            return pagina;
+                    }
+                    catch { }
+                }
+            }
+            await Task.Delay(300);
+        }
+        return null;
+    }
+
+    private static async Task<IFrame?> ResolverFrameDocumentosFisicosAsync(IPage pagina)
+    {
+        foreach (var frame in pagina.Frames)
+        {
+            try
+            {
+                if ((await ObtenerTablasDocumentosFisicosAsync(frame)).Count > 0) return frame;
+            }
+            catch { }
+        }
+        return null;
+    }
+
+    private static async Task<List<string>> ObtenerTablasDocumentosFisicosAsync(IFrame frame)
+    {
+        var resultado = new List<string>();
+        var tablas = frame.Locator("table[id]");
+        var total = await tablas.CountAsync();
+        for (var i = 0; i < total; i++)
+        {
+            var tabla = tablas.Nth(i);
+            var encabezados = tabla.Locator(":scope > thead > tr > th");
+            if (await encabezados.CountAsync() == 0) encabezados = tabla.Locator("thead th");
+            var textos = await encabezados.AllInnerTextsAsync();
+            if (!textos.Any(x => Normalizar(x).Contains("NUMERO DEL DOCUMENTO NOTIFICADO FISICAMENTE")) ||
+                !textos.Any(x => Normalizar(x).Contains("FECHA DE NOTIFICACION DEL DOCUMENTO")))
+                continue;
+            var id = await tabla.GetAttributeAsync("id");
+            if (!string.IsNullOrWhiteSpace(id)) resultado.Add(id);
+        }
+        return resultado.Distinct(StringComparer.Ordinal).ToList();
+    }
+
+    private static async Task<List<CandidatoDocumentoFisico>> ObtenerCandidatosFisicosAsync(
+        IFrame frame,
+        string idTabla,
+        string prefijo,
+        DateTime fechaIngreso,
+        DateTime? fechaContestacion)
+    {
+        var resultado = new List<CandidatoDocumentoFisico>();
+        var tabla = frame.Locator($"table[id='{idTabla}']").First;
+        if (await tabla.CountAsync() == 0) return resultado;
+        var encabezados = tabla.Locator(":scope > thead > tr > th");
+        if (await encabezados.CountAsync() == 0) encabezados = tabla.Locator("thead th");
+        var indiceNumero = -1;
+        var indiceFecha = -1;
+        for (var i = 0; i < await encabezados.CountAsync(); i++)
+        {
+            var texto = Normalizar(await encabezados.Nth(i).InnerTextAsync());
+            if (texto.Contains("NUMERO DEL DOCUMENTO NOTIFICADO FISICAMENTE")) indiceNumero = i;
+            if (texto.Contains("FECHA DE NOTIFICACION DEL DOCUMENTO")) indiceFecha = i;
+        }
+        if (indiceNumero < 0 || indiceFecha < 0) return resultado;
+
+        var filas = tabla.Locator(":scope > tbody > tr");
+        for (var i = 0; i < await filas.CountAsync(); i++)
+        {
+            var celdas = filas.Nth(i).Locator(":scope > td");
+            if (await celdas.CountAsync() <= Math.Max(indiceNumero, indiceFecha)) continue;
+            var numero = Regex.Replace(await celdas.Nth(indiceNumero).InnerTextAsync(), @"\s+", string.Empty).Trim();
+            if (!SoloAlfanumerico(numero).StartsWith(prefijo, StringComparison.OrdinalIgnoreCase)) continue;
+            var fecha = ExtraerFecha(await celdas.Nth(indiceFecha).InnerTextAsync());
+            if (!fecha.HasValue || fecha.Value.Date < fechaIngreso.Date) continue;
+            if (fechaContestacion.HasValue && fecha.Value.Date > fechaContestacion.Value.Date) continue;
+            resultado.Add(new(numero, fecha));
+        }
+        return resultado;
+    }
+
+    private static async Task<bool> AvanzarPaginaFisicosAsync(IFrame frame, string idTabla)
+    {
+        var tabla = frame.Locator($"table[id='{idTabla}']").First;
+        if (await tabla.CountAsync() == 0) return false;
+        var paginador = tabla.Locator(":scope > tfoot .rich-datascr").First;
+        if (await paginador.CountAsync() == 0) return false;
+        var paginaAnterior = string.Empty;
+        try { paginaAnterior = string.Join("", await paginador.Locator("td.rich-datascr-act").AllInnerTextsAsync()).Trim(); } catch { }
+        var siguiente = int.TryParse(paginaAnterior, out var numeroPagina)
+            ? paginador.Locator("td.rich-datascr-inact").Filter(new() { HasText = (numeroPagina + 1).ToString() }).First
+            : paginador.Locator("xpath=.//td[contains(@class,'rich-datascr-button') and not(contains(@class,'rich-datascr-button-dsbld'))][.//a[normalize-space(.)='»']]").First;
+        if (await siguiente.CountAsync() == 0 || !await siguiente.IsVisibleAsync()) return false;
+        var primeraFilaAnterior = (await tabla.Locator(":scope > tbody > tr").AllInnerTextsAsync()).FirstOrDefault() ?? string.Empty;
+        try { await siguiente.ClickAsync(new() { Timeout = 4000 }); }
+        catch (PlaywrightException) { return false; }
+        var limite = DateTime.UtcNow.AddSeconds(12);
+        while (DateTime.UtcNow < limite)
+        {
+            var tablaActual = frame.Locator($"table[id='{idTabla}']").First;
+            var paginaActual = string.Join("", await tablaActual.Locator(":scope > tfoot td.rich-datascr-act").AllInnerTextsAsync()).Trim();
+            var primeraFilaActual = (await tablaActual.Locator(":scope > tbody > tr").AllInnerTextsAsync()).FirstOrDefault() ?? string.Empty;
+            if ((!string.IsNullOrWhiteSpace(paginaActual) && paginaActual != paginaAnterior) ||
+                primeraFilaActual != primeraFilaAnterior) return true;
+            await Task.Delay(300);
+        }
+        return false;
+    }
+
+    private static string PrefijoProvidencia(string? numeroContestacion)
+    {
+        var numero = SoloAlfanumerico(numeroContestacion ?? string.Empty).ToUpperInvariant();
+        var coincidencia = Regex.Match(numero, @"^(?<base>\d+)R(?<tipo>[A-Z]+)\d+$");
+        return coincidencia.Success
+            ? coincidencia.Groups["base"].Value + "P" + coincidencia.Groups["tipo"].Value
+            : string.Empty;
+    }
+
+    private static string? BuscarPdfLocal(string carpetaDestino, string numeroDocumento, string numeroTramite)
+    {
+        if (!Directory.Exists(carpetaDestino)) return null;
+        var nombre = Sanitizar(numeroDocumento) + ".pdf";
+        var ruta = Directory.EnumerateFiles(carpetaDestino, "*.pdf", SearchOption.AllDirectories)
+            .FirstOrDefault(x => string.Equals(Path.GetFileName(x), nombre, StringComparison.OrdinalIgnoreCase));
+        return ruta is not null && new FileInfo(ruta).Length >= 500 && PdfArchivoContieneTramite(ruta, numeroTramite)
+            ? ruta
+            : null;
+    }
+
+    private static string SoloAlfanumerico(string valor) =>
+        new((valor ?? string.Empty).Where(char.IsLetterOrDigit).ToArray());
 
     private static async Task<ResultadoHistorialTramite> ErrorAsync(
         IPage pagina, string carpeta, string numeroTramite, string mensaje, bool loginCorrecto = true)
@@ -915,7 +1204,7 @@ public sealed class SriHistorialTramitesService : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_contexto is not null) await _contexto.CloseAsync();
+        if (!_sesionCompartida && _contexto is not null) await _contexto.CloseAsync();
         _playwright?.Dispose();
     }
 }

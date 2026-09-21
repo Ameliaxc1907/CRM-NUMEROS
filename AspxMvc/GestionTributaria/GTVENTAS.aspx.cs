@@ -2732,11 +2732,6 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE EL NÚMERO DEL PROCESO");
                 return false;
             }
-            if (v.validaNumInt(ddlEjecutivoCuenta.SelectedValue) == 0)
-            {
-                mostrarMensaje("SELECCIONE UN EJECUTIVO DE CUENTA");
-                return false;
-            }
             if (v.validaNumInt(cbxVendedor2.SelectedValue) > 0 && v.validaNumInt(cbxVendedor2.SelectedValue) == v.validaNumInt(lblIdVendedor.Text))
             {
                 mostrarMensaje("EL VENDEDOR COMPARTIDO NO PUEDE SER EL MISMO VENDEDOR PRINCIPAL");
@@ -2882,6 +2877,18 @@ namespace AspxMvc
             return idVendedor > 0 ? (int?)idVendedor : null;
         }
 
+        private int? ObtenerIdVendedorCompartido()
+        {
+            int idVendedor = v.validaNumInt(cbxVendedor2.SelectedValue);
+            return idVendedor > 0 ? (int?)idVendedor : null;
+        }
+
+        private int? ObtenerIdEjecutivoCuenta()
+        {
+            int idEjecutivo = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
+            return idEjecutivo > 0 ? (int?)idEjecutivo : null;
+        }
+
         void limpiarDespuesDeGuardar()
         {
             string idCliente = lblIdCliente.Text;
@@ -2945,7 +2952,7 @@ namespace AspxMvc
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = ObtenerIdVendedorPrincipal();
-                c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
+                c.idVendedor2 = ObtenerIdVendedorCompartido();
                 c.porcentajeIva = PorcentajeIvaCotizacionActual();
                 c.aprobacion = "NO AUTORIZADO";
                 lblAprobado.Text = "NO AUTORIZADO";
@@ -2983,7 +2990,7 @@ namespace AspxMvc
                         }
                     }
                 }
-                c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
+                c.idEjecutivoCuenta = ObtenerIdEjecutivoCuenta();
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
                 c.estadoProceso = 2;
@@ -3864,7 +3871,7 @@ namespace AspxMvc
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = ObtenerIdVendedorPrincipal();
-                c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
+                c.idVendedor2 = ObtenerIdVendedorCompartido();
                 c.porcentajeIva = PorcentajeIvaCotizacionActual();
 
                 c.estadoAprobado = "APROBADO";
@@ -3903,7 +3910,7 @@ namespace AspxMvc
                         }
                     }
                 }
-                c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
+                c.idEjecutivoCuenta = ObtenerIdEjecutivoCuenta();
                 if (grabar == true)
                 {
                     db.GTCLIENTESSERVICIOS.Add(c);
@@ -4240,7 +4247,7 @@ namespace AspxMvc
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
                 c.idVendedor1 = ObtenerIdVendedorPrincipal();
-                c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
+                c.idVendedor2 = ObtenerIdVendedorCompartido();
                 c.porcentajeIva = PorcentajeIvaCotizacionActual();
 
                 c.valor = v.validaNum(txtValorSolicitar.Text);
@@ -4268,7 +4275,7 @@ namespace AspxMvc
                         }
                     }
                 }
-                c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
+                c.idEjecutivoCuenta = ObtenerIdEjecutivoCuenta();
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
                 db.SaveChanges();
