@@ -77,10 +77,18 @@ namespace AspxMvc.GestionTributaria
         void ConfigurarVistaGestiones()
         {
             bool modoGestiones = EsModoGestiones();
+            bool soloDevueltos = string.Equals(Request.QueryString["devueltos"], "1", StringComparison.OrdinalIgnoreCase);
+
             RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").Visible = modoGestiones;
             RadGrid1.MasterTableView.GetColumn("devolucionGestion").HeaderText = modoGestiones
                 ? "GESTIÓN / RESPUESTA"
                 : "DEVOLVER PARA GESTIÓN";
+
+            if (soloDevueltos)
+            {
+                lblFlujoEstado.Text = "Mostrando casos devueltos";
+                lblFlujoEstado.CssClass = "status-badge status-badge--warning";
+            }
 
             if (!modoGestiones)
                 return;
@@ -293,8 +301,25 @@ namespace AspxMvc.GestionTributaria
                 cond += " and GTCLIENTESSERVICIOS.proceso like '%" + txtFiltroProceso.Text.Trim().Replace("'", "''") + "%'";
             }
 
+            bool soloDevueltos = string.Equals(Request.QueryString["devueltos"], "1", StringComparison.OrdinalIgnoreCase);
             int estadoGestiones = ObtenerEstadoBandejaGestiones(tipoUsuario);
-            if (EsModoGestiones())
+
+            if (soloDevueltos)
+            {
+                int estadoObjetivo = EsModoGestiones() ? estadoGestiones : 6;
+                if (estadoObjetivo > 0)
+                {
+                    cond += " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoObjetivo;
+                    bool global = EsPerfilGlobal(tipoUsuario);
+                    cond += " and EXISTS (SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND ISNULL(F.origen, 'FLUJO') = 'FLUJO' AND F.estado = 'PENDIENTE' AND ISNULL(F.atendido, 0) = 0 "
+                        + (global ? "" : " AND F.idReceptor = " + idUser) + ")";
+                }
+                else
+                {
+                    cond += " and 1 = 0";
+                }
+            }
+            else if (EsModoGestiones())
             {
                 cond += estadoGestiones > 0
                     ? " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoGestiones
@@ -346,15 +371,17 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnLimpiarFiltros_Click(object sender, EventArgs e)
         {
-            if (EsModoGestiones())
+            if (v.validaNumInt(Request.QueryString["servicio"]) > 0 || !string.IsNullOrEmpty(Request.QueryString["devueltos"]))
             {
-                Response.Redirect("PrincipalFlujo.aspx?gestiones=" + Server.UrlEncode(ObtenerBandejaGestionesSolicitada()));
+                Response.Redirect(EsModoGestiones()
+                    ? "PrincipalFlujo.aspx?gestiones=" + Server.UrlEncode(ObtenerBandejaGestionesSolicitada())
+                    : "PrincipalFlujo.aspx");
                 return;
             }
 
-            if (v.validaNumInt(Request.QueryString["servicio"]) > 0)
+            if (EsModoGestiones())
             {
-                Response.Redirect("PrincipalFlujo.aspx");
+                Response.Redirect("PrincipalFlujo.aspx?gestiones=" + Server.UrlEncode(ObtenerBandejaGestionesSolicitada()));
                 return;
             }
 

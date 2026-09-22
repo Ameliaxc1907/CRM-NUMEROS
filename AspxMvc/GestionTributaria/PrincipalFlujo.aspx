@@ -2443,7 +2443,7 @@
 
             function redirigirFichaCliente(idCliente) {
                 if (idCliente && idCliente !== '0') {
-                    window.location.href = 'GTCLIENTESEDICION.aspx?nhcl=' + encodeURIComponent(idCliente);
+                    window.location.href = 'GTCLIENTESEDICION.aspx?nhcl=' + encodeURIComponent(idCliente) + '#seccion-telefono-movil';
                 }
             }
             window.redirigirFichaCliente = redirigirFichaCliente;

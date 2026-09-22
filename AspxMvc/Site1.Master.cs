@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Configuration;
 using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Web;
 using System.Web.UI;
@@ -132,11 +134,186 @@ namespace AspxMvc
             }
         }
 
+        private void MostrarTramitesDevueltos()
+        {
+            litTramitesDevueltos.Text = string.Empty;
+            string modulo = ObtenerModuloActual().ToUpperInvariant();
+            int estado;
+            string bandeja;
+            string area;
+            if (modulo.Contains("ANALISIS"))
+            {
+                estado = 6;
+                bandeja = string.Empty;
+                area = "a Análisis para revisión";
+            }
+            else if (modulo.Contains("EXPERTICIA"))
+            {
+                estado = 3;
+                bandeja = "SERVICIO_CLIENTE";
+                area = "a Servicio al Cliente";
+            }
+            else if (modulo.Contains("COMERCIAL"))
+            {
+                estado = 7;
+                bandeja = "COMERCIAL";
+                area = "a Comercial";
+            }
+            else
+                return;
+
+            int usuario;
+            int perfil;
+            if (!int.TryParse(Convert.ToString(Session["userId"]), out usuario) || usuario <= 0
+                || !int.TryParse(Convert.ToString(Session["tipouser"]), out perfil))
+                return;
+
+            try
+            {
+                const string consulta = @"
+                    SELECT COUNT(*), MIN(S.sec)
+                    FROM GTCLIENTESSERVICIOS S
+                    WHERE S.estadoProceso = @Estado
+                      AND UPPER(LTRIM(RTRIM(ISNULL(S.estado, '')))) = 'PROCESADO'
+                      AND ISNULL(S.estadoEliminado, 'NO') <> 'SI'
+                      AND EXISTS (
+                          SELECT 1 FROM GTFLUJOESTADO F
+                          WHERE F.idServicioFlujo = S.sec
+                            AND ISNULL(F.origen, 'FLUJO') = 'FLUJO'
+                            AND F.estado = 'PENDIENTE'
+                            AND ISNULL(F.atendido, 0) = 0
+                            AND (@Global = 1 OR F.idReceptor = @Usuario)
+                      )";
+                string conexion = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                int cantidad;
+                int primerCaso;
+                using (SqlConnection conn = new SqlConnection(conexion))
+                using (SqlCommand cmd = new SqlCommand(consulta, conn))
+                {
+                    cmd.Parameters.Add("@Estado", SqlDbType.Int).Value = estado;
+                    cmd.Parameters.Add("@Usuario", SqlDbType.Int).Value = usuario;
+                    cmd.Parameters.Add("@Global", SqlDbType.Bit).Value = perfil == 1 || perfil == 7 || perfil == 13;
+                    conn.Open();
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (!reader.Read()) return;
+                        cantidad = reader.GetInt32(0);
+                        primerCaso = reader.IsDBNull(1) ? 0 : reader.GetInt32(1);
+                    }
+                }
+                if (cantidad == 0) return;
+
+                string ruta = "~/GestionTributaria/PrincipalFlujo.aspx?devueltos=1"
+                    + (bandeja.Length > 0 ? "&gestiones=" + bandeja : string.Empty)
+                    + (cantidad == 1 && primerCaso > 0 ? "&servicio=" + primerCaso : string.Empty);
+                string rutaUrl = HttpUtility.HtmlAttributeEncode(ResolveUrl(ruta));
+                string cantidadTexto = cantidad == 1 ? "1 gestión retornada" : cantidad + " gestiones retornadas";
+
+                string pathCompleto = string.Concat(
+                    Convert.ToString(Request.AppRelativeCurrentExecutionFilePath ?? string.Empty), " ",
+                    Convert.ToString(Request.CurrentExecutionFilePath ?? string.Empty), " ",
+                    Convert.ToString(Request.FilePath ?? string.Empty), " ",
+                    Request.Url != null ? Request.Url.AbsolutePath : string.Empty
+                ).ToUpperInvariant();
+
+                bool esPaginaFlujo = pathCompleto.Contains("PRINCIPALFLUJO");
+                bool yaEnBandeja = false;
+                if (esPaginaFlujo)
+                {
+                    string gestionesSolicitada = Convert.ToString(Request.QueryString["gestiones"] ?? string.Empty).Trim().ToUpperInvariant();
+                    if (bandeja.Length > 0)
+                    {
+                        yaEnBandeja = string.Equals(gestionesSolicitada, bandeja, StringComparison.OrdinalIgnoreCase);
+                    }
+                    else
+                    {
+                        yaEnBandeja = string.IsNullOrEmpty(gestionesSolicitada);
+                    }
+                }
+
+                // 1. Banner superior de alta visibilidad (persistente y llamativo)
+                string accionBanner = string.Empty;
+                bool yaFiltradoDevueltos = esPaginaFlujo && yaEnBandeja && string.Equals(Request.QueryString["devueltos"], "1", StringComparison.OrdinalIgnoreCase);
+
+                if (!yaFiltradoDevueltos)
+                {
+                    accionBanner = "<a class='crm-return-alert__action' href='" + rutaUrl + "' onclick='return crmTomarCasoDevuelto(\"" + HttpUtility.JavaScriptStringEncode(ResolveUrl(ruta)) + "\");'>"
+                        + "<span>" + (yaEnBandeja ? "Ver solo los devueltos &rarr;" : "Gestionar ahora &rarr;") + "</span>"
+                        + "</a>";
+                }
+                else
+                {
+                    string rutaTodos = "~/GestionTributaria/PrincipalFlujo.aspx"
+                        + (bandeja.Length > 0 ? "?gestiones=" + bandeja : string.Empty);
+                    accionBanner = "<a class='crm-return-alert__action' href='" + HttpUtility.HtmlAttributeEncode(ResolveUrl(rutaTodos)) + "'>"
+                        + "<span>Ver todos los casos &rarr;</span>"
+                        + "</a>";
+                }
+
+                string bannerHtml = "<div class='crm-return-alert' role='alert'>"
+                    + "<div class='crm-return-alert__content'>"
+                    + "<span class='crm-return-beacon' aria-hidden='true'></span>"
+                    + "<span><span class='crm-return-alert__badge'>URGENTE</span>"
+                    + "<strong>Trámite devuelto pendiente:</strong> " + cantidadTexto + " " + area
+                    + ". Este aviso permanecerá activo hasta que se gestione.</span>"
+                    + "</div>"
+                    + accionBanner
+                    + "</div>";
+
+                // 2. Notificación emergente invasiva (Modal prioritario) si no está aún en la bandeja
+                string modalHtml = string.Empty;
+                if (!yaEnBandeja)
+                {
+                    modalHtml = "<div id='crmReturnModal' class='crm-return-modal-overlay' role='dialog' aria-modal='true' aria-labelledby='crmReturnModalTitle' style='display:none;'>"
+                        + "<div class='crm-return-modal-card'>"
+                        + "<div class='crm-return-modal-header'>"
+                        + "<div class='crm-return-modal-badge'>"
+                        + "<span class='crm-return-beacon' style='width:8px;height:8px;display:inline-block;'></span>"
+                        + "<span>ACCIÓN INMEDIATA REQUERIDA</span>"
+                        + "</div>"
+                        + "<h2 id='crmReturnModalTitle' class='crm-return-modal-title'>Trámite Devuelto Pendiente</h2>"
+                        + "</div>"
+                        + "<div class='crm-return-modal-body'>"
+                        + "<div class='crm-return-modal-banner'>"
+                        + "<div class='crm-return-modal-icon'>"
+                        + "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+                        + "<path d='M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'></path>"
+                        + "<line x1='12' y1='9' x2='12' y2='13'></line>"
+                        + "<line x1='12' y1='17' x2='12.01' y2='17'></line>"
+                        + "</svg>"
+                        + "</div>"
+                        + "<div>"
+                        + "<div class='crm-return-modal-text-lead'>" + cantidadTexto + " " + area + "</div>"
+                        + "<p class='crm-return-modal-text-desc'>Este caso fue retornado y requiere atención prioritaria antes de continuar con la operación habitual.</p>"
+                        + "</div>"
+                        + "</div>"
+                        + "<p class='crm-return-modal-guidance'>Por política de tiempos y calidad de atención, las gestiones devueltas deben atenderse con máxima urgencia para no retrasar el flujo del cliente.</p>"
+                        + "</div>"
+                        + "<div class='crm-return-modal-footer'>"
+                        + "<a href='" + rutaUrl + "' class='crm-return-btn-manage' onclick='return crmTomarCasoDevuelto(\"" + HttpUtility.JavaScriptStringEncode(ResolveUrl(ruta)) + "\");'>"
+                        + "<svg viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='currentColor' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M13 2L3 14h9l-1 8 10-12h-9l1-8z'></path></svg>"
+                        + "<span>Tomar y gestionar caso ahora</span>"
+                        + "</a>"
+                        + "<a href='javascript:void(0);' role='button' class='crm-return-btn-dismiss' onclick='crmCerrarAvisoDevuelto(); return false;'>Continuar en esta pantalla y recordar luego</a>"
+                        + "</div>"
+                        + "</div>"
+                        + "</div>";
+                }
+
+                litTramitesDevueltos.Text = bannerHtml + modalHtml;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("No se pudo consultar trámites devueltos: " + ex.Message);
+            }
+        }
+
         protected override void OnPreRender(EventArgs e)
         {
             // MENUACCESO puede volver a enlazar el menú después de Page_Load.
             // Se elimina al final del ciclo para que "Cierre del día" no pueda mostrarse.
             OcultarCierreDiaCobranza();
+            MostrarTramitesDevueltos();
             base.OnPreRender(e);
         }
 

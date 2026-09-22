@@ -18,6 +18,261 @@
     <link href="~/Content/ventas-devueltas.css?v=20260921b" rel="stylesheet" runat="server" />
     <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css" />
     <style>
+        /* =====================================================================
+           ALERTA INVASIVA DE TRÁMITES DEVUELTOS (ANÁLISIS, SERVICIO CLIENTE, COMERCIAL)
+           ===================================================================== */
+        .app-content #crm-return-alert-host {
+            position: sticky;
+            top: 8px;
+            z-index: 1150;
+        }
+        .app-content .crm-return-alert {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 0 0 16px;
+            padding: 13px 18px;
+            border: 1.5px solid #fca5a5;
+            border-left: 6px solid #dc2626;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%);
+            color: #7f1d1d;
+            box-shadow: 0 6px 18px rgba(220, 38, 38, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+            font-size: 13.5px;
+        }
+        .crm-return-alert__content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+        .crm-return-beacon {
+            position: relative;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc2626;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7);
+            animation: crmBeaconRipple 1.8s infinite;
+        }
+        @keyframes crmBeaconRipple {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+        .crm-return-alert__badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: #fecaca;
+            color: #991b1b;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-right: 6px;
+        }
+        .app-content .crm-return-alert__action {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 16px;
+            border-radius: 7px;
+            background: #dc2626;
+            color: #ffffff !important;
+            font-weight: 700;
+            font-size: 13px;
+            text-decoration: none !important;
+            box-shadow: 0 3px 10px rgba(220, 38, 38, 0.3);
+            transition: all 0.2s ease;
+            animation: crmPulseBtn 2s infinite;
+        }
+        @keyframes crmPulseBtn {
+            0%, 100% { transform: scale(1); box-shadow: 0 3px 10px rgba(220, 38, 38, 0.3); }
+            50% { transform: scale(1.03); box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45); }
+        }
+        .app-content .crm-return-alert__action:hover {
+            background: #b91c1c;
+            color: #ffffff !important;
+            transform: translateY(-1px);
+        }
+
+        /* MODAL EMERGENTE INVASIVO PARA CASOS DEVUELTOS */
+        .crm-return-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.68);
+            backdrop-filter: blur(4px);
+            padding: 16px;
+            animation: crmFadeIn 0.2s ease-out;
+        }
+        @keyframes crmFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .crm-return-modal-card {
+            background: #ffffff;
+            border-radius: 14px;
+            max-width: 520px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(220, 38, 38, 0.15);
+            border-top: 5px solid #dc2626;
+            overflow: hidden;
+            animation: crmSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes crmSlideUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .crm-return-modal-header {
+            padding: 20px 24px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            background: linear-gradient(180deg, #fff5f5 0%, #ffffff 100%);
+        }
+        .crm-return-modal-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #b91c1c;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .crm-return-modal-title {
+            margin: 0;
+            font-size: 1.22rem;
+            font-weight: 800;
+            color: #1e293b;
+            letter-spacing: -0.01em;
+        }
+        .crm-return-modal-body {
+            padding: 20px 24px;
+        }
+        .crm-return-modal-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            margin-bottom: 16px;
+        }
+        .crm-return-modal-icon {
+            flex-shrink: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: #fee2e2;
+            color: #dc2626;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .crm-return-modal-text-lead {
+            font-size: 14px;
+            font-weight: 700;
+            color: #991b1b;
+            line-height: 1.4;
+            margin-bottom: 4px;
+        }
+        .crm-return-modal-text-desc {
+            font-size: 12.5px;
+            color: #7f1d1d;
+            line-height: 1.4;
+            margin: 0;
+        }
+        .crm-return-modal-guidance {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.5;
+            margin: 0;
+            background: #f8fafc;
+            border-left: 3px solid #0284c7;
+            padding: 10px 14px;
+            border-radius: 0 6px 6px 0;
+        }
+        .crm-return-modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid #f1f5f9;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .crm-return-btn-manage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 18px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            color: #ffffff !important;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none !important;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35);
+            transition: all 0.2s ease;
+        }
+        .crm-return-btn-manage:hover {
+            background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+            box-shadow: 0 6px 16px rgba(220, 38, 38, 0.45);
+            transform: translateY(-1px);
+        }
+        .crm-return-btn-dismiss,
+        a.crm-return-btn-dismiss,
+        button.crm-return-btn-dismiss {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            padding: 10px 16px !important;
+            border-radius: 8px !important;
+            background: #f8fafc !important;
+            background-image: none !important;
+            border: 1px solid #cbd5e1 !important;
+            color: #475569 !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            cursor: pointer !important;
+            text-align: center !important;
+            text-decoration: none !important;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+            transition: all 0.15s ease !important;
+        }
+        .crm-return-btn-dismiss:hover,
+        a.crm-return-btn-dismiss:hover,
+        button.crm-return-btn-dismiss:hover {
+            background: #f1f5f9 !important;
+            background-image: none !important;
+            border-color: #94a3b8 !important;
+            color: #1e293b !important;
+            text-decoration: none !important;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08) !important;
+        }
+        @media (max-width: 650px) {
+            .app-content .crm-return-alert { flex-wrap: wrap; }
+            .crm-return-modal-card { width: 96%; }
+        }
+
         /* --- ESTILOS DE BOTONES EN LA CABECERA --- */
         .app-header-btn {
             position: relative;
@@ -468,6 +723,7 @@
                     </div>
                 </aside>
                 <main class="app-content app-main-panel">
+                    <div id="crm-return-alert-host"><asp:Literal ID="litTramitesDevueltos" runat="server" EnableViewState="false"></asp:Literal></div>
                     <asp:Literal ID="litAlertasCRM" runat="server"></asp:Literal>
                     <asp:ContentPlaceHolder ID="MainContent" runat="server">
                     </asp:ContentPlaceHolder>
@@ -557,6 +813,104 @@
                 if (event.target === this) cerrarTodosLosMensajes();
             });
         }());
+    </script>
+    <script type="text/javascript">
+        window.crmTomarCasoDevuelto = function (urlDestino) {
+            var modal = document.getElementById('crmReturnModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+            try {
+                sessionStorage.setItem('crm_devuelto_dismissed_' + window.location.pathname, '1');
+            } catch (e) { }
+            if (urlDestino) {
+                window.location.href = urlDestino;
+            }
+            return false;
+        };
+
+        window.crmCerrarAvisoDevuelto = function () {
+            var modal = document.getElementById('crmReturnModal');
+            if (modal) {
+                modal.style.display = 'none';
+                try {
+                    sessionStorage.setItem('crm_devuelto_dismissed_' + window.location.pathname, '1');
+                } catch (e) { }
+            }
+        };
+
+        window.crmVerificarAvisoDevuelto = function () {
+            var modal = document.getElementById('crmReturnModal');
+            if (!modal) {
+                try {
+                    for (var i = sessionStorage.length - 1; i >= 0; i--) {
+                        var k = sessionStorage.key(i);
+                        if (k && k.indexOf('crm_devuelto_dismissed_') === 0) sessionStorage.removeItem(k);
+                    }
+                } catch (e) { }
+                return;
+            }
+
+            try {
+                if (sessionStorage.getItem('crm_devuelto_dismissed_' + window.location.pathname) === '1') {
+                    modal.style.display = 'none';
+                    return;
+                }
+            } catch (e) { }
+
+            if (modal.getAttribute('data-shown') === '1') {
+                return;
+            }
+            modal.setAttribute('data-shown', '1');
+            modal.style.display = 'flex';
+            crmSonarAlertaDevuelto();
+        };
+
+        function crmSonarAlertaDevuelto() {
+            try {
+                var AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                var ctx = new AudioContext();
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+                var now = ctx.currentTime;
+                var osc1 = ctx.createOscillator();
+                var gain1 = ctx.createGain();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(587.33, now);
+                gain1.gain.setValueAtTime(0.06, now);
+                gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc1.connect(gain1);
+                gain1.connect(ctx.destination);
+                osc1.start(now);
+                osc1.stop(now + 0.22);
+
+                var osc2 = ctx.createOscillator();
+                var gain2 = ctx.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(880, now + 0.14);
+                gain2.gain.setValueAtTime(0.09, now + 0.14);
+                gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                osc2.connect(gain2);
+                gain2.connect(ctx.destination);
+                osc2.start(now + 0.14);
+                osc2.stop(now + 0.45);
+            } catch (e) { }
+        }
+
+        document.addEventListener('click', function (e) {
+            var modal = document.getElementById('crmReturnModal');
+            if (modal && e.target === modal) {
+                window.crmCerrarAvisoDevuelto();
+            }
+        });
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', window.crmVerificarAvisoDevuelto);
+        } else {
+            window.crmVerificarAvisoDevuelto();
+        }
     </script>
     <script type="text/javascript">window.crmWorkerCompletionEndpoint = '<%= ResolveUrl("~/GestionTributaria/WorkerFinalizacion.ashx") %>';</script>
     <script src="<%= ResolveUrl("~/Scripts/worker-finalizacion.js?v=20260915c") %>"></script>

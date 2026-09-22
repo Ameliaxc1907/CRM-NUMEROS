@@ -59,6 +59,8 @@ namespace AspxMvc
         /// </remarks>
         protected global::Telerik.Web.UI.RadMenu RadMenu1;
 
+        protected global::System.Web.UI.WebControls.Literal litTramitesDevueltos;
+
         protected global::System.Web.UI.WebControls.Literal litAlertasCRM;
 
         /// <summary>
