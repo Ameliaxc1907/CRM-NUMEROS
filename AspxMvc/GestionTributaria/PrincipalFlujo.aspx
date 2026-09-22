@@ -1887,6 +1887,12 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
+                            <telerik:GridTemplateColumn DataField="FECHADECLARACIONSRI" HeaderText="FECHA DECLARACIÓN<br/>SRI" SortExpression="FECHADECLARACIONSRI" UniqueName="FECHADECLARACIONSRI" Display="false" HeaderStyle-Width="125px" ItemStyle-Width="125px" HeaderStyle-Wrap="true" ItemStyle-Wrap="false" HeaderStyle-CssClass="flujo-sri-header">
+                                <ItemTemplate>
+                                    <%# RenderFechaDeclaracionSri(Eval("FECHADECLARACIONSRI")) %>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
+
                             <telerik:GridTemplateColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO" HeaderStyle-Width="11.5%" ItemStyle-Width="11.5%">
                                 <ItemTemplate>
                                     <div class="flujo-servicio-cell">
