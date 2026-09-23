@@ -63,9 +63,15 @@ Si la descarga es directa, el PDF se guarda en:
 
 La identificación se toma únicamente de la variable de entorno de la sesión actual y no se registra en logs ni en el repositorio.
 
-## Automatización diaria a las 09:00
+## Automatización diaria a las 09:10
 
-Se configurará cuando terminemos las pruebas funcionales. El Worker se publicará y se ejecutará diariamente mediante el Programador de tareas de Windows.
+La ejecución automática se registra en el Programador de tareas de Windows para correr todos los días a las 09:10. El instalador publica el lanzador junto al Worker y crea la tarea para la cuenta `SYSTEM`:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\CrmWorker\Install-ScheduledTask.ps1 -WebRoot "C:\ruta\del\sitio\publicado"
+```
+
+La ejecución programada no aplica filtros de cliente ni de página: procesa todos los registros activos y no finalizados de `GTSEGUIMIENTOTRAMITES` que tengan número de trámite. Los registros de ejecución se guardan en `App_Data\CrmWorkerLogs` dentro del sitio publicado.
 
 ## Siguiente fase
 

@@ -565,9 +565,25 @@ namespace AspxMvc
                 RadMenu1.Items.Insert(0, dashboard);
             }
 
+            const string urlFacturacionElectronica = "~/GestionTributaria/FacturacionElectronica.aspx";
+            RadMenuItem facturacionElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFacturacionElectronica)
+                ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACIÓN ELECTRÓNICA")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACION ELECTRONICA");
+
+            if (facturacionElectronica != null && RadMenu1.Items.IndexOf(facturacionElectronica) < 0)
+                ExtraerItem(RadMenu1.Items, facturacionElectronica);
+
             dashboard.Text = "DASHBOARD";
             dashboard.NavigateUrl = "~/GestionTributaria/InicioServicioCliente.aspx";
             dashboard.Items.Clear();
+
+            if (facturacionElectronica != null)
+            {
+                facturacionElectronica.Text = "FACTURACIÓN ELECTRÓNICA";
+                facturacionElectronica.NavigateUrl = urlFacturacionElectronica;
+                int indiceDashboard = RadMenu1.Items.IndexOf(dashboard);
+                RadMenu1.Items.Insert(indiceDashboard >= 0 ? indiceDashboard + 1 : RadMenu1.Items.Count, facturacionElectronica);
+            }
 
             EliminarItemPorTexto(RadMenu1.Items, "Renovacion");
             EliminarItemPorTexto(RadMenu1.Items, "Renovación");

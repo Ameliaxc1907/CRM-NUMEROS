@@ -4321,6 +4321,9 @@ namespace AspxMvc
         }
         void notificarAnalisisFlujoVenta(int idServicio, string mensaje)
         {
+            if (GestionTributaria.FacturacionElectronicaFlujoService.EnviarVenta(idServicio, (int)Session["userId"]))
+                return;
+
             if (GestionTributaria.RepositorioTramitesService.EnviarVentaAlRepositorio(idServicio, (int)Session["userId"]))
                 return;
 
