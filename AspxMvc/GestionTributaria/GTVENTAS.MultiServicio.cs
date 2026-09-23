@@ -493,6 +493,10 @@ namespace AspxMvc
 
             int idUsuario = (int)Session["userId"];
             int oportunidadId = ObtenerOportunidadOrigenId(idCliente, idCotizacionOrigen);
+            string numeroCotizacionLote = esCotizacion
+                ? servicios.Select(item => (item.NumCotizacion ?? string.Empty).Trim())
+                    .FirstOrDefault(numero => !string.IsNullOrEmpty(numero))
+                : null;
             List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>> guardados =
                 new List<KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS>>();
 
@@ -530,7 +534,7 @@ namespace AspxMvc
                         {
                             fechaRegistro = item.FechaVenta,
                             FechaVenta = item.FechaVenta,
-                            NumCotizacion = item.NumCotizacion,
+                            NumCotizacion = esCotizacion ? numeroCotizacionLote : item.NumCotizacion,
                             proceso = item.Proceso,
                             total = item.Total,
                             iva = item.Iva,
@@ -543,7 +547,7 @@ namespace AspxMvc
                             idVendedor1 = item.IdVendedor1,
                             idVendedor2 = item.IdVendedor2,
                             porcentajeIva = item.PorcentajeIva,
-                            aprobacion = esCotizacion ? "NO REQUIERE APROBACION" :
+                            aprobacion = esCotizacion ? "PENDIENTE ACEPTACION" :
                                 (item.Anticipo <= 0m ? "PENDIENTE ANALISIS" : "NO REQUIERE APROBACION"),
                             estadoAprobado = estadoAprobado,
                             estadoEliminado = "NO",
@@ -574,6 +578,16 @@ namespace AspxMvc
                     }
 
                     contexto.SaveChanges();
+
+                    if (esCotizacion && string.IsNullOrWhiteSpace(numeroCotizacionLote))
+                    {
+                        int primerId = guardados.Min(item => item.Value.sec);
+                        numeroCotizacionLote = "COT-" + DateTime.Today.Year.ToString(CultureInfo.InvariantCulture)
+                            + "-" + primerId.ToString("D6", CultureInfo.InvariantCulture);
+                        foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                            guardado.Value.NumCotizacion = numeroCotizacionLote;
+                        contexto.SaveChanges();
+                    }
 
                     if (puedeVincularOrigen)
                     {
@@ -679,12 +693,7 @@ namespace AspxMvc
                 try
                 {
                     if (esCotizacion)
-                    {
-                        NotificacionesAutomaticasService.NotificarAnalisis(idRegistro, idUsuario,
-                            NotificacionesAutomaticasService.CotizacionRegistrada,
-                            "Cotización registrada por Comercial.");
                         continue;
-                    }
 
                     if (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
                         continue;

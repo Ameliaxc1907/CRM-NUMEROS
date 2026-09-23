@@ -96,4 +96,14 @@ La aplicación usa primero el ejecutable publicado. Si no existe, en desarrollo 
 6. Ejecutar el Worker.
 7. Revisar `GTSEGUIMIENTOTRAMITES`, `GTSEGUIMIENTOTRAMITESLOG` y la carpeta de PDFs.
 
-La automatización diaria con Programador de tareas debe configurarse después de validar ambos flujos manualmente.
+## Ejecución automática
+
+Para registrar la ejecución diaria a las 09:10 en el servidor, abra PowerShell como administrador y ejecute:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install-ScheduledTask.ps1 -WebRoot "C:\ruta\del\sitio\publicado"
+```
+
+La tarea se ejecuta como `SYSTEM`, inicia aunque se haya omitido la hora por un reinicio, evita ejecuciones simultáneas y vuelve a intentar hasta dos veces si falla. No envía `CRM_CLIENTE_FILTRO` ni `CRM_TRAMITES_PAGINA`, por lo que procesa todos los trámites activos y no finalizados con número de trámite. El lanzador lee la conexión desde `Web.config` sin guardarla en la tarea y escribe sus registros en `App_Data\CrmWorkerLogs`.
+
+En una estación local sin PowerShell elevado se puede agregar `-CurrentUser`. En ese modo la tarea se ejecuta automáticamente cuando ese usuario mantiene una sesión de Windows iniciada.

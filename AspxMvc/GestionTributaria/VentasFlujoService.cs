@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace AspxMvc
 {
-    internal static class VentasFlujoService
+    public static class VentasFlujoService
     {
         internal const string EstadoPendiente = "PENDIENTE";
         internal const string EstadoIncompleta = "INCOMPLETA";
@@ -64,7 +64,8 @@ namespace AspxMvc
                 }
             }
 
-            if (GestionTributaria.RepositorioTramitesService.EsVentaDeTramite(idVenta))
+            if (GestionTributaria.FacturacionElectronicaFlujoService.EsVenta(idVenta)
+                || GestionTributaria.RepositorioTramitesService.EsVentaDeTramite(idVenta))
             {
                 EnrutarVentaSiLista(idVenta, idEmisor);
                 return;
@@ -91,7 +92,7 @@ namespace AspxMvc
                     return false;
 
                 bool yaEnAnalisis = string.Equals(venta.estado, "PROCESADO", StringComparison.OrdinalIgnoreCase)
-                    && venta.estadoProceso != 3 && venta.estadoProceso != 7;
+                    && (venta.estadoProceso == 2 || venta.estadoProceso == 6);
 
                 Datos.GTSERVICIOS servicio = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == venta.idServicio);
                 bool requiereContrato = servicio != null
@@ -104,6 +105,10 @@ namespace AspxMvc
                     db.SaveChanges();
                     return false;
                 }
+
+                if (GestionTributaria.FacturacionElectronicaFlujoService.EsServicio(
+                    servicio == null ? string.Empty : servicio.descripcion))
+                    return GestionTributaria.FacturacionElectronicaFlujoService.EnviarVenta(idVenta, idEmisor);
 
                 if (GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio == null ? string.Empty : servicio.descripcion))
                     return GestionTributaria.RepositorioTramitesService.EnviarVentaAlRepositorio(idVenta, idEmisor);
@@ -202,6 +207,9 @@ namespace AspxMvc
             if (string.IsNullOrWhiteSpace(respuesta))
                 return false;
 
+            if (GestionTributaria.FacturacionElectronicaFlujoService.EsVenta(idVenta))
+                return GestionTributaria.FacturacionElectronicaFlujoService.RetornarDesdeComercial(idVenta, respuesta, emisorId);
+
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
@@ -251,7 +259,7 @@ namespace AspxMvc
             }
         }
 
-        internal static bool FinalizarVenta(int idVenta, int emisorId)
+        public static bool FinalizarVenta(int idVenta, int emisorId)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -313,7 +321,7 @@ namespace AspxMvc
             }
         }
 
-        private static List<int> ObtenerReceptoresComerciales(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)
+        internal static List<int> ObtenerReceptoresComerciales(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)
         {
             HashSet<int> ids = new HashSet<int>();
             if (venta.idUser.GetValueOrDefault() > 0)
@@ -339,7 +347,7 @@ namespace AspxMvc
                 .Select(a => a.usu_secuencial).ToList();
         }
 
-        private static void CrearNotificaciones(Datos.DB_9AE444_facturacionAvEntities db, int idVenta, int emisorId,
+        internal static void CrearNotificaciones(Datos.DB_9AE444_facturacionAvEntities db, int idVenta, int emisorId,
             IEnumerable<int> receptores, string mensaje, string origen, string eventoAutomatico,
             string mensajeAutomatico, bool unica = true)
         {

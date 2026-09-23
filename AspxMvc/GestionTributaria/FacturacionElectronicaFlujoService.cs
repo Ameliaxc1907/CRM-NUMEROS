@@ -1,0 +1,321 @@
+using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+namespace AspxMvc.GestionTributaria
+{
+    internal static class FacturacionElectronicaFlujoService
+    {
+        internal const int EstadoProceso = 10;
+
+        internal static bool EsServicio(string descripcion)
+        {
+            string nombre = Normalizar(descripcion);
+            return nombre == "FACTURACION ELECTRONICA" || nombre == "FIRMA ELECTRONICA";
+        }
+
+        internal static bool EsVenta(int ventaId)
+        {
+            if (ventaId <= 0)
+                return false;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                string servicio = (from venta in db.GTCLIENTESSERVICIOS
+                                   join catalogo in db.GTSERVICIOS on venta.idServicio equals catalogo.idServicio
+                                   where venta.sec == ventaId
+                                   select catalogo.descripcion).FirstOrDefault();
+                return EsServicio(servicio);
+            }
+        }
+
+        internal static bool EnviarVenta(int ventaId, int emisorId)
+        {
+            bool notificar;
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                if (!EsVentaValida(db, venta))
+                    return false;
+
+                notificar = venta.estadoProceso != EstadoProceso;
+                venta.estado = "PROCESADO";
+                venta.estadoProceso = EstadoProceso;
+                venta.asignacionUsuario = null;
+                venta.fechaAnalisis = null;
+                db.SaveChanges();
+            }
+
+            if (notificar)
+                NotificacionesAutomaticasService.NotificarFacturacionElectronica(ventaId, emisorId);
+            return true;
+        }
+
+        internal static bool TomarGestion(int ventaId, int usuarioId, out string responsable)
+        {
+            responsable = string.Empty;
+            if (ventaId <= 0 || usuarioId <= 0)
+                return false;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                if (!EsVentaValida(db, venta) || venta.estadoProceso != EstadoProceso)
+                    return false;
+
+                int filas = db.Database.ExecuteSqlCommand(@"
+                    UPDATE GTCLIENTESSERVICIOS WITH (UPDLOCK, ROWLOCK)
+                       SET asignacionUsuario = @usuario,
+                           fechaAnalisis = COALESCE(fechaAnalisis, CONVERT(date, GETDATE()))
+                     WHERE sec = @venta
+                       AND estadoProceso = @estado
+                       AND (ISNULL(asignacionUsuario, 0) = 0 OR asignacionUsuario = @usuario)",
+                    new SqlParameter("@usuario", usuarioId),
+                    new SqlParameter("@venta", ventaId),
+                    new SqlParameter("@estado", EstadoProceso));
+
+                if (filas == 0)
+                {
+                    responsable = db.Database.SqlQuery<string>(@"
+                        SELECT ISNULL(U.usu_nombre, 'otro responsable')
+                          FROM GTCLIENTESSERVICIOS V
+                          LEFT JOIN Usuario U ON U.usu_secuencial = V.asignacionUsuario
+                         WHERE V.sec = @venta", new SqlParameter("@venta", ventaId)).FirstOrDefault() ?? "otro responsable";
+                    transaccion.Rollback();
+                    return false;
+                }
+
+                db.Database.ExecuteSqlCommand(@"
+                    IF EXISTS (SELECT 1 FROM dbo.FacturacionElectronicaGestion WHERE VentaId = @venta)
+                        UPDATE dbo.FacturacionElectronicaGestion
+                           SET Estado = 'EN_GESTION', ResponsableId = @usuario,
+                               FechaInicio = GETDATE(), FechaActualizacion = GETDATE()
+                         WHERE VentaId = @venta;
+                    ELSE
+                        INSERT INTO dbo.FacturacionElectronicaGestion
+                            (VentaId, Estado, ResponsableId, FechaInicio, FechaActualizacion)
+                        VALUES (@venta, 'EN_GESTION', @usuario, GETDATE(), GETDATE());
+
+                    INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
+                    VALUES (@venta, 'TOMADA', N'Orden tomada para gestión en E-fact.', @usuario);",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId));
+                transaccion.Commit();
+            }
+
+            Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Orden de E-fact tomada para gestión");
+            return true;
+        }
+
+        internal static bool FinalizarGestion(int ventaId, int usuarioId, string referencia, DateTime fechaFinalizacion,
+            DateTime? fechaVencimiento, string resultado, string observacion, string evidenciaNombre,
+            string evidenciaRuta, string evidenciaTipo, int evidenciaTamano, out string error)
+        {
+            error = string.Empty;
+            if (ventaId <= 0 || usuarioId <= 0 || string.IsNullOrWhiteSpace(referencia)
+                || string.IsNullOrWhiteSpace(resultado) || string.IsNullOrWhiteSpace(evidenciaRuta))
+            {
+                error = "Complete la referencia, el resultado y la evidencia antes de finalizar.";
+                return false;
+            }
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                if (!EsVentaValida(db, venta) || venta.estadoProceso != EstadoProceso)
+                {
+                    error = "La orden ya no se encuentra disponible para finalizar.";
+                    return false;
+                }
+                if (venta.asignacionUsuario.GetValueOrDefault() != usuarioId)
+                {
+                    error = "La orden debe estar asignada al usuario que la finaliza.";
+                    return false;
+                }
+
+                db.Database.ExecuteSqlCommand(@"
+                    UPDATE dbo.FacturacionElectronicaGestion
+                       SET Estado = 'FINALIZADA', ReferenciaEfact = @referencia,
+                           FechaFinalizacion = @fechaFinalizacion, FechaVencimiento = @fechaVencimiento,
+                           Resultado = @resultado, Observacion = @observacion,
+                           EvidenciaNombre = @evidenciaNombre, EvidenciaRuta = @evidenciaRuta,
+                           EvidenciaTipo = @evidenciaTipo, EvidenciaTamanoBytes = @evidenciaTamano,
+                           FinalizadoPorId = @usuario, FechaActualizacion = GETDATE()
+                     WHERE VentaId = @venta;
+
+                    INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
+                    VALUES (@venta, 'FINALIZADA', @detalleHistorial, @usuario);",
+                    new SqlParameter("@referencia", referencia.Trim()),
+                    new SqlParameter("@fechaFinalizacion", fechaFinalizacion),
+                    new SqlParameter("@fechaVencimiento", (object)fechaVencimiento ?? DBNull.Value),
+                    new SqlParameter("@resultado", resultado.Trim()),
+                    new SqlParameter("@observacion", (object)TextoOpcional(observacion) ?? DBNull.Value),
+                    new SqlParameter("@evidenciaNombre", evidenciaNombre),
+                    new SqlParameter("@evidenciaRuta", evidenciaRuta),
+                    new SqlParameter("@evidenciaTipo", evidenciaTipo),
+                    new SqlParameter("@evidenciaTamano", evidenciaTamano),
+                    new SqlParameter("@usuario", usuarioId),
+                    new SqlParameter("@venta", ventaId),
+                    new SqlParameter("@detalleHistorial", "Gestión E-fact finalizada. Referencia: " + referencia.Trim()));
+
+                venta.estadoProceso = 1;
+                venta.asignacionUsuario = null;
+                venta.fechaAnalisis = fechaFinalizacion.Date;
+                venta.observacionAnalisis = Limitar(resultado.Trim(), 500);
+                db.SaveChanges();
+                db.Database.ExecuteSqlCommand(@"
+                    UPDATE GTCLIENTESSERVICIOS
+                       SET FechaFinalizacionAnalisis = COALESCE(FechaFinalizacionAnalisis, GETDATE()),
+                           FechaLimiteCobroComercial = COALESCE(FechaLimiteCobroComercial, DATEADD(DAY, 10, GETDATE()))
+                     WHERE sec = @venta", new SqlParameter("@venta", ventaId));
+
+                List<int> comerciales = VentasFlujoService.ObtenerReceptoresComerciales(db, venta);
+                VentasFlujoService.CrearNotificaciones(db, ventaId, usuarioId, comerciales,
+                    "Servicio E-fact finalizado. Comercial dispone de 10 días para cobrar el saldo pendiente.", "FLUJO",
+                    NotificacionesAutomaticasService.FinalizadaCobroComercial,
+                    "Servicio E-fact finalizado. Comercial dispone de 10 días para cobrar el saldo pendiente.");
+                db.SaveChanges();
+                transaccion.Commit();
+            }
+
+            Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Gestión E-fact finalizada con evidencia");
+            VentasFlujoService.ActualizarEstadoPago(ventaId);
+            return true;
+        }
+
+        internal static bool DevolverAComercial(int ventaId, int usuarioId, string motivo, out string error)
+        {
+            error = string.Empty;
+            if (string.IsNullOrWhiteSpace(motivo))
+            {
+                error = "Ingrese el motivo de la devolución a Comercial.";
+                return false;
+            }
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                if (!EsVentaValida(db, venta) || venta.estadoProceso != EstadoProceso
+                    || venta.asignacionUsuario.GetValueOrDefault() != usuarioId)
+                {
+                    error = "Solo el responsable de una orden activa puede devolverla.";
+                    return false;
+                }
+
+                List<int> comerciales = VentasFlujoService.ObtenerReceptoresComerciales(db, venta);
+                if (comerciales.Count == 0)
+                {
+                    error = "La venta no tiene un usuario comercial activo a quien devolverla.";
+                    return false;
+                }
+
+                venta.estadoProceso = 7;
+                venta.asignacionUsuario = null;
+                venta.observacionAnalisis = Limitar(motivo.Trim(), 500);
+                venta.fechaObsAnalisis = DateTime.Now;
+                db.Database.ExecuteSqlCommand(@"
+                    UPDATE dbo.FacturacionElectronicaGestion
+                       SET Estado = 'DEVUELTA', Observacion = @motivo, FechaActualizacion = GETDATE()
+                     WHERE VentaId = @venta;
+                    INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
+                    VALUES (@venta, 'DEVUELTA_COMERCIAL', @motivo, @usuario);",
+                    new SqlParameter("@motivo", motivo.Trim()), new SqlParameter("@venta", ventaId),
+                    new SqlParameter("@usuario", usuarioId));
+                VentasFlujoService.CrearNotificaciones(db, ventaId, usuarioId, comerciales,
+                    "Devuelto a Comercial desde E-fact: " + motivo.Trim(), "FLUJO",
+                    NotificacionesAutomaticasService.DevueltaComercial,
+                    "Servicio al Cliente devolvió la orden de E-fact a Comercial: " + motivo.Trim(), false);
+                db.SaveChanges();
+                transaccion.Commit();
+            }
+
+            Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Orden E-fact devuelta a Comercial");
+            return true;
+        }
+
+        internal static bool RetornarDesdeComercial(int ventaId, string respuesta, int usuarioId)
+        {
+            if (string.IsNullOrWhiteSpace(respuesta))
+                return false;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                if (!EsVentaValida(db, venta) || venta.estadoProceso != 7)
+                    return false;
+
+                venta.estadoProceso = EstadoProceso;
+                venta.asignacionUsuario = null;
+                venta.observacionAnalisis = Limitar(respuesta.Trim(), 500);
+                venta.fechaObsAnalisis = DateTime.Now;
+
+                foreach (Datos.GTFLUJOESTADO solicitud in db.GTFLUJOESTADO.Where(a => a.idServicioFlujo == ventaId
+                    && a.origen == "FLUJO" && a.estado == "PENDIENTE" && a.atendido != true
+                    && a.mensajeEmisor.StartsWith("Devuelto a Comercial")))
+                {
+                    solicitud.estado = "PROCESADO";
+                    solicitud.atendido = true;
+                    solicitud.respuestaLeido = false;
+                    solicitud.fechaReceptor = DateTime.Now;
+                    solicitud.mensajeReceptor = respuesta.Trim();
+                }
+
+                db.Database.ExecuteSqlCommand(@"
+                    UPDATE dbo.FacturacionElectronicaGestion
+                       SET Estado = 'PENDIENTE', Observacion = @respuesta, FechaActualizacion = GETDATE()
+                     WHERE VentaId = @venta;
+                    INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
+                    VALUES (@venta, 'RETORNADA_EFACT', @respuesta, @usuario);",
+                    new SqlParameter("@respuesta", respuesta.Trim()), new SqlParameter("@venta", ventaId),
+                    new SqlParameter("@usuario", usuarioId));
+
+                List<int> receptores = db.Usuario.Where(a => (a.tipoUsuario == 5 || a.tipoUsuario == 8) && a.usu_estado == "A")
+                    .Select(a => a.usu_secuencial).ToList();
+                NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, usuarioId, receptores,
+                    NotificacionesAutomaticasService.VentaFacturacionElectronica,
+                    "Comercial corrigió y retornó la orden a Facturación Electrónica: " + respuesta.Trim(), false);
+                db.SaveChanges();
+                transaccion.Commit();
+            }
+
+            Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Orden corregida y retornada al flujo E-fact");
+            return true;
+        }
+
+        private static bool EsVentaValida(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)
+        {
+            if (venta == null || string.Equals(venta.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(venta.estado, "ELIMINADO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(venta.estadoEliminado, "SI", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            Datos.GTSERVICIOS servicio = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == venta.idServicio);
+            return EsServicio(servicio == null ? string.Empty : servicio.descripcion);
+        }
+
+        private static string TextoOpcional(string valor)
+        {
+            return string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+        }
+
+        private static string Limitar(string valor, int maximo)
+        {
+            valor = valor ?? string.Empty;
+            return valor.Length <= maximo ? valor : valor.Substring(0, maximo);
+        }
+
+        private static string Normalizar(string valor)
+        {
+            string descompuesto = (valor ?? string.Empty).Trim().ToUpperInvariant().Normalize(NormalizationForm.FormD);
+            return new string(descompuesto
+                .Where(caracter => CharUnicodeInfo.GetUnicodeCategory(caracter) != UnicodeCategory.NonSpacingMark)
+                .ToArray());
+        }
+    }
+}

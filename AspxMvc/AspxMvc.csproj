@@ -296,6 +296,7 @@
     <Content Include="GestionTributaria\inicioCobranzas.aspx" />
     <Content Include="GestionTributaria\InicioCoordinador.aspx" />
     <Content Include="GestionTributaria\InicioCoordinadorGestion.aspx" />
+    <Content Include="GestionTributaria\FacturacionElectronica.aspx" />
     <Content Include="GestionTributaria\InicioServicioCliente.aspx" />
     <Content Include="GestionTributaria\InicioSinMaster.aspx" />
     <Content Include="GestionTributaria\InicioVendedor.aspx" />
@@ -1817,6 +1818,14 @@
     <Compile Include="GestionTributaria\InicioCoordinadorGestion.aspx.designer.cs">
       <DependentUpon>InicioCoordinadorGestion.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\FacturacionElectronica.aspx.cs">
+      <DependentUpon>FacturacionElectronica.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\FacturacionElectronica.aspx.designer.cs">
+      <DependentUpon>FacturacionElectronica.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\FacturacionElectronicaFlujoService.cs" />
     <Compile Include="GestionTributaria\InicioServicioCliente.aspx.cs">
       <DependentUpon>InicioServicioCliente.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2651,6 +2660,9 @@
     <None Include="db\20260730_002_archivos_mi_espacio.sql" />
     <None Include="db\20260730_003_sincronizar_asignaciones_mi_espacio.sql" />
     <None Include="db\20260921_001_datos_adicionales_claves.sql" />
+    <None Include="db\20260923_001_menu_facturacion_electronica.sql" />
+    <None Include="db\20260923_002_flujo_facturacion_electronica.sql" />
+    <None Include="db\20260923_003_gestion_facturacion_electronica.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

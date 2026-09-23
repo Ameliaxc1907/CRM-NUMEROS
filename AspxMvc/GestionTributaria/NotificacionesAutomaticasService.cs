@@ -18,12 +18,21 @@ namespace AspxMvc
         internal const string FinalizadaCobroComercial = "FINALIZADA_COBRO_COMERCIAL";
         internal const string TransferidaCobranza = "TRANSFERIDA_COBRANZA";
         internal const string NuevoClienteGanado = "NUEVO_CLIENTE_GANADO";
+        internal const string VentaFacturacionElectronica = "VENTA_FACTURACION_ELECTRONICA";
 
         internal static void NotificarAnalisis(int idVenta, int emisorId, string evento, string accion, bool unica = true)
         {
-            if (GestionTributaria.RepositorioTramitesService.EsVentaDeTramite(idVenta))
+            if (GestionTributaria.FacturacionElectronicaFlujoService.EsVenta(idVenta)
+                || GestionTributaria.RepositorioTramitesService.EsVentaDeTramite(idVenta))
                 return;
             NotificarPerfiles(idVenta, emisorId, evento, accion, new[] { 4, 10 }, unica);
+        }
+
+        internal static void NotificarFacturacionElectronica(int idVenta, int emisorId)
+        {
+            NotificarPerfiles(idVenta, emisorId, VentaFacturacionElectronica,
+                "Nueva venta disponible en Facturación Electrónica de Servicio al Cliente.",
+                new[] { 5, 8 }, true);
         }
 
         internal static void NotificarRegistroEditado(int idVenta, int emisorId)
@@ -36,6 +45,13 @@ namespace AspxMvc
                 Datos.GTSERVICIOS servicio = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == registro.idServicio);
                 if (GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicio == null ? string.Empty : servicio.descripcion))
                     return;
+                if (GestionTributaria.FacturacionElectronicaFlujoService.EsServicio(servicio == null ? string.Empty : servicio.descripcion))
+                {
+                    CrearParaPerfiles(db, registro, emisorId, VentaFacturacionElectronica,
+                        "Venta de Facturación/Firma Electrónica actualizada por Comercial.", new[] { 5, 8 }, false);
+                    db.SaveChanges();
+                    return;
+                }
 
                 string tipo = string.Equals((registro.estado ?? string.Empty).Trim(), "COTIZACION", StringComparison.OrdinalIgnoreCase)
                     ? "Cotización editada por Comercial."

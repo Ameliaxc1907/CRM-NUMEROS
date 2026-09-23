@@ -1723,6 +1723,96 @@
             font-size: 12px !important;
             border-bottom: 1px solid #eef2f6 !important;
         }
+
+        /*
+           La bandeja puede mostrar hasta dieciocho columnas. Se conserva un
+           ancho útil mínimo y se deja el desplazamiento horizontal en el
+           contenedor para que los controles y los textos nunca se monten.
+        */
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid,
+        .flow-grid-shell .modern-radgrid {
+            width: 1850px !important;
+            min-width: 1850px !important;
+            max-width: none !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid .rgMasterTable,
+        .flow-grid-shell .modern-radgrid .rgMasterTable {
+            width: 1850px !important;
+            min-width: 1850px !important;
+            max-width: none !important;
+            table-layout: fixed !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid .rgHeader,
+        .flow-grid-shell .modern-radgrid .rgHeader {
+            height: auto !important;
+            padding: 9px 7px !important;
+            vertical-align: middle !important;
+            white-space: normal !important;
+            line-height: 1.25 !important;
+            overflow: visible !important;
+            overflow-wrap: anywhere !important;
+            text-overflow: clip !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid .rgRow,
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid .rgAltRow,
+        .flow-grid-shell .modern-radgrid .rgRow,
+        .flow-grid-shell .modern-radgrid .rgAltRow {
+            height: auto !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid .rgRow td,
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid .rgAltRow td,
+        .flow-grid-shell .modern-radgrid .rgRow td,
+        .flow-grid-shell .modern-radgrid .rgAltRow td {
+            height: auto !important;
+            padding: 9px 7px !important;
+            vertical-align: top !important;
+            white-space: normal !important;
+            line-height: 1.35 !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+        }
+        .flow-grid-shell .modern-radgrid .rgRow td > *,
+        .flow-grid-shell .modern-radgrid .rgAltRow td > * {
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        .flow-detail-cell,
+        .management-request,
+        .flujo-cliente-name,
+        .flujo-servicio-link {
+            min-width: 0 !important;
+            width: 100% !important;
+            white-space: pre-wrap !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+        }
+        .management-request-date {
+            position: static !important;
+            clear: both !important;
+            display: block !important;
+            margin-top: 5px !important;
+            white-space: nowrap !important;
+            line-height: 1.25 !important;
+        }
+        .flow-grid-shell .quote-process-badge,
+        .flow-grid-shell .quote-decision-badge {
+            max-width: 100% !important;
+            min-width: 0 !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+        }
+        .flow-grid-shell .gestion-popover-container,
+        .flow-grid-shell .specs-action-wrap,
+        .flow-grid-shell select.flow-control-select {
+            min-width: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+        .flow-grid-shell .btn-specs-trigger,
+        .flow-grid-shell .btn-popover-trigger,
+        .flow-grid-shell .btn-claves-trigger {
+            max-width: 100% !important;
+        }
     </style>
 
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
@@ -1931,7 +2021,7 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridBoundColumn DataField="DETALLE" HeaderText="DETALLE" UniqueName="DETALLE" HeaderStyle-Width="7%" ItemStyle-Width="7%"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="DETALLE" HeaderText="DETALLE" UniqueName="DETALLE" HeaderStyle-Width="11%" ItemStyle-Width="11%" ItemStyle-CssClass="flow-detail-cell"></telerik:GridBoundColumn>
 
                             <telerik:GridTemplateColumn DataField="ESTADOPROC" HeaderText="ESTADO" UniqueName="ESTADOPROC" HeaderStyle-Width="8%" ItemStyle-Width="8%">
                                 <ItemTemplate>
@@ -1987,7 +2077,7 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD DE ANÁLISIS" UniqueName="SOLICITUDGESTION" HeaderStyle-Width="8.5%" ItemStyle-Width="8.5%">
+                            <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD DE ANÁLISIS" UniqueName="SOLICITUDGESTION" HeaderStyle-Width="11%" ItemStyle-Width="11%">
                                 <ItemTemplate>
                                     <div class="management-request">
                                         <%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDGESTION"))) %>

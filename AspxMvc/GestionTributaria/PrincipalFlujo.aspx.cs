@@ -344,7 +344,7 @@ namespace AspxMvc.GestionTributaria
             {
                 // Mientras Comercial o Servicio al Cliente resuelven una devolución,
                 // la venta sale temporalmente de la bandeja de Análisis.
-                cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) NOT IN (3,7)";
+                cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) NOT IN (3,7,10)";
                 if (ddlFiltroEstado.SelectedValue == "0" || string.IsNullOrEmpty(ddlFiltroEstado.SelectedValue))
                     cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) <> 1";
                 else
