@@ -1428,7 +1428,7 @@
 
                                 <div class="form-group col-side">
                                     <div class="form-item">
-                                        <label class="label-modern">N&uacute;mero de cotizaci&oacute;n (opcional)</label>
+                                        <label class="label-modern">N&uacute;mero de cotizaci&oacute;n (opcional; si lo deja vac&iacute;o se genera autom&aacute;ticamente)</label>
                                         <asp:TextBox ID="txtCotizacion" runat="server" CssClass="controlPersonalizado input-modern" aria-required="false"></asp:TextBox>
                                     </div>
                                     <div class="form-item">

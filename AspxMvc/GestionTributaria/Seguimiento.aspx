@@ -317,7 +317,8 @@ WHERE 1=1 ");
         if (!int.TryParse(hfSec.Value, out sec)) return;
 
         DateTime fechaAcreditacion;
-        object fecha = DateTime.TryParse(txtFechaAcreditacion.Text, out fechaAcreditacion) ? (object)fechaAcreditacion : DBNull.Value;
+        bool finalizaTramite = DateTime.TryParse(txtFechaAcreditacion.Text, out fechaAcreditacion);
+        object fecha = finalizaTramite ? (object)fechaAcreditacion : DBNull.Value;
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
         using (SqlCommand cmd = new SqlCommand(@"
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
@@ -337,9 +338,44 @@ VALUES(@sec,'MANUAL',@mensajeManual);", cn))
             cmd.ExecuteNonQuery();
         }
 
-        lblMensaje.Text = "Información manual guardada correctamente.";
+        if (finalizaTramite)
+        {
+            int ventaId = ObtenerVentaIdSeguimiento(sec);
+            int usuarioId;
+            int.TryParse(Convert.ToString(Session["userId"]), out usuarioId);
+            if (ventaId <= 0 || !AspxMvc.VentasFlujoService.FinalizarVenta(ventaId, usuarioId))
+            {
+                lblMensaje.Text = "El trámite se finalizó, pero no fue posible iniciar el plazo comercial de la venta asociada.";
+                CargarPantalla();
+                CargarDetalle(sec);
+                return;
+            }
+            lblMensaje.Text = "Trámite finalizado. Comercial dispone de 10 días para cobrar antes de generar la solicitud a Cobranza.";
+        }
+        else
+        {
+            lblMensaje.Text = "Información manual guardada correctamente.";
+        }
         CargarPantalla();
         CargarDetalle(sec);
+    }
+
+    private int ObtenerVentaIdSeguimiento(int seguimientoId)
+    {
+        using (SqlConnection cn = new SqlConnection(CadenaConexion))
+        using (SqlCommand cmd = new SqlCommand(@"
+SELECT ISNULL((
+    SELECT TOP 1 oportunidad.VentaId
+    FROM dbo.GTSEGUIMIENTOTRAMITES seguimiento
+    INNER JOIN dbo.AnalisisOportunidadTramite oportunidad
+            ON oportunidad.Id = seguimiento.idOportunidad
+    WHERE seguimiento.sec = @seguimiento
+), 0);", cn))
+        {
+            cmd.Parameters.AddWithValue("@seguimiento", seguimientoId);
+            cn.Open();
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }
     }
 
     private string paginaRevision;

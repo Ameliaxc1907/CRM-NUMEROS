@@ -64,7 +64,7 @@
                         <asp:TemplateField HeaderText="Valor total"><ItemTemplate><%# FormatearValor(Eval("Total")) %></ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="Vendedor" HeaderText="Vendedor" />
                         <asp:BoundField DataField="Fecha" HeaderText="Fecha" />
-                        <asp:TemplateField HeaderText="Acciones"><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" CssClass="detail-action" CommandName="Detalle" CommandArgument='<%# Eval("Id") %>'>Ver</asp:LinkButton><asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="detail-action sale-action" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado")) %>' OnClientClick="return confirm('Confirme que el cliente aceptó la cotización. Se abrirá la nueva venta.');">Generar venta</asp:LinkButton></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Acciones"><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" CssClass="detail-action" CommandName="Detalle" CommandArgument='<%# Eval("Id") %>'>Ver</asp:LinkButton><asp:LinkButton ID="btnCrearVenta" runat="server" CssClass="detail-action sale-action" CommandName="CrearVenta" CommandArgument='<%# Eval("Id") %>' Visible='<%# PuedeConvertir(Eval("Estado")) %>' OnClientClick="return confirm('Confirme que el cliente aceptó la cotización. Se abrirá la venta con sus datos precargados.');">Aprobar y generar venta</asp:LinkButton></ItemTemplate></asp:TemplateField>
                     </Columns>
                     <PagerStyle CssClass="pager" />
                     <EmptyDataRowStyle CssClass="quotes-empty" />

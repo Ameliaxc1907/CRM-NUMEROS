@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace AspxMvc
 {
-    internal static class VentasFlujoService
+    public static class VentasFlujoService
     {
         internal const string EstadoPendiente = "PENDIENTE";
         internal const string EstadoIncompleta = "INCOMPLETA";
@@ -251,7 +251,7 @@ namespace AspxMvc
             }
         }
 
-        internal static bool FinalizarVenta(int idVenta, int emisorId)
+        public static bool FinalizarVenta(int idVenta, int emisorId)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
