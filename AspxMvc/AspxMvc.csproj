@@ -2676,6 +2676,9 @@
     <None Include="db\20260923_001_menu_facturacion_electronica.sql" />
     <None Include="db\20260923_002_flujo_facturacion_electronica.sql" />
     <None Include="db\20260923_003_gestion_facturacion_electronica.sql" />
+    <None Include="db\20260924_001_menu_ventas_devueltas.sql" />
+    <None Include="db\20260924_002_condicion_sin_anticipo.sql" />
+    <None Include="db\20260924_003_acceso_pendientes_coordinador.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

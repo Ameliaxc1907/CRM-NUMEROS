@@ -17,6 +17,10 @@ namespace AspxMvc.GestionTributaria
         private const string EstadoPendienteAprobacion = "PENDIENTE";
         private const string EstadoPendienteCotizacion = "REGISTRADA";
         private const string EstadoBorradorCotizacion = "BORRADOR";
+        private const string CondicionContado = "1";
+        private const string CondicionCredito = "2";
+        private const string CondicionSinAnticipo = "3";
+        private const decimal PorcentajeMinimoAnticipoCredito = 0.50m;
         private const bool OmitirValidacionesFormularioTemporalmente = true;
         static readonly string[] ServiciosContabilidad = new[]
         {
@@ -302,7 +306,7 @@ namespace AspxMvc.GestionTributaria
         {
             ddlCondiciones.DataTextField = "descripcion";
             ddlCondiciones.DataValueField = "idCondicion";
-            ddlCondiciones.DataSource = db.GTCONDICIONES.Where(a => a.estado == true && (a.IdCondicion == 1 || a.IdCondicion == 2)).OrderBy(a => a.IdCondicion).ToList();
+            ddlCondiciones.DataSource = db.GTCONDICIONES.Where(a => a.estado == true && (a.IdCondicion == 1 || a.IdCondicion == 2 || a.IdCondicion == 3)).OrderBy(a => a.IdCondicion).ToList();
             ddlCondiciones.DataBind();
             ddlCondiciones.Items.Insert(0, "Seleccione Condiciones");
         }
@@ -847,7 +851,9 @@ namespace AspxMvc.GestionTributaria
             decimal valorIva = v.validaNum(ddlIva.SelectedValue);
             lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2).ToString();
             lblTotal.Text = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2).ToString();
-            lblSaldo.Text = decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2).ToString();
+            decimal total = v.validaNum(lblTotal.Text);
+            decimal anticipo = AplicarCondicionPagoEdicion(total);
+            lblSaldo.Text = decimal.Round(total - anticipo, 2).ToString();
         }
 
         protected void ddlIva_SelectedIndexChanged(object sender, EventArgs e)
@@ -891,11 +897,42 @@ namespace AspxMvc.GestionTributaria
             decimal iva = v.validaNum(ddlIva.SelectedValue);
             lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
             lblTotal.Text = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2).ToString();
-            lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
-            bool sinAnticipo = v.validaNum(txtAnticipo.Text) <= 0m;
-            lblPagoCoord.Text = sinAnticipo ? "S" : "N";
-            lblEstado.Text = sinAnticipo ? "Pendiente del coordinador comercial por venta sin anticipo" : "";
+            decimal total = v.validaNum(lblTotal.Text);
+            decimal anticipo = AplicarCondicionPagoEdicion(total);
+            lblSaldo.Text = decimal.Round(total - anticipo, 2).ToString();
 
+        }
+
+        decimal AplicarCondicionPagoEdicion(decimal total)
+        {
+            decimal anticipo = v.validaNum(txtAnticipo.Text);
+            txtAnticipo.Enabled = true;
+            if (ddlCondiciones.SelectedValue == CondicionContado)
+            {
+                anticipo = total;
+                txtAnticipo.Text = decimal.Round(total, 2).ToString();
+                pnlAnticipo.Visible = false;
+                lblPagoCoord.Text = "N";
+                lblEstado.Text = total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
+            }
+            else if (ddlCondiciones.SelectedValue == CondicionSinAnticipo)
+            {
+                anticipo = 0m;
+                txtAnticipo.Text = "0";
+                pnlAnticipo.Visible = false;
+                lblPagoCoord.Text = "S";
+                lblEstado.Text = "Venta sin anticipo. Requiere aprobación del coordinador comercial antes de entrar al flujo.";
+            }
+            else
+            {
+                pnlAnticipo.Visible = true;
+                lblPagoCoord.Text = "N";
+                decimal minimo = decimal.Round(total * PorcentajeMinimoAnticipoCredito, 2);
+                lblEstado.Text = total > 0m
+                    ? "Crédito 50/50: anticipo mínimo requerido $" + minimo.ToString("N2") + "."
+                    : "Crédito 50/50: el anticipo no puede ser menor al 50% del total.";
+            }
+            return anticipo;
         }
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
         {
@@ -944,6 +981,15 @@ namespace AspxMvc.GestionTributaria
 
             AplicarRestriccionesPagoServicio();
             calculoTotal();
+            if (ddlCondiciones.SelectedValue == CondicionCredito)
+            {
+                decimal anticipoMinimo = decimal.Round(v.validaNum(lblTotal.Text) * PorcentajeMinimoAnticipoCredito, 2);
+                if (v.validaNum(txtAnticipo.Text) < anticipoMinimo)
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "anticipoCredito", "alert('Para una venta a crédito el anticipo mínimo es el 50% del total: $" + anticipoMinimo.ToString("N2") + "');", true);
+                    return;
+                }
+            }
             asegurarProceso();
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
@@ -971,7 +1017,7 @@ namespace AspxMvc.GestionTributaria
                 c.idVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue);
                 c.porcentajeIva = v.validaNum(ddlIva.SelectedValue);
                 c.aprobacion = esCotizacion ? "NO REQUIERE APROBACION" :
-                    (c.anticipo <= 0m ? "PENDIENTE COORDINADOR COMERCIAL" : "NO REQUIERE APROBACION");
+                    (c.condicionesPago == CondicionSinAnticipo ? "PENDIENTE COORDINADOR COMERCIAL" : "NO REQUIERE APROBACION");
                 lblAprobado.Text = c.aprobacion;
                 c.estadoAprobado = esCotizacion
                     ? EstadoPendienteCotizacion
@@ -1001,7 +1047,7 @@ namespace AspxMvc.GestionTributaria
                 else if (string.Equals(estado, AspxMvc.VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
                     c.estado = "INCOMPLETA";
                 else
-                    c.estado = c.anticipo <= 0m ? "COORDINADORC" : "PROCESADO";
+                    c.estado = c.condicionesPago == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO";
                 c.idUser = idUser;
                 c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
@@ -1501,21 +1547,19 @@ namespace AspxMvc.GestionTributaria
                 calculoTotal();
                 return;
             }
-            //if (v.validaNumInt(lblIdServicio.Text) == 0)
-            //{
-            //    if (ddlCondiciones.SelectedValue == "2" || ddlCondiciones.SelectedValue == "3")
-            //        lblEstado.Text = "Requiere aprobación";
-            //    else
-            //        lblEstado.Text = "";
-            //}
-            calcula50Porc();
+            decimal total = v.validaNum(lblTotal.Text);
+            if (ddlCondiciones.SelectedValue == CondicionCredito)
+                txtAnticipo.Text = decimal.Round(total * PorcentajeMinimoAnticipoCredito, 2).ToString();
+            else if (ddlCondiciones.SelectedValue == CondicionContado)
+                txtAnticipo.Text = decimal.Round(total, 2).ToString();
+            else if (ddlCondiciones.SelectedValue == CondicionSinAnticipo)
+                txtAnticipo.Text = "0";
+            calculoTotal();
         }
 
         void calcula50Porc()
         {
-            bool sinAnticipo = v.validaNum(txtAnticipo.Text) <= 0m;
-            lblPagoCoord.Text = sinAnticipo ? "S" : "N";
-            lblEstado.Text = sinAnticipo ? "Pendiente del coordinador comercial por venta sin anticipo" : "";
+            calculoTotal();
         }
 
 

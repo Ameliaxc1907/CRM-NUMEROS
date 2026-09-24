@@ -158,7 +158,8 @@ namespace AspxMvc
             bool pagoInmediato = EsServicioPagoInmediatoSeleccionado();
             string seleccionAnterior = ddlCondiciones.SelectedValue;
 
-            if (!pagoInmediato && ddlCondiciones.Items.FindByValue("2") == null)
+            if (!pagoInmediato && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
+                || ddlCondiciones.Items.FindByValue(CondicionSinAnticipo) == null))
             {
                 cargaCondiciones();
                 if (!string.IsNullOrWhiteSpace(seleccionAnterior) &&
@@ -170,21 +171,17 @@ namespace AspxMvc
 
             if (pagoInmediato)
             {
-                ListItem credito = ddlCondiciones.Items.FindByValue("2");
+                ListItem credito = ddlCondiciones.Items.FindByValue(CondicionCredito);
                 if (credito != null)
                     ddlCondiciones.Items.Remove(credito);
-                if (ddlCondiciones.Items.FindByValue("1") != null)
-                    ddlCondiciones.SelectedValue = "1";
-                txtAnticipo.Enabled = true;
-                pnlAnticipo.Visible = true;
-                lblEstado.Text = "";
-                lblPagoCoord.Text = "N";
+                ListItem sinAnticipo = ddlCondiciones.Items.FindByValue(CondicionSinAnticipo);
+                if (sinAnticipo != null)
+                    ddlCondiciones.Items.Remove(sinAnticipo);
+                if (ddlCondiciones.Items.FindByValue(CondicionContado) != null)
+                    ddlCondiciones.SelectedValue = CondicionContado;
             }
-            else
-            {
-                txtAnticipo.Enabled = true;
-                pnlAnticipo.Visible = true;
-            }
+
+            AplicarCondicionPago(v.validaNum(lblTotal.Text));
         }
 
         private List<RequisitoVentaPendiente> CapturarRequisitosPendientes(out bool completos)
@@ -245,7 +242,7 @@ namespace AspxMvc
                 return false;
             }
 
-            string condicion = EsServicioPagoInmediato(servicio.descripcion) ? "1" : ddlCondiciones.SelectedValue;
+            string condicion = EsServicioPagoInmediato(servicio.descripcion) ? CondicionContado : ddlCondiciones.SelectedValue;
             decimal anticipo = v.validaNum(txtAnticipo.Text);
             decimal total = v.validaNum(lblTotal.Text);
 
@@ -285,7 +282,7 @@ namespace AspxMvc
                 TasaDevolucion = v.validaNum(txtTasa.Text),
                 ValorReclamo = v.validaNum(txtValorReclamo.Text),
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
-                EstadoInterno = anticipo <= 0m ? "PENDIENTE" : "PROCESADO",
+                EstadoInterno = condicion == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
                 Requisitos = requisitos
             };
@@ -548,7 +545,9 @@ namespace AspxMvc
                             idVendedor2 = item.IdVendedor2,
                             porcentajeIva = item.PorcentajeIva,
                             aprobacion = esCotizacion ? "PENDIENTE ACEPTACION" :
-                                (item.Anticipo <= 0m ? "PENDIENTE ANALISIS" : "NO REQUIERE APROBACION"),
+                                (item.CondicionPago == CondicionSinAnticipo
+                                    ? "PENDIENTE COORDINADOR COMERCIAL"
+                                    : "NO REQUIERE APROBACION"),
                             estadoAprobado = estadoAprobado,
                             estadoEliminado = "NO",
                             valor = item.Precio,

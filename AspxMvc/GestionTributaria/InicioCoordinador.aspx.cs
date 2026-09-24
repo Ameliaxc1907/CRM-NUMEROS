@@ -85,7 +85,7 @@ namespace AspxMvc.GestionTributaria
                 //RadGrid2.DataSource = dt;
                 //RadGrid2.DataBind();
 
-                consulta = "SELECT GTCLIENTESSERVICIOS.sec, GTFLUJOESTADO.sec as COD, CLIENTES.nombreRazonSocial as CLIENTE, GTSERVICIOS.descripcion as SERVICIO, GTFLUJOESTADO.fechaEmisor as FECHA, GTFLUJOESTADO.mensajeEmisor, GTFLUJOESTADO.mensajeReceptor, (select usu_nombre from usuario where usu_secuencial = GTFLUJOESTADO.idEmisor) as VENDEDOR, respuestaLeido,observacionCoordinador, GTCLIENTESSERVICIOS.estadoAprobado" +
+                consulta = "SELECT GTCLIENTESSERVICIOS.sec, GTFLUJOESTADO.sec as COD, CLIENTES.nombreRazonSocial as CLIENTE, GTSERVICIOS.descripcion as SERVICIO, GTCLIENTESSERVICIOS.Detalle AS DETALLE, ISNULL((SELECT TOP 1 descripcion FROM GTCONDICIONES WHERE idCondicion = TRY_CONVERT(int, GTCLIENTESSERVICIOS.condicionesPago)), GTCLIENTESSERVICIOS.condicionesPago) AS condicionesPago, ISNULL(GTCLIENTESSERVICIOS.acuerdoPago, '') AS acuerdoPago, GTFLUJOESTADO.fechaEmisor as FECHA, GTFLUJOESTADO.mensajeEmisor, GTFLUJOESTADO.mensajeReceptor, (select usu_nombre from usuario where usu_secuencial = GTFLUJOESTADO.idEmisor) as VENDEDOR, respuestaLeido,observacionCoordinador, GTCLIENTESSERVICIOS.estadoAprobado" +
                  " ,isnull((select usu_nombre from usuario where usu_secuencial = GTFLUJOESTADO.idReceptor),0) as RecibidoPor,emisorLeido,idEmisor,idReceptor,CONVERT(varchar,fechaVenta,103) as fechaVenta, atendido FROM GTSERVICIOS INNER JOIN" +
                  " GTCLIENTESSERVICIOS ON GTSERVICIOS.idServicio = GTCLIENTESSERVICIOS.idServicio INNER JOIN" +
                         " GTFLUJOESTADO ON GTCLIENTESSERVICIOS.sec = GTFLUJOESTADO.idServicioFlujo INNER JOIN" +
@@ -191,16 +191,30 @@ namespace AspxMvc.GestionTributaria
             int sec = v.validaNumInt(item["sec"].Text);
             if (e.CommandName == "Editar")
             {
-                string txtMotivoNegado = (item.FindControl("txtMotivoNegado") as TextBox).Text;
+                string motivo = (item.FindControl("txtMotivoNegado") as TextBox).Text;
                 DropDownList ddlEstadoServicio = (DropDownList)item.FindControl("ddlEstadoServicio");
-                Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
-                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == sec);
-                p.estadoAprobado = ddlEstadoServicio.SelectedValue;
-                p.observacionCoordinador = txtMotivoNegado;
-                db.SaveChanges();
-                Clases.sqlMetodos sql = new Clases.sqlMetodos();
-                CheckBox chk = (CheckBox)item.FindControl("chkAtendido");
-                sql.EjecutarComando("update gtFlujoEstado set atendido = '" + chk.Checked + "' where sec = " + cod, null);
+                if (ddlEstadoServicio.SelectedValue == "PENDIENTE")
+                {
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "decisionPendiente", "alert('Seleccione Aprobar excepción o Rechazar.');", true);
+                }
+                else
+                {
+                    bool aprobar = ddlEstadoServicio.SelectedValue == "APROBADO";
+                    if (!aprobar && string.IsNullOrWhiteSpace(motivo))
+                    {
+                        ScriptManager.RegisterClientScriptBlock(this, GetType(), "motivoRechazo", "alert('Ingrese el motivo del rechazo.');", true);
+                    }
+                    else
+                    {
+                        int usuarioId = (int)Session["userId"];
+                        int tipoUsuario = v.validaNumInt(Convert.ToString(Session["tipouser"]));
+                        bool resuelta = VentasFlujoService.ResolverVentaSinAnticipo(sec, aprobar, motivo, usuarioId, tipoUsuario);
+                        string mensaje = resuelta
+                            ? (aprobar ? "Venta autorizada y enviada al flujo correspondiente." : "Venta sin anticipo rechazada.")
+                            : "No fue posible procesar la decisión. Verifique el perfil y el estado de la venta.";
+                        ScriptManager.RegisterClientScriptBlock(this, GetType(), "resultadoDecision", "alert('" + mensaje + "');", true);
+                    }
+                }
             }
             if (e.CommandName == "MensajeReceptor")
             {
