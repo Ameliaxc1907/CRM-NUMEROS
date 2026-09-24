@@ -1,0 +1,19 @@
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+
+BEGIN TRANSACTION;
+
+IF EXISTS (SELECT 1 FROM dbo.GTCONDICIONES WHERE IdCondicion = 3)
+BEGIN
+    UPDATE dbo.GTCONDICIONES
+       SET descripcion = 'SIN ANTICIPO',
+           estado = 1
+     WHERE IdCondicion = 3;
+END
+ELSE
+BEGIN
+    INSERT INTO dbo.GTCONDICIONES (IdCondicion, descripcion, estado)
+    VALUES (3, 'SIN ANTICIPO', 1);
+END;
+
+COMMIT TRANSACTION;

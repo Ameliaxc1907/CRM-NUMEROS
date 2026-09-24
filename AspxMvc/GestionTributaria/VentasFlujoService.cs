@@ -10,25 +10,27 @@ namespace AspxMvc
         internal const string EstadoPendiente = "PENDIENTE";
         internal const string EstadoIncompleta = "INCOMPLETA";
         internal const string EstadoPagada = "PAGADA";
-        // Temporal: las ventas sin anticipo continúan directamente a Análisis.
-        private static readonly bool EnviarSinAnticipoDirectoAnalisis = true;
+        private const string CondicionSinAnticipo = "3";
 
         internal static int ObtenerCoordinadorComercial(Datos.DB_9AE444_facturacionAvEntities db)
         {
-            return db.Database.SqlQuery<int>(@"
-                SELECT TOP 1 usu_secuencial
-                FROM Usuario
-                WHERE usu_estado = 'A'
-                  AND tipoUsuario = 2
-                  AND UPPER(LTRIM(RTRIM(usu_nombre))) COLLATE Latin1_General_100_CI_AI = 'ERICK CEDENO'
-                ORDER BY usu_secuencial").FirstOrDefault();
+            return ObtenerCoordinadoresComerciales(db).FirstOrDefault();
+        }
+
+        private static List<int> ObtenerCoordinadoresComerciales(Datos.DB_9AE444_facturacionAvEntities db)
+        {
+            return db.Usuario.Where(a => a.usu_estado == "A" && a.tipoUsuario == 2)
+                .OrderBy(a => a.usu_secuencial)
+                .Select(a => a.usu_secuencial)
+                .ToList();
         }
 
         internal static bool PuedeResolverExcepcionSinAnticipo(int usuarioId, int tipoUsuario)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                return usuarioId == ObtenerCoordinadorComercial(db);
+                return tipoUsuario == 2 && db.Usuario.Any(a => a.usu_secuencial == usuarioId
+                    && a.tipoUsuario == 2 && a.usu_estado == "A");
             }
         }
 
@@ -40,28 +42,24 @@ namespace AspxMvc
                 if (venta == null || EsCotizacion(venta))
                     return;
 
-                if (venta.anticipo.GetValueOrDefault() <= 0m)
+                bool requiereAprobacionCoordinador = EsCondicionSinAnticipo(venta);
+                if (requiereAprobacionCoordinador)
                 {
-                    venta.estado = "PENDIENTE";
-                    venta.estadoAprobado = EstadoPendiente;
-                    venta.aprobacion = "PENDIENTE ANALISIS";
+                    venta.anticipo = 0m;
+                    venta.estado = "COORDINADORC";
+                    venta.estadoAprobado = EstadoIncompleta;
+                    venta.aprobacion = "PENDIENTE COORDINADOR COMERCIAL";
+                    string cliente = db.CLIENTES.Where(a => a.codCliente == venta.idCliente)
+                        .Select(a => a.nombreRazonSocial).FirstOrDefault() ?? "Cliente";
+                    CrearNotificaciones(db, venta.sec, idEmisor, ObtenerCoordinadoresComerciales(db),
+                        "Venta sin anticipo pendiente de aprobación, cliente: " + cliente,
+                        "VENTAS", null, null);
                     db.SaveChanges();
-
-                    if (!EnviarSinAnticipoDirectoAnalisis)
-                    {
-                        venta.estado = "COORDINADORC";
-                        venta.estadoAprobado = EstadoIncompleta;
-                        venta.aprobacion = "PENDIENTE COORDINADOR COMERCIAL";
-                        db.SaveChanges();
-                        return;
-                    }
+                    return;
                 }
 
-                if (venta.anticipo.GetValueOrDefault() > 0m)
-                {
-                    venta.aprobacion = "NO REQUIERE APROBACION";
-                    db.SaveChanges();
-                }
+                venta.aprobacion = "NO REQUIERE APROBACION";
+                db.SaveChanges();
             }
 
             if (GestionTributaria.FacturacionElectronicaFlujoService.EsVenta(idVenta)
@@ -86,9 +84,8 @@ namespace AspxMvc
                     return false;
 
                 bool sinAnticipo = venta.anticipo.GetValueOrDefault() <= 0m;
-                if (sinAnticipo
-                    && !EnviarSinAnticipoDirectoAnalisis
-                    && !Normalizar(venta.aprobacion).StartsWith("AUTORIZADO"))
+                bool requiereAprobacionCoordinador = EsCondicionSinAnticipo(venta);
+                if (requiereAprobacionCoordinador && !Normalizar(venta.aprobacion).StartsWith("AUTORIZADO"))
                     return false;
 
                 bool yaEnAnalisis = string.Equals(venta.estado, "PROCESADO", StringComparison.OrdinalIgnoreCase)
@@ -100,7 +97,7 @@ namespace AspxMvc
                     && !ContratoServicios.EstaTemporalmenteDesactivado(venta.lineaServicio, servicio.descripcion);
                 if (requiereContrato && !ContratoServicioStore.Obtener(idVenta).Firmado)
                 {
-                    venta.estado = sinAnticipo ? "COORDINADORC" : "CONTRATO_PENDIENTE";
+                    venta.estado = "CONTRATO_PENDIENTE";
                     venta.estadoAprobado = EstadoIncompleta;
                     db.SaveChanges();
                     return false;
@@ -144,7 +141,10 @@ namespace AspxMvc
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
-                if (venta == null || venta.anticipo.GetValueOrDefault() > 0m || EsCotizacion(venta))
+                bool pendienteCoordinador = venta != null
+                    && (string.Equals(venta.estado, "COORDINADORC", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(venta.estado, "COORDINADOR_RECHAZADO", StringComparison.OrdinalIgnoreCase));
+                if (venta == null || !pendienteCoordinador || !EsCondicionSinAnticipo(venta) || EsCotizacion(venta))
                     return false;
 
                 venta.observacionCoordinador = (observacion ?? string.Empty).Trim();
@@ -152,7 +152,7 @@ namespace AspxMvc
                 venta.estadoAprobado = aprobar ? EstadoIncompleta : EstadoIncompleta;
                 venta.estado = aprobar ? "COORDINADORC" : "COORDINADOR_RECHAZADO";
 
-                foreach (Datos.GTFLUJOESTADO aviso in db.GTFLUJOESTADO.Where(a => a.idServicioFlujo == idVenta && a.origen == "VENTAS" && a.idReceptor == usuarioId))
+                foreach (Datos.GTFLUJOESTADO aviso in db.GTFLUJOESTADO.Where(a => a.idServicioFlujo == idVenta && a.origen == "VENTAS"))
                 {
                     aviso.estado = "PROCESADO";
                     aviso.atendido = true;
@@ -404,6 +404,11 @@ namespace AspxMvc
         private static bool EsCotizacion(Datos.GTCLIENTESSERVICIOS venta)
         {
             return string.Equals((venta.estado ?? string.Empty).Trim(), "COTIZACION", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool EsCondicionSinAnticipo(Datos.GTCLIENTESSERVICIOS venta)
+        {
+            return string.Equals((venta.condicionesPago ?? string.Empty).Trim(), CondicionSinAnticipo, StringComparison.Ordinal);
         }
 
         private static string Normalizar(string valor)

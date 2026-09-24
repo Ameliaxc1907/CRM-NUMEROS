@@ -79,14 +79,6 @@ namespace AspxMvc
                 return;
             }
 
-            if (string.Equals(Request.AppRelativeCurrentExecutionFilePath,
-                "~/GestionTributaria/InicioCoordinador.aspx",
-                StringComparison.OrdinalIgnoreCase))
-            {
-                Response.Redirect("~/GestionTributaria/PrincipalFlujo.aspx");
-                return;
-            }
-
             if (Page.IsPostBack == false)
             {
                 try
@@ -414,8 +406,6 @@ namespace AspxMvc
             if (modulo.Contains("EXPERTICIA"))
             {
                 EliminarItemPorTexto(RadMenu1.Items, "GESTIONES");
-                AgregarItemSiNoExiste(RadMenu1.Items, "VENTAS DEVUELTAS",
-                    "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE");
                 return;
             }
 
@@ -566,12 +556,17 @@ namespace AspxMvc
             }
 
             const string urlFacturacionElectronica = "~/GestionTributaria/FacturacionElectronica.aspx";
+            const string urlVentasDevueltas = "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE";
             RadMenuItem facturacionElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFacturacionElectronica)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACIÓN ELECTRÓNICA")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACION ELECTRONICA");
+            RadMenuItem ventasDevueltas = BuscarItemPorUrl(RadMenu1.Items, urlVentasDevueltas)
+                ?? BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS");
 
             if (facturacionElectronica != null && RadMenu1.Items.IndexOf(facturacionElectronica) < 0)
                 ExtraerItem(RadMenu1.Items, facturacionElectronica);
+            if (ventasDevueltas != null && RadMenu1.Items.IndexOf(ventasDevueltas) < 0)
+                ExtraerItem(RadMenu1.Items, ventasDevueltas);
 
             dashboard.Text = "DASHBOARD";
             dashboard.NavigateUrl = "~/GestionTributaria/InicioServicioCliente.aspx";
@@ -583,6 +578,16 @@ namespace AspxMvc
                 facturacionElectronica.NavigateUrl = urlFacturacionElectronica;
                 int indiceDashboard = RadMenu1.Items.IndexOf(dashboard);
                 RadMenu1.Items.Insert(indiceDashboard >= 0 ? indiceDashboard + 1 : RadMenu1.Items.Count, facturacionElectronica);
+            }
+
+            if (ventasDevueltas != null)
+            {
+                ventasDevueltas.Text = "VENTAS DEVUELTAS";
+                ventasDevueltas.NavigateUrl = urlVentasDevueltas;
+                int indiceFacturacion = facturacionElectronica == null ? -1 : RadMenu1.Items.IndexOf(facturacionElectronica);
+                int indiceDashboard = RadMenu1.Items.IndexOf(dashboard);
+                int indiceInsercion = indiceFacturacion >= 0 ? indiceFacturacion + 1 : indiceDashboard + 1;
+                RadMenu1.Items.Insert(indiceInsercion >= 0 ? indiceInsercion : RadMenu1.Items.Count, ventasDevueltas);
             }
 
             EliminarItemPorTexto(RadMenu1.Items, "Renovacion");
@@ -643,7 +648,6 @@ namespace AspxMvc
                 ventaRegular.Text = "NUEVO";
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
             {
-                EliminarItemPorTexto(RadMenu1.Items, "Pendientes Coordinador");
                 //AgregarAccesoOportunidades();
                 ConservarSoloMenuComercial();
             }
@@ -747,7 +751,7 @@ namespace AspxMvc
 
         private void ConservarSoloMenuComercial()
         {
-            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM", "GESTIONES" };
+            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM", "GESTIONES", "PENDIENTES COORDINADOR" };
             for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
             {
                 string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();

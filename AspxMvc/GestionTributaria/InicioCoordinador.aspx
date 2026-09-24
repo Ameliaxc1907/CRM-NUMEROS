@@ -301,7 +301,7 @@
                                     <ItemTemplate>
                                         <asp:DropDownList ID="ddlEstadoServicio" runat="server">
                                             <asp:ListItem Text="Pendiente" Value="PENDIENTE"></asp:ListItem>
-                                            <asp:ListItem Text="Aprobar excepción" Value="APROBADO"></asp:ListItem>
+                                            <asp:ListItem Text="Aprobar venta" Value="APROBADO"></asp:ListItem>
                                             <asp:ListItem Text="Rechazar" Value="RECHAZADO"></asp:ListItem>
                                         </asp:DropDownList>
                                     </ItemTemplate>
@@ -327,7 +327,7 @@
                                         <asp:CheckBox ID="chkAtendido" runat="server" Checked='<%# DataBinder.Eval(Container, "DataItem.atendido") %>' />
                                     </ItemTemplate>
                                 </telerik:GridTemplateColumn>
-                                <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/GRABAR.png" Text="Editar" UniqueName="Editar">
+                                <telerik:GridButtonColumn ButtonType="PushButton" CommandName="Editar" Text="Guardar decisi&oacute;n" UniqueName="Editar">
                                     </telerik:GridButtonColumn>
                             </Columns>
                         </MasterTableView>

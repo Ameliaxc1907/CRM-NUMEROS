@@ -41,7 +41,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN Usuario U ON U.usu_secuencial=F.idEmisor
                 LEFT JOIN Usuario UR ON UR.usu_secuencial=F.idReceptor
                 WHERE F.idReceptor=" + idUsuario + @"
-                  AND ISNULL(S.anticipo,0)=0
+                  AND TRY_CONVERT(int, S.condicionesPago)=3
                   AND S.estado IN ('COORDINADORC','COORDINADOR_RECHAZADO')
                 ORDER BY F.fechaEmisor DESC,F.sec DESC";
             DataSet datos = new Clases.sqlMetodos().EjecutarConsulta(consulta, null);
@@ -78,11 +78,15 @@ namespace AspxMvc.GestionTributaria
             int tipoUsuario = Convert.ToInt32(Session["tipouser"]);
             if (!VentasFlujoService.ResolverVentaSinAnticipo(idVenta, aprobar, observacion, idUsuario, tipoUsuario))
             {
-                ScriptManager.RegisterClientScriptBlock(this, GetType(), "coordinadorExclusivo", "alert('Solo Erick Cedeño puede resolver esta excepción.');", true);
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "coordinadorExclusivo", "alert('Solo un coordinador comercial activo puede resolver esta solicitud.');", true);
                 return;
             }
 
             CargarExcepcionesSinAnticipo();
+            string mensaje = aprobar
+                ? "Venta aprobada y enviada al flujo correspondiente."
+                : "Venta rechazada por el coordinador comercial.";
+            ScriptManager.RegisterClientScriptBlock(this, GetType(), "decisionCoordinador", "alert('" + mensaje + "');", true);
         }
     }
 }

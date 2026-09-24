@@ -36,7 +36,8 @@ namespace AspxMvc.GestionTributaria
             bool pagoInmediato = EsServicioPagoInmediatoSeleccionado();
             string seleccionAnterior = ddlCondiciones.SelectedValue;
 
-            if (!pagoInmediato && ddlCondiciones.Items.FindByValue("2") == null)
+            if (!pagoInmediato && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
+                || ddlCondiciones.Items.FindByValue(CondicionSinAnticipo) == null))
             {
                 cargaCondiciones();
                 if (!string.IsNullOrWhiteSpace(seleccionAnterior) &&
@@ -48,23 +49,17 @@ namespace AspxMvc.GestionTributaria
 
             if (pagoInmediato)
             {
-                ListItem credito = ddlCondiciones.Items.FindByValue("2");
+                ListItem credito = ddlCondiciones.Items.FindByValue(CondicionCredito);
                 if (credito != null)
                     ddlCondiciones.Items.Remove(credito);
-                if (ddlCondiciones.Items.FindByValue("1") != null)
-                    ddlCondiciones.SelectedValue = "1";
-                txtAnticipo.Text = "0";
-                txtAnticipo.Enabled = false;
-                pnlAnticipo.Visible = false;
-                lblEstado.Text = "";
-                lblPagoCoord.Text = "N";
-            }
-            else
-            {
-                txtAnticipo.Enabled = true;
-                pnlAnticipo.Visible = true;
+                ListItem sinAnticipo = ddlCondiciones.Items.FindByValue(CondicionSinAnticipo);
+                if (sinAnticipo != null)
+                    ddlCondiciones.Items.Remove(sinAnticipo);
+                if (ddlCondiciones.Items.FindByValue(CondicionContado) != null)
+                    ddlCondiciones.SelectedValue = CondicionContado;
             }
 
+            AplicarCondicionPagoEdicion(v.validaNum(lblTotal.Text));
             ConfigurarFacturacionElectronicaEdicion();
         }
 

@@ -816,6 +816,80 @@
     </style>
     <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260914-pat2" />
     <style>
+        #salesClientHeader,
+        #salesAssignmentHeader,
+        #salesServiceHeader {
+            display: flex !important;
+            justify-content: flex-start !important;
+            align-items: flex-start !important;
+            min-height: 62px;
+            padding: 13px 18px !important;
+            border-bottom: 1px solid #b7cae0 !important;
+            background: #e4effb !important;
+            text-align: left !important;
+            box-sizing: border-box;
+        }
+
+        #salesClientHeader > div,
+        #salesAssignmentHeader > div,
+        #salesServiceHeader > div {
+            width: 100%;
+            text-align: left !important;
+        }
+
+        #salesClientHeader h3,
+        #salesClientHeader p,
+        #salesAssignmentHeader h3,
+        #salesAssignmentHeader p,
+        #salesServiceHeader h3,
+        #salesServiceHeader p {
+            margin-left: 0 !important;
+            text-align: left !important;
+        }
+
+        #salesClientHeader h3,
+        #salesAssignmentHeader h3,
+        #salesServiceHeader h3 {
+            color: #123f6d !important;
+        }
+
+        #salesClientHeader p,
+        #salesAssignmentHeader p,
+        #salesServiceHeader p {
+            color: #536b82 !important;
+        }
+
+        .payment-advance-help {
+            display: block;
+            margin-top: 7px;
+            color: #526780;
+            font-size: 11px;
+            line-height: 1.4;
+        }
+
+        .payment-condition-status {
+            display: block;
+            margin-top: 8px;
+            color: #a34700 !important;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .devolucion-period-info {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            padding: 12px 16px;
+            border: 1px solid #bfd2ec;
+            border-radius: 8px;
+            background: #f4f7fe;
+            color: #004b87;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
         html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad label[for$='chkConfirmarRequisitosSociedad'],
         html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rfdCheckboxUnchecked,
         html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad .rfdCheckboxChecked {
@@ -1397,7 +1471,7 @@
                     </div>
 
                     <section class="crm-section crm-section--client" aria-labelledby="crmVentaClienteTitulo">
-                        <div class="crm-section-header">
+                        <div id="salesClientHeader" class="crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaClienteTitulo">Cliente y referencia</h3>
                                 <p>Seleccione el cliente y confirme los identificadores asociados a la operaci&oacute;n.</p>
@@ -1448,9 +1522,9 @@
                 </div>--%>
 
                     <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo">
-                        <div class="crm-section-header">
+                        <div id="salesAssignmentHeader" class="crm-section-header sales-section-heading">
                             <div>
-                                <h3 id="crmVentaAsignacionTitulo">Asignaci&oacute;n comercial</h3>
+                                <h3 id="crmVentaAsignacionTitulo">Asignaci&oacute;n comercial (Informativo)</h3>
                                 <p>Revise la periodicidad, la fecha de venta y los responsables de la cuenta.</p>
                             </div>
                         </div>
@@ -1490,10 +1564,10 @@
                     </section>
 
                     <div class="main-card-service sales-service-card sales-service-card--regular crm-section" aria-labelledby="crmVentaServicioTitulo">
-                        <div class="section-header-modern crm-section-header">
+                        <div id="salesServiceHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaServicioTitulo">Servicio, configuraci&oacute;n y valores</h3>
-                                <p>Defina el alcance del servicio y valide el total, el anticipo y el saldo.</p>
+                                <p>Defina el alcance del servicio, seleccione la condici&oacute;n de pago y valide el total y el saldo.</p>
                             </div>
                         </div>
 
@@ -1621,11 +1695,6 @@
                                     <telerik:RadDatePicker ID="txtDevolucionFechaFin" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
                                 </div>
 
-                                <asp:Panel ID="pnlDevolucionInfo" runat="server" Visible="false" Style="grid-column: 1 / -1; background: #f4f7fe; border: 1px solid #bfd2ec; border-radius: 6px; padding: 12px 16px; margin-top: 5px; margin-bottom: 10px; display: flex; align-items: center;">
-                                    <i class="fa fa-info-circle" style="color: #0056b3; font-size: 18px; margin-right: 10px;"></i>
-                                    <span style="color: #004b87; font-size: 13px; font-weight: 500;">El periodo máximo permitido es de 60 meses (5 años) contados desde la fecha de fin.</span>
-                                </asp:Panel>
-
                                 <asp:Panel ID="pnlSolicitudTasaDevolucion" runat="server" Visible="False" CssClass="form-item" Style="display: none !important; grid-column: 1 / -1;">
                                     <asp:CheckBox ID="chkSolicitarTasa9" runat="server" Text="Solicitar autorizaci&oacute;n para aplicar la tasa del 9%" AutoPostBack="True" OnCheckedChanged="chkSolicitarTasa9_CheckedChanged" />
                                     <div style="display: flex; gap: 10px; align-items: end; margin-top: 10px; flex-wrap: wrap;">
@@ -1641,7 +1710,7 @@
                                 <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item mt-3">
                                     <label class="label-modern">Condiciones de Pago:</label>
                                     <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
-                                    <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
+                                    <asp:Label ID="lblEstado" runat="server" CssClass="payment-condition-status"></asp:Label>
                                     <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
                                 </asp:Panel>
                                 <asp:PlaceHolder ID="phPeriodoReclamoIvaEmpresas" runat="server"></asp:PlaceHolder>
@@ -2216,6 +2285,11 @@
                                             </div>
                                         </div>
                                     </asp:Panel>
+
+                                    <asp:Panel ID="pnlDevolucionInfo" runat="server" Visible="false" CssClass="devolucion-period-info">
+                                        <i class="fa fa-info-circle" aria-hidden="true"></i>
+                                        <span>El periodo m&aacute;ximo permitido es de 60 meses (5 a&ntilde;os) contados desde la fecha de fin.</span>
+                                    </asp:Panel>
                                 </asp:Panel>
 
                                 <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" Style="margin-bottom: 20px;">
@@ -2471,6 +2545,7 @@
                                     <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
                                         <label>Anticipo:</label>
                                         <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                        <span class="payment-advance-help">M&iacute;nimo requerido: 50% del total de la venta.</span>
                                     </asp:Panel>
 
                                     <div class="price-row saldo">

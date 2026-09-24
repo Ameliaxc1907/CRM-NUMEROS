@@ -15,6 +15,11 @@ namespace AspxMvc
 {
     public partial class GTVENTAS : System.Web.UI.Page
     {
+        private const string CondicionContado = "1";
+        private const string CondicionCredito = "2";
+        private const string CondicionSinAnticipo = "3";
+        private const decimal PorcentajeMinimoAnticipoCredito = 0.50m;
+
         private const string EstadoPendienteAprobacion = "PENDIENTE";
         private const string TipoReglaFijo = "FIJO";
         private const string TipoReglaPorcentaje = "PORCENTAJE";
@@ -1042,6 +1047,7 @@ namespace AspxMvc
                 ddlCondiciones.SelectedValue = "1";
             else if (ddlCondiciones.Items.Count > 0)
                 ddlCondiciones.SelectedIndex = 0;
+            pnlAnticipo.Visible = false;
         }
 
         void LimpiarPeriodoServicio()
@@ -1897,10 +1903,11 @@ namespace AspxMvc
         {
             ddlCondiciones.DataTextField = "descripcion";
             ddlCondiciones.DataValueField = "idCondicion";
-            ddlCondiciones.DataSource = db.GTCONDICIONES.Where(a => a.estado == true && (a.IdCondicion == 1 || a.IdCondicion == 2)).OrderBy(a => a.IdCondicion).ToList();
+            ddlCondiciones.DataSource = db.GTCONDICIONES.Where(a => a.estado == true && (a.IdCondicion == 1 || a.IdCondicion == 2 || a.IdCondicion == 3)).OrderBy(a => a.IdCondicion).ToList();
             ddlCondiciones.DataBind();
-            if (ddlCondiciones.Items.FindByValue("1") != null)
-                ddlCondiciones.SelectedValue = "1";
+            if (ddlCondiciones.Items.FindByValue(CondicionContado) != null)
+                ddlCondiciones.SelectedValue = CondicionContado;
+            AplicarCondicionPago(v.validaNum(lblTotal.Text));
         }
         void cargaIva()
         {
@@ -2529,7 +2536,9 @@ namespace AspxMvc
             lblValorIva.Text = decimal.Round(valorIva / 100m * baseImponible, 2).ToString();
             decimal totalBase = decimal.Round(baseImponible + v.validaNum(lblValorIva.Text), 2);
             lblTotal.Text = AplicarRecargoPrioridadLegal(totalBase).ToString();
-            lblSaldo.Text = decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2).ToString();
+            decimal total = v.validaNum(lblTotal.Text);
+            decimal anticipo = AplicarCondicionPago(total);
+            lblSaldo.Text = decimal.Round(total - anticipo, 2).ToString();
             ActualizarResumenValorOportunidad();
         }
 
@@ -2590,21 +2599,47 @@ namespace AspxMvc
             lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
             decimal totalBase = decimal.Round(v.validaNum(lblValorIva.Text) + precio, 2);
             lblTotal.Text = AplicarRecargoPrioridadLegal(totalBase).ToString();
-            lblSaldo.Text = (decimal.Round(v.validaNum(lblTotal.Text) - v.validaNum(txtAnticipo.Text), 2)).ToString();
+            decimal total = v.validaNum(lblTotal.Text);
+            decimal anticipo = AplicarCondicionPago(total);
+            lblSaldo.Text = decimal.Round(total - anticipo, 2).ToString();
             ActualizarResumenCliente();
-            bool sinAnticipo = v.validaNum(txtAnticipo.Text) <= 0m;
-            lblPagoCoord.Text = sinAnticipo ? "S" : "N";
-            string lineaServicio = ddlServicioLinea.SelectedItem == null
-                ? ddlServicioLinea.SelectedValue
-                : ddlServicioLinea.SelectedItem.Text;
-            string servicio = ddlServicios.SelectedItem == null ? string.Empty : ddlServicios.SelectedItem.Text;
-            bool contratoTributariaTemporalmenteDesactivado =
-                ContratoServicios.EstaTemporalmenteDesactivado(lineaServicio, servicio);
-            lblEstado.Text = sinAnticipo && !contratoTributariaTemporalmenteDesactivado
-                ? "Pendiente del coordinador comercial por venta sin anticipo"
-                : "";
             ActualizarResumenValorOportunidad();
 
+        }
+
+        decimal AplicarCondicionPago(decimal total)
+        {
+            string condicion = ddlCondiciones.SelectedValue;
+            decimal anticipo = v.validaNum(txtAnticipo.Text);
+
+            txtAnticipo.Enabled = true;
+            if (condicion == CondicionContado)
+            {
+                anticipo = total;
+                txtAnticipo.Text = decimal.Round(anticipo, 2).ToString();
+                pnlAnticipo.Visible = false;
+                lblEstado.Text = total > 0m ? "Pago de contado: se registra el valor total y el saldo queda en cero." : "";
+                lblPagoCoord.Text = "N";
+            }
+            else if (condicion == CondicionSinAnticipo)
+            {
+                anticipo = 0m;
+                txtAnticipo.Text = "0";
+                pnlAnticipo.Visible = false;
+                lblEstado.Text = "Venta sin anticipo. Requiere aprobación del coordinador comercial antes de entrar al flujo.";
+                lblPagoCoord.Text = "S";
+            }
+            else
+            {
+                pnlAnticipo.Visible = true;
+                decimal minimo = decimal.Round(total * PorcentajeMinimoAnticipoCredito, 2);
+                lblEstado.Text = total > 0m
+                    ? "Crédito 50/50: anticipo mínimo requerido $" + minimo.ToString("N2") + "."
+                    : "Crédito 50/50: el anticipo no puede ser menor al 50% del total.";
+                lblPagoCoord.Text = "N";
+            }
+
+            return anticipo;
         }
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
         {
@@ -2651,6 +2686,14 @@ namespace AspxMvc
         int periodoValor(string anio, string mes)
         {
             return (v.validaNumInt(anio) * 100) + v.validaNumInt(mes);
+        }
+
+        bool EsDevolucionIvaDiscapacidadOTerceraEdadSeleccionada()
+        {
+            Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            string nombre = NormalizarTextoCotizacion(servicio == null ? string.Empty : servicio.descripcion);
+            return nombre.Contains("DEVOLUCION") && nombre.Contains("IVA")
+                && (nombre.Contains("DISCAPACITADOS") || nombre.Contains("TERCERA EDAD"));
         }
 
         bool ventaAprobada(int idVenta)
@@ -2753,6 +2796,13 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE CONDICI\u00d3N DE PAGO");
                 return false;
             }
+            if (ddlCondiciones.SelectedValue != CondicionContado
+                && ddlCondiciones.SelectedValue != CondicionCredito
+                && ddlCondiciones.SelectedValue != CondicionSinAnticipo)
+            {
+                mostrarMensaje("SELECCIONE UNA CONDICI\u00d3N DE PAGO V\u00c1LIDA");
+                return false;
+            }
             if (ddlPeriodicidad.Visible && v.validaNumInt(ddlPeriodicidad.SelectedValue) == 0)
             {
                 mostrarMensaje("INGRESE PERIODICIDAD");
@@ -2783,6 +2833,15 @@ namespace AspxMvc
             {
                 mostrarMensaje("EL ANTICIPO NO PUEDE SUPERAR EL TOTAL");
                 return false;
+            }
+            if (ddlCondiciones.SelectedValue == CondicionCredito)
+            {
+                decimal anticipoMinimo = decimal.Round(v.validaNum(lblTotal.Text) * PorcentajeMinimoAnticipoCredito, 2);
+                if (v.validaNum(txtAnticipo.Text) < anticipoMinimo)
+                {
+                    mostrarMensaje("PARA UNA VENTA A CR\u00c9DITO EL ANTICIPO M\u00cdNIMO ES EL 50% DEL TOTAL: $" + anticipoMinimo.ToString("N2"));
+                    return false;
+                }
             }
             if (txtFechaEntrega.SelectedDate != null && txtFechaEntrega.SelectedDate.Value.Date < txtFechaVenta.SelectedDate.Value.Date)
             {
@@ -2848,6 +2907,16 @@ namespace AspxMvc
                 {
                     mostrarMensaje("EL PER\u00cdODO FINAL NO PUEDE SER ANTERIOR AL INICIAL");
                     return false;
+                }
+                if (EsDevolucionIvaDiscapacidadOTerceraEdadSeleccionada())
+                {
+                    int meses = ((v.validaNumInt(txtAnioFinal.Text) - v.validaNumInt(txtAnioInicio.Text)) * 12)
+                        + v.validaNumInt(ddlMesFinal.SelectedValue) - v.validaNumInt(ddlMesInicio.SelectedValue);
+                    if (meses > 60)
+                    {
+                        mostrarMensaje("EL PER\u00cdODO M\u00c1XIMO PERMITIDO ES DE 60 MESES (5 A\u00d1OS)");
+                        return false;
+                    }
                 }
             }
             if (pnlRequisitos.Visible == true)
@@ -3123,6 +3192,8 @@ namespace AspxMvc
         }
         void cargaCamposRequisitos()
         {
+            if (ddlMesInicio.Items.FindByValue("13") == null || ddlMesFinal.Items.FindByValue("13") == null)
+                cargaTipoPeriodo();
             if (lblDetalleTitle != null) lblDetalleTitle.InnerText = "Detalle del Servicio:";
             if (lblDetalleHelp != null) lblDetalleHelp.Style["display"] = "none";
             if (txtDetalle != null) txtDetalle.Attributes.Remove("placeholder");
@@ -3260,28 +3331,44 @@ namespace AspxMvc
                     srvNombre == "DEVOLUCION IVA TERCERA EDAD" || srvNombre == "DEVOLUCION DE IVA TERCERA EDAD" || srvNombre == "DEVOLUCIÓN DE IVA TERCERA EDAD" ||
                     srvNombre == "RECLAMO DE IVA NATURALES")
                 {
-                    if (divDevolucionFechaInicio != null) divDevolucionFechaInicio.Visible = true;
-                    if (divDevolucionFechaFin != null) divDevolucionFechaFin.Visible = true;
-                    if (pnlDevolucionInfo != null) pnlDevolucionInfo.Visible = true;
+                    bool esDevolucionEspecial = srvNombre.Contains("DISCAPACITADOS") || srvNombre.Contains("TERCERA EDAD");
+                    if (divDevolucionFechaInicio != null) divDevolucionFechaInicio.Visible = false;
+                    if (divDevolucionFechaFin != null) divDevolucionFechaFin.Visible = false;
+                    if (pnlDevolucionInfo != null) pnlDevolucionInfo.Visible = esDevolucionEspecial;
                     if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
                     if (lblDetalleTitle != null) lblDetalleTitle.InnerHtml = "Detalle del servicio / Alcance <span style=\"color:red;\">*</span>";
                     if (divEspecificaciones != null) divEspecificaciones.Visible = false;
-                    
-                    if (srvNombre == "RECLAMO DE IVA NATURALES")
+
+                    if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = true;
+                    if (lblPeriodo != null) lblPeriodo.Visible = true;
+                    if (lblDesde != null)
                     {
-                        if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = true;
-                        if (lblAnioInicio != null) lblAnioInicio.Visible = false;
-                        if (txtAnioInicio != null) txtAnioInicio.Visible = true;
-                        if (lblMesInicio != null) lblMesInicio.Visible = false;
-                        if (ddlMesInicio != null) ddlMesInicio.Visible = true;
-                        if (lblAnioHasta != null) lblAnioHasta.Visible = false;
-                        if (txtAnioFinal != null) txtAnioFinal.Visible = true;
-                        if (lblMesHasta != null) lblMesHasta.Visible = false;
-                        if (ddlMesFinal != null) ddlMesFinal.Visible = true;
+                        lblDesde.Text = "Desde: *";
+                        lblDesde.Visible = true;
                     }
-                    else
+                    if (lblHasta != null)
                     {
-                        if (pnlPeriodosContenedor != null) pnlPeriodosContenedor.Visible = false;
+                        lblHasta.Text = "Hasta: *";
+                        lblHasta.Visible = true;
+                    }
+                    if (lblAnioInicio != null) lblAnioInicio.Visible = true;
+                    if (txtAnioInicio != null) txtAnioInicio.Visible = true;
+                    if (lblMesInicio != null) lblMesInicio.Visible = true;
+                    if (ddlMesInicio != null) ddlMesInicio.Visible = true;
+                    if (lblAnioHasta != null) lblAnioHasta.Visible = true;
+                    if (txtAnioFinal != null) txtAnioFinal.Visible = true;
+                    if (lblMesHasta != null) lblMesHasta.Visible = true;
+                    if (ddlMesFinal != null) ddlMesFinal.Visible = true;
+                    if (esDevolucionEspecial)
+                    {
+                        ListItem semestreInicio = ddlMesInicio.Items.FindByValue("13");
+                        if (semestreInicio != null) ddlMesInicio.Items.Remove(semestreInicio);
+                        semestreInicio = ddlMesInicio.Items.FindByValue("14");
+                        if (semestreInicio != null) ddlMesInicio.Items.Remove(semestreInicio);
+                        ListItem semestreFin = ddlMesFinal.Items.FindByValue("13");
+                        if (semestreFin != null) ddlMesFinal.Items.Remove(semestreFin);
+                        semestreFin = ddlMesFinal.Items.FindByValue("14");
+                        if (semestreFin != null) ddlMesFinal.Items.Remove(semestreFin);
                     }
                     
                     if (txtDetalle != null && string.IsNullOrEmpty(txtDetalle.Text)) 
@@ -3947,6 +4034,7 @@ namespace AspxMvc
                 ddlCondiciones.SelectedValue = "1";
             else
                 ddlCondiciones.SelectedIndex = 0;
+            pnlAnticipo.Visible = false;
 
             txtEspecificaciones.Text = "";
 
@@ -4022,17 +4110,13 @@ namespace AspxMvc
                 calculoTotal();
                 return;
             }
-            //if (v.validaNumInt(lblIdServicio.Text) == 0)
-            //{
-            //    if (ddlCondiciones.SelectedValue == "2" || ddlCondiciones.SelectedValue == "3")
-            //        lblEstado.Text = "Requiere aprobaciÃ³n";
-            //    else
-            //        lblEstado.Text = "";
-            //}
-            if (ddlCondiciones.SelectedValue == "1")
-            {
+            decimal total = v.validaNum(lblTotal.Text);
+            if (ddlCondiciones.SelectedValue == CondicionCredito)
+                txtAnticipo.Text = decimal.Round(total * PorcentajeMinimoAnticipoCredito, 2).ToString();
+            else if (ddlCondiciones.SelectedValue == CondicionContado)
+                txtAnticipo.Text = decimal.Round(total, 2).ToString();
+            else if (ddlCondiciones.SelectedValue == CondicionSinAnticipo)
                 txtAnticipo.Text = "0";
-            }
             calculoTotal();
         }
 
