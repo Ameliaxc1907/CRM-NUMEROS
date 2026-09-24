@@ -366,10 +366,12 @@ namespace AspxMvc.GestionTributaria
         public static bool CampoFilaVisible(HerenciaCampo campo, HerenciaDocumento doc, Dictionary<string, string> campos)
         {
             if (campo.Condicion == "DONACION" && doc.Modalidad != "DONACION") return false;
-            if (campo.Nombre == "Pais") return Valor(campos, "Ubicacion") == "Exterior";
-            if (campo.Nombre == "Provincia" || campo.Nombre == "Canton") return Valor(campos, "Ubicacion") != "Exterior";
-            if (campo.Nombre == "PaisNotaria") return Valor(campos, "UbicacionNotaria") == "Exterior";
-            if (campo.Nombre == "CantonNotaria") return Valor(campos, "UbicacionNotaria") == "Ecuador";
+            string ubicacion = Valor(campos, "Ubicacion").ToLowerInvariant();
+            bool esExterior = ubicacion.IndexOf("exterior") >= 0;
+            if (campo.Nombre == "Pais") return esExterior;
+            if (campo.Nombre == "Provincia" || campo.Nombre == "Canton") return !esExterior;
+            if (campo.Nombre == "PaisNotaria") return Valor(campos, "UbicacionNotaria").IndexOf("exterior", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (campo.Nombre == "CantonNotaria") return Valor(campos, "UbicacionNotaria").IndexOf("ecuador", StringComparison.OrdinalIgnoreCase) >= 0;
             if (campo.Nombre == "NumeroNotaria") return Valor(campos, "UbicacionNotaria") != "No aplica";
             return true;
         }
@@ -394,6 +396,17 @@ namespace AspxMvc.GestionTributaria
         private static void ValidarCampo(HerenciaCampo campo, Dictionary<string, string> datos, bool requerido)
         {
             string valor = Valor(datos, campo.Nombre);
+            if (campo.Nombre == "Ubicacion" && !string.IsNullOrEmpty(valor))
+            {
+                if (valor.Equals("EN EL ECUADOR", StringComparison.OrdinalIgnoreCase) || valor.Equals("ECUADOR", StringComparison.OrdinalIgnoreCase))
+                    valor = datos[campo.Nombre] = "Ecuador";
+                else if (valor.Equals("EN EL EXTERIOR", StringComparison.OrdinalIgnoreCase) || valor.Equals("EXTERIOR", StringComparison.OrdinalIgnoreCase))
+                    valor = datos[campo.Nombre] = "Exterior";
+            }
+            if (campo.Nombre == "CondicionDonacion" && (valor.Equals("SELECCIONE", StringComparison.OrdinalIgnoreCase) || valor == ""))
+            {
+                valor = datos[campo.Nombre] = "Sin reservas";
+            }
             if (valor.Length > 500) throw new InvalidOperationException(campo.Etiqueta + ": máximo 500 caracteres.");
             if (valor == "") { if (requerido) throw new InvalidOperationException("Complete " + campo.Etiqueta + "."); return; }
             // Compatibilidad con identificaciones y países de los borradores existentes.
@@ -422,8 +435,20 @@ namespace AspxMvc.GestionTributaria
                     throw new InvalidOperationException(campo.Etiqueta + ": opción inválida.");
             }
             DateTime fecha; decimal numero;
-            if (campo.Tipo == "date" && (!DateTime.TryParseExact(valor, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha) || fecha > DateTime.Today))
-                throw new InvalidOperationException(campo.Etiqueta + ": ingrese una fecha válida que no sea futura.");
+            if (campo.Tipo == "date")
+            {
+                string[] dateFormats = new[] { "yyyy-MM-dd", "dd/MM/yyyy", "yyyy/MM/dd", "d/M/yyyy" };
+                if (!DateTime.TryParseExact(valor, dateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha) &&
+                    !DateTime.TryParse(valor, CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
+                {
+                    throw new InvalidOperationException(campo.Etiqueta + ": ingrese una fecha válida que no sea futura.");
+                }
+                if (fecha > DateTime.Today.AddDays(1))
+                {
+                    throw new InvalidOperationException(campo.Etiqueta + ": ingrese una fecha válida que no sea futura.");
+                }
+                datos[campo.Nombre] = fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
             if (campo.Tipo == "percent" || campo.Tipo == "integer" || campo.Tipo == "money")
             {
                 if (!decimal.TryParse(valor, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out numero) || numero < 0 || numero > 999999999999m ||
@@ -541,11 +566,20 @@ namespace AspxMvc.GestionTributaria
                 }
             }
             if (finalizar) ValidarEtapa(doc, 3);
+            if (!doc.DeclaradoSri && !string.IsNullOrWhiteSpace(doc.FechaSri) && !string.IsNullOrWhiteSpace(doc.ComprobanteSri))
+            {
+                doc.DeclaradoSri = true;
+            }
+            bool requerirSri = finalizar && doc.DeclaradoSri;
             if (doc.DeclaradoSri)
             {
-                var datosSri = new Dictionary<string, string> { { "FechaSri", doc.FechaSri }, { "ComprobanteSri", doc.ComprobanteSri } };
-                ValidarCampo(new HerenciaCampo("FechaSri", "Fecha de declaración SRI", "date"), datosSri, true);
-                ValidarCampo(new HerenciaCampo("ComprobanteSri", "Número de declaración / comprobante SRI"), datosSri, true);
+                var datosSri = new Dictionary<string, string> { { "FechaSri", doc.FechaSri ?? "" }, { "ComprobanteSri", doc.ComprobanteSri ?? "" } };
+                if (requerirSri || !string.IsNullOrWhiteSpace(doc.FechaSri))
+                    ValidarCampo(new HerenciaCampo("FechaSri", "Fecha de declaración SRI", "date"), datosSri, requerirSri);
+                if (requerirSri || !string.IsNullOrWhiteSpace(doc.ComprobanteSri))
+                    ValidarCampo(new HerenciaCampo("ComprobanteSri", "Número de declaración / comprobante SRI"), datosSri, requerirSri);
+                doc.FechaSri = datosSri["FechaSri"];
+                doc.ComprobanteSri = datosSri["ComprobanteSri"];
             }
             else { doc.FechaSri = ""; doc.ComprobanteSri = ""; }
             if (finalizar && !doc.DeclaradoSri) throw new InvalidOperationException("El caso permanece abierto hasta registrar la declaración realizada en el SRI.");
@@ -599,7 +633,6 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 RecalcularYValidar(doc, false);
-                if (doc.PasoActual >= 4) ValidarEtapa(doc, 3);
                 using (var cn = Conexion())
                 {
                     cn.Open();
@@ -618,7 +651,17 @@ IF @@ROWCOUNT=0
                         cmd.Parameters.Add("@usuario", SqlDbType.Int).Value = idUsuario;
                         cmd.Parameters.Add("@json", SqlDbType.NVarChar, -1).Value = Serializador().Serialize(doc);
                         cmd.Parameters.Add("@declarado", SqlDbType.Bit).Value = doc.DeclaradoSri;
-                        cmd.Parameters.Add("@fecha", SqlDbType.Date).Value = doc.DeclaradoSri ? (object)DateTime.ParseExact(doc.FechaSri, "yyyy-MM-dd", CultureInfo.InvariantCulture) : DBNull.Value;
+                        DateTime parsedFecha;
+                        object sqlFecha = DBNull.Value;
+                        if (doc.DeclaradoSri && !string.IsNullOrWhiteSpace(doc.FechaSri))
+                        {
+                            if (DateTime.TryParseExact(doc.FechaSri, new[] { "yyyy-MM-dd", "dd/MM/yyyy", "yyyy/MM/dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out parsedFecha) ||
+                                DateTime.TryParse(doc.FechaSri, CultureInfo.InvariantCulture, DateTimeStyles.None, out parsedFecha))
+                            {
+                                sqlFecha = parsedFecha.Date;
+                            }
+                        }
+                        cmd.Parameters.Add("@fecha", SqlDbType.Date).Value = sqlFecha;
                         cmd.Parameters.Add("@comprobante", SqlDbType.NVarChar, 500).Value = doc.ComprobanteSri ?? "";
                         cmd.ExecuteNonQuery(); tx.Commit(); return true;
                     }

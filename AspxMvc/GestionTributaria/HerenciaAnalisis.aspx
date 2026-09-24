@@ -1,4 +1,4 @@
-﻿<%@ Page Title="An&aacute;lisis - Declaraci&oacute;n de Herencias" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="HerenciaAnalisis.aspx.cs" Inherits="AspxMvc.GestionTributaria.HerenciaAnalisis" MaintainScrollPositionOnPostBack="true" ResponseEncoding="utf-8" %>
+<%@ Page Title="An&aacute;lisis - Declaraci&oacute;n de Herencias" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="HerenciaAnalisis.aspx.cs" Inherits="AspxMvc.GestionTributaria.HerenciaAnalisis" MaintainScrollPositionOnPostBack="true" ResponseEncoding="utf-8" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
         #herenciaPage { width:100%;max-width:1580px;margin:10px auto 40px;padding:0 16px;box-sizing:border-box;font-family:'Segoe UI',sans-serif;color:#0f172a;text-align:left; }
@@ -111,6 +111,17 @@
         #herenciaPage .h-resumen-card-body { padding:14px;flex:1 1 auto;font-size:.82rem;color:#334155;line-height:1.5; }
         #herenciaPage .h-resumen-row { display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #e2e8f0; }
         #herenciaPage .h-resumen-row:last-child { border-bottom:none;font-weight:700;color:#075985;padding-top:8px; }
+        /* Resumen Oficial SRI - Formato Tablas */
+        #herenciaPage .nm-sri-table-card { margin-top:18px;margin-bottom:20px;border:1px solid #1f4e78;border-radius:4px;overflow:hidden;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.06); }
+        #herenciaPage .nm-sri-table-title { background:#28527a;color:#fff;font-weight:700;font-size:.86rem;text-align:center;padding:7px 12px;letter-spacing:.5px;text-transform:uppercase; }
+        #herenciaPage .nm-sri-table-wrap { overflow-x:auto;width:100%; }
+        #herenciaPage .nm-sri-table { width:100%;border-collapse:collapse;font-size:.76rem;color:#1e293b;white-space:nowrap; }
+        #herenciaPage .nm-sri-table th { background:#41719c;color:#fff;font-weight:600;font-size:.73rem;padding:6px 8px;border:1px solid #1f4e78;text-align:center;line-height:1.2; }
+        #herenciaPage .nm-sri-table td { padding:6px 8px;border:1px solid #cbd5e1;text-align:center;font-size:.76rem; }
+        #herenciaPage .nm-sri-table td.text-left { text-align:left; }
+        #herenciaPage .nm-sri-table td.text-right { text-align:right;font-variant-numeric:tabular-nums; }
+        #herenciaPage .nm-sri-table tbody tr:nth-child(even) { background-color:#f8fafc; }
+        #herenciaPage .nm-sri-table tbody tr:hover { background-color:#f1f5f9; }
         /* Confirmación SRI */
         #herenciaPage .h-sri-card { background:#fff;border:1px solid #cce4f5;border-top:4px solid #0284c7;border-radius:8px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(2,132,199,.05); }
         #herenciaPage .h-sri-check { display:flex;align-items:center;gap:10px;font-size:.92rem;font-weight:700;color:#075985;cursor:pointer;margin-bottom:14px; }
@@ -419,12 +430,13 @@
                 </div>
                 <div class="h-resumen-grid" id="hResumenContenedor">
                 </div>
+                <div id="hResumenTablasContenedor"></div>
                 <div class="h-card">
                     <div class="h-card-header">Intereses y multas determinados por SRI</div>
                     <div class="h-card-body">
                         <div id="hRecargosContenedor"></div>
                         <p class="h-note">Registre los intereses y multas pendientes determinados por SRI, luego de la imputación al pago.</p>
-                        <div class="h-summary-banner"><span>Total a pagar (902 + 903 + 904)</span><strong id="hTotalPagar"></strong></div>
+                        <div class="h-summary-banner"><span>999 · TOTAL A PAGAR (902 + 903 + 904)</span><strong id="hTotalPagar"></strong></div>
                     </div>
                 </div>
                 <p class="h-note">La presentación y el pago se realizan en SRI. Verifique allí intereses, multas y medios de pago antes de registrar la confirmación.</p>
@@ -483,7 +495,9 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Guardar Avance
                         </button>
                     </div>
-                    <div></div>
+                    <button type="button" class="h-btn h-btn-close radPreventDecorate" onclick="var bf = document.getElementById('<%= btnFinalizar.ClientID %>'); if (bf) bf.click();">
+                        Finalizar caso <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
                 </div>
             </section>
         </div>
@@ -688,10 +702,12 @@
             }
             function rowVisible(field, fields) {
                 if (field.Condicion === 'DONACION' && doc.Modalidad !== 'DONACION') return false;
-                if (field.Nombre === 'Pais') return fields.Ubicacion === 'Exterior';
-                if (field.Nombre === 'Provincia' || field.Nombre === 'Canton') return fields.Ubicacion !== 'Exterior';
-                if (field.Nombre === 'PaisNotaria') return fields.UbicacionNotaria === 'Exterior';
-                if (field.Nombre === 'CantonNotaria') return fields.UbicacionNotaria === 'Ecuador';
+                var ub = (fields.Ubicacion || '').toLowerCase();
+                var esExt = ub.indexOf('exterior') >= 0;
+                if (field.Nombre === 'Pais') return esExt;
+                if (field.Nombre === 'Provincia' || field.Nombre === 'Canton') return !esExt;
+                if (field.Nombre === 'PaisNotaria') return (fields.UbicacionNotaria || '').toLowerCase().indexOf('exterior') >= 0;
+                if (field.Nombre === 'CantonNotaria') return (fields.UbicacionNotaria || '').toLowerCase().indexOf('ecuador') >= 0;
                 if (field.Nombre === 'NumeroNotaria') return fields.UbicacionNotaria !== 'No aplica';
                 return true;
             }
@@ -1099,8 +1115,139 @@
                 if (doc.Datos.PresuncionDonacion === 'SI') payment.push(['733 · Municipal',money(calc.c733)]);
                 payment.push(['799 · Impuesto a pagar',money(calc.payable)]);
                 payment.push(['890 · Pago previo',money(amount('PagoPrevio890'))],['897 · Imputado a interés',money(amount('Imputacion897'))],['898 · Imputado al impuesto',money(amount('Imputacion898'))],['899 · Imputado a multa',money(amount('Imputacion899'))]);
-                payment.push(['902 · Total impuesto a pagar',money(calc.pending)],['903 · Interés registrado de SRI',money(amount('Interes903'))],['904 · Multa registrada de SRI',money(amount('Multa904'))],['Total registrado a pagar',money(calc.final)]);
+                payment.push(['902 · Total impuesto a pagar',money(calc.pending)],['903 · Interés registrado de SRI',money(amount('Interes903'))],['904 · Multa registrada de SRI',money(amount('Multa904'))],['999 · TOTAL A PAGAR (902 + 903 + 904)',money(calc.final)]);
                 card('Créditos y valores a pagar',payment,3);
+                renderResumenTablas();
+            }
+
+            function renderResumenTablas() {
+                var target = byId('hResumenTablasContenedor');
+                if (!target) return;
+                clearChildren(target);
+
+                var table332 = config.Tablas.filter(function(t) { return t.Codigo === '332'; })[0];
+                var rows332 = doc.Tablas['332'] || [];
+
+                var cardInmuebles = element('div', null, 'nm-sri-table-card');
+                cardInmuebles.appendChild(element('div', 'LISTA DE BIENES INMUEBLES', 'nm-sri-table-title'));
+
+                var wrapInmuebles = element('div', null, 'nm-sri-table-wrap');
+                var t = element('table', null, 'nm-sri-table');
+                var thead = element('thead');
+                var trh = element('tr');
+                var headers = [
+                    'Tipo de inmueble',
+                    'Clave catastral o número de predio',
+                    'Ubicación',
+                    'País',
+                    'Provincia',
+                    'Cantón',
+                    'Avalúo comercial',
+                    'Condición de la donación',
+                    '(%) Valor Imponible',
+                    'Valor Imponible',
+                    '(%) Cuota / porción',
+                    'Valor de la porción'
+                ];
+                headers.forEach(function(h) { trh.appendChild(element('th', h)); });
+                thead.appendChild(trh);
+                t.appendChild(thead);
+
+                var tbody = element('tbody');
+                if (!rows332.length) {
+                    var trEmpty = element('tr');
+                    var tdEmpty = element('td', 'Sin bienes inmuebles declarados.');
+                    tdEmpty.colSpan = 12;
+                    tdEmpty.style.padding = '10px';
+                    tdEmpty.style.color = '#64748b';
+                    trEmpty.appendChild(tdEmpty);
+                    tbody.appendChild(trEmpty);
+                } else {
+                    rows332.forEach(function(r) {
+                        var tr = element('tr');
+                        var esExt = (r.Campos.Ubicacion || '').toLowerCase().indexOf('exterior') >= 0;
+                        var ubicacionTxt = esExt ? 'EN EL EXTERIOR' : 'EN EL ECUADOR';
+                        var paisTxt = esExt ? (r.Campos.Pais || '') : (r.Campos.Pais || 'ECUADOR');
+                        var provTxt = esExt ? '' : (r.Campos.Provincia || '');
+                        var cantonTxt = esExt ? '' : (r.Campos.Canton || '');
+                        var avaluo = Number(r.ValorTotal || 0);
+                        var condDon = r.Campos.CondicionDonacion || (doc.Modalidad === 'DONACION' ? 'SELECCIONE' : 'SELECCIONE');
+                        var pctImponible = '0.0';
+                        var valImponible = '0.0';
+                        if (doc.Modalidad === 'DONACION') {
+                            if (condDon === 'Nuda propiedad') { pctImponible = '40.0'; valImponible = money(round(avaluo * 0.4)); }
+                            else if (condDon === 'Derecho de usufructo') { pctImponible = '60.0'; valImponible = money(round(avaluo * 0.6)); }
+                            else if (condDon === 'Sin reservas') { pctImponible = '100.0'; valImponible = money(avaluo); }
+                        }
+                        var cuotaTxt = Number(r.Cuota || 0).toFixed(2);
+                        var porcionVal = money(table332 ? portion(table332, r) : round(avaluo * Number(r.Cuota || 0) / 100));
+
+                        tr.appendChild(element('td', (r.Campos.Tipo || '').toUpperCase()));
+                        tr.appendChild(element('td', r.Campos.Predio || ''));
+                        tr.appendChild(element('td', ubicacionTxt));
+                        tr.appendChild(element('td', (paisTxt || '').toUpperCase()));
+                        tr.appendChild(element('td', (provTxt || '').toUpperCase()));
+                        tr.appendChild(element('td', (cantonTxt || '').toUpperCase()));
+                        tr.appendChild(element('td', money(avaluo), 'text-right'));
+                        tr.appendChild(element('td', condDon.toUpperCase()));
+                        tr.appendChild(element('td', pctImponible));
+                        tr.appendChild(element('td', valImponible, valImponible !== '0.0' ? 'text-right' : ''));
+                        tr.appendChild(element('td', cuotaTxt));
+                        tr.appendChild(element('td', porcionVal, 'text-right'));
+                        tbody.appendChild(tr);
+                    });
+                }
+                t.appendChild(tbody);
+                wrapInmuebles.appendChild(t);
+                cardInmuebles.appendChild(wrapInmuebles);
+                target.appendChild(cardInmuebles);
+
+                var otrasTablas = [
+                    { cod: '333', title: 'LISTA DE VEHÍCULOS MOTORIZADOS', cols: ['Tipo', 'Ubicación', 'País', 'Placa / RAMV / CPN', 'Total avalúos comerciales', '(%) Cuota / porción', 'Valor de la porción'],
+                      map: function(r, tDef) {
+                        return [r.Campos.Tipo || '', (r.Campos.Ubicacion || '').toLowerCase().indexOf('exterior') >= 0 ? 'EN EL EXTERIOR' : 'EN EL ECUADOR', r.Campos.Pais || 'ECUADOR', r.Campos.Identificacion || '', money(r.ValorTotal), Number(r.Cuota || 0).toFixed(2), money(portion(tDef, r))];
+                      }
+                    },
+                    { cod: '334', title: 'LISTA DE DINERO EN EFECTIVO Y ACREENCIAS', cols: ['Tipo', 'Ubicación', 'País', 'Identificación', 'Institución financiera', 'Documento / Cuenta', 'Valor total', '(%) Cuota / porción', 'Valor de la porción'],
+                      map: function(r, tDef) {
+                        return [r.Campos.Tipo || '', (r.Campos.Ubicacion || '').toLowerCase().indexOf('exterior') >= 0 ? 'EN EL EXTERIOR' : 'EN EL ECUADOR', r.Campos.Pais || 'ECUADOR', r.Campos.Identificacion || '', r.Campos.Institucion || '', r.Campos.Documento || '', money(r.ValorTotal), Number(r.Cuota || 0).toFixed(2), money(portion(tDef, r))];
+                      }
+                    },
+                    { cod: '335', title: 'LISTA DE DERECHOS REPRESENTATIVOS DE CAPITAL', cols: ['Tipo', 'Ubicación', 'País', 'Identificación', 'Razón social / Institución', 'Cantidad de derechos', 'Valor total', '(%) Cuota / porción', 'Valor de la porción'],
+                      map: function(r, tDef) {
+                        return [r.Campos.Tipo || '', (r.Campos.Ubicacion || '').toLowerCase().indexOf('exterior') >= 0 ? 'EN EL EXTERIOR' : 'EN EL ECUADOR', r.Campos.Pais || 'ECUADOR', r.Campos.Identificacion || '', r.Campos.Institucion || '', r.Campos.Cantidad || '1', money(r.ValorTotal), Number(r.Cuota || 0).toFixed(2), money(portion(tDef, r))];
+                      }
+                    },
+                    { cod: '336', title: 'LISTA DE OTROS MUEBLES Y DERECHOS', cols: ['Tipo', 'Ubicación', 'País', 'Cantidad', 'Avalúo comercial total', '(%) Cuota / porción', 'Valor de la porción'],
+                      map: function(r, tDef) {
+                        return [r.Campos.Tipo || '', (r.Campos.Ubicacion || '').toLowerCase().indexOf('exterior') >= 0 ? 'EN EL EXTERIOR' : 'EN EL ECUADOR', r.Campos.Pais || 'ECUADOR', r.Campos.Cantidad || '1', money(r.ValorTotal), Number(r.Cuota || 0).toFixed(2), money(portion(tDef, r))];
+                      }
+                    }
+                ];
+
+                otrasTablas.forEach(function(ot) {
+                    var tDef = config.Tablas.filter(function(tbl) { return tbl.Codigo === ot.cod; })[0];
+                    var rows = doc.Tablas[ot.cod] || [];
+                    if (!rows.length) return;
+                    var c = element('div', null, 'nm-sri-table-card');
+                    c.appendChild(element('div', ot.title, 'nm-sri-table-title'));
+                    var w = element('div', null, 'nm-sri-table-wrap');
+                    var tbl = element('table', null, 'nm-sri-table');
+                    var thd = element('thead'), trHead = element('tr');
+                    ot.cols.forEach(function(col) { trHead.appendChild(element('th', col)); });
+                    thd.appendChild(trHead); tbl.appendChild(thd);
+                    var tbd = element('tbody');
+                    rows.forEach(function(r) {
+                        var trRow = element('tr');
+                        var vals = ot.map(r, tDef);
+                        vals.forEach(function(v, idx) {
+                            var isMoney = idx >= vals.length - 3;
+                            trRow.appendChild(element('td', v, isMoney ? 'text-right' : ''));
+                        });
+                        tbd.appendChild(trRow);
+                    });
+                    tbl.appendChild(tbd); w.appendChild(tbl); c.appendChild(w); target.appendChild(c);
+                });
             }
 
             function resumenRow(label, val) {
@@ -1155,6 +1302,7 @@
                     if (amount('Imputacion897') + amount('Imputacion898') + amount('Imputacion899') > amount('PagoPrevio890')) error = 'La imputación total supera el pago previo.';
                 }
                 byId('hPasoError').textContent = error; byId('hPasoError').hidden = !error;
+                if (error && byId('hPasoError').scrollIntoView) byId('hPasoError').scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return !error;
             }
 
@@ -1270,15 +1418,16 @@
                 }
                 doc.PasoActual = currentStep;
                 doc.DeclaradoSri = chkDeclarado ? chkDeclarado.checked : false;
-                doc.FechaSri = txtFechaSri ? txtFechaSri.value : '';
-                doc.ComprobanteSri = txtComprobanteSri ? txtComprobanteSri.value.trim() : '';
+                var fVal = txtFechaSri ? txtFechaSri.value.trim() : '';
+                var cVal = txtComprobanteSri ? txtComprobanteSri.value.trim() : '';
+                doc.FechaSri = fVal;
+                doc.ComprobanteSri = cVal;
+                if (fVal && cVal) {
+                    if (chkDeclarado) chkDeclarado.checked = true;
+                    doc.DeclaradoSri = true;
+                }
 
                 if (finish) {
-                    if (!doc.DeclaradoSri) {
-                        alert('El caso permanece abierto hasta registrar la declaraci\u00f3n realizada en el SRI (Paso 5).');
-                        goToStep(5);
-                        return false;
-                    }
                     if (!doc.FechaSri) {
                         alert('Ingrese la fecha en la que se realiz\u00f3 la declaraci\u00f3n en el SRI.');
                         goToStep(5);
@@ -1291,10 +1440,17 @@
                         if (txtComprobanteSri) txtComprobanteSri.focus();
                         return false;
                     }
+                    doc.DeclaradoSri = true;
+                    if (chkDeclarado) chkDeclarado.checked = true;
                 }
                 conditional();
                 calculate();
-                if ((finish || currentStep >= 4) && !validateStage(3)) return false;
+                if (finish && !validateStage(3)) {
+                    var errBox = byId('hPasoError');
+                    var errMsg = (errBox && errBox.textContent) ? errBox.textContent : 'Revise los campos requeridos del formulario antes de continuar.';
+                    alert(errMsg);
+                    return false;
+                }
                 if (payload) payload.value = JSON.stringify(doc);
                 dirty = false;
                 return true;

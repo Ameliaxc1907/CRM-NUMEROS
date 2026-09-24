@@ -358,6 +358,10 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnGuardarAvance_Click(object sender, EventArgs e)
         {
+            if (!string.IsNullOrWhiteSpace(txtIdRet.Text) && (!string.IsNullOrWhiteSpace(txtApellidoTrab.Text) || !string.IsNullOrWhiteSpace(txtNombreTrab.Text)))
+            {
+                GuardarTrabajadorActualEnLista();
+            }
             GuardarDatos(true);
         }
 
@@ -839,9 +843,37 @@ namespace AspxMvc.GestionTributaria
         private decimal Dec(string txt)
         {
             if (string.IsNullOrWhiteSpace(txt)) return 0m;
-            decimal val = 0m;
-            decimal.TryParse(txt.Trim().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, out val);
-            return val;
+            string s = txt.Trim().Replace("$", "").Trim();
+            if (string.IsNullOrWhiteSpace(s)) return 0m;
+
+            if (s.Contains(".") && s.Contains(","))
+            {
+                if (s.LastIndexOf(',') > s.LastIndexOf('.'))
+                    s = s.Replace(".", "").Replace(",", ".");
+                else
+                    s = s.Replace(",", "");
+            }
+            else if (s.Contains(","))
+            {
+                var parts = s.Split(',');
+                if (parts.Length == 2 && parts[1].Length == 3 && parts[0].Length >= 1)
+                    s = s.Replace(",", "");
+                else
+                    s = s.Replace(",", ".");
+            }
+            else if (s.Contains("."))
+            {
+                var parts = s.Split('.');
+                if (parts.Length > 2)
+                    s = s.Replace(".", "");
+                else if (parts.Length == 2 && parts[1].Length == 3)
+                    s = parts[0] + parts[1];
+            }
+
+            decimal val;
+            if (decimal.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out val))
+                return val;
+            return 0m;
         }
 
         private int IntVal(string txt, int defVal = 0)
@@ -937,32 +969,23 @@ namespace AspxMvc.GestionTributaria
             txtValRet.Text = valRetFinal.ToString("0.00", CultureInfo.InvariantCulture);
         }
 
-        protected void btnGuardarTrabajador_Click(object sender, EventArgs e)
+        private RdepRegistro GuardarTrabajadorActualEnLista()
         {
-            if (string.IsNullOrWhiteSpace(txtIdRet.Text))
-            {
-                hfTabActiva.Value = "tab1";
-                MostrarMensaje("Debe ingresar la identificación del trabajador (Pestaña 1. DATOS DEL TRABAJADOR).", "danger");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(txtApellidoTrab.Text) || string.IsNullOrWhiteSpace(txtNombreTrab.Text))
-            {
-                hfTabActiva.Value = "tab1";
-                MostrarMensaje("Debe ingresar los apellidos y nombres del trabajador (Pestaña 1. DATOS DEL TRABAJADOR).", "danger");
-                return;
-            }
-
             RecalcularFichaEnPantalla();
 
             var list = ListaTrabajadores;
             string uid = hfTrabajadorId.Value;
             RdepRegistro reg = list.FirstOrDefault(x => x.id == uid);
 
+            if (reg == null && !string.IsNullOrWhiteSpace(txtIdRet.Text))
+            {
+                reg = list.FirstOrDefault(x => x.empleado != null && x.empleado.idRet == txtIdRet.Text.Trim());
+            }
+
             if (reg == null)
             {
                 reg = new RdepRegistro();
-                reg.id = Guid.NewGuid().ToString("N");
+                reg.id = string.IsNullOrWhiteSpace(uid) ? Guid.NewGuid().ToString("N") : uid;
                 list.Add(reg);
             }
 
@@ -1040,9 +1063,32 @@ namespace AspxMvc.GestionTributaria
             lblBadgeEstadoFicha.CssClass = "badge-status badge-status-edit";
 
             ActualizarTabla(txtFiltroIdentificacion.Text, txtFiltroEstablecimiento.Text);
-            GuardarDatos(false);
+            return reg;
+        }
 
-            MostrarMensaje(string.Format("✓ Trabajador <strong>'{0} {1}'</strong> guardado exitosamente en la nómina superior.", reg.empleado.apellidoTrab, reg.empleado.nombreTrab), "success");
+        protected void btnGuardarTrabajador_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(txtIdRet.Text))
+            {
+                hfTabActiva.Value = "tab1";
+                MostrarMensaje("Debe ingresar la identificación del trabajador (Pestaña 1. DATOS DEL TRABAJADOR).", "danger");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(txtApellidoTrab.Text) || string.IsNullOrWhiteSpace(txtNombreTrab.Text))
+            {
+                hfTabActiva.Value = "tab1";
+                MostrarMensaje("Debe ingresar los apellidos y nombres del trabajador (Pestaña 1. DATOS DEL TRABAJADOR).", "danger");
+                return;
+            }
+
+            RdepRegistro reg = GuardarTrabajadorActualEnLista();
+            bool ok = GuardarDatos(false);
+            if (ok)
+            {
+                MostrarMensaje(string.Format("✓ Trabajador <strong>'{0} {1}'</strong> guardado exitosamente en la nómina superior.", reg.empleado.apellidoTrab, reg.empleado.nombreTrab), "success");
+            }
+            CargarTrabajadorEnFormulario(reg);
         }
 
         private void VerificarEstadoServicio()

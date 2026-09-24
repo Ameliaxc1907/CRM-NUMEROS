@@ -270,21 +270,36 @@ namespace AspxMvc
                 venta.estadoProceso = 1;
                 venta.asignacionUsuario = null;
                 db.SaveChanges();
-                db.Database.ExecuteSqlCommand(@"
-                    UPDATE GTCLIENTESSERVICIOS
-                       SET FechaFinalizacionAnalisis = COALESCE(FechaFinalizacionAnalisis, GETDATE()),
-                           FechaLimiteCobroComercial = COALESCE(FechaLimiteCobroComercial, DATEADD(DAY, 10, GETDATE()))
-                     WHERE sec = @id", new SqlParameter("@id", idVenta));
 
-                List<int> comerciales = ObtenerReceptoresComerciales(db, venta);
-                CrearNotificaciones(db, idVenta, emisorId, comerciales,
-                    "Servicio finalizado por Análisis. Comercial dispone de 10 días para cobrar el saldo pendiente.", "FLUJO",
-                    NotificacionesAutomaticasService.FinalizadaCobroComercial,
-                    "Análisis finalizó el servicio. Comercial dispone de 10 días para cobrar el saldo pendiente.");
-                db.SaveChanges();
-                Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio finalizado por Análisis");
+                try
+                {
+                    db.Database.ExecuteSqlCommand(@"
+                        UPDATE GTCLIENTESSERVICIOS
+                           SET FechaFinalizacionAnalisis = COALESCE(FechaFinalizacionAnalisis, GETDATE()),
+                               FechaLimiteCobroComercial = COALESCE(FechaLimiteCobroComercial, DATEADD(DAY, 10, GETDATE()))
+                         WHERE sec = @id", new SqlParameter("@id", idVenta));
+
+                    List<int> comerciales = ObtenerReceptoresComerciales(db, venta);
+                    CrearNotificaciones(db, idVenta, emisorId, comerciales,
+                        "Servicio finalizado por Análisis. Comercial dispone de 10 días para cobrar el saldo pendiente.", "FLUJO",
+                        NotificacionesAutomaticasService.FinalizadaCobroComercial,
+                        "Análisis finalizó el servicio. Comercial dispone de 10 días para cobrar el saldo pendiente.");
+                    db.SaveChanges();
+                    Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio finalizado por Análisis");
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning("FinalizarVenta avisos: " + ex.Message);
+                }
             }
-            ActualizarEstadoPago(idVenta);
+            try
+            {
+                ActualizarEstadoPago(idVenta);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("ActualizarEstadoPago: " + ex.Message);
+            }
             return true;
         }
 

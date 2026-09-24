@@ -816,6 +816,36 @@
             }
         }
 
+        /* Helper para análisis robusto de montos en formato ecuatoriano / latino */
+        function parseMoneda(v) {
+            if (v === null || v === undefined) return 0;
+            var s = String(v).trim().replace(/\$/g, '').trim();
+            if (!s) return 0;
+            if (s.indexOf('.') !== -1 && s.indexOf(',') !== -1) {
+                if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+                    s = s.replace(/\./g, '').replace(',', '.');
+                } else {
+                    s = s.replace(/,/g, '');
+                }
+            } else if (s.indexOf(',') !== -1) {
+                var parts = s.split(',');
+                if (parts.length === 2 && parts[1].length === 3 && parts[0].length >= 1) {
+                    s = s.replace(',', '');
+                } else {
+                    s = s.replace(',', '.');
+                }
+            } else if (s.indexOf('.') !== -1) {
+                var parts = s.split('.');
+                if (parts.length > 2) {
+                    s = s.replace(/\./g, '');
+                } else if (parts.length === 2 && parts[1].length === 3) {
+                    s = parts[0] + parts[1];
+                }
+            }
+            var num = parseFloat(s);
+            return isNaN(num) ? 0 : num;
+        }
+
         /* Funciones de Asistente de Cálculo: Décimo Tercer Sueldo (Basado en Excel / SUT) */
         function abrirModalDecimo3ro() {
             var txtId = document.getElementById('<%= txtIdRet.ClientID %>');
@@ -834,9 +864,9 @@
             var txtSobresueldo = document.getElementById('<%= txtSobSuelComRemu.ClientID %>');
             var txtPartUtil = document.getElementById('<%= txtPartUtil.ClientID %>');
             var totalGanado = 0;
-            if (txtSueldo) totalGanado += (parseFloat(txtSueldo.value) || 0);
-            if (txtSobresueldo) totalGanado += (parseFloat(txtSobresueldo.value) || 0);
-            if (txtPartUtil) totalGanado += (parseFloat(txtPartUtil.value) || 0);
+            if (txtSueldo) totalGanado += parseMoneda(txtSueldo.value);
+            if (txtSobresueldo) totalGanado += parseMoneda(txtSobresueldo.value);
+            if (txtPartUtil) totalGanado += parseMoneda(txtPartUtil.value);
 
             var inpDias = document.getElementById('m13_dias');
             if (inpDias) inpDias.value = '360';
@@ -862,13 +892,13 @@
             var dias = inpDias ? Math.max(1, Math.min(360, parseInt(inpDias.value) || 0)) : 360;
 
             var inpTotal = document.getElementById('m13_totalGanado');
-            var totalGanado = inpTotal ? (parseFloat(inpTotal.value) || 0) : 0;
+            var totalGanado = inpTotal ? parseMoneda(inpTotal.value) : 0;
 
             var inpRet = document.getElementById('m13_retencion');
-            var retencion = inpRet ? (parseFloat(inpRet.value) || 0) : 0;
+            var retencion = inpRet ? parseMoneda(inpRet.value) : 0;
 
-            // Fórmula oficial legal Ecuador / Excel SUT: (TOTAL GANADO / 12) - RETENCIÓN
-            var valorDecimo = Math.max(0, (totalGanado / 12) - retencion);
+            // Fórmula oficial legal Ecuador / Excel SUT: ((TOTAL GANADO / 360) * DÍAS) - RETENCIÓN
+            var valorDecimo = Math.max(0, ((totalGanado / 360) * dias) - retencion);
 
             var elRes = document.getElementById('m13_lblResultado');
             if (elRes) elRes.innerText = '$ ' + valorDecimo.toFixed(2);
@@ -878,15 +908,9 @@
 
         function actualizarVisibilidadDecimos() {
             var txt13 = document.getElementById('<%= txtDecimTer.ClientID %>');
-            if (txt13) {
-                var v13 = parseFloat(txt13.value) || 0;
-                txt13.style.display = (v13 > 0) ? 'inline-block' : 'none';
-            }
+            if (txt13) txt13.style.display = 'inline-block';
             var txt14 = document.getElementById('<%= txtDecimCuar.ClientID %>');
-            if (txt14) {
-                var v14 = parseFloat(txt14.value) || 0;
-                txt14.style.display = (v14 > 0) ? 'inline-block' : 'none';
-            }
+            if (txt14) txt14.style.display = 'inline-block';
         }
 
         function aplicarModalDecimo3ro() {
@@ -912,7 +936,9 @@
             if (elCed) elCed.innerText = cedula;
             if (elNom) elNom.innerText = nombre;
 
-            var sbu = 482.00;
+            var hfSbu = document.getElementById('<%= hfSbu.ClientID %>');
+            var sbu = hfSbu ? parseMoneda(hfSbu.value) : 482.00;
+            if (sbu <= 0) sbu = 482.00;
             var ddlReg = document.getElementById('<%= ddlRegionDecimo4to.ClientID %>');
 
             var inpSbu = document.getElementById('m14_sbu');
@@ -942,7 +968,8 @@
 
         function calcular14toEnModal() {
             var inpSbu = document.getElementById('m14_sbu');
-            var sbu = inpSbu ? (parseFloat(inpSbu.value) || 482.00) : 482.00;
+            var sbu = inpSbu ? parseMoneda(inpSbu.value) : 482.00;
+            if (sbu <= 0) sbu = 482.00;
 
             var inpDias = document.getElementById('m14_dias');
             var dias = inpDias ? Math.max(1, Math.min(360, parseInt(inpDias.value) || 0)) : 360;
@@ -952,7 +979,7 @@
             var factorJornada = horas / 40;
 
             var inpRet = document.getElementById('m14_retencion');
-            var retencion = inpRet ? (parseFloat(inpRet.value) || 0) : 0;
+            var retencion = inpRet ? parseMoneda(inpRet.value) : 0;
 
             // Fórmula SUT Ecuador: ((SBU / 360) * Días * (Horas / 40)) - Retención
             var valorDecimo = Math.max(0, ((sbu / 360) * dias * factorJornada) - retencion);
@@ -1699,10 +1726,10 @@
                             6. Décimo tercer sueldo *
                             <div style="font-size: 0.72rem; color: #64748b; font-weight: normal;">Período oficial: 01/dic al 30/nov</div>
                         </div>
-                        <div class="dimm-field-control">
-                            <asp:TextBox ID="txtDecimTer" runat="server" CssClass="ctrl-input ctrl-num" Text="0.00" oninput="actualizarVisibilidadDecimos();" Style="display: none; width: 110px;"></asp:TextBox>
+                        <div class="dimm-field-control" style="display: flex; align-items: center; gap: 8px;">
+                            <asp:TextBox ID="txtDecimTer" runat="server" CssClass="ctrl-input ctrl-num" Text="0.00"></asp:TextBox>
                             <asp:LinkButton ID="btnAuto13ro" runat="server" CssClass="btn-action-secondary" OnClientClick="abrirModalDecimo3ro(); return false;" Style="white-space: nowrap;">
-                                <i class="fa fa-calculator"></i> Calcular
+                                <i class="fa fa-calculator"></i> Asistente / Calcular
                             </asp:LinkButton>
                         </div>
                     </div>
@@ -1713,14 +1740,14 @@
                             7. Décimo cuarto sueldo *
                             <div style="font-size: 0.72rem; color: #64748b; font-weight: normal;">Calculado sobre 1 SBU vigente</div>
                         </div>
-                        <div class="dimm-field-control">
-                            <asp:DropDownList ID="ddlRegionDecimo4to" runat="server" CssClass="ctrl-input" Style="display: none;">
+                        <div class="dimm-field-control" style="display: flex; align-items: center; gap: 8px;">
+                            <asp:DropDownList ID="ddlRegionDecimo4to" runat="server" CssClass="ctrl-input" Style="width: 140px;">
                                 <asp:ListItem Value="SIERRA_AMAZONICA" Selected="True">Sierra/Amazonía</asp:ListItem>
                                 <asp:ListItem Value="COSTA_INSULAR">Costa/Insular</asp:ListItem>
                             </asp:DropDownList>
-                            <asp:TextBox ID="txtDecimCuar" runat="server" CssClass="ctrl-input ctrl-num" Text="0.00" oninput="actualizarVisibilidadDecimos();" Style="display: none; width: 110px;"></asp:TextBox>
+                            <asp:TextBox ID="txtDecimCuar" runat="server" CssClass="ctrl-input ctrl-num" Text="0.00"></asp:TextBox>
                             <asp:LinkButton ID="btnAuto14to" runat="server" CssClass="btn-action-secondary" OnClientClick="abrirModalDecimo4to(); return false;" Style="white-space: nowrap;">
-                                <i class="fa fa-calculator"></i> Calcular
+                                <i class="fa fa-calculator"></i> Asistente / Calcular
                             </asp:LinkButton>
                         </div>
                     </div>
@@ -2060,7 +2087,7 @@
                             <small>Sueldos, sobretiempos, comisiones y utilidades del período (01/dic - 30/nov)</small>
                         </div>
                         <div class="modal-field-control">
-                            <input type="number" step="0.01" id="m13_totalGanado" class="ctrl-input ctrl-num" style="width: 140px;" value="0.00" oninput="calcular13roEnModal();" />
+                            <input type="text" id="m13_totalGanado" class="ctrl-input ctrl-num" style="width: 140px;" value="0.00" oninput="calcular13roEnModal();" />
                         </div>
                     </div>
 
@@ -2070,7 +2097,7 @@
                             <small>Valores retenidos o pagados de forma anticipada (opcional)</small>
                         </div>
                         <div class="modal-field-control">
-                            <input type="number" step="0.01" id="m13_retencion" class="ctrl-input ctrl-num" style="width: 140px;" value="0.00" oninput="calcular13roEnModal();" />
+                            <input type="text" id="m13_retencion" class="ctrl-input ctrl-num" style="width: 140px;" value="0.00" oninput="calcular13roEnModal();" />
                         </div>
                     </div>
                 </div>
@@ -2128,7 +2155,7 @@
                             <small>SBU oficial vigente del año fiscal</small>
                         </div>
                         <div class="modal-field-control">
-                            <input type="number" step="0.01" id="m14_sbu" class="ctrl-input ctrl-num" style="width: 140px;" value="482.00" oninput="calcular14toEnModal();" />
+                            <input type="text" id="m14_sbu" class="ctrl-input ctrl-num" style="width: 140px;" value="482.00" oninput="calcular14toEnModal();" />
                         </div>
                     </div>
 
@@ -2158,7 +2185,7 @@
                             <small>Valores retenidos o pagados de forma anticipada (opcional)</small>
                         </div>
                         <div class="modal-field-control">
-                            <input type="number" step="0.01" id="m14_retencion" class="ctrl-input ctrl-num" style="width: 140px;" value="0.00" oninput="calcular14toEnModal();" />
+                            <input type="text" id="m14_retencion" class="ctrl-input ctrl-num" style="width: 140px;" value="0.00" oninput="calcular14toEnModal();" />
                         </div>
                     </div>
                 </div>
