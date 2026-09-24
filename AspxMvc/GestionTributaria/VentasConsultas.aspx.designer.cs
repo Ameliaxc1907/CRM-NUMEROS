@@ -23,6 +23,8 @@ namespace AspxMvc.GestionTributaria
 
         protected global::System.Web.UI.WebControls.TextBox txtFiltroServicio;
 
+        protected global::System.Web.UI.WebControls.DropDownList ddlFiltroEstadoVenta;
+
         protected global::System.Web.UI.WebControls.TextBox txtFechaDesde;
 
         protected global::System.Web.UI.WebControls.TextBox txtFechaHasta;

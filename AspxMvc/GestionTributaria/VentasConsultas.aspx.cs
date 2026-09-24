@@ -13,7 +13,7 @@ namespace AspxMvc.GestionTributaria
     {
         Clases.valida v = new Clases.valida();
 
-        bool esAdministrador()
+        protected bool esAdministrador()
         {
             return Session["tipouser"] != null && Session["tipouser"].ToString() == "1";
         }
@@ -41,10 +41,22 @@ namespace AspxMvc.GestionTributaria
             int idCliente = ObtenerIdClienteSeleccionado();
             string nombreCliente = ObtenerNombreClienteBuscado();
             string servicio = (txtFiltroServicio.Text ?? string.Empty).Trim();
+            string estadoVenta = ddlFiltroEstadoVenta.SelectedValue;
             DateTime fechaDesde;
             DateTime fechaHasta;
             var filtros = new List<string>();
             var parametros = new List<SqlParameter>();
+
+            if (string.Equals(estadoVenta, "DESACTIVADAS", StringComparison.OrdinalIgnoreCase))
+            {
+                filtros.Add("ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') = @estadoVenta");
+                parametros.Add(new SqlParameter("@estadoVenta", "ELIMINADO"));
+            }
+            else if (!string.Equals(estadoVenta, "TODAS", StringComparison.OrdinalIgnoreCase))
+            {
+                filtros.Add("ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> @estadoVenta");
+                parametros.Add(new SqlParameter("@estadoVenta", "ELIMINADO"));
+            }
 
             if (idCliente > 0)
             {
@@ -93,6 +105,7 @@ namespace AspxMvc.GestionTributaria
                 "ISNULL(total,0) - ISNULL(anticipo,0) - " +
                 "ISNULL((SELECT SUM(pago) FROM GTPAGOSERVICIOS WHERE idServicio = GTCLIENTESSERVICIOS.sec),0) AS Saldo, " +
                 "valor AS valorServicio, iva, total, 1 AS cantidad, " +
+                "CASE WHEN ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') = 'ELIMINADO' THEN 'DESACTIVADA' ELSE 'ACTIVA' END AS ESTADO_VENTA, " +
                 "GTCLIENTESSERVICIOS.fechaRegistro AS fechaIngreso, GTPUNTOVENTAPARAM.descripcion AS origen " +
                 "FROM GTCLIENTESSERVICIOS " +
                 "LEFT JOIN GTIVAPERIODICIDAD ON GTCLIENTESSERVICIOS.PERIODICIDAD = GTIVAPERIODICIDAD.idPeriodicidad " +
@@ -101,8 +114,7 @@ namespace AspxMvc.GestionTributaria
                 "LEFT JOIN CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente " +
                 "LEFT JOIN VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec " +
                 "LEFT JOIN GTPUNTOVENTAPARAM ON GTPUNTOVENTAPARAM.idPuntoVenta = CLIENTES.origen " +
-                "WHERE ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'ELIMINADO' " +
-                "AND ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'COTIZACION' " +
+                "WHERE ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'COTIZACION' " +
                 filtrosConsulta +
                 " ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC",
                 parametros.Count == 0 ? null : parametros.ToArray());
@@ -146,6 +158,7 @@ namespace AspxMvc.GestionTributaria
             txtFiltroServicio.Text = string.Empty;
             txtFechaDesde.Text = string.Empty;
             txtFechaHasta.Text = string.Empty;
+            ddlFiltroEstadoVenta.SelectedIndex = 0;
             AplicarFiltros();
         }
 
@@ -206,6 +219,21 @@ namespace AspxMvc.GestionTributaria
             return servicio.Contains("ANEXO") && servicio.Contains("PATRIMONIAL");
         }
 
+        protected bool EsVentaDesactivada(object estadoObj)
+        {
+            return string.Equals(
+                Convert.ToString(estadoObj),
+                "DESACTIVADA",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        protected string ObtenerClaseEstadoVenta(object estadoObj)
+        {
+            return EsVentaDesactivada(estadoObj)
+                ? "sale-status sale-status-inactive"
+                : "sale-status sale-status-active";
+        }
+
         protected bool EstaAbiertoPatrimonial(object codObj)
         {
             if (pnlDetallePatrimonial == null || !pnlDetallePatrimonial.Visible)
@@ -221,6 +249,13 @@ namespace AspxMvc.GestionTributaria
             {
                 GridDataItem item = (GridDataItem)e.Item;
                 int cod = v.validaNumInt(item["COD"].Text);
+                bool ventaDesactivada = EsVentaDesactivada(DataBinder.Eval(item.DataItem, "ESTADO_VENTA"));
+
+                if (ventaDesactivada)
+                {
+                    item.CssClass = (item.CssClass ?? string.Empty) + " sale-inactive-grid-row";
+                }
+
                 if (cod > 0 && EstaAbiertoPatrimonial(cod))
                 {
                     item.CssClass = (item.CssClass ?? string.Empty) + " patrimonial-active-grid-row";
@@ -230,6 +265,32 @@ namespace AspxMvc.GestionTributaria
 
         protected void RadGrid1_ItemCommand(object sender, GridCommandEventArgs e)
         {
+            if (e.CommandName == "ReactivarVenta" && esAdministrador() && (e.Item is GridDataItem))
+            {
+                int cod = v.validaNumInt(((GridDataItem)e.Item)["COD"].Text);
+                if (cod <= 0)
+                    return;
+
+                Clases.sqlMetodos sql = new Clases.sqlMetodos();
+                int resultado = sql.EjecutarComando(
+                    "UPDATE GTCLIENTESSERVICIOS " +
+                    "SET estado = 'PROCESADO', estadoEliminado = 'NO' " +
+                    "WHERE sec = @sec AND ISNULL(estado,'') = 'ELIMINADO'",
+                    new[] { new SqlParameter("@sec", cod) });
+
+                if (resultado <= 0)
+                    return;
+
+                RadGrid1.Rebind();
+                ScriptManager.RegisterClientScriptBlock(
+                    this,
+                    GetType(),
+                    "msgbox",
+                    "alert('VENTA REACTIVADA');",
+                    true);
+                return;
+            }
+
             if (e.CommandName == "DesactivarVenta" && esAdministrador() && (e.Item is GridDataItem))
             {
                 int cod = v.validaNumInt(((GridDataItem)e.Item)["COD"].Text);

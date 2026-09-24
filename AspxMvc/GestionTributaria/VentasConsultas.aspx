@@ -646,7 +646,7 @@
         .report-filters-heading { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
         .report-filters-heading h3 { margin: 0; color: #143c62; font-size: 15px; font-weight: 700; }
         .report-filters-heading span { color: #63809a; font-size: 12px; }
-        .report-filters-grid { display: grid; grid-template-columns: minmax(220px, 1.65fr) minmax(175px, 1fr) minmax(135px, .72fr) minmax(135px, .72fr) auto; align-items: end; gap: 12px; }
+        .report-filters-grid { display: grid; grid-template-columns: minmax(210px, 1.5fr) minmax(165px, .9fr) minmax(145px, .72fr) minmax(125px, .62fr) minmax(125px, .62fr) auto; align-items: end; gap: 12px; }
         .report-filter-field { min-width: 0; }
         .report-filter-field label { display: block; margin: 0 0 6px; color: #456582; font-size: 12px; font-weight: 700; }
         .report-filters .table-search-field { min-width: 0; max-width: none; }
@@ -662,6 +662,14 @@
         .report-filters .table-search-button { width: auto; min-width: 0; height: 38px; padding: 0 14px; gap: 6px; font-size: 12px; font-weight: 700; }
         .report-filters .visually-hidden-local { position: static !important; width: auto !important; height: auto !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; clip: auto !important; white-space: nowrap !important; }
         .report-filter-hint { margin: 11px 0 0; color: #6b849b; font-size: 11px; }
+        .sale-status { display: inline-flex; align-items: center; justify-content: center; min-width: 86px; padding: 4px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .03em; }
+        .sale-status-active { border: 1px solid #86d5a1; background: #e9f9ef; color: #16733a; }
+        .sale-status-inactive { border: 1px solid #f2adb3; background: #fff0f1; color: #b4232d; }
+        .modern-radgrid tr.sale-inactive-grid-row > td { background-color: #fff8f8 !important; color: #6d5960; }
+        .sale-grid-action { display: inline-flex; align-items: center; justify-content: center; min-width: 74px; padding: 5px 9px; border: 1px solid #c9d8e7; border-radius: 7px; background: #fff; color: #244763; font-size: 11px; font-weight: 700; text-decoration: none; }
+        .sale-grid-action:hover { background: #f3f7fb; color: #143c62; text-decoration: none; }
+        .sale-grid-action-reactivate { border-color: #73c991; background: #e9f9ef; color: #126333; }
+        .sale-grid-action-reactivate:hover { background: #d9f3e2; color: #0c5429; }
 
         .modern-radgrid .rgHeader .rgActionButton {
             display: inline-flex !important;
@@ -903,6 +911,14 @@
             <asp:TextBox ID="txtFiltroServicio" runat="server" CssClass="report-filter-input" placeholder="Ej. Declaración IVA" />
         </div>
         <div class="report-filter-field">
+            <label>Estado</label>
+            <asp:DropDownList ID="ddlFiltroEstadoVenta" runat="server" CssClass="report-filter-input">
+                <asp:ListItem Value="ACTIVAS" Selected="True">Ventas activas</asp:ListItem>
+                <asp:ListItem Value="DESACTIVADAS">Ventas desactivadas</asp:ListItem>
+                <asp:ListItem Value="TODAS">Todas las ventas</asp:ListItem>
+            </asp:DropDownList>
+        </div>
+        <div class="report-filter-field">
             <label>Desde</label>
             <asp:TextBox ID="txtFechaDesde" runat="server" CssClass="report-filter-input" TextMode="Date" />
         </div>
@@ -966,6 +982,15 @@
                         <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" UniqueName="VENDEDOR" CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="false" FilterControlAltText="Filtrar por vendedor" FilterControlToolTip="Escriba y presione Enter"></telerik:GridBoundColumn>
                         <telerik:GridBoundColumn DataField="origen" HeaderText="P. VENTA" UniqueName="origen" CurrentFilterFunction="Contains" AutoPostBackOnFilter="true" ShowFilterIcon="false" FilterControlAltText="Filtrar por punto de venta" FilterControlToolTip="Escriba y presione Enter"></telerik:GridBoundColumn>
 
+                        <telerik:GridTemplateColumn DataField="ESTADO_VENTA" HeaderText="ESTADO" UniqueName="ESTADO_VENTA" AllowFiltering="false">
+                            <HeaderStyle Width="110px" />
+                            <ItemTemplate>
+                                <asp:Label ID="lblEstadoVenta" runat="server"
+                                    CssClass='<%# ObtenerClaseEstadoVenta(Eval("ESTADO_VENTA")) %>'
+                                    Text='<%# Eval("ESTADO_VENTA") %>'></asp:Label>
+                            </ItemTemplate>
+                        </telerik:GridTemplateColumn>
+
                         <%-- Columnas Numéricas con Totales --%>
                         <telerik:GridBoundColumn DataField="cantidad" HeaderText="CANT." UniqueName="cantidad" Aggregate="Sum" FooterText="Tot: " AllowFiltering="false">
                             <HeaderStyle HorizontalAlign="Right" Width="70px" />
@@ -984,9 +1009,21 @@
                             <ItemStyle HorizontalAlign="Right" ForeColor="#3182ce" />
                             <FooterStyle Font-Bold="true" ForeColor="#e53e3e" HorizontalAlign="Right" />
                         </telerik:GridBoundColumn>
-                                            <telerik:GridButtonColumn ButtonType="LinkButton" CommandName="DesactivarVenta" Text="Desactivar" UniqueName="DesactivarVenta" ConfirmText="Desactivar venta?">
+                        <telerik:GridTemplateColumn UniqueName="DesactivarVenta" AllowFiltering="false">
                             <HeaderStyle Width="110px" />
-                        </telerik:GridButtonColumn>
+                            <ItemTemplate>
+                                <asp:LinkButton ID="btnDesactivarVenta" runat="server"
+                                    CommandName="DesactivarVenta" Text="Desactivar"
+                                    CssClass="sale-grid-action"
+                                    Visible='<%# esAdministrador() && !EsVentaDesactivada(Eval("ESTADO_VENTA")) %>'
+                                    OnClientClick="return confirm('¿Desactivar esta venta?');"></asp:LinkButton>
+                                <asp:LinkButton ID="btnReactivarVenta" runat="server"
+                                    CommandName="ReactivarVenta" Text="Reactivar"
+                                    CssClass="sale-grid-action sale-grid-action-reactivate"
+                                    Visible='<%# esAdministrador() && EsVentaDesactivada(Eval("ESTADO_VENTA")) %>'
+                                    OnClientClick="return confirm('¿Reactivar esta venta?');"></asp:LinkButton>
+                            </ItemTemplate>
+                        </telerik:GridTemplateColumn>
                     </Columns>
                 </MasterTableView>
             </telerik:RadGrid>
