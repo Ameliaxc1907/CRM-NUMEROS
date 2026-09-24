@@ -1036,6 +1036,10 @@ namespace AspxMvc.GestionTributaria
                     {
                         Response.Redirect("../GestionTributaria/LegalizacionDecimosAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod);
                     }
+                    else if (idServParam == 85 || idServParam == 86 || idServParam == 87)
+                    {
+                        Response.Redirect("../GestionTributaria/NominaAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod);
+                    }
                     else
                     {
                         Response.Redirect("../GestionTributaria/Inicio.aspx?idCli=" + idCli + "&idServicio=" + cod + "");

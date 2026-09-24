@@ -280,6 +280,7 @@
     <Content Include="GestionTributaria\RdepAnalisis.aspx" />
     <Content Include="GestionTributaria\HerenciaAnalisis.aspx" />
     <Content Include="GestionTributaria\LegalizacionDecimosAnalisis.aspx" />
+    <Content Include="GestionTributaria\NominaAnalisis.aspx" />
     <Content Include="GTHERENCIADETALLE.sql" />
     <Content Include="GestionTributaria\Xperticia360.aspx" />
     <Content Include="db\20260805_001_xperticia360_atenciones.sql" />
@@ -314,6 +315,9 @@
     <Content Include="GestionTributaria\TramitesAnalisis.aspx" />
     <Content Include="GestionTributaria\Scripts\CrearAnalisisOportunidadTramite.sql" />
     <Content Include="GestionTributaria\Scripts\CrearLegalizacionDecimos.sql" />
+    <None Include="GestionTributaria\Scripts\CargarParametrosNomina2026.sql" />
+    <None Include="GestionTributaria\Scripts\AmpliarNominaParcialYVigencias.sql" />
+    <None Include="GestionTributaria\Scripts\CargarParametroIessParcial2026.sql" />
     <Content Include="GestionTributaria\Seguimiento.aspx" />
     <Content Include="GestionTributaria\PrincipalIva.aspx" />
     <Content Include="GestionTributaria\Renovacion.aspx" />
@@ -1708,6 +1712,15 @@
     </Compile>
     <Compile Include="GestionTributaria\LegalizacionDecimosAnalisis.aspx.designer.cs">
       <DependentUpon>LegalizacionDecimosAnalisis.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\NominaStore.cs" />
+    <Compile Include="GestionTributaria\NominaMotor.cs" />
+    <Compile Include="GestionTributaria\NominaAnalisis.aspx.cs">
+      <DependentUpon>NominaAnalisis.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\NominaAnalisis.aspx.designer.cs">
+      <DependentUpon>NominaAnalisis.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\Xperticia360.aspx.cs">
       <DependentUpon>Xperticia360.aspx</DependentUpon>
