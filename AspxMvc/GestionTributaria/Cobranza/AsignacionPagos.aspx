@@ -179,7 +179,8 @@
             </div>
             <div class="cob-table-wrap">
                 <asp:GridView ID="gvPagos" runat="server" AutoGenerateColumns="False" CssClass="cob-grid" GridLines="None"
-                    DataKeyNames="IdValidacion" OnRowCommand="gvPagos_RowCommand">
+                    DataKeyNames="IdValidacion" OnRowCommand="gvPagos_RowCommand" OnRowEditing="gvPagos_RowEditing"
+                    OnRowCancelingEdit="gvPagos_RowCancelingEdit" OnRowUpdating="gvPagos_RowUpdating">
                     <EmptyDataTemplate>
                         <div style="padding: 24px; text-align: center; color: #64748b;">No hay pagos registrados en esta categoría.</div>
                     </EmptyDataTemplate>
@@ -194,13 +195,18 @@
                                 </span>
                             </ItemTemplate>
                         </asp:TemplateField>
-                        <asp:BoundField DataField="MontoPagado" HeaderText="Monto" DataFormatString="{0:C}" />
-                        <asp:BoundField DataField="MetodoPago" HeaderText="Método" />
-                        <asp:BoundField DataField="Referencia" HeaderText="Referencia" />
+                        <asp:TemplateField HeaderText="Fecha pago"><ItemTemplate><%# Eval("FechaPago", "{0:dd/MM/yyyy}") %></ItemTemplate><EditItemTemplate><asp:TextBox ID="txtEditFecha" runat="server" TextMode="Date" CssClass="cob-input" Text='<%# Bind("FechaPago", "{0:yyyy-MM-dd}") %>' /></EditItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Monto"><ItemTemplate><%# Eval("MontoPagado", "{0:C}") %></ItemTemplate><EditItemTemplate><asp:TextBox ID="txtEditMonto" runat="server" CssClass="cob-input" Text='<%# Bind("MontoPagado", "{0:0.00}") %>' /></EditItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Método"><ItemTemplate><%# Eval("MetodoPago") %></ItemTemplate><EditItemTemplate><asp:DropDownList ID="ddlEditMetodo" runat="server" CssClass="cob-input" SelectedValue='<%# Bind("MetodoPago") %>'><asp:ListItem Value="TRANSFERENCIA">TRANSFERENCIA</asp:ListItem><asp:ListItem Value="DEPOSITO">DEPOSITO</asp:ListItem><asp:ListItem Value="EFECTIVO">EFECTIVO</asp:ListItem><asp:ListItem Value="TARJETA">TARJETA</asp:ListItem><asp:ListItem Value="CHEQUE">CHEQUE</asp:ListItem><asp:ListItem Value="OTRO">OTRO</asp:ListItem></asp:DropDownList></EditItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Referencia"><ItemTemplate><%# Eval("Referencia") %></ItemTemplate><EditItemTemplate><asp:TextBox ID="txtEditReferencia" runat="server" CssClass="cob-input" Text='<%# Bind("Referencia") %>' /></EditItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Observación"><ItemTemplate><%# Eval("Observacion") %></ItemTemplate><EditItemTemplate><asp:TextBox ID="txtEditObservacion" runat="server" CssClass="cob-input" Text='<%# Bind("Observacion") %>' /></EditItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Acción">
                             <ItemTemplate>
                                 <asp:Button ID="btnCargar" runat="server" CommandName="CargarPago" CommandArgument='<%# Eval("IdValidacion") %>' Text="Ver datos" CssClass="cob-btn" style="padding: 4px 10px; font-size: 11px; min-height: 26px;" />
+                                <asp:LinkButton ID="btnEditar" runat="server" CommandName="Edit" Text="Editar" Visible='<%# Convert.ToString(Eval("Estado")) == "STAND_BY" %>' />
+                                <asp:LinkButton ID="btnEliminar" runat="server" CommandName="EliminarPendiente" CommandArgument='<%# Eval("IdValidacion") %>' Text="Eliminar" Visible='<%# Convert.ToString(Eval("Estado")) == "STAND_BY" %>' OnClientClick="return confirm('¿Desea eliminar este pago pendiente?');" />
                             </ItemTemplate>
+                            <EditItemTemplate><asp:LinkButton ID="btnGuardar" runat="server" CommandName="Update" Text="Guardar" /> <asp:LinkButton ID="btnCancelar" runat="server" CommandName="Cancel" Text="Cancelar" /></EditItemTemplate>
                         </asp:TemplateField>
                     </Columns>
                 </asp:GridView>

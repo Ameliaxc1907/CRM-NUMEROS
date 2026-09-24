@@ -1,6 +1,7 @@
 using AspxMvc.Clases;
 using System;
 using System.Data;
+using System.Globalization;
 using System.Text;
 using System.Web.UI.WebControls;
 
@@ -267,6 +268,75 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 int idValidacion = Convert.ToInt32(e.CommandArgument);
                 CargarDetallePago(idValidacion);
             }
+            else if (e.CommandName == "EliminarPendiente")
+            {
+                try
+                {
+                    _dataAccess.EliminarPagoStandBy(Convert.ToInt32(e.CommandArgument), ObtenerUsuarioActual(), false);
+                    gvPagos.EditIndex = -1;
+                    LimpiarFormularioDetalle();
+                    CargarPagos("STAND_BY", txtBuscarCliente.Text.Trim());
+                    MostrarMensaje("El pago pendiente fue eliminado.");
+                }
+                catch (Exception ex)
+                {
+                    MostrarMensaje(ex.Message, true);
+                }
+            }
+        }
+
+        protected void gvPagos_RowEditing(object sender, GridViewEditEventArgs e)
+        {
+            if (!string.Equals(Convert.ToString(ViewState["CurrentEstado"]), "STAND_BY", StringComparison.OrdinalIgnoreCase))
+            {
+                e.Cancel = true;
+                return;
+            }
+            gvPagos.EditIndex = e.NewEditIndex;
+            CargarPagos("STAND_BY", txtBuscarCliente.Text.Trim());
+        }
+
+        protected void gvPagos_RowCancelingEdit(object sender, GridViewCancelEditEventArgs e)
+        {
+            gvPagos.EditIndex = -1;
+            CargarPagos(Convert.ToString(ViewState["CurrentEstado"]) ?? "STAND_BY", txtBuscarCliente.Text.Trim());
+        }
+
+        protected void gvPagos_RowUpdating(object sender, GridViewUpdateEventArgs e)
+        {
+            try
+            {
+                GridViewRow row = gvPagos.Rows[e.RowIndex];
+                int idValidacion = Convert.ToInt32(gvPagos.DataKeys[e.RowIndex].Value);
+                DateTime fecha;
+                decimal monto;
+                if (!DateTime.TryParse(((TextBox)row.FindControl("txtEditFecha")).Text, out fecha))
+                    throw new InvalidOperationException("Ingrese una fecha valida.");
+                if (!decimal.TryParse(((TextBox)row.FindControl("txtEditMonto")).Text, NumberStyles.Any, CultureInfo.CurrentCulture, out monto)
+                    && !decimal.TryParse(((TextBox)row.FindControl("txtEditMonto")).Text, NumberStyles.Any, CultureInfo.InvariantCulture, out monto))
+                    throw new InvalidOperationException("Ingrese un monto valido.");
+
+                _dataAccess.ActualizarPagoStandBy(idValidacion, fecha, monto,
+                    ((DropDownList)row.FindControl("ddlEditMetodo")).SelectedValue,
+                    ((TextBox)row.FindControl("txtEditReferencia")).Text,
+                    ((TextBox)row.FindControl("txtEditObservacion")).Text,
+                    ObtenerUsuarioActual(), false);
+                gvPagos.EditIndex = -1;
+                CargarPagos("STAND_BY", txtBuscarCliente.Text.Trim());
+                MostrarMensaje("El pago pendiente fue actualizado.");
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message, true);
+            }
+        }
+
+        private int ObtenerUsuarioActual()
+        {
+            int usuario;
+            if (int.TryParse(Convert.ToString(Session["userId"]), out usuario) && usuario > 0)
+                return usuario;
+            return (int?)Session["usu_secuencial"] ?? 1;
         }
 
         protected void btnCerrarDetalle_Click(object sender, EventArgs e)
@@ -287,7 +357,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     return;
                 }
 
-                int usuarioActual = (int?)Session["usu_secuencial"] ?? 1;
+                int usuarioActual = ObtenerUsuarioActual();
                 _dataAccess.AprobarPagoStandBy(idValidacion, usuarioActual);
 
                 MostrarMensaje("¡El pago #" + idValidacion + " ha sido validado, debitado y asignado exitosamente al sistema!");

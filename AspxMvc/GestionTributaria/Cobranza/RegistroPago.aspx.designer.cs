@@ -28,6 +28,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
         protected global::System.Web.UI.WebControls.Label lblDiasMora;
         protected global::System.Web.UI.WebControls.TextBox txtMotivoAnulacion;
         protected global::System.Web.UI.WebControls.GridView gvPagos;
+        protected global::System.Web.UI.WebControls.GridView gvPendientesIngresados;
     
         protected global::System.Web.UI.WebControls.TextBox txtClienteGlobal;
         protected global::System.Web.UI.WebControls.HiddenField hfClienteGlobalId;

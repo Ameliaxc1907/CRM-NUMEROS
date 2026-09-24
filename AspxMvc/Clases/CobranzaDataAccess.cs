@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Web;
@@ -2632,8 +2633,192 @@ namespace AspxMvc.Clases
         public DataTable ObtenerPagosStandBy(string estado)
         {
             return EjecutarTabla(
-                "SELECT v.IdValidacion, v.EsGlobal, v.IdCliente, v.IdDocumentoCartera, v.FechaPago, v.MontoPagado, v.MetodoPago, v.Referencia, v.Observacion, v.NombreArchivo, v.RutaArchivo, v.FechaRegistro, v.Estado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente FROM dbo.CobranzaPagoValidacion v LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente WHERE v.Estado = @Estado ORDER BY v.FechaRegistro DESC",
+                "SELECT v.IdValidacion, v.EsGlobal, v.IdCliente, v.IdDocumentoCartera, v.FechaPago, v.MontoPagado, v.MetodoPago, v.Referencia, v.Observacion, v.NombreArchivo, v.RutaArchivo, v.FechaRegistro, v.FechaValidacion, v.Estado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente, ISNULL(NULLIF(LTRIM(RTRIM(u.usu_nombre)), ''), 'DESCONOCIDO') AS UsuarioRegistroNombre FROM dbo.CobranzaPagoValidacion v LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente LEFT JOIN dbo.Usuario u ON u.usu_secuencial = v.UsuarioRegistro WHERE v.Estado = @Estado ORDER BY v.FechaRegistro DESC",
                 CrearParametros(new SqlParameter("@Estado", estado)));
+        }
+
+        public DataTable ObtenerPagosStandByPorUsuario(string estado, int usuarioId)
+        {
+            return EjecutarTabla(
+                "SELECT v.IdValidacion, v.EsGlobal, v.IdCliente, v.IdDocumentoCartera, v.FechaPago, v.MontoPagado, v.MetodoPago, v.Referencia, v.Observacion, v.NombreArchivo, v.RutaArchivo, v.FechaRegistro, v.FechaValidacion, v.Estado, ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente, ISNULL(NULLIF(LTRIM(RTRIM(u.usu_nombre)), ''), 'DESCONOCIDO') AS UsuarioRegistroNombre FROM dbo.CobranzaPagoValidacion v LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente LEFT JOIN dbo.Usuario u ON u.usu_secuencial = v.UsuarioRegistro WHERE v.Estado = @Estado AND v.UsuarioRegistro = @UsuarioId ORDER BY v.FechaRegistro DESC",
+                CrearParametros(new SqlParameter("@Estado", estado), new SqlParameter("@UsuarioId", usuarioId)));
+        }
+
+        public void ActualizarPagoStandBy(int idValidacion, DateTime fechaPago, decimal montoPagado,
+            string metodoPago, string referencia, string observacion, int usuarioId, bool soloRegistrosPropios)
+        {
+            ValidarEsquema();
+            if (idValidacion <= 0)
+                throw new InvalidOperationException("Seleccione un pago valido.");
+            if (montoPagado <= 0)
+                throw new InvalidOperationException("El monto debe ser mayor a cero.");
+            if (string.IsNullOrWhiteSpace(metodoPago))
+                throw new InvalidOperationException("Ingrese el metodo de pago.");
+
+            DataTable datos = EjecutarTabla(
+                @"SELECT v.EsGlobal, ISNULL(SUM(d.MontoPagado), 0) AS TotalDistribuido
+                  FROM dbo.CobranzaPagoValidacion v
+                  LEFT JOIN dbo.CobranzaPagoValidacionDetalle d ON d.IdValidacion = v.IdValidacion
+                  WHERE v.IdValidacion = @IdValidacion AND v.Estado = 'STAND_BY'
+                    AND (@SoloPropios = 0 OR v.UsuarioRegistro = @UsuarioId)
+                  GROUP BY v.EsGlobal",
+                CrearParametros(new SqlParameter("@IdValidacion", idValidacion),
+                    new SqlParameter("@SoloPropios", soloRegistrosPropios), new SqlParameter("@UsuarioId", usuarioId)));
+            if (datos.Rows.Count == 0)
+                throw new InvalidOperationException("El pago ya no esta disponible para editar.");
+
+            bool esGlobal = Convert.ToBoolean(datos.Rows[0]["EsGlobal"]);
+            decimal distribuido = Convert.ToDecimal(datos.Rows[0]["TotalDistribuido"]);
+            if (esGlobal && montoPagado < distribuido)
+                throw new InvalidOperationException("El monto global no puede ser menor al total distribuido.");
+
+            int afectados = EjecutarNonQuery(
+                @"UPDATE dbo.CobranzaPagoValidacion
+                  SET FechaPago = @FechaPago, MontoPagado = @MontoPagado, MetodoPago = @MetodoPago,
+                      Referencia = @Referencia, Observacion = @Observacion
+                  WHERE IdValidacion = @IdValidacion AND Estado = 'STAND_BY'
+                    AND (@SoloPropios = 0 OR UsuarioRegistro = @UsuarioId)",
+                CrearParametros(
+                    new SqlParameter("@FechaPago", fechaPago.Date),
+                    new SqlParameter("@MontoPagado", montoPagado),
+                    new SqlParameter("@MetodoPago", metodoPago.Trim()),
+                    new SqlParameter("@Referencia", ValorNullable(referencia)),
+                    new SqlParameter("@Observacion", ValorNullable(observacion)),
+                    new SqlParameter("@IdValidacion", idValidacion),
+                    new SqlParameter("@SoloPropios", soloRegistrosPropios),
+                    new SqlParameter("@UsuarioId", usuarioId)));
+            if (afectados == 0)
+                throw new InvalidOperationException("El pago ya no esta disponible para editar.");
+
+            RegistrarBitacora("CobranzaPagoValidacion", idValidacion, "EDITAR_STAND_BY", "STAND_BY", "STAND_BY", usuarioId,
+                "Se actualizaron los datos del pago pendiente de asignacion.");
+        }
+
+        public void EliminarPagoStandBy(int idValidacion, int usuarioId, bool soloRegistrosPropios)
+        {
+            ValidarEsquema();
+            int afectados = EjecutarNonQuery(
+                @"UPDATE dbo.CobranzaPagoValidacion
+                  SET Estado = 'ELIMINADO', UsuarioValidador = @Usuario, FechaValidacion = GETDATE()
+                  WHERE IdValidacion = @IdValidacion AND Estado = 'STAND_BY'
+                    AND (@SoloPropios = 0 OR UsuarioRegistro = @Usuario)",
+                CrearParametros(new SqlParameter("@Usuario", usuarioId), new SqlParameter("@IdValidacion", idValidacion),
+                    new SqlParameter("@SoloPropios", soloRegistrosPropios)));
+            if (afectados == 0)
+                throw new InvalidOperationException("El pago ya fue procesado o eliminado.");
+
+            RegistrarBitacora("CobranzaPagoValidacion", idValidacion, "ELIMINAR_STAND_BY", "STAND_BY", "ELIMINADO", usuarioId,
+                "Registro eliminado antes de su asignacion.");
+        }
+
+        public DataTable ObtenerResumenPagosAprobados()
+        {
+            ValidarEsquema();
+            return EjecutarTabla(
+                @"SELECT v.IdValidacion, v.FechaValidacion, v.FechaPago, v.EsGlobal,
+                         ISNULL(NULLIF(LTRIM(RTRIM(c.nombreRazonSocial)), ''), 'DESCONOCIDO') AS Cliente,
+                         v.MontoPagado, v.MetodoPago, v.Referencia,
+                         ISNULL(NULLIF(LTRIM(RTRIM(ur.usu_nombre)), ''), 'DESCONOCIDO') AS RegistradoPor,
+                         ISNULL(NULLIF(LTRIM(RTRIM(uv.usu_nombre)), ''), 'DESCONOCIDO') AS AprobadoPor,
+                         COUNT(p.IdPago) AS PagosAplicados,
+                         ISNULL(SUM(CASE WHEN p.Estado <> 'ANULADO' THEN p.MontoPagado ELSE 0 END), 0) AS TotalAplicado,
+                         ISNULL((SELECT SUM(g.valor) FROM dbo.GTPAGOS g
+                                 WHERE g.IdValidacionOrigen = v.IdValidacion AND ISNULL(g.estado, '') <> 'ANULADO'), 0) AS CreditoNoDistribuido
+                  FROM dbo.CobranzaPagoValidacion v
+                  LEFT JOIN dbo.CLIENTES c ON c.codCliente = v.IdCliente
+                  LEFT JOIN dbo.Usuario ur ON ur.usu_secuencial = v.UsuarioRegistro
+                  LEFT JOIN dbo.Usuario uv ON uv.usu_secuencial = v.UsuarioValidador
+                  LEFT JOIN dbo.CobranzaPago p ON p.IdValidacionOrigen = v.IdValidacion
+                  WHERE v.Estado = 'ASIGNADO'
+                  GROUP BY v.IdValidacion, v.FechaValidacion, v.FechaPago, v.EsGlobal,
+                           c.nombreRazonSocial, v.MontoPagado, v.MetodoPago, v.Referencia,
+                           ur.usu_nombre, uv.usu_nombre
+                  ORDER BY v.FechaValidacion DESC, v.IdValidacion DESC", null);
+        }
+
+        public void AnularPagoAprobadoYReabrir(int idValidacion, int usuarioId, string motivo)
+        {
+            ValidarEsquema();
+            if (idValidacion <= 0)
+                throw new InvalidOperationException("Seleccione un pago aprobado valido.");
+            if (string.IsNullOrWhiteSpace(motivo))
+                throw new InvalidOperationException("Ingrese el motivo de anulacion.");
+
+            List<int> documentos = new List<int>();
+            bool tieneCreditoGlobal = false;
+            using (SqlConnection connection = new SqlConnection(_connectionString))
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        using (SqlCommand cmdDocs = new SqlCommand(
+                            @"SELECT DISTINCT IdDocumentoCartera FROM dbo.CobranzaPago
+                              WHERE IdValidacionOrigen = @IdValidacion AND Estado <> 'ANULADO'", connection, transaction))
+                        {
+                            cmdDocs.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                            using (SqlDataReader reader = cmdDocs.ExecuteReader())
+                                while (reader.Read()) documentos.Add(Convert.ToInt32(reader[0]));
+                        }
+
+                        using (SqlCommand cmdCredito = new SqlCommand(
+                            @"SELECT COUNT(1) FROM dbo.GTPAGOS
+                              WHERE IdValidacionOrigen = @IdValidacion AND ISNULL(estado, '') <> 'ANULADO'", connection, transaction))
+                        {
+                            cmdCredito.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                            tieneCreditoGlobal = Convert.ToInt32(cmdCredito.ExecuteScalar()) > 0;
+                        }
+
+                        if (documentos.Count == 0 && !tieneCreditoGlobal)
+                            throw new InvalidOperationException("No se encontraron pagos activos vinculados a esta aprobacion.");
+
+                        using (SqlCommand cmdPagos = new SqlCommand(
+                            @"UPDATE dbo.CobranzaPago SET Estado = 'ANULADO',
+                                  Observacion = CONCAT(ISNULL(Observacion, ''), ' | ANULADO DESDE RESUMEN: ', @Motivo)
+                              WHERE IdValidacionOrigen = @IdValidacion AND Estado <> 'ANULADO'", connection, transaction))
+                        {
+                            cmdPagos.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                            cmdPagos.Parameters.AddWithValue("@Motivo", motivo.Trim());
+                            cmdPagos.ExecuteNonQuery();
+                        }
+
+                        using (SqlCommand cmdCredito = new SqlCommand(
+                            @"UPDATE dbo.GTPAGOS SET estado = 'ANULADO'
+                              WHERE IdValidacionOrigen = @IdValidacion AND ISNULL(estado, '') <> 'ANULADO'", connection, transaction))
+                        {
+                            cmdCredito.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                            cmdCredito.ExecuteNonQuery();
+                        }
+
+                        using (SqlCommand cmdValidacion = new SqlCommand(
+                            @"UPDATE dbo.CobranzaPagoValidacion
+                              SET Estado = 'STAND_BY', UsuarioValidador = NULL, FechaValidacion = NULL,
+                                  ObservacionValidador = @Motivo
+                              WHERE IdValidacion = @IdValidacion AND Estado = 'ASIGNADO'", connection, transaction))
+                        {
+                            cmdValidacion.Parameters.AddWithValue("@IdValidacion", idValidacion);
+                            cmdValidacion.Parameters.AddWithValue("@Motivo", motivo.Trim());
+                            if (cmdValidacion.ExecuteNonQuery() == 0)
+                                throw new InvalidOperationException("La aprobacion ya no esta disponible para anular.");
+                        }
+
+                        RegistrarBitacora(connection, transaction, "CobranzaPagoValidacion", idValidacion,
+                            "ANULAR_Y_REABRIR", "ASIGNADO", "STAND_BY", usuarioId, motivo.Trim());
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+
+            foreach (int idDocumento in documentos.Distinct())
+                RecalcularCuotasDocumento(idDocumento);
+            HttpRuntime.Cache.Remove(SyncCacheKey);
+            SincronizarDocumentos(true);
         }
         
         public DataTable ObtenerDetallesValidacion(int idValidacion)
@@ -2670,6 +2855,7 @@ namespace AspxMvc.Clases
                 
                 CobranzaPagoInput baseInput = new CobranzaPagoInput
                 {
+                    IdValidacionOrigen = idValidacion,
                     IdCliente = Convert.ToInt32(validacionRow["IdCliente"]),
                     IdDocumentoCartera = validacionRow["IdDocumentoCartera"] != DBNull.Value ? Convert.ToInt32(validacionRow["IdDocumentoCartera"]) : 0,
                     FechaPago = Convert.ToDateTime(validacionRow["FechaPago"]),
@@ -2769,6 +2955,7 @@ namespace AspxMvc.Clases
                     dist.RutaArchivo = pagoGlobalBase.RutaArchivo;
                     dist.TipoArchivo = pagoGlobalBase.TipoArchivo;
                     dist.TamanoBytes = pagoGlobalBase.TamanoBytes;
+                    dist.IdValidacionOrigen = pagoGlobalBase.IdValidacionOrigen;
                     
                     RegistrarPago(dist);
                     totalDistribuido += dist.MontoPagado;
@@ -2782,8 +2969,8 @@ namespace AspxMvc.Clases
                 using (SqlConnection connection = new SqlConnection(_connectionString))
                 {
                     connection.Open();
-                    string sql = @"INSERT INTO dbo.GTPAGOS (fecha, nombre, origen, numComprobante, idUser, estado, tipo, valor)
-                                   VALUES (@fecha, @nombre, @origen, @numComprobante, @idUser, @estado, @tipo, @valor)";
+                    string sql = @"INSERT INTO dbo.GTPAGOS (fecha, nombre, origen, numComprobante, idUser, estado, tipo, valor, IdValidacionOrigen)
+                                   VALUES (@fecha, @nombre, @origen, @numComprobante, @idUser, @estado, @tipo, @valor, @IdValidacionOrigen)";
                     using (SqlCommand cmd = new SqlCommand(sql, connection))
                     {
                         cmd.Parameters.AddWithValue("@fecha", pagoGlobalBase.FechaPago);
@@ -2794,6 +2981,7 @@ namespace AspxMvc.Clases
                         cmd.Parameters.AddWithValue("@estado", "CREADO");
                         cmd.Parameters.AddWithValue("@tipo", string.IsNullOrWhiteSpace(pagoGlobalBase.MetodoPago) ? (object)DBNull.Value : pagoGlobalBase.MetodoPago);
                         cmd.Parameters.AddWithValue("@valor", saldoSobrante);
+                        cmd.Parameters.AddWithValue("@IdValidacionOrigen", pagoGlobalBase.IdValidacionOrigen > 0 ? (object)pagoGlobalBase.IdValidacionOrigen : DBNull.Value);
                         cmd.ExecuteNonQuery();
                     }
                 }
@@ -2874,9 +3062,9 @@ namespace AspxMvc.Clases
 
                         idPago = EjecutarEscalarEntero(connection, transaction,
                             @"INSERT INTO dbo.CobranzaPago
-                                (IdDocumentoCartera, IdCliente, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, Estado, UsuarioRegistro, FechaRegistro)
+                                (IdDocumentoCartera, IdCliente, FechaPago, MontoPagado, MetodoPago, Referencia, Observacion, Estado, UsuarioRegistro, FechaRegistro, IdValidacionOrigen)
                               VALUES
-                                (@IdDocumentoCartera, @IdCliente, @FechaPago, @MontoPagado, @MetodoPago, @Referencia, @Observacion, 'REGISTRADO', @UsuarioRegistro, GETDATE());
+                                (@IdDocumentoCartera, @IdCliente, @FechaPago, @MontoPagado, @MetodoPago, @Referencia, @Observacion, 'REGISTRADO', @UsuarioRegistro, GETDATE(), @IdValidacionOrigen);
                               SELECT CAST(SCOPE_IDENTITY() AS INT);",
                             CrearParametros(
                                 new SqlParameter("@IdDocumentoCartera", input.IdDocumentoCartera),
@@ -2886,7 +3074,8 @@ namespace AspxMvc.Clases
                                 new SqlParameter("@MetodoPago", NullIfEmpty(input.MetodoPago)),
                                 new SqlParameter("@Referencia", ValorNullable(input.Referencia)),
                                 new SqlParameter("@Observacion", ValorNullable(input.Observacion)),
-                                new SqlParameter("@UsuarioRegistro", ValorNullable(input.UsuarioRegistro))));
+                                new SqlParameter("@UsuarioRegistro", ValorNullable(input.UsuarioRegistro)),
+                                new SqlParameter("@IdValidacionOrigen", input.IdValidacionOrigen > 0 ? (object)input.IdValidacionOrigen : DBNull.Value)));
 
                         int idComprobante = 0;
                         if (!string.IsNullOrWhiteSpace(input.RutaArchivo))
@@ -4616,6 +4805,7 @@ namespace AspxMvc.Clases
 
     public class CobranzaPagoInput
     {
+        public int IdValidacionOrigen { get; set; }
         public int IdDocumentoCartera { get; set; }
         public int IdCliente { get; set; }
         public DateTime FechaPago { get; set; }

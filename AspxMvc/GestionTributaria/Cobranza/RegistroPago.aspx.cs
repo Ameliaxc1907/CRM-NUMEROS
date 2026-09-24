@@ -51,6 +51,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 CargarDocumentos();
                 CargarDetalleDocumento();
                 CargarPagos();
+                CargarPagosIngresados();
                 CargarSolicitudCobranza();
             }
 
@@ -156,6 +157,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
 
                 CargarDetalleDocumento();
                 CargarPagos();
+                CargarPagosIngresados();
                 MostrarMensaje("El pago ha sido registrado en Stand By y está pendiente de revisión.");
             }
             catch (Exception ex)
@@ -200,6 +202,69 @@ namespace AspxMvc.GestionTributaria.Cobranza
             }
         }
 
+        private void CargarPagosIngresados()
+        {
+            gvPendientesIngresados.DataSource = _dataAccess.ObtenerPagosStandByPorUsuario("STAND_BY", LeerEntero(Session["userId"]));
+            gvPendientesIngresados.DataBind();
+        }
+
+        protected void gvPendientesIngresados_RowEditing(object sender, GridViewEditEventArgs e)
+        {
+            gvPendientesIngresados.EditIndex = e.NewEditIndex;
+            CargarPagosIngresados();
+        }
+
+        protected void gvPendientesIngresados_RowCancelingEdit(object sender, GridViewCancelEditEventArgs e)
+        {
+            gvPendientesIngresados.EditIndex = -1;
+            CargarPagosIngresados();
+        }
+
+        protected void gvPendientesIngresados_RowUpdating(object sender, GridViewUpdateEventArgs e)
+        {
+            try
+            {
+                GridViewRow row = gvPendientesIngresados.Rows[e.RowIndex];
+                int idValidacion = Convert.ToInt32(gvPendientesIngresados.DataKeys[e.RowIndex].Value);
+                DateTime fecha;
+                decimal monto;
+                if (!DateTime.TryParse(((TextBox)row.FindControl("txtEditFecha")).Text, out fecha))
+                    throw new InvalidOperationException("Ingrese una fecha valida.");
+                if (!decimal.TryParse(((TextBox)row.FindControl("txtEditMonto")).Text, NumberStyles.Any, CultureInfo.CurrentCulture, out monto)
+                    && !decimal.TryParse(((TextBox)row.FindControl("txtEditMonto")).Text, NumberStyles.Any, CultureInfo.InvariantCulture, out monto))
+                    throw new InvalidOperationException("Ingrese un monto valido.");
+
+                _dataAccess.ActualizarPagoStandBy(idValidacion, fecha, monto,
+                    ((DropDownList)row.FindControl("ddlEditMetodo")).SelectedValue,
+                    ((TextBox)row.FindControl("txtEditReferencia")).Text,
+                    ((TextBox)row.FindControl("txtEditObservacion")).Text,
+                    LeerEntero(Session["userId"]), true);
+                gvPendientesIngresados.EditIndex = -1;
+                CargarPagosIngresados();
+                MostrarMensaje("El pago pendiente fue actualizado.");
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message);
+            }
+        }
+
+        protected void gvPendientesIngresados_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "EliminarPendiente")
+                return;
+            try
+            {
+                _dataAccess.EliminarPagoStandBy(Convert.ToInt32(e.CommandArgument), LeerEntero(Session["userId"]), true);
+                gvPendientesIngresados.EditIndex = -1;
+                CargarPagosIngresados();
+                MostrarMensaje("El pago pendiente fue eliminado.");
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message);
+            }
+        }
         private void CargarDocumentos()
         {
             int idCliente = ResolverClienteSeleccionado();
@@ -817,6 +882,7 @@ protected void btnAgregarDistribucionGlobal_Click(object sender, EventArgs e)
                 ddlDocumentoDestinoGlobal.Items.Clear();
                 DistribucionesGlobales = new List<PagoGlobalDistribucionItem>();
                 ActualizarGrillaGlobal();
+                CargarPagosIngresados();
 
                 MostrarMensaje("El pago global se registr? y distribuy? correctamente.");
             }
