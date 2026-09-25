@@ -197,6 +197,30 @@
                 </Columns>
             </asp:GridView></div>
         </div>
+
+        <div class="cob-simple-card cob-accent-blue">
+            <div class="cob-card-head"><div><h2 class="cob-card-title">Pagos ingresados pendientes</h2><p class="cob-card-subtitle">Registros enviados a Stand By. Puede corregirlos o eliminarlos antes de su aprobación.</p></div><span class="cob-card-tag">Stand By</span></div>
+            <div class="cob-table-wrap">
+                <asp:GridView ID="gvPendientesIngresados" runat="server" AutoGenerateColumns="False" DataKeyNames="IdValidacion" CssClass="cob-grid"
+                    OnRowEditing="gvPendientesIngresados_RowEditing" OnRowCancelingEdit="gvPendientesIngresados_RowCancelingEdit"
+                    OnRowUpdating="gvPendientesIngresados_RowUpdating" OnRowCommand="gvPendientesIngresados_RowCommand">
+                    <EmptyDataTemplate><div style="padding:20px;text-align:center;color:#64748b;">No hay pagos pendientes de asignación.</div></EmptyDataTemplate>
+                    <Columns>
+                        <asp:BoundField DataField="IdValidacion" HeaderText="ID" ReadOnly="true" />
+                        <asp:BoundField DataField="Cliente" HeaderText="Cliente" ReadOnly="true" />
+                        <asp:CheckBoxField DataField="EsGlobal" HeaderText="Global" ReadOnly="true" />
+                        <asp:TemplateField HeaderText="Fecha pago"><ItemTemplate><%# Eval("FechaPago", "{0:dd/MM/yyyy}") %></ItemTemplate><EditItemTemplate><asp:TextBox ID="txtEditFecha" runat="server" TextMode="Date" CssClass="cob-input" Text='<%# Bind("FechaPago", "{0:yyyy-MM-dd}") %>' /></EditItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Monto"><ItemTemplate><%# Eval("MontoPagado", "{0:N2}") %></ItemTemplate><EditItemTemplate><asp:TextBox ID="txtEditMonto" runat="server" CssClass="cob-input" Text='<%# Bind("MontoPagado", "{0:0.00}") %>' /></EditItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Método"><ItemTemplate><%# Eval("MetodoPago") %></ItemTemplate><EditItemTemplate><asp:DropDownList ID="ddlEditMetodo" runat="server" CssClass="cob-input" SelectedValue='<%# Bind("MetodoPago") %>'><asp:ListItem Value="TRANSFERENCIA">TRANSFERENCIA</asp:ListItem><asp:ListItem Value="DEPOSITO">DEPOSITO</asp:ListItem><asp:ListItem Value="EFECTIVO">EFECTIVO</asp:ListItem><asp:ListItem Value="TARJETA">TARJETA</asp:ListItem><asp:ListItem Value="CHEQUE">CHEQUE</asp:ListItem><asp:ListItem Value="OTRO">OTRO</asp:ListItem></asp:DropDownList></EditItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Referencia"><ItemTemplate><%# Eval("Referencia") %></ItemTemplate><EditItemTemplate><asp:TextBox ID="txtEditReferencia" runat="server" CssClass="cob-input" Text='<%# Bind("Referencia") %>' /></EditItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Observación"><ItemTemplate><%# Eval("Observacion") %></ItemTemplate><EditItemTemplate><asp:TextBox ID="txtEditObservacion" runat="server" CssClass="cob-input" Text='<%# Bind("Observacion") %>' /></EditItemTemplate></asp:TemplateField>
+                        <asp:BoundField DataField="UsuarioRegistroNombre" HeaderText="Registrado por" ReadOnly="true" />
+                        <asp:CommandField ShowEditButton="true" EditText="Editar" UpdateText="Guardar" CancelText="Cancelar" />
+                        <asp:TemplateField HeaderText="Eliminar"><ItemTemplate><asp:LinkButton ID="btnEliminarPendiente" runat="server" CommandName="EliminarPendiente" CommandArgument='<%# Eval("IdValidacion") %>' Text="Eliminar" OnClientClick="return confirm('¿Desea eliminar este pago pendiente?');" /></ItemTemplate></asp:TemplateField>
+                    </Columns>
+                </asp:GridView>
+            </div>
+        </div>
     </div>
     <script type="text/javascript">
         function cobMostrarModoPago(modo, boton) { 

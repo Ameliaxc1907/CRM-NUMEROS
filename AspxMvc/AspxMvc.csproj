@@ -255,6 +255,7 @@
     <Content Include="GestionTributaria\Cobranza\PromesasPago.aspx" />
     <Content Include="GestionTributaria\Cobranza\RegistroPago.aspx" />
     <Content Include="GestionTributaria\Cobranza\AsignacionPagos.aspx" />
+    <Content Include="GestionTributaria\Cobranza\ResumenPagos.aspx" />
     <Content Include="GestionTributaria\Cobranza\ReportesCobranza.aspx" />
     <Content Include="GestionTributaria\Cobranza\Recordatorios.aspx" />
     <Content Include="GestionTributaria\DeclaracionIva.aspx" />
@@ -1545,6 +1546,13 @@
     <Compile Include="GestionTributaria\Cobranza\AsignacionPagos.aspx.designer.cs">
       <DependentUpon>AsignacionPagos.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\Cobranza\ResumenPagos.aspx.cs">
+      <DependentUpon>ResumenPagos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Cobranza\ResumenPagos.aspx.designer.cs">
+      <DependentUpon>ResumenPagos.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\Cobranza\ReportesCobranza.aspx.cs">
       <DependentUpon>ReportesCobranza.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2679,6 +2687,7 @@
     <None Include="db\20260924_001_menu_ventas_devueltas.sql" />
     <None Include="db\20260924_002_condicion_sin_anticipo.sql" />
     <None Include="db\20260924_003_acceso_pendientes_coordinador.sql" />
+    <None Include="db\20260924_004_resumen_pagos.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

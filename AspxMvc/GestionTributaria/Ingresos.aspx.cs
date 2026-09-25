@@ -1221,7 +1221,7 @@ namespace AspxMvc.GestionTributaria
                     var ini = System.Linq.Queryable.FirstOrDefault(db.GTINICIAL, a => a.sec == idMovimiento);
                     if (ini == null)
                     {
-                        lblErrores.Text = "No se encontr� el registro inicial de movimiento.";
+                        lblErrores.Text = "No se encontró el registro inicial de movimiento.";
                         return;
                     }
                     anio = ini.anio ?? 0;
@@ -1249,18 +1249,17 @@ namespace AspxMvc.GestionTributaria
                 }
                 else if (mes <= 0 || mes > 12)
                 {
-                    lblErrores.Text = "Error: Mes del movimiento no v�lido.";
+                    lblErrores.Text = "Error: Mes del movimiento no válido.";
                     return;
                 }
 
                 if (anio <= 0)
                 {
-                    lblErrores.Text = "Error: A�o del movimiento no v�lido.";
+                    lblErrores.Text = "Error: Año del movimiento no válido.";
                     return;
                 }
 
-                ProcesarComprobantesDesdeApi(usuario, password, anio, mesInicial, mesFinal, 6, adicional); // 6 = Retenci�n
-
+                ProcesarComprobantesDesdeApi(usuario, password, anio, mesInicial, mesFinal, 6, adicional); // 6 = Retención
                 cargaInformacionRet();
             }
             catch (Exception ex)
@@ -3590,7 +3589,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         string Sxml = xmlRootNode.Item(0).InnerText;
                         if (Sxml.Contains("comprobanteRetencion") == false)
                         {
-                            lblErroresRet.Text += "Xml no corresponde a retenci�n.<br>";
+                            lblErroresRet.Text += "Xml no corresponde a retención.<br>";
                             return;
                         }
                         xdoc.LoadXml(Sxml);
@@ -3676,7 +3675,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         if (cedula.Substring(0, 10) != numIdent.Substring(0, 10))
 
                         {
-                            lblErroresRet.Text += "Retencion N� " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registro.<br>";
+                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonSocialRet.Text + "  no pertenece al ruc asignado en el sistema, por lo tanto no se registro.<br>";
                             return;
                         }
                         string serie = txtSerieRet.Text;
@@ -3685,7 +3684,7 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         var ing = db.GTINGRESORETE.Where(a => a.serie == serie && a.numComprobRetencion == numFac && a.ruc == ruc && a.estado == true);
                         if (ing.ToList().Count > 0)
                         {
-                            lblErroresRet.Text += "Retencion N� " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonNC.Text + " ya se encuentra registrada.<br>";
+                            lblErroresRet.Text += "Retencion Nº " + txtSerieRet.Text + txtNumCompr.Text + " del cliente " + txtRazonNC.Text + " ya se encuentra registrada.<br>";
                             return;
                         }
                     }
@@ -3864,6 +3863,383 @@ protected void rdgFactura_PageIndexChanged(object sender, GridPageChangedEventAr
                         txtBaseImp.Text = listaRet[3].BaseImponible;
                         txtPorRetRenta.Text = listaRet[3].PorcentajeRetener;
                         txtValorRet.Text = listaRet[3].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                }
+
+
+
+                if (listaRet.Count == 5)
+                {
+                    if (v.validaNumInt(listaRet[0].codigoRetencion) > 0 && v.validaNumInt(listaRet[0].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[0].BaseImponible;
+                        txtPorRetIva.Text = listaRet[0].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[0].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[0].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[0].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[0].ValorRetenido;
+
+                    }
+                    if (v.validaNumInt(listaRet[1].codigoRetencion) > 0 && v.validaNumInt(listaRet[1].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[1].BaseImponible;
+                        txtPorRetIva.Text = listaRet[1].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[1].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[1].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[1].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[1].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[2].codigoRetencion) > 0 && v.validaNumInt(listaRet[2].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[2].BaseImponible;
+                        txtPorRetIva.Text = listaRet[2].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[2].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[2].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[2].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[2].ValorRetenido;
+
+                    }
+                    
+                    if (v.validaNumInt(listaRet[3].codigoRetencion) > 0 && v.validaNumInt(listaRet[3].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[3].BaseImponible;
+                        txtPorRetIva.Text = listaRet[3].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[3].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[3].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[3].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[3].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[4].codigoRetencion) > 0 && v.validaNumInt(listaRet[4].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[4].BaseImponible;
+                        txtPorRetIva.Text = listaRet[4].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[4].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[4].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[4].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[4].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+
+                }
+
+                if (listaRet.Count == 6)
+                {
+                    if (v.validaNumInt(listaRet[0].codigoRetencion) > 0 && v.validaNumInt(listaRet[0].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[0].BaseImponible;
+                        txtPorRetIva.Text = listaRet[0].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[0].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[0].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[0].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[0].ValorRetenido;
+
+                    }
+                    if (v.validaNumInt(listaRet[1].codigoRetencion) > 0 && v.validaNumInt(listaRet[1].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[1].BaseImponible;
+                        txtPorRetIva.Text = listaRet[1].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[1].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[1].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[1].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[1].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[2].codigoRetencion) > 0 && v.validaNumInt(listaRet[2].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[2].BaseImponible;
+                        txtPorRetIva.Text = listaRet[2].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[2].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[2].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[2].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[2].ValorRetenido;
+
+                    }
+                                       
+                    if (v.validaNumInt(listaRet[3].codigoRetencion) > 0 && v.validaNumInt(listaRet[3].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[3].BaseImponible;
+                        txtPorRetIva.Text = listaRet[3].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[3].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[3].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[3].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[3].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[4].codigoRetencion) > 0 && v.validaNumInt(listaRet[4].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[4].BaseImponible;
+                        txtPorRetIva.Text = listaRet[4].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[4].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[4].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[4].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[4].ValorRetenido;
+
+                    }
+                    if (v.validaNumInt(listaRet[5].codigoRetencion) > 0 && v.validaNumInt(listaRet[5].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[5].BaseImponible;
+                        txtPorRetIva.Text = listaRet[5].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[5].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[5].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[5].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[5].ValorRetenido;
+
+                    }
+                  
+                    grabarRegistroRet("xml");
+                }
+                if (listaRet.Count == 7)
+                {
+                    if (v.validaNumInt(listaRet[0].codigoRetencion) > 0 && v.validaNumInt(listaRet[0].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[0].BaseImponible;
+                        txtPorRetIva.Text = listaRet[0].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[0].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[0].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[0].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[0].ValorRetenido;
+
+                    }
+                    if (v.validaNumInt(listaRet[1].codigoRetencion) > 0 && v.validaNumInt(listaRet[1].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[1].BaseImponible;
+                        txtPorRetIva.Text = listaRet[1].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[1].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[1].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[1].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[1].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[2].codigoRetencion) > 0 && v.validaNumInt(listaRet[2].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[2].BaseImponible;
+                        txtPorRetIva.Text = listaRet[2].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[2].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[2].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[2].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[2].ValorRetenido;
+
+                    }
+
+                    if (v.validaNumInt(listaRet[3].codigoRetencion) > 0 && v.validaNumInt(listaRet[3].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[3].BaseImponible;
+                        txtPorRetIva.Text = listaRet[3].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[3].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[3].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[3].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[3].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[4].codigoRetencion) > 0 && v.validaNumInt(listaRet[4].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[4].BaseImponible;
+                        txtPorRetIva.Text = listaRet[4].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[4].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[4].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[4].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[4].ValorRetenido;
+
+                    }
+                    if (v.validaNumInt(listaRet[5].codigoRetencion) > 0 && v.validaNumInt(listaRet[5].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[5].BaseImponible;
+                        txtPorRetIva.Text = listaRet[5].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[5].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[5].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[5].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[5].ValorRetenido;
+
+                    }
+
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[6].codigoRetencion) > 0 && v.validaNumInt(listaRet[6].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[6].BaseImponible;
+                        txtPorRetIva.Text = listaRet[6].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[6].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[6].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[6].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[6].ValorRetenido;
+
+                    }
+
+                    grabarRegistroRet("xml");
+                }
+                if (listaRet.Count == 8)
+                {
+                    if (v.validaNumInt(listaRet[0].codigoRetencion) > 0 && v.validaNumInt(listaRet[0].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[0].BaseImponible;
+                        txtPorRetIva.Text = listaRet[0].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[0].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[0].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[0].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[0].ValorRetenido;
+
+                    }
+                    if (v.validaNumInt(listaRet[1].codigoRetencion) > 0 && v.validaNumInt(listaRet[1].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[1].BaseImponible;
+                        txtPorRetIva.Text = listaRet[1].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[1].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[1].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[1].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[1].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[2].codigoRetencion) > 0 && v.validaNumInt(listaRet[2].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[2].BaseImponible;
+                        txtPorRetIva.Text = listaRet[2].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[2].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[2].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[2].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[2].ValorRetenido;
+
+                    }
+
+                    if (v.validaNumInt(listaRet[3].codigoRetencion) > 0 && v.validaNumInt(listaRet[3].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[3].BaseImponible;
+                        txtPorRetIva.Text = listaRet[3].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[3].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[3].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[3].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[3].ValorRetenido;
+
+                    }
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[4].codigoRetencion) > 0 && v.validaNumInt(listaRet[4].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[4].BaseImponible;
+                        txtPorRetIva.Text = listaRet[4].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[4].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[4].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[4].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[4].ValorRetenido;
+
+                    }
+                    if (v.validaNumInt(listaRet[5].codigoRetencion) > 0 && v.validaNumInt(listaRet[5].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[5].BaseImponible;
+                        txtPorRetIva.Text = listaRet[5].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[5].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[5].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[5].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[5].ValorRetenido;
+
+                    }
+
+                    grabarRegistroRet("xml");
+                    if (v.validaNumInt(listaRet[6].codigoRetencion) > 0 && v.validaNumInt(listaRet[6].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[6].BaseImponible;
+                        txtPorRetIva.Text = listaRet[6].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[6].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[6].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[6].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[6].ValorRetenido;
+
+                    }
+                    if (v.validaNumInt(listaRet[7].codigoRetencion) > 0 && v.validaNumInt(listaRet[7].codigoRetencion) < 12)
+                    {
+                        txtBaseIva.Text = listaRet[7].BaseImponible;
+                        txtPorRetIva.Text = listaRet[7].PorcentajeRetener;
+                        txtValorRetIva.Text = listaRet[7].ValorRetenido;
+                    }
+                    else
+                    {
+                        txtBaseImp.Text = listaRet[7].BaseImponible;
+                        txtPorRetRenta.Text = listaRet[7].PorcentajeRetener;
+                        txtValorRet.Text = listaRet[7].ValorRetenido;
 
                     }
                     grabarRegistroRet("xml");
