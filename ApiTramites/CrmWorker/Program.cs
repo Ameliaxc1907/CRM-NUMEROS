@@ -301,7 +301,11 @@ foreach (var tramite in tramites)
                 tramite.NumeroTramite, carpetaTramite, resultado.FechaIngreso ?? tramite.FechaIngreso);
             var providenciaLinea = providenciasLinea.Documentos.OrderByDescending(x => x.FechaNotificacion).FirstOrDefault();
             if (providenciaLinea is not null)
-                await sql.GuardarProvidenciaAsync(tramite.Sec, providenciaLinea.NumeroDocumento, RutaWeb(providenciaLinea.RutaPdf, webRoot));
+                await sql.GuardarProvidenciaAsync(
+                    tramite.Sec,
+                    providenciaLinea.NumeroDocumento,
+                    RutaWeb(providenciaLinea.RutaPdf, webRoot),
+                    SriProvidenciaPlazo.LeerFechaLimite(providenciaLinea.RutaPdf, providenciaLinea.FechaNotificacion));
             else
             {
                 var mensajeProvidencia = providenciasLinea.Mensaje?.Contains("POSIBLE_RECORRIDO_INCORRECTO", StringComparison.Ordinal) == true
@@ -435,7 +439,8 @@ foreach (var tramite in tramites)
                     RutaWeb(pdfContestacion, webRoot),
                     fechaContestacion,
                     mensajeFallback,
-                    ValorAprobadoPdf.Leer(pdfContestacion, tramite.NumeroTramite, tramite.ValorSolicitado));
+                    ValorAprobadoPdf.Leer(pdfContestacion, tramite.NumeroTramite, tramite.ValorSolicitado),
+                    SriProvidenciaPlazo.LeerFechaLimite(resultadoFisico.RutaPdf, resultadoFisico.FechaNotificacion));
                 await CompletarInteresesAsync(tramite,
                     (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(
                         t,
@@ -508,7 +513,10 @@ foreach (var tramite in tramites)
             RutaWeb(resolucion?.RutaPdf, webRoot),
             resolucion?.FechaNotificacion,
             resultadoNormal.Mensaje ?? "Documentos del trámite normal descargados y validados.",
-            ValorAprobadoPdf.Leer(resolucion?.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado));
+            ValorAprobadoPdf.Leer(resolucion?.RutaPdf, tramite.NumeroTramite, tramite.ValorSolicitado),
+            SriProvidenciaPlazo.LeerFechaLimite(
+                providencia?.RutaPdf ?? resultadoNormal.RutaPdf,
+                providencia?.FechaNotificacion ?? resultadoNormal.FechaNotificacion));
         if (resolucion is not null)
             await CompletarInteresesAsync(tramite, (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
         correctos++;
