@@ -4,7 +4,12 @@ using System.Text.RegularExpressions;
 
 namespace ApiTramites.Services;
 
-public sealed record EmisionSri(string Codigo, DateTime Fecha, decimal Valor, string Fuente);
+public sealed record EmisionSri(
+    string Codigo,
+    DateTime Fecha,
+    decimal Valor,
+    string Fuente,
+    string FormaPago = "NO APLICA");
 public sealed record ResultadoValorConIntereses(
     EmisionSri? Emision,
     string Mensaje,
@@ -89,7 +94,7 @@ public static class SriValorConIntereses
         // El número de trámite (y, cuando existe, la resolución) identifican de forma exacta
         // la emisión del buzón. No se descarta una coincidencia exacta solo por una ventana
         // estimada de fechas, porque el SRI puede emitir/notificar días o meses después.
-        return new(codigo, fecha.Value, valor.Value, "BUZON");
+        return new(codigo, fecha.Value, valor.Value, "BUZON", "NOTA DE CREDITO");
     }
 
     public static bool FechaCercana(DateTime fecha, DateTime referencia) =>
@@ -141,18 +146,32 @@ public static class SriValorConIntereses
         var monto = Importe(montoMovimiento);
         var saldo = Importe(saldoFinal);
         var candidatos = new List<EmisionSri>(2);
+        var formaPago = FormaPago(nombreNormalizado);
 
         // SALDO FINAL es la fuente del total aprobado más intereses. El monto del
         // movimiento se usa únicamente cuando la fila no contiene un saldo válido.
         if (saldo.HasValue && EsValorCompatible(saldo.Value, aprobado, referenciaEsValorSolicitado))
-            candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, saldo.Value, "ESTADO_CUENTA_SALDO"));
+            candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, saldo.Value, "ESTADO_CUENTA_SALDO", formaPago));
         else if (monto.HasValue && EsValorCompatible(monto.Value, aprobado, referenciaEsValorSolicitado))
-            candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, monto.Value, "ESTADO_CUENTA_MONTO"));
+            candidatos.Add(new EmisionSri((codigo ?? string.Empty).Trim(), dia.Value, monto.Value, "ESTADO_CUENTA_MONTO", formaPago));
 
         return candidatos
             .GroupBy(x => new { x.Codigo, x.Fecha, x.Valor })
             .Select(g => g.First())
             .ToList();
+    }
+
+    public static string FormaPago(string textoNormalizado)
+    {
+        var texto = Normalizar(textoNormalizado);
+        if (texto.Contains("NOTA DE CREDITO", StringComparison.Ordinal))
+            return "NOTA DE CREDITO";
+        if (texto.Contains("BANCO", StringComparison.Ordinal) ||
+            texto.Contains("CUENTA BANCARIA", StringComparison.Ordinal) ||
+            texto.Contains("TRANSFERENCIA", StringComparison.Ordinal) ||
+            texto.Contains("ACREDITACION", StringComparison.Ordinal))
+            return "BANCO";
+        return "NO APLICA";
     }
 
     public static EmisionSri? LeerMovimiento(string nombre, string fecha, string codigo, string saldoFinal,

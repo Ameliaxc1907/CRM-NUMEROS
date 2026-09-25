@@ -103,8 +103,18 @@ VALUES(@sec,'REVISION_INICIO','Se inició una nueva revisión directa desde Segu
     public async Task ActualizarEstadoSriAsync(int sec, string nuevoEstado, string estadoAnterior)
     {
         const string sql = @"
+DECLARE @estadoFinal NVARCHAR(100);
+SELECT @estadoFinal = CASE
+    WHEN UPPER(LTRIM(RTRIM(ISNULL(estadoSri,''))))='CONTESTACION' THEN 'CONTESTACION'
+    WHEN UPPER(LTRIM(RTRIM(@nuevo)))='PROVIDENCIA'
+      OR UPPER(LTRIM(RTRIM(ISNULL(estadoSri,''))))='PROVIDENCIA' THEN 'PROVIDENCIA'
+    WHEN UPPER(LTRIM(RTRIM(@nuevo)))='NOTIFICADO'
+      OR UPPER(LTRIM(RTRIM(ISNULL(estadoSri,''))))='NOTIFICADO' THEN 'NOTIFICADO'
+    ELSE NULL END
+FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec;
+
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
-SET estadoSri=@nuevo,
+SET estadoSri=@estadoFinal,
     estadoCrm=CASE WHEN UPPER(LTRIM(RTRIM(@nuevo)))='NOTIFICADO' AND estadoCrm='EN_SEGUIMIENTO' THEN 'NOTIFICADO' ELSE estadoCrm END,
     ultimaRevision=GETDATE(),
     ultimoError=NULL,
@@ -112,9 +122,9 @@ SET estadoSri=@nuevo,
     fechaActualizacion=GETDATE()
 WHERE sec=@sec;
 
-IF ISNULL(@anterior,'')<>ISNULL(@nuevo,'')
+IF ISNULL(@anterior,'')<>ISNULL(@estadoFinal,'')
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,estadoAnterior,estadoNuevo,mensaje)
-VALUES(@sec,'ESTADO',NULLIF(@anterior,''),@nuevo,'Estado SRI actualizado mediante consulta pública.');";
+VALUES(@sec,'ESTADO',NULLIF(@anterior,''),@estadoFinal,'Estado SRI actualizado mediante consulta pública.');";
 
         await using var cn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(sql, cn);
@@ -157,7 +167,8 @@ ORDER BY CASE WHEN UPPER(ISNULL(Institucion,'')) LIKE '%SRI%' THEN 0 ELSE 1 END,
         string? pdfContestacion,
         DateTime? fechaContestacion,
         string mensaje,
-        decimal? valorAprobado = null)
+        decimal? valorAprobado = null,
+        DateTime? fechaLimite = null)
     {
         const string sql = @"
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
@@ -166,10 +177,18 @@ SET nroProvidencia=COALESCE(@nroProvidencia,nroProvidencia),
     nroContestacion=COALESCE(@nroContestacion,nroContestacion),
     pdfContestacion=COALESCE(@pdfContestacion,pdfContestacion),
     fechaContestacion=COALESCE(@fechaContestacion,fechaContestacion),
+    fechaLimite=CASE WHEN @nroProvidencia IS NOT NULL AND ISNULL(nroProvidencia,'')<>@nroProvidencia
+        THEN @fechaLimite ELSE COALESCE(@fechaLimite,fechaLimite) END,
+    fechaRespuestaProvidencia=CASE WHEN @nroProvidencia IS NOT NULL AND ISNULL(nroProvidencia,'')<>@nroProvidencia
+        THEN NULL ELSE fechaRespuestaProvidencia END,
     valorAprobado=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN @valorAprobado ELSE COALESCE(@valorAprobado,valorAprobado) END,
     valorAprobadoIntereses=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE valorAprobadoIntereses END,
+    fechaEmision=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE fechaEmision END,
+    formaPago=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        AND ISNULL(formaPagoManual,0)=0 THEN NULL ELSE formaPago END,
     valorDeudaCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE valorDeudaCompensada END,
     valorDevolucionCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
@@ -180,25 +199,35 @@ SET nroProvidencia=COALESCE(@nroProvidencia,nroProvidencia),
       WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION'
       WHEN COALESCE(@nroProvidencia,nroProvidencia) IS NOT NULL OR COALESCE(@pdfProvidencia,pdfProvidencia) IS NOT NULL THEN 'PROVIDENCIA'
       ELSE estadoCrm END,
+    estadoSri=CASE
+      WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION'
+      WHEN COALESCE(@nroProvidencia,nroProvidencia) IS NOT NULL OR COALESCE(@pdfProvidencia,pdfProvidencia) IS NOT NULL THEN 'PROVIDENCIA'
+      ELSE estadoSri END,
     ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
 WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
 VALUES(@sec,'DOCUMENTOS',@mensaje);";
-        await EjecutarResultadoAsync(sql, tramite.Sec, nroProvidencia, pdfProvidencia, nroContestacion, pdfContestacion, fechaContestacion, mensaje, valorAprobado);
+        await EjecutarResultadoAsync(sql, tramite.Sec, nroProvidencia, pdfProvidencia, nroContestacion, pdfContestacion, fechaContestacion, mensaje, valorAprobado, fechaLimite);
     }
 
-    public async Task GuardarProvidenciaAsync(int sec, string numero, string? pdf)
+    public async Task GuardarProvidenciaAsync(int sec, string numero, string? pdf, DateTime? fechaLimite = null)
     {
         await using var cn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(@"
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
-SET nroProvidencia=@numero,pdfProvidencia=@pdf,fechaActualizacion=GETDATE()
+SET fechaLimite=CASE WHEN ISNULL(nroProvidencia,'')<>@numero THEN @fechaLimite ELSE COALESCE(@fechaLimite,fechaLimite) END,
+    fechaRespuestaProvidencia=CASE WHEN ISNULL(nroProvidencia,'')<>@numero THEN NULL ELSE fechaRespuestaProvidencia END,
+    nroProvidencia=@numero,pdfProvidencia=@pdf,
+    estadoSri=CASE WHEN estadoSri='CONTESTACION' THEN estadoSri ELSE 'PROVIDENCIA' END,
+    estadoCrm=CASE WHEN estadoCrm='CONTESTACION' THEN estadoCrm ELSE 'PROVIDENCIA' END,
+    fechaActualizacion=GETDATE()
 WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
 VALUES(@sec,'PROVIDENCIA_LINEA',@mensaje);", cn);
         cmd.Parameters.AddWithValue("@sec", sec);
         cmd.Parameters.AddWithValue("@numero", numero);
         AddNullable(cmd, "@pdf", pdf);
+        AddNullable(cmd, "@fechaLimite", fechaLimite);
         cmd.Parameters.AddWithValue("@mensaje", "Providencia validada por el trámite titular del PDF: " + numero);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
@@ -221,6 +250,10 @@ SET nroContestacion=COALESCE(@nroContestacion,nroContestacion),
         THEN @valorAprobado ELSE COALESCE(@valorAprobado,valorAprobado) END,
     valorAprobadoIntereses=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE valorAprobadoIntereses END,
+    fechaEmision=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        THEN NULL ELSE fechaEmision END,
+    formaPago=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
+        AND ISNULL(formaPagoManual,0)=0 THEN NULL ELSE formaPago END,
     valorDeudaCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE valorDeudaCompensada END,
     valorDevolucionCompensada=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
@@ -228,6 +261,7 @@ SET nroContestacion=COALESCE(@nroContestacion,nroContestacion),
     pdfResolucionCompensacion=CASE WHEN @nroContestacion IS NOT NULL AND ISNULL(nroContestacion,'')<>@nroContestacion
         THEN NULL ELSE pdfResolucionCompensacion END,
     estadoCrm=CASE WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION' ELSE estadoCrm END,
+    estadoSri=CASE WHEN COALESCE(@nroContestacion,nroContestacion) IS NOT NULL OR COALESCE(@pdfContestacion,pdfContestacion) IS NOT NULL THEN 'CONTESTACION' ELSE estadoSri END,
     ultimaRevision=GETDATE(),ultimaRevisionExitosa=GETDATE(),ultimoError=NULL,intentosFallidos=0,fechaActualizacion=GETDATE()
 WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
@@ -283,6 +317,9 @@ VALUES(@sec,@tipo,@mensaje);";
         await using var cmd = new SqlCommand(@"
 UPDATE dbo.GTSEGUIMIENTOTRAMITES
 SET valorAprobadoIntereses=COALESCE(@valor,valorAprobadoIntereses),
+    fechaEmision=CASE WHEN @valor IS NOT NULL THEN COALESCE(@fechaEmision,fechaEmision) ELSE fechaEmision END,
+    formaPago=CASE WHEN @valor IS NOT NULL AND ISNULL(formaPagoManual,0)=0
+        THEN COALESCE(NULLIF(@formaPago,''),formaPago) ELSE formaPago END,
     valorDeudaCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @deudaCompensada ELSE valorDeudaCompensada END,
     valorDevolucionCompensada=CASE WHEN @fuente='RESOLUCION_COMPENSACION' THEN @devolucionCompensada ELSE valorDevolucionCompensada END,
     pdfResolucionCompensacion=CASE WHEN @fuente='RESOLUCION_COMPENSACION'
@@ -298,6 +335,8 @@ SELECT @mensaje;", cn);
         valor.Precision = 18;
         valor.Scale = 2;
         valor.Value = (object?)resultado.Emision?.Valor ?? DBNull.Value;
+        AddNullable(cmd, "@fechaEmision", resultado.Emision?.Fecha);
+        AddNullable(cmd, "@formaPago", resultado.Emision?.FormaPago);
         var deuda = cmd.Parameters.Add("@deudaCompensada", System.Data.SqlDbType.Decimal);
         deuda.Precision = 18;
         deuda.Scale = 2;
@@ -331,7 +370,8 @@ VALUES(@sec,@tipo,@mensaje);";
     }
 
     private async Task EjecutarResultadoAsync(string sql, int sec, string? nroProvidencia, string? pdfProvidencia,
-        string? nroContestacion, string? pdfContestacion, DateTime? fechaContestacion, string mensaje, decimal? valorAprobado)
+        string? nroContestacion, string? pdfContestacion, DateTime? fechaContestacion, string mensaje, decimal? valorAprobado,
+        DateTime? fechaLimite)
     {
         await using var cn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(sql, cn);
@@ -341,6 +381,7 @@ VALUES(@sec,@tipo,@mensaje);";
         AddNullable(cmd, "@nroContestacion", nroContestacion);
         AddNullable(cmd, "@pdfContestacion", pdfContestacion);
         AddNullable(cmd, "@fechaContestacion", fechaContestacion);
+        AddNullable(cmd, "@fechaLimite", fechaLimite);
         var importe = cmd.Parameters.Add("@valorAprobado", System.Data.SqlDbType.Decimal);
         importe.Precision = 18;
         importe.Scale = 2;

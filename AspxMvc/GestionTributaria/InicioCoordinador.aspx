@@ -1,389 +1,466 @@
-﻿
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="InicioCoordinador.aspx.cs" Inherits="AspxMvc.GestionTributaria.InicioCoordinador" %>
+<%@ Page Title="Ventas sin anticipo" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="InicioCoordinador.aspx.cs" Inherits="AspxMvc.GestionTributaria.InicioCoordinador" %>
+
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
-        .ops-dashboard {
+        .coord-repository {
             width: 100%;
-            padding: 20px;
-            background: #f4f8fb;
+            box-sizing: border-box;
+            padding: 14px 16px 28px;
             font-family: 'Segoe UI', Arial, sans-serif;
+            color: #17324a;
         }
 
-        .ops-header {
+        .coord-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
             padding: 18px 20px;
-            border: 1px solid #d7e4ec;
-            border-left: 6px solid #125b7c;
-            border-radius: 8px;
+            margin-bottom: 14px;
+            border: 1px solid #cfe2ef;
+            border-top: 3px solid #087aa5;
+            border-radius: 10px;
             background: #ffffff;
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
-            margin-bottom: 16px;
+            box-shadow: 0 5px 16px rgba(15, 76, 110, 0.06);
         }
 
-        .ops-header h1 {
+        .coord-header-copy {
+            min-width: 0;
+        }
+
+        .coord-kicker {
+            display: block;
+            margin-bottom: 4px;
+            color: #087aa5;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .07em;
+            text-transform: uppercase;
+        }
+
+        .coord-header h1 {
             margin: 0;
-            color: #102a43;
+            color: #0c3550;
             font-size: 24px;
             font-weight: 850;
-            letter-spacing: 0;
+            line-height: 1.15;
         }
 
-        .ops-header span {
+        .coord-header p {
+            max-width: 760px;
+            margin: 6px 0 0;
+            color: #667f91;
+            font-size: 12.5px;
+            line-height: 1.45;
+        }
+
+        .coord-pending {
+            flex: 0 0 auto;
+            min-width: 118px;
+            padding: 10px 14px;
+            border: 1px solid #bcddeb;
+            border-radius: 9px;
+            background: #f3faff;
+            text-align: center;
+        }
+
+        .coord-pending strong {
             display: block;
-            margin-top: 4px;
-            color: #607282;
-            font-size: 13px;
+            color: #0a6f9b;
+            font-size: 25px;
+            font-weight: 850;
+            line-height: 1;
+        }
+
+        .coord-pending span {
+            display: block;
+            margin-top: 5px;
+            color: #61798b;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+
+        .coord-info {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin-bottom: 14px;
+            padding: 9px 12px;
+            border: 1px solid #d5e6f0;
+            border-left: 3px solid #38a3d1;
+            border-radius: 8px;
+            background: #f8fcfe;
+            color: #466779;
+            font-size: 11.5px;
+            line-height: 1.45;
+        }
+
+        .coord-info-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 20px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 11px;
+            font-weight: 850;
+        }
+
+        .coord-card {
+            overflow: hidden;
+            border: 1px solid #cfe2ef;
+            border-radius: 10px;
+            background: #ffffff;
+            box-shadow: 0 5px 16px rgba(15, 76, 110, 0.05);
+        }
+
+        .coord-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 44px;
+            padding: 9px 14px;
+            border-bottom: 1px solid #d6e7f1;
+            background: linear-gradient(135deg, #edf8fd 0%, #f9fcfe 100%);
+        }
+
+        .coord-card-header h2 {
+            margin: 0;
+            color: #0c4a6e;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .coord-card-header span {
+            color: #71899a;
+            font-size: 10.5px;
             font-weight: 650;
         }
 
-        .ops-kpis {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-            gap: 14px;
-            margin-bottom: 16px;
-        }
-
-        .ops-kpi {
-            min-height: 105px;
-            padding: 16px;
-            border: 1px solid #d7e4ec;
-            border-radius: 8px;
-            background: #ffffff;
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
-        }
-
-        .ops-kpi strong {
-            display: block;
-            color: #607282;
-            font-size: 11px;
-            font-weight: 850;
-            text-transform: uppercase;
-            letter-spacing: 0;
-            margin-bottom: 8px;
-        }
-
-        .ops-kpi span {
-            display: block;
-            color: #102a43;
-            font-size: 28px;
-            font-weight: 850;
-            line-height: 1.1;
-        }
-
-        .ops-kpi small {
-            display: block;
-            color: #71869a;
-            margin-top: 8px;
-            font-size: 12px;
-        }
-
-        .ops-chart-grid {
-            display: grid;
-            grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr);
-            gap: 16px;
-            margin-bottom: 18px;
-        }
-
-        .ops-panel {
-            min-width: 0;
-            padding: 16px;
-            border: 1px solid #d7e4ec;
-            border-radius: 8px;
-            background: #ffffff;
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
-        }
-
-        .ops-panel h3 {
-            margin: 0 0 12px;
-            color: #18364a;
-            font-size: 15px;
-            font-weight: 850;
-            letter-spacing: 0;
-        }
-
-        .ops-section-title {
-            margin: 18px 0 10px;
-            padding: 12px 16px;
-            border-radius: 8px;
-            background: #125b7c;
-            color: #ffffff;
-            font-size: 16px;
-            font-weight: 850;
-            letter-spacing: 0;
-        }
-
-        .ops-grid-wrap {
-            padding: 16px;
-            border: 1px solid #d7e4ec;
-            border-radius: 8px;
-            background: #ffffff;
-            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+        .coord-grid-wrap {
+            width: 100%;
             overflow-x: auto;
+            padding: 10px;
+            box-sizing: border-box;
         }
 
-        .ops-filter {
-            margin-bottom: 12px;
+        .coord-grid {
+            width: 100% !important;
+            border: 0 !important;
+            background: #ffffff !important;
+        }
+
+        .coord-grid .rgMasterTable {
+            width: 100% !important;
+            table-layout: fixed !important;
+        }
+
+        .coord-grid .rgHeader {
+            padding: 8px 7px !important;
+            border: 0 !important;
+            border-bottom: 2px solid #c6dfed !important;
+            background: #edf7fc !important;
+            color: #0b5f86 !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+            letter-spacing: .025em !important;
+            text-transform: uppercase !important;
+        }
+
+        .coord-grid .rgRow td,
+        .coord-grid .rgAltRow td {
+            padding: 9px 7px !important;
+            border: 0 !important;
+            border-bottom: 1px solid #eaf1f5 !important;
+            vertical-align: middle !important;
+            color: #294457 !important;
+            font-size: 11px !important;
+            line-height: 1.35 !important;
+            word-break: break-word;
+        }
+
+        .coord-grid .rgAltRow td {
+            background: #fbfdfe !important;
+        }
+
+        .coord-grid .rgRow:hover td,
+        .coord-grid .rgAltRow:hover td {
+            background: #f4faff !important;
+        }
+
+        .coord-process {
+            color: #075985;
+            font-family: ui-monospace, Consolas, monospace;
+            font-weight: 800;
+        }
+
+        .coord-client {
+            color: #17324a;
+            font-weight: 750;
+        }
+
+        .coord-service {
+            color: #087aa5;
+            font-weight: 750;
+        }
+
+        .coord-detail {
+            display: block;
+            max-height: 52px;
+            overflow: hidden;
+            color: #5d7485;
+            line-height: 1.45;
+        }
+
+        .coord-total {
+            color: #17324a;
+            font-size: 12px;
+            font-weight: 850;
+            white-space: nowrap;
+        }
+
+        .coord-condition {
+            display: inline-flex;
+            align-items: center;
+            min-height: 24px;
+            padding: 3px 8px;
+            border: 1px solid #f1d69b;
+            border-radius: 999px;
+            background: #fffaf0;
+            color: #9a6505;
+            font-size: 9.5px;
+            font-weight: 850;
+            letter-spacing: .025em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .coord-reason {
+            width: 100%;
+            min-height: 56px;
+            box-sizing: border-box;
+            resize: vertical;
+            padding: 7px 8px;
+            border: 1px solid #cadce8;
+            border-radius: 7px;
+            background: #ffffff;
+            color: #294457;
+            font: inherit;
+            font-size: 10.5px;
+            outline: none;
+        }
+
+        .coord-reason:focus {
+            border-color: #2695c5;
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, .08);
+        }
+
+        .coord-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 88px;
+        }
+
+        .coord-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 30px;
+            box-sizing: border-box;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-decoration: none !important;
+            transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+            white-space: nowrap;
+        }
+
+        .coord-btn-approve {
+            border: 1px solid #086f99;
+            background: #087aa5;
+            color: #ffffff !important;
+        }
+
+        .coord-btn-approve:hover {
+            border-color: #075985;
+            background: #075985;
+            color: #ffffff !important;
+        }
+
+        .coord-btn-reject {
+            border: 1px solid #e3a8ad;
+            background: #ffffff;
+            color: #b4232f !important;
+        }
+
+        .coord-btn-reject:hover {
+            border-color: #d77880;
+            background: #fff5f5;
+            color: #981b27 !important;
+        }
+
+        .coord-empty {
+            margin: 8px 0;
+            padding: 20px 14px;
+            border: 1px dashed #c9dce8;
+            border-radius: 8px;
+            background: #f9fcfe;
+            color: #60798a;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 650;
+        }
+
+        .coord-grid .rgPager {
+            border: 0 !important;
+            border-top: 1px solid #e2edf3 !important;
+            background: #f8fbfd !important;
+            color: #587184 !important;
+            font-size: 10.5px !important;
         }
 
         @media (max-width: 900px) {
-            .ops-chart-grid {
-                grid-template-columns: 1fr;
+            .coord-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .coord-pending {
+                min-width: 100px;
+            }
+
+            .coord-grid .rgMasterTable {
+                min-width: 1050px !important;
             }
         }
     </style>
 </asp:Content>
+
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-        <telerik:RadAjaxManager ID="RadAjaxManager1" runat="server">
-        </telerik:RadAjaxManager>
-        <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
-        <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
-
-            <div id="body-bg">
-                <%-- <div class="col-md-1">
+    <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
+    <telerik:RadAjaxPanel ID="RadAjaxPanel1" runat="server" Width="100%" LoadingPanelID="RadAjaxLoadingPanel1">
+        <main class="coord-repository">
+            <section class="coord-header">
+                <div class="coord-header-copy">
+                    <span class="coord-kicker">Coordinación Comercial</span>
+                    <h1>Ventas sin anticipo</h1>
+                    <p>Repositorio exclusivo de ventas enviadas sin anticipo. El coordinador comercial debe aprobarlas para que continúen al flujo correspondiente o rechazarlas indicando el motivo.</p>
                 </div>
-                <div class="col-md-11">
-                    <a href="http://numerosasesoria.com/paginasusuarios/ingresosistema" title="">
-                        <img alt="" src="../imagenes/LogoOneee.jpeg" class="auto-style3" /></a>&nbsp;&nbsp;&nbsp;&nbsp;
-                            <span class="glyphicon glyphicon-user"></span>
-                    <asp:Label ID="Label2" runat="server" Font-Size="15px"></asp:Label>
-                    &nbsp;&nbsp;&nbsp;
-                            <a href="http://numerosasesoria.com/paginasusuarios/ingresosistema" title="">Cerrar Sesión</a>
-                </div>--%>
-                <div class="ops-dashboard tw-ops-shell">
-                    <div class="ops-header tw-ops-header">
-                        <h1>Dashboard de coordinación</h1>
-                        <span>Seguimiento de flujo y excepciones de ventas sin anticipo</span>
-                    </div>
-                    <div class="ops-kpis tw-ops-kpis">
-                        <div class="ops-kpi tw-ops-kpi">
-                            <strong>Novedades en flujo</strong>
-                            <span><asp:Label ID="lblCoordFlujo" runat="server" Text="0"></asp:Label></span>
-                            <small>Pendientes para responder</small>
-                        </div>
-                        <div class="ops-kpi tw-ops-kpi">
-                            <strong>Casos del filtro</strong>
-                            <span><asp:Label ID="lblCoordCasos" runat="server" Text="0"></asp:Label></span>
-                            <small>Excepciones sin anticipo</small>
-                        </div>
-                        <div class="ops-kpi tw-ops-kpi">
-                            <strong>No atendidos</strong>
-                            <span><asp:Label ID="lblCoordNoAtendidos" runat="server" Text="0"></asp:Label></span>
-                            <small>Requieren acción</small>
-                        </div>
-                        <div class="ops-kpi tw-ops-kpi">
-                            <strong>Atendidos</strong>
-                            <span><asp:Label ID="lblCoordAtendidos" runat="server" Text="0"></asp:Label></span>
-                            <small>Ya gestionados</small>
-                        </div>
-                    </div>
-                    <div class="ops-chart-grid tw-ops-chart-grid">
-                        <div class="ops-panel tw-ops-panel">
-                            <h3>Distribución de atención</h3>
-                            <telerik:RadHtmlChart ID="chartCoordAtencion" runat="server" Width="100%" Height="300px" Skin="Bootstrap" Transitions="true">
-                                <PlotArea>
-                                    <Series>
-                                        <telerik:PieSeries DataFieldY="Total" NameField="Estado" StartAngle="90">
-                                            <LabelsAppearance DataFormatString="{0}" Position="OutsideEnd"></LabelsAppearance>
-                                            <TooltipsAppearance DataFormatString="{0} casos"></TooltipsAppearance>
-                                        </telerik:PieSeries>
-                                    </Series>
-                                </PlotArea>
-                                <Legend>
-                                    <Appearance Position="Bottom"></Appearance>
-                                </Legend>
-                            </telerik:RadHtmlChart>
-                        </div>
-                        <div class="ops-panel tw-ops-panel">
-                            <h3>Carga por vendedor</h3>
-                            <telerik:RadHtmlChart ID="chartCoordVendedor" runat="server" Width="100%" Height="300px" Skin="Bootstrap" Transitions="true">
-                                <PlotArea>
-                                    <Series>
-                                        <telerik:ColumnSeries DataFieldY="Total" Name="Casos">
-                                            <LabelsAppearance Visible="false"></LabelsAppearance>
-                                            <TooltipsAppearance DataFormatString="{0} casos"></TooltipsAppearance>
-                                        </telerik:ColumnSeries>
-                                    </Series>
-                                    <XAxis DataLabelsField="Vendedor">
-                                        <LabelsAppearance RotationAngle="-45"></LabelsAppearance>
-                                    </XAxis>
-                                </PlotArea>
-                                <Legend>
-                                    <Appearance Visible="false"></Appearance>
-                                </Legend>
-                            </telerik:RadHtmlChart>
-                        </div>
-                    </div>
+                <div class="coord-pending" aria-label="Ventas pendientes">
+                    <strong><asp:Label ID="lblPendientes" runat="server" Text="0"></asp:Label></strong>
+                    <span>Pendientes</span>
+                </div>
+            </section>
+
+            <div class="coord-info">
+                <span class="coord-info-icon" aria-hidden="true">i</span>
+                <span>En esta bandeja no se muestran novedades, mensajes generales ni otros tipos de venta. Cuando una venta es aprobada o rechazada deja de aparecer aquí.</span>
+            </div>
+
+            <section class="coord-card">
+                <div class="coord-card-header">
+                    <h2>Pendientes de decisión</h2>
+                    <span>Condición de pago: Sin anticipo</span>
                 </div>
 
-                 <div class="col-md-12 ops-section-title tw-ops-section-title">
-                    NOVEDADES PENDIENTES EN FLUJO
-                </div>
-                <div class="col-md-11 ops-grid-wrap tw-ops-grid-wrap">
-                    <telerik:RadGrid ID="RadGrid1" runat="server" OnItemCommand="RadGrid1_ItemCommand">
-                        <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                        <MasterTableView AutoGenerateColumns="False">
+                <div class="coord-grid-wrap">
+                    <telerik:RadGrid ID="RadGridVentas" runat="server"
+                        CssClass="coord-grid"
+                        RenderMode="Lightweight"
+                        GridLines="None"
+                        AllowPaging="True"
+                        AllowSorting="True"
+                        PageSize="20"
+                        OnNeedDataSource="RadGridVentas_NeedDataSource"
+                        OnItemCommand="RadGridVentas_ItemCommand">
+                        <GroupingSettings CollapseAllTooltip="Contraer todos los grupos" />
+                        <MasterTableView DataKeyNames="COD" AutoGenerateColumns="False" TableLayout="Fixed">
+                            <PagerStyle Mode="NextPrevAndNumeric" PageButtonCount="5"
+                                AlwaysVisible="true"
+                                PagerTextFormat="{4} página {0} de {1}, registros {2} al {3} de {5}" />
+                            <NoRecordsTemplate>
+                                <div class="coord-empty">No hay ventas sin anticipo pendientes de aprobación.</div>
+                            </NoRecordsTemplate>
                             <Columns>
-                                 <telerik:GridBoundColumn DataField="COD" FilterControlAltText="Filter COD column" HeaderText="COD" SortExpression="COD" UniqueName="COD" Display="false">
-                                    </telerik:GridBoundColumn>
-                                  <telerik:GridBoundColumn DataField="sec" FilterControlAltText="Filter sec column" HeaderText="sec" SortExpression="sec" UniqueName="sec" Display="false">
-                                    </telerik:GridBoundColumn>
-                                  <telerik:GridBoundColumn DataField="idEmisor" Display="false" FilterControlAltText="Filter idEmisor column" HeaderText="idEmisor" SortExpression="idEmisor" UniqueName="idEmisor"></telerik:GridBoundColumn>
-                                    <telerik:GridBoundColumn DataField="idReceptor" Display="false" FilterControlAltText="Filter idReceptor column" HeaderText="idReceptor" SortExpression="idReceptor" UniqueName="idReceptor"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="VENDEDOR" FilterControlAltText="Filter VENDEDOR column" HeaderText="VENDEDOR SERVICIO" SortExpression="VENDEDOR" UniqueName="VENDEDOR">
-                                </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="fechaVenta" FilterControlAltText="Filter fechaVenta column" HeaderText="FECHA INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta">
-                                </telerik:GridBoundColumn>
-<%--                                <telerik:GridBoundColumn DataField="PROCESO" FilterControlAltText="Filter PROCESO column" HeaderText="PROCESO" SortExpression="PROCESO" UniqueName="PROCESO">
-                                </telerik:GridBoundColumn>--%>
-                                <telerik:GridBoundColumn DataField="CLIENTE" FilterControlAltText="Filter CLIENTE column" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE">
-                                </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="SERVICIO" FilterControlAltText="Filter SERVICIO column" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO">
-                                </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="ESTADOPROCESO" FilterControlAltText="Filter ESTADOPROCESO column" HeaderText="ESTADO PROCESO" SortExpression="ESTADOPROCESO" UniqueName="ESTADOPROCESO">
-                                </telerik:GridBoundColumn>
-                                     <telerik:GridBoundColumn DataField="FECHA" FilterControlAltText="Filter FECHA column" HeaderText="FECHA ORIGEN" SortExpression="FECHA" UniqueName="FECHA">
-                                </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="MensajeEmisor" FilterControlAltText="Filter MensajeEmisor column" HeaderText="MENSAJE" SortExpression="MensajeEmisor" UniqueName="MensajeEmisor">
-                                </telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="MensajeReceptor" FilterControlAltText="Filter MensajeReceptor column" HeaderText="RESPUESTA" SortExpression="MensajeReceptor" UniqueName="MensajeReceptor">
-                                </telerik:GridBoundColumn>
-                                   <telerik:GridTemplateColumn DataField="boton" HeaderText="" SortExpression="">
-                                        <ItemTemplate>
-                                            <asp:Button ID="btnReceptor" runat="server" Text="Responder" CommandName="MensajeReceptor" />
-                                        </ItemTemplate>
-                                       </telerik:GridTemplateColumn>
-                                 <telerik:GridTemplateColumn DataField="ATENDIDO" HeaderText="ATENDIDO" SortExpression="ATENDIDO">
+                                <telerik:GridTemplateColumn HeaderText="Nº Proceso" SortExpression="PROCESO" HeaderStyle-Width="8%">
                                     <ItemTemplate>
-                                        <asp:CheckBox ID="chkAtendido" runat="server"  Checked='<%# DataBinder.Eval(Container, "DataItem.atendido") %>' />
+                                        <span class="coord-process"><%# Eval("PROCESO") %></span>
                                     </ItemTemplate>
                                 </telerik:GridTemplateColumn>
-                                  <telerik:GridButtonColumn ButtonType="ImageButton" CommandName="Editar" ImageUrl="~/imagenes/GRABAR.png" Text="Editar" UniqueName="Editar">
-                                    </telerik:GridButtonColumn>
+
+                                <telerik:GridBoundColumn DataField="FECHAINGRESO" HeaderText="Ingreso" SortExpression="FECHAINGRESO" HeaderStyle-Width="8%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
+
+                                <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="Vendedor" SortExpression="VENDEDOR" HeaderStyle-Width="10%"></telerik:GridBoundColumn>
+
+                                <telerik:GridTemplateColumn HeaderText="Cliente" SortExpression="CLIENTE" HeaderStyle-Width="15%">
+                                    <ItemTemplate>
+                                        <span class="coord-client"><%# Eval("CLIENTE") %></span>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+
+                                <telerik:GridTemplateColumn HeaderText="Servicio" SortExpression="SERVICIO" HeaderStyle-Width="12%">
+                                    <ItemTemplate>
+                                        <span class="coord-service"><%# Eval("SERVICIO") %></span>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+
+                                <telerik:GridTemplateColumn HeaderText="Detalle" HeaderStyle-Width="16%">
+                                    <ItemTemplate>
+                                        <span class="coord-detail" title='<%# Eval("DETALLE") %>'><%# Eval("DETALLE") %></span>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+
+                                <telerik:GridTemplateColumn HeaderText="Total" SortExpression="TOTAL" HeaderStyle-Width="8%">
+                                    <ItemTemplate>
+                                        <span class="coord-total">$<%# Eval("TOTAL", "{0:N2}") %></span>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+
+                                <telerik:GridTemplateColumn HeaderText="Condición" HeaderStyle-Width="9%">
+                                    <ItemTemplate>
+                                        <span class="coord-condition">Sin anticipo</span>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+
+                                <telerik:GridTemplateColumn HeaderText="Motivo / observación" HeaderStyle-Width="15%">
+                                    <ItemTemplate>
+                                        <asp:TextBox ID="txtMotivo" runat="server"
+                                            CssClass="coord-reason"
+                                            TextMode="MultiLine"
+                                            MaxLength="500"
+                                            placeholder="Obligatorio si rechaza"></asp:TextBox>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
+
+                                <telerik:GridTemplateColumn HeaderText="Decisión" HeaderStyle-Width="10%">
+                                    <ItemTemplate>
+                                        <div class="coord-actions">
+                                            <asp:LinkButton ID="btnAprobar" runat="server"
+                                                CssClass="coord-btn coord-btn-approve"
+                                                CommandName="AprobarVenta"
+                                                CausesValidation="false"
+                                                OnClientClick="return confirm('¿Aprobar esta venta sin anticipo?');">Aprobar</asp:LinkButton>
+                                            <asp:LinkButton ID="btnRechazar" runat="server"
+                                                CssClass="coord-btn coord-btn-reject"
+                                                CommandName="RechazarVenta"
+                                                CausesValidation="false"
+                                                OnClientClick="return confirm('¿Rechazar esta venta sin anticipo?');">Rechazar</asp:LinkButton>
+                                        </div>
+                                    </ItemTemplate>
+                                </telerik:GridTemplateColumn>
                             </Columns>
                         </MasterTableView>
                     </telerik:RadGrid>
-                    <hr />
-                     <div class="col-md-12 ops-section-title tw-ops-section-title">
-                    VENTAS SIN ANTICIPO PENDIENTES
                 </div>
-                    <div class="ops-filter">
-                             <asp:DropDownList ID="DropDownList1" runat="server" AutoPostBack="True" OnSelectedIndexChanged="DropDownList1_SelectedIndexChanged">
-                                 <asp:ListItem Value ="1" Text ="Personales no atendidos"></asp:ListItem>
-                                 <asp:ListItem Value ="2" Text ="Personales atendidos"></asp:ListItem>
-                                 <asp:ListItem Value ="3" Text ="Todos"></asp:ListItem>
-                                 <asp:ListItem Value ="4" Text ="Todos atendidos"></asp:ListItem>
-                                 <asp:ListItem Value ="5" Text ="Todos no atendidos"></asp:ListItem>
-                             </asp:DropDownList></div>
-                    <telerik:RadGrid ID="RadGrid2" runat="server" OnItemCommand="RadGrid2_FlujoVentas_ItemCommand" OnNeedDataSource="RadGrid2_NeedDataSource">
-                        <GroupingSettings CollapseAllTooltip="Collapse all groups" />
-                        <MasterTableView DataKeyNames="COD" AutoGenerateColumns="False">
-                            <Columns>
-                                 <telerik:GridBoundColumn DataField="COD" FilterControlAltText="Filter COD column" HeaderText="COD" SortExpression="COD" UniqueName="COD" Display="false">
-                                    </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="sec" FilterControlAltText="Filter sec column" HeaderText="sec" SortExpression="sec" UniqueName="sec" Display="false">
-                                    </telerik:GridBoundColumn>
-                                  <telerik:GridBoundColumn DataField="idEmisor" Display="false" FilterControlAltText="Filter idEmisor column" HeaderText="idEmisor" SortExpression="idEmisor" UniqueName="idEmisor"></telerik:GridBoundColumn>
-                                    <telerik:GridBoundColumn DataField="idReceptor" Display="false" FilterControlAltText="Filter idReceptor column" HeaderText="idReceptor" SortExpression="idReceptor" UniqueName="idReceptor"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="VENDEDOR" FilterControlAltText="Filter VENDEDOR column" HeaderText="VENDEDOR SERVICIO" SortExpression="VENDEDOR" UniqueName="VENDEDOR">
-                                </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="fechaVenta" FilterControlAltText="Filter fechaVenta column" HeaderText="FECHA INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta">
-                                </telerik:GridBoundColumn>                             
-                                <telerik:GridBoundColumn DataField="CLIENTE" FilterControlAltText="Filter CLIENTE column" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE">
-                                </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="SERVICIO" FilterControlAltText="Filter SERVICIO column" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO">
-                                </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="DETALLE" FilterControlAltText="Filter DETALLE column" HeaderText="DETALLE" SortExpression="DETALLE" UniqueName="DETALLE">
-                                </telerik:GridBoundColumn>                            
-                                <telerik:GridBoundColumn DataField="condicionesPago" FilterControlAltText="Filter condicionesPago column" HeaderText="CONDICIONES DE PAGO" SortExpression="condicionesPago" UniqueName="condicionesPago">
-                                </telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="acuerdopago" FilterControlAltText="Filter acuerdopago column" HeaderText="ACUERDO DE PAGO" SortExpression="acuerdopago" UniqueName="acuerdopago">
-                                </telerik:GridBoundColumn>           
-                                <telerik:GridTemplateColumn DataField="ESTADOSERV" HeaderText="ESTADO" SortExpression="ESTADOSERV">
-                                    <ItemTemplate>
-                                        <asp:DropDownList ID="ddlEstadoServicio" runat="server">
-                                            <asp:ListItem Text="Pendiente" Value="PENDIENTE"></asp:ListItem>
-                                            <asp:ListItem Text="Aprobar venta" Value="APROBADO"></asp:ListItem>
-                                            <asp:ListItem Text="Rechazar" Value="RECHAZADO"></asp:ListItem>
-                                        </asp:DropDownList>
-                                    </ItemTemplate>
-                                </telerik:GridTemplateColumn>
-                                <telerik:GridTemplateColumn DataField="MOTIVO" HeaderText="MOTIVO" SortExpression="MOTIVO">
-                                    <ItemTemplate>
-                                        <asp:TextBox ID="txtMotivoNegado" runat="server"  Text= '<%# DataBinder.Eval(Container, "DataItem.observacionCoordinador") %>' TextMode="MultiLine"></asp:TextBox>
-                                    </ItemTemplate>
-                                </telerik:GridTemplateColumn>
-                                          <telerik:GridBoundColumn DataField="MensajeEmisor" FilterControlAltText="Filter MensajeEmisor column" HeaderText="MENSAJE" SortExpression="MensajeEmisor" UniqueName="MensajeEmisor">
-                                </telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="MensajeReceptor" FilterControlAltText="Filter MensajeReceptor column" HeaderText="RESPUESTA" SortExpression="MensajeReceptor" UniqueName="MensajeReceptor"></telerik:GridBoundColumn>
-                    
-                                 <telerik:GridBoundColumn DataField="estadoAprobado" FilterControlAltText="Filter estadoAprobado column" HeaderText="estadoAprobado" SortExpression="estadoAprobado" UniqueName="estadoAprobado" Display="false">
-                                    </telerik:GridBoundColumn>
-                                <telerik:GridTemplateColumn DataField="boton" HeaderText="" SortExpression="">
-                                        <ItemTemplate>
-                                            <asp:Button ID="btnReceptor" runat="server" Text="Responder" CommandName="MensajeReceptor" />
-                                        </ItemTemplate>
-                                    </telerik:GridTemplateColumn>
-                                 <telerik:GridTemplateColumn DataField="ATENDIDO" HeaderText="ATENDIDO" SortExpression="ATENDIDO">
-                                    <ItemTemplate>
-                                        <asp:CheckBox ID="chkAtendido" runat="server" Checked='<%# DataBinder.Eval(Container, "DataItem.atendido") %>' />
-                                    </ItemTemplate>
-                                </telerik:GridTemplateColumn>
-                                <telerik:GridButtonColumn ButtonType="PushButton" CommandName="Editar" Text="Guardar decisi&oacute;n" UniqueName="Editar">
-                                    </telerik:GridButtonColumn>
-                            </Columns>
-                        </MasterTableView>
-                    </telerik:RadGrid>       
-                </div>
-                <div class="clearfix "></div>
-
-                <!-- === END CONTENT === -->
-                <!-- === BEGIN FOOTER === -->
-                <div id="base">
-                    <div class="container bottom-border padding-vert-30">
-                        <div class="row">
-                            <!-- Disclaimer -->
-                            <!-- End Disclaimer -->
-                            <!-- Contact Details -->
-                            <!-- End Contact Details -->
-                            <!-- Sample Menu -->
-                            <!-- End Sample Menu -->
-                        </div>
-                    </div>
-                </div>
-                <!-- Footer -->
-                <div id="footer" class="background-grey noprint">
-                    <div class="container">
-                        <div class="row">
-                            <!-- Footer Menu -->
-                            <!-- End Footer Menu -->
-                            <!-- Copyright -->
-                            <div id="copyright" class="col-md-12">
-                                <p style="text-align: center">Copyright © <a href="http://www.hospitaliec.com">Hospitali</a> | Design: <a href="http://www.hospitaliec.com" title="Hospitali">Hospitali</a></p>
-                            </div>
-                            <!-- End Copyright -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-              <telerik:RadWindow ID="RadWindow1" runat="server" Width="600px" Height="500px">
-            <ContentTemplate>
-                <table style="margin: 0 auto; width: 90%">
-                    <tr>
-                        <td style="text-align: center; background-color: cornflowerblue; color: white; height: 50PX">
-                            <h2>MENSAJE</h2>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td style="text-align: center;">
-                            <asp:TextBox ID="txtEnvio" runat="server" TextMode="MultiLine" Height="200px" Width="100%"></asp:TextBox>
-                        </td>
-                    </tr>
-                </table>
-                <div style="width: 100%; text-align: center">
-                    <asp:Button ID="Button1" runat="server" Text="Enviar mensaje" OnClick="Button1_Click" />
-                    <asp:Label ID="lblIdMensaje" runat="server" Visible="False"></asp:Label>
-                </div>
-            </ContentTemplate>
-        </telerik:RadWindow>
-        </telerik:RadAjaxPanel>
- </asp:Content>
-
+            </section>
+        </main>
+    </telerik:RadAjaxPanel>
+</asp:Content>
