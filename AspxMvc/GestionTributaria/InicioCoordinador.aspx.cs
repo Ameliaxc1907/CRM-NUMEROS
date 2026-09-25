@@ -20,11 +20,14 @@ namespace AspxMvc.GestionTributaria
 
             Page.Title = "Ventas sin anticipo";
 
+            // No redirigir fuera de la página cuando el usuario no puede resolver.
+            // La redirección anterior terminaba cargando /Comercial y daba la impresión
+            // de que la página se duplicaba. La propia bandeja controla qué datos mostrar.
             int usuarioId = ObtenerUsuarioId();
             int tipoUsuario = ObtenerTipoUsuario();
             if (!VentasFlujoService.PuedeResolverExcepcionSinAnticipo(usuarioId, tipoUsuario))
             {
-                Response.Redirect("~/Comercial");
+                lblPendientes.Text = "0";
             }
         }
 
