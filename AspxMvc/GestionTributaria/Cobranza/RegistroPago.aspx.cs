@@ -240,6 +240,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
                     ((TextBox)row.FindControl("txtEditObservacion")).Text,
                     LeerEntero(Session["userId"]), true);
                 gvPendientesIngresados.EditIndex = -1;
+                CargarDocumentos();
+                CargarDetalleDocumento();
                 CargarPagosIngresados();
                 MostrarMensaje("El pago pendiente fue actualizado.");
             }
@@ -257,6 +259,8 @@ namespace AspxMvc.GestionTributaria.Cobranza
             {
                 _dataAccess.EliminarPagoStandBy(Convert.ToInt32(e.CommandArgument), LeerEntero(Session["userId"]), true);
                 gvPendientesIngresados.EditIndex = -1;
+                CargarDocumentos();
+                CargarDetalleDocumento();
                 CargarPagosIngresados();
                 MostrarMensaje("El pago pendiente fue eliminado.");
             }
