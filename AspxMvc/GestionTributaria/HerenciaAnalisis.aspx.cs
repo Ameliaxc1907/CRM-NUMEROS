@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Web;
+using System.Web.UI;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -111,7 +112,10 @@ namespace AspxMvc.GestionTributaria
                     { Mensaje("El avance quedó guardado, pero no fue posible finalizar el proceso.", false); return; }
                     btnGuardar.Enabled = btnFinalizar.Enabled = false; hfSoloLectura.Value = "1";
                     lblEstado.Text = "Caso finalizado";
-                    Mensaje("Declaración SRI registrada. Caso finalizado y proceso avanzado. La información permanece guardada.", true);
+                    Mensaje("Declaración SRI registrada. Caso finalizado y proceso avanzado. Redirigiendo a la bandeja de Análisis...", true);
+                    string urlFlujo = ResolveUrl("~/GestionTributaria/PrincipalFlujo.aspx");
+                    ScriptManager.RegisterStartupScript(this, GetType(), "finalizadoRedirect",
+                        "alert('Declaración SRI registrada. Caso finalizado y proceso avanzado.'); window.location.href='" + urlFlujo + "';", true);
                 }
                 else
                 {

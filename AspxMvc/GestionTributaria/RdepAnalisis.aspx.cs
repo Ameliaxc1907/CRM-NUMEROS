@@ -140,6 +140,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void Page_PreRender(object sender, EventArgs e)
         {
+            CargarProyeccionDisponible();
             try
             {
                 var fuente = TrabajadoresNominaDisponibles();
@@ -164,6 +165,125 @@ namespace AspxMvc.GestionTributaria
             {
                 pnlNomina.Visible = false;
                 System.Diagnostics.Trace.TraceWarning("RDEP, trabajadores de Nómina: " + ex.GetType().Name);
+            }
+        }
+
+        private List<ProyeccionGastosStore.Candidato> TrabajadoresProyeccionDisponibles()
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                int ventaId = IdClienteServicio;
+                var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(v => v.sec == ventaId);
+                var servicio = venta == null ? null : db.GTSERVICIOS.FirstOrDefault(s => s.idServicio == venta.idServicio);
+                if (venta == null || !RdepStore.EsRdep(venta.idServicio.GetValueOrDefault(), servicio == null ? null : servicio.descripcion) ||
+                    !venta.idCliente.HasValue || (IdCliente > 0 && IdCliente != venta.idCliente.Value) ||
+                    (venta.estadoProceso != 2 && venta.estadoProceso != 6) ||
+                    string.Equals(venta.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(venta.estado, "ELIMINADO", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(venta.estadoEliminado, "SI", StringComparison.OrdinalIgnoreCase))
+                    return new List<ProyeccionGastosStore.Candidato>();
+                int usuario, perfil;
+                int.TryParse(Convert.ToString(Session["userId"]), out usuario);
+                int.TryParse(Convert.ToString(Session["tipouser"]), out perfil);
+                if (perfil != 1 && perfil != 7 && perfil != 13 &&
+                    ((perfil != 4 && perfil != 10) || venta.asignacionUsuario != usuario))
+                    return new List<ProyeccionGastosStore.Candidato>();
+                if (!ProyeccionGastosStore.Anio(venta.anio).HasValue)
+                {
+                    pnlProyeccionSinAnio.Visible = true;
+                    return new List<ProyeccionGastosStore.Candidato>();
+                }
+                return ProyeccionGastosStore.CandidatosProyeccion(ventaId)
+                    .Where(t => ProyeccionGastosStore.TipoNormalizado(t.TipoIdentificacion) != null &&
+                        !string.IsNullOrWhiteSpace(t.Identificacion) && t.Identificacion.Length <= 13 &&
+                        !string.IsNullOrWhiteSpace(t.Nombres) && !string.IsNullOrWhiteSpace(t.Apellidos)).ToList();
+            }
+        }
+
+        private void CargarProyeccionDisponible()
+        {
+            pnlProyeccion.Visible = false;
+            pnlProyeccionSinAnio.Visible = false;
+            try
+            {
+                var fuente = TrabajadoresProyeccionDisponibles();
+                var existentes = new HashSet<string>(ListaTrabajadores.Where(r => r.empleado != null)
+                    .Select(r => ClaveRdep(r.empleado.tipIdRet, r.empleado.idRet)), StringComparer.Ordinal);
+                pnlProyeccion.Visible = fuente.Any(t => !existentes.Contains(ProyeccionGastosStore.Clave(t.TipoIdentificacion, t.Identificacion)));
+                if (!pnlProyeccion.Visible) return;
+                var html = new StringBuilder();
+                var repetidos = new HashSet<string>(fuente.GroupBy(t => ProyeccionGastosStore.Clave(t.TipoIdentificacion, t.Identificacion))
+                    .Where(g => g.Count() > 1).Select(g => g.Key), StringComparer.Ordinal);
+                foreach (var t in fuente)
+                {
+                    bool registrado = existentes.Contains(ProyeccionGastosStore.Clave(t.TipoIdentificacion, t.Identificacion));
+                    string id = t.Id.ToString(CultureInfo.InvariantCulture);
+                    string disabled = registrado ? " disabled='disabled'" : "";
+                    string conflicto = repetidos.Contains(ProyeccionGastosStore.Clave(t.TipoIdentificacion, t.Identificacion)) ? " data-conflict='1'" : "";
+                    html.Append("<tr><td><input class='radPreventDecorate' type='checkbox' name='proyeccionSeleccion' value='")
+                        .Append(id).Append("'").Append(disabled).Append(conflicto).Append(" /></td><td>")
+                        .Append(HttpUtility.HtmlEncode(t.Identificacion)).Append("</td><td>")
+                        .Append(HttpUtility.HtmlEncode((t.Apellidos + " " + t.Nombres).Trim())).Append("</td><td>Proyección #")
+                        .Append(t.CasoOrigen.ToString(CultureInfo.InvariantCulture)).Append("</td><td>");
+                    if (t.NumeroCargas.HasValue)
+                        html.Append(t.NumeroCargas.Value.ToString(CultureInfo.InvariantCulture))
+                            .Append(" <label><input class='radPreventDecorate' type='checkbox' name='proyeccionCargas' value='")
+                            .Append(id).Append("'").Append(disabled).Append(" /> Usar valor</label>");
+                    else html.Append("—");
+                    html.Append("</td><td>").Append(registrado ? "YA REGISTRADO" : "Disponible").Append("</td></tr>");
+                }
+                litProyeccion.Text = html.ToString();
+            }
+            catch (Exception ex)
+            {
+                pnlProyeccion.Visible = false;
+                System.Diagnostics.Trace.TraceWarning("RDEP, trabajadores de Proyección: " + ex.GetType().Name);
+            }
+        }
+
+        protected void btnImportarProyeccion_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var fuente = TrabajadoresProyeccionDisponibles().ToDictionary(t => t.Id);
+                var seleccion = (Request.Form.GetValues("proyeccionSeleccion") ?? new string[0])
+                    .SelectMany(v => v.Split(',')).Select(v => { int id; return int.TryParse(v, out id) ? id : 0; })
+                    .Where(id => id > 0).Distinct().ToList();
+                var usarCargas = new HashSet<int>((Request.Form.GetValues("proyeccionCargas") ?? new string[0])
+                    .SelectMany(v => v.Split(',')).Select(v => { int id; return int.TryParse(v, out id) ? id : 0; }).Where(id => id > 0));
+                if (seleccion.Any(id => !fuente.ContainsKey(id)))
+                    throw new InvalidOperationException("Un trabajador ya no está disponible para este cliente y ejercicio.");
+                var lista = ListaTrabajadores;
+                var existentes = new HashSet<string>(lista.Where(r => r.empleado != null)
+                    .Select(r => ClaveRdep(r.empleado.tipIdRet, r.empleado.idRet)), StringComparer.Ordinal);
+                var elegidos = seleccion.Select(id => fuente[id]).ToList();
+                if (elegidos.GroupBy(t => ProyeccionGastosStore.Clave(t.TipoIdentificacion, t.Identificacion)).Any(g => g.Count() > 1))
+                    throw new InvalidOperationException("Seleccione un solo origen por trabajador cuando haya varias proyecciones.");
+                int agregados = 0;
+                foreach (var t in elegidos)
+                {
+                    string tipo = ProyeccionGastosStore.TipoNormalizado(t.TipoIdentificacion);
+                    if (!existentes.Add(ClaveRdep(tipo, t.Identificacion))) continue;
+                    var nuevo = new RdepRegistro();
+                    nuevo.empleado.tipIdRet = tipo;
+                    nuevo.empleado.idRet = t.Identificacion;
+                    nuevo.empleado.nombreTrab = t.Nombres;
+                    nuevo.empleado.apellidoTrab = t.Apellidos;
+                    if (usarCargas.Contains(t.Id) && t.NumeroCargas.HasValue)
+                        nuevo.empleado.numCargRebGastPers = t.NumeroCargas.Value;
+                    lista.Add(nuevo);
+                    agregados++;
+                }
+                ListaTrabajadores = lista;
+                ActualizarTabla();
+                MostrarMensaje(agregados > 0
+                    ? agregados + " trabajador(es) incorporado(s) al borrador de RDEP. Complete los campos pendientes y guarde el avance."
+                    : "No se agregaron trabajadores: selección vacía o ya registrados.", agregados > 0 ? "success" : "info");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("RDEP, importar Proyección: " + ex.GetType().Name);
+                MostrarMensaje(ex is InvalidOperationException ? ex.Message : "No se pudo consultar Proyección. El borrador de RDEP se conserva.", "danger");
             }
         }
 

@@ -1267,6 +1267,29 @@
                 </div>
             </asp:Panel>
 
+            <asp:Panel ID="pnlProyeccionSinAnio" runat="server" Visible="false" Style="padding:9px 16px;color:#8b5207;background:#fff8ea;border-bottom:1px solid #efd29a;font-size:12px;">
+                No se puede buscar trabajadores de Proyección de Gastos: este caso RDEP no tiene año fiscal registrado en la venta.
+            </asp:Panel>
+
+            <asp:Panel ID="pnlProyeccion" runat="server" Style="padding:12px 16px; border-bottom:1px solid #d7e6f5;" Visible="false">
+                <a href="#" role="button" class="rdep-nomina-open" onclick="document.getElementById('rdepProyeccionModal').hidden=false;return false;" onkeydown="if(event.key===' '){event.preventDefault();this.click();}">↓ Agregar desde Proyección de Gastos</a>
+                <span style="margin-left:8px;color:#64748b;font-size:12px;">Solo se incorpora la identidad. Las cargas requieren selección expresa; guarde el avance para conservar los datos.</span>
+                <div id="rdepProyeccionModal" hidden="hidden" style="position:fixed;inset:0;z-index:2000;background:rgba(15,35,57,.58);padding:5vh 12px;overflow:auto;">
+                    <div style="max-width:820px;margin:auto;background:white;border:1px solid #c9deed;border-radius:10px;box-shadow:0 18px 45px rgba(12,35,56,.25);overflow:hidden;">
+                        <div style="padding:15px 18px;background:#f0f8ff;color:#075985;font-weight:800;">TRABAJADORES DISPONIBLES DESDE PROYECCIÓN DE GASTOS</div>
+                        <div style="padding:15px 18px;overflow:auto;max-height:55vh;">
+                            <label class="rdep-nomina-select-all radPreventDecorate"><input class="radPreventDecorate" type="checkbox" onchange="var elegido=this.checked;document.querySelectorAll('#rdepProyeccionModal input[name=proyeccionSeleccion]').forEach(function(c){if(!c.disabled&amp;&amp;c.getAttribute('data-conflict')!=='1')c.checked=elegido;})" /> Seleccionar todos los disponibles sin origen duplicado</label>
+                            <p style="font-size:12px;color:#64748b;">Si un trabajador aparece en varias proyecciones, elija un solo origen.</p>
+                            <table class="dimm-grid-table" style="width:100%;margin-top:10px;"><thead><tr><th>Seleccionar</th><th>Identificación</th><th>Trabajador</th><th>Origen</th><th>Cargas disponibles</th><th>Estado</th></tr></thead><tbody><asp:Literal ID="litProyeccion" runat="server" /></tbody></table>
+                        </div>
+                        <div style="padding:12px 18px;border-top:1px solid #d7e6f5;display:flex;justify-content:flex-end;gap:8px;">
+                            <a href="#" role="button" class="rdep-nomina-cancel" onclick="document.getElementById('rdepProyeccionModal').hidden=true;return false;" onkeydown="if(event.key===' '){event.preventDefault();this.click();}">Cancelar</a>
+                            <asp:LinkButton ID="btnImportarProyeccion" runat="server" CssClass="btn-action-primary" OnClick="btnImportarProyeccion_Click">Agregar seleccionados</asp:LinkButton>
+                        </div>
+                    </div>
+                </div>
+            </asp:Panel>
+
             <!-- BUSCADOR EXACTO DEL DIMM -->
             <div class="dimm-search-bar">
                 <div class="dimm-search-group">

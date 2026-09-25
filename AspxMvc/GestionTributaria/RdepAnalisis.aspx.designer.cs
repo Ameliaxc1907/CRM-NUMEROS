@@ -8,6 +8,10 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlNomina;
         protected global::System.Web.UI.WebControls.Literal litNomina;
         protected global::System.Web.UI.WebControls.LinkButton btnImportarNomina;
+        protected global::System.Web.UI.WebControls.Panel pnlProyeccionSinAnio;
+        protected global::System.Web.UI.WebControls.Panel pnlProyeccion;
+        protected global::System.Web.UI.WebControls.Literal litProyeccion;
+        protected global::System.Web.UI.WebControls.LinkButton btnImportarProyeccion;
         protected global::System.Web.UI.WebControls.LinkButton btnValidarRdep;
         protected global::System.Web.UI.WebControls.LinkButton btnGenerarXml;
         protected global::System.Web.UI.WebControls.LinkButton btnFinalizarTop;

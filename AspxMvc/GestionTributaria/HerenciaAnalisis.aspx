@@ -495,9 +495,6 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Guardar Avance
                         </button>
                     </div>
-                    <button type="button" class="h-btn h-btn-close radPreventDecorate" onclick="var bf = document.getElementById('<%= btnFinalizar.ClientID %>'); if (bf) bf.click();">
-                        Finalizar caso <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    </button>
                 </div>
             </section>
         </div>
@@ -1428,11 +1425,29 @@
                 }
 
                 if (finish) {
+                    if (chkDeclarado && !chkDeclarado.checked) {
+                        chkDeclarado.checked = true;
+                        if (byId('hSriCampos')) byId('hSriCampos').hidden = false;
+                    }
                     if (!doc.FechaSri) {
                         alert('Ingrese la fecha en la que se realiz\u00f3 la declaraci\u00f3n en el SRI.');
                         goToStep(5);
                         if (txtFechaSri) txtFechaSri.focus();
                         return false;
+                    }
+                    if (txtFechaSri && txtFechaSri.value) {
+                        var fPartes = txtFechaSri.value.split('-');
+                        if (fPartes.length === 3) {
+                            var fIngreso = new Date(parseInt(fPartes[0], 10), parseInt(fPartes[1], 10) - 1, parseInt(fPartes[2], 10));
+                            var hoy = new Date();
+                            hoy.setHours(23, 59, 59, 999);
+                            if (fIngreso > hoy) {
+                                alert('La fecha de declaraci\u00f3n en el SRI no puede ser futura.');
+                                goToStep(5);
+                                if (txtFechaSri) txtFechaSri.focus();
+                                return false;
+                            }
+                        }
                     }
                     if (!doc.ComprobanteSri) {
                         alert('Ingrese el n\u00famero de comprobante o formulario SRI registrado.');
@@ -1449,6 +1464,9 @@
                     var errBox = byId('hPasoError');
                     var errMsg = (errBox && errBox.textContent) ? errBox.textContent : 'Revise los campos requeridos del formulario antes de continuar.';
                     alert(errMsg);
+                    return false;
+                }
+                if (finish && !confirm('\u00bfEst\u00e1 seguro de finalizar este caso? Esta acci\u00f3n registrar\u00e1 el cierre en el flujo de An\u00e1lisis.')) {
                     return false;
                 }
                 if (payload) payload.value = JSON.stringify(doc);

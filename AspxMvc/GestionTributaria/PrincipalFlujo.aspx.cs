@@ -1028,6 +1028,10 @@ namespace AspxMvc.GestionTributaria
                     {
                         Response.Redirect("../GestionTributaria/RdepAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
                     }
+                    else if (idServParam == 97)
+                    {
+                        Response.Redirect("../GestionTributaria/ProyeccionGastosAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod + "");
+                    }
                     else if (HerenciaStore.EsHerencia(idServParam, descServicio))
                     {
                         Response.Redirect("../GestionTributaria/HerenciaAnalisis.aspx?idCli=" + idCli + "&idServicio=" + cod);

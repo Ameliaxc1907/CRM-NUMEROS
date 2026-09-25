@@ -279,6 +279,7 @@
     <Content Include="GestionTributaria\GTVENTAS.aspx" />
     <Content Include="GestionTributaria\AnexoPatrimonialAnalisis.aspx" />
     <Content Include="GestionTributaria\RdepAnalisis.aspx" />
+    <Content Include="GestionTributaria\ProyeccionGastosAnalisis.aspx" />
     <Content Include="GestionTributaria\HerenciaAnalisis.aspx" />
     <Content Include="GestionTributaria\LegalizacionDecimosAnalisis.aspx" />
     <Content Include="GestionTributaria\NominaAnalisis.aspx" />
@@ -1705,6 +1706,15 @@
       <DependentUpon>RdepAnalisis.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\RdepStore.cs" />
+    <Compile Include="GestionTributaria\ProyeccionGastosStore.cs" />
+    <Compile Include="GestionTributaria\ProyeccionGastosMotor.cs" />
+    <Compile Include="GestionTributaria\ProyeccionGastosAnalisis.aspx.cs">
+      <DependentUpon>ProyeccionGastosAnalisis.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ProyeccionGastosAnalisis.aspx.designer.cs">
+      <DependentUpon>ProyeccionGastosAnalisis.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\HerenciaStore.cs" />
     <Compile Include="GestionTributaria\HerenciaAnalisis.aspx.cs">
       <DependentUpon>HerenciaAnalisis.aspx</DependentUpon>
