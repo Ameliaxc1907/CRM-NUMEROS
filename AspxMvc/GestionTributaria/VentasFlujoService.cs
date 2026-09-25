@@ -29,8 +29,12 @@ namespace AspxMvc
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                return tipoUsuario == 2 && db.Usuario.Any(a => a.usu_secuencial == usuarioId
-                    && a.tipoUsuario == 2 && a.usu_estado == "A");
+                // El coordinador comercial (perfil 2) resuelve normalmente.
+                // El administrador (perfil 1) conserva acceso global para soporte y supervisión.
+                return (tipoUsuario == 1 || tipoUsuario == 2)
+                    && db.Usuario.Any(a => a.usu_secuencial == usuarioId
+                        && (a.tipoUsuario == 1 || a.tipoUsuario == 2)
+                        && a.usu_estado == "A");
             }
         }
 
