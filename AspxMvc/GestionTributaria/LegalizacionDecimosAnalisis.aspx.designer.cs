@@ -8,6 +8,9 @@ namespace AspxMvc.GestionTributaria
     public partial class LegalizacionDecimosAnalisis
     {
         protected global::System.Web.UI.WebControls.HiddenField hfDocumento;
+        protected global::System.Web.UI.WebControls.HiddenField hfNomina;
+        protected global::System.Web.UI.WebControls.HiddenField hfNominaPendiente;
+        protected global::System.Web.UI.WebControls.Button btnImportarNomina;
         protected global::System.Web.UI.WebControls.HiddenField hfConfiguracion;
         protected global::System.Web.UI.WebControls.HiddenField hfPestana;
         protected global::System.Web.UI.WebControls.HiddenField hfSoloLectura;

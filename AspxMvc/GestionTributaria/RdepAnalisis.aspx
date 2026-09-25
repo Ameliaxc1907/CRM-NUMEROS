@@ -132,6 +132,83 @@
             color: #0284c7 !important;
         }
 
+        .rdep-page-container a.rdep-nomina-open,
+        .rdep-page-container a.rdep-nomina-cancel {
+            appearance: none !important;
+            background-image: none !important;
+            filter: none !important;
+            text-shadow: none !important;
+            border-radius: 6px !important;
+            padding: 7px 14px !important;
+            min-height: 36px !important;
+            box-sizing: border-box;
+            font: 700 0.83rem 'Segoe UI', Arial, sans-serif !important;
+            line-height: 1.2 !important;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none !important;
+        }
+        .rdep-page-container a.rdep-nomina-open {
+            background: #0284c7 !important;
+            border: 1px solid #0369a1 !important;
+            color: #fff !important;
+            box-shadow: 0 1px 3px rgba(2, 132, 199, 0.18) !important;
+        }
+        .rdep-page-container a.rdep-nomina-open:hover {
+            background: #0369a1 !important;
+            color: #fff !important;
+        }
+        .rdep-page-container a.rdep-nomina-cancel {
+            background: #fff6f6 !important;
+            border: 1px solid #efb7bc !important;
+            color: #b42332 !important;
+            box-shadow: 0 1px 2px rgba(180, 35, 50, 0.08) !important;
+        }
+        .rdep-page-container a.rdep-nomina-cancel:hover {
+            background: #ffe8eb !important;
+            border-color: #d98792 !important;
+            color: #992030 !important;
+        }
+        .rdep-page-container a.rdep-nomina-open:focus-visible,
+        .rdep-page-container a.rdep-nomina-cancel:focus-visible {
+            outline: 2px solid #0284c7;
+            outline-offset: 2px;
+        }
+        #rdepNominaModal .rdep-nomina-select-all {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+        }
+        #rdepNominaModal input[type="checkbox"] {
+            appearance: auto !important;
+            -webkit-appearance: checkbox !important;
+            accent-color: #0284c7;
+            display: inline-block !important;
+            position: static !important;
+            width: 17px !important;
+            height: 17px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            vertical-align: middle;
+            opacity: 1 !important;
+            visibility: visible !important;
+            clip: auto !important;
+        }
+        #rdepNominaModal input[type="checkbox"]:focus-visible {
+            outline: 2px solid #0284c7;
+            outline-offset: 2px;
+        }
+        #rdepNominaModal .dimm-grid-table th:first-child,
+        #rdepNominaModal .dimm-grid-table td:first-child {
+            width: 120px;
+            text-align: center;
+        }
+
         .btn-action-danger {
             background: #fee2e2 !important;
             color: #b91c1c !important;
@@ -1172,6 +1249,23 @@
             <div class="rdep-card-header">
                 <span>&#9660; RDEP &bull; Retenciones en la Fuente de Impuesto a la Renta</span>
             </div>
+            <asp:Panel ID="pnlNomina" runat="server" Style="padding:12px 16px; border-bottom:1px solid #d7e6f5;">
+                <a href="#" role="button" class="rdep-nomina-open" onclick="document.getElementById('rdepNominaModal').hidden=false;return false;" onkeydown="if(event.key===' '){event.preventDefault();this.click();}">↓ Agregar desde Nómina</a>
+                <span style="margin-left:8px;color:#64748b;font-size:12px;">Solo se incorpora la identidad. Guarde el avance para conservarla.</span>
+                <div id="rdepNominaModal" hidden="hidden" style="position:fixed;inset:0;z-index:2000;background:rgba(15,35,57,.58);padding:5vh 12px;overflow:auto;">
+                    <div style="max-width:760px;margin:auto;background:white;border:1px solid #c9deed;border-radius:10px;box-shadow:0 18px 45px rgba(12,35,56,.25);overflow:hidden;">
+                        <div style="padding:15px 18px;background:#f0f8ff;color:#075985;font-weight:800;">TRABAJADORES DISPONIBLES DESDE NÓMINA</div>
+                        <div style="padding:15px 18px;overflow:auto;max-height:55vh;">
+                            <label class="rdep-nomina-select-all radPreventDecorate"><input class="radPreventDecorate" type="checkbox" onchange="var elegido=this.checked;document.querySelectorAll('#rdepNominaModal input[name=nominaSeleccion]').forEach(function(c){if(!c.disabled)c.checked=elegido;})" /> Seleccionar todos los disponibles</label>
+                            <table class="dimm-grid-table" style="width:100%;margin-top:10px;"><thead><tr><th>Seleccionar</th><th>Identificación</th><th>Trabajador</th><th>Estado</th></tr></thead><tbody><asp:Literal ID="litNomina" runat="server" /></tbody></table>
+                        </div>
+                        <div style="padding:12px 18px;border-top:1px solid #d7e6f5;display:flex;justify-content:flex-end;gap:8px;">
+                            <a href="#" role="button" class="rdep-nomina-cancel" onclick="document.getElementById('rdepNominaModal').hidden=true;return false;" onkeydown="if(event.key===' '){event.preventDefault();this.click();}">Cancelar</a>
+                            <asp:LinkButton ID="btnImportarNomina" runat="server" CssClass="btn-action-primary" OnClick="btnImportarNomina_Click">Agregar seleccionados</asp:LinkButton>
+                        </div>
+                    </div>
+                </div>
+            </asp:Panel>
 
             <!-- BUSCADOR EXACTO DEL DIMM -->
             <div class="dimm-search-bar">

@@ -43,6 +43,14 @@ namespace AspxMvc.GestionTributaria
             public string Estado { get; set; }
             public ConfiguracionDatos Configuracion { get; set; }
         }
+        public sealed class IdentidadTrabajador
+        {
+            public int Id { get; set; }
+            public string TipoIdentificacion { get; set; }
+            public string Identificacion { get; set; }
+            public string Nombres { get; set; }
+            public string Apellidos { get; set; }
+        }
         public sealed class ConfiguracionDatos
         {
             public int Id { get; set; }
@@ -270,6 +278,31 @@ namespace AspxMvc.GestionTributaria
                 BaseMinimaIessOcupacional = D(r, "BaseMinimaIessOcupacional"),
                 ModalidadD13 = S(r, "ModalidadD13"), ModalidadD14 = S(r, "ModalidadD14"),
                 ModalidadFondo = S(r, "ModalidadFondo"), RegionD14 = S(r, "RegionD14"), Observacion = S(r, "Observacion") };
+        }
+
+        // Solo identidad: la venta abierta habilita la fuente, pero los trabajadores son del cliente.
+        public static List<IdentidadTrabajador> ObtenerTrabajadoresParaCompartir(int cliente)
+        {
+            var lista = new List<IdentidadTrabajador>();
+            if (cliente <= 0) return lista;
+            using (var c = Abrir()) using (var q = Comando(c, null,
+                "SELECT e.Id,e.TipoIdentificacion,e.Identificacion,e.Nombres,e.Apellidos FROM dbo.NominaEmpleado e" +
+                " WHERE e.ClienteId=@cliente AND e.Estado='ACTIVO' AND NULLIF(LTRIM(RTRIM(e.Identificacion)),'') IS NOT NULL" +
+                " AND EXISTS (SELECT 1 FROM dbo.GTCLIENTESSERVICIOS v" +
+                " LEFT JOIN dbo.NominaPeriodo p ON p.IdClienteServicio=v.sec" +
+                " WHERE v.idCliente=e.ClienteId AND v.idServicio IN (85,86,87) AND v.estadoProceso IN (2,6)" +
+                " AND ISNULL(v.estado,'') NOT IN ('COTIZACION','ELIMINADO')" +
+                " AND ISNULL(v.estadoEliminado,'NO') <> 'SI' AND ISNULL(p.Estado,'BORRADOR') <> 'CERRADO')" +
+                " ORDER BY e.Apellidos,e.Nombres,e.Id"))
+            {
+                P(q, "@cliente", cliente);
+                using (var r = q.ExecuteReader()) while (r.Read())
+                    lista.Add(new IdentidadTrabajador { Id = I(r, "Id"), TipoIdentificacion = S(r, "TipoIdentificacion"),
+                        Identificacion = S(r, "Identificacion").Trim(), Nombres = S(r, "Nombres").Trim(),
+                        Apellidos = S(r, "Apellidos").Trim() });
+            }
+            return lista.GroupBy(x => (x.TipoIdentificacion ?? "").Trim().ToUpperInvariant() + "|" +
+                (x.Identificacion ?? "").Trim().ToUpperInvariant()).Select(x => x.First()).ToList();
         }
 
         public static List<Empleado> ObtenerEmpleados(int cliente, int anio, int mes)

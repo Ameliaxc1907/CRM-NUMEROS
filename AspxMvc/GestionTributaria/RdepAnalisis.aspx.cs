@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -92,6 +93,117 @@ namespace AspxMvc.GestionTributaria
                     LimpiarFormularioTrabajador();
                 }
                 VerificarEstadoServicio();
+            }
+        }
+
+        private List<NominaStore.IdentidadTrabajador> TrabajadoresNominaDisponibles()
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                int ventaId = IdClienteServicio;
+                var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(v => v.sec == ventaId);
+                var servicio = venta == null ? null : db.GTSERVICIOS.FirstOrDefault(s => s.idServicio == venta.idServicio);
+                if (venta == null || !RdepStore.EsRdep(venta.idServicio.GetValueOrDefault(), servicio == null ? null : servicio.descripcion) || !venta.idCliente.HasValue ||
+                    (IdCliente > 0 && IdCliente != venta.idCliente.Value) ||
+                    (venta.estadoProceso != 2 && venta.estadoProceso != 6) ||
+                    string.Equals(venta.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(venta.estado, "ELIMINADO", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(venta.estadoEliminado, "SI", StringComparison.OrdinalIgnoreCase))
+                    return new List<NominaStore.IdentidadTrabajador>();
+                int usuario, perfil;
+                int.TryParse(Convert.ToString(Session["userId"]), out usuario);
+                int.TryParse(Convert.ToString(Session["tipouser"]), out perfil);
+                if (perfil != 1 && perfil != 7 && perfil != 13 &&
+                    ((perfil != 4 && perfil != 10) || venta.asignacionUsuario != usuario))
+                    return new List<NominaStore.IdentidadTrabajador>();
+                return NominaStore.ObtenerTrabajadoresParaCompartir(venta.idCliente.Value)
+                    .Where(t => (t.Identificacion ?? "").Length <= 13 && TipoRdep(t.TipoIdentificacion) != null)
+                    .ToList();
+            }
+        }
+
+        private static string TipoRdep(string tipo)
+        {
+            switch ((tipo ?? "").Trim().ToUpperInvariant())
+            {
+                case "CEDULA": return "C";
+                case "PASAPORTE": return "P";
+                case "RUC": return "R";
+                default: return null;
+            }
+        }
+
+        private static string ClaveRdep(string tipo, string numero)
+        {
+            return (tipo ?? "").Trim().ToUpperInvariant() + "|" + (numero ?? "").Trim().ToUpperInvariant();
+        }
+
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            try
+            {
+                var fuente = TrabajadoresNominaDisponibles();
+                pnlNomina.Visible = fuente.Count > 0;
+                if (!pnlNomina.Visible) return;
+                var existentes = new HashSet<string>(ListaTrabajadores.Where(r => r.empleado != null)
+                    .Select(r => ClaveRdep(r.empleado.tipIdRet, r.empleado.idRet)), StringComparer.Ordinal);
+                var html = new StringBuilder();
+                foreach (var trabajador in fuente)
+                {
+                    bool registrado = existentes.Contains(ClaveRdep(TipoRdep(trabajador.TipoIdentificacion), trabajador.Identificacion));
+                    html.Append("<tr><td><input class='radPreventDecorate' type='checkbox' name='nominaSeleccion' value='")
+                        .Append(trabajador.Id.ToString(CultureInfo.InvariantCulture)).Append("'")
+                        .Append(registrado ? " disabled='disabled'" : "").Append(" /></td><td>")
+                        .Append(HttpUtility.HtmlEncode(trabajador.Identificacion)).Append("</td><td>")
+                        .Append(HttpUtility.HtmlEncode((trabajador.Apellidos + " " + trabajador.Nombres).Trim()))
+                        .Append("</td><td>").Append(registrado ? "YA REGISTRADO" : "Disponible").Append("</td></tr>");
+                }
+                litNomina.Text = html.ToString();
+            }
+            catch (Exception ex)
+            {
+                pnlNomina.Visible = false;
+                System.Diagnostics.Trace.TraceWarning("RDEP, trabajadores de Nómina: " + ex.GetType().Name);
+            }
+        }
+
+        protected void btnImportarNomina_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var fuente = TrabajadoresNominaDisponibles().ToDictionary(t => t.Id);
+                var seleccion = (Request.Form.GetValues("nominaSeleccion") ?? new string[0])
+                    .SelectMany(v => v.Split(',')).Select(v => { int id; return int.TryParse(v, out id) ? id : 0; })
+                    .Where(id => id > 0).Distinct().ToList();
+                var lista = ListaTrabajadores;
+                var existentes = new HashSet<string>(lista.Where(r => r.empleado != null)
+                    .Select(r => ClaveRdep(r.empleado.tipIdRet, r.empleado.idRet)), StringComparer.Ordinal);
+                int agregados = 0;
+                foreach (int id in seleccion)
+                {
+                    NominaStore.IdentidadTrabajador t;
+                    if (!fuente.TryGetValue(id, out t)) continue;
+                    string tipo = TipoRdep(t.TipoIdentificacion);
+                    if (!existentes.Add(ClaveRdep(tipo, t.Identificacion))) continue;
+                    var nuevo = new RdepRegistro();
+                    nuevo.empleado.tipIdRet = tipo;
+                    nuevo.empleado.idRet = t.Identificacion;
+                    nuevo.empleado.nombreTrab = t.Nombres;
+                    nuevo.empleado.apellidoTrab = t.Apellidos;
+                    lista.Add(nuevo);
+                    agregados++;
+                }
+                ListaTrabajadores = lista;
+                ActualizarTabla();
+                MostrarMensaje(agregados > 0
+                    ? agregados + " trabajador(es) incorporado(s) al borrador. Guarde el avance para conservarlos."
+                    : "No se agregaron trabajadores: selección vacía, ya registrados o no disponibles.",
+                    agregados > 0 ? "success" : "info");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("RDEP, importar trabajadores: " + ex.GetType().Name);
+                MostrarMensaje("No se pudo consultar Nómina. El borrador de RDEP se conserva.", "danger");
             }
         }
 
@@ -626,11 +738,7 @@ namespace AspxMvc.GestionTributaria
 
         private bool EsClientePruebaAmelia()
         {
-            if (IdClienteServicio == 2029 || IdCliente == 5411)
-                return true;
-
-            string razon = (txtRazonSocial.Text ?? string.Empty).ToUpperInvariant();
-            return razon.Contains("AMELIA") && razon.Contains("VERGARA");
+            return IdClienteServicio == 2029;
         }
 
         private List<RdepRegistro> GenerarDatosPruebaMemoria(RdepCabecera cab)

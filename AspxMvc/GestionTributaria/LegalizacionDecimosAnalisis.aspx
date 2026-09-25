@@ -31,6 +31,7 @@
         #ldPage .ld-btn--danger:hover:not(:disabled) { background:#ffe8eb!important; color:#992030!important; }
         #ldPage .ld-btn:disabled { opacity:.5; cursor:default; }
         #ldPage .ld-btn--small { min-height:28px!important; padding:5px 9px!important; font-size:.74rem!important; }
+        #ldPage .ld-btn[hidden] { display:none!important; }
         /* Neutralizador de Telerik RadFormDecorator / Botones verdes */
         #ldPage .radPreventDecorate,
         .rfdButton button,
@@ -134,6 +135,8 @@
     <asp:HiddenField ID="hfConfiguracion" runat="server" />
     <asp:HiddenField ID="hfPestana" runat="server" />
     <asp:HiddenField ID="hfSoloLectura" runat="server" Value="1" />
+    <asp:HiddenField ID="hfNomina" runat="server" Value="[]" />
+    <asp:HiddenField ID="hfNominaPendiente" runat="server" Value="0" />
     <section id="ldPage" aria-label="Legalización de Décimos">
         <div class="ld-header">
             <div>
@@ -177,7 +180,7 @@
         <div class="ld-card">
             <div class="ld-card-head">
                 <div><h2 id="ldTabTitle">Décimo Cuarto</h2><span id="ldTabHint" class="ld-muted"></span></div>
-                <div class="ld-summary"><span id="ldCount" class="ld-summary-item">0 trabajadores</span><span id="ldTotal" class="ld-summary-item"></span><button id="ldAdd" type="button" class="ld-btn">+ Agregar trabajador</button></div>
+                <div class="ld-summary"><span id="ldCount" class="ld-summary-item">0 trabajadores</span><span id="ldTotal" class="ld-summary-item"></span><button id="ldFromNomina" type="button" class="ld-btn ld-btn--secondary" hidden>↓ Agregar desde Nómina</button><button id="ldAdd" type="button" class="ld-btn">+ Agregar trabajador</button></div>
             </div>
             <div class="ld-card-body">
                 <div id="ldEmpty" class="ld-empty">Todavía no hay trabajadores en esta pestaña.</div>
@@ -201,6 +204,13 @@
                 <div class="ld-dialog-footer"><button id="ldCancel" type="button" class="ld-btn ld-btn--secondary">Cancelar</button><button id="ldApply" type="button" class="ld-btn">Aplicar al Formulario</button></div>
             </div>
         </div>
+        <div id="ldNominaModal" class="ld-modal" hidden role="dialog" aria-modal="true" aria-labelledby="ldNominaTitle">
+            <div class="ld-dialog" style="max-width:760px;">
+                <div class="ld-dialog-head"><strong id="ldNominaTitle">TRABAJADORES DISPONIBLES DESDE NÓMINA</strong><button id="ldNominaClose" type="button" class="btn-close-modal" aria-label="Cerrar">&times;</button></div>
+                <div class="ld-dialog-body"><label><input id="ldNominaAll" type="checkbox" /> Seleccionar todos los disponibles</label><div class="ld-table-wrap" style="margin-top:10px;"><table><thead><tr><th>Seleccionar</th><th>Identificación</th><th>Trabajador</th><th>Estado</th></tr></thead><tbody id="ldNominaRows"></tbody></table></div><p class="ld-muted">Solo se incorpora la identidad. Guarde el borrador para conservarla.</p></div>
+                <div class="ld-dialog-footer"><button id="ldNominaCancel" type="button" class="ld-btn ld-btn--secondary">Cancelar</button><asp:Button ID="btnImportarNomina" runat="server" Text="Agregar seleccionados" CssClass="ld-btn" OnClick="btnImportarNomina_Click" OnClientClick="return window.decimosAntesDeImportar();" /></div>
+            </div>
+        </div>
     </section>
     <script>
     (function () {
@@ -211,16 +221,19 @@
         var configInput = document.getElementById('<%= hfConfiguracion.ClientID %>');
         var tabInput = document.getElementById('<%= hfPestana.ClientID %>');
         var readonlyInput = document.getElementById('<%= hfSoloLectura.ClientID %>');
+        var nominaInput = document.getElementById('<%= hfNomina.ClientID %>');
         if (!docInput || !docInput.value || !configInput || !configInput.value) return;
         var doc, config;
         try { doc = JSON.parse(docInput.value); config = JSON.parse(configInput.value); }
         catch (e) { return; }
         doc.Trabajadores = doc.Trabajadores || [];
+        var nomina = [];
+        try { nomina = JSON.parse(nominaInput.value || '[]'); } catch (e) { nomina = []; }
         doc.Anio = Number(doc.Anio) || new Date().getFullYear();
         if (!doc.RegionCuarto) doc.RegionCuarto = 'SIERRA';
         var locked = readonlyInput.value === '1';
         var tab = /^(trabajadores|cuarto|tercero|rdep)$/.test(tabInput.value) ? tabInput.value : 'trabajadores';
-        var editing = null, submitting = false, dirty = false;
+        var editing = null, submitting = false, dirty = document.getElementById('<%= hfNominaPendiente.ClientID %>').value === '1';
         var names = { trabajadores: 'Trabajadores del Cliente', cuarto: 'Décimo Cuarto', tercero: 'Décimo Tercero', rdep: 'RDEP' };
         var keys = { cuarto: 'Cuarto', tercero: 'Tercero', rdep: 'Rdep' };
         var specs = { cuarto: config.CamposCuarto || [], tercero: config.CamposTercero || [], rdep: config.CamposRdep || [] };
@@ -376,6 +389,7 @@
             };
             el('ldTabHint').textContent = hints[tab] || '';
             var allWorkers = doc.Trabajadores;
+            el('ldFromNomina').hidden = locked || nomina.length === 0 || tab !== 'trabajadores';
 
             if (tab === 'trabajadores') {
                 el('ldCount').textContent = allWorkers.length === 0
@@ -936,6 +950,19 @@
         }
         root.querySelectorAll('.ld-tab').forEach(function (button) { button.addEventListener('click', function () { tab = this.getAttribute('data-tab'); render(); }); });
         el('ldAdd').addEventListener('click', function () { openWorkerEditor(''); });
+        el('ldFromNomina').addEventListener('click', function () {
+            var existentes = {};
+            doc.Trabajadores.forEach(function (t) { existentes[String(t.Identificacion || '').trim().toUpperCase()] = true; });
+            el('ldNominaRows').innerHTML = nomina.map(function (t) {
+                var registrado = !!existentes[String(t.Identificacion || '').trim().toUpperCase()];
+                return '<tr><td><input type="checkbox" name="nominaSeleccion" value="' + Number(t.Id) + '" ' + (registrado ? 'disabled' : '') + ' /></td><td>' + esc(t.Identificacion) + '</td><td>' + esc((t.Apellidos + ' ' + t.Nombres).trim()) + '</td><td>' + (registrado ? 'YA REGISTRADO' : 'Disponible') + '</td></tr>';
+            }).join('');
+            el('ldNominaAll').checked = false;
+            el('ldNominaModal').hidden = false;
+        });
+        el('ldNominaAll').addEventListener('change', function () { var checked = this.checked; el('ldNominaRows').querySelectorAll('input:not(:disabled)').forEach(function (c) { c.checked = checked; }); });
+        el('ldNominaClose').addEventListener('click', function () { el('ldNominaModal').hidden = true; });
+        el('ldNominaCancel').addEventListener('click', function () { el('ldNominaModal').hidden = true; });
         el('ldRows').addEventListener('click', function (event) {
             var button = event.target.closest('[data-action]'); if (!button || locked) return;
             var act = button.getAttribute('data-action');
@@ -976,6 +1003,7 @@
             if (finalizar && !window.confirm('¿Finalizar este servicio en el flujo de Análisis?')) return false;
             submitting = true; return true;
         };
+        window.decimosAntesDeImportar = function () { if (editing && !applyEditor()) return false; sync(); submitting = true; return true; };
         window.addEventListener('beforeunload', function (event) { if (dirty && !submitting) { event.preventDefault(); event.returnValue = ''; } });
     }());
     </script>

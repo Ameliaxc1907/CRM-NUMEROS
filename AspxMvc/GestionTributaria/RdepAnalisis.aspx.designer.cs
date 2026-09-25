@@ -5,6 +5,9 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblCodVenta;
         protected global::System.Web.UI.WebControls.LinkButton btnVolverFlujo;
         protected global::System.Web.UI.WebControls.LinkButton btnGuardarAvance;
+        protected global::System.Web.UI.WebControls.Panel pnlNomina;
+        protected global::System.Web.UI.WebControls.Literal litNomina;
+        protected global::System.Web.UI.WebControls.LinkButton btnImportarNomina;
         protected global::System.Web.UI.WebControls.LinkButton btnValidarRdep;
         protected global::System.Web.UI.WebControls.LinkButton btnGenerarXml;
         protected global::System.Web.UI.WebControls.LinkButton btnFinalizarTop;

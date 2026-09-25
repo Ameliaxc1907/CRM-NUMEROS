@@ -125,6 +125,20 @@ namespace AspxMvc.GestionTributaria
                     }
                     btnGuardar.Enabled = btnFinalizar.Enabled = puedeEditar;
                     hfSoloLectura.Value = puedeEditar ? "0" : "1";
+                    hfNomina.Value = "[]";
+                    btnImportarNomina.Enabled = puedeEditar;
+                    if (puedeEditar)
+                    {
+                        try
+                        {
+                            hfNomina.Value = serializador.Serialize(NominaStore.ObtenerTrabajadoresParaCompartir(venta.idCliente.Value)
+                                .Where(t => t.Identificacion.Length <= 50).ToList());
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Trace.TraceWarning("Décimos, trabajadores de Nómina: " + ex.GetType().Name);
+                        }
+                    }
                 }
             }
             catch (InvalidOperationException ex) { Mensaje(ex.Message, false); }
@@ -137,6 +151,56 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnGuardar_Click(object sender, EventArgs e) { Guardar(false); }
         protected void btnFinalizar_Click(object sender, EventArgs e) { Guardar(true); }
+
+        protected void btnImportarNomina_Click(object sender, EventArgs e)
+        {
+            if (!puedeEditar) { Mensaje("La gestión no está disponible para edición.", false); return; }
+            try
+            {
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    int servicioId = IdClienteServicio;
+                    var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(v => v.sec == servicioId);
+                    if (venta == null || venta.idServicio != 82 || !venta.idCliente.HasValue ||
+                        (venta.estadoProceso != 2 && venta.estadoProceso != 6) ||
+                        string.Equals(venta.estadoEliminado, "SI", StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("La gestión ya no está disponible para importar trabajadores.");
+                    var fuente = NominaStore.ObtenerTrabajadoresParaCompartir(venta.idCliente.Value)
+                        .Where(t => t.Identificacion.Length <= 50).ToDictionary(t => t.Id);
+                    var seleccion = (Request.Form.GetValues("nominaSeleccion") ?? new string[0])
+                        .SelectMany(v => v.Split(',')).Select(v => { int id; return int.TryParse(v, out id) ? id : 0; })
+                        .Where(id => id > 0).Distinct().ToList();
+                    var doc = Serializador().Deserialize<DecimosDocumento>(hfDocumento.Value);
+                    if (doc == null || doc.Trabajadores == null || doc.Trabajadores.Count > 1000)
+                        throw new InvalidOperationException("El borrador está incompleto.");
+                    var existentes = new HashSet<string>(doc.Trabajadores
+                        .Where(t => t != null && !string.IsNullOrWhiteSpace(t.Identificacion))
+                        .Select(t => t.Identificacion.Trim().ToUpperInvariant()), StringComparer.Ordinal);
+                    int agregados = 0;
+                    foreach (int id in seleccion)
+                    {
+                        NominaStore.IdentidadTrabajador t;
+                        if (!fuente.TryGetValue(id, out t) || !existentes.Add(t.Identificacion.ToUpperInvariant())) continue;
+                        if (doc.Trabajadores.Count >= 1000) break;
+                        doc.Trabajadores.Add(new DecimosTrabajador { Id = Guid.NewGuid().ToString("D"),
+                            Nombres = t.Nombres, Apellidos = t.Apellidos, Identificacion = t.Identificacion });
+                        agregados++;
+                    }
+                    hfDocumento.Value = Serializador().Serialize(doc);
+                    hfPestana.Value = "trabajadores";
+                    if (agregados > 0) hfNominaPendiente.Value = "1";
+                    Mensaje(agregados > 0
+                        ? agregados + " trabajador(es) incorporado(s) al borrador. Guarde el borrador para conservarlos."
+                        : "No se agregaron trabajadores: selección vacía, ya registrados o no disponibles.", agregados > 0);
+                }
+            }
+            catch (InvalidOperationException ex) { Mensaje(ex.Message, false); }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("Décimos, importar trabajadores: " + ex.GetType().Name);
+                Mensaje("No se pudo consultar Nómina. El borrador de Décimos se conserva.", false);
+            }
+        }
 
         private void Guardar(bool finalizar)
         {
@@ -219,6 +283,7 @@ namespace AspxMvc.GestionTributaria
                     comprobado.Revision != documento.Revision || comprobado.Trabajadores.Count != documento.Trabajadores.Count)
                 { Mensaje("El borrador fue enviado a guardar, pero no se pudo comprobar su lectura. Revise el caso antes de continuar.", false); return; }
                 hfDocumento.Value = Serializador().Serialize(comprobado);
+                hfNominaPendiente.Value = "0";
                 if (finalizar)
                 {
                     if (!VentasFlujoService.FinalizarVenta(IdClienteServicio, UsuarioId))
