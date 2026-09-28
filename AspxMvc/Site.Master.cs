@@ -136,18 +136,24 @@ namespace AspxMvc
         private DataTable ObtenerMenuUsuario()
         {
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            string consulta = @";WITH MenuPermitido AS (
-                SELECT M.id,M.padre,M.descripcion,M.url
+            string userId = Convert.ToString(Session["userId"] ?? "0");
+            string tipoUser = Convert.ToString(Session["tipouser"] ?? "0");
+            string consulta = @";WITH MenuDirecto AS (
+                SELECT M.id, M.padre, M.descripcion, M.url
                 FROM MENU M
-                INNER JOIN MENUACCESO A ON A.mac_idmenu=M.id
-                WHERE A.mac_idUser=" + Session["userId"] + @"
+                LEFT JOIN MENUACCESO A ON A.mac_idmenu = M.id AND A.mac_idUser = " + userId + @"
+                LEFT JOIN PERFILES P ON P.idMenu = M.id AND P.idPerfil = " + tipoUser + @"
+                WHERE A.mac_idmenu IS NOT NULL OR P.idMenu IS NOT NULL
+            ),
+            MenuPermitido AS (
+                SELECT id, padre, descripcion, url FROM MenuDirecto
                 UNION ALL
-                SELECT P.id,P.padre,P.descripcion,P.url
+                SELECT P.id, P.padre, P.descripcion, P.url
                 FROM MENU P
                 INNER JOIN MenuPermitido H
-                    ON CONVERT(varchar(20),P.id)=LTRIM(RTRIM(ISNULL(H.padre,'')))
+                    ON CONVERT(varchar(20), P.id) = LTRIM(RTRIM(ISNULL(H.padre, '')))
             )
-            SELECT DISTINCT id,padre,descripcion,url FROM MenuPermitido
+            SELECT DISTINCT id, padre, descripcion, url FROM MenuPermitido
             OPTION (MAXRECURSION 100)";
             return sql.EjecutarConsulta(consulta, null).Tables[0];
         }

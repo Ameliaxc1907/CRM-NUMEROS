@@ -111,7 +111,14 @@ namespace AspxMvc
                 return menu.Copy();
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            menu = sql.EjecutarConsulta("select id,padre,descripcion,url from menu, menuAcceso where mac_idmenu= id and mac_idUser = " + Session["userId"] + " AND tipo = 'CONFIG'", null).Tables[0];
+            string userId = Convert.ToString(Session["userId"] ?? "0");
+            string tipoUser = Convert.ToString(Session["tipouser"] ?? "0");
+            string consulta = @"SELECT DISTINCT M.id, M.padre, M.descripcion, M.url 
+                FROM MENU M
+                LEFT JOIN MENUACCESO A ON A.mac_idmenu = M.id AND A.mac_idUser = " + userId + @"
+                LEFT JOIN PERFILES P ON P.idMenu = M.id AND P.idPerfil = " + tipoUser + @"
+                WHERE (A.mac_idmenu IS NOT NULL OR P.idMenu IS NOT NULL) AND M.tipo = 'CONFIG'";
+            menu = sql.EjecutarConsulta(consulta, null).Tables[0];
             Session[cacheKey] = menu.Copy();
             return menu;
         }
