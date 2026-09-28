@@ -41,6 +41,8 @@ namespace AspxMvc
             public decimal Anticipo { get; set; }
             public decimal Saldo { get; set; }
             public string CondicionPago { get; set; }
+            public string BancoPago { get; set; }
+            public string NumeroComprobante { get; set; }
             public string Detalle { get; set; }
             public string Especificaciones { get; set; }
             public DateTime? FechaEntrega { get; set; }
@@ -243,6 +245,13 @@ namespace AspxMvc
             }
 
             string condicion = EsServicioPagoInmediato(servicio.descripcion) ? CondicionContado : ddlCondiciones.SelectedValue;
+            if (validarFormulario && !EsModoCotizacion() &&
+                (condicion == CondicionContado || condicion == CondicionCredito) &&
+                (string.IsNullOrWhiteSpace(txtBancoPago.Text) || string.IsNullOrWhiteSpace(txtNumeroComprobante.Text)))
+            {
+                mostrarMensaje("INGRESE EL BANCO Y EL NÚMERO DE COMPROBANTE PARA LA VENTA");
+                return false;
+            }
             decimal anticipo = v.validaNum(txtAnticipo.Text);
             decimal total = v.validaNum(lblTotal.Text);
 
@@ -268,6 +277,8 @@ namespace AspxMvc
                 Anticipo = anticipo,
                 Saldo = decimal.Round(total - anticipo, 2),
                 CondicionPago = condicion,
+                BancoPago = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtBancoPago.Text.Trim() : null,
+                NumeroComprobante = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
                 Detalle = txtDetalle.Text,
                 Especificaciones = txtEspecificaciones.Text,
                 FechaEntrega = txtFechaEntrega.SelectedDate,
@@ -275,7 +286,9 @@ namespace AspxMvc
                 IdVendedor2 = v.validaNumInt(cbxVendedor2.SelectedValue),
                 IdEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue),
                 Periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue),
-                Anio = txtAnioInicio.Text,
+                Anio = idServicio == 97
+                    ? txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture)
+                    : txtAnioInicio.Text,
                 Mes = ddlMesInicio.SelectedIndex > 0 ? ddlMesInicio.SelectedValue : "",
                 AnioHasta = txtAnioFinal.Text,
                 MesHasta = ddlMesFinal.SelectedIndex > 0 ? ddlMesFinal.SelectedValue : "",
@@ -475,6 +488,14 @@ namespace AspxMvc
                 return;
             }
 
+            if (!esCotizacion && servicios.Any(item =>
+                (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito) &&
+                (string.IsNullOrWhiteSpace(item.BancoPago) || string.IsNullOrWhiteSpace(item.NumeroComprobante))))
+            {
+                mostrarMensaje("COMPLETE BANCO Y NO. DE COMPROBANTE EN CADA SERVICIO DE LA VENTA");
+                return;
+            }
+
             if (!esCotizacion && servicios.GroupBy(ClaveUnicaVenta).Any(grupo => grupo.Count() > 1))
             {
                 mostrarMensaje("EL MISMO SERVICIO EST\u00c1 REPETIDO EN LA VENTA");
@@ -537,6 +558,8 @@ namespace AspxMvc
                             iva = item.Iva,
                             anticipo = item.Anticipo,
                             condicionesPago = item.CondicionPago,
+                            acuerdoPago = !esCotizacion && (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito)
+                                ? "Banco: " + item.BancoPago + " | No. de Comprobante: " + item.NumeroComprobante : null,
                             Especificaciones = item.Especificaciones,
                             FechaEntrega = item.FechaEntrega,
                             idCliente = item.IdCliente,

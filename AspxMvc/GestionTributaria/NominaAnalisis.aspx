@@ -341,11 +341,13 @@
     <asp:Literal ID="ltRolIndividual" runat="server" />
     <div style="margin-top:12px">
      <button type="button" class="nm-btn nm-btn--secondary" onclick="nmImprimirDocumento('nmRolIndividualDoc', 'Rol Individual de Pagos', 'portrait')">&#128438; Imprimir rol individual</button>
+     <button type="button" class="nm-btn nm-btn--secondary" onclick="nmImprimirDocumento('nmRolIndividualDoc', 'Rol Individual de Pagos', 'portrait', true)">Guardar rol individual como PDF</button>
     </div>
     <h3 style="margin-top:28px">Rol general del período</h3>
     <asp:Literal ID="ltRolGeneral" runat="server" />
     <div style="margin-top:12px">
      <button type="button" class="nm-btn nm-btn--secondary" onclick="nmImprimirDocumento('nmRolGeneralDoc', 'Rol General de Nómina', 'landscape')">&#128438; Imprimir rol general</button>
+     <button type="button" class="nm-btn nm-btn--secondary" onclick="nmImprimirDocumento('nmRolGeneralDoc', 'Rol General de Nómina', 'landscape', true)">Guardar rol general como PDF</button>
     </div>
    </asp:Panel>
 
@@ -402,13 +404,14 @@ function nmActualizarJornada() {
     }
 }
 document.addEventListener('DOMContentLoaded', function() { nmActualizarJornada(); });
-function nmImprimirDocumento(elementId, titulo, orientacion) {
+function nmImprimirDocumento(elementId, titulo, orientacion, guardarPdf) {
     var source = document.getElementById(elementId);
     if (!source) return false;
     var landscape = orientacion === 'landscape';
     var printWindow = window.open('', '_blank', landscape ? 'width=1100,height=750' : 'width=850,height=900');
     if (!printWindow) {
-        window.print();
+        if (guardarPdf) alert('Permita la ventana emergente para guardar el rol como PDF.');
+        else window.print();
         return false;
     }
     var styles = '<style>'
@@ -440,9 +443,10 @@ function nmImprimirDocumento(elementId, titulo, orientacion) {
     printWindow.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"/><title>' + (titulo || 'Rol de Pagos') + '</title>' + styles + '</head><body>' + source.outerHTML + '</body></html>');
     printWindow.document.close();
     printWindow.focus();
+    if (guardarPdf) alert('En el cuadro de impresión, seleccione "Guardar como PDF" como destino.');
     setTimeout(function () {
         printWindow.print();
-        printWindow.close();
+        if (!guardarPdf) printWindow.close();
     }, 250);
     return false;
 }

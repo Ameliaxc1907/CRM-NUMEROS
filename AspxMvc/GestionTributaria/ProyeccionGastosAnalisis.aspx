@@ -28,12 +28,19 @@
  #pgPage .pg-btn.secondary{background:#fff;color:#075985!important;border-color:#acd2ec}
  #pgPage .pg-btn.secondary:hover{background:#edf7ff}
  #pgPage .pg-btn[disabled],#pgPage a.pg-btn.aspNetDisabled{opacity:.55;cursor:not-allowed}
+ #pgPage button.pg-tab{background:#fff!important;background-image:none!important;border:1px solid #bfd7e9!important;color:#075985!important;box-shadow:none!important;text-shadow:none!important}
+ #pgPage button.pg-tab.active{background:#087dbc!important;background-image:none!important;border-color:#087dbc!important;color:#fff!important}
+ #pgPage a.pg-btn,#pgPage button.pg-btn{background:#087dbc!important;background-image:none!important;border-color:#087dbc!important;color:#fff!important;box-shadow:none!important;text-shadow:none!important}
+ #pgPage a.pg-btn:hover,#pgPage button.pg-btn:hover{background:#05689f!important;border-color:#05689f!important}
+ #pgPage a.pg-btn.secondary,#pgPage button.pg-btn.secondary{background:#fff!important;background-image:none!important;border-color:#acd2ec!important;color:#075985!important}
+ #pgPage a.pg-btn.secondary:hover,#pgPage button.pg-btn.secondary:hover{background:#edf7ff!important}
  #pgPage .pg-table-wrap{overflow:auto}
  #pgPage .pg-table{border-collapse:collapse;width:100%;font-size:12px}
  #pgPage .pg-table th{background:#f0f7fc;color:#355470;text-align:left;padding:11px 9px;white-space:nowrap;border-bottom:1px solid #c9dce9}
  #pgPage .pg-table td{padding:11px 9px;border-bottom:1px solid #e8eff5;vertical-align:middle}
  #pgPage .pg-table tr:hover td{background:#fafdff}
  #pgPage .pg-link{color:#087dbc;font-weight:700;text-decoration:none;margin-right:10px}
+ #pgPage .pg-link.delete{color:#bb2533}
  #pgPage .pg-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
  #pgPage .pg-field{display:flex;flex-direction:column;gap:5px;min-width:0}
  #pgPage .pg-field label{font-size:11px;font-weight:800;color:#45627c;text-transform:uppercase}
@@ -99,16 +106,17 @@
                         <td><%# Eval("ParametroId") == null ? "Borrador" : "Calculado" %></td><td>
                             <asp:LinkButton runat="server" CssClass="pg-link" CommandName="Editar" CommandArgument='<%# Eval("Id") %>'>Editar</asp:LinkButton>
                             <asp:LinkButton runat="server" CssClass="pg-link" CommandName="Formulario" CommandArgument='<%# Eval("Id") %>'>Ver formulario</asp:LinkButton>
+                            <asp:LinkButton ID="btnEliminarTrabajador" runat="server" CssClass="pg-link delete" CommandName="Eliminar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" OnClientClick="return confirm('Eliminar este trabajador solo de esta Proyeccion de Gastos?');">Eliminar</asp:LinkButton>
                         </td></tr></ItemTemplate></asp:Repeater></tbody></table></div>
-            <asp:Literal ID="litVacio" runat="server" />
+            <asp:Literal ID="litVacio" runat="server" /><p class="pg-note">En borrador, los totales y la rebaja visibles son una vista previa; Calcular y guardar confirma el resultado.</p>
             <asp:Panel ID="pnlRdepModal" runat="server" Visible="false">
                 <div id="pgRdepModal" class="pg-modal" hidden="hidden"><div class="pg-dialog">
                     <div class="pg-dialog-head">TRABAJADORES DISPONIBLES DESDE RDEP</div>
                     <div class="pg-dialog-body"><label><input type="checkbox" onchange="pgSeleccionarTodos(this)" /> Seleccionar todos los disponibles sin origen duplicado</label>
-                        <p class="pg-note">Si un trabajador aparece en varios casos RDEP, elija un solo origen; no se mezclan datos.</p>
+                        <p class="pg-note">Se copian ingresos y seis gastos equivalentes como borrador. Para importados anteriores, "Completar importes" llena solo campos vacíos. Revise los valores antes de calcular. Si un trabajador aparece en varios casos RDEP, elija un solo origen.</p>
                         <div class="pg-table-wrap"><table class="pg-table"><thead><tr><th>Seleccionar</th><th>Identificación</th><th>Trabajador</th><th>Origen</th><th>Cargas disponibles</th><th>Estado</th></tr></thead><tbody><asp:Literal ID="litRdepCandidatos" runat="server" /></tbody></table></div></div>
                     <div class="pg-dialog-foot"><button type="button" class="pg-btn secondary" onclick="document.getElementById('pgRdepModal').hidden=true">Cancelar</button>
-                        <asp:LinkButton ID="btnImportarRdep" runat="server" CssClass="pg-btn" OnClick="btnImportarRdep_Click">Agregar seleccionados</asp:LinkButton></div>
+                        <asp:LinkButton ID="btnImportarRdep" runat="server" CssClass="pg-btn" OnClick="btnImportarRdep_Click" OnClientClick="if (!document.querySelector('#pgRdepModal input[name=pgRdepSel]:checked, #pgRdepModal input[name=pgRdepCargas]:checked')) { alert('Seleccione un trabajador disponible.'); return false; }">Importar / completar seleccionados</asp:LinkButton></div>
                 </div></div>
             </asp:Panel>
         </div>
@@ -144,11 +152,12 @@
                 <div class="pg-field"><label>113 · Condición especial</label><asp:DropDownList ID="ddlEspecial" runat="server" CssClass="pg-input"><asp:ListItem Value="">Seleccione</asp:ListItem><asp:ListItem Value="SI">Sí</asp:ListItem><asp:ListItem Value="NO">No</asp:ListItem></asp:DropDownList></div>
                 <div class="pg-field"><label>114 · Número real de cargas</label><asp:TextBox ID="txtCargas" runat="server" CssClass="pg-input" TextMode="Number" /></div>
                 <div class="pg-field"><label>115 · Rebaja proyectada</label><asp:TextBox ID="txtRebaja" runat="server" CssClass="pg-input" Enabled="false" /></div>
-            </div><p class="pg-note">La condición especial incluye discapacidad y enfermedades catastróficas, raras u huérfanas. Complétela en esta gestión; no se toma de RDEP. Tratamiento Galápagos pendiente de definición de criterio de identificación/aplicabilidad.</p></div>
+            </div><p class="pg-note">Los campos vacíos cuentan como cero. Los totales y la rebaja se muestran mientras completa la ficha; Calcular y guardar confirma el resultado con el motor del servidor. La condición especial incluye discapacidad y enfermedades catastróficas, raras u huérfanas. Tratamiento Galápagos pendiente de definición de criterio de identificación/aplicabilidad.</p></div>
             <div class="pg-actions"><asp:LinkButton ID="btnGuardar" runat="server" CssClass="pg-btn secondary" OnClick="btnGuardar_Click">Guardar borrador</asp:LinkButton>
                 <asp:LinkButton ID="btnCalcular" runat="server" CssClass="pg-btn" OnClick="btnCalcular_Click">Calcular y guardar</asp:LinkButton></div>
         </div>
         <div class="pg-pane" data-pane="calculo"><div class="pg-toolbar"><h2>Cálculo de rebaja</h2><asp:LinkButton ID="btnValidar" runat="server" CssClass="pg-btn secondary" OnClick="btnValidar_Click">Validar formularios</asp:LinkButton></div>
+            <div class="pg-field" style="max-width:420px;margin-bottom:16px"><label for="<%= ddlTrabajadorCalculo.ClientID %>">Trabajador</label><asp:DropDownList ID="ddlTrabajadorCalculo" runat="server" CssClass="pg-input" AutoPostBack="true" OnSelectedIndexChanged="ddlTrabajadorCalculo_SelectedIndexChanged" /></div>
             <asp:Panel ID="pnlCalculo" runat="server" CssClass="pg-calc" Visible="false">
                 <div class="pg-metric"><small>Canasta enero</small><strong><asp:Literal ID="litCanasta" runat="server" /></strong></div>
                 <div class="pg-metric"><small>Cargas</small><strong><asp:Literal ID="litCargas" runat="server" /></strong></div>
@@ -161,6 +170,7 @@
             </asp:Panel><asp:Literal ID="litCalculoVacio" runat="server" /><p class="pg-note">Los resultados provienen del motor server-side y de los parámetros del ejercicio; cambiar un borrador deja el cálculo pendiente hasta recalcular.</p>
         </div>
         <div class="pg-pane" data-pane="formulario"><div class="pg-toolbar"><h2>Formulario individual</h2><button type="button" class="pg-btn secondary" onclick="window.print()">Imprimir formulario</button></div>
+            <div class="pg-field" style="max-width:420px;margin-bottom:16px"><label for="<%= ddlTrabajadorFormulario.ClientID %>">Trabajador</label><asp:DropDownList ID="ddlTrabajadorFormulario" runat="server" CssClass="pg-input" AutoPostBack="true" OnSelectedIndexChanged="ddlTrabajadorFormulario_SelectedIndexChanged" /></div>
             <div id="pgPrintForm" class="pg-print"><asp:Literal ID="litFormulario" runat="server" /></div>
         </div>
     </section>
@@ -168,8 +178,12 @@
         <asp:LinkButton ID="btnFinalizar" runat="server" CssClass="pg-btn" OnClick="btnFinalizar_Click" OnClientClick="return confirm('¿Finalizar esta gestión de Proyección de Gastos Personales?');">Finalizar en Análisis</asp:LinkButton></div></section>
 </div>
 <script>
+ var pgParametros=<%= ParametrosVista() %>;
+ function pgCentavos(id){var campo=document.getElementById(id),v=campo.value.trim().replace(/\s/g,'');if(!v)return 0;var coma=v.lastIndexOf(','),punto=v.lastIndexOf('.');if(coma>=0&&punto>=0)v=coma>punto?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');else v=v.replace(',','.');var n=Number(v);return /^\+?(?:\d+|\d*\.\d{1,2})$/.test(v)&&Number.isFinite(n)?Math.round(n*100):NaN;}
+ function pgVista(){var ingresos=['<%= txtIngresoEste.ClientID %>','<%= txtIngresoOtros.ClientID %>'].map(pgCentavos),gastos=['<%= txtVivienda.ClientID %>','<%= txtEducacion.ClientID %>','<%= txtSalud.ClientID %>','<%= txtVestimenta.ClientID %>','<%= txtAlimentacion.ClientID %>','<%= txtTurismo.ClientID %>'].map(pgCentavos),totalIngresos=ingresos.reduce(function(a,b){return a+b},0),totalGastos=gastos.reduce(function(a,b){return a+b},0);document.getElementById('<%= txtTotalIngresos.ClientID %>').value=Number.isFinite(totalIngresos)?(totalIngresos/100).toFixed(2):'';document.getElementById('<%= txtTotalGastos.ClientID %>').value=Number.isFinite(totalGastos)?(totalGastos/100).toFixed(2):'';var rebaja=document.getElementById('<%= txtRebaja.ClientID %>'),cargasTexto=document.getElementById('<%= txtCargas.ClientID %>').value.trim(),cargas=cargasTexto===''?0:Number(cargasTexto);if(!pgParametros||!Number.isFinite(totalGastos)||!/^\d*$/.test(cargasTexto)||!Number.isInteger(cargas)){rebaja.value='';return;}var especial=document.getElementById('<%= ddlEspecial.ClientID %>').value==='SI',factor=especial?pgParametros.especial:pgParametros.factores[Math.min(cargas,5)],base=Math.min(totalGastos,Math.round(pgParametros.canasta*100)*factor),porcentaje=Math.round(pgParametros.porcentaje*1000000);rebaja.value=(Math.round(base*porcentaje/1000000)/100).toFixed(2);}
  function pgTab(tab){var root=document.getElementById('pgPage');if(!root)return;var tabs=['trabajadores','proyeccion','calculo','formulario'];if(tabs.indexOf(tab)<0)tab='trabajadores';root.querySelectorAll('[data-tab]').forEach(function(e){e.classList.toggle('active',e.getAttribute('data-tab')===tab)});root.querySelectorAll('[data-pane]').forEach(function(e){e.classList.toggle('active',e.getAttribute('data-pane')===tab)});var field=document.getElementById('<%= hfTab.ClientID %>');if(field)field.value=tab;}
  function pgSeleccionarTodos(master){document.querySelectorAll('#pgRdepModal input[name=pgRdepSel]').forEach(function(c){if(!c.disabled&&c.getAttribute('data-conflict')!=='1')c.checked=master.checked;});}
- document.addEventListener('DOMContentLoaded',function(){pgTab(document.getElementById('<%= hfTab.ClientID %>').value)});
+ function pgRdepSeleccion(c){var row=c.closest('tr'),main=row.querySelector('input[name=pgRdepSel]'),cargas=row.querySelector('input[name=pgRdepCargas]');if(c===cargas&&c.checked)main.checked=true;if(c===main&&!c.checked&&cargas)cargas.checked=false;}
+ document.addEventListener('DOMContentLoaded',function(){pgTab(document.getElementById('<%= hfTab.ClientID %>').value);['<%= txtIngresoEste.ClientID %>','<%= txtIngresoOtros.ClientID %>','<%= txtVivienda.ClientID %>','<%= txtEducacion.ClientID %>','<%= txtSalud.ClientID %>','<%= txtVestimenta.ClientID %>','<%= txtAlimentacion.ClientID %>','<%= txtTurismo.ClientID %>','<%= txtCargas.ClientID %>','<%= ddlEspecial.ClientID %>'].forEach(function(id){var campo=document.getElementById(id);campo.addEventListener('input',pgVista);campo.addEventListener('change',pgVista)});pgVista();});
 </script>
 </asp:Content>

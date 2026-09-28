@@ -1035,6 +1035,7 @@ namespace AspxMvc
             txtExtra.Text = "";
             txtDescuento.Text = "0";
             txtAnticipo.Text = "";
+            txtBancoPago.Text = txtNumeroComprobante.Text = "";
             lblValorIva.Text = "";
             lblTotal.Text = "";
             lblSaldo.Text = "";
@@ -1831,16 +1832,57 @@ namespace AspxMvc
             try
             {
                 int idCli = v.validaNumInt(lblIdCliente.Text);
-                string txtNIdentNat = db.CLIENTES.Single(a => a.codCliente == idCli).numeroIdentificacion;
-                string f = txtNIdentNat.Substring(8, 1);
-                Datos.GTFECHADECLARACIONSRI gt = new Datos.GTFECHADECLARACIONSRI();
-                gt = db.GTFECHADECLARACIONSRI.Single(a => a.digitoVerificador == f);
-                string num = gt.resultado;
-                if (txtFechaVenta.SelectedDate == null)
+                if (idCli <= 0)
+                {
+                    if (txtFechaDeclaracionSRI != null) txtFechaDeclaracionSRI.Text = "";
+                    if (txtFechaDeclaracionMunicipio != null) txtFechaDeclaracionMunicipio.Text = "";
+                    return;
+                }
+                var cli = db.CLIENTES.FirstOrDefault(a => a.codCliente == idCli);
+                if (cli == null)
+                    return;
+
+                string txtNIdentNat = (cli.numeroIdentificacion ?? "").Trim();
+                string num = "";
+
+                if (!string.IsNullOrWhiteSpace(cli.fechaDeclaracionSRI))
+                {
+                    num = cli.fechaDeclaracionSRI.Trim();
+                }
+                else if (txtNIdentNat.Length >= 9)
+                {
+                    string f = txtNIdentNat.Substring(8, 1);
+                    var gt = db.GTFECHADECLARACIONSRI.FirstOrDefault(a => a.digitoVerificador == f);
+                    if (gt != null) num = gt.resultado;
+                }
+
+                if (txtFechaDeclaracionSRI != null) txtFechaDeclaracionSRI.Text = num;
+
+                string numMun = "";
+                if (!string.IsNullOrWhiteSpace(cli.fechaDeclaracionMun))
+                {
+                    numMun = cli.fechaDeclaracionMun.Trim();
+                }
+                else if (txtNIdentNat.Length >= 10)
+                {
+                    string fMun = txtNIdentNat.Substring(9, 1);
+                    var gtMun = db.GTFECHADECLARACIONSRI.FirstOrDefault(a => a.digitoVerificador == fMun);
+                    if (gtMun != null) numMun = gtMun.resultado;
+                }
+
+                if (txtFechaDeclaracionMunicipio != null) txtFechaDeclaracionMunicipio.Text = numMun;
+
+                if (txtFechaVenta.SelectedDate == null || string.IsNullOrEmpty(num))
                     return;
                 DateTime fechaBase = txtFechaVenta.SelectedDate.Value;
-                DateTime fecha = new DateTime(fechaBase.Year, fechaBase.Month, v.validaNumInt(num));
-                txtFechaEntrega.SelectedDate = fecha;
+                int diaDec = v.validaNumInt(num);
+                if (diaDec > 0)
+                {
+                    int diasEnMes = DateTime.DaysInMonth(fechaBase.Year, fechaBase.Month);
+                    int diaFinal = Math.Min(diaDec, diasEnMes);
+                    DateTime fecha = new DateTime(fechaBase.Year, fechaBase.Month, diaFinal);
+                    txtFechaEntrega.SelectedDate = fecha;
+                }
             }
             catch
             {
@@ -2011,6 +2053,7 @@ namespace AspxMvc
                 lblEjecutivoCuenta.Text = ve.usu_nombre;
                 lblIdEjecutivoCuenta.Text = c.idEjecutivoCuenta.ToString();
                 ActualizarResumenCliente();
+                cargaFechaDeclaracionSRI();
             }
             catch
             {
@@ -2280,6 +2323,10 @@ namespace AspxMvc
 
                 }
                 txtAnioInicio.Text = c.anio;
+                int anioProyeccion;
+                txtProyeccionAnioFiscal.SelectedDate = c.idServicio == 97
+                    && int.TryParse(c.anio, out anioProyeccion) && anioProyeccion >= 2000 && anioProyeccion <= 2100
+                    ? (DateTime?)new DateTime(anioProyeccion, 1, 1) : null;
                 //if(txtAnioInicio.Text.Trim() != "")
                 //{
                 //    lblPeriodo.Visible = true;
@@ -2612,6 +2659,11 @@ namespace AspxMvc
             string condicion = ddlCondiciones.SelectedValue;
             decimal anticipo = v.validaNum(txtAnticipo.Text);
 
+            bool requiereComprobante = !EsModoCotizacion() &&
+                (condicion == CondicionContado || condicion == CondicionCredito);
+            pnlDatosComprobante.Visible = requiereComprobante;
+            txtBancoPago.Enabled = txtNumeroComprobante.Enabled = requiereComprobante;
+
             txtAnticipo.Enabled = true;
             if (condicion == CondicionContado)
             {
@@ -2791,6 +2843,14 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE EL SERVICIO A REALIZAR");
                 return false;
             }
+            if (v.validaNumInt(ddlServicios.SelectedValue) == 97
+                && (!txtProyeccionAnioFiscal.SelectedDate.HasValue
+                    || txtProyeccionAnioFiscal.SelectedDate.Value.Year < 2000
+                    || txtProyeccionAnioFiscal.SelectedDate.Value.Year > 2100))
+            {
+                mostrarMensaje("SELECCIONE UN AÑO FISCAL VÁLIDO PARA PROYECCIÓN DE GASTOS");
+                return false;
+            }
             if (string.IsNullOrWhiteSpace(ddlCondiciones.SelectedValue))
             {
                 mostrarMensaje("INGRESE CONDICI\u00d3N DE PAGO");
@@ -2802,6 +2862,22 @@ namespace AspxMvc
             {
                 mostrarMensaje("SELECCIONE UNA CONDICI\u00d3N DE PAGO V\u00c1LIDA");
                 return false;
+            }
+            if (idVentaActual == 0 && !EsModoCotizacion() &&
+                (ddlCondiciones.SelectedValue == CondicionContado || ddlCondiciones.SelectedValue == CondicionCredito))
+            {
+                txtBancoPago.Text = (txtBancoPago.Text ?? "").Trim();
+                txtNumeroComprobante.Text = (txtNumeroComprobante.Text ?? "").Trim();
+                if (txtBancoPago.Text.Length == 0 || txtBancoPago.Text.Length > 80)
+                {
+                    mostrarMensaje("INGRESE EL BANCO PARA LA VENTA");
+                    return false;
+                }
+                if (txtNumeroComprobante.Text.Length == 0 || txtNumeroComprobante.Text.Length > 80)
+                {
+                    mostrarMensaje("INGRESE EL NÚMERO DE COMPROBANTE PARA LA VENTA");
+                    return false;
+                }
             }
             if (ddlPeriodicidad.Visible && v.validaNumInt(ddlPeriodicidad.SelectedValue) == 0)
             {
@@ -3033,6 +3109,8 @@ namespace AspxMvc
                 c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);
 
                 c.anio = txtAnioInicio.Text;
+                if (c.idServicio == 97)
+                    c.anio = txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture);
                 if (ddlMesInicio.SelectedIndex > 0)
                     c.mes = ddlMesInicio.SelectedValue;
                 c.anioHasta = txtAnioFinal.Text;
@@ -3203,7 +3281,7 @@ namespace AspxMvc
             if (divDevolucionFechaInicio != null) divDevolucionFechaInicio.Visible = false;
             if (divDevolucionFechaFin != null) divDevolucionFechaFin.Visible = false;
             if (pnlDevolucionInfo != null) pnlDevolucionInfo.Visible = false;
-            if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "none";
+            if (divDetalleHeaderDevolucion != null) divDetalleHeaderDevolucion.Style["display"] = "flex";
             if (divProyeccionAnioFiscal != null) divProyeccionAnioFiscal.Visible = false;
 
             lblAnioHasta.Visible = false;
@@ -3975,6 +4053,8 @@ namespace AspxMvc
 
                 if (txtAnioInicio.Visible == true)
                     c.anio = txtAnioInicio.Text;
+                if (c.idServicio == 97)
+                    c.anio = txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture);
                 if (ddlMesInicio.Visible == true)
                     c.mes = ddlMesInicio.SelectedValue;
                 if (txtAnioFinal.Visible == true)
@@ -4030,6 +4110,7 @@ namespace AspxMvc
             txtDescuento.Text = "0";
             lblValorIva.Text = "";
             txtAnticipo.Text = "";
+            txtBancoPago.Text = txtNumeroComprobante.Text = "";
             if (ddlCondiciones.Items.FindByValue("1") != null)
                 ddlCondiciones.SelectedValue = "1";
             else
@@ -4039,6 +4120,8 @@ namespace AspxMvc
             txtEspecificaciones.Text = "";
 
             txtFechaEntrega.SelectedDate = null;
+            if (txtFechaDeclaracionSRI != null) txtFechaDeclaracionSRI.Text = "";
+            if (txtFechaDeclaracionMunicipio != null) txtFechaDeclaracionMunicipio.Text = "";
 
             txtDetalle.Text = "";
             txtExtra.Text = "";
@@ -4341,6 +4424,8 @@ namespace AspxMvc
                 c.rebaja = ObtenerDescuentoPorcentaje().ToString(CultureInfo.InvariantCulture);
 
                 c.anio = txtAnioInicio.Text;
+                if (c.idServicio == 97)
+                    c.anio = txtProyeccionAnioFiscal.SelectedDate.Value.Year.ToString(CultureInfo.InvariantCulture);
                 if (ddlMesInicio.SelectedIndex > 0)
                     c.mes = ddlMesInicio.SelectedValue;
                 c.anioHasta = txtAnioFinal.Text;

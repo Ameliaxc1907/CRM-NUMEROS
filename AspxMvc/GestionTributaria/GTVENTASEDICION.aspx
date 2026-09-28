@@ -167,18 +167,85 @@
             margin-top: 25px;
         }
 
+        body.module-comercial .app-content #salesClientHeader,
+        body.module-comercial .app-content #salesAssignmentHeader,
+        body.module-comercial .app-content #salesServiceHeader,
+        body.module-comercial .app-content #salesSummaryHeader,
+        #salesClientHeader,
+        #salesAssignmentHeader,
+        #salesServiceHeader,
+        #salesSummaryHeader,
         .section-header-modern {
-            background-color: #4B6D80;
-            padding: 12px;
-            text-align: center;
+            display: flex !important;
+            justify-content: flex-start !important;
+            align-items: flex-start !important;
+            min-height: 62px !important;
+            padding: 13px 18px !important;
+            border-bottom: 1px solid #b7cae0 !important;
+            background: #e4effb !important;
+            text-align: left !important;
+            box-sizing: border-box !important;
         }
 
-            .section-header-modern h3 {
-                color: white !important;
-                margin: 0;
-                font-size: 1.1rem;
-                letter-spacing: 1px;
-            }
+        body.module-comercial .app-content #salesClientHeader::before,
+        body.module-comercial .app-content #salesAssignmentHeader::before,
+        body.module-comercial .app-content #salesServiceHeader::before,
+        body.module-comercial .app-content #salesSummaryHeader::before,
+        #salesClientHeader::before,
+        #salesAssignmentHeader::before,
+        #salesServiceHeader::before,
+        #salesSummaryHeader::before,
+        .section-header-modern::before {
+            display: none !important;
+            content: none !important;
+        }
+
+        #salesClientHeader > div,
+        #salesAssignmentHeader > div,
+        #salesServiceHeader > div,
+        #salesSummaryHeader > div,
+        .section-header-modern > div {
+            width: 100%;
+            text-align: left !important;
+        }
+
+        #salesClientHeader h3,
+        #salesClientHeader p,
+        #salesAssignmentHeader h3,
+        #salesAssignmentHeader p,
+        #salesServiceHeader h3,
+        #salesServiceHeader p,
+        #salesSummaryHeader h3,
+        #salesSummaryHeader p,
+        .section-header-modern h3,
+        .section-header-modern p {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            text-align: left !important;
+        }
+
+        #salesClientHeader h3,
+        #salesAssignmentHeader h3,
+        #salesServiceHeader h3,
+        #salesSummaryHeader h3,
+        .section-header-modern h3 {
+            color: #123f6d !important;
+            text-transform: uppercase !important;
+            font-size: 1.1rem !important;
+            font-weight: 800 !important;
+            letter-spacing: .02em !important;
+            margin-bottom: 4px !important;
+        }
+
+        #salesClientHeader p,
+        #salesAssignmentHeader p,
+        #salesServiceHeader p,
+        #salesSummaryHeader p,
+        .section-header-modern p {
+            color: #536b82 !important;
+            font-size: 0.85rem !important;
+            margin: 0 !important;
+        }
 
         .service-grid-layout {
             display: grid;
@@ -270,10 +337,40 @@
 
         .input-price {
             width: 100px;
-            text-align: right;
+            text-align: center;
             border-radius: 6px;
             border: 1px solid #cbd5e0;
             padding: 5px;
+        }
+
+        .service-values-panel .price-row {
+            text-align: center !important;
+            align-items: center !important;
+        }
+
+        .service-values-panel .price-row label,
+        .service-values-panel .price-row > span:first-child {
+            justify-content: center !important;
+            text-align: center !important;
+            width: 100% !important;
+        }
+
+        .service-values-panel input,
+        .service-values-panel select,
+        .service-values-panel .input-price,
+        .service-values-panel .input-mini,
+        .service-values-panel .total-amount,
+        .service-values-panel .text-bold,
+        .service-values-panel .text-bold-blue {
+            text-align: center !important;
+        }
+
+        .service-values-panel .total-amount,
+        .service-values-panel .text-bold,
+        .service-values-panel .text-bold-blue {
+            display: block !important;
+            width: 100% !important;
+            text-align: center !important;
         }
 
         .textarea-style {
@@ -289,39 +386,29 @@
     </style>
     <style>
         .summary-container-modern {
-            margin-top: 0;
+            margin-top: 25px;
             margin-bottom: 24px;
-            padding: 20px;
-            background: #fdfdfd;
-            border-radius: 15px;
+            padding: 0 !important;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #edf2f7;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
         }
-
-        .section-divider-center {
-            text-align: center;
-            border-bottom: 2px solid #eef2f7;
-            line-height: 0.1em;
-            margin: 20px 0 30px;
-        }
-
-            .section-divider-center span {
-                background: #fdfdfd;
-                padding: 0 20px;
-                color: #4B6D80;
-                font-weight: bold;
-                text-transform: uppercase;
-                letter-spacing: 1.5px;
-            }
 
         .grids-layout {
             display: flex;
             flex-direction: column;
             gap: 20px;
             align-items: center;
+            padding: 20px;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         .grid-box {
             width: 100%;
-            max-width: 1000px;
+            max-width: 100%;
             overflow-x: auto;
         }
 
@@ -467,9 +554,9 @@
                     </div>
 
                     <section class="crm-section crm-section--client" aria-labelledby="crmEdicionClienteTitulo">
-                        <div class="crm-section-header">
+                        <div id="salesClientHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
-                                <h3 id="crmEdicionClienteTitulo">Venta y cliente</h3>
+                                <h3 id="crmEdicionClienteTitulo">VENTA Y CLIENTE</h3>
                                 <p>Seleccione la orden o busque al cliente para cargar la operaci&oacute;n que desea actualizar.</p>
                             </div>
                         </div>
@@ -515,9 +602,9 @@
                 </div>--%>
 
                     <section class="crm-section crm-section--assignment" aria-labelledby="crmEdicionAsignacionTitulo">
-                        <div class="crm-section-header">
+                        <div id="salesAssignmentHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
-                                <h3 id="crmEdicionAsignacionTitulo">Asignaci&oacute;n comercial</h3>
+                                <h3 id="crmEdicionAsignacionTitulo">ASIGNACI&Oacute;N COMERCIAL</h3>
                                 <p>Revise la fecha, la periodicidad y los responsables asociados a la venta.</p>
                             </div>
                         </div>
@@ -558,9 +645,9 @@
                     </section>
 
                     <div class="main-card-service sales-service-card sales-service-card--edit crm-section" aria-labelledby="crmEdicionServicioTitulo">
-                        <div class="section-header-modern crm-section-header">
+                        <div id="salesServiceHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
-                                <h3 id="crmEdicionServicioTitulo">Servicio, configuraci&oacute;n y valores</h3>
+                                <h3 id="crmEdicionServicioTitulo">SERVICIO, CONFIGURACI&Oacute;N Y VALORES</h3>
                                 <p>Actualice el alcance del servicio y verifique el total, el anticipo y el saldo.</p>
                             </div>
                         </div>
@@ -568,22 +655,34 @@
                         <div class="sales-service-layout crm-section-body">
                             <div class="sales-service-config">
 
-                                <div class="form-item">
-                                    <label class="label-modern">Seleccione linea de servicio</label>
-                                    <div class="flex-row">
-                                        <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" CssClass="input-modern-full">
-                                        </asp:DropDownList>
-                                        <asp:Label ID="lblAprobado" runat="server" Visible="False"></asp:Label>
-                                        <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" Visible="False" CssClass="input-modern-full">
-                                        </asp:DropDownList>
+                                <div class="service-selection-grid">
+                                    <div class="form-item">
+                                        <label class="label-modern">Seleccione linea de servicio</label>
+                                        <div class="flex-row">
+                                            <asp:DropDownList ID="ddlServicioLinea" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlServicio_SelectedIndexChanged" CssClass="input-modern-full">
+                                            </asp:DropDownList>
+                                            <asp:Label ID="lblAprobado" runat="server" Visible="False"></asp:Label>
+                                            <asp:DropDownList ID="ddlPeriodicidad" runat="server" AutoPostBack="True" Visible="False" CssClass="input-modern-full">
+                                            </asp:DropDownList>
+                                        </div>
                                     </div>
-                                </div>
 
-                                <div class="form-item">
-                                    <label class="label-modern">Escoja el servicio a realizar</label>
-                                    <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
-                                    </asp:DropDownList>
-                                    <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
+                                    <div class="form-item">
+                                        <label class="label-modern">Escoja el servicio a realizar</label>
+                                        <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
+                                        </asp:DropDownList>
+                                        <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
+                                    </div>
+
+                                    <div class="form-item">
+                                        <label class="label-modern">Fecha Declaracion SRI:</label>
+                                        <asp:TextBox ID="txtFechaDeclaracionSRI" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
+                                    </div>
+
+                                    <div class="form-item">
+                                        <label class="label-modern">Fecha Declaracion Municipio:</label>
+                                        <asp:TextBox ID="txtFechaDeclaracionMunicipio" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
+                                    </div>
                                 </div>
 
                                 <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item">
@@ -1025,32 +1124,35 @@
                             </div>
 
                             <div class="sales-service-details">
-                                <div class="form-group">
-                                    <label class="label-modern">Fecha de venta:</label>
-                                    <telerik:RadDatePicker ID="txtFechaVenta" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" Width="100%"></telerik:RadDatePicker>
-                                </div>
-                                <div class="form-group">
-                                    <label class="label-modern">Vendedor:</label>
-                                    <asp:DropDownList ID="cbxVendedor" runat="server" Width="100%" Visible="False" CssClass="input-modern"></asp:DropDownList>
-                                    <asp:Label ID="lblVendedor" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
-                                    <asp:Label ID="lblIdCliente" runat="server" Visible="False"></asp:Label>
-                                    <asp:Label ID="lblIdVendedor" runat="server" Visible="False"></asp:Label>
-                                    <asp:Label ID="lblIdPeriodo" runat="server" Visible="False"></asp:Label>
-                                    <asp:Label ID="lblIdVenta" runat="server" Visible="False"></asp:Label>
-                                </div>
-                                <div class="form-item">
-                                    <label class="label-modern">Detalle del Servicio:</label>
-                                    <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
-                                </div>
-
-                                <div class="form-item">
-                                    <label class="label-modern">Especificaciones del caso:</label>
-                                    <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
-                                </div>
-
-                                <div class="form-item">
-                                    <label class="label-modern">Fecha Entrega:</label>
-                                    <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%"></telerik:RadDatePicker>
+                                <div id="asesoria-inputs-container" style="width: 100%; grid-column: 1 / -1;">
+                                    <div id="divDetalleHeaderEdicion" style="display: flex; align-items: center; color: #2a52be; font-weight: bold; font-size: 14px; text-transform: uppercase; margin-bottom: 15px; border-bottom: 1px solid #e0e0e0; padding-bottom: 8px;">
+                                        <i class="fa fa-file-text-o" style="margin-right: 8px; font-size: 16px;"></i>DETALLE DEL SERVICIO
+                                    </div>
+                                    <div class="form-item sales-field-vendedor">
+                                        <label class="label-modern">Vendedor:</label>
+                                        <asp:DropDownList ID="cbxVendedor" runat="server" Width="100%" Visible="False" CssClass="input-modern"></asp:DropDownList>
+                                        <asp:Label ID="lblVendedor" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
+                                        <asp:Label ID="lblIdCliente" runat="server" Visible="False"></asp:Label>
+                                        <asp:Label ID="lblIdVendedor" runat="server" Visible="False"></asp:Label>
+                                        <asp:Label ID="lblIdPeriodo" runat="server" Visible="False"></asp:Label>
+                                        <asp:Label ID="lblIdVenta" runat="server" Visible="False"></asp:Label>
+                                    </div>
+                                    <div class="form-item sales-field-fecha-venta">
+                                        <label class="label-modern">Fecha de venta:</label>
+                                        <telerik:RadDatePicker ID="txtFechaVenta" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" Width="100%"></telerik:RadDatePicker>
+                                    </div>
+                                    <div class="form-item sales-field-fecha-entrega">
+                                        <label class="label-modern">Fecha de entrega:</label>
+                                        <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" Enabled="true" DateInput-ReadOnly="false" EnableTyping="true" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                                    </div>
+                                    <div class="form-item sales-field-detalle">
+                                        <label class="label-modern">Detalle del Servicio:</label>
+                                        <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
+                                    </div>
+                                    <div class="form-item sales-field-especificaciones">
+                                        <label class="label-modern">Especificaciones del caso:</label>
+                                        <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
+                                    </div>
                                 </div>
 
                                 <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel service-requirements-panel crm-section">
@@ -1576,8 +1678,11 @@
                         </div>
                     </div>
                     <div class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmEdicionServiciosTitulo">
-                        <div class="section-divider-center crm-section-header">
-                            <span id="crmEdicionServiciosTitulo">Resumen de Servicios Almacenados</span>
+                        <div id="salesSummaryHeader" class="section-header-modern crm-section-header sales-section-heading">
+                            <div>
+                                <h3 id="crmEdicionServiciosTitulo">RESUMEN DE SERVICIOS ALMACENADOS</h3>
+                                <p>Servicios registrados y estado de las operaciones de este cliente.</p>
+                            </div>
                         </div>
 
                         <div class="grids-layout crm-section-body">

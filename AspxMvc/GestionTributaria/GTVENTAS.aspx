@@ -26,10 +26,20 @@
         .service-selection-grid {
             grid-column: 1 / -1;
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 16px;
             align-items: start;
             width: 100%;
+        }
+
+        .service-selection-grid > .legal-area-field {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 640px) {
+            .service-selection-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
         }
 
         .legal-area-field {
@@ -851,6 +861,7 @@
         #salesAssignmentHeader h3,
         #salesServiceHeader h3 {
             color: #123f6d !important;
+            text-transform: uppercase !important;
         }
 
         #salesClientHeader p,
@@ -875,6 +886,17 @@
             font-weight: 700;
         }
 
+        .sales-payment-details {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        @media (max-width: 640px) {
+            .sales-payment-details { grid-template-columns: 1fr; }
+        }
+
         .devolucion-period-info {
             grid-column: 1 / -1;
             display: flex;
@@ -888,6 +910,57 @@
             color: #004b87;
             font-size: 13px;
             font-weight: 600;
+        }
+
+        .sales-service-details #asesoria-inputs-container {
+            display: grid;
+            width: 100%;
+            max-width: 760px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 18px;
+            align-items: start;
+        }
+
+        .sales-service-details #asesoria-inputs-container > [id$='divDetalleHeaderDevolucion'],
+        .sales-service-details #asesoria-inputs-container > .sales-field-vendedor,
+        .sales-service-details #asesoria-inputs-container > .devolucion-vendedor,
+        .sales-service-details #asesoria-inputs-container > [id$='pnlPeriodosContenedor'],
+        .sales-service-details #asesoria-inputs-container > .sales-field-detalle,
+        .sales-service-details #asesoria-inputs-container > .devolucion-detalle,
+        .sales-service-details #asesoria-inputs-container > [id$='divEspecificaciones'],
+        .sales-service-details #asesoria-inputs-container > .sales-field-especificaciones {
+            grid-column: 1 / -1;
+        }
+
+        .sales-service-details #asesoria-inputs-container > .sales-field-fecha-venta {
+            grid-column: 1;
+        }
+
+        .sales-service-details #asesoria-inputs-container > .sales-field-fecha-entrega {
+            grid-column: 2;
+        }
+
+        .sales-service-details #asesoria-inputs-container > .form-item {
+            min-width: 0;
+            margin: 0;
+        }
+
+        .sales-service-details #asesoria-inputs-container > [id$='pnlPeriodosContenedor'] {
+            width: 100%;
+            max-width: 760px;
+            min-height: 0 !important;
+            height: auto;
+            align-self: start;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 640px) {
+            .sales-service-details #asesoria-inputs-container {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .sales-service-details #asesoria-inputs-container > * {
+                grid-column: 1 / -1 !important;
+            }
         }
 
         html body .app-content .main-card-service.sales-service-card .requirements-panel--sociedad label[for$='chkConfirmarRequisitosSociedad'],
@@ -1471,9 +1544,9 @@
                     </div>
 
                     <section class="crm-section crm-section--client" aria-labelledby="crmVentaClienteTitulo">
-                        <div id="salesClientHeader" class="crm-section-header sales-section-heading">
+                        <div id="salesClientHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
-                                <h3 id="crmVentaClienteTitulo">Cliente y referencia</h3>
+                                <h3 id="crmVentaClienteTitulo">CLIENTE Y REFERENCIA</h3>
                                 <p>Seleccione el cliente y confirme los identificadores asociados a la operaci&oacute;n.</p>
                             </div>
                         </div>
@@ -1522,9 +1595,9 @@
                 </div>--%>
 
                     <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo">
-                        <div id="salesAssignmentHeader" class="crm-section-header sales-section-heading">
+                        <div id="salesAssignmentHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
-                                <h3 id="crmVentaAsignacionTitulo">Asignaci&oacute;n comercial (Informativo)</h3>
+                                <h3 id="crmVentaAsignacionTitulo">ASIGNACI&Oacute;N COMERCIAL (INFORMATIVO)</h3>
                                 <p>Revise la periodicidad, la fecha de venta y los responsables de la cuenta.</p>
                             </div>
                         </div>
@@ -1543,7 +1616,7 @@
 
                                     <div class="form-group"   style="display: none">
                                         <label class="label-modern">
-                                            <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
+                                             <asp:Label ID="lblIdServicio" runat="server" Visible="False"></asp:Label>
                                             Ejecutivo de Cuenta:
                                         </label>
                                         <asp:Label ID="lblEjecutivoCuenta" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
@@ -1566,7 +1639,7 @@
                     <div class="main-card-service sales-service-card sales-service-card--regular crm-section" aria-labelledby="crmVentaServicioTitulo">
                         <div id="salesServiceHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
-                                <h3 id="crmVentaServicioTitulo">Servicio, configuraci&oacute;n y valores</h3>
+                                <h3 id="crmVentaServicioTitulo">SERVICIO, CONFIGURACI&Oacute;N Y VALORES</h3>
                                 <p>Defina el alcance del servicio, seleccione la condici&oacute;n de pago y valide el total y el saldo.</p>
                             </div>
                         </div>
@@ -1591,6 +1664,16 @@
                                         <asp:DropDownList ID="ddlServicios" runat="server" OnSelectedIndexChanged="cbxServicios_SelectedIndexChanged" AutoPostBack="True" CssClass="input-modern-full">
                                         </asp:DropDownList>
                                         <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
+                                    </div>
+
+                                    <div class="form-item">
+                                        <label class="label-modern">Fecha Declaracion SRI:</label>
+                                        <asp:TextBox ID="txtFechaDeclaracionSRI" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
+                                    </div>
+
+                                    <div class="form-item">
+                                        <label class="label-modern">Fecha Declaracion Municipio:</label>
+                                        <asp:TextBox ID="txtFechaDeclaracionMunicipio" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
                                     </div>
 
                                     <asp:Panel ID="pnlLegalArea" runat="server" Visible="False" CssClass="form-item legal-area-field">
@@ -1713,6 +1796,16 @@
                                     <asp:Label ID="lblEstado" runat="server" CssClass="payment-condition-status"></asp:Label>
                                     <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
                                 </asp:Panel>
+                                <asp:Panel ID="pnlDatosComprobante" runat="server" CssClass="sales-payment-details" Visible="False">
+                                    <div class="form-item">
+                                        <asp:Label runat="server" AssociatedControlID="txtBancoPago" CssClass="label-modern" Text="Banco *" />
+                                        <asp:TextBox ID="txtBancoPago" runat="server" CssClass="input-modern-full" MaxLength="80" />
+                                    </div>
+                                    <div class="form-item">
+                                        <asp:Label runat="server" AssociatedControlID="txtNumeroComprobante" CssClass="label-modern" Text="No. de Comprobante *" />
+                                        <asp:TextBox ID="txtNumeroComprobante" runat="server" CssClass="input-modern-full" MaxLength="80" />
+                                    </div>
+                                </asp:Panel>
                                 <asp:PlaceHolder ID="phPeriodoReclamoIvaEmpresas" runat="server"></asp:PlaceHolder>
                                 <asp:Panel ID="pnlCantidadServicio" runat="server" Visible="False">
                                     <asp:TextBox ID="txtCantidad" runat="server" Text="1"></asp:TextBox>
@@ -1774,8 +1867,9 @@
                                 </asp:Panel>
 
                                 <div class="form-item mt-3" id="divProyeccionAnioFiscal" runat="server" visible="false">
-                                    <label class="label-modern" style="color: #2a52be; font-weight: bold; font-size: 13px;">A&ntilde;o Fiscal</label>
+                                    <label class="label-modern" style="color: #2a52be; font-weight: bold; font-size: 13px;">A&ntilde;o Fiscal <span style="color: red;">*</span></label>
                                     <telerik:RadDatePicker ID="txtProyeccionAnioFiscal" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="yyyy" DateInput-DisplayDateFormat="yyyy"></telerik:RadDatePicker>
+                                    <select id="pgFiscalYearSelect" class="input-modern-full" aria-label="Año Fiscal" style="display:none"><option value="">Seleccione año</option></select>
                                 </div>
 
                                 <asp:Panel ID="pnlAsesoriaUI" runat="server" Visible="False" CssClass="crm-section service-parameter-panel tributaria-asesoria-panel">
@@ -2433,14 +2527,10 @@
                                     </div>
                                 </asp:Panel>
                                 <div id="asesoria-inputs-container" style="width: 100%; grid-column: 1 / -1;">
-                                    <div id="divDetalleHeaderDevolucion" runat="server" style="display: none; align-items: center; color: #2a52be; font-weight: bold; font-size: 14px; text-transform: uppercase; margin-bottom: 15px; border-bottom: 1px solid #e0e0e0; padding-bottom: 8px; margin-top: 20px;">
+                                    <div id="divDetalleHeaderDevolucion" runat="server" style="display: flex; align-items: center; color: #2a52be; font-weight: bold; font-size: 14px; text-transform: uppercase; margin-bottom: 15px; border-bottom: 1px solid #e0e0e0; padding-bottom: 8px;">
                                         <i class="fa fa-file-text-o" style="margin-right: 8px; font-size: 16px;"></i>DETALLE DEL SERVICIO
                                     </div>
-                                    <div class="form-item">
-                                        <label class="label-modern">Fecha de venta:</label>
-                                        <telerik:RadDatePicker ID="txtFechaVenta" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" Width="100%"></telerik:RadDatePicker>
-                                    </div>
-                                    <div class="form-item">
+                                    <div class="form-item sales-field-vendedor">
                                         <label class="label-modern">Vendedor:</label>
                                         <asp:DropDownList ID="cbxVendedor" runat="server" Width="100%" Visible="False" CssClass="input-modern"></asp:DropDownList>
                                         <asp:Label ID="lblVendedor" runat="server" CssClass="text-data" Font-Size="Small"></asp:Label>
@@ -2449,20 +2539,23 @@
                                         <asp:Label ID="lblIdPeriodo" runat="server" Visible="False"></asp:Label>
                                         <asp:Label ID="lblIdVenta" runat="server" Visible="False"></asp:Label>
                                     </div>
-                                    <div class="form-item">
+                                    <div class="form-item sales-field-fecha-venta">
+                                        <label class="label-modern">Fecha de venta:</label>
+                                        <telerik:RadDatePicker ID="txtFechaVenta" runat="server" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" Width="100%"></telerik:RadDatePicker>
+                                    </div>
+                                    <div class="form-item sales-field-fecha-entrega">
+                                        <label class="label-modern" id="lblFechaEntregaTitle" runat="server">Fecha de entrega:</label>
+                                        <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                                    </div>
+                                    <div class="form-item sales-field-detalle">
                                         <label class="label-modern" id="lblDetalleTitle" runat="server">Detalle del Servicio:</label>
                                         <span id="lblDetalleHelp" runat="server" style="display: none; font-size: 12px; color: #555; margin-bottom: 5px;"></span>
                                         <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                     </div>
 
-                                    <div class="form-item" id="divEspecificaciones" runat="server">
+                                    <div class="form-item sales-field-especificaciones" id="divEspecificaciones" runat="server">
                                         <label class="label-modern">Especificaciones del caso:</label>
                                         <asp:TextBox ID="txtEspecificaciones" runat="server" CssClass="input-modern-full textarea-style" TextMode="MultiLine" Rows="2"></asp:TextBox>
-                                    </div>
-
-                                    <div class="form-item">
-                                        <label class="label-modern" id="lblFechaEntregaTitle" runat="server">Fecha de entrega:</label>
-                                        <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
                                     </div>
                                 </div>
 
@@ -3161,7 +3254,7 @@
                             <div class="pending-services-header">
                                 <div>
                                     <span class="pending-services-kicker">Servicios preparados en esta venta</span>
-                                    <h3>Servicios por guardar</h3>
+                                    <h3>SERVICIOS POR GUARDAR</h3>
                                 </div>
                                 <asp:Label ID="lblCantidadServiciosPendientes" runat="server" CssClass="pending-services-count"></asp:Label>
                             </div>
@@ -3956,6 +4049,31 @@
                 }
             };
 
+            window.renderProyeccionAnioFiscalLayout = function () {
+                var servicio = document.querySelector("[id$='ddlServicios']");
+                if (!servicio || servicio.value !== '97') return;
+                var campo = document.querySelector("[id$='divProyeccionAnioFiscal']");
+                var condiciones = document.querySelector("[id$='pnlCondicionesPago']");
+                if (campo && condiciones && condiciones.parentNode)
+                    condiciones.parentNode.insertBefore(campo, condiciones.nextSibling);
+                var selector = document.getElementById('pgFiscalYearSelect');
+                var fecha = window.$find && $find('<%= txtProyeccionAnioFiscal.ClientID %>');
+                if (!selector || !fecha) return;
+                if (selector.options.length === 1) {
+                    var primero = Math.max(2000, fecha.get_minDate().getFullYear());
+                    var ultimo = Math.min(2100, fecha.get_maxDate().getFullYear());
+                    for (var anio = ultimo; anio >= primero; anio--) selector.add(new Option(String(anio), String(anio)));
+                }
+                var elegido = fecha.get_selectedDate();
+                selector.value = elegido ? String(elegido.getFullYear()) : '';
+                selector.onchange = function () {
+                    if (selector.value) fecha.set_selectedDate(new Date(Number(selector.value), 0, 1));
+                    else fecha.clear();
+                };
+                fecha.get_element().style.display = 'none';
+                selector.style.display = '';
+            };
+
             window.renderDevolucionLayout = function () {
                 var ddlServ = document.querySelector("[id$='ddlServicios']");
                 var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
@@ -3973,6 +4091,29 @@
                 var details = document.querySelector('.sales-service-details');
                 var priceCard = document.querySelector('.price-summary-card');
                 var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+
+                var servicioIvaEspecial = normText(srv);
+                if (servicioIvaEspecial.indexOf('DEVOLUCION') >= 0 && servicioIvaEspecial.indexOf('IVA') >= 0 &&
+                    (servicioIvaEspecial.indexOf('DISCAPACITADOS') >= 0 || servicioIvaEspecial.indexOf('TERCERA EDAD') >= 0)) {
+                    if (details) details.classList.add('devolucion-iva-especial-layout');
+                    var camposDetalle = details && details.querySelector('#asesoria-inputs-container');
+                    var campo = function (selector) {
+                        var control = camposDetalle && camposDetalle.querySelector(selector);
+                        return control && control.closest('.form-item');
+                    };
+                    var fechaVenta = campo("[id$='txtFechaVenta']");
+                    var vendedor = campo("[id$='lblVendedor']");
+                    var fechaEntrega = campo("[id$='txtFechaEntrega']");
+                    var detalle = campo("[id$='txtDetalle']");
+                    var periodo = document.querySelector("[id$='pnlPeriodosContenedor']");
+                    if (camposDetalle && fechaVenta && vendedor && fechaEntrega && detalle && periodo) {
+                        vendedor.classList.add('devolucion-vendedor');
+                        detalle.classList.add('devolucion-detalle');
+                        camposDetalle.insertBefore(vendedor, fechaVenta);
+                        camposDetalle.insertBefore(fechaEntrega, detalle);
+                        camposDetalle.insertBefore(periodo, detalle);
+                    }
+                }
 
                 if (layout && config && details && priceCard) {
                     var d1 = document.querySelector("[id$='divDevolucionFechaInicio']");
@@ -4303,6 +4444,7 @@
                 Sys.Application.add_load(initSalesChoiceUx);
                 Sys.Application.add_load(window.renderAsesoriaLayout);
                 Sys.Application.add_load(window.renderDevolucionLayout);
+                Sys.Application.add_load(window.renderProyeccionAnioFiscalLayout);
                 Sys.Application.add_load(window.renderReclamoIvaLayout);
                 Sys.Application.add_load(window.renderReclamoRentaLayout);
                 Sys.Application.add_load(window.renderReporteIngresosLayout);
@@ -4315,6 +4457,7 @@
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
                 document.addEventListener('DOMContentLoaded', window.renderAsesoriaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderDevolucionLayout);
+                document.addEventListener('DOMContentLoaded', window.renderProyeccionAnioFiscalLayout);
                 document.addEventListener('DOMContentLoaded', window.renderReclamoIvaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderReclamoRentaLayout);
                 document.addEventListener('DOMContentLoaded', window.renderReporteIngresosLayout);

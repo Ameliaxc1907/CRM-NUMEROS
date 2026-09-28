@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Web;
+using System.Web.Script.Serialization;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -70,12 +71,26 @@ namespace AspxMvc.GestionTributaria
             return valor == null || valor == DBNull.Value ? "—" : Moneda(Convert.ToDecimal(valor, Inv));
         }
 
+        protected string ParametrosVista()
+        {
+            if (parametros == null) return "null";
+            return new JavaScriptSerializer().Serialize(new
+            {
+                canasta = parametros.CanastaEnero,
+                porcentaje = parametros.PorcentajeRebaja,
+                factores = new[] { parametros.Factor0Cargas, parametros.Factor1Carga, parametros.Factor2Cargas,
+                    parametros.Factor3Cargas, parametros.Factor4Cargas, parametros.Factor5OMas },
+                especial = parametros.FactorCondicionEspecial
+            });
+        }
+
         private void Refrescar()
         {
             caso = ProyeccionGastosStore.ObtenerCaso(CasoId);
             ProyeccionGastosStore.ValidarAcceso(caso, UsuarioId, Perfil, false);
             trabajadores = ProyeccionGastosStore.Listar(CasoId);
             parametros = caso.AnioFiscal.HasValue ? ProyeccionGastosStore.ObtenerParametros(caso.AnioFiscal.Value) : null;
+            CompletarVistaPrevia();
             litCliente.Text = E(caso.Cliente);
             litRuc.Text = E(txtRuc.Text.Length > 0 ? txtRuc.Text : "Pendiente");
             litAnio.Text = caso.AnioFiscal.HasValue ? caso.AnioFiscal.Value.ToString(Inv) : "AÑO FISCAL PENDIENTE";
@@ -91,6 +106,8 @@ namespace AspxMvc.GestionTributaria
                 txtAlimentacion,txtTurismo,ddlEspecial,txtCargas }) c.Enabled = editable;
             repTrabajadores.DataSource = trabajadores;
             repTrabajadores.DataBind();
+            foreach (RepeaterItem item in repTrabajadores.Items)
+                ((LinkButton)item.FindControl("btnEliminarTrabajador")).Enabled = caso.Editable;
             litVacio.Text = trabajadores.Count == 0 ? "<p class='pg-note'>Todavía no hay trabajadores en este caso.</p>" : "";
             CargarCandidatos(editable);
             int id; int.TryParse(hfTrabajador.Value, out id);
@@ -100,13 +117,56 @@ namespace AspxMvc.GestionTributaria
             litFormulario.Text = elegido == null ? "<p>Seleccione un trabajador de la lista para ver su formulario.</p>" : Formulario(elegido);
         }
 
+        private void CompletarVistaPrevia()
+        {
+            foreach (var t in trabajadores)
+            {
+                if (!t.TotalIngresos.HasValue && (t.IngresoEsteEmpleador.HasValue || t.IngresoOtrosEmpleadores.HasValue))
+                    t.TotalIngresos = t.IngresoEsteEmpleador.GetValueOrDefault() + t.IngresoOtrosEmpleadores.GetValueOrDefault();
+                if (!t.TotalGastos.HasValue && (t.GastoVivienda.HasValue || t.GastoEducacionArteCultura.HasValue ||
+                    t.GastoSalud.HasValue || t.GastoVestimenta.HasValue || t.GastoAlimentacion.HasValue || t.GastoTurismo.HasValue))
+                    t.TotalGastos = t.GastoVivienda.GetValueOrDefault() + t.GastoEducacionArteCultura.GetValueOrDefault() +
+                        t.GastoSalud.GetValueOrDefault() + t.GastoVestimenta.GetValueOrDefault() +
+                        t.GastoAlimentacion.GetValueOrDefault() + t.GastoTurismo.GetValueOrDefault();
+                if (t.RebajaProyectada.HasValue || t.ParametroId.HasValue || !t.TotalGastos.HasValue ||
+                    !t.NumeroCargas.HasValue || !t.CondicionEspecial.HasValue || parametros == null || !caso.AnioFiscal.HasValue) continue;
+                try
+                {
+                    t.RebajaProyectada = ProyeccionGastosMotor.Calcular(new ProyeccionGastosMotor.Entrada
+                    {
+                        AnioFiscal = caso.AnioFiscal.Value, NumeroCargas = t.NumeroCargas.Value,
+                        CondicionEspecial = t.CondicionEspecial.Value, GastoVivienda = t.GastoVivienda.GetValueOrDefault(),
+                        GastoEducacionArteCultura = t.GastoEducacionArteCultura.GetValueOrDefault(),
+                        GastoSalud = t.GastoSalud.GetValueOrDefault(), GastoVestimenta = t.GastoVestimenta.GetValueOrDefault(),
+                        GastoAlimentacion = t.GastoAlimentacion.GetValueOrDefault(), GastoTurismo = t.GastoTurismo.GetValueOrDefault()
+                    }, parametros).Rebaja;
+                }
+                catch (InvalidOperationException) { /* El borrador sigue pendiente de cálculo confirmado. */ }
+            }
+        }
+
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            if (trabajadores == null) return;
+            int seleccionado; int.TryParse(hfTrabajador.Value, out seleccionado);
+            foreach (var lista in new[] { ddlTrabajadorCalculo, ddlTrabajadorFormulario })
+            {
+                lista.Items.Clear();
+                lista.Items.Add(new ListItem("Seleccione trabajador", "0"));
+                foreach (var t in trabajadores)
+                    lista.Items.Add(new ListItem((t.Apellidos + " " + t.Nombres).Trim() + " · " + t.Identificacion, t.Id.ToString(Inv)));
+                if (lista.Items.FindByValue(seleccionado.ToString(Inv)) != null)
+                    lista.SelectedValue = seleccionado.ToString(Inv);
+            }
+        }
+
         private void CargarCandidatos(bool editable)
         {
             pnlRdep.Visible = pnlRdepModal.Visible = false;
             btnImportarRdep.Enabled = false;
             if (!editable || !caso.AnioFiscal.HasValue) return;
             var candidatos = ProyeccionGastosStore.CandidatosRdep(CasoId);
-            bool disponibles = candidatos.Any(c => !c.YaRegistrado);
+            bool disponibles = candidatos.Any(c => !c.YaRegistrado || c.PuedeCompletar);
             pnlRdep.Visible = pnlRdepModal.Visible = disponibles;
             btnImportarRdep.Enabled = disponibles;
             if (!disponibles) return;
@@ -116,17 +176,17 @@ namespace AspxMvc.GestionTributaria
             foreach (var c in candidatos)
             {
                 string id = c.Id.ToString(Inv);
-                string disabled = c.YaRegistrado ? " disabled='disabled'" : "";
+                string disabled = c.YaRegistrado && !c.PuedeCompletar ? " disabled='disabled'" : "";
                 string conflicto = repetidos.Contains(ProyeccionGastosStore.Clave(c.TipoIdentificacion, c.Identificacion)) ? " data-conflict='1'" : "";
                 html.Append("<tr><td><input type='checkbox' name='pgRdepSel' value='").Append(id).Append("'").Append(disabled)
-                    .Append(conflicto).Append(" /></td><td>").Append(E(c.Identificacion)).Append("</td><td>")
+                    .Append(conflicto).Append(" onchange='pgRdepSeleccion(this)' /></td><td>").Append(E(c.Identificacion)).Append("</td><td>")
                     .Append(E((c.Apellidos + " " + c.Nombres).Trim())).Append("</td><td>RDEP #")
                     .Append(c.CasoOrigen.ToString(Inv)).Append("</td><td>");
                 if (c.NumeroCargas.HasValue)
                     html.Append(c.NumeroCargas.Value.ToString(Inv)).Append(" <label><input type='checkbox' name='pgRdepCargas' value='")
-                        .Append(id).Append("'").Append(disabled).Append(" /> Usar valor</label>");
+                        .Append(id).Append("'").Append(disabled).Append(" onchange='pgRdepSeleccion(this)' /> Usar valor</label>");
                 else html.Append("—");
-                html.Append("</td><td>").Append(c.YaRegistrado ? "YA REGISTRADO" : "Disponible").Append("</td></tr>");
+                html.Append("</td><td>").Append(c.PuedeCompletar ? "Completar importes" : c.YaRegistrado ? "YA REGISTRADO" : "Disponible").Append("</td></tr>");
             }
             litRdepCandidatos.Text = html.ToString();
         }
@@ -180,7 +240,40 @@ namespace AspxMvc.GestionTributaria
 
         protected void repTrabajadores_ItemCommand(object source, RepeaterCommandEventArgs e)
         {
-            try { Seleccionar(Convert.ToInt32(e.CommandArgument, Inv), e.CommandName == "Formulario" ? "formulario" : "proyeccion"); }
+            try
+            {
+                int id = Convert.ToInt32(e.CommandArgument, Inv);
+                if (e.CommandName == "Eliminar")
+                {
+                    ProyeccionGastosStore.EliminarTrabajador(CasoId, id, UsuarioId, Perfil);
+                    if (hfTrabajador.Value == id.ToString(Inv)) LimpiarEditor();
+                    hfTab.Value = "trabajadores";
+                    Refrescar();
+                    Mostrar("Trabajador eliminado solo de esta Proyección de Gastos.", false);
+                }
+                else Seleccionar(id, e.CommandName == "Formulario" ? "formulario" : "proyeccion");
+            }
+            catch (Exception ex) { Mostrar(ex.Message, true); }
+        }
+
+        protected void ddlTrabajadorCalculo_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            CambiarTrabajador(ddlTrabajadorCalculo, "calculo");
+        }
+
+        protected void ddlTrabajadorFormulario_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            CambiarTrabajador(ddlTrabajadorFormulario, "formulario");
+        }
+
+        private void CambiarTrabajador(DropDownList lista, string tab)
+        {
+            try
+            {
+                int id;
+                if (int.TryParse(lista.SelectedValue, out id) && id > 0) Seleccionar(id, tab);
+                else { LimpiarEditor(); hfTab.Value = tab; Refrescar(); }
+            }
             catch (Exception ex) { Mostrar(ex.Message, true); }
         }
 
@@ -256,10 +349,11 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
+                var cargas = Seleccion("pgRdepCargas");
                 int cantidad = ProyeccionGastosStore.ImportarRdep(CasoId, UsuarioId, Perfil,
-                    Seleccion("pgRdepSel"), Seleccion("pgRdepCargas"));
+                    Seleccion("pgRdepSel").Concat(cargas).Distinct(), cargas);
                 hfTab.Value = "trabajadores"; Refrescar();
-                Mostrar(cantidad > 0 ? cantidad + " trabajador(es) incorporado(s) a Proyección; complete sus datos y calcule." :
+                Mostrar(cantidad > 0 ? cantidad + " trabajador(es) importado(s) o completado(s) en Proyección. Revise los importes y calcule." :
                     "Seleccione al menos un trabajador disponible.", false);
             }
             catch (Exception ex) { Mostrar(ex.Message, true); hfTab.Value = "trabajadores"; }
@@ -319,15 +413,12 @@ namespace AspxMvc.GestionTributaria
             Fila(b, "112 · Total gastos proyectados", t.TotalGastos);
             b.Append("</table><table>")
                 .Append("<tr><th>113 · Condición especial</th><td>").Append(t.CondicionEspecial.HasValue ? (t.CondicionEspecial.Value ? "Sí" : "No") : "Pendiente").Append("</td></tr>")
-                .Append("<tr><th>114 · Cargas familiares</th><td>").Append(t.NumeroCargas.HasValue ? t.NumeroCargas.Value.ToString(Inv) : "Pendiente").Append("</td></tr>")
-                .Append("<tr><th>Canasta enero / porcentaje aplicado</th><td>").Append(Moneda(t.CanastaAplicada)).Append(" / ")
-                .Append(t.PorcentajeAplicado.HasValue ? (t.PorcentajeAplicado.Value * 100m).ToString("0.##", Inv) + " %" : "—").Append("</td></tr>")
-                .Append("<tr><th>Canastas / límite / base</th><td>").Append(t.NumeroCanastas.HasValue ? t.NumeroCanastas.Value.ToString(Inv) : "—")
-                .Append(" / ").Append(Moneda(t.LimiteGastos)).Append(" / ").Append(Moneda(t.BaseRebaja)).Append("</td></tr>");
+                .Append("<tr><th>114 · Cargas familiares</th><td>").Append(t.NumeroCargas.HasValue ? t.NumeroCargas.Value.ToString(Inv) : "Pendiente").Append("</td></tr>");
             Fila(b, "115 · Rebaja proyectada", t.RebajaProyectada);
-            b.Append("<tr><th>116 · RUC empleador</th><td>").Append(E(cabecera == null ? "" : cabecera.RucEmpleador)).Append("</td></tr>")
+            b.Append("</table><table><tr><th colspan='2'>IDENTIFICACIÓN DEL AGENTE DE RETENCIÓN</th></tr>")
+                .Append("<tr><th>116 · RUC empleador</th><td>").Append(E(cabecera == null ? "" : cabecera.RucEmpleador)).Append("</td></tr>")
                 .Append("<tr><th>117 · Nombre empleador</th><td>").Append(E(cabecera == null ? "" : cabecera.NombreEmpleador)).Append("</td></tr></table>")
-                .Append("<div class='pg-signatures'><div>Firma trabajador</div><div>Firma empleador / agente de retención</div></div>");
+                .Append("<div class='pg-signatures'><div>Firma empleador / agente de retención</div><div>Firma trabajador</div></div>");
             return b.ToString();
         }
 

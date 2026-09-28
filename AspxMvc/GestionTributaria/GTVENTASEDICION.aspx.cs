@@ -88,7 +88,9 @@ namespace AspxMvc.GestionTributaria
                 txtAnioInicio.Text = "";
                 ddlMesInicio.SelectedIndex = 0;
                 cargaEjecutivo();
-
+                txtFechaEntrega.Enabled = true;
+                txtFechaEntrega.DateInput.ReadOnly = false;
+                txtFechaEntrega.DateInput.Attributes.Remove("readonly");
             }
         }
 
@@ -234,16 +236,63 @@ namespace AspxMvc.GestionTributaria
             try
             {
                 int idCli = v.validaNumInt(lblIdCliente.Text);
-                string txtNIdentNat = db.CLIENTES.Single(a => a.codCliente == idCli).numeroIdentificacion;
-                string f = txtNIdentNat.Substring(8, 1);
-                Datos.GTFECHADECLARACIONSRI gt = new Datos.GTFECHADECLARACIONSRI();
-                gt = db.GTFECHADECLARACIONSRI.Single(a => a.digitoVerificador == f);
-                string num = gt.resultado;
-                if (txtFechaVenta.SelectedDate == null)
+                if (idCli <= 0)
+                {
+                    if (txtFechaDeclaracionSRI != null) txtFechaDeclaracionSRI.Text = "";
+                    if (txtFechaDeclaracionMunicipio != null) txtFechaDeclaracionMunicipio.Text = "";
+                    return;
+                }
+                var cli = db.CLIENTES.FirstOrDefault(a => a.codCliente == idCli);
+                if (cli == null)
+                    return;
+
+                string txtNIdentNat = (cli.numeroIdentificacion ?? "").Trim();
+                string num = "";
+
+                if (!string.IsNullOrWhiteSpace(cli.fechaDeclaracionSRI))
+                {
+                    num = cli.fechaDeclaracionSRI.Trim();
+                }
+                else if (txtNIdentNat.Length >= 9)
+                {
+                    string f = txtNIdentNat.Substring(8, 1);
+                    var gt = db.GTFECHADECLARACIONSRI.FirstOrDefault(a => a.digitoVerificador == f);
+                    if (gt != null) num = gt.resultado;
+                }
+
+                if (txtFechaDeclaracionSRI != null) txtFechaDeclaracionSRI.Text = num;
+
+                string numMun = "";
+                if (!string.IsNullOrWhiteSpace(cli.fechaDeclaracionMun))
+                {
+                    numMun = cli.fechaDeclaracionMun.Trim();
+                }
+                else if (txtNIdentNat.Length >= 10)
+                {
+                    string fMun = txtNIdentNat.Substring(9, 1);
+                    var gtMun = db.GTFECHADECLARACIONSRI.FirstOrDefault(a => a.digitoVerificador == fMun);
+                    if (gtMun != null) numMun = gtMun.resultado;
+                }
+
+                if (txtFechaDeclaracionMunicipio != null) txtFechaDeclaracionMunicipio.Text = numMun;
+
+                if (txtFechaVenta.SelectedDate == null || string.IsNullOrEmpty(num))
                     return;
                 DateTime fechaBase = txtFechaVenta.SelectedDate.Value;
-                DateTime fecha = Convert.ToDateTime(fechaBase.Year + "/" + fechaBase.Month + "/" + num);
-                txtFechaEntrega.SelectedDate = fecha;
+                int diaDec = v.validaNumInt(num);
+                if (diaDec > 0)
+                {
+                    int diasEnMes = DateTime.DaysInMonth(fechaBase.Year, fechaBase.Month);
+                    int diaFinal = Math.Min(diaDec, diasEnMes);
+                    DateTime fecha = new DateTime(fechaBase.Year, fechaBase.Month, diaFinal);
+                    if (txtFechaEntrega.SelectedDate == null)
+                    {
+                        txtFechaEntrega.SelectedDate = fecha;
+                    }
+                }
+                txtFechaEntrega.Enabled = true;
+                txtFechaEntrega.DateInput.ReadOnly = false;
+                txtFechaEntrega.DateInput.Attributes.Remove("readonly");
             }
             catch
             {
@@ -681,10 +730,31 @@ namespace AspxMvc.GestionTributaria
 
                 }
 
-                ddlPeriodicidad.SelectedValue = c.periodicidad.ToString();
+                try
+                {
+                    if (c.periodicidad != null && ddlPeriodicidad.Items.FindByValue(c.periodicidad.ToString()) != null)
+                    {
+                        ddlPeriodicidad.SelectedValue = c.periodicidad.ToString();
+                    }
+                    else
+                    {
+                        ddlPeriodicidad.SelectedIndex = -1;
+                    }
+                }
+                catch
+                {
+                }
                 txtFechaEntrega.SelectedDate = c.FechaEntrega;
+                txtFechaEntrega.Enabled = true;
+                txtFechaEntrega.DateInput.ReadOnly = false;
+                txtFechaEntrega.DateInput.Attributes.Remove("readonly");
                 int idClienteServicio = v.validaNumInt(c.idCliente.ToString());
                 lblIdCliente.Text = idClienteServicio.ToString();
+                cargaFechaDeclaracionSRI();
+                if (c.FechaEntrega != null)
+                {
+                    txtFechaEntrega.SelectedDate = c.FechaEntrega;
+                }
                 if (txtNombreC.Entries.Count == 0)
                 {
                     string nombreCliente = db.CLIENTES.Single(a => a.codCliente == idClienteServicio).nombreRazonSocial;
@@ -744,43 +814,61 @@ namespace AspxMvc.GestionTributaria
                 {
 
                 }
-                lblIdPeriodo.Text = c.periodicidad.ToString();
-                ddlServicioLinea.SelectedValue = c.lineaServicio;
+                lblIdPeriodo.Text = c.periodicidad != null ? c.periodicidad.ToString() : "";
+                try
+                {
+                    if (!string.IsNullOrEmpty(c.lineaServicio) && ddlServicioLinea.Items.FindByValue(c.lineaServicio) != null)
+                    {
+                        ddlServicioLinea.SelectedValue = c.lineaServicio;
+                    }
+                }
+                catch
+                {
+                }
                 cargaServicios();
-                ddlServicios.SelectedValue = c.idServicio.ToString();
+                try
+                {
+                    if (c.idServicio != null && ddlServicios.Items.FindByValue(c.idServicio.ToString()) != null)
+                    {
+                        ddlServicios.SelectedValue = c.idServicio.ToString();
+                    }
+                }
+                catch
+                {
+                }
                 AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
                 cargaRequisitos(idVenta);
                 ConfigurarContratoServicio(true, idVenta);
                 lblPago.Text = c.sec.ToString();
 
-
                 int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
-                Datos.GTSERVICIOS servicioSeleccionado = db.GTSERVICIOS.Single(a => a.idServicio == idServicio);
-                Boolean? tipo = servicioSeleccionado.devolucion;
-                bool permiteEditarTasa = GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicioSeleccionado.descripcion);
-                if (tipo == true || permiteEditarTasa)
+                Datos.GTSERVICIOS servicioSeleccionado = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == idServicio);
+                if (servicioSeleccionado != null)
                 {
-                    txtTasa.Text = c.TasaDevolucion.ToString();
-                    txtValorReclamo.Text = c.valorReclamo.ToString();
-                    lblTasa.Visible = true;
-                    txtTasa.Visible = true;
-                    lblValorReclamo.Visible = true;
-                    txtValorReclamo.Visible = true;
-                    txtTasa.ReadOnly = false;
-                    lblValorReclamo.Text = "Valor a solicitar:";
-                    lblMensaje.Text = "Este tipo de servicio toma en cuenta una fecha de venta futura.";
-                    //txtFechaVenta.SelectedDate = null;
-                    //txtFechaVenta.Enabled = false;
-                }
-                else
-                {
-                    lblTasa.Visible = false;
-                    txtTasa.Visible = false;
-                    lblValorReclamo.Visible = false;
-                    txtValorReclamo.Visible = false;
-                    lblMensaje.Text = "";
-                    txtFechaVenta.Enabled = true;
+                    Boolean? tipo = servicioSeleccionado.devolucion;
+                    bool permiteEditarTasa = GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(servicioSeleccionado.descripcion);
+                    if (tipo == true || permiteEditarTasa)
+                    {
+                        txtTasa.Text = c.TasaDevolucion != null ? c.TasaDevolucion.ToString() : "";
+                        txtValorReclamo.Text = c.valorReclamo != null ? c.valorReclamo.ToString() : "";
+                        lblTasa.Visible = true;
+                        txtTasa.Visible = true;
+                        lblValorReclamo.Visible = true;
+                        txtValorReclamo.Visible = true;
+                        txtTasa.ReadOnly = false;
+                        lblValorReclamo.Text = "Valor a solicitar:";
+                        lblMensaje.Text = "Este tipo de servicio toma en cuenta una fecha de venta futura.";
+                    }
+                    else
+                    {
+                        lblTasa.Visible = false;
+                        txtTasa.Visible = false;
+                        lblValorReclamo.Visible = false;
+                        txtValorReclamo.Visible = false;
+                        lblMensaje.Text = "";
+                        txtFechaVenta.Enabled = true;
+                    }
                 }
 
             }
@@ -946,6 +1034,7 @@ namespace AspxMvc.GestionTributaria
 
                 cargaServicio(v.validaNumInt(lblIdVenta.Text));
                 calculoTotal();
+                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "scrollToTopEdicion", "window.scrollTo({top: 0, behavior: 'smooth'});", true);
             }
             if (e.CommandName == "Eliminar")
             {
@@ -1299,6 +1388,9 @@ namespace AspxMvc.GestionTributaria
                             dias = (int)serv.diasSucursal;
                         txtFechaEntrega.SelectedDate = Convert.ToDateTime(txtFechaVenta.SelectedDate).AddDays(dias);
                     }
+                    txtFechaEntrega.Enabled = true;
+                    txtFechaEntrega.DateInput.ReadOnly = false;
+                    txtFechaEntrega.DateInput.Attributes.Remove("readonly");
                 }
                 catch
                 {
@@ -1479,6 +1571,8 @@ namespace AspxMvc.GestionTributaria
             txtEspecificaciones.Text = "";
 
             txtFechaEntrega.SelectedDate = null;
+            if (txtFechaDeclaracionSRI != null) txtFechaDeclaracionSRI.Text = "";
+            if (txtFechaDeclaracionMunicipio != null) txtFechaDeclaracionMunicipio.Text = "";
 
             txtDetalle.Text = "";
             txtExtra.Text = "";
@@ -1718,7 +1812,7 @@ namespace AspxMvc.GestionTributaria
                     cargaRequisitos();
                     cargaRequisitos(v.validaNumInt(lblIdVenta.Text));
                 }
-
+                ScriptManager.RegisterStartupScript(Page, Page.GetType(), "scrollToTopEdicion2", "window.scrollTo({top: 0, behavior: 'smooth'});", true);
             }
             if (e.CommandName == "Eliminar")
             {

@@ -45,6 +45,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.LinkButton btnGuardar;
         protected global::System.Web.UI.WebControls.LinkButton btnCalcular;
         protected global::System.Web.UI.WebControls.LinkButton btnValidar;
+        protected global::System.Web.UI.WebControls.DropDownList ddlTrabajadorCalculo;
         protected global::System.Web.UI.WebControls.Panel pnlCalculo;
         protected global::System.Web.UI.WebControls.Literal litCanasta;
         protected global::System.Web.UI.WebControls.Literal litCargas;
@@ -55,6 +56,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Literal litPorcentaje;
         protected global::System.Web.UI.WebControls.Literal litResultado;
         protected global::System.Web.UI.WebControls.Literal litCalculoVacio;
+        protected global::System.Web.UI.WebControls.DropDownList ddlTrabajadorFormulario;
         protected global::System.Web.UI.WebControls.Literal litFormulario;
         protected global::System.Web.UI.WebControls.LinkButton btnFinalizar;
     }

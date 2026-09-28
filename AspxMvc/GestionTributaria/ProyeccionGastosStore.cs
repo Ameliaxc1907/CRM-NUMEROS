@@ -72,12 +72,23 @@ namespace AspxMvc.GestionTributaria
         {
             public int Id { get; set; }
             public int CasoOrigen { get; set; }
+            public int? IdTrabajadorDestino { get; set; }
             public string TipoIdentificacion { get; set; }
             public string Identificacion { get; set; }
             public string Nombres { get; set; }
             public string Apellidos { get; set; }
             public int? NumeroCargas { get; set; }
+            public decimal? IngresoEsteEmpleador { get; set; }
+            public decimal? IngresoOtrosEmpleadores { get; set; }
+            public bool? CondicionEspecial { get; set; }
+            public decimal? GastoVivienda { get; set; }
+            public decimal? GastoSalud { get; set; }
+            public decimal? GastoEducacionArteCultura { get; set; }
+            public decimal? GastoAlimentacion { get; set; }
+            public decimal? GastoVestimenta { get; set; }
+            public decimal? GastoTurismo { get; set; }
             public bool YaRegistrado { get; set; }
+            public bool PuedeCompletar { get; set; }
         }
 
         private static SqlConnection Conexion()
@@ -318,19 +329,29 @@ AND (VigenteHasta IS NULL OR VigenteHasta>DATEFROMPARTS(@anio,1,1))", cn, tx))
 
         private static ProyeccionGastosMotor.Entrada Entrada(Trabajador t, int anio)
         {
-            if (!t.IngresoEsteEmpleador.HasValue || !t.IngresoOtrosEmpleadores.HasValue || !t.GastoVivienda.HasValue ||
-                !t.GastoEducacionArteCultura.HasValue || !t.GastoSalud.HasValue || !t.GastoVestimenta.HasValue ||
-                !t.GastoAlimentacion.HasValue || !t.GastoTurismo.HasValue || !t.NumeroCargas.HasValue || !t.CondicionEspecial.HasValue)
-                throw new InvalidOperationException("Complete ingresos, los seis gastos, condición especial y cargas antes de calcular.");
             return new ProyeccionGastosMotor.Entrada
             {
-                AnioFiscal = anio, IngresoEsteEmpleador = t.IngresoEsteEmpleador.Value,
-                IngresoOtrosEmpleadores = t.IngresoOtrosEmpleadores.Value,
-                GastoVivienda = t.GastoVivienda.Value, GastoEducacionArteCultura = t.GastoEducacionArteCultura.Value,
-                GastoSalud = t.GastoSalud.Value, GastoVestimenta = t.GastoVestimenta.Value,
-                GastoAlimentacion = t.GastoAlimentacion.Value, GastoTurismo = t.GastoTurismo.Value,
-                NumeroCargas = t.NumeroCargas.Value, CondicionEspecial = t.CondicionEspecial.Value
+                AnioFiscal = anio, IngresoEsteEmpleador = t.IngresoEsteEmpleador ?? 0m,
+                IngresoOtrosEmpleadores = t.IngresoOtrosEmpleadores ?? 0m,
+                GastoVivienda = t.GastoVivienda ?? 0m, GastoEducacionArteCultura = t.GastoEducacionArteCultura ?? 0m,
+                GastoSalud = t.GastoSalud ?? 0m, GastoVestimenta = t.GastoVestimenta ?? 0m,
+                GastoAlimentacion = t.GastoAlimentacion ?? 0m, GastoTurismo = t.GastoTurismo ?? 0m,
+                NumeroCargas = t.NumeroCargas ?? 0, CondicionEspecial = t.CondicionEspecial ?? false
             };
+        }
+
+        private static void NormalizarOpcionales(Trabajador t)
+        {
+            t.IngresoEsteEmpleador = t.IngresoEsteEmpleador ?? 0m;
+            t.IngresoOtrosEmpleadores = t.IngresoOtrosEmpleadores ?? 0m;
+            t.GastoVivienda = t.GastoVivienda ?? 0m;
+            t.GastoEducacionArteCultura = t.GastoEducacionArteCultura ?? 0m;
+            t.GastoSalud = t.GastoSalud ?? 0m;
+            t.GastoVestimenta = t.GastoVestimenta ?? 0m;
+            t.GastoAlimentacion = t.GastoAlimentacion ?? 0m;
+            t.GastoTurismo = t.GastoTurismo ?? 0m;
+            t.NumeroCargas = t.NumeroCargas ?? 0;
+            t.CondicionEspecial = t.CondicionEspecial ?? false;
         }
 
         private static void GuardarCabecera(int casoId, int anio, string ruc, string empleador, SqlConnection cn, SqlTransaction tx)
@@ -357,6 +378,7 @@ VALUES(@caso,@anio,@ruc,@nombre);", cn, tx))
         {
             if (t == null) throw new InvalidOperationException("No se recibió el formulario del trabajador.");
             ValidarTrabajador(t);
+            if (calcular) NormalizarOpcionales(t);
             ruc = Ruc(ruc);
             empleador = TextoLimitado(empleador, 250, "el nombre del empleador");
             using (var cn = Conexion())
@@ -442,6 +464,31 @@ LimiteGastos=@limite,BaseRebaja=@base,RebajaProyectada=@rebaja,ActualizadoEn=SYS
             p.Value = valor.HasValue ? (object)valor.Value : DBNull.Value;
         }
 
+        public static void EliminarTrabajador(int casoId, int trabajadorId, int usuarioId, int perfil)
+        {
+            using (var cn = Conexion())
+            {
+                cn.Open();
+                using (var tx = cn.BeginTransaction())
+                {
+                    try
+                    {
+                        var caso = ObtenerCaso(casoId, cn, tx, true);
+                        ValidarAcceso(caso, usuarioId, perfil, true);
+                        using (var cmd = Comando("DELETE FROM dbo.GTPROYECCIONGASTOSTRABAJADOR WHERE Id=@id AND IdClienteServicio=@caso", cn, tx))
+                        {
+                            Parametro(cmd, "@id", SqlDbType.Int, trabajadorId);
+                            Parametro(cmd, "@caso", SqlDbType.Int, casoId);
+                            if (cmd.ExecuteNonQuery() != 1)
+                                throw new InvalidOperationException("El trabajador no pertenece a este caso.");
+                        }
+                        tx.Commit();
+                    }
+                    catch { tx.Rollback(); throw; }
+                }
+            }
+        }
+
         public static List<string> ValidarFinalizacion(int casoId, int usuarioId, int perfil)
         {
             var errores = new List<string>();
@@ -521,13 +568,28 @@ AND d.Estado='A' AND d.TipoRegistro='EMPLEADO' ORDER BY d.IdDetalle", cn, tx))
                             string.IsNullOrWhiteSpace(e.apellidoTrab) || e.apellidoTrab.Trim().Length > 120) continue;
                         lista.Add(new Candidato { Id = Convert.ToInt32(r["IdDetalle"]), CasoOrigen = Convert.ToInt32(r["IdClienteServicio"]),
                             TipoIdentificacion = tipo, Identificacion = e.idRet.Trim().ToUpperInvariant(), Nombres = e.nombreTrab.Trim(),
-                            Apellidos = e.apellidoTrab.Trim(), NumeroCargas = e.numCargRebGastPers >= 0 ? (int?)e.numCargRebGastPers : null });
+                            Apellidos = e.apellidoTrab.Trim(), NumeroCargas = e.numCargRebGastPers >= 0 ? (int?)e.numCargRebGastPers : null,
+                            IngresoEsteEmpleador = registro.ingGravConEsteEmpl, IngresoOtrosEmpleadores = registro.intGrabGen,
+                            GastoVivienda = registro.deducVivienda, GastoSalud = registro.deducSalud,
+                            GastoEducacionArteCultura = registro.deducEducartcult, GastoAlimentacion = registro.deducAliement,
+                            GastoVestimenta = registro.deducVestim, GastoTurismo = registro.deduccionTurismo,
+                            CondicionEspecial = e.enfcatastro == "SI" || e.tipoTrabajDiscap == "02" || e.tipoTrabajDiscap == "03" });
                     }
                     catch (Exception) { /* El registro JSON ajeno no se ofrece para importación. */ }
                 }
             }
-            var existentes = new HashSet<string>(Listar(casoDestino, cn, tx).Select(t => Clave(t.TipoIdentificacion, t.Identificacion)), StringComparer.Ordinal);
-            foreach (var c in lista) c.YaRegistrado = existentes.Contains(Clave(c.TipoIdentificacion, c.Identificacion));
+            var existentes = Listar(casoDestino, cn, tx);
+            foreach (var c in lista)
+            {
+                var t = existentes.FirstOrDefault(x => Clave(x.TipoIdentificacion, x.Identificacion) == Clave(c.TipoIdentificacion, c.Identificacion));
+                c.YaRegistrado = t != null;
+                c.PuedeCompletar = t != null && t.OrigenIdentidad == "RDEP" && t.OrigenIdClienteServicio == c.CasoOrigen &&
+                    !t.ParametroId.HasValue && (!t.IngresoEsteEmpleador.HasValue || !t.IngresoOtrosEmpleadores.HasValue ||
+                    !t.GastoVivienda.HasValue || !t.GastoSalud.HasValue || !t.GastoEducacionArteCultura.HasValue ||
+                    !t.GastoAlimentacion.HasValue || !t.GastoVestimenta.HasValue || !t.GastoTurismo.HasValue ||
+                    !t.CondicionEspecial.HasValue);
+                if (c.PuedeCompletar) c.IdTrabajadorDestino = t.Id;
+            }
             return lista;
         }
 
@@ -554,7 +616,7 @@ AND d.Estado='A' AND d.TipoRegistro='EMPLEADO' ORDER BY d.IdDetalle", cn, tx))
                         var disponibles = CandidatosRdep(casoDestino, cn, tx).ToDictionary(c => c.Id);
                         var seleccion = ids.Select(id => { Candidato c; if (!disponibles.TryGetValue(id, out c))
                             throw new InvalidOperationException("Un trabajador de RDEP ya no está disponible para este cliente y ejercicio."); return c; }).ToList();
-                        if (seleccion.Any(c => c.YaRegistrado) || seleccion.GroupBy(c => Clave(c.TipoIdentificacion, c.Identificacion)).Any(g => g.Count() > 1))
+                        if (seleccion.Any(c => c.YaRegistrado && !c.PuedeCompletar) || seleccion.GroupBy(c => Clave(c.TipoIdentificacion, c.Identificacion)).Any(g => g.Count() > 1))
                             throw new InvalidOperationException("El trabajador ya está registrado o se seleccionaron varios orígenes para la misma identidad.");
                         var cabecera = ObtenerCabecera(casoDestino);
                         if (cabecera == null)
@@ -564,18 +626,41 @@ AND d.Estado='A' AND d.TipoRegistro='EMPLEADO' ORDER BY d.IdDetalle", cn, tx))
                         }
                         foreach (var c in seleccion)
                         {
-                            using (var cmd = Comando(@"INSERT dbo.GTPROYECCIONGASTOSTRABAJADOR
-(IdClienteServicio,TipoIdentificacion,Identificacion,Nombres,Apellidos,NumeroCargas,OrigenIdentidad,OrigenIdClienteServicio)
-VALUES(@caso,@tipo,@ident,@nombres,@apellidos,@cargas,'RDEP',@origen)", cn, tx))
+                            string sql = c.PuedeCompletar
+                                ? @"UPDATE dbo.GTPROYECCIONGASTOSTRABAJADOR SET
+IngresoEsteEmpleador=COALESCE(IngresoEsteEmpleador,@ingreso),IngresoOtrosEmpleadores=COALESCE(IngresoOtrosEmpleadores,@otros),
+GastoVivienda=COALESCE(GastoVivienda,@vivienda),GastoSalud=COALESCE(GastoSalud,@salud),
+GastoEducacionArteCultura=COALESCE(GastoEducacionArteCultura,@educacion),GastoAlimentacion=COALESCE(GastoAlimentacion,@alimentacion),
+GastoVestimenta=COALESCE(GastoVestimenta,@vestimenta),GastoTurismo=COALESCE(GastoTurismo,@turismo),
+CondicionEspecial=COALESCE(CondicionEspecial,@especial),NumeroCargas=COALESCE(NumeroCargas,@cargas),
+ActualizadoEn=SYSUTCDATETIME()
+WHERE Id=@id AND IdClienteServicio=@caso AND OrigenIdentidad='RDEP' AND OrigenIdClienteServicio=@origen AND ParametroId IS NULL"
+                                : @"INSERT dbo.GTPROYECCIONGASTOSTRABAJADOR
+(IdClienteServicio,TipoIdentificacion,Identificacion,Nombres,Apellidos,NumeroCargas,OrigenIdentidad,OrigenIdClienteServicio,
+IngresoEsteEmpleador,IngresoOtrosEmpleadores,GastoVivienda,GastoSalud,GastoEducacionArteCultura,GastoAlimentacion,
+GastoVestimenta,GastoTurismo,CondicionEspecial)
+VALUES(@caso,@tipo,@ident,@nombres,@apellidos,@cargas,'RDEP',@origen,
+@ingreso,@otros,@vivienda,@salud,@educacion,@alimentacion,@vestimenta,@turismo,@especial)";
+                            using (var cmd = Comando(sql, cn, tx))
                             {
                                 Parametro(cmd, "@caso", SqlDbType.Int, casoDestino);
-                                Parametro(cmd, "@tipo", SqlDbType.VarChar, c.TipoIdentificacion, 20);
-                                Parametro(cmd, "@ident", SqlDbType.NVarChar, c.Identificacion, 30);
-                                Parametro(cmd, "@nombres", SqlDbType.NVarChar, c.Nombres, 120);
-                                Parametro(cmd, "@apellidos", SqlDbType.NVarChar, c.Apellidos, 120);
+                                if (c.PuedeCompletar) Parametro(cmd, "@id", SqlDbType.Int, c.IdTrabajadorDestino);
+                                else
+                                {
+                                    Parametro(cmd, "@tipo", SqlDbType.VarChar, c.TipoIdentificacion, 20);
+                                    Parametro(cmd, "@ident", SqlDbType.NVarChar, c.Identificacion, 30);
+                                    Parametro(cmd, "@nombres", SqlDbType.NVarChar, c.Nombres, 120);
+                                    Parametro(cmd, "@apellidos", SqlDbType.NVarChar, c.Apellidos, 120);
+                                }
                                 Parametro(cmd, "@cargas", SqlDbType.Int, cargas.Contains(c.Id) ? (object)c.NumeroCargas : null);
                                 Parametro(cmd, "@origen", SqlDbType.Int, c.CasoOrigen);
-                                cmd.ExecuteNonQuery();
+                                Dinero(cmd, "@ingreso", c.IngresoEsteEmpleador); Dinero(cmd, "@otros", c.IngresoOtrosEmpleadores);
+                                Dinero(cmd, "@vivienda", c.GastoVivienda); Dinero(cmd, "@salud", c.GastoSalud);
+                                Dinero(cmd, "@educacion", c.GastoEducacionArteCultura); Dinero(cmd, "@alimentacion", c.GastoAlimentacion);
+                                Dinero(cmd, "@vestimenta", c.GastoVestimenta); Dinero(cmd, "@turismo", c.GastoTurismo);
+                                Parametro(cmd, "@especial", SqlDbType.Bit, c.CondicionEspecial);
+                                if (cmd.ExecuteNonQuery() != 1)
+                                    throw new InvalidOperationException("No se pudo incorporar el trabajador al caso de Proyección.");
                             }
                         }
                         tx.Commit(); return seleccion.Count;
@@ -595,7 +680,8 @@ VALUES(@caso,@tipo,@ident,@nombres,@apellidos,@cargas,'RDEP',@origen)", cn, tx))
             {
                 cn.Open();
                 var lista = new List<Candidato>();
-                using (var cmd = Comando(@"SELECT p.Id,p.IdClienteServicio,p.TipoIdentificacion,p.Identificacion,p.Nombres,p.Apellidos,p.NumeroCargas
+                using (var cmd = Comando(@"SELECT p.Id,p.IdClienteServicio,p.TipoIdentificacion,p.Identificacion,p.Nombres,p.Apellidos,p.NumeroCargas,
+p.GastoVivienda,p.GastoSalud,p.GastoEducacionArteCultura,p.GastoAlimentacion,p.GastoVestimenta,p.GastoTurismo
 FROM dbo.GTCLIENTESSERVICIOS destino
 JOIN dbo.GTCLIENTESSERVICIOS origen ON origen.idCliente=destino.idCliente
     AND TRY_CONVERT(int,LTRIM(RTRIM(origen.anio)))=TRY_CONVERT(int,LTRIM(RTRIM(destino.anio)))
@@ -612,7 +698,11 @@ ORDER BY p.Id", cn))
                     {
                         lista.Add(new Candidato { Id = Convert.ToInt32(r["Id"]), CasoOrigen = Convert.ToInt32(r["IdClienteServicio"]),
                             TipoIdentificacion = Texto(r, "TipoIdentificacion"), Identificacion = Texto(r, "Identificacion"),
-                            Nombres = Texto(r, "Nombres"), Apellidos = Texto(r, "Apellidos"), NumeroCargas = Entero(r, "NumeroCargas") });
+                            Nombres = Texto(r, "Nombres"), Apellidos = Texto(r, "Apellidos"), NumeroCargas = Entero(r, "NumeroCargas"),
+                            GastoVivienda = DecimalNullable(r, "GastoVivienda"), GastoSalud = DecimalNullable(r, "GastoSalud"),
+                            GastoEducacionArteCultura = DecimalNullable(r, "GastoEducacionArteCultura"),
+                            GastoAlimentacion = DecimalNullable(r, "GastoAlimentacion"), GastoVestimenta = DecimalNullable(r, "GastoVestimenta"),
+                            GastoTurismo = DecimalNullable(r, "GastoTurismo") });
                     }
                 }
                 return lista;
