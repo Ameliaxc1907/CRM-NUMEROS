@@ -17,8 +17,7 @@ namespace AspxMvc.GestionTributaria
         {
             if (Page.IsPostBack == false)
             {
-                if (Session["userName"] == null)
-                    Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                if (Session["userName"] == null) { Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx"); return; }
                 if (Session["sinId"] != null)
                 {
                     if (Session["sinId"].ToString() == "")
@@ -26,10 +25,10 @@ namespace AspxMvc.GestionTributaria
                         ScriptManager.RegisterClientScriptBlock(Page, GetType(), "msgbox", "alert('Registre primero la informacion inicial del servicio solicitado');", true);
                     }
                 }
-                lblIdCli.Text = Session["idCliente"].ToString();
+                lblIdCli.Text = Session["idCliente"] != null ? Session["idCliente"].ToString() : "0";
                 int idCli = v.validaNumInt(lblIdCli.Text);
-                int idServicio = v.validaNumInt(Session["idServicio"].ToString());
-                lblIdServicio.Text = Session["idServicio"].ToString();
+                int idServicio = v.validaNumInt(Session["idServicio"] != null ? Session["idServicio"].ToString() : "0");
+                lblIdServicio.Text = Session["idServicio"] != null ? Session["idServicio"].ToString() : "0";
                 cargaTipoPeriodo();
                 cargaPeriodicidad();
                 cargaServicio(idServicio);

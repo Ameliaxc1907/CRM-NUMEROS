@@ -1,0 +1,36 @@
+﻿import re
+
+with open('c:\\sistemas\\CRM\\AspxMvc\\GestionTributaria\\ServicioClienteCRM.aspx', 'r', encoding='utf-8') as f:
+    text = f.read()
+
+text = text.replace('Comercial  CRM', 'Comercial &rsaquo; CRM')
+text = text.replace('fidelizacin', 'fidelizaci&oacute;n')
+text = text.replace('cotizaci&oacute;nn', 'cotizaci&oacute;n')
+text = text.replace('cotizacin', 'cotizaci&oacute;n')
+text = text.replace('&iquest;Eliminar', '&iquest;Eliminar')
+text = text.replace('Eliminar', '&iquest;Eliminar')
+text = text.replace('INFORMACI"N', 'INFORMACI&Oacute;N')
+text = text.replace('Informacin', 'Informaci&oacute;n')
+text = text.replace('Descripcin', 'Descripci&oacute;n')
+text = text.replace('Atencionn', 'Atenci&oacute;n')
+text = text.replace('MǸtodo', 'M&eacute;todo')
+text = text.replace('Reunin', 'Reuni&oacute;n')
+text = text.replace('Resuelton', 'Resuelto')
+text = text.replace('GESTI"N', 'GESTI&Oacute;N')
+text = text.replace('Y''', '&#128241;')
+text = text.replace('Y"', '&#9993;')
+text = text.replace('Y"?', '&#128221;')
+text = text.replace('Y"z', '&#128222;')
+text = text.replace('Y".', '&#128197;')
+text = text.replace('Lnea', 'L&iacute;nea')
+text = text.replace('Y""', '&#8635;')
+text = text.replace('orgenes', 'or&iacute;genes')
+text = text.replace('Conversin', 'Conversi&oacute;n')
+text = text.replace('telǸfono', 'tel&eacute;fono')
+text = text.replace('telfono', 'tel&eacute;fono')
+text = text.replace('-', '&#9660;')
+text = text.replace('Y', '&#128241;')
+text = text.replace('btn&iquest;Eliminar', 'btnEliminar')
+
+with open('c:\\sistemas\\CRM\\AspxMvc\\GestionTributaria\\ServicioClienteCRM.aspx', 'w', encoding='utf-8') as f:
+    f.write(text)

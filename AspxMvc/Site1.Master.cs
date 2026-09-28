@@ -88,7 +88,7 @@ namespace AspxMvc
                     else
                         cargaMenu();
                     CompletarMenuComercial();
-                    CompletarMenuGestiones();
+                    //CompletarMenuGestiones();
                     CompletarAccesosCotizaciones();
                     CompletarAccesosClientes();
                     CompletarMenuCobranza();
@@ -645,6 +645,7 @@ namespace AspxMvc
 
         private void NormalizarMenuLateral()
         {
+            AgregarItemSiNoExiste(RadMenu1.Items, "ATENCIÓN CLIENTE", "~/GestionTributaria/ServicioClienteCRM.aspx");
             // PromoverHijosPorTexto(RadMenu1.Items, "CRM Comercial");
             PromoverHijosPorTexto(RadMenu1.Items, "Nueva Venta");
             EliminarItemPorTexto(RadMenu1.Items, "Nueva Venta");
@@ -751,7 +752,7 @@ namespace AspxMvc
 
         private void ConservarSoloMenuComercial()
         {
-            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM", "GESTIONES", "PENDIENTES COORDINADOR" };
+            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM", "GESTIONES", "PENDIENTES COORDINADOR", "ATENCIÓN CLIENTE" };
             for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
             {
                 string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();
