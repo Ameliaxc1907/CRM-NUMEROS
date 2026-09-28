@@ -724,7 +724,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
 .modal-mask{position:fixed;z-index:10050;inset:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;overflow-y:auto;background:rgba(9,30,52,.68);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .modal-box,.modal-box *{box-sizing:border-box}.modal-box{position:relative;isolation:isolate;width:min(720px,calc(100vw - 48px));margin:auto;overflow:hidden;background:#fff;border:1px solid #c8daea;border-radius:18px;box-shadow:0 28px 70px rgba(3,25,48,.34);animation:modalEntrada .18s ease-out}.modal-box:before{content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:4px;background:#1976c9}
 .modal-head{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:25px 28px 21px;background:#fff;border-bottom:1px solid #e2ebf3}.modal-title{display:flex;align-items:center;gap:14px;min-width:0}.modal-icon{display:flex;flex:0 0 44px;width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;background:#e8f3fd;color:#1765ae;font-size:23px;line-height:1}.modal-kicker{display:block;margin-bottom:3px;color:#2374bb;font-size:9px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}.modal-head h2{margin:0;color:#123b60;font-size:21px;line-height:1.2;letter-spacing:-.015em}.modal-head p{margin:5px 0 0;color:#718496;font-size:11.5px;line-height:1.4}.modal-close{flex:0 0 36px!important;min-width:36px!important;width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border:1px solid #d5e2ed!important;border-radius:10px!important;background:#f8fbfd!important;color:#536c82!important;font-size:15px!important;box-shadow:none!important}.modal-close:hover{border-color:#a9c4da!important;background:#eef6fc!important;color:#174f7e!important;transform:none!important}
-.modal-body{padding:23px 28px 25px}.modal-context{position:relative;padding:14px 16px 14px 18px;overflow:hidden;border:1px solid #d8e6f1;border-radius:11px;background:#f6faff}.modal-context:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#2380ce}.modal-context-label{display:block;margin-bottom:5px;color:#6f8395;font-size:9px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.modal-context strong{display:block;color:#193f61;font-size:12.5px;line-height:1.45;word-break:break-word}.modal-field{margin-top:19px}.modal-field label{margin-bottom:8px;color:#3e5b73;font-size:10px}.modal-body textarea{display:block;width:100%!important;height:150px!important;min-height:150px!important;max-height:150px!important;margin:0!important;padding:14px 15px!important;resize:none!important;overflow-y:auto;border:1px solid #b8ccdd!important;border-radius:11px!important;background:#fff!important;color:#18324a!important;font:12.5px/1.55 'Segoe UI',Arial,sans-serif!important;outline:0;box-shadow:inset 0 1px 2px rgba(16,50,79,.03);transition:border-color .16s ease,box-shadow .16s ease}.modal-body textarea:hover{border-color:#8eb1ce!important}.modal-body textarea:focus{border-color:#2876bb!important;box-shadow:0 0 0 4px rgba(40,118,187,.1)!important}.modal-hint{display:flex;justify-content:flex-end;margin-top:7px;color:#7b8e9f;font-size:9.5px}.modal-hint span:first-child{display:none}.modal-error{display:block;margin-top:9px;color:#a13f34;font-size:11px;font-weight:700}.modal-error:empty{display:none}
+.modal-body{padding:23px 28px 25px}.modal-context{position:relative;padding:14px 16px 14px 18px;overflow:hidden;border:1px solid #d8e6f1;border-radius:11px;background:#f6faff}.modal-context:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#2380ce}.modal-context-label{display:block;margin-bottom:5px;color:#6f8395;font-size:9px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}.modal-context strong{display:block;color:#193f61;font-size:12.5px;line-height:1.45;word-break:break-word}.modal-field{margin-top:19px}.modal-field label{margin-bottom:8px;color:#3e5b73;font-size:10px}.modal-body textarea{display:block;width:100%!important;height:150px!important;min-height:150px!important;max-height:150px!important;margin:0!important;padding:14px 15px!important;resize:none!important;overflow-y:auto;border:1px solid #b8ccdd!important;border-radius:11px!important;background:#fff!important;color:#18324a!important;font:12.5px/1.55 'Segoe UI',Arial,sans-serif!important;outline:0;box-shadow:inset 0 1px 2px rgba(16,50,79,.03);transition:border-color .16s ease,box-shadow .16s ease}.modal-body textarea:hover{border-color:#8eb1ce!important}.modal-body textarea:focus{border-color:#2876bb!important;box-shadow:0 0 0 4px rgba(40,118,187,.1)!important}.modal-hint{display:flex;justify-content:flex-end;margin-top:7px;color:#7b8e9f;font-size:9.5px}.modal-error{display:block;margin-top:9px;color:#a13f34;font-size:11px;font-weight:700}.modal-error:empty{display:none}
 .modal-footer{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 28px;background:#f7fafc;border-top:1px solid #e2ebf2}.modal-footer-note{display:flex;align-items:center;gap:7px;color:#718597;font-size:10px}.modal-footer-note:before{content:"✓";display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;background:#e4f3eb;color:#28704b;font-size:11px;font-weight:900}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin:0;padding:0;background:transparent;border:0}.modal-actions .st-btn{min-width:122px}.modal-save{min-width:168px!important}.modal-cancel{background:#fff;color:#526d84}
 @keyframes modalEntrada{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:1180px){.st-header{grid-template-columns:1fr}.review-panel{width:100%}.review-actions .st-btn{flex:1;min-width:0}.st-summary{grid-template-columns:repeat(3,1fr)}.filters{grid-template-columns:1fr 1fr}.filter-actions{align-self:end}.detail-grid{grid-template-columns:repeat(2,1fr)}.manual{grid-template-columns:1fr 1fr}.manual .st-btn{grid-column:1/-1}}
@@ -833,45 +833,12 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                 </div>
                 <div class="modal-body">
                     <div class="modal-context"><span class="modal-context-label">Trámite seleccionado</span><strong><asp:Label ID="lblObservacionTramite" runat="server" /></strong></div>
-                    <div class="field modal-field"><label>Detalle de la observación</label><asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" MaxLength="2000" placeholder="Describa la novedad, el seguimiento realizado o cualquier información importante…" /><div class="modal-hint"><span>Esta información quedará registrada en la bitácora.</span><span>Máximo 2000 caracteres</span></div></div>
+                    <div class="field modal-field"><label>Detalle de la observación</label><asp:TextBox ID="txtObservacion" runat="server" TextMode="MultiLine" MaxLength="2000" placeholder="Describa la novedad, el seguimiento realizado o cualquier información importante…" /><div class="modal-hint"><span>Máximo 2000 caracteres</span></div></div>
                     <asp:Label ID="lblObservacionError" runat="server" CssClass="modal-error" />
-                    <div class="modal-actions"><asp:Button ID="btnCancelarObservacion" runat="server" Text="Cancelar" CssClass="st-btn modal-cancel" OnClick="btnCerrarObservacion_Click" /><asp:Button ID="btnGuardarObservacion" runat="server" Text="Guardar observación" CssClass="st-btn st-btn-primary modal-save" OnClick="btnGuardarObservacion_Click" /></div>
                 </div>
+                <div class="modal-footer"><span class="modal-footer-note">Se guardará en la bitácora del trámite</span><div class="modal-actions"><asp:Button ID="btnCancelarObservacion" runat="server" Text="Cancelar" CssClass="st-btn modal-cancel" OnClick="btnCerrarObservacion_Click" /><asp:Button ID="btnGuardarObservacion" runat="server" Text="Guardar observación" CssClass="st-btn st-btn-primary modal-save" OnClick="btnGuardarObservacion_Click" /></div></div>
             </div>
         </asp:Panel>
     </asp:Panel>
-
-    <script type="text/javascript">
-        (function () {
-            function habilitarScrollHorizontal() {
-                var tablas = document.querySelectorAll('.grid-wrap');
-                for (var i = 0; i < tablas.length; i++) {
-                    var contenedor = tablas[i];
-                    if (contenedor.getAttribute('data-wheel-horizontal') === '1') continue;
-                    contenedor.setAttribute('data-wheel-horizontal', '1');
-                    contenedor.addEventListener('wheel', function (evento) {
-                        if (!evento.deltaY || this.scrollWidth <= this.clientWidth) return;
-                        var desplazamiento = evento.deltaY;
-                        if (evento.deltaMode === 1) desplazamiento *= 32;
-                        if (evento.deltaMode === 2) desplazamiento *= this.clientWidth;
-                        var maximo = this.scrollWidth - this.clientWidth;
-                        var puedeAvanzar = desplazamiento > 0 && this.scrollLeft < maximo;
-                        var puedeRetroceder = desplazamiento < 0 && this.scrollLeft > 0;
-                        if (!puedeAvanzar && !puedeRetroceder) return;
-                        evento.preventDefault();
-                        this.scrollLeft += desplazamiento;
-                    }, { passive: false });
-                }
-            }
-
-            if (document.readyState === 'loading')
-                document.addEventListener('DOMContentLoaded', habilitarScrollHorizontal);
-            else
-                habilitarScrollHorizontal();
-
-            if (window.Sys && Sys.Application)
-                Sys.Application.add_load(habilitarScrollHorizontal);
-        })();
-    </script>
 </div>
 </asp:Content>
