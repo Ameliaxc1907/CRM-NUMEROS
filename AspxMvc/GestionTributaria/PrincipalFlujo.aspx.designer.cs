@@ -294,6 +294,33 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button Button2;
 
         /// <summary>
+        /// Control lblDetallesCliente.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblDetallesCliente;
+
+        /// <summary>
+        /// Control lblDetallesTelefono.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblDetallesTelefono;
+
+        /// <summary>
+        /// Control lblDetallesCorreo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblDetallesCorreo;
+
+        /// <summary>
         /// Control rdgClaves.
         /// </summary>
         /// <remarks>
@@ -303,6 +330,15 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadGrid rdgClaves;
 
         /// <summary>
+        /// Control lnkEditarDetallesCliente.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HyperLink lnkEditarDetallesCliente;
+
+        /// <summary>
         /// Control SqlAsignacion.
         /// </summary>
         /// <remarks>
@@ -310,6 +346,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.SqlDataSource SqlAsignacion;
+
+        /// <summary>
+        /// Control SqlComercial.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.SqlDataSource SqlComercial;
 
         /// <summary>
         /// Control sqlEstadoProc.

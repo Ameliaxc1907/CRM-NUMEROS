@@ -1209,6 +1209,8 @@
             box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
             background: #fdfdfd;
         }
+        .flow-commercial-target { margin: 0 0 10px; padding: 9px; border: 1px solid #dbeafe; border-radius: 7px; background: #f8fbff; }
+        .flow-commercial-target .flow-control-select { width: 100%; min-height: 34px; }
         .quote-approval-actions {
             display: flex;
             gap: 8px;
@@ -1400,10 +1402,17 @@
             white-space: pre-wrap;
             word-break: break-word;
         }
+        .spec-detail-block { margin-bottom: 12px; padding: 11px 12px; border-left: 3px solid #0284c7; border-radius: 6px; background: #eef7fd; }
+        .spec-detail-block strong { display: block; margin-bottom: 5px; color: #075985; font-size: 10.5px; text-transform: uppercase; }
+        .spec-detail-block p { margin: 0; white-space: pre-wrap; }
         .flujo-modal-footer {
             padding: 12px 20px;
             background: #f8fafc;
             border-top: 1px solid #cce4f5;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
             text-align: right;
         }
 
@@ -1724,31 +1733,35 @@
             border-bottom: 1px solid #eef2f6 !important;
         }
 
-        /*
-           La bandeja puede mostrar hasta dieciocho columnas. Se conserva un
-           ancho útil mínimo y se deja el desplazamiento horizontal en el
-           contenedor para que los controles y los textos nunca se monten.
-        */
+        /* Ancho compacto compartido por las bandejas de Análisis y gestiones devueltas. */
         #RadAjaxPanel1 .flow-grid-shell .modern-radgrid,
         .flow-grid-shell .modern-radgrid {
-            width: 1850px !important;
-            min-width: 1850px !important;
+            width: 100% !important;
+            min-width: 1240px !important;
             max-width: none !important;
         }
         #RadAjaxPanel1 .flow-grid-shell .modern-radgrid .rgMasterTable,
         .flow-grid-shell .modern-radgrid .rgMasterTable {
-            width: 1850px !important;
-            min-width: 1850px !important;
+            width: 100% !important;
+            min-width: 1240px !important;
             max-width: none !important;
             table-layout: fixed !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid.analysis-grid,
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid.analysis-grid .rgMasterTable {
+            min-width: 1160px !important;
+        }
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid.management-grid,
+        #RadAjaxPanel1 .flow-grid-shell .modern-radgrid.management-grid .rgMasterTable {
+            min-width: 1040px !important;
         }
         #RadAjaxPanel1 .flow-grid-shell .modern-radgrid .rgHeader,
         .flow-grid-shell .modern-radgrid .rgHeader {
             height: auto !important;
-            padding: 9px 7px !important;
+            padding: 6px 4px !important;
             vertical-align: middle !important;
             white-space: normal !important;
-            line-height: 1.25 !important;
+            line-height: 1.15 !important;
             overflow: visible !important;
             overflow-wrap: anywhere !important;
             text-overflow: clip !important;
@@ -1764,10 +1777,10 @@
         .flow-grid-shell .modern-radgrid .rgRow td,
         .flow-grid-shell .modern-radgrid .rgAltRow td {
             height: auto !important;
-            padding: 9px 7px !important;
-            vertical-align: top !important;
+            padding: 5px 4px !important;
+            vertical-align: middle !important;
             white-space: normal !important;
-            line-height: 1.35 !important;
+            line-height: 1.2 !important;
             overflow-wrap: anywhere !important;
             word-break: normal !important;
         }
@@ -1810,9 +1823,27 @@
         }
         .flow-grid-shell .btn-specs-trigger,
         .flow-grid-shell .btn-popover-trigger,
-        .flow-grid-shell .btn-claves-trigger {
+        .flow-grid-shell .btn-claves-trigger,
+        .flow-grid-shell .btn-solicitud-trigger {
             max-width: 100% !important;
         }
+        #RadAjaxPanel1 .flow-grid-shell .btn-specs-trigger,
+        #RadAjaxPanel1 .flow-grid-shell .btn-popover-trigger,
+        #RadAjaxPanel1 .flow-grid-shell .btn-claves-trigger,
+        #RadAjaxPanel1 .flow-grid-shell .btn-solicitud-trigger {
+            gap: 4px !important;
+            padding: 3px 6px !important;
+            font-size: 10px !important;
+            line-height: 1.15 !important;
+            white-space: normal !important;
+        }
+        .flow-grid-shell .value-priority-badge { min-width: 50px; padding: 3px 5px; font-size: 9px; }
+        .btn-solicitud-trigger { min-width: 0 !important; padding: 3px 6px !important; font-size: 10px !important; }
+        .solicitud-modal-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .solicitud-modal-meta > div { padding: 10px 12px; border: 1px solid #dbeafe; border-radius: 8px; background: #f8fbff; }
+        .solicitud-modal-meta span { display: block; margin-bottom: 3px; color: #64748b; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+        .solicitud-modal-meta strong { color: #173f68; font-size: 12px; }
+        .solicitud-modal-message { min-height: 110px; padding: 16px; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 9px; background: #f0f9ff; color: #173f68; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
     </style>
 
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
@@ -1906,7 +1937,7 @@
                         Bandeja de Casos en Análisis
                     </h3>
                 </div>
-                <div class="flow-grid-shell" style="padding: 10px 12px; overflow-x: auto; width: 100%;">
+                <div class="flow-grid-shell" style="padding: 6px 8px; overflow-x: auto; width: 100%;">
                     <telerik:RadGrid ID="RadGrid1" runat="server" AllowPaging="True"
                         AllowSorting="True"
                         Culture="es-ES"
@@ -1922,16 +1953,16 @@
                             <div class="management-return-note">No hay ventas pendientes para gestionar en esta bandeja.</div>
                         </NoRecordsTemplate>
                         <Columns>
-                            <telerik:GridTemplateColumn DataField="PRIORIDADVALOR" HeaderText="PRIORIDAD" SortExpression="VALORCLIENTE" UniqueName="PRIORIDADVALOR" HeaderStyle-Width="6%" ItemStyle-Width="6%">
+                            <telerik:GridTemplateColumn DataField="PRIORIDADVALOR" HeaderText="PRIORIDAD" SortExpression="VALORCLIENTE" UniqueName="PRIORIDADVALOR" HeaderStyle-Width="5.5%" ItemStyle-Width="5.5%">
                                 <ItemTemplate>
                                     <span class='<%# CssPrioridadValor(Eval("PRIORIDADVALOR")) %>'><%# TextoPrioridadValor(Eval("PRIORIDADVALOR")) %></span>
                                     <span class="value-priority-amount"><%# FormatearValorCliente(Eval("VALORCLIENTE")) %></span>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
                             <telerik:GridBoundColumn DataField="PROCESO" HeaderText="Nº PROCESO" SortExpression="PROCESO" UniqueName="PROCESO" ItemStyle-Font-Bold="true" ItemStyle-ForeColor="#075985" ItemStyle-Font-Names="ui-monospace, monospace" HeaderStyle-Width="5%" ItemStyle-Width="5%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" SortExpression="VENDEDOR" UniqueName="VENDEDOR" HeaderStyle-Width="6%" ItemStyle-Width="6%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="ejecutivoCuenta" HeaderText="EJECUTIVO" SortExpression="ejecutivoCuenta" UniqueName="ejecutivoCuenta" HeaderStyle-Width="6%" ItemStyle-Width="6%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="fechaVenta" HeaderText="INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta" ItemStyle-ForeColor="#64748b" HeaderStyle-Width="5.5%" ItemStyle-Width="5.5%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="VENDEDOR" HeaderText="VENDEDOR" SortExpression="VENDEDOR" UniqueName="VENDEDOR" HeaderStyle-Width="5.5%" ItemStyle-Width="5.5%"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="ejecutivoCuenta" HeaderText="EJECUTIVO" SortExpression="ejecutivoCuenta" UniqueName="ejecutivoCuenta" HeaderStyle-Width="5.5%" ItemStyle-Width="5.5%"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="fechaVenta" HeaderText="INGRESO" SortExpression="fechaVenta" UniqueName="fechaVenta" ItemStyle-ForeColor="#64748b" HeaderStyle-Width="5%" ItemStyle-Width="5%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="fechaEntrega" HeaderText="ENTREGA MAX." SortExpression="fechaEntrega" UniqueName="fechaEntrega" ItemStyle-ForeColor="#64748b" HeaderStyle-Width="5.5%" ItemStyle-Width="5.5%" ItemStyle-Wrap="false"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="DIASTRANSCURRIDOS" HeaderText="D. TRANS" SortExpression="DIASTRANSCURRIDOS" UniqueName="DIASTRANSCURRIDOS" Display="false"></telerik:GridBoundColumn>
 
@@ -1944,13 +1975,13 @@
                             </telerik:GridTemplateColumn>
 
                             <telerik:GridBoundColumn DataField="COD" Display="false" UniqueName="COD"></telerik:GridBoundColumn>
-                            <telerik:GridBoundColumn DataField="IDCLIENTE" HeaderText="COD" UniqueName="IDCLIENTE" Display="false"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="IDCLIENTE" HeaderText="CÓDIGO" SortExpression="IDCLIENTE" UniqueName="IDCLIENTE" HeaderStyle-Width="4.5%" ItemStyle-Width="4.5%" ItemStyle-Font-Bold="true"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn DataField="CLIENTE" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE" HeaderStyle-Width="11.5%" ItemStyle-Width="11.5%">
+                            <telerik:GridTemplateColumn DataField="CLIENTE" HeaderText="CLIENTE" SortExpression="CLIENTE" UniqueName="CLIENTE" HeaderStyle-Width="11%" ItemStyle-Width="11%">
                                 <ItemTemplate>
                                     <div class="flujo-cliente-cell">
                                         <asp:Label ID="lblCliente" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.CLIENTE") %>' CssClass="flujo-cliente-name"></asp:Label>
-                                        <asp:LinkButton ID="lnkClaves" runat="server" Font-Underline="false" CommandName="Claves" CausesValidation="false" CssClass="btn-claves-trigger" ToolTip="Ver credenciales de acceso del cliente">
+                                        <asp:LinkButton ID="lnkClaves" runat="server" Font-Underline="false" CommandName="Claves" CausesValidation="false" CssClass="btn-claves-trigger" ToolTip="Ver datos y credenciales del cliente">
                                             <svg class="key-icon-svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <path d="M21 2l-2 2m-1.5 1.5L14 9l-1.5-1.5-3 3 1.5 1.5-4 4H3v4h4l4-4 1.5 1.5 3-3-1.5-1.5 3.5-3.5"></path>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
@@ -1963,13 +1994,13 @@
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </svg>
-                                            <span>Ver claves</span>
+                                            <span>Ver detalles</span>
                                         </asp:LinkButton>
                                     </div>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="TELEFONO" HeaderText="TELÉFONO" SortExpression="TELEFONO" UniqueName="TELEFONO" HeaderStyle-Width="7.5%" ItemStyle-Width="7.5%">
+                            <telerik:GridTemplateColumn DataField="TELEFONO" HeaderText="TELÉFONO" SortExpression="TELEFONO" UniqueName="TELEFONO" Display="false">
                                 <ItemTemplate>
                                     <div class="flujo-telefono-cell">
                                         <%# RenderTelefonoCliente(Eval("TELEFONO"), Eval("IDCLIENTE"), Eval("Id")) %>
@@ -1977,13 +2008,13 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="FECHADECLARACIONSRI" HeaderText="FECHA DECLARACIÓN<br/>SRI" SortExpression="FECHADECLARACIONSRI" UniqueName="FECHADECLARACIONSRI" Display="false" HeaderStyle-Width="125px" ItemStyle-Width="125px" HeaderStyle-Wrap="true" ItemStyle-Wrap="false" HeaderStyle-CssClass="flujo-sri-header">
+                            <telerik:GridTemplateColumn DataField="FECHADECLARACIONSRI" HeaderText="FECHA DECLARACIÓN" SortExpression="FECHADECLARACIONSRI" UniqueName="FECHADECLARACIONSRI" HeaderStyle-Width="6.5%" ItemStyle-Width="6.5%" HeaderStyle-Wrap="true" ItemStyle-Wrap="false" HeaderStyle-CssClass="flujo-sri-header">
                                 <ItemTemplate>
                                     <%# RenderFechaDeclaracionSri(Eval("FECHADECLARACIONSRI")) %>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO" HeaderStyle-Width="11.5%" ItemStyle-Width="11.5%">
+                            <telerik:GridTemplateColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO" HeaderStyle-Width="10.5%" ItemStyle-Width="10.5%">
                                 <ItemTemplate>
                                     <div class="flujo-servicio-cell">
                                         <asp:LinkButton ID="lnkServicio" runat="server" CommandName="Ingresar" CssClass="flujo-servicio-link"><%# DataBinder.Eval(Container, "DataItem.SERVICIO") %></asp:LinkButton>
@@ -2001,7 +2032,7 @@
                                                 </svg>
                                                 <span>Ver especificaciones</span>
                                             </a>
-                                            <div class="specs-raw-content" style="display:none;"><%# DataBinder.Eval(Container, "DataItem.ESPECIFICACIONES") %></div>
+                                            <div class="specs-raw-content" style="display:none;"><div class="spec-detail-block"><strong>Detalle del servicio</strong><p><%# Server.HtmlEncode(Convert.ToString(DataBinder.Eval(Container, "DataItem.DETALLE"))) %></p></div><div class="spec-config-block"><%# DataBinder.Eval(Container, "DataItem.ESPECIFICACIONES") %></div></div>
                                         </div>
                                     </div>
                                 </ItemTemplate>
@@ -2010,20 +2041,18 @@
                             <telerik:GridTemplateColumn DataField="PERIODO" HeaderText="PERIODO" UniqueName="PERIODO" HeaderStyle-Width="5%" ItemStyle-Width="5%">
                                 <ItemTemplate>
                                     <div style="font-size: 11.5px; line-height: 1.2; color: #64748b;">
-                                        <asp:Label ID="lblAnioDesde" runat="server" Text="Desde:" Visible="false"></asp:Label>
+                                        <%# FormatearPeriodo(Eval("mes"), Eval("anio"), Eval("mesHasta"), Eval("anioHasta")) %>
                                         <asp:Label ID="lblAnio" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.anio") %>' Visible="false"></asp:Label>
                                         <asp:Label ID="lblMes" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.mes") %>' Visible="false"></asp:Label>
-                                        <br />
-                                        <asp:Label ID="lblAnioHasta" runat="server" Text="Hasta:" Visible="false"></asp:Label>
                                         <asp:Label ID="lblAnio2" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.anioHasta") %>' Visible="false"></asp:Label>
                                         <asp:Label ID="lblMes2" runat="server" Text='<%# DataBinder.Eval(Container, "DataItem.mesHasta") %>' Visible="false"></asp:Label>
                                     </div>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridBoundColumn DataField="DETALLE" HeaderText="DETALLE" UniqueName="DETALLE" HeaderStyle-Width="11%" ItemStyle-Width="11%" ItemStyle-CssClass="flow-detail-cell"></telerik:GridBoundColumn>
+                            <telerik:GridBoundColumn DataField="DETALLE" HeaderText="DETALLE" UniqueName="DETALLE" Display="false"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn DataField="ESTADOPROC" HeaderText="ESTADO" UniqueName="ESTADOPROC" HeaderStyle-Width="8%" ItemStyle-Width="8%">
+                            <telerik:GridTemplateColumn DataField="ESTADOPROC" HeaderText="ESTADO" UniqueName="ESTADOPROC" HeaderStyle-Width="7.5%" ItemStyle-Width="7.5%">
                                 <ItemTemplate>
                                     <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoProc_SelectedIndexChanged" CssClass="flow-control-select" Visible='<%# !EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>'></asp:DropDownList>
                                     <asp:Label ID="lblEstadoRegistroCotizacion" runat="server" CssClass="quote-process-badge" Text="COTIZACIÓN" Visible='<%# EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>' ToolTip="La venta se crea desde el repositorio cuando el cliente acepta la cotización."></asp:Label>
@@ -2053,7 +2082,7 @@
                             <telerik:GridBoundColumn DataField="VENDIDO" Display="false" UniqueName="VENDIDO"></telerik:GridBoundColumn>
                             <telerik:GridBoundColumn DataField="NUMCOTIZACION" Display="false" UniqueName="NUMCOTIZACION"></telerik:GridBoundColumn>
 
-                            <telerik:GridTemplateColumn HeaderText="ESTADO VENTA" UniqueName="aprobacionCotizacion" HeaderStyle-Width="6%" ItemStyle-Width="6%">
+                            <telerik:GridTemplateColumn HeaderText="ESTADO VENTA" UniqueName="aprobacionCotizacion" Display="false">
                                 <ItemTemplate>
                                     <asp:Label ID="lblEstadoAprobacionVenta" runat="server"
                                         Text='<%# TextoEstadoAprobacionVenta(Eval("ESTADOAPROBACION")) %>'
@@ -2077,16 +2106,28 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD DE ANÁLISIS" UniqueName="SOLICITUDGESTION" HeaderStyle-Width="11%" ItemStyle-Width="11%">
+                            <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD" UniqueName="SOLICITUDGESTION" HeaderStyle-Width="6%" ItemStyle-Width="6%">
                                 <ItemTemplate>
-                                    <div class="management-request">
-                                        <%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDGESTION"))) %>
-                                        <span class="management-request-date"><%# Eval("fechaObsAnalisis", "{0:dd/MM/yyyy HH:mm}") %></span>
+                                    <div class="solicitud-cell">
+                                        <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-solicitud-trigger" onclick="abrirModalSolicitud(this); return false;" title="Ver la solicitud recibida">
+                                            <svg viewBox="0 0 20 20" width="12" height="12" fill="currentColor">
+                                                <path d="M4 2a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V7.414A2 2 0 0017.414 6L14 2.586A2 2 0 0012.586 2H4zm3 5h6a1 1 0 110 2H7a1 1 0 010-2zm0 4h6a1 1 0 110 2H7a1 1 0 110-2z" />
+                                            </svg>
+                                            <span>Ver solicitud</span>
+                                        </a>
+                                        <div class="solicitud-payload" style="display:none;">
+                                            <span data-solicitud="mensaje"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDGESTION"))) %></span>
+                                            <span data-solicitud="remitente"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDREMITENTE"))) %></span>
+                                            <span data-solicitud="perfil"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDPERFIL"))) %></span>
+                                            <span data-solicitud="fecha"><%# Eval("SOLICITUDFECHA", "{0:dd/MM/yyyy HH:mm}") %></span>
+                                            <span data-solicitud="proceso"><%# Server.HtmlEncode(Convert.ToString(Eval("PROCESO"))) %></span>
+                                            <span data-solicitud="cliente"><%# Server.HtmlEncode(Convert.ToString(Eval("CLIENTE"))) %></span>
+                                        </div>
                                     </div>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn HeaderText="GESTIÓN / RESPUESTA" UniqueName="devolucionGestion" HeaderStyle-Width="9.5%" ItemStyle-Width="9.5%">
+                            <telerik:GridTemplateColumn HeaderText="DEVOLUCIÓN" UniqueName="devolucionGestion" HeaderStyle-Width="7%" ItemStyle-Width="7%">
                                 <ItemTemplate>
                                     <div class="gestion-popover-container">
                                         <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-popover-trigger" title="Registrar devolución u observación" onclick="toggleGestionPopover(this, event); return false;">
@@ -2107,9 +2148,16 @@
                                             </div>
                                             <label class="popover-input-label">Motivo u Observación:</label>
                                             <asp:TextBox ID="txtGestionRetorno" runat="server" TextMode="MultiLine" Rows="3" CssClass="management-response-input" placeholder="Observación o motivo de devolución..."></asp:TextBox>
-                                            <div class="quote-approval-actions" runat="server" visible='<%# PuedeDevolverDesdeAnalisis(Eval("estadoProceso")) %>'>
-                                                <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject">A Comercial</asp:LinkButton>
-                                                <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject">A Servicio Cliente</asp:LinkButton>
+                                            <div class="flow-commercial-target" runat="server" visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>
+                                                <label class="popover-input-label">Destinatario en Comercial:</label>
+                                                <asp:DropDownList ID="ddlDestinoComercial" runat="server" DataSourceID="SqlComercial" DataTextField="usu_nombre" DataValueField="usu_secuencial" AppendDataBoundItems="true" CssClass="flow-control-select">
+                                                    <asp:ListItem Value="0">Todos</asp:ListItem>
+                                                </asp:DropDownList>
+                                            </div>
+                                            <div class="quote-approval-actions">
+                                                <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>A Comercial</asp:LinkButton>
+                                                <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 3) %>'>A Servicio Cliente</asp:LinkButton>
+                                                <asp:LinkButton ID="btnDevolverCobranza" runat="server" CommandName="DevolverCobranza" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 11) %>'>A Cobranza</asp:LinkButton>
                                             </div>
                                             <asp:LinkButton ID="btnRetornarAnalisis" runat="server" CommandName="RetornarAnalisis" CssClass="quote-approval-action approve management-return-action" Visible='<%# PuedeRetornarAAnalisis(Eval("estadoProceso")) %>'>&#10003; Retornar a Análisis</asp:LinkButton>
                                         </div>
@@ -2117,18 +2165,18 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="ASIGNACION" HeaderText="ASIGNACIÓN" UniqueName="ASIGNACION" HeaderStyle-Width="8%" ItemStyle-Width="8%">
+                            <telerik:GridTemplateColumn DataField="ASIGNACION" HeaderText="ASIGNACIÓN" UniqueName="ASIGNACION" HeaderStyle-Width="6.5%" ItemStyle-Width="6.5%">
                                 <ItemTemplate>
                                     <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" OnSelectedIndexChanged="ddlAsignacion_SelectedIndexChanged" AutoPostBack="true" CssClass="flow-control-select flow-assignment-select"></asp:DropDownList>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
                             <telerik:GridBoundColumn DataField="idEjecutivoCuenta" Display="false" UniqueName="idEjecutivoCuenta"></telerik:GridBoundColumn>
-                            <telerik:GridButtonColumn ButtonType="LinkButton" CommandName="tramite" Text="Trámite" HeaderStyle-Width="5%" ItemStyle-Width="5%" UniqueName="tramiteCol">
+                            <telerik:GridButtonColumn ButtonType="LinkButton" CommandName="tramite" Text="Trámite" Display="false" UniqueName="tramiteCol">
                                 <HeaderStyle Width="5%" />
                             </telerik:GridButtonColumn>
 
-                            <telerik:GridTemplateColumn UniqueName="opcionesCol" HeaderText="" HeaderStyle-Width="44px" ItemStyle-Width="44px" ItemStyle-HorizontalAlign="Center" HeaderStyle-HorizontalAlign="Center">
+                            <telerik:GridTemplateColumn UniqueName="opcionesCol" HeaderText="" Display="false">
                                 <ItemTemplate>
                                     <div class="row-options-container">
                                         <a href="javascript:void(0);" role="button" class="btn-dots-trigger" title="Opciones del cliente" onclick='abrirModalOpcionesCliente("<%# Eval("IDCLIENTE") %>", "<%# Server.HtmlEncode(Convert.ToString(Eval("CLIENTE")).Replace("\"", "").Replace("'", "")) %>"); return false;'>
@@ -2248,7 +2296,7 @@
             </ContentTemplate>
         </telerik:RadWindow>
 
-        <!-- Modal para Ver Credenciales / Claves de Acceso -->
+        <!-- Modal para Ver Detalles y Credenciales del Cliente -->
         <div id="modalClaves" class="flujo-modal-overlay" style="display: none;" onclick="cerrarClavesModal(event)">
             <div class="flujo-modal-dialog" style="max-width: 820px; width: 100%;" onclick="event.stopPropagation();">
                 <div class="flujo-modal-header" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-bottom: 1px solid #bae6fd; border-left: 4px solid #0284c7; padding: 14px 20px;">
@@ -2260,14 +2308,18 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="flujo-modal-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #075985;">CREDENCIALES Y CLAVES DE ACCESO</h3>
-                            <div class="flujo-modal-subtitle" style="font-size: 12px; color: #64748b; margin-top: 2px;">Protección de datos activa: credenciales protegidas para uso exclusivo en portales oficiales.</div>
+                            <h3 class="flujo-modal-title" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #075985;">DETALLES DEL CLIENTE</h3>
+                            <div class="flujo-modal-subtitle" style="font-size: 12px; color: #64748b; margin-top: 2px;"><asp:Label ID="lblDetallesCliente" runat="server" /></div>
                         </div>
                     </div>
                     <a href="javascript:void(0);" role="button" class="flujo-modal-close" onclick="cerrarClavesModal(); return false;" style="font-size: 24px; color: #64748b; text-decoration: none; line-height: 1;">&times;</a>
                 </div>
 
                 <div class="flujo-modal-body" style="padding: 20px 24px; max-height: 420px; overflow-y: auto;">
+                    <div class="client-contact-summary" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+                        <div style="padding:12px 14px;border:1px solid #dbe7f1;border-radius:8px;background:#f8fbfe;"><span style="display:block;color:#64748b;font-size:10px;font-weight:800;text-transform:uppercase;margin-bottom:4px;">Teléfono</span><strong style="color:#173f68;"><asp:Label ID="lblDetallesTelefono" runat="server" /></strong></div>
+                        <div style="padding:12px 14px;border:1px solid #dbe7f1;border-radius:8px;background:#f8fbfe;"><span style="display:block;color:#64748b;font-size:10px;font-weight:800;text-transform:uppercase;margin-bottom:4px;">Correo</span><strong style="color:#173f68;word-break:break-word;"><asp:Label ID="lblDetallesCorreo" runat="server" /></strong></div>
+                    </div>
                     <div class="claves-security-notice" style="display: flex; align-items: center; gap: 10px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: 11.5px; color: #0369a1;">
                         <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" style="flex-shrink: 0; color: #0284c7;">
                             <path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clip-rule="evenodd" />
@@ -2333,6 +2385,10 @@
                         </MasterTableView>
                     </telerik:RadGrid>
                 </div>
+                <div class="flujo-modal-footer">
+                    <asp:HyperLink ID="lnkEditarDetallesCliente" runat="server" Text="Editar datos del cliente" CssClass="btn-action-primary" Target="_blank" />
+                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarClavesModal(); return false;">Cerrar</a>
+                </div>
             </div>
         </div>
 
@@ -2353,6 +2409,31 @@
                 </div>
                 <div class="flujo-modal-footer">
                     <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarModalEspecificaciones(); return false;">Cerrar</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal para consultar la solicitud recibida -->
+        <div id="modalSolicitud" class="flujo-modal-overlay" style="display: none;" onclick="cerrarModalSolicitud(event)">
+            <div class="flujo-modal-dialog" style="max-width: 620px; width: 100%;" onclick="event.stopPropagation();">
+                <div class="flujo-modal-header">
+                    <div class="flujo-modal-title-wrap">
+                        <span class="flujo-modal-badge" id="modalSolicitudProceso">PROCESO</span>
+                        <h3 class="flujo-modal-title">Solicitud recibida</h3>
+                        <div class="flujo-modal-subtitle" id="modalSolicitudCliente"></div>
+                    </div>
+                    <a href="javascript:void(0);" role="button" class="flujo-modal-close" onclick="cerrarModalSolicitud(); return false;">&times;</a>
+                </div>
+                <div class="flujo-modal-body">
+                    <div class="solicitud-modal-meta">
+                        <div><span>Enviado por</span><strong id="modalSolicitudRemitente">Sistema</strong></div>
+                        <div><span>Perfil</span><strong id="modalSolicitudPerfil">Sin especificar</strong></div>
+                        <div><span>Fecha de envío</span><strong id="modalSolicitudFecha">Sin registrar</strong></div>
+                    </div>
+                    <div class="solicitud-modal-message" id="modalSolicitudMensaje"></div>
+                </div>
+                <div class="flujo-modal-footer">
+                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarModalSolicitud(); return false;">Cerrar</a>
                 </div>
             </div>
         </div>
@@ -2395,8 +2476,9 @@
 
         <%-- Script y DataSources se mantienen igual --%>
         <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and usu_secuencial in (85, 82) ORDER BY CASE WHEN usu_secuencial = 85 THEN 0 ELSE 1 END"></asp:SqlDataSource>
-        <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] WHERE estado = 'true' AND UPPER(LTRIM(RTRIM(descripcion))) IN ('ANALISIS','FINALIZADO','PENDIENTE') ORDER BY idEstadoProc"></asp:SqlDataSource>
-        <asp:SqlDataSource ID="sqlEstadoProcFiltro" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], [descripcion] FROM [gtestadoproceso] WHERE estado = 'true' AND UPPER(LTRIM(RTRIM(descripcion))) IN ('ANALISIS','FINALIZADO','PENDIENTE') ORDER BY idEstadoProc"></asp:SqlDataSource>
+        <asp:SqlDataSource ID="SqlComercial" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] WHERE usu_estado = 'A' AND tipoUsuario IN (2,3) ORDER BY [usu_nombre]"></asp:SqlDataSource>
+        <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], CASE [idEstadoProc] WHEN 3 THEN 'SERVICIO AL CLIENTE' WHEN 7 THEN 'COMERCIAL' WHEN 11 THEN 'COBRANZA' ELSE [descripcion] END AS descripcion FROM [gtestadoproceso] WHERE estado = 'true' AND [idEstadoProc] IN (1,2,3,6,7,11) ORDER BY idEstadoProc"></asp:SqlDataSource>
+        <asp:SqlDataSource ID="sqlEstadoProcFiltro" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], CASE [idEstadoProc] WHEN 3 THEN 'SERVICIO AL CLIENTE' WHEN 7 THEN 'COMERCIAL' WHEN 11 THEN 'COBRANZA' ELSE [descripcion] END AS descripcion FROM [gtestadoproceso] WHERE estado = 'true' AND [idEstadoProc] IN (1,2,3,6,7,11) ORDER BY idEstadoProc"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlServicios" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idServicio], [descripcion] FROM [GTSERVICIOS] ORDER BY [descripcion]"></asp:SqlDataSource>
 
         <script>
@@ -2482,8 +2564,9 @@
                     if (left + cardWidth > window.innerWidth - 10) {
                         left = window.innerWidth - cardWidth - 10;
                     }
-                    if (top + 230 > window.innerHeight && rect.top > 240) {
-                        top = rect.top - 225;
+                    var altoEstimado = Math.min(card.scrollHeight || 390, window.innerHeight - 20);
+                    if (top + altoEstimado > window.innerHeight && rect.top > altoEstimado) {
+                        top = Math.max(10, rect.top - altoEstimado - 6);
                     }
 
                     card.style.top = top + 'px';
@@ -2559,6 +2642,42 @@
                 });
             }, true);
 
+            function obtenerDatoSolicitud(payload, nombre) {
+                var elemento = payload ? payload.querySelector('[data-solicitud="' + nombre + '"]') : null;
+                return elemento ? elemento.textContent.trim() : '';
+            }
+
+            function abrirModalSolicitud(btn) {
+                var celda = btn.closest('.solicitud-cell');
+                var payload = celda ? celda.querySelector('.solicitud-payload') : null;
+                if (!payload) return;
+
+                var proceso = obtenerDatoSolicitud(payload, 'proceso');
+                var cliente = obtenerDatoSolicitud(payload, 'cliente');
+                var mensaje = obtenerDatoSolicitud(payload, 'mensaje');
+                var remitente = obtenerDatoSolicitud(payload, 'remitente');
+                var perfil = obtenerDatoSolicitud(payload, 'perfil');
+                var fecha = obtenerDatoSolicitud(payload, 'fecha');
+
+                document.getElementById('modalSolicitudProceso').textContent = proceso ? 'PROCESO #' + proceso : 'PROCESO';
+                document.getElementById('modalSolicitudCliente').textContent = cliente ? 'Cliente: ' + cliente : '';
+                document.getElementById('modalSolicitudMensaje').textContent = mensaje || 'Sin solicitud registrada.';
+                document.getElementById('modalSolicitudRemitente').textContent = remitente || 'Sistema';
+                document.getElementById('modalSolicitudPerfil').textContent = perfil || 'Sin especificar';
+                document.getElementById('modalSolicitudFecha').textContent = fecha || 'Sin registrar';
+
+                var modal = document.getElementById('modalSolicitud');
+                if (modal) modal.style.display = 'flex';
+            }
+
+            function cerrarModalSolicitud(event) {
+                if (event && event.target && event.target.id !== 'modalSolicitud' && !event.target.classList.contains('flujo-modal-close') && !event.target.classList.contains('btn-modal-dismiss')) {
+                    return;
+                }
+                var modal = document.getElementById('modalSolicitud');
+                if (modal) modal.style.display = 'none';
+            }
+
             // Modal de especificaciones
             function abrirModalEspecificaciones(btn) {
                 var cell = btn.closest('.flujo-servicio-cell');
@@ -2604,6 +2723,10 @@
                     var modalOpciones = document.getElementById('modalOpcionesCliente');
                     if (modalOpciones && modalOpciones.style.display !== 'none') {
                         modalOpciones.style.display = 'none';
+                    }
+                    var modalSolicitud = document.getElementById('modalSolicitud');
+                    if (modalSolicitud && modalSolicitud.style.display !== 'none') {
+                        modalSolicitud.style.display = 'none';
                     }
                     document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
                         c.style.display = 'none';

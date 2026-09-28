@@ -87,7 +87,6 @@ namespace AspxMvc
                     CompletarMenuCobranza();
                     ReubicarRenovacionEnServicioCliente();
                     ConfigurarDashboardServicioCliente();
-                    ConservarSoloModuloCobranza();
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
                     PrepararMenuLateral(RadMenu1.Items, 0);
@@ -136,18 +135,21 @@ namespace AspxMvc
 
         private DataTable ObtenerMenuUsuario()
         {
-            string cacheKey = ObtenerClaveMenu();
-            DataTable menu = Session[cacheKey] as DataTable;
-            if (menu != null)
-                return menu.Copy();
-
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            string modulo = ObtenerModuloActual();
-            menu = sql.EjecutarConsulta(
-                "select id,padre,descripcion,url from menu, menuAcceso where mac_idmenu= id and mac_idUser = " + Session["userId"] + " AND tipo = '" + modulo + "'",
-                null).Tables[0];
-            Session[cacheKey] = menu.Copy();
-            return menu;
+            string consulta = @";WITH MenuPermitido AS (
+                SELECT M.id,M.padre,M.descripcion,M.url
+                FROM MENU M
+                INNER JOIN MENUACCESO A ON A.mac_idmenu=M.id
+                WHERE A.mac_idUser=" + Session["userId"] + @"
+                UNION ALL
+                SELECT P.id,P.padre,P.descripcion,P.url
+                FROM MENU P
+                INNER JOIN MenuPermitido H
+                    ON CONVERT(varchar(20),P.id)=LTRIM(RTRIM(ISNULL(H.padre,'')))
+            )
+            SELECT DISTINCT id,padre,descripcion,url FROM MenuPermitido
+            OPTION (MAXRECURSION 100)";
+            return sql.EjecutarConsulta(consulta, null).Tables[0];
         }
 
         private DataTable ObtenerMenuAdministrador()
@@ -215,8 +217,6 @@ namespace AspxMvc
             if (modulo.Contains("EXPERTICIA"))
             {
                 EliminarItemPorTexto(RadMenu1.Items, "GESTIONES");
-                AgregarItemSiNoExiste(RadMenu1.Items, "VENTAS DEVUELTAS",
-                    "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE");
                 return;
             }
 
@@ -230,8 +230,6 @@ namespace AspxMvc
                 RadMenu1.Items.Add(gestiones);
             }
             gestiones.NavigateUrl = string.Empty;
-            AgregarItemSiNoExiste(gestiones.Items, "VENTAS DEVUELTAS",
-                "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=COMERCIAL");
             AgregarItemSiNoExiste(gestiones.Items, "REGISTRO DE PAGOS",
                 "~/GestionTributaria/Cobranza/RegistroPago.aspx");
         }

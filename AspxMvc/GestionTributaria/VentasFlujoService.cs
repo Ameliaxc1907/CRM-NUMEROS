@@ -172,7 +172,7 @@ namespace AspxMvc
             return true;
         }
 
-        internal static bool DevolverVenta(int idVenta, string destino, string observacion, int emisorId)
+        internal static bool DevolverVenta(int idVenta, string destino, string observacion, int emisorId, int receptorComercial = 0)
         {
             if (string.IsNullOrWhiteSpace(observacion))
                 return false;
@@ -180,30 +180,97 @@ namespace AspxMvc
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
-                if (venta == null || EsCotizacion(venta) || venta.estadoProceso == 1
-                    || venta.estadoProceso == 3 || venta.estadoProceso == 7)
+                Datos.Usuario emisor = db.Usuario.FirstOrDefault(a => a.usu_secuencial == emisorId && a.usu_estado == "A");
+                if (venta == null || emisor == null || EsCotizacion(venta) || venta.estadoProceso == 1)
                     return false;
 
-                bool comercial = string.Equals(destino, "COMERCIAL", StringComparison.OrdinalIgnoreCase);
-                venta.estadoProceso = comercial ? 7 : 3;
+                string destinoNormalizado = Normalizar(destino);
+                int estadoDestino = destinoNormalizado == "COMERCIAL" ? 7
+                    : destinoNormalizado == "SERVICIO_CLIENTE" ? 3
+                    : destinoNormalizado == "COBRANZA" ? 11 : 0;
+                int estadoActual = venta.estadoProceso.GetValueOrDefault();
+                if (estadoDestino == 0 || estadoActual == estadoDestino || !PuedeTransferirGestion(db, venta, emisor))
+                    return false;
+
+                List<int> receptores;
+                string nombreDestino;
+                string evento;
+                if (estadoDestino == 7)
+                {
+                    nombreDestino = "Comercial";
+                    evento = NotificacionesAutomaticasService.DevueltaComercial;
+                    if (receptorComercial > 0)
+                    {
+                        if (!db.Usuario.Any(a => a.usu_secuencial == receptorComercial && a.usu_estado == "A"
+                            && (a.tipoUsuario == 2 || a.tipoUsuario == 3)))
+                            return false;
+                        receptores = new List<int> { receptorComercial };
+                    }
+                    else
+                    {
+                        receptores = db.Usuario.Where(a => a.usu_estado == "A" && (a.tipoUsuario == 2 || a.tipoUsuario == 3))
+                            .Select(a => a.usu_secuencial).ToList();
+                    }
+                }
+                else if (estadoDestino == 3)
+                {
+                    nombreDestino = "Servicio al Cliente";
+                    evento = NotificacionesAutomaticasService.DevueltaServicioCliente;
+                    receptores = ObtenerReceptoresServicioCliente(db, venta);
+                }
+                else
+                {
+                    nombreDestino = "Cobranza";
+                    evento = NotificacionesAutomaticasService.DevueltaCobranza;
+                    receptores = db.Usuario.Where(a => a.usu_estado == "A" && a.tipoUsuario == 14)
+                        .Select(a => a.usu_secuencial).ToList();
+                }
+
+                if (receptores.Count == 0)
+                    return false;
+
+                List<Datos.GTFLUJOESTADO> pendientesActuales = db.GTFLUJOESTADO
+                    .Where(a => a.idServicioFlujo == idVenta && a.origen == "FLUJO"
+                        && a.estado == "PENDIENTE" && a.atendido != true)
+                    .ToList();
+                foreach (Datos.GTFLUJOESTADO pendiente in pendientesActuales)
+                {
+                    pendiente.estado = "PROCESADO";
+                    pendiente.atendido = true;
+                    pendiente.respuestaLeido = false;
+                    pendiente.fechaReceptor = DateTime.Now;
+                    pendiente.mensajeReceptor = "Gestión reenviada a " + nombreDestino + ": " + observacion.Trim();
+                }
+
+                venta.estadoProceso = estadoDestino;
                 venta.asignacionUsuario = null;
                 venta.observacionAnalisis = observacion.Trim();
                 venta.fechaObsAnalisis = DateTime.Now;
-                List<int> receptores = comercial
-                    ? ObtenerReceptoresComerciales(db, venta)
-                    : ObtenerReceptoresServicioCliente(db, venta);
-                if (receptores.Count == 0)
-                    return false;
                 CrearNotificaciones(db, idVenta, emisorId, receptores,
-                    (comercial ? "Devuelto a Comercial: " : "Devuelto a Servicio al Cliente: ") + observacion.Trim(), "FLUJO",
-                    comercial ? NotificacionesAutomaticasService.DevueltaComercial : NotificacionesAutomaticasService.DevueltaServicioCliente,
-                    comercial ? "Análisis devolvió la gestión a Comercial: " + observacion.Trim()
-                        : "Análisis devolvió la gestión a Servicio al Cliente: " + observacion.Trim());
+                    "Devuelto a " + nombreDestino + ": " + observacion.Trim(), "FLUJO", evento,
+                    "La gestión fue enviada a " + nombreDestino + ": " + observacion.Trim(), false);
                 db.SaveChanges();
-                Cliente360ActividadService.RegistrarVenta(idVenta, emisorId,
-                    comercial ? "Servicio devuelto por Análisis a Comercial para revisión" : "Servicio devuelto por Análisis a Servicio al Cliente para revisión");
+                Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio enviado a " + nombreDestino + " para gestión");
                 return true;
             }
+        }
+
+        private static bool PuedeTransferirGestion(Datos.DB_9AE444_facturacionAvEntities db,
+            Datos.GTCLIENTESSERVICIOS venta, Datos.Usuario emisor)
+        {
+            int perfil = emisor.tipoUsuario.GetValueOrDefault();
+            int estado = venta.estadoProceso.GetValueOrDefault();
+            if (perfil == 1 || perfil == 7 || perfil == 13)
+                return estado == 2 || estado == 3 || estado == 6 || estado == 7 || estado == 11;
+            if ((perfil == 4 || perfil == 10) && (estado == 2 || estado == 6))
+                return true;
+
+            bool perfilDelArea = (estado == 7 && (perfil == 2 || perfil == 3))
+                || (estado == 3 && (perfil == 5 || perfil == 8))
+                || (estado == 11 && perfil == 14);
+            return perfilDelArea && db.GTFLUJOESTADO.Any(a => a.idServicioFlujo == venta.sec
+                && a.origen == "FLUJO" && a.idReceptor == emisor.usu_secuencial
+                && a.estado == "PENDIENTE" && a.atendido != true);
         }
 
         internal static bool RetornarAAnalisis(int idVenta, string respuesta, int emisorId)
@@ -217,7 +284,7 @@ namespace AspxMvc
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
-                if (venta == null || (venta.estadoProceso != 7 && venta.estadoProceso != 3))
+                if (venta == null || (venta.estadoProceso != 7 && venta.estadoProceso != 3 && venta.estadoProceso != 11))
                     return false;
 
                 Datos.Usuario usuario = db.Usuario.FirstOrDefault(a => a.usu_secuencial == emisorId && a.usu_estado == "A");
