@@ -19,6 +19,37 @@
             var opcionSi = document.querySelector('input[name="<%= rblContratoFirmado.UniqueID %>"][value="SI"]');
             if (opcionSi) opcionSi.checked = true;
         }
+
+        function habilitarFechaEntregaEdicion(picker) {
+            if (!picker) return;
+            if (picker.set_enabled) picker.set_enabled(true);
+            var dateInput = picker.get_dateInput && picker.get_dateInput();
+            if (!dateInput) return;
+            if (dateInput.set_enabled) dateInput.set_enabled(true);
+            if (dateInput.set_readOnly) dateInput.set_readOnly(false);
+            var input = dateInput.get_element && dateInput.get_element();
+            if (input && input.tagName !== 'INPUT') input = input.querySelector('input');
+            if (input) {
+                input.removeAttribute('readonly');
+                input.removeAttribute('disabled');
+            }
+        }
+
+        function ajustarPeriodoEdicion() {
+            var panel = document.getElementById('<%= pnlPeriodosContenedor.ClientID %>');
+            if (!panel) return;
+            panel.style.display = '';
+            var campos = panel.querySelectorAll('input:not([type="hidden"]), select, textarea');
+            var hayCamposVisibles = Array.prototype.some.call(campos, function (campo) {
+                return campo.getClientRects().length > 0;
+            });
+            panel.style.display = hayCamposVisibles ? '' : 'none';
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            ajustarPeriodoEdicion();
+            if (window.Sys && Sys.Application) Sys.Application.add_load(ajustarPeriodoEdicion);
+        });
     </script>
     <style>
         .header-minimalist {
@@ -518,12 +549,150 @@
         }
     </style>
     <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260914-pat2" />
+
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260908-modalfix" type="text/javascript"></script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
+    <style>
+        .app-content .sales-edit-workflow .sales-service-card .sales-service-config > .service-selection-grid {
+            grid-column: 1 / -1 !important;
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            width: 100% !important;
+            max-width: none !important;
+            justify-self: stretch !important;
+            gap: 12px 18px !important;
+        }
+
+        .app-content .sales-edit-workflow .sales-service-card .service-selection-grid > .form-item {
+            width: 100% !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+        }
+
+        .app-content .sales-edit-workflow .sales-service-card .service-selection-grid select,
+        .app-content .sales-edit-workflow .sales-service-card .service-selection-grid input {
+            width: 100% !important;
+            max-width: none !important;
+            box-sizing: border-box !important;
+        }
+
+        .app-content .sales-edit-workflow .sales-service-card .sales-service-config > .sales-edit-payment {
+            grid-column: 1 / span 6 !important;
+            width: 100% !important;
+            max-width: none !important;
+            justify-self: stretch !important;
+        }
+
+        @media (max-width: 640px) {
+            .app-content .sales-edit-workflow .sales-service-card .sales-service-config > .service-selection-grid {
+                grid-template-columns: minmax(0, 1fr) !important;
+            }
+        }
+
+        .app-content .sales-edit-workflow.crm-reference-layout .sales-section-heading {
+            display: flex !important;
+            justify-content: flex-start !important;
+            align-items: center !important;
+            text-align: left !important;
+            background: #e4effb !important;
+            border-bottom: 1px solid #b7cae0 !important;
+        }
+
+        .app-content .sales-edit-workflow.crm-reference-layout .sales-section-heading::before {
+            display: none !important;
+        }
+
+        .app-content .sales-edit-workflow.crm-reference-layout .sales-section-heading > div,
+        .app-content .sales-edit-workflow.crm-reference-layout .sales-section-heading h3,
+        .app-content .sales-edit-workflow.crm-reference-layout .sales-section-heading p {
+            width: 100%;
+            margin-left: 0 !important;
+            text-align: left !important;
+        }
+
+        .app-content .sales-edit-workflow .sales-service-card .sales-service-details {
+            grid-template-columns: minmax(0, 1fr) !important;
+            grid-template-rows: auto !important;
+        }
+
+        .app-content .sales-edit-workflow .sales-service-details > #asesoria-inputs-container {
+            grid-column: 1 !important;
+            grid-row: auto !important;
+            display: grid !important;
+            width: 100% !important;
+            max-width: 760px;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px 18px !important;
+        }
+
+        .app-content .sales-edit-workflow #asesoria-inputs-container > .sales-field-vendedor,
+        .app-content .sales-edit-workflow #asesoria-inputs-container > .sales-field-detalle,
+        .app-content .sales-edit-workflow #asesoria-inputs-container > .sales-field-especificaciones,
+        .app-content .sales-edit-workflow #asesoria-inputs-container > #divDetalleHeaderEdicion {
+            grid-column: 1 / -1 !important;
+        }
+
+        .app-content .sales-edit-workflow #asesoria-inputs-container > .sales-field-fecha-venta {
+            grid-column: 1 !important;
+        }
+
+        .app-content .sales-edit-workflow #asesoria-inputs-container > .sales-field-fecha-entrega {
+            grid-column: 2 !important;
+        }
+
+        .app-content .sales-edit-workflow #asesoria-inputs-container > .form-item {
+            min-width: 0 !important;
+            width: 100% !important;
+            margin: 0 !important;
+        }
+
+        .app-content .sales-edit-workflow .sales-service-card .sales-service-details > .requirements-panel {
+            grid-column: 1 !important;
+            grid-row: auto !important;
+        }
+
+        .app-content .sales-edit-workflow #divDetalleHeaderEdicion,
+        .app-content .sales-edit-workflow .sales-service-details .req-title,
+        .app-content .sales-edit-workflow .sales-edit-price-heading {
+            grid-column: 1 / -1 !important;
+            width: 100%;
+            margin: 0 !important;
+            padding: 10px 14px !important;
+            border: 0 !important;
+            border-left: 3px solid #1557c0 !important;
+            border-bottom: 1px solid #b7cae0 !important;
+            border-radius: 0 !important;
+            background: #e4effb !important;
+            color: #123f6d !important;
+            font-weight: 800 !important;
+            text-align: left !important;
+            box-sizing: border-box;
+        }
+
+        .app-content .sales-edit-workflow .sales-service-card .service-values-panel > .price-row input[type="text"],
+        .app-content .sales-edit-workflow .sales-service-card .service-values-panel > .price-row select,
+        .app-content .sales-edit-workflow .sales-service-card .service-values-panel > .price-row .total-amount,
+        .app-content .sales-edit-workflow .sales-service-card .service-values-panel > .price-row .text-bold,
+        .app-content .sales-edit-workflow .sales-service-card .service-values-panel > .price-row .text-bold-blue {
+            text-align: center !important;
+        }
+
+        @media (max-width: 640px) {
+            .app-content .sales-edit-workflow .sales-service-card .sales-service-config > .sales-edit-payment {
+                grid-column: 1 / -1 !important;
+            }
+            .app-content .sales-edit-workflow .sales-service-details > #asesoria-inputs-container {
+                grid-template-columns: minmax(0, 1fr) !important;
+            }
+            .app-content .sales-edit-workflow #asesoria-inputs-container > .form-item {
+                grid-column: 1 / -1 !important;
+            }
+        }
+    </style>
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-            <div class="commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar" style="margin: 0 auto; background-color: white">
+            <div class="commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar sales-edit-workflow" style="margin: 0 auto; background-color: white">
                 <div class="header-minimalist crm-page-header">
                     <div class="header-content">
                         <span class="header-subtitle crm-page-kicker">Gesti&oacute;n de Operaciones</span>
@@ -685,7 +854,7 @@
                                     </div>
                                 </div>
 
-                                <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item">
+                                <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item sales-edit-payment">
                                     <label class="label-modern">Condiciones de pago</label>
                                     <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
                                     <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
@@ -1079,6 +1248,7 @@
                                 </asp:Panel>
 
                                 <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico de la venta">
+                                    <div class="sales-edit-price-heading">PRECIOS</div>
                                     <div class="price-row">
                                         <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
                                         <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
@@ -1143,7 +1313,7 @@
                                     </div>
                                     <div class="form-item sales-field-fecha-entrega">
                                         <label class="label-modern">Fecha de entrega:</label>
-                                        <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" Enabled="true" DateInput-ReadOnly="false" EnableTyping="true" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
+                                        <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" Enabled="true" DateInput-ReadOnly="false" EnableTyping="true" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" OnClientLoad="habilitarFechaEntregaEdicion"></telerik:RadDatePicker>
                                     </div>
                                     <div class="form-item sales-field-detalle">
                                         <label class="label-modern">Detalle del Servicio:</label>

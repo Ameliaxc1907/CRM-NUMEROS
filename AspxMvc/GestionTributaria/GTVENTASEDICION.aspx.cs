@@ -783,17 +783,6 @@ namespace AspxMvc.GestionTributaria
 
                 }
 
-                try
-                {
-                    ddlServicioLinea.SelectedValue = c.lineaServicio.ToString();
-
-                }
-                catch
-                {
-
-                }
-
-
                 txtExtra.Text = c.cargoExtra.ToString();
                 try
                 {
@@ -815,16 +804,16 @@ namespace AspxMvc.GestionTributaria
 
                 }
                 lblIdPeriodo.Text = c.periodicidad != null ? c.periodicidad.ToString() : "";
-                try
+                string lineaServicio = c.lineaServicio;
+                if (string.IsNullOrWhiteSpace(lineaServicio) && c.idServicio.HasValue)
                 {
-                    if (!string.IsNullOrEmpty(c.lineaServicio) && ddlServicioLinea.Items.FindByValue(c.lineaServicio) != null)
-                    {
-                        ddlServicioLinea.SelectedValue = c.lineaServicio;
-                    }
+                    Datos.GTSERVICIOS servicioVenta = db.GTSERVICIOS.FirstOrDefault(a => a.idServicio == c.idServicio.Value);
+                    lineaServicio = servicioVenta != null ? servicioVenta.linea : null;
                 }
-                catch
-                {
-                }
+                if (lineaServicio == "LEGAL" && ddlServicioLinea.Items.FindByValue(lineaServicio) == null)
+                    lineaServicio = "LEGALES";
+                if (!string.IsNullOrWhiteSpace(lineaServicio) && ddlServicioLinea.Items.FindByValue(lineaServicio) != null)
+                    ddlServicioLinea.SelectedValue = lineaServicio;
                 cargaServicios();
                 try
                 {
