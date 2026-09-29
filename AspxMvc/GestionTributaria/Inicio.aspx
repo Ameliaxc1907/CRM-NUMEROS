@@ -1071,6 +1071,8 @@
                 &nbsp;&gt;&nbsp; <span style="color: #0f172a; font-weight: 500;">Nueva declaración</span>
             </div>
             <div style="display: flex; gap: 10px;">
+                <asp:LinkButton ID="btnFinalizarInicio" runat="server" CssClass="btn-help-link" OnClick="btnFinalizarInicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio?');" style="background:#10b981; color:white; border-color:#059669; padding:10px 10px 10px 10px">Finalizar Servicio</asp:LinkButton>
+                <a href="PrincipalFlujo.aspx" target="_blank" class="btn-help-link" style="text-decoration:none; display:flex; align-items:center;">Ir a Flujo Principal</a>
                 <button type="button" class="btn-help-link">Centro de ayuda</button>
                 <button type="button" class="btn-help-link">Historial de declaraciones</button>
             </div>
