@@ -487,7 +487,7 @@ namespace AspxMvc.GestionTributaria
             int dia;
             if (int.TryParse(val, out dia) && dia >= 1 && dia <= 31)
             {
-                textoMostrar = "Día " + dia;
+                textoMostrar = dia.ToString();
             }
 
             string encoded = HttpUtility.HtmlEncode(textoMostrar);
