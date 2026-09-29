@@ -117,8 +117,8 @@ namespace AspxMvc
         /// Control ddlServiciosPeriodicos.
         /// </summary>
         /// <remarks>
-        /// Campo generado automticamente.
-        /// Para modificarlo, mueva la declaracin del campo del archivo del diseador al archivo de cdigo subyacente.
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlServiciosPeriodicos;
 
@@ -393,15 +393,6 @@ namespace AspxMvc
         protected global::Telerik.Web.UI.RadDatePicker txtDevolucionFechaFin;
 
         /// <summary>
-        /// Control pnlDevolucionInfo.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel pnlDevolucionInfo;
-
-        /// <summary>
         /// Control pnlSolicitudTasaDevolucion.
         /// </summary>
         /// <remarks>
@@ -482,10 +473,31 @@ namespace AspxMvc
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblPagoCoord;
 
+        /// <summary>
+        /// Control pnlDatosComprobante.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlDatosComprobante;
 
+        /// <summary>
+        /// Control txtBancoPago.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtBancoPago;
 
+        /// <summary>
+        /// Control txtNumeroComprobante.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNumeroComprobante;
 
         /// <summary>
@@ -1173,6 +1185,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Panel pnlPatrimonialConyugalCard;
 
         /// <summary>
+        /// Control pnlDevolucionInfo.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlDevolucionInfo;
+
+        /// <summary>
         /// Control pnlRequisitos.
         /// </summary>
         /// <remarks>
@@ -1281,15 +1302,6 @@ namespace AspxMvc
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDetalleHeaderDevolucion;
 
         /// <summary>
-        /// Control txtFechaVenta.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::Telerik.Web.UI.RadDatePicker txtFechaVenta;
-
-        /// <summary>
         /// Control cbxVendedor.
         /// </summary>
         /// <remarks>
@@ -1344,6 +1356,33 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblIdVenta;
 
         /// <summary>
+        /// Control txtFechaVenta.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::Telerik.Web.UI.RadDatePicker txtFechaVenta;
+
+        /// <summary>
+        /// Control lblFechaEntregaTitle.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl lblFechaEntregaTitle;
+
+        /// <summary>
+        /// Control txtFechaEntrega.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::Telerik.Web.UI.RadDatePicker txtFechaEntrega;
+
+        /// <summary>
         /// Control lblDetalleTitle.
         /// </summary>
         /// <remarks>
@@ -1387,24 +1426,6 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtEspecificaciones;
-
-        /// <summary>
-        /// Control lblFechaEntregaTitle.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.HtmlControls.HtmlGenericControl lblFechaEntregaTitle;
-
-        /// <summary>
-        /// Control txtFechaEntrega.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::Telerik.Web.UI.RadDatePicker txtFechaEntrega;
 
         /// <summary>
         /// Control pnlInfoImportante.

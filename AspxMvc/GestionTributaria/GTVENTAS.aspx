@@ -870,14 +870,6 @@
             color: #536b82 !important;
         }
 
-        .payment-advance-help {
-            display: block;
-            margin-top: 7px;
-            color: #526780;
-            font-size: 11px;
-            line-height: 1.4;
-        }
-
         .payment-condition-status {
             display: block;
             margin-top: 8px;
@@ -1566,7 +1558,7 @@
                         <div id="salesClientHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaClienteTitulo">CLIENTE Y REFERENCIA</h3>
-                                <p>Seleccione el cliente y confirme los identificadores asociados a la operaci&oacute;n.</p>
+                                <p>SELECCIONE EL CLIENTE Y CONFIRME LOS IDENTIFICADORES ASOCIADOS A LA OPERACION.</p>
                             </div>
                         </div>
                         <div class="crm-section-body">
@@ -1617,7 +1609,7 @@
                         <div id="salesAssignmentHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaAsignacionTitulo">ASIGNACI&Oacute;N COMERCIAL (INFORMATIVO)</h3>
-                                <p>Revise la periodicidad, la fecha de venta y los responsables de la cuenta.</p>
+                                <p>REVISE LA PERIODICIDAD, LA FECHA DE VENTA Y LOS RESPONSABLES DE LA CUENTA.</p>
                             </div>
                         </div>
                         <div class="crm-section-body">
@@ -1659,7 +1651,7 @@
                         <div id="salesServiceHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaServicioTitulo">SERVICIO, CONFIGURACI&Oacute;N Y VALORES</h3>
-                                <p>Defina el alcance del servicio, seleccione la condici&oacute;n de pago y valide el total y el saldo.</p>
+                                <p>DEFINA EL ALCANCE DEL SERVICIO, SELECCIONE LA CONDICION DE PAGO Y VALIDE EL TOTAL Y EL SALDO.</p>
                             </div>
                         </div>
 
@@ -2645,10 +2637,9 @@
                                         <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
                                     </div>
                                     <div class="price-row highlight-iva">
-                                        <label>
-                                            Iva %:
-                                    <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList></label>
-                                        <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold"></asp:Label>
+                                        <label>IVA %:</label>
+                                        <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList>
+                                        <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold" Style="display: none;"></asp:Label>
                                     </div>
                                     <div class="price-row total-row">
                                         <label>Total:</label>
@@ -2657,7 +2648,6 @@
                                     <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
                                         <label>Anticipo:</label>
                                         <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                        <span class="payment-advance-help">M&iacute;nimo requerido: 50% del total de la venta.</span>
                                     </asp:Panel>
 
                                     <div class="price-row saldo">
