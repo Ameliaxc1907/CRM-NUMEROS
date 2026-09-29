@@ -1,0 +1,199 @@
+using System;
+using System.Data;
+using System.Globalization;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class OrdenesDevoluciones : Page
+    {
+        private DataTable analistas;
+
+        private int UsuarioActual
+        {
+            get
+            {
+                int usuario;
+                return int.TryParse(Convert.ToString(Session["userId"]), out usuario) ? usuario : 0;
+            }
+        }
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["userName"] == null)
+            {
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+            if (!IsPostBack)
+            {
+                CargarServicios();
+                CargarOrdenes();
+            }
+        }
+
+        protected void btnConsultar_Click(object sender, EventArgs e)
+        {
+            gvOrdenes.PageIndex = 0;
+            CargarOrdenes();
+        }
+
+        protected void btnLimpiar_Click(object sender, EventArgs e)
+        {
+            txtCliente.Text = string.Empty;
+            txtProceso.Text = string.Empty;
+            ddlEstado.SelectedIndex = 0;
+            ddlServicio.SelectedIndex = 0;
+            txtDesde.Text = string.Empty;
+            txtHasta.Text = string.Empty;
+            gvOrdenes.PageIndex = 0;
+            pnlMensaje.Visible = false;
+            CargarOrdenes();
+        }
+
+        protected void gvOrdenes_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            gvOrdenes.PageIndex = e.NewPageIndex;
+            CargarOrdenes();
+        }
+
+        protected void gvOrdenes_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType != DataControlRowType.DataRow)
+                return;
+            DataRowView fila = (DataRowView)e.Row.DataItem;
+            DropDownList estado = (DropDownList)e.Row.FindControl("ddlEstadoFila");
+            if (estado.Items.FindByValue(Convert.ToString(fila["Estado"])) != null)
+                estado.SelectedValue = Convert.ToString(fila["Estado"]);
+
+            DropDownList analista = (DropDownList)e.Row.FindControl("ddlAnalista");
+            if (analistas == null)
+                analistas = OrdenesDevolucionesService.ObtenerAnalistas();
+            analista.DataSource = analistas;
+            analista.DataTextField = "usu_nombre";
+            analista.DataValueField = "usu_secuencial";
+            analista.DataBind();
+            analista.Items.Insert(0, new ListItem("Seleccione", string.Empty));
+            string asignado = fila["asignacionUsuario"] == DBNull.Value ? string.Empty : Convert.ToString(fila["asignacionUsuario"]);
+            if (analista.Items.FindByValue(asignado) != null)
+                analista.SelectedValue = asignado;
+
+            bool activa = Convert.ToInt32(fila["estadoProceso"]) == 2 || Convert.ToInt32(fila["estadoProceso"]) == 6;
+            foreach (string id in new[] { "btnComercial", "btnServicioCliente", "btnCobranza" })
+            {
+                LinkButton boton = (LinkButton)e.Row.FindControl(id);
+                if (boton != null)
+                    boton.Visible = activa;
+            }
+        }
+
+        protected void ddlEstadoFila_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                DropDownList lista = (DropDownList)sender;
+                GridViewRow fila = (GridViewRow)lista.NamingContainer;
+                int ordenId = Convert.ToInt32(gvOrdenes.DataKeys[fila.RowIndex].Values["OrdenId"]);
+                OrdenesDevolucionesService.ActualizarEstado(ordenId, lista.SelectedValue, UsuarioActual);
+                MostrarMensaje("Estado actualizado correctamente.", true);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message, false);
+            }
+            CargarOrdenes();
+        }
+
+        protected void ddlAnalista_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                DropDownList lista = (DropDownList)sender;
+                GridViewRow fila = (GridViewRow)lista.NamingContainer;
+                int ordenId = Convert.ToInt32(gvOrdenes.DataKeys[fila.RowIndex].Values["OrdenId"]);
+                int analista;
+                int? analistaId = int.TryParse(lista.SelectedValue, out analista) ? (int?)analista : null;
+                OrdenesDevolucionesService.Asignar(ordenId, analistaId, UsuarioActual);
+                MostrarMensaje("Asignación actualizada correctamente.", true);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message, false);
+            }
+            CargarOrdenes();
+        }
+
+        protected void gvOrdenes_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "DevolverComercial" && e.CommandName != "DevolverServicio" && e.CommandName != "DevolverCobranza")
+                return;
+            try
+            {
+                int ventaId = Convert.ToInt32(e.CommandArgument, CultureInfo.InvariantCulture);
+                GridViewRow fila = (GridViewRow)((Control)e.CommandSource).NamingContainer;
+                TextBox observacion = (TextBox)fila.FindControl("txtObservacion");
+                DropDownList comercial = (DropDownList)fila.FindControl("ddlComercial");
+                if (string.IsNullOrWhiteSpace(observacion.Text))
+                    throw new InvalidOperationException("Ingrese el motivo u observación de la devolución.");
+                string destino = e.CommandName == "DevolverComercial" ? "COMERCIAL"
+                    : e.CommandName == "DevolverServicio" ? "SERVICIO_CLIENTE" : "COBRANZA";
+                int receptor = destino == "COMERCIAL" ? Convert.ToInt32(comercial.SelectedValue) : 0;
+                if (!OrdenesDevolucionesService.Devolver(ventaId, destino, observacion.Text, UsuarioActual, receptor))
+                    throw new InvalidOperationException("No fue posible devolver la orden. Verifique que siga activa y que su perfil tenga acceso.");
+                MostrarMensaje("La orden fue enviada al área seleccionada.", true);
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje(ex.Message, false);
+            }
+            CargarOrdenes();
+        }
+
+        protected string FormatearDetalle(object detalle, object desde, object hasta, object especificaciones)
+        {
+            DateTime fechaDesde;
+            DateTime fechaHasta;
+            string periodo = DateTime.TryParse(Convert.ToString(desde), out fechaDesde) && DateTime.TryParse(Convert.ToString(hasta), out fechaHasta)
+                ? fechaDesde.ToString("MMM yyyy", CultureInfo.GetCultureInfo("es-EC")).ToUpperInvariant() + " A " + fechaHasta.ToString("MMM yyyy", CultureInfo.GetCultureInfo("es-EC")).ToUpperInvariant()
+                : string.Empty;
+            string alcance = Convert.ToString(detalle).Trim();
+            string texto = Convert.ToString(especificaciones).Trim();
+            string resultado = alcance;
+            if (!string.IsNullOrEmpty(periodo))
+                resultado += (resultado.Length == 0 ? string.Empty : " · ") + periodo;
+            if (!string.IsNullOrEmpty(texto))
+                resultado += (resultado.Length == 0 ? string.Empty : " · ") + texto;
+            return Server.HtmlEncode(resultado);
+        }
+
+        private void CargarServicios()
+        {
+            ddlServicio.DataSource = OrdenesDevolucionesService.ObtenerServiciosPermitidos();
+            ddlServicio.DataTextField = "descripcion";
+            ddlServicio.DataValueField = "idServicio";
+            ddlServicio.DataBind();
+            ddlServicio.Items.Insert(0, new ListItem("Todos", "0"));
+        }
+
+        private void CargarOrdenes()
+        {
+            DateTime fecha;
+            DateTime? desde = DateTime.TryParseExact(txtDesde.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha) ? (DateTime?)fecha : null;
+            DateTime? hasta = DateTime.TryParseExact(txtHasta.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha) ? (DateTime?)fecha : null;
+            int servicio;
+            int servicioId = int.TryParse(ddlServicio.SelectedValue, out servicio) ? servicio : 0;
+            DataTable tabla = OrdenesDevolucionesService.ConsultarOrdenes(txtCliente.Text, txtProceso.Text, ddlEstado.SelectedValue, servicioId, desde, hasta);
+            gvOrdenes.DataSource = tabla;
+            gvOrdenes.DataBind();
+            lblCantidad.Text = tabla.Rows.Count.ToString(CultureInfo.InvariantCulture) + (tabla.Rows.Count == 1 ? " orden" : " órdenes");
+        }
+
+        private void MostrarMensaje(string mensaje, bool correcto)
+        {
+            pnlMensaje.Visible = true;
+            pnlMensaje.CssClass = "od-message " + (correcto ? "ok" : "error");
+            lblMensaje.Text = mensaje;
+        }
+    }
+}

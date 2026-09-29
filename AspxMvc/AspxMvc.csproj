@@ -301,6 +301,8 @@
     <Content Include="GestionTributaria\InicioCoordinador.aspx" />
     <Content Include="GestionTributaria\InicioCoordinadorGestion.aspx" />
     <Content Include="GestionTributaria\FacturacionElectronica.aspx" />
+    <Content Include="GestionTributaria\ventadevoluciones.aspx" />
+    <Content Include="GestionTributaria\ordenesdevoluciones.aspx" />
     <Content Include="GestionTributaria\InicioServicioCliente.aspx" />
     <Content Include="GestionTributaria\InicioSinMaster.aspx" />
     <Content Include="GestionTributaria\InicioVendedor.aspx" />
@@ -1865,6 +1867,21 @@
       <DependentUpon>FacturacionElectronica.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\FacturacionElectronicaFlujoService.cs" />
+    <Compile Include="GestionTributaria\ventadevoluciones.aspx.cs">
+      <DependentUpon>ventadevoluciones.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ventadevoluciones.aspx.designer.cs">
+      <DependentUpon>ventadevoluciones.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\ordenesdevoluciones.aspx.cs">
+      <DependentUpon>ordenesdevoluciones.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ordenesdevoluciones.aspx.designer.cs">
+      <DependentUpon>ordenesdevoluciones.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestionTributaria\OrdenesDevolucionesService.cs" />
     <Compile Include="GestionTributaria\InicioServicioCliente.aspx.cs">
       <DependentUpon>InicioServicioCliente.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2708,6 +2725,7 @@
     <None Include="db\20260924_004_resumen_pagos.sql" />
     <None Include="db\20260925_001_seguimiento_tramites_operacion.sql" />
     <None Include="db\20260928_001_flujo_devoluciones_areas.sql" />
+    <None Include="db\20260929_001_ventas_ordenes_devoluciones.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

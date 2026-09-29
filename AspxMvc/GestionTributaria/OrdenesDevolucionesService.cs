@@ -1,0 +1,383 @@
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
+
+namespace AspxMvc.GestionTributaria
+{
+    internal static class OrdenesDevolucionesService
+    {
+        internal const string EstadoPreanalisis = "PREANALISIS";
+        internal const string EstadoProcesar = "PROCESAR";
+        internal const string EstadoCancelar = "CANCELAR";
+        internal const string EstadoFinalizado = "FINALIZADO";
+
+        private static string CadenaConexion
+        {
+            get { return ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString; }
+        }
+
+        internal static DataTable ObtenerServiciosPermitidos()
+        {
+            const string consulta = @"
+SELECT idServicio, descripcion
+FROM GTSERVICIOS
+WHERE UPPER(LTRIM(RTRIM(descripcion))) IN (
+    'DEVOLUCION IVA DISCAPACITADOS',
+    'DEVOLUCION IVA TERCERA EDAD',
+    'RECLAMO DE IVA EMPRESAS',
+    'RECLAMO DE IVA NATURALES',
+    'RECLAMO DE RENTA EMPRESAS',
+    'RECLAMO DE RENTA NATURALES')
+ORDER BY descripcion;";
+            return Consultar(consulta);
+        }
+
+        internal static DataRow ObtenerCliente(int clienteId)
+        {
+            DataTable tabla = Consultar(@"
+SELECT TOP (1) C.codCliente, C.nombreRazonSocial, C.idVendedor, C.idEjecutivoCuenta,
+       COALESCE(NULLIF(V.nombre,''), NULLIF(U.usu_nombre,''), 'Sin vendedor asignado') AS Vendedor
+FROM CLIENTES C
+LEFT JOIN VENDEDOR V ON V.idUsuario=C.idVendedor
+LEFT JOIN Usuario U ON U.usu_secuencial=C.idVendedor
+WHERE C.codCliente=@cliente AND C.estado='A';",
+                new SqlParameter("@cliente", clienteId));
+            return tabla.Rows.Count == 0 ? null : tabla.Rows[0];
+        }
+
+        internal static DateTime CalcularFechaEntrega(string servicio, DateTime fechaVenta)
+        {
+            string nombre = Normalizar(servicio);
+            int dias = nombre == "DEVOLUCION IVA DISCAPACITADOS" || nombre == "DEVOLUCION IVA TERCERA EDAD"
+                ? 2
+                : nombre == "RECLAMO DE IVA EMPRESAS" || nombre == "RECLAMO DE RENTA EMPRESAS" ? 10 : 5;
+            return SumarDiasHabiles(fechaVenta.Date, dias);
+        }
+
+        internal static int CrearOrden(int clienteId, int servicioId, string proceso, string numeroCotizacion,
+            string detalle, string especificaciones, DateTime fechaDesde, DateTime fechaHasta, DateTime fechaEntrega,
+            string estadoOrden, int usuarioId, out string numeroCotizacionGenerado)
+        {
+            numeroCotizacionGenerado = string.Empty;
+            if (estadoOrden != EstadoPreanalisis && estadoOrden != EstadoProcesar)
+                throw new InvalidOperationException("El tipo de orden no es válido.");
+            if (fechaDesde.Date > fechaHasta.Date)
+                throw new InvalidOperationException("La fecha desde no puede ser posterior a la fecha hasta.");
+            if (fechaEntrega.Date < DateTime.Today)
+                throw new InvalidOperationException("La fecha de entrega no puede ser anterior a la fecha de venta.");
+
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlTransaction transaccion = conexion.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        DataTable cliente = Consultar(conexion, transaccion, @"
+SELECT TOP (1) codCliente,idVendedor,idEjecutivoCuenta
+FROM CLIENTES WITH (UPDLOCK,HOLDLOCK)
+WHERE codCliente=@cliente AND estado='A';", new SqlParameter("@cliente", clienteId));
+                        if (cliente.Rows.Count == 0)
+                            throw new InvalidOperationException("Seleccione un cliente activo.");
+
+                        DataTable servicio = Consultar(conexion, transaccion, @"
+SELECT TOP (1) idServicio,descripcion
+FROM GTSERVICIOS
+WHERE idServicio=@servicio AND UPPER(LTRIM(RTRIM(descripcion))) IN (
+    'DEVOLUCION IVA DISCAPACITADOS','DEVOLUCION IVA TERCERA EDAD',
+    'RECLAMO DE IVA EMPRESAS','RECLAMO DE IVA NATURALES',
+    'RECLAMO DE RENTA EMPRESAS','RECLAMO DE RENTA NATURALES');",
+                            new SqlParameter("@servicio", servicioId));
+                        if (servicio.Rows.Count == 0)
+                            throw new InvalidOperationException("Seleccione un servicio de devolución válido.");
+
+                        proceso = (proceso ?? string.Empty).Trim();
+                        if (proceso.Length == 0)
+                            throw new InvalidOperationException("Ingrese el número del proceso.");
+
+                        int repetidos = Convert.ToInt32(Escalar(conexion, transaccion,
+                            "SELECT COUNT(1) FROM GTCLIENTESSERVICIOS WITH (UPDLOCK,HOLDLOCK) WHERE proceso=@proceso AND ISNULL(estadoEliminado,'NO')<>'SI'",
+                            new SqlParameter("@proceso", proceso)), CultureInfo.InvariantCulture);
+                        if (repetidos > 0)
+                            throw new InvalidOperationException("Ya existe una venta con ese número de proceso.");
+
+                        int vendedor = cliente.Rows[0]["idVendedor"] == DBNull.Value ? 0 : Convert.ToInt32(cliente.Rows[0]["idVendedor"]);
+                        object ejecutivo = cliente.Rows[0]["idEjecutivoCuenta"] == DBNull.Value
+                            ? (object)DBNull.Value : cliente.Rows[0]["idEjecutivoCuenta"];
+                        string nombreServicio = Convert.ToString(servicio.Rows[0]["descripcion"]);
+                        DateTime hoy = DateTime.Today;
+
+                        using (SqlCommand comando = new SqlCommand(@"
+INSERT INTO GTCLIENTESSERVICIOS
+    (idCliente,idServicio,NumCotizacion,fechaRegistro,idVendedor1,FechaVenta,Detalle,
+     Especificaciones,FechaEntrega,valor,iva,total,proceso,anticipo,aprobacion,
+     estadoProceso,asignacionUsuario,idUser,estadoAprobado,rebaja,anio,mes,
+     estado,porcentajeIva,anioHasta,mesHasta,idEjecutivoCuenta,lineaServicio,
+     vendido,cantidad,ContratoFirmado,EstadoPago,estadoEliminado)
+OUTPUT INSERTED.sec
+VALUES
+    (@cliente,@servicio,@cotizacion,@registro,@vendedor,@venta,@detalle,
+     @especificaciones,@entrega,0,0,0,@proceso,0,'NO REQUIERE APROBACION',
+     6,NULL,@usuario,'APROBADO','0',@anio,@mes,
+     'PROCESADO',0,@anioHasta,@mesHasta,@ejecutivo,'TRIBUTARIA',
+     0,1,0,'PENDIENTE','NO');", conexion, transaccion))
+                        {
+                            comando.Parameters.AddWithValue("@cliente", clienteId);
+                            comando.Parameters.AddWithValue("@servicio", servicioId);
+                            comando.Parameters.AddWithValue("@cotizacion", string.IsNullOrWhiteSpace(numeroCotizacion) ? (object)DBNull.Value : numeroCotizacion.Trim());
+                            comando.Parameters.AddWithValue("@registro", DateTime.Now);
+                            comando.Parameters.AddWithValue("@vendedor", vendedor > 0 ? (object)vendedor : DBNull.Value);
+                            comando.Parameters.AddWithValue("@venta", hoy);
+                            comando.Parameters.AddWithValue("@detalle", string.IsNullOrWhiteSpace(detalle) ? nombreServicio : detalle.Trim());
+                            comando.Parameters.AddWithValue("@especificaciones", (especificaciones ?? string.Empty).Trim());
+                            comando.Parameters.AddWithValue("@entrega", fechaEntrega.Date);
+                            comando.Parameters.AddWithValue("@proceso", proceso);
+                            comando.Parameters.AddWithValue("@usuario", usuarioId);
+                            comando.Parameters.AddWithValue("@anio", fechaDesde.Year.ToString(CultureInfo.InvariantCulture));
+                            comando.Parameters.AddWithValue("@mes", NombreMes(fechaDesde.Month));
+                            comando.Parameters.AddWithValue("@anioHasta", fechaHasta.Year.ToString(CultureInfo.InvariantCulture));
+                            comando.Parameters.AddWithValue("@mesHasta", NombreMes(fechaHasta.Month));
+                            comando.Parameters.AddWithValue("@ejecutivo", ejecutivo);
+                            int ventaId = Convert.ToInt32(comando.ExecuteScalar(), CultureInfo.InvariantCulture);
+
+                            numeroCotizacionGenerado = string.IsNullOrWhiteSpace(numeroCotizacion)
+                                ? "DEV-" + hoy.Year.ToString(CultureInfo.InvariantCulture) + "-" + ventaId.ToString("D6", CultureInfo.InvariantCulture)
+                                : numeroCotizacion.Trim();
+
+                            Ejecutar(conexion, transaccion,
+                                "UPDATE GTCLIENTESSERVICIOS SET NumCotizacion=@cotizacion WHERE sec=@venta",
+                                new SqlParameter("@cotizacion", numeroCotizacionGenerado), new SqlParameter("@venta", ventaId));
+                            Ejecutar(conexion, transaccion, @"
+INSERT INTO GTORDENESDEVOLUCIONES
+    (VentaId,Estado,FechaDesde,FechaHasta,FechaCreacion,CreadoPor,FechaActualizacion,ActualizadoPor)
+VALUES (@venta,@estado,@desde,@hasta,GETDATE(),@usuario,GETDATE(),@usuario);",
+                                new SqlParameter("@venta", ventaId), new SqlParameter("@estado", estadoOrden),
+                                new SqlParameter("@desde", fechaDesde.Date), new SqlParameter("@hasta", fechaHasta.Date),
+                                new SqlParameter("@usuario", usuarioId));
+
+                            transaccion.Commit();
+                            return ventaId;
+                        }
+                    }
+                    catch
+                    {
+                        transaccion.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        internal static DataTable ConsultarOrdenes(string cliente, string proceso, string estado, int servicioId,
+            DateTime? desde, DateTime? hasta)
+        {
+            List<SqlParameter> parametros = new List<SqlParameter>();
+            string filtro = string.Empty;
+            if (!string.IsNullOrWhiteSpace(cliente))
+            {
+                filtro += " AND C.nombreRazonSocial LIKE @cliente";
+                parametros.Add(new SqlParameter("@cliente", "%" + cliente.Trim() + "%"));
+            }
+            if (!string.IsNullOrWhiteSpace(proceso))
+            {
+                filtro += " AND V.proceso LIKE @proceso";
+                parametros.Add(new SqlParameter("@proceso", "%" + proceso.Trim() + "%"));
+            }
+            if (!string.IsNullOrWhiteSpace(estado))
+            {
+                filtro += " AND O.Estado=@estado";
+                parametros.Add(new SqlParameter("@estado", estado));
+            }
+            else
+                filtro += " AND O.Estado IN ('PREANALISIS','PROCESAR') AND ISNULL(V.estadoProceso,0) IN (2,6)";
+            if (servicioId > 0)
+            {
+                filtro += " AND V.idServicio=@servicio";
+                parametros.Add(new SqlParameter("@servicio", servicioId));
+            }
+            if (desde.HasValue)
+            {
+                filtro += " AND V.FechaVenta>=@desde";
+                parametros.Add(new SqlParameter("@desde", desde.Value.Date));
+            }
+            if (hasta.HasValue)
+            {
+                filtro += " AND V.FechaVenta<DATEADD(DAY,1,@hasta)";
+                parametros.Add(new SqlParameter("@hasta", hasta.Value.Date));
+            }
+
+            return Consultar(@"
+SELECT O.Id AS OrdenId,V.sec AS VentaId,V.proceso AS Proceso,V.NumCotizacion,
+       ISNULL(Vendedor.Nombre,'Sin asignar') AS Vendedor,
+       ISNULL(Ejecutivo.usu_nombre,'Sin asignar') AS Ejecutivo,
+       V.FechaVenta AS Ingreso,V.FechaEntrega AS EntregaMax,
+       ISNULL(C.codigo,'') AS Codigo,C.nombreRazonSocial AS Cliente,
+       S.descripcion AS Servicio,V.Detalle,V.Especificaciones,
+       O.FechaDesde,O.FechaHasta,O.Estado,V.estadoProceso,V.asignacionUsuario,
+       ISNULL(Analista.usu_nombre,'Sin asignar') AS Analista
+FROM GTORDENESDEVOLUCIONES O
+INNER JOIN GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
+INNER JOIN CLIENTES C ON C.codCliente=V.idCliente
+INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+OUTER APPLY (SELECT TOP (1) VE.nombre FROM VENDEDOR VE
+             WHERE VE.idUsuario=V.idVendedor1 OR VE.sec=V.idVendedor1
+             ORDER BY CASE WHEN VE.idUsuario=V.idVendedor1 THEN 0 ELSE 1 END) Vendedor
+LEFT JOIN Usuario Ejecutivo ON Ejecutivo.usu_secuencial=V.idEjecutivoCuenta
+LEFT JOIN Usuario Analista ON Analista.usu_secuencial=V.asignacionUsuario
+WHERE ISNULL(V.estadoEliminado,'NO')<>'SI'" + filtro + @"
+ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CANCELAR' THEN 3 ELSE 4 END,
+         O.FechaCreacion DESC;", parametros.ToArray());
+        }
+
+        internal static DataTable ObtenerAnalistas()
+        {
+            return Consultar("SELECT usu_secuencial,usu_nombre FROM Usuario WHERE usu_estado='A' AND tipoUsuario IN (4,10) ORDER BY usu_nombre");
+        }
+
+        internal static void ActualizarEstado(int ordenId, string estado, int usuarioId)
+        {
+            if (estado != EstadoPreanalisis && estado != EstadoProcesar && estado != EstadoCancelar && estado != EstadoFinalizado)
+                throw new InvalidOperationException("El estado seleccionado no es válido.");
+
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlTransaction transaccion = conexion.BeginTransaction())
+                {
+                    Ejecutar(conexion, transaccion, @"
+UPDATE GTORDENESDEVOLUCIONES
+SET Estado=@estado,FechaActualizacion=GETDATE(),ActualizadoPor=@usuario
+WHERE Id=@orden;",
+                        new SqlParameter("@estado", estado), new SqlParameter("@usuario", usuarioId), new SqlParameter("@orden", ordenId));
+                    Ejecutar(conexion, transaccion, @"
+UPDATE V SET estadoProceso=CASE WHEN @estado IN ('CANCELAR','FINALIZADO') THEN 1 ELSE 6 END,
+             estado=CASE WHEN @estado='CANCELAR' THEN 'ORDEN_DEVOLUCION_CANCELADA'
+                         WHEN @estado='FINALIZADO' THEN 'ORDEN_DEVOLUCION_FINALIZADA'
+                         ELSE 'PROCESADO' END,
+             FechaFinalizacionAnalisis=CASE WHEN @estado='FINALIZADO' THEN GETDATE() ELSE NULL END
+FROM GTCLIENTESSERVICIOS V
+INNER JOIN GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
+WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@orden", ordenId));
+                    transaccion.Commit();
+                }
+            }
+        }
+
+        internal static void Asignar(int ordenId, int? analistaId, int usuarioId)
+        {
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlTransaction transaccion = conexion.BeginTransaction())
+                {
+                    if (analistaId.HasValue)
+                    {
+                        int existe = Convert.ToInt32(Escalar(conexion, transaccion,
+                            "SELECT COUNT(1) FROM Usuario WHERE usu_secuencial=@usuario AND usu_estado='A' AND tipoUsuario IN (4,10)",
+                            new SqlParameter("@usuario", analistaId.Value)), CultureInfo.InvariantCulture);
+                        if (existe == 0)
+                            throw new InvalidOperationException("El analista seleccionado no está disponible.");
+                    }
+                    Ejecutar(conexion, transaccion, @"
+UPDATE V SET asignacionUsuario=@analista
+FROM GTCLIENTESSERVICIOS V INNER JOIN GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
+WHERE O.Id=@orden;
+UPDATE GTORDENESDEVOLUCIONES SET FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden;",
+                        new SqlParameter("@analista", analistaId.HasValue ? (object)analistaId.Value : DBNull.Value),
+                        new SqlParameter("@orden", ordenId), new SqlParameter("@usuario", usuarioId));
+                    transaccion.Commit();
+                }
+            }
+        }
+
+        internal static bool Devolver(int ventaId, string destino, string observacion, int usuarioId, int receptorComercial)
+        {
+            bool resultado = VentasFlujoService.DevolverVenta(ventaId, destino, observacion, usuarioId, receptorComercial);
+            if (resultado)
+            {
+                using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+                using (SqlCommand comando = new SqlCommand("UPDATE GTCLIENTESSERVICIOS SET estado='PROCESADO' WHERE sec=@venta", conexion))
+                {
+                    comando.Parameters.AddWithValue("@venta", ventaId);
+                    conexion.Open();
+                    comando.ExecuteNonQuery();
+                }
+            }
+            return resultado;
+        }
+
+        private static DateTime SumarDiasHabiles(DateTime fecha, int dias)
+        {
+            DateTime resultado = fecha;
+            int agregados = 0;
+            while (agregados < dias)
+            {
+                resultado = resultado.AddDays(1);
+                if (resultado.DayOfWeek != DayOfWeek.Saturday && resultado.DayOfWeek != DayOfWeek.Sunday)
+                    agregados++;
+            }
+            return resultado;
+        }
+
+        private static string NombreMes(int mes)
+        {
+            return CultureInfo.GetCultureInfo("es-EC").DateTimeFormat.GetMonthName(mes).ToUpperInvariant();
+        }
+
+        private static string Normalizar(string texto)
+        {
+            string valor = (texto ?? string.Empty).Trim().ToUpperInvariant();
+            return valor.Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U");
+        }
+
+        private static DataTable Consultar(string consulta, params SqlParameter[] parametros)
+        {
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            using (SqlCommand comando = new SqlCommand(consulta, conexion))
+            using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
+            {
+                if (parametros != null)
+                    comando.Parameters.AddRange(parametros);
+                DataTable tabla = new DataTable();
+                adaptador.Fill(tabla);
+                return tabla;
+            }
+        }
+
+        private static DataTable Consultar(SqlConnection conexion, SqlTransaction transaccion, string consulta, params SqlParameter[] parametros)
+        {
+            using (SqlCommand comando = new SqlCommand(consulta, conexion, transaccion))
+            using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
+            {
+                if (parametros != null)
+                    comando.Parameters.AddRange(parametros);
+                DataTable tabla = new DataTable();
+                adaptador.Fill(tabla);
+                return tabla;
+            }
+        }
+
+        private static object Escalar(SqlConnection conexion, SqlTransaction transaccion, string consulta, params SqlParameter[] parametros)
+        {
+            using (SqlCommand comando = new SqlCommand(consulta, conexion, transaccion))
+            {
+                if (parametros != null)
+                    comando.Parameters.AddRange(parametros);
+                return comando.ExecuteScalar();
+            }
+        }
+
+        private static void Ejecutar(SqlConnection conexion, SqlTransaction transaccion, string consulta, params SqlParameter[] parametros)
+        {
+            using (SqlCommand comando = new SqlCommand(consulta, conexion, transaccion))
+            {
+                if (parametros != null)
+                    comando.Parameters.AddRange(parametros);
+                comando.ExecuteNonQuery();
+            }
+        }
+    }
+}

@@ -293,6 +293,7 @@ namespace AspxMvc.GestionTributaria
 + " WHERE FE.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND FE.origen = 'FLUJO'"
 + " AND FE.estado = 'PENDIENTE' AND ISNULL(FE.atendido,0) = 0 ORDER BY FE.sec DESC) SolicitudActual"
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
+  + " AND NOT EXISTS (SELECT 1 FROM GTORDENESDEVOLUCIONES OD WHERE OD.VentaId=GTCLIENTESSERVICIOS.sec)"
   + " " + cond
   + " ORDER BY CASE WHEN ISNULL(PC.PercentilValor,0) >= 0.90 THEN 4"
   + " WHEN ISNULL(PC.PercentilValor,0) >= 0.75 THEN 3"
