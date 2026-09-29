@@ -14,6 +14,7 @@ namespace AspxMvc
         internal const string CotizacionAceptada = "COTIZACION_ACEPTADA";
         internal const string DevueltaComercial = "DEVUELTA_COMERCIAL";
         internal const string DevueltaServicioCliente = "DEVUELTA_SERVICIO_CLIENTE";
+        internal const string DevueltaCobranza = "DEVUELTA_COBRANZA";
         internal const string RetornadaAnalisis = "RETORNADA_ANALISIS";
         internal const string FinalizadaCobroComercial = "FINALIZADA_COBRO_COMERCIAL";
         internal const string TransferidaCobranza = "TRANSFERIDA_COBRANZA";

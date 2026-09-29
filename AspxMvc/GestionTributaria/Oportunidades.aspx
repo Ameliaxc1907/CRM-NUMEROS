@@ -309,7 +309,7 @@
             if(phone && phone.value && msg && msg.value) {
                 var num = phone.value.replace(/[^0-9]/g, '');
                 if(num.startsWith('0') && num.length === 10) num = '593' + num.substring(1);
-                var url = 'https://wa.me/' + num + '?text=' + encodeURIComponent(msg.value);
+                var url = 'https://api.whatsapp.com/send?phone=' + num + '&text=' + encodeURIComponent(msg.value);
                 window.open(url, '_blank');
             } else {
                 alert('Ingrese el teléfono del cliente (columna izquierda) y el mensaje a enviar.');

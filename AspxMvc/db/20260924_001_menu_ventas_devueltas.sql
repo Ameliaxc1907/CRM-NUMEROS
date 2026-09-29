@@ -3,7 +3,7 @@ BEGIN TRANSACTION;
 
 DECLARE @PadreId INT;
 DECLARE @MenuId INT;
-DECLARE @Url VARCHAR(150) = '~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE';
+DECLARE @Url VARCHAR(150) = '~/GestionTributaria/PrincipalFlujo.aspx?gestiones=ASIGNADA';
 
 SELECT TOP (1) @PadreId = id
 FROM dbo.MENU

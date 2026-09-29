@@ -275,6 +275,7 @@
     <Content Include="GestionTributaria\gtToDo.aspx" />
     <Content Include="GestionTributaria\GTVALORESSERVICIOS.aspx" />
     <Content Include="GestionTributaria\Oportunidades.aspx" />
+    <Content Include="GestionTributaria\ServicioClienteCRM.aspx" />
     <Content Include="GestionTributaria\CrmConfiguracion.aspx" />
     <Content Include="GestionTributaria\GTVENTAS.aspx" />
     <Content Include="GestionTributaria\AnexoPatrimonialAnalisis.aspx" />
@@ -1687,6 +1688,13 @@
     <Compile Include="GestionTributaria\Oportunidades.aspx.designer.cs">
       <DependentUpon>Oportunidades.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\ServicioClienteCRM.aspx.cs">
+      <DependentUpon>ServicioClienteCRM.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ServicioClienteCRM.aspx.designer.cs">
+      <DependentUpon>ServicioClienteCRM.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\GTVENTAS.aspx.cs">
       <DependentUpon>GTVENTAS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -2699,6 +2707,7 @@
     <None Include="db\20260924_003_acceso_pendientes_coordinador.sql" />
     <None Include="db\20260924_004_resumen_pagos.sql" />
     <None Include="db\20260925_001_seguimiento_tramites_operacion.sql" />
+    <None Include="db\20260928_001_flujo_devoluciones_areas.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

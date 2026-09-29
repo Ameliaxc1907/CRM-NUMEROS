@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -27,7 +27,7 @@ namespace AspxMvc.GestionTributaria
             connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
         }
 
-        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null)
+        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false)
         {
             try
             {
@@ -103,17 +103,17 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 string msgLog = adjuntoBytes != null ? $"{mensaje}\n[Adjunto enviado]" : mensaje;
-                RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, msgLog, "ENVIADO", adjuntoUrl);
+                RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, msgLog, "ENVIADO", adjuntoUrl, esServicioCliente);
                 return true;
             }
             catch (Exception ex)
             {
-                RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, mensaje + " | Error: " + ex.Message, "ERROR");
+                RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, mensaje + " | Error: " + ex.Message, "ERROR", null, esServicioCliente);
                 throw new Exception("Fallo al enviar correo: " + ex.Message, ex);
             }
         }
 
-        public void SincronizarCorreosEntrantes(int idUsuario)
+        public void SincronizarCorreosEntrantes(int idUsuario, bool esServicioCliente = false)
         {
             try
             {
@@ -172,7 +172,7 @@ namespace AspxMvc.GestionTributaria
                         }
                         else if (!string.IsNullOrEmpty(sender))
                         {
-                            // Si no hay ID en asunto, buscar la oportunidad activa más reciente de ese correo
+                            // Si no hay ID en asunto, buscar la oportunidad activa mÃ¡s reciente de ese correo
                             using (SqlConnection conn = new SqlConnection(connString))
                             {
                                 string sql = @"SELECT TOP 1 op.Id FROM ComercialOportunidad op 
@@ -209,7 +209,7 @@ namespace AspxMvc.GestionTributaria
                                 }
                             }
                             string urlsStr = adjuntosUrls.Count > 0 ? string.Join("|", adjuntosUrls) : null;
-                            RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL_IN", sender, subject, body, "RECIBIDO", urlsStr);
+                            RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL_IN", sender, subject, body, "RECIBIDO", urlsStr, esServicioCliente);
                         }
                         
                         inbox.AddFlags(uid, MessageFlags.Seen, true);
@@ -223,7 +223,7 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        public async Task<bool> EnviarWhatsApp(int idUsuario, int idOportunidad, string destinatario, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null)
+        public async Task<bool> EnviarWhatsApp(int idUsuario, int idOportunidad, string destinatario, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false)
         {
             try
             {
@@ -276,7 +276,7 @@ namespace AspxMvc.GestionTributaria
                             if (!uploadRes.IsSuccessStatusCode)
                             {
                                 string uErr = await uploadRes.Content.ReadAsStringAsync();
-                                RegistrarInteraccion(idOportunidad, idUsuario, "WHATSAPP", destinatario, "", $"Error Upload Media: {uploadRes.StatusCode} - {uErr}", "ERROR");
+                                RegistrarInteraccion(idOportunidad, idUsuario, "WHATSAPP", destinatario, "", $"Error Upload Media: {uploadRes.StatusCode} - {uErr}", "ERROR", null, esServicioCliente);
                                 return false;
                             }
                             
@@ -311,35 +311,35 @@ namespace AspxMvc.GestionTributaria
                     if (response.IsSuccessStatusCode)
                     {
                         string msgLog = adjuntoBytes != null ? $"{mensaje}\n[Adjunto: {adjuntoNombre}]" : mensaje;
-                        RegistrarInteraccion(idOportunidad, idUsuario, "WHATSAPP", destinatario, "", msgLog, "ENVIADO");
+                        RegistrarInteraccion(idOportunidad, idUsuario, "WHATSAPP", destinatario, "", msgLog, "ENVIADO", null, esServicioCliente);
                         return true;
                     }
                     else
                     {
                         string err = await response.Content.ReadAsStringAsync();
-                        RegistrarInteraccion(idOportunidad, idUsuario, "WHATSAPP", destinatario, "", $"Error Meta: {response.StatusCode} - {err}", "ERROR");
+                        RegistrarInteraccion(idOportunidad, idUsuario, "WHATSAPP", destinatario, "", $"Error Meta: {response.StatusCode} - {err}", "ERROR", null, esServicioCliente);
                         return false;
                     }
                 }
             }
             catch (Exception ex)
             {
-                RegistrarInteraccion(idOportunidad, idUsuario, "WHATSAPP", destinatario, "", mensaje + " | Exception: " + ex.Message, "ERROR");
+                RegistrarInteraccion(idOportunidad, idUsuario, "WHATSAPP", destinatario, "", mensaje + " | Exception: " + ex.Message, "ERROR", null, esServicioCliente);
                 return false;
             }
         }
 
-        public void RegistrarInteraccionPublica(int idOportunidad, int idUsuario, string tipo, string destinatario, string asunto, string mensaje, string estado, string archivosAdjuntos = null)
+        public void RegistrarInteraccionPublica(int idOportunidad, int idUsuario, string tipo, string destinatario, string asunto, string mensaje, string estado, string archivosAdjuntos = null, bool esServicioCliente = false)
         {
-            RegistrarInteraccion(idOportunidad, idUsuario, tipo, destinatario, asunto, mensaje, estado, archivosAdjuntos);
+            RegistrarInteraccion(idOportunidad, idUsuario, tipo, destinatario, asunto, mensaje, estado, archivosAdjuntos, esServicioCliente);
         }
 
-        private void RegistrarInteraccion(int idOportunidad, int idUsuario, string tipo, string destinatario, string asunto, string mensaje, string estado, string archivosAdjuntos = null)
+        private void RegistrarInteraccion(int idOportunidad, int idUsuario, string tipo, string destinatario, string asunto, string mensaje, string estado, string archivosAdjuntos = null, bool esServicioCliente = false)
         {
             try {
             using (SqlConnection conn = new SqlConnection(connString))
             {
-                string sql = "INSERT INTO GTCrmInteracciones (IdOportunidad, IdUsuario, TipoInteraccion, Destinatario, Asunto, Mensaje, EstadoEnvio, ArchivosAdjuntos) VALUES (@op, @usu, @tipo, @dest, @asunto, @msg, @est, @adj)";
+                string sql = "" + (esServicioCliente ? "INSERT INTO ServicioClienteInteracciones (IdSeguimiento" : "" + (esServicioCliente ? "INSERT INTO ServicioClienteInteracciones (IdSeguimiento" : "INSERT INTO GTCrmInteracciones (IdOportunidad") + "") + ", IdUsuario, TipoInteraccion, Destinatario, Asunto, Mensaje, EstadoEnvio, ArchivosAdjuntos) VALUES (@op, @usu, @tipo, @dest, @asunto, @msg, @est, @adj)";
                 using (SqlCommand cmd = new SqlCommand(sql, conn))
                 {
                     cmd.Parameters.AddWithValue("@op", idOportunidad);
@@ -354,7 +354,7 @@ namespace AspxMvc.GestionTributaria
                     cmd.ExecuteNonQuery();
                 }
             }
-            } catch (Exception) { }
+            } catch (Exception ex) { throw new Exception("Error insertando interaccion: " + ex.Message, ex); }
         }
         }
     }

@@ -88,13 +88,12 @@ namespace AspxMvc
                     else
                         cargaMenu();
                     CompletarMenuComercial();
-                    CompletarMenuGestiones();
+                    //CompletarMenuGestiones();
                     CompletarAccesosCotizaciones();
                     CompletarAccesosClientes();
                     CompletarMenuCobranza();
                     ReubicarRenovacionEnServicioCliente();
                     ConfigurarDashboardServicioCliente();
-                    ConservarSoloModuloCobranza();
                     RepararEnlacesComerciales();
                     NormalizarMenuLateral();
                     LimitarMenuFlujoAnalisis();
@@ -363,18 +362,27 @@ namespace AspxMvc
 
         private DataTable ObtenerMenuUsuario()
         {
-            string cacheKey = ObtenerClaveMenu();
-            DataTable menu = Session[cacheKey] as DataTable;
-            if (menu != null && menu.Rows.Count > 0)
-                return menu.Copy();
-
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
-            string modulo = ObtenerModuloActual();
-            menu = sql.EjecutarConsulta(
-                "select id,padre,descripcion,url from menu, menuAcceso where mac_idmenu= id and mac_idUser = " + Session["userId"] + " AND tipo = '" + modulo + "'",
-                null).Tables[0];
-            Session[cacheKey] = menu.Copy();
-            return menu;
+            string userId = Convert.ToString(Session["userId"] ?? "0");
+            string tipoUser = Convert.ToString(Session["tipouser"] ?? "0");
+            string consulta = @";WITH MenuDirecto AS (
+                SELECT M.id, M.padre, M.descripcion, M.url
+                FROM MENU M
+                LEFT JOIN MENUACCESO A ON A.mac_idmenu = M.id AND A.mac_idUser = " + userId + @"
+                LEFT JOIN PERFILES P ON P.idMenu = M.id AND P.idPerfil = " + tipoUser + @"
+                WHERE A.mac_idmenu IS NOT NULL OR P.idMenu IS NOT NULL
+            ),
+            MenuPermitido AS (
+                SELECT id, padre, descripcion, url FROM MenuDirecto
+                UNION ALL
+                SELECT P.id, P.padre, P.descripcion, P.url
+                FROM MENU P
+                INNER JOIN MenuPermitido H
+                    ON CONVERT(varchar(20), P.id) = LTRIM(RTRIM(ISNULL(H.padre, '')))
+            )
+            SELECT DISTINCT id, padre, descripcion, url FROM MenuPermitido
+            OPTION (MAXRECURSION 100)";
+            return sql.EjecutarConsulta(consulta, null).Tables[0];
         }
 
         private DataTable ObtenerMenuAdministrador()
@@ -419,8 +427,6 @@ namespace AspxMvc
                 RadMenu1.Items.Add(gestiones);
             }
             gestiones.NavigateUrl = string.Empty;
-            AgregarItemAlGrupoSiNoExiste(gestiones, "VENTAS DEVUELTAS",
-                "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=COMERCIAL");
             AgregarItemAlGrupoSiNoExiste(gestiones, "REGISTRO DE PAGOS", "~/GestionTributaria/Cobranza/RegistroPago.aspx");
             AgregarItemAlGrupoSiNoExiste(gestiones, "ASIGNACION DE PAGOS", "~/GestionTributaria/Cobranza/AsignacionPagos.aspx");
         }
@@ -556,7 +562,7 @@ namespace AspxMvc
             }
 
             const string urlFacturacionElectronica = "~/GestionTributaria/FacturacionElectronica.aspx";
-            const string urlVentasDevueltas = "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE";
+            const string urlVentasDevueltas = "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=ASIGNADA";
             RadMenuItem facturacionElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFacturacionElectronica)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACIÓN ELECTRÓNICA")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACION ELECTRONICA");
@@ -639,6 +645,7 @@ namespace AspxMvc
 
         private void NormalizarMenuLateral()
         {
+            AgregarItemSiNoExiste(RadMenu1.Items, "ATENCIÓN CLIENTE", "~/GestionTributaria/ServicioClienteCRM.aspx");
             // PromoverHijosPorTexto(RadMenu1.Items, "CRM Comercial");
             PromoverHijosPorTexto(RadMenu1.Items, "Nueva Venta");
             EliminarItemPorTexto(RadMenu1.Items, "Nueva Venta");
@@ -646,12 +653,6 @@ namespace AspxMvc
             RadMenuItem ventaRegular = BuscarItemPorTexto(RadMenu1.Items, "REGULAR");
             if (ventaRegular != null)
                 ventaRegular.Text = "NUEVO";
-            if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
-            {
-                //AgregarAccesoOportunidades();
-                ConservarSoloMenuComercial();
-            }
-
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COBRANZA"))
                 ConvertirSubmenuCobranzaAMayusculas();
             ConvertirMenuAdministrativoAMayusculas();
@@ -751,7 +752,7 @@ namespace AspxMvc
 
         private void ConservarSoloMenuComercial()
         {
-            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM", "GESTIONES", "PENDIENTES COORDINADOR" };
+            string[] permitidos = { "VENTAS", "CLIENTES", "SERVICIOS", "COTIZACIONES", "NOVEDADES", "CLIENTE 360", "XPERTICIA 360", "CRM", "GESTIONES", "PENDIENTES COORDINADOR", "ATENCIÓN CLIENTE" };
             for (int i = RadMenu1.Items.Count - 1; i >= 0; i--)
             {
                 string texto = (RadMenu1.Items[i].Text ?? string.Empty).Trim().ToUpperInvariant();
