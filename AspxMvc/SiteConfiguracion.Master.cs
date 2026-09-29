@@ -113,11 +113,32 @@ namespace AspxMvc
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             string userId = Convert.ToString(Session["userId"] ?? "0");
             string tipoUser = Convert.ToString(Session["tipouser"] ?? "0");
-            string consulta = @"SELECT DISTINCT M.id, M.padre, M.descripcion, M.url 
-                FROM MENU M
-                LEFT JOIN MENUACCESO A ON A.mac_idmenu = M.id AND A.mac_idUser = " + userId + @"
-                LEFT JOIN PERFILES P ON P.idMenu = M.id AND P.idPerfil = " + tipoUser + @"
-                WHERE (A.mac_idmenu IS NOT NULL OR P.idMenu IS NOT NULL) AND M.tipo = 'CONFIG'";
+            string consulta = @";WITH Configuracion AS (
+                    SELECT CASE WHEN EXISTS (
+                        SELECT 1 FROM MENUACCESO WHERE mac_idUser = " + userId + @"
+                    ) THEN 1 ELSE 0 END AS TienePermisosUsuario
+                ),
+                MenuDirecto AS (
+                    SELECT M.id, M.padre, M.descripcion, M.url
+                    FROM MENU M
+                    LEFT JOIN MENUACCESO A ON A.mac_idmenu = M.id AND A.mac_idUser = " + userId + @"
+                    LEFT JOIN PERFILES P ON P.idMenu = M.id AND P.idPerfil = " + tipoUser + @"
+                    CROSS JOIN Configuracion C
+                    WHERE ((C.TienePermisosUsuario = 1 AND A.mac_idmenu IS NOT NULL)
+                       OR (C.TienePermisosUsuario = 0 AND P.idMenu IS NOT NULL))
+                      AND M.tipo = 'CONFIG'
+                ),
+                MenuPermitido AS (
+                    SELECT id, padre, descripcion, url FROM MenuDirecto
+                    UNION ALL
+                    SELECT P.id, P.padre, P.descripcion, P.url
+                    FROM MENU P
+                    INNER JOIN MenuPermitido H
+                        ON CONVERT(varchar(20), P.id) = LTRIM(RTRIM(ISNULL(H.padre, '')))
+                    WHERE P.tipo = 'CONFIG'
+                )
+                SELECT DISTINCT id, padre, descripcion, url FROM MenuPermitido
+                OPTION (MAXRECURSION 100)";
             menu = sql.EjecutarConsulta(consulta, null).Tables[0];
             Session[cacheKey] = menu.Copy();
             return menu;

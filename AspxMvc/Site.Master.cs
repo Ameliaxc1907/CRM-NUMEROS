@@ -82,12 +82,8 @@ namespace AspxMvc
                         cargaMenuTodos();
                     else
                         cargaMenu();
-                    CompletarMenuComercial();
-                    CompletarMenuGestiones();
-                    CompletarMenuCobranza();
-                    ReubicarRenovacionEnServicioCliente();
-                    ConfigurarDashboardServicioCliente();
                     RepararEnlacesComerciales();
+                    CompletarMenuCobranza();
                     NormalizarMenuLateral();
                     PrepararMenuLateral(RadMenu1.Items, 0);
 
@@ -120,12 +116,135 @@ namespace AspxMvc
 
         private void EnlazarMenu(DataTable menu)
         {
+            if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
+                menu = FiltrarMenuPorModulo(menu);
             RadMenu1.DataTextField = "descripcion";
             RadMenu1.DataFieldID = "id";
             RadMenu1.DataFieldParentID = "padre";
             RadMenu1.DataNavigateUrlField = "url";
             RadMenu1.DataSource = menu;
             RadMenu1.DataBind();
+        }
+
+        private DataTable FiltrarMenuPorModulo(DataTable menu)
+        {
+            if (menu == null || menu.Rows.Count == 0)
+                return menu;
+
+            string modulo = ObtenerModuloActual().Trim().ToUpperInvariant();
+            HashSet<string> rutasPermitidas = null;
+
+            if (modulo == "ANALISIS")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "gestiontributaria/principalflujo.aspx",
+                    "gestiontributaria/oportunidadtramite.aspx",
+                    "gestiontributaria/tramitesanalisis.aspx",
+                    "gestiontributaria/seguimiento.aspx",
+                    "gestiontributaria/ordenesdevoluciones.aspx",
+                    "gestiontributaria/xperticia360.aspx"
+                };
+            }
+            else if (modulo == "COMERCIAL")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "gestiontributaria/gtventas.aspx",
+                    "gestiontributaria/gtventasedicion.aspx",
+                    "gestiontributaria/ventasconsultas.aspx",
+                    "gestiontributaria/ventadevoluciones.aspx",
+                    "mantenimientos/clientes.aspx",
+                    "gestiontributaria/gtclientesedicion.aspx",
+                    "gestiontributaria/clientesreporte.aspx",
+                    "gestiontributaria/gtventas.aspx?modo=cotizacion",
+                    "gestiontributaria/repositoriocotizaciones.aspx",
+                    "gestiontributaria/iniciocoordinador.aspx",
+                    "gestiontributaria/crmprospectos.aspx",
+                    "gestiontributaria/oportunidades.aspx",
+                    "gestiontributaria/oportunidades.aspx?vista=crear",
+                    "mantenimientos/servicioscliente.aspx?op=nuevo",
+                    "mantenimientos/servicioscliente.aspx?op=consultas",
+                    "gestiontributaria/xperticia360.aspx"
+                };
+            }
+            else if (modulo == "EXPERTICIA")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "gestiontributaria/inicioserviciocliente.aspx",
+                    "gestiontributaria/facturacionelectronica.aspx",
+                    "gestiontributaria/principalflujo.aspx?gestiones=asignada",
+                    "gestiontributaria/servicioclientecrm.aspx",
+                    "gestiontributaria/xperticia360.aspx"
+                };
+            }
+            else if (modulo == "COBRANZA")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "principal.aspx",
+                    "gestiontributaria/cobranza/gestioncartera.aspx",
+                    "gestiontributaria/cobranza/promesaspago.aspx",
+                    "gestiontributaria/cobranza/acuerdospago.aspx",
+                    "gestiontributaria/cobranza/recordatorios.aspx",
+                    "gestiontributaria/cobranza/estadocuenta.aspx",
+                    "gestiontributaria/cobranza/kpiscobranza.aspx",
+                    "gestiontributaria/cobranza/bitacoracobranza.aspx",
+                    "gestiontributaria/cobranza/registropago.aspx",
+                    "gestiontributaria/cobranza/asignacionpagos.aspx",
+                    "gestiontributaria/cobranza/reportescobranza.aspx",
+                    "gestiontributaria/cobranza/resumenpagos.aspx",
+                    "gestiontributaria/xperticia360.aspx"
+                };
+            }
+
+            if (rutasPermitidas == null)
+                return menu;
+
+            HashSet<string> idsPermitidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow fila in menu.Rows)
+            {
+                string descripcion = Convert.ToString(fila["descripcion"]).Trim();
+                bool esSeguimientoClienteRedundante = modulo == "EXPERTICIA"
+                    && string.Equals(descripcion, "SEGUIMIENTO CLIENTES", StringComparison.OrdinalIgnoreCase);
+                if (!esSeguimientoClienteRedundante
+                    && rutasPermitidas.Contains(NormalizarRutaMenu(Convert.ToString(fila["url"]))))
+                    idsPermitidos.Add(Convert.ToString(fila["id"]));
+            }
+
+            bool agregoPadre;
+            do
+            {
+                agregoPadre = false;
+                foreach (DataRow fila in menu.Rows)
+                {
+                    string id = Convert.ToString(fila["id"]);
+                    if (!idsPermitidos.Contains(id))
+                        continue;
+
+                    string padre = Convert.ToString(fila["padre"]).Trim();
+                    if (padre.Length > 0 && idsPermitidos.Add(padre))
+                        agregoPadre = true;
+                }
+            }
+            while (agregoPadre);
+
+            DataTable filtrado = menu.Clone();
+            foreach (DataRow fila in menu.Rows)
+            {
+                if (idsPermitidos.Contains(Convert.ToString(fila["id"])))
+                    filtrado.ImportRow(fila);
+            }
+            return filtrado;
+        }
+
+        private static string NormalizarRutaMenu(string ruta)
+        {
+            ruta = (ruta ?? string.Empty).Trim().Replace('\\', '/');
+            while (ruta.StartsWith("~/", StringComparison.Ordinal) || ruta.StartsWith("/", StringComparison.Ordinal))
+                ruta = ruta.StartsWith("~/", StringComparison.Ordinal) ? ruta.Substring(2) : ruta.Substring(1);
+            return ruta.ToLowerInvariant();
         }
 
         private string ObtenerClaveMenu()
@@ -138,12 +257,19 @@ namespace AspxMvc
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             string userId = Convert.ToString(Session["userId"] ?? "0");
             string tipoUser = Convert.ToString(Session["tipouser"] ?? "0");
-            string consulta = @";WITH MenuDirecto AS (
+            string consulta = @";WITH Configuracion AS (
+                SELECT CASE WHEN EXISTS (
+                    SELECT 1 FROM MENUACCESO WHERE mac_idUser = " + userId + @"
+                ) THEN 1 ELSE 0 END AS TienePermisosUsuario
+            ),
+            MenuDirecto AS (
                 SELECT M.id, M.padre, M.descripcion, M.url
                 FROM MENU M
                 LEFT JOIN MENUACCESO A ON A.mac_idmenu = M.id AND A.mac_idUser = " + userId + @"
                 LEFT JOIN PERFILES P ON P.idMenu = M.id AND P.idPerfil = " + tipoUser + @"
-                WHERE A.mac_idmenu IS NOT NULL OR P.idMenu IS NOT NULL
+                CROSS JOIN Configuracion C
+                WHERE (C.TienePermisosUsuario = 1 AND A.mac_idmenu IS NOT NULL)
+                   OR (C.TienePermisosUsuario = 0 AND P.idMenu IS NOT NULL)
             ),
             MenuPermitido AS (
                 SELECT id, padre, descripcion, url FROM MenuDirecto
@@ -167,8 +293,12 @@ namespace AspxMvc
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             string modulo = ObtenerModuloActual();
+            string cliente360 = new[] { "ANALISIS", "EXPERTICIA", "COBRANZA" }
+                .Contains(modulo.ToUpperInvariant())
+                ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'CLIENTE 360'"
+                : string.Empty;
             menu = sql.EjecutarConsulta(
-                "select id,padre,descripcion,url from menu WHERE TIPO = '" + modulo + "'",
+                "select id,padre,descripcion,url from menu WHERE TIPO = '" + modulo + "'" + cliente360,
                 null).Tables[0];
             Session[cacheKey] = menu.Copy();
             return menu;
@@ -296,10 +426,7 @@ namespace AspxMvc
 
             RadMenuItem dashboard = BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AL CLIENTE");
             if (dashboard == null)
-            {
-                dashboard = new RadMenuItem();
-                RadMenu1.Items.Insert(0, dashboard);
-            }
+                return;
 
             dashboard.Text = "DASHBOARD";
             dashboard.NavigateUrl = "~/GestionTributaria/InicioServicioCliente.aspx";
@@ -343,8 +470,6 @@ namespace AspxMvc
             PromoverHijosPorTexto(RadMenu1.Items, "CRM Comercial");
             PromoverHijosPorTexto(RadMenu1.Items, "Nueva Venta");
             EliminarItemPorTexto(RadMenu1.Items, "Nueva Venta");
-            if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
-                EliminarItemPorTexto(RadMenu1.Items, "Pendientes Coordinador");
             if (ObtenerModuloActual().ToUpperInvariant().Contains("COBRANZA"))
                 ConvertirSubmenuCobranzaAMayusculas();
             ConvertirMenuAdministrativoAMayusculas();

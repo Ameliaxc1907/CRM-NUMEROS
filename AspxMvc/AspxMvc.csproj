@@ -2726,6 +2726,9 @@
     <None Include="db\20260925_001_seguimiento_tramites_operacion.sql" />
     <None Include="db\20260928_001_flujo_devoluciones_areas.sql" />
     <None Include="db\20260929_001_ventas_ordenes_devoluciones.sql" />
+    <None Include="db\20260929_002_menu_permisos_consistentes.sql" />
+    <None Include="db\20260929_003_menus_exactos_por_area.sql" />
+    <None Include="db\20260929_004_ordenes_devoluciones_y_atencion_cliente.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />
