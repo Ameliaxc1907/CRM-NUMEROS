@@ -22,10 +22,12 @@ namespace AspxMvc.GestionTributaria
         private int UsuarioId { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
         private string Tab { get { return Convert.ToString(ViewState["NominaTab"]) ?? "empleados"; }
             set { ViewState["NominaTab"] = value; } }
-        private string NovedadTab { get { return Convert.ToString(ViewState["NominaNovedadTab"]) ?? "comisiones"; }
+        private string NovedadTab { get { return Convert.ToString(ViewState["NominaNovedadTab"]) ?? "fondo"; }
             set { ViewState["NominaNovedadTab"] = value; } }
         private bool EditorAbierto { get { return Convert.ToBoolean(ViewState["NominaEditor"] ?? false); }
             set { ViewState["NominaEditor"] = value; } }
+        private bool NovedadLegado { get { return Convert.ToBoolean(ViewState["NominaNovedadLegado"] ?? false); }
+            set { ViewState["NominaNovedadLegado"] = value; } }
 
         protected override void OnInit(EventArgs e)
         {
@@ -43,7 +45,8 @@ namespace AspxMvc.GestionTributaria
                 ValidarAcceso();
                 estado = NominaStore.ObtenerEstado(IdVenta);
                 puedeEditar = (venta.EstadoProceso == 2 || venta.EstadoProceso == 6) && estado.Estado != "CERRADO";
-                if (!IsPostBack) { Tab = "empleados"; NovedadTab = "comisiones"; }
+                if (!IsPostBack) { Tab = "empleados"; NovedadTab = "fondo"; }
+                if (NovedadTab == "comisiones") NovedadTab = "fondo";
                 foreach (var campo in new[] { txtSueldo,txtSueldoCompleto,txtHorasSemanales,txtHorasDiarias,
                     txtBaseIessOcupacional,txtNovedadImporte,txtNovedadHoras,txtDiasAusencia,txtDiasRemunerados,
                     txtDiasIess,txtValorMedico })
@@ -133,11 +136,26 @@ namespace AspxMvc.GestionTributaria
             var idsPeriodo = NominaStore.ObtenerTrabajadoresDelPeriodo(venta);
             var disponibles = empleados.Where(x => x.Configuracion != null && idsPeriodo.Contains(x.Id)).ToList();
             RebindTrabajadores(ddlTrabajadorNovedad, disponibles, conservarSeleccion);
+            pnlEditorNovedad.Attributes["data-grupo"] = NovedadLegado ? "legacy" : NovedadTab;
+            if (Tab == "novedades" && NovedadTab == "sobretiempo")
+            {
+                var factores = NominaStore.ObtenerFactoresSobretiempo(venta);
+                hfFactor50.Value = factores.Item2.ToString("0.############################", Inv);
+                hfFactor100.Value = factores.Item3.ToString("0.############################", Inv);
+                foreach (var empleado in disponibles)
+                {
+                    var item = ddlTrabajadorNovedad.Items.FindByValue(empleado.Id.ToString(Inv));
+                    if (item == null) continue;
+                    var config = empleado.Configuracion;
+                    item.Attributes["data-sueldo"] = Numero(config.SueldoReferencialCompleto ?? config.SueldoAplicable);
+                    item.Attributes["data-basehora"] = factores.Item1 > 0m && config.HorasSemanales > 0m
+                        ? (config.SueldoAplicable / (config.HorasSemanales * factores.Item1)).ToString("0.############################", Inv) : "0";
+                }
+                var elegido = ddlTrabajadorNovedad.SelectedItem;
+                txtSueldoSobretiempo.Text = elegido == null ? "" : (elegido.Attributes["data-sueldo"] ?? "");
+            }
             bool calculado = estado.Estado == "CALCULADO" || estado.Estado == "CERRADO";
             var roles = NominaStore.ObtenerRoles(venta.Id);
-            RebindTrabajadores(ddlTrabajadorCalculo, disponibles, conservarSeleccion);
-            if (string.IsNullOrEmpty(ddlTrabajadorCalculo.SelectedValue) && ddlTrabajadorCalculo.Items.Count > 1)
-                ddlTrabajadorCalculo.SelectedIndex = 1;
             RebindTrabajadores(ddlTrabajadorRol, disponibles, conservarSeleccion);
             if (string.IsNullOrEmpty(ddlTrabajadorRol.SelectedValue) && ddlTrabajadorRol.Items.Count > 1)
                 ddlTrabajadorRol.SelectedIndex = 1;
@@ -147,8 +165,14 @@ namespace AspxMvc.GestionTributaria
             tabNovedades.Text = "3. Novedades · " + (novedades.Count == 0 ? "sin novedades" : novedades.Count.ToString(Inv));
             tabCalculo.Text = "4. Resumen · " + (calculado ? "calculado" : "pendiente");
             tabRoles.Text = "5. Roles · " + (calculado ? "calculados" : "pendientes");
-            tabIess.Text = "6. IESS";
+            tabIess.Text = "6. Valores a reportar";
             BindConceptos(conservarSeleccion);
+            foreach (ListItem opcion in ddlNaturaleza.Items)
+                opcion.Enabled = opcion.Value == "" ||
+                    (NovedadTab == "alimentacion" && new[] { "REMUNERACION", "REEMBOLSO", "ESPECIE_TERCERO" }.Contains(opcion.Value)) ||
+                    (NovedadTab == "bonos" && new[] { "REMUNERATIVO", "NO_REMUNERATIVO" }.Contains(opcion.Value));
+            if (ddlNaturaleza.SelectedValue == "" && NovedadTab == "alimentacion") Seleccionar(ddlNaturaleza, "REMUNERACION");
+            if (ddlNaturaleza.SelectedValue == "" && NovedadTab == "bonos") Seleccionar(ddlNaturaleza, "REMUNERATIVO");
             var grupo = ConceptosGrupo(NovedadTab);
             lblNovedadGrupo.Text = E(NombreGrupo(NovedadTab));
             repNovedades.DataSource = novedades.Where(n => grupo.Contains(n.Concepto)).Select(n => new {
@@ -162,7 +186,7 @@ namespace AspxMvc.GestionTributaria
                 new DateTime(venta.Anio, venta.Mes, DateTime.DaysInMonth(venta.Anio, venta.Mes))) : "";
             pnlFondo.Visible = NovedadTab == "fondo";
             pnlEditorNovedad.Visible = NovedadTab != "fondo";
-            foreach (var b in new[] { subComisiones, subFondo, subAlimentacion, subBonos, subSobretiempo, subDescuentos })
+            foreach (var b in new[] { subFondo, subAlimentacion, subBonos, subSobretiempo, subDescuentos })
                 b.CssClass = "nm-subtab" + (b.CommandArgument == NovedadTab ? " nm-subtab--active" : "");
             if (Tab == "lista")
             {
@@ -189,11 +213,11 @@ namespace AspxMvc.GestionTributaria
                 ltListaAnual.Text = RenderListaAnual(venta.ClienteId, venta.Anio);
             }
             ltResumen.Text = RenderResumen(disponibles, roles);
-            ltDesglose.Text = RenderDesglose(roles, ddlTrabajadorCalculo.SelectedValue);
-            ltRolIndividual.Text = RenderRolIndividual(disponibles, roles, ddlTrabajadorRol.SelectedValue);
+            ltRolIndividual.Text = RenderRolIndividual(disponibles, roles, novedades, ddlTrabajadorRol.SelectedValue);
             ltRolGeneral.Text = RenderRolGeneral(disponibles, roles);
-            lblIessAnio.Text = venta.Anio.ToString(Inv);
-            if (Tab == "iess") ltIess.Text = RenderIess(NominaStore.ObtenerHorasIessAnual(venta.ClienteId, venta.Anio));
+            lblIessAnio.Text = Meses[venta.Mes] + " " + venta.Anio.ToString(Inv);
+            if (Tab == "iess") ltIess.Text = RenderIess(NominaStore.ObtenerHorasIessAnual(venta.ClienteId, venta.Anio)
+                .Where(x => x.VentaId == venta.Id && x.Mes == venta.Mes).ToList());
             pnlEmpleados.Visible = Tab == "empleados"; pnlNovedades.Visible = Tab == "novedades";
             pnlLista.Visible = Tab == "lista"; pnlCalculo.Visible = Tab == "calculo";
             pnlRoles.Visible = Tab == "roles"; pnlIess.Visible = Tab == "iess";
@@ -224,23 +248,21 @@ namespace AspxMvc.GestionTributaria
                     .Append(anio.Key == venta.Anio ? " aria-current='page'" : "")
                     .Append(">").Append(anio.Key).Append("</a>");
             }
-            html.Append("</nav><div class='nm-years'>");
-            for (int mes = 1; mes <= 12; mes++)
+            html.Append("</nav><label class='nm-field' for='nmMesVenta'>Mes con venta registrada</label>");
+            html.Append("<select id='nmMesVenta' class='nm-month-select' aria-label='Seleccione un mes con venta' onchange=\"if(this.value)location.href=this.value\">");
+            foreach (var par in meses.OrderBy(x => x.Key))
             {
-                html.Append("<div class='nm-month").Append(mes == venta.Mes ? " nm-month--active" : "")
-                    .Append("'><span class='nm-month-title'>").Append(E(Meses[mes])).Append("</span>");
-                List<NominaStore.MesVenta> casos;
-                if (!meses.TryGetValue(mes, out casos)) html.Append("<span class='nm-case'>Sin venta</span>");
-                else foreach (var caso in casos)
+                foreach (var caso in par.Value)
                 {
                     string url = ResolveUrl("~/GestionTributaria/NominaAnalisis.aspx?idServicio=" + caso.Id);
-                    html.Append("<span class='nm-case'><a href='").Append(HttpUtility.HtmlAttributeEncode(url)).Append("'>Caso ")
-                        .Append(caso.Id.ToString(Inv)).Append(" · ").Append(E(NombrePaquete(caso.ServicioId)))
-                        .Append("</a><br/>").Append(E(caso.Estado)).Append("</span>");
+                    html.Append("<option value='").Append(HttpUtility.HtmlAttributeEncode(url)).Append("'")
+                        .Append(caso.Id == venta.Id ? " selected='selected'" : "").Append(">")
+                        .Append(E(Meses[par.Key])).Append(" · Caso ").Append(caso.Id.ToString(Inv))
+                        .Append(" · ").Append(E(NombrePaquete(caso.ServicioId))).Append(" · ").Append(E(caso.Estado))
+                        .Append("</option>");
                 }
-                html.Append("</div>");
             }
-            return html.Append("</div>").ToString();
+            return html.Append("</select>").ToString();
         }
 
         private static void RebindTrabajadores(DropDownList ddl, List<NominaStore.Empleado> empleados, bool conservar)
@@ -276,7 +298,7 @@ namespace AspxMvc.GestionTributaria
         {
             foreach (var grupo in new[] { "comisiones", "alimentacion", "bonos", "sobretiempo", "descuentos" })
                 if (ConceptosGrupo(grupo).Contains(concepto)) return grupo;
-            return "comisiones";
+            return "fondo";
         }
         private void BindConceptos(bool conservar)
         {
@@ -322,11 +344,17 @@ namespace AspxMvc.GestionTributaria
             List<NominaStore.NovedadDatos> novedades, List<NominaStore.RolEmpleado> roles, string grupo,
             string selectorId, bool editable)
         {
-            var conceptos = ConceptosGrupo(grupo);
+            var conceptos = ConceptosGrupo(grupo).Where(x => x != "AUSENCIA").ToArray();
             if (conceptos.Length == 0) return "";
             var h = new StringBuilder("<div class='nm-sheet' style='margin-bottom:15px'><table><thead><tr><th>Trabajador</th>");
-            foreach (var co in conceptos) h.Append("<th>").Append(E(co.Replace('_', ' '))).Append("</th>");
-            if (grupo == "sobretiempo") h.Append("<th>Valor 50 %</th><th>Valor 100 %</th><th>Total horas extra</th>");
+            foreach (var co in conceptos)
+            {
+                string titulo = co == "HORA_25" ? "Horas extras 25 %" : co == "HORA_50" ? "Horas extras 50 %" :
+                    co == "HORA_100" ? "Horas extras 100 %" : co == "PERMISO_MEDICO" ? "Días permiso médico" : co.Replace('_', ' ');
+                h.Append("<th>").Append(E(titulo)).Append("</th>");
+                if (co == "HORA_25") h.Append("<th>Sueldo completo</th>");
+            }
+            if (grupo == "sobretiempo") h.Append("<th>Valor 50 %</th><th>Valor 100 %</th>");
             h.Append("<th>Registros</th>");
             if (editable) h.Append("<th>Acción</th>");
             h.Append("</tr></thead><tbody>");
@@ -343,19 +371,21 @@ namespace AspxMvc.GestionTributaria
                             (lineas.Count == 0 ? "—" : Numero(lineas.Sum(x => x.DiasAusencia ?? 0m)) + " días") :
                             (lineas.Count == 0 ? "—" : Dinero(lineas.Sum(x => x.Importe ?? 0m))));
                     h.Append("<td class='nm-money'>").Append(E(valor)).Append("</td>");
+                    if (co == "HORA_25") h.Append("<td class='nm-money'>")
+                        .Append(E(Dinero(emp.Configuracion.SueldoReferencialCompleto ?? emp.Configuracion.SueldoAplicable)))
+                        .Append("</td>");
                 }
                 if (grupo == "sobretiempo")
                 {
                     var rol = roles.FirstOrDefault(x => x.EmpleadoId == emp.Id);
                     h.Append("<td class='nm-money'>").Append(rol == null ? "—" : E(Dinero(Valor(rol, "HORA_50", "INGRESO"))))
                         .Append("</td><td class='nm-money'>").Append(rol == null ? "—" : E(Dinero(Valor(rol, "HORA_100", "INGRESO"))))
-                        .Append("</td><td class='nm-money'>").Append(rol == null ? "—" : E(Dinero(Valor(rol, "HORA_50", "INGRESO") + Valor(rol, "HORA_100", "INGRESO"))))
                         .Append("</td>");
                 }
                 h.Append("<td>").Append(propios.Count(x => conceptos.Contains(x.Concepto))).Append("</td>");
                 if (editable) h.Append("<td><a class='nm-btn nm-btn--secondary' href='#nmNovedadEditor' onclick=\"document.getElementById('")
                     .Append(HttpUtility.HtmlAttributeEncode(selectorId)).Append("').value='")
-                    .Append(emp.Id.ToString(Inv)).Append("'\">Agregar</a></td>");
+                    .Append(emp.Id.ToString(Inv)).Append("';nmCalcularSobretiempo()\">Agregar</a></td>");
                 h.Append("</tr>");
             }
             return h.Append("</tbody></table></div>").ToString();
@@ -491,7 +521,7 @@ namespace AspxMvc.GestionTributaria
         { return RenderTablaConceptos(empleados, roles, false); }
 
         private string RenderRolIndividual(List<NominaStore.Empleado> empleados,
-            List<NominaStore.RolEmpleado> roles, string empleado)
+            List<NominaStore.RolEmpleado> roles, List<NominaStore.NovedadDatos> novedades, string empleado)
         {
             if (string.IsNullOrEmpty(empleado))
                 return "<div class='nm-empty' style='margin-top:12px'>Seleccione un trabajador.</div>";
@@ -568,6 +598,13 @@ namespace AspxMvc.GestionTributaria
                 h.Append("<div><span class='nm-muted'>").Append(E(col[0])).Append(":</span> <strong>")
                  .Append(r == null ? "—" : E(Dinero(Valor(r, col[1], col[2])))).Append("</strong></div>");
             }
+            var novedadesRol = novedades.Where(x => x.EmpleadoId == id).ToList();
+            decimal horas25 = novedadesRol.Where(x => x.Concepto == "HORA_25").Sum(x => x.Horas ?? 0m);
+            decimal diasMedicos = novedadesRol.Where(x => x.Concepto == "PERMISO_MEDICO").Sum(x => x.DiasAusencia ?? 0m);
+            if (horas25 > 0m) h.Append("<div><span class='nm-muted'>Horas 25 % (informativas):</span> <strong>")
+                .Append(E(Numero(horas25))).Append("</strong></div>");
+            if (diasMedicos > 0m) h.Append("<div><span class='nm-muted'>Días permiso médico:</span> <strong>")
+                .Append(E(Numero(diasMedicos))).Append("</strong></div>");
             h.Append("</div>");
             if (!string.IsNullOrWhiteSpace(c != null ? c.Observacion : ""))
             {
@@ -594,33 +631,22 @@ namespace AspxMvc.GestionTributaria
         private string RenderIess(List<NominaStore.HoraIess> horas)
         {
             var empleados = NominaStore.ObtenerEmpleados(venta.ClienteId, venta.Anio, venta.Mes);
+            var novedades = NominaStore.ObtenerNovedadesVenta(venta.Id);
             var ids = empleados.Select(x => x.Id).Concat(horas.Select(x => x.EmpleadoId)).Distinct().ToList();
-            if (ids.Count == 0) return "<div class='nm-empty'>Sin trabajadores para el año.</div>";
-            var h = new StringBuilder("<div class='nm-sheet' style='margin-top:15px'><table><thead><tr><th class='nm-group-head' rowspan='2'>Trabajador</th>");
-            for (int m = 1; m <= 12; m++) h.Append("<th class='nm-group-head' colspan='2'>").Append(E(Meses[m])).Append("</th>");
-            h.Append("<th class='nm-group-head' rowspan='2'>Total 50 %</th><th class='nm-group-head' rowspan='2'>Total 100 %</th></tr><tr>");
-            for (int m = 1; m <= 12; m++) h.Append("<th>50 %</th><th>100 %</th>");
-            h.Append("</tr></thead><tbody>");
+            if (ids.Count == 0) return "<div class='nm-empty'>Sin trabajadores para el período.</div>";
+            var h = new StringBuilder("<div class='nm-sheet' style='margin-top:15px'><table><thead><tr><th>Trabajador</th><th>Horas 50 %</th><th>Valor 50 %</th><th>Horas 100 %</th><th>Valor 100 %</th><th>Total del mes</th></tr></thead><tbody>");
             foreach (int id in ids)
             {
                 var propios = horas.Where(x => x.EmpleadoId == id).ToList();
                 h.Append("<tr><td>").Append(E(propios.Count > 0 ? propios[0].Trabajador : NombreTrabajador(empleados, id))).Append("</td>");
-                for (int m = 1; m <= 12; m++)
+                foreach (string co in new[] { "HORA_50", "HORA_100" })
                 {
-                    foreach (string co in new[] { "HORA_50", "HORA_100" })
-                    {
-                        var mes = propios.Where(x => x.Mes == m && x.Concepto == co).ToList();
-                        h.Append("<td class='nm-money'>");
-                        if (mes.Count == 0) h.Append("—");
-                        else foreach (var caso in mes)
-                            h.Append("<div title='Venta ").Append(caso.VentaId).Append("'>")
-                                .Append("Caso ").Append(caso.VentaId).Append(": ")
-                                .Append(E(Dinero(caso.Importe))).Append("</div>");
-                        h.Append("</td>");
-                    }
+                    var valores = propios.Where(x => x.Concepto == co).ToList();
+                    h.Append("<td class='nm-money'>").Append(valores.Count == 0 ? "—" :
+                        E(Numero(novedades.Where(x => x.EmpleadoId == id && x.Concepto == co).Sum(x => x.Horas ?? 0m))))
+                        .Append("</td><td class='nm-money'>").Append(valores.Count == 0 ? "—" : E(Dinero(valores.Sum(x => x.Importe)))).Append("</td>");
                 }
-                h.Append("<td class='nm-money'>").Append(E(Dinero(propios.Where(x => x.Concepto == "HORA_50").Sum(x => x.Importe))))
-                    .Append("</td><td class='nm-money'>").Append(E(Dinero(propios.Where(x => x.Concepto == "HORA_100").Sum(x => x.Importe))))
+                h.Append("<td class='nm-money'>").Append(propios.Count == 0 ? "—" : E(Dinero(propios.Sum(x => x.Importe))))
                     .Append("</td></tr>");
             }
             return h.Append("</tbody></table></div>").ToString();
@@ -637,7 +663,7 @@ namespace AspxMvc.GestionTributaria
         protected void NovedadTab_Click(object sender, EventArgs e)
         {
             var boton = sender as LinkButton;
-            if (boton == null || !new[] { "comisiones", "fondo", "alimentacion", "bonos", "sobretiempo", "descuentos" }
+            if (boton == null || !new[] { "fondo", "alimentacion", "bonos", "sobretiempo", "descuentos" }
                 .Contains(boton.CommandArgument)) return;
             NovedadTab = boton.CommandArgument; Tab = "novedades"; LimpiarNovedad(); Refrescar(true);
         }
@@ -801,7 +827,6 @@ namespace AspxMvc.GestionTributaria
         }
 
         protected void ddlTrabajadorNovedad_Changed(object sender, EventArgs e) { Tab = "novedades"; Refrescar(true); }
-        protected void ddlTrabajadorCalculo_Changed(object sender, EventArgs e) { Tab = "calculo"; Refrescar(true); }
         protected void ddlTrabajadorRol_Changed(object sender, EventArgs e) { Tab = "roles"; Refrescar(true); }
         protected void btnGuardarNovedad_Click(object sender, EventArgs e)
         {
@@ -809,6 +834,59 @@ namespace AspxMvc.GestionTributaria
                 ValidarEdicion(); int empleado;
                 if (!int.TryParse(ddlTrabajadorNovedad.SelectedValue, out empleado)) throw new InvalidOperationException("Seleccione un trabajador.");
                 long novedadId; long.TryParse(hfNovedadId.Value, out novedadId);
+                if (NovedadTab == "sobretiempo" || (NovedadTab == "descuentos" && ddlConcepto.SelectedValue != "AUSENCIA"))
+                {
+                    var registros = new List<NominaStore.NovedadDatos>();
+                    if (NovedadTab == "sobretiempo")
+                    {
+                        DateTime? fecha = FechaOpcional(txtFechaNovedad, "la fecha de las horas extra");
+                        foreach (var campo in new[] { Tuple.Create("HORA_25", txtHoras25), Tuple.Create("HORA_50", txtHoras50), Tuple.Create("HORA_100", txtHoras100) })
+                        {
+                            decimal? horas = DecimalOpcional(campo.Item2, "las horas extra");
+                            if (horas > 0m) registros.Add(new NominaStore.NovedadDatos {
+                                EmpleadoId = empleado, Concepto = campo.Item1, Horas = horas, FechaAplicacion = fecha });
+                        }
+                    }
+                    else
+                    {
+                        string detalle = (txtDesConcepto.Text ?? "").Trim();
+                        foreach (var campo in new[] { Tuple.Create("ANTICIPO", txtDesAnticipo), Tuple.Create("OTRO_DESCUENTO", txtDesVarios),
+                            Tuple.Create("PRESTAMO_HIPOTECARIO", txtDesHipotecario), Tuple.Create("PRESTAMO_QUIROGRAFARIO", txtDesQuirografario),
+                            Tuple.Create("IMPUESTO_RENTA", txtDesRenta), Tuple.Create("RETENCION_JUDICIAL", txtDesJudicial) })
+                        {
+                            decimal? importe = DecimalOpcional(campo.Item2, "el descuento");
+                            if (importe > 0m) registros.Add(new NominaStore.NovedadDatos {
+                                EmpleadoId = empleado, Concepto = campo.Item1, Importe = importe, Detalle = detalle });
+                        }
+                        decimal? dias = DecimalOpcional(txtDesMedico, "los días de permiso médico");
+                        if (dias > 0m) registros.Add(new NominaStore.NovedadDatos {
+                            EmpleadoId = empleado, Concepto = "PERMISO_MEDICO", DiasAusencia = dias,
+                            FechaAplicacion = FechaOpcional(txtFechaNovedad, "la fecha del permiso médico"),
+                            Detalle = string.IsNullOrEmpty(detalle) ? "Permiso médico" : detalle });
+                    }
+                    if (registros.Count == 0) throw new InvalidOperationException("Ingrese al menos un valor mayor que cero.");
+                    if (novedadId > 0)
+                    {
+                        if (registros.Count != 1) throw new InvalidOperationException("Para editar un registro, cambie solo su valor.");
+                        var anterior = NominaStore.ObtenerNovedadesVenta(venta.Id).FirstOrDefault(x => x.Id == novedadId);
+                        if (anterior == null || anterior.Concepto != registros[0].Concepto)
+                            throw new InvalidOperationException("Edite únicamente el valor del registro seleccionado.");
+                        var editado = registros[0];
+                        editado.Id = novedadId;
+                        editado.Naturaleza = anterior.Naturaleza;
+                        editado.Cantidad = anterior.Cantidad; editado.Dias = anterior.Dias;
+                        editado.DiasConfirmadosRemunerados = anterior.DiasConfirmadosRemunerados;
+                        editado.DiasCubiertosIess = anterior.DiasCubiertosIess;
+                        editado.ValorConfirmado = anterior.ValorConfirmado;
+                        editado.Referencia = anterior.Referencia;
+                        if (NovedadTab == "sobretiempo") editado.Detalle = anterior.Detalle;
+                        if (!editado.FechaAplicacion.HasValue) editado.FechaAplicacion = anterior.FechaAplicacion;
+                        NominaStore.ActualizarNovedad(venta, UsuarioId, editado);
+                    }
+                    else NominaStore.GuardarNovedades(venta, UsuarioId, registros);
+                    LimpiarNovedad(); Tab = "novedades";
+                    return "Novedades guardadas. El cálculo anterior quedó invalidado.";
+                }
                 if (!ConceptosGrupo(NovedadTab).Contains(ddlConcepto.SelectedValue))
                     throw new InvalidOperationException("Seleccione un concepto de esta sección.");
                 var registro = new NominaStore.NovedadDatos {
@@ -829,9 +907,12 @@ namespace AspxMvc.GestionTributaria
         }
         private void LimpiarNovedad()
         {
+            NovedadLegado = false;
             hfNovedadId.Value = "0"; btnGuardarNovedad.Text = "Agregar novedad";
             foreach (var t in new[] { txtNovedadImporte,txtNovedadHoras,txtDiasAusencia,txtDiasRemunerados,txtDiasIess,
-                txtValorMedico,txtDetalleNovedad,txtReferenciaNovedad,txtFechaNovedad }) t.Text = "";
+                txtValorMedico,txtDetalleNovedad,txtReferenciaNovedad,txtFechaNovedad,txtHoras25,txtHoras50,txtHoras100,
+                txtValorHoras50,txtValorHoras100,txtDesAnticipo,txtDesConcepto,txtDesVarios,txtDesHipotecario,
+                txtDesQuirografario,txtDesRenta,txtDesJudicial,txtDesMedico }) t.Text = "";
             ddlNaturaleza.SelectedIndex = 0;
         }
         protected void btnCancelarNovedad_Click(object sender, EventArgs e)
@@ -845,7 +926,7 @@ namespace AspxMvc.GestionTributaria
                 long id; if (!long.TryParse(Convert.ToString(e.CommandArgument), out id)) return;
                 var n = NominaStore.ObtenerNovedadesVenta(venta.Id).FirstOrDefault(x => x.Id == id);
                 if (n == null) { Mensaje("No se encontró la novedad.", false); return; }
-                Tab = "novedades"; NovedadTab = GrupoConcepto(n.Concepto); Refrescar(true);
+                LimpiarNovedad(); Tab = "novedades"; NovedadTab = GrupoConcepto(n.Concepto); Refrescar(true);
                 hfNovedadId.Value = id.ToString(Inv); btnGuardarNovedad.Text = "Guardar cambios";
                 Seleccionar(ddlTrabajadorNovedad, n.EmpleadoId.ToString(Inv));
                 Seleccionar(ddlConcepto, n.Concepto); Seleccionar(ddlNaturaleza, n.Naturaleza);
@@ -857,6 +938,19 @@ namespace AspxMvc.GestionTributaria
                 txtDiasIess.Text = n.DiasCubiertosIess.HasValue ? Numero(n.DiasCubiertosIess.Value) : "";
                 txtValorMedico.Text = n.ValorConfirmado.HasValue ? Numero(n.ValorConfirmado.Value) : "";
                 txtDetalleNovedad.Text = n.Detalle; txtReferenciaNovedad.Text = n.Referencia;
+                if (n.Concepto == "HORA_25") txtHoras25.Text = n.Horas.HasValue ? Numero(n.Horas.Value) : "";
+                if (n.Concepto == "HORA_50") txtHoras50.Text = n.Horas.HasValue ? Numero(n.Horas.Value) : "";
+                if (n.Concepto == "HORA_100") txtHoras100.Text = n.Horas.HasValue ? Numero(n.Horas.Value) : "";
+                if (n.Concepto == "ANTICIPO") txtDesAnticipo.Text = n.Importe.HasValue ? Numero(n.Importe.Value) : "";
+                if (n.Concepto == "OTRO_DESCUENTO") txtDesVarios.Text = n.Importe.HasValue ? Numero(n.Importe.Value) : "";
+                if (n.Concepto == "PRESTAMO_HIPOTECARIO") txtDesHipotecario.Text = n.Importe.HasValue ? Numero(n.Importe.Value) : "";
+                if (n.Concepto == "PRESTAMO_QUIROGRAFARIO") txtDesQuirografario.Text = n.Importe.HasValue ? Numero(n.Importe.Value) : "";
+                if (n.Concepto == "IMPUESTO_RENTA") txtDesRenta.Text = n.Importe.HasValue ? Numero(n.Importe.Value) : "";
+                if (n.Concepto == "RETENCION_JUDICIAL") txtDesJudicial.Text = n.Importe.HasValue ? Numero(n.Importe.Value) : "";
+                if (n.Concepto == "PERMISO_MEDICO") txtDesMedico.Text = n.DiasAusencia.HasValue ? Numero(n.DiasAusencia.Value) : "";
+                if (NovedadTab == "descuentos") txtDesConcepto.Text = n.Detalle;
+                NovedadLegado = n.Concepto == "AUSENCIA";
+                if (NovedadLegado) pnlEditorNovedad.Attributes["data-grupo"] = "legacy";
                 return;
             }
             Operar(() => { ValidarEdicion(); long id;

@@ -730,21 +730,42 @@ namespace AspxMvc.GestionTributaria
 
         public static void GuardarNovedad(Venta v, int usuario, NovedadDatos n)
         {
-            ValidarNovedad(v, n);
+            GuardarNovedades(v, usuario, new[] { n });
+        }
+
+        public static void GuardarNovedades(Venta v, int usuario, IEnumerable<NovedadDatos> datos)
+        {
+            var novedades = datos == null ? new List<NovedadDatos>() : datos.ToList();
+            if (novedades.Count == 0) throw new InvalidOperationException("Ingrese al menos un valor.");
+            foreach (var novedad in novedades) ValidarNovedad(v, novedad);
             using (var c = Abrir()) using (var tx = c.BeginTransaction(IsolationLevel.Serializable))
             {
                 AsegurarPeriodo(c, tx, v);
-                int pe = PeriodoEmpleadoId(c, tx, v, n.EmpleadoId, true);
-                using (var q = Comando(c, tx,
+                foreach (var n in novedades)
+                {
+                    int pe = PeriodoEmpleadoId(c, tx, v, n.EmpleadoId, true);
+                    using (var q = Comando(c, tx,
                     "INSERT dbo.NominaNovedad(PeriodoEmpleadoId,Concepto,Naturaleza,Cantidad,Horas,Dias,Importe,DiasAusencia," +
                     "DiasConfirmadosRemunerados,DiasCubiertosIess,ValorConfirmado,Detalle,Origen,Referencia,FechaAplicacion)" +
                     " VALUES(@pe,@co,@na,@ca,@ho,@di,@im,@au,@rem,@cub,@val,@det,'ANALISIS',@ref,@fecha)"))
-                {
-                    ParametrosNovedad(q, n, pe); q.ExecuteNonQuery();
+                    {
+                        ParametrosNovedad(q, n, pe); q.ExecuteNonQuery();
+                    }
                 }
                 Invalidar(c, tx, v.Id);
                 Evento(c, tx, v.Id, usuario, "GUARDADO", Revision(c, tx, v.Id), "Novedad registrada; cálculo pendiente de recálculo.");
                 tx.Commit();
+            }
+        }
+
+        public static Tuple<decimal, decimal, decimal> ObtenerFactoresSobretiempo(Venta v)
+        {
+            using (var c = Abrir())
+            {
+                var p = Parametros(c, null, new DateTime(v.Anio, v.Mes, 1));
+                string[] claves = { "HORAS_MENSUALES_POR_HORA_SEMANAL", "FACTOR_HORA_50", "FACTOR_HORA_100" };
+                var valores = claves.Select(k => p.ContainsKey(k) ? p[k].Valor : 0m).ToArray();
+                return Tuple.Create(valores[0], valores[1], valores[2]);
             }
         }
 

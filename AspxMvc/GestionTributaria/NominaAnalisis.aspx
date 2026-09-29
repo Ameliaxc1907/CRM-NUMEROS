@@ -18,15 +18,10 @@
  #nominaPage .nm-badge--muted{color:#64778b;border-color:#dce6ef;background:#f6f9fc}
  #nominaPage .nm-section-head{padding:12px 18px;background:#f0f8ff;border-left:4px solid #0879b9;border-bottom:1px solid #d7e6f5;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
  #nominaPage .nm-body{padding:17px 20px}
- #nominaPage .nm-years{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+ #nominaPage .nm-month-select{width:min(100%,390px);min-height:38px;border:1px solid #b9d0e4;border-radius:7px;background:#fff;color:#17324d;padding:7px 10px;font:600 .85rem 'Segoe UI',Arial,sans-serif}
  #nominaPage .nm-year-switch{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:.82rem}
  #nominaPage .nm-year-switch a{border:1px solid #c7d9e8;border-radius:6px;padding:6px 10px;color:#086b9d;text-decoration:none;font-weight:700}
  #nominaPage .nm-year-switch a[aria-current=page]{background:#0879b9;color:#fff;border-color:#0879b9}
- #nominaPage .nm-month{display:block;min-height:78px;padding:9px 11px;border:1px solid #d7e6f5;border-radius:8px;background:#fbfdff;color:#17324d;text-decoration:none}
- #nominaPage .nm-month--active{border:2px solid #0879b9;background:#eff8ff}
- #nominaPage .nm-month-title{display:block;font-size:.79rem;font-weight:800;margin-bottom:5px}
- #nominaPage .nm-case{display:block;font-size:.72rem;line-height:1.45;color:#315a75;margin-top:4px}
- #nominaPage .nm-case a{color:#07699f;text-decoration:underline;font-weight:700}
  #nominaPage .nm-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;border-bottom:2px solid #e2eaf2;margin-bottom:14px}
  #nominaPage .nm-tab,#nominaPage .nm-btn{appearance:none!important;background-image:none!important;text-shadow:none!important;filter:none!important;text-decoration:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:36px!important;padding:7px 13px!important;border-radius:7px!important;font:700 .82rem 'Segoe UI',Arial,sans-serif!important;cursor:pointer;box-shadow:none!important;white-space:nowrap}
  #nominaPage .nm-tab{background:#fff!important;color:#456178!important;border:1px solid #c7d9e8!important}
@@ -54,6 +49,10 @@
  #nominaPage .nm-th-group{background:#e0effa!important;color:#0b4368!important;text-align:center!important;font-weight:800!important;border:1px solid #c7d9e8!important}
  #nominaPage details.nm-details{background:#fff;border:1px solid #d7e6f5;border-radius:8px;padding:12px 16px;margin:12px 0}
  #nominaPage details.nm-details summary{font-weight:700;color:#0879b9;cursor:pointer}
+ #nominaPage .nm-config-details>summary{cursor:pointer;list-style:none}
+ #nominaPage .nm-config-details>summary::-webkit-details-marker{display:none}
+ #nominaPage .nm-config-details>summary:after{content:'▾';color:#0879b9;font-size:1.1rem}
+ #nominaPage .nm-config-details:not([open])>summary:after{content:'▸'}
  #nominaPage .nm-subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
  #nominaPage .nm-subtab{border:1px solid #c7d9e8;border-radius:6px;background:#fff;color:#375a74;padding:8px 12px;font-weight:700;cursor:pointer}
  #nominaPage .nm-subtab--active{background:#eaf6fe;border-color:#0879b9;color:#07699f}
@@ -83,12 +82,22 @@
  #nominaPage .nm-alert--error{border-color:#fecaca;background:#fff4f4;color:#991b1b}
  #nominaPage .nm-alert--ok{border-color:#b9e8cf;background:#f0fdf4;color:#14532d}
  #nominaPage .nm-note{padding:10px 12px;border-left:3px solid #e9ae34;background:#fffaf0;color:#735617;border-radius:5px;font-size:.79rem;margin:12px 0}
+ #nominaPage [data-grupo='alimentacion'] .nm-nov-concepto,#nominaPage [data-grupo='alimentacion'] .nm-nov-horas,#nominaPage [data-grupo='alimentacion'] .nm-nov-ausencia,#nominaPage [data-grupo='alimentacion'] .nm-nov-remunerados,#nominaPage [data-grupo='alimentacion'] .nm-nov-iess,#nominaPage [data-grupo='alimentacion'] .nm-nov-medico,#nominaPage [data-grupo='alimentacion'] .nm-nov-referencia,
+ #nominaPage [data-grupo='bonos'] .nm-nov-concepto,#nominaPage [data-grupo='bonos'] .nm-nov-horas,#nominaPage [data-grupo='bonos'] .nm-nov-ausencia,#nominaPage [data-grupo='bonos'] .nm-nov-remunerados,#nominaPage [data-grupo='bonos'] .nm-nov-iess,#nominaPage [data-grupo='bonos'] .nm-nov-medico,#nominaPage [data-grupo='bonos'] .nm-nov-referencia{display:none}
+ #nominaPage [data-grupo='sobretiempo'] .nm-nov-concepto,#nominaPage [data-grupo='sobretiempo'] .nm-nov-importe,#nominaPage [data-grupo='sobretiempo'] .nm-nov-horas,#nominaPage [data-grupo='sobretiempo'] .nm-nov-ausencia,#nominaPage [data-grupo='sobretiempo'] .nm-nov-remunerados,#nominaPage [data-grupo='sobretiempo'] .nm-nov-iess,#nominaPage [data-grupo='sobretiempo'] .nm-nov-medico,#nominaPage [data-grupo='sobretiempo'] .nm-nov-detalle,#nominaPage [data-grupo='sobretiempo'] .nm-nov-referencia,
+ #nominaPage [data-grupo='descuentos'] .nm-nov-concepto,#nominaPage [data-grupo='descuentos'] .nm-nov-importe,#nominaPage [data-grupo='descuentos'] .nm-nov-horas,#nominaPage [data-grupo='descuentos'] .nm-nov-ausencia,#nominaPage [data-grupo='descuentos'] .nm-nov-remunerados,#nominaPage [data-grupo='descuentos'] .nm-nov-iess,#nominaPage [data-grupo='descuentos'] .nm-nov-medico,#nominaPage [data-grupo='descuentos'] .nm-nov-detalle,#nominaPage [data-grupo='descuentos'] .nm-nov-referencia{display:none}
+ #nominaPage .nm-nov-especial{display:none;grid-column:1/-1}
+ #nominaPage details.nm-nov-especial{display:none}
+ #nominaPage [data-grupo='alimentacion'] .nm-nov-naturaleza,#nominaPage [data-grupo='bonos'] .nm-nov-naturaleza,#nominaPage [data-grupo='sobretiempo'] .nm-nov-tiempo,#nominaPage [data-grupo='sobretiempo'] .nm-nov-fecha-detalle,#nominaPage [data-grupo='descuentos'] .nm-nov-descuentos,#nominaPage [data-grupo='legacy'] .nm-nov-fecha-detalle{display:block}
+ #nominaPage [data-grupo='alimentacion'] .nm-nov-detalle,#nominaPage [data-grupo='bonos'] .nm-nov-detalle{order:1}
+ #nominaPage [data-grupo='alimentacion'] .nm-nov-importe,#nominaPage [data-grupo='bonos'] .nm-nov-importe{order:2}
+ #nominaPage [data-grupo='alimentacion'] .nm-nov-naturaleza,#nominaPage [data-grupo='bonos'] .nm-nov-naturaleza{order:3}
  #nominaPage .nm-totals{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
  #nominaPage .nm-total{border:1px solid #d7e6f5;background:#f8fbfe;border-radius:7px;padding:8px 12px;min-width:130px}
  #nominaPage .nm-total strong{display:block;font-size:1.02rem;color:#0b4368}
  #nominaPage .nm-footer{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
- @media(max-width:1050px){#nominaPage .nm-years{grid-template-columns:repeat(4,minmax(0,1fr))}#nominaPage .nm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
- @media(max-width:640px){#nominaPage .nm-years{grid-template-columns:repeat(2,minmax(0,1fr))}#nominaPage .nm-grid{grid-template-columns:1fr}#nominaPage .nm-field--wide{grid-column:span 1}#nominaPage .nm-document-grid{grid-template-columns:1fr}#nominaPage .nm-document .nm-context{grid-template-columns:1fr}#nominaPage .nm-signatures{flex-direction:column;gap:20px}}
+ @media(max-width:1050px){#nominaPage .nm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:640px){#nominaPage .nm-grid{grid-template-columns:1fr}#nominaPage .nm-field--wide{grid-column:span 1}#nominaPage .nm-document-grid{grid-template-columns:1fr}#nominaPage .nm-document .nm-context{grid-template-columns:1fr}#nominaPage .nm-signatures{flex-direction:column;gap:20px}}
  @media print{
   @page{size:auto;margin:10mm}
   aside,.app-sidebar,header,nav,#crm-return-alert-host,#litAlertasCRM,#litTramitesDevueltos,.nm-header,.nm-tabs,.nm-subtabs,.nm-actions,.nm-year-switch,.nm-card:not(.nm-card-print),.nm-btn,button,.x360-message-modal,.cob-master-cierre-alert,.sim-panel{display:none!important;visibility:hidden!important}
@@ -122,7 +131,7 @@
     <asp:LinkButton ID="tabNovedades" runat="server" CssClass="nm-tab" OnClick="Tab_Click" CommandArgument="novedades" CausesValidation="false">3. Novedades</asp:LinkButton>
     <asp:LinkButton ID="tabCalculo" runat="server" CssClass="nm-tab" OnClick="Tab_Click" CommandArgument="calculo" CausesValidation="false">4. Resumen</asp:LinkButton>
     <asp:LinkButton ID="tabRoles" runat="server" CssClass="nm-tab" OnClick="Tab_Click" CommandArgument="roles" CausesValidation="false">5. Roles</asp:LinkButton>
-    <asp:LinkButton ID="tabIess" runat="server" CssClass="nm-tab" OnClick="Tab_Click" CommandArgument="iess" CausesValidation="false">6. IESS</asp:LinkButton>
+    <asp:LinkButton ID="tabIess" runat="server" CssClass="nm-tab" OnClick="Tab_Click" CommandArgument="iess" CausesValidation="false">6. Valores a reportar</asp:LinkButton>
    </div>
 
    <asp:Panel ID="pnlEmpleados" runat="server">
@@ -157,12 +166,12 @@
      </tr></ItemTemplate></asp:Repeater></tbody></table></div>
 
     <asp:Panel ID="pnlEditorEmpleado" runat="server" Visible="false" CssClass="nm-card" style="margin-top:16px">
-     <div class="nm-section-head">
+     <details class="nm-config-details" open="open"><summary class="nm-section-head">
       <div>
        <h2>Configuración laboral del trabajador (Basico-1)</h2>
        <span class="nm-muted">Los cambios de condiciones generan una nueva vigencia sin alterar el histórico cerrado.</span>
       </div>
-     </div>
+     </summary>
      <div class="nm-body"><asp:HiddenField ID="hfEmpleadoId" runat="server" Value="0" />
       <div style="font-weight:700;color:#0b4368;margin-bottom:8px">1. Datos Operativos Principales</div>
       <div class="nm-grid">
@@ -213,7 +222,7 @@
        <asp:Button ID="btnGuardarEmpleado" runat="server" Text="Guardar empleado / nueva vigencia" CssClass="nm-btn" OnClick="btnGuardarEmpleado_Click" />
        <asp:Button ID="btnCancelarEmpleado" runat="server" Text="Cancelar" CssClass="nm-btn nm-btn--secondary" OnClick="btnCancelarEmpleado_Click" />
       </div>
-     </div>
+     </div></details>
     </asp:Panel>
    </asp:Panel>
 
@@ -234,9 +243,6 @@
         <th>Mes a pagar</th>
         <th style="width:130px;text-align:center">Días trabajados</th>
         <th>Observación</th>
-        <th style="width:90px;text-align:center">Días mes</th>
-        <th style="width:90px;text-align:center">Ausencias</th>
-        <th>Estado</th>
        </tr>
       </thead>
       <tbody>
@@ -260,9 +266,6 @@
                         placeholder="Observación o motivo del ajuste..."
                         Text='<%# Eval("Observacion") %>' MaxLength="500" />
           </td>
-          <td style="text-align:center"><%#: Eval("DiasComputables", "{0:0.##}") %></td>
-          <td style="text-align:center"><span class='<%# Convert.ToDecimal(Eval("DiasAusencia") ?? 0m) > 0 ? "nm-badge nm-badge--warning" : "nm-badge" %>'><%#: Eval("DiasAusencia", "{0:0.##}") %></span></td>
-          <td><%#: Eval("Estado") %></td>
          </tr>
         </ItemTemplate>
        </asp:Repeater>
@@ -284,7 +287,6 @@
    <asp:Panel ID="pnlNovedades" runat="server" Visible="false">
     <h3>Novedades del período · <asp:Label ID="lblNovedadGrupo" runat="server" /></h3>
     <div class="nm-subtabs" aria-label="Tipos de novedades">
-     <asp:LinkButton ID="subComisiones" runat="server" CssClass="nm-subtab" CommandArgument="comisiones" OnClick="NovedadTab_Click" CausesValidation="false">Comisiones</asp:LinkButton>
      <asp:LinkButton ID="subFondo" runat="server" CssClass="nm-subtab" CommandArgument="fondo" OnClick="NovedadTab_Click" CausesValidation="false">Fondo de Reserva</asp:LinkButton>
      <asp:LinkButton ID="subAlimentacion" runat="server" CssClass="nm-subtab" CommandArgument="alimentacion" OnClick="NovedadTab_Click" CausesValidation="false">Alimentación</asp:LinkButton>
      <asp:LinkButton ID="subBonos" runat="server" CssClass="nm-subtab" CommandArgument="bonos" OnClick="NovedadTab_Click" CausesValidation="false">Bonos</asp:LinkButton>
@@ -294,17 +296,17 @@
     <asp:Literal ID="ltNovedadResumen" runat="server" />
     <asp:Panel ID="pnlFondo" runat="server" Visible="false"><asp:Literal ID="ltFondo" runat="server" /></asp:Panel>
     <asp:Panel ID="pnlEditorNovedad" runat="server">
-    <div class="nm-note">La cuadrícula muestra todo el mes. Agregar, editar o eliminar invalida el cálculo previo. Las horas 25 % siguen sin importe; el permiso médico solo conserva valores confirmados.</div>
+    <details class="nm-details"><summary>Ver registros del mes para editar o eliminar</summary>
     <div class="nm-table-wrap"><table><thead><tr><th>Trabajador</th><th>Fecha / mes</th><th>Concepto</th><th>Detalle</th><th>Clasificación</th><th>Valor</th><th>Horas</th><th>Días</th><th>Referencia</th><th>Acciones</th></tr></thead><tbody>
      <asp:Repeater ID="repNovedades" runat="server" OnItemCommand="repNovedades_ItemCommand"><ItemTemplate><tr>
       <td><%#: Eval("Trabajador") %></td><td><%#: Eval("FechaAplicacion", "{0:dd/MM/yyyy}") %></td><td><%#: Eval("Concepto") %></td><td><%#: Eval("Detalle") %></td><td><%#: Eval("Naturaleza") %></td><td><%#: Eval("Importe", "{0:C2}") %></td><td><%#: Eval("Horas", "{0:0.######}") %></td><td><%#: Eval("DiasAusencia", "{0:0.####}") %></td><td><%#: Eval("Referencia") %></td>
       <td><asp:LinkButton runat="server" Text="Editar" CssClass="nm-btn nm-btn--secondary" CommandName="Editar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" /> <asp:LinkButton runat="server" Text="Eliminar" CssClass="nm-btn nm-btn--secondary" CommandName="Eliminar" CommandArgument='<%# Eval("Id") %>' OnClientClick="return confirm('¿Eliminar esta novedad?');" CausesValidation="false" /></td>
-     </tr></ItemTemplate></asp:Repeater></tbody></table></div>
-    <div class="nm-card" id="nmNovedadEditor" style="margin-top:17px"><div class="nm-section-head"><h2>Agregar / editar registro del mes</h2><span class="nm-muted">La venta fija el mes. Ingrese motivo y respaldo para ajustes de días.</span></div><div class="nm-body"><asp:HiddenField ID="hfNovedadId" runat="server" Value="0" />
+     </tr></ItemTemplate></asp:Repeater></tbody></table></div></details>
+    <div class="nm-card" id="nmNovedadEditor" style="margin-top:17px"><div class="nm-section-head"><h2>Agregar / editar registro del mes</h2><span class="nm-muted">La venta fija el mes. Los importes se reflejan al recalcular.</span></div><div class="nm-body"><asp:HiddenField ID="hfNovedadId" runat="server" Value="0" />
     <div class="nm-grid">
      <label class="nm-field">Trabajador<asp:DropDownList ID="ddlTrabajadorNovedad" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlTrabajadorNovedad_Changed" /></label>
-     <label class="nm-field">Fecha de aplicación (horas y ausencias, cuando corresponda)<asp:TextBox ID="txtFechaNovedad" runat="server" TextMode="Date" /></label>
-     <label class="nm-field">Concepto<asp:DropDownList ID="ddlConcepto" runat="server">
+     <details class="nm-details nm-nov-fecha-detalle nm-nov-especial"><summary>Fecha de aplicación (si hubo cambio de vigencia o permiso médico)</summary><label class="nm-field nm-nov-fecha">Fecha de aplicación<asp:TextBox ID="txtFechaNovedad" runat="server" TextMode="Date" /></label></details>
+     <label class="nm-field nm-nov-concepto">Concepto<asp:DropDownList ID="ddlConcepto" runat="server">
        <asp:ListItem Value="COMISION">Ingreso · Comisión</asp:ListItem><asp:ListItem Value="BONO">Ingreso · Bono / gratificación</asp:ListItem>
        <asp:ListItem Value="ALIMENTACION">Ingreso / informativo · Alimentación</asp:ListItem><asp:ListItem Value="HORA_50">Ingreso · Horas 50 %</asp:ListItem><asp:ListItem Value="HORA_100">Ingreso · Horas 100 %</asp:ListItem>
        <asp:ListItem Value="HORA_25">Pendiente · Horas 25 % (sin cálculo)</asp:ListItem>
@@ -313,18 +315,37 @@
        <asp:ListItem Value="IMPUESTO_RENTA">Descuento · Impuesto a la renta</asp:ListItem><asp:ListItem Value="RETENCION_JUDICIAL">Descuento · Retención judicial</asp:ListItem>
        <asp:ListItem Value="AUSENCIA">Tiempo · Ausencia</asp:ListItem><asp:ListItem Value="PERMISO_MEDICO">Tiempo · Permiso médico</asp:ListItem>
       </asp:DropDownList></label>
-     <label class="nm-field">Naturaleza, cuando corresponda<asp:DropDownList ID="ddlNaturaleza" runat="server">
+     <details class="nm-details nm-nov-naturaleza nm-nov-especial"><summary>Clasificación (opcional)</summary><label class="nm-field">Tratamiento del valor<asp:DropDownList ID="ddlNaturaleza" runat="server">
        <asp:ListItem Value="">No aplica</asp:ListItem><asp:ListItem Value="REMUNERATIVO">Bono remunerativo</asp:ListItem><asp:ListItem Value="NO_REMUNERATIVO">Bono no remunerativo</asp:ListItem>
        <asp:ListItem Value="REMUNERACION">Alimentación como remuneración</asp:ListItem><asp:ListItem Value="REEMBOLSO">Alimentación reembolso</asp:ListItem><asp:ListItem Value="ESPECIE_TERCERO">Alimentación en especie / tercero</asp:ListItem>
-      </asp:DropDownList></label>
-     <label class="nm-field">Importe confirmado<asp:TextBox ID="txtNovedadImporte" runat="server" TextMode="Number" /></label>
-     <label class="nm-field">Horas (extras)<asp:TextBox ID="txtNovedadHoras" runat="server" TextMode="Number" /></label>
-     <label class="nm-field">Días de ausencia<asp:TextBox ID="txtDiasAusencia" runat="server" TextMode="Number" /></label>
-     <label class="nm-field">Días remunerados confirmados<asp:TextBox ID="txtDiasRemunerados" runat="server" TextMode="Number" /></label>
-     <label class="nm-field">Días cubiertos IESS (informativo)<asp:TextBox ID="txtDiasIess" runat="server" TextMode="Number" /></label>
-     <label class="nm-field">Valor confirmado médico (informativo)<asp:TextBox ID="txtValorMedico" runat="server" TextMode="Number" /></label>
-     <label class="nm-field nm-field--wide">Detalle / observación<asp:TextBox ID="txtDetalleNovedad" runat="server" TextMode="MultiLine" MaxLength="1000" /></label>
-     <label class="nm-field nm-field--wide">Referencia / respaldo<asp:TextBox ID="txtReferenciaNovedad" runat="server" MaxLength="250" /></label>
+      </asp:DropDownList></label></details>
+     <label class="nm-field nm-nov-importe">Valor<asp:TextBox ID="txtNovedadImporte" runat="server" TextMode="Number" /></label>
+     <label class="nm-field nm-nov-horas">Horas (extras)<asp:TextBox ID="txtNovedadHoras" runat="server" TextMode="Number" /></label>
+     <label class="nm-field nm-nov-ausencia">Días de ausencia<asp:TextBox ID="txtDiasAusencia" runat="server" TextMode="Number" /></label>
+     <label class="nm-field nm-nov-remunerados">Días remunerados confirmados<asp:TextBox ID="txtDiasRemunerados" runat="server" TextMode="Number" /></label>
+     <label class="nm-field nm-nov-iess">Días cubiertos IESS (informativo)<asp:TextBox ID="txtDiasIess" runat="server" TextMode="Number" /></label>
+     <label class="nm-field nm-nov-medico">Valor confirmado médico (informativo)<asp:TextBox ID="txtValorMedico" runat="server" TextMode="Number" /></label>
+     <label class="nm-field nm-field--wide nm-nov-detalle">Detalle<asp:TextBox ID="txtDetalleNovedad" runat="server" TextMode="MultiLine" MaxLength="1000" /></label>
+     <label class="nm-field nm-field--wide nm-nov-referencia">Referencia / respaldo<asp:TextBox ID="txtReferenciaNovedad" runat="server" MaxLength="250" /></label>
+     <div class="nm-nov-especial nm-nov-tiempo"><div class="nm-grid">
+      <label class="nm-field">Horas extras 25 % (informativas)<asp:TextBox ID="txtHoras25" runat="server" TextMode="Number" step="any" min="0" oninput="nmCalcularSobretiempo()" /></label>
+      <label class="nm-field">Sueldo completo<asp:TextBox ID="txtSueldoSobretiempo" runat="server" ReadOnly="true" /></label>
+      <label class="nm-field">Horas extras 50 %<asp:TextBox ID="txtHoras50" runat="server" TextMode="Number" step="any" min="0" oninput="nmCalcularSobretiempo()" /></label>
+      <label class="nm-field">Horas extras 100 %<asp:TextBox ID="txtHoras100" runat="server" TextMode="Number" step="any" min="0" oninput="nmCalcularSobretiempo()" /></label>
+      <label class="nm-field">Valor horas extras 50 %<asp:TextBox ID="txtValorHoras50" runat="server" ReadOnly="true" /></label>
+      <label class="nm-field">Valor horas extras 100 %<asp:TextBox ID="txtValorHoras100" runat="server" ReadOnly="true" /></label>
+      <asp:HiddenField ID="hfFactor50" runat="server" /><asp:HiddenField ID="hfFactor100" runat="server" />
+     </div></div>
+     <div class="nm-nov-especial nm-nov-descuentos"><div class="nm-grid">
+      <label class="nm-field">Anticipos<asp:TextBox ID="txtDesAnticipo" runat="server" TextMode="Number" step="any" min="0" /></label>
+      <label class="nm-field">Concepto<asp:TextBox ID="txtDesConcepto" runat="server" MaxLength="1000" /></label>
+      <label class="nm-field">Descuentos varios<asp:TextBox ID="txtDesVarios" runat="server" TextMode="Number" step="any" min="0" /></label>
+      <label class="nm-field">Préstamo hipotecario<asp:TextBox ID="txtDesHipotecario" runat="server" TextMode="Number" step="any" min="0" /></label>
+      <label class="nm-field">Préstamo quirografario<asp:TextBox ID="txtDesQuirografario" runat="server" TextMode="Number" step="any" min="0" /></label>
+      <label class="nm-field">Imp. renta<asp:TextBox ID="txtDesRenta" runat="server" TextMode="Number" step="any" min="0" /></label>
+      <label class="nm-field">Ret. judicial<asp:TextBox ID="txtDesJudicial" runat="server" TextMode="Number" step="any" min="0" /></label>
+      <label class="nm-field">Días permiso médico<asp:TextBox ID="txtDesMedico" runat="server" TextMode="Number" step="any" min="0" oninput="nmFechaPermiso()" /></label>
+     </div></div>
     </div><div class="nm-actions" style="margin:14px 0"><asp:Button ID="btnGuardarNovedad" runat="server" Text="Agregar novedad" CssClass="nm-btn" OnClick="btnGuardarNovedad_Click" /><asp:Button ID="btnCancelarNovedad" runat="server" Text="Cancelar edición" CssClass="nm-btn nm-btn--secondary" OnClick="btnCancelarNovedad_Click" CausesValidation="false" /></div></div></div>
     </asp:Panel>
    </asp:Panel>
@@ -332,8 +353,6 @@
    <asp:Panel ID="pnlCalculo" runat="server" Visible="false">
     <div class="nm-actions" style="justify-content:space-between"><div><h3>Resumen mensual / cálculo</h3><div class="nm-muted">Una fila por trabajador. Los importes proceden exclusivamente del resultado guardado por NominaMotor.</div></div><asp:Button ID="btnCalcular" runat="server" Text="Calcular / recalcular" CssClass="nm-btn" OnClick="btnCalcular_Click" /></div>
     <asp:Literal ID="ltResumen" runat="server" />
-    <h3 style="margin-top:19px">Desglose por trabajador</h3><label class="nm-field" style="max-width:380px">Trabajador<asp:DropDownList ID="ddlTrabajadorCalculo" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlTrabajadorCalculo_Changed" /></label>
-    <asp:Literal ID="ltDesglose" runat="server" />
    </asp:Panel>
 
    <asp:Panel ID="pnlRoles" runat="server" Visible="false">
@@ -351,8 +370,8 @@
     </div>
    </asp:Panel>
 
-   <asp:Panel ID="pnlIess" runat="server" Visible="false"><h3>Reporte IESS / horas extra · <asp:Label ID="lblIessAnio" runat="server" /></h3>
-    <div class="nm-muted">Auxiliar anual de horas 50 % y 100 % calculadas por venta. No constituye planilla del IESS. Si hay más de una venta en un mes, sus casos se identifican por separado.</div>
+   <asp:Panel ID="pnlIess" runat="server" Visible="false"><h3>Valores a reportar · <asp:Label ID="lblIessAnio" runat="server" /></h3>
+    <div class="nm-muted">Horas 50 % y 100 % calculadas para el período activo.</div>
     <asp:Literal ID="ltIess" runat="server" />
    </asp:Panel>
   </div></div>
@@ -404,6 +423,36 @@ function nmActualizarJornada() {
     }
 }
 document.addEventListener('DOMContentLoaded', function() { nmActualizarJornada(); });
+function nmCalcularSobretiempo() {
+    var trabajador = document.getElementById('<%= ddlTrabajadorNovedad.ClientID %>');
+    if (!trabajador) return;
+    var opcion = trabajador.options[trabajador.selectedIndex];
+    var base = parseFloat(opcion && opcion.getAttribute('data-basehora')) || 0;
+    var sueldo = document.getElementById('<%= txtSueldoSobretiempo.ClientID %>');
+    if (sueldo) sueldo.value = opcion ? (opcion.getAttribute('data-sueldo') || '') : '';
+    var calculos = [
+        ['<%= txtHoras50.ClientID %>', '<%= hfFactor50.ClientID %>', '<%= txtValorHoras50.ClientID %>'],
+        ['<%= txtHoras100.ClientID %>', '<%= hfFactor100.ClientID %>', '<%= txtValorHoras100.ClientID %>']
+    ];
+    calculos.forEach(function (campos) {
+        var horas = document.getElementById(campos[0]);
+        var factor = document.getElementById(campos[1]);
+        var valor = document.getElementById(campos[2]);
+        if (valor) valor.value = base > 0 && factor && parseFloat(factor.value) > 0
+            ? (base * parseFloat(factor.value) * (parseFloat(horas.value) || 0)).toFixed(2) : '';
+    });
+}
+document.addEventListener('DOMContentLoaded', nmCalcularSobretiempo);
+function nmFechaPermiso() {
+    var dias = document.getElementById('<%= txtDesMedico.ClientID %>');
+    var fecha = document.getElementById('<%= txtFechaNovedad.ClientID %>');
+    var detalle = fecha && fecha.closest('details');
+    if (!detalle) return;
+    if (dias && parseFloat(dias.value) > 0) { detalle.style.display = 'block'; detalle.open = true; }
+    else if (fecha.closest('[data-grupo="descuentos"]')) detalle.style.display = '';
+    else if (fecha.closest('[data-grupo="legacy"]')) detalle.open = true;
+}
+document.addEventListener('DOMContentLoaded', nmFechaPermiso);
 function nmImprimirDocumento(elementId, titulo, orientacion, guardarPdf) {
     var source = document.getElementById(elementId);
     if (!source) return false;
