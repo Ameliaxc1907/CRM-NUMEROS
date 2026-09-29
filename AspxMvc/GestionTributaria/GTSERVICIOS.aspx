@@ -29,7 +29,7 @@
                 <div class="header-content">
                     <span class="header-subtitle">Gestión de operaciones</span>
                     <h1 id="serviciosVentaTitulo" class="main-title">Registro de ventas</h1>
-                    <p>Seleccione el cliente, configure el servicio y confirme sus valores antes de almacenarlo.</p>
+                    <p>SELECCIONE EL CLIENTE, CONFIGURE EL SERVICIO Y CONFIRME SUS VALORES ANTES DE ALMACENARLO.</p>
                 </div>
             </header>
             <table class="nav-justified main-card-service crm-legacy-form">
