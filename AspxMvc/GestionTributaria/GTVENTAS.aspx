@@ -886,6 +886,25 @@
             font-weight: 700;
         }
 
+        html body .app-content [id$='pnlCondicionesPago'] {
+            grid-column: 1 / -1 !important;
+            width: 100% !important;
+        }
+
+        html body .app-content .sales-condiciones-choices.choice-chip-row {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            align-items: center;
+            width: 100%;
+        }
+
+        html body .app-content .sales-condiciones-choices .choice-chip {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            white-space: nowrap;
+            text-transform: uppercase;
+        }
+
         .sales-payment-details {
             grid-column: 1 / -1;
             display: grid;
