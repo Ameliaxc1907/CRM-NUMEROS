@@ -108,8 +108,8 @@ namespace AspxMvc.GestionTributaria
         /// Control ddlServiciosPeriodicos.
         /// </summary>
         /// <remarks>
-        /// Campo generado automticamente.
-        /// Para modificarlo, mueva la declaracin del campo del archivo del diseador al archivo de cdigo subyacente.
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlServiciosPeriodicos;
 
@@ -296,11 +296,19 @@ namespace AspxMvc.GestionTributaria
         /// <summary>
         /// Control ddlProveedorFacturacionElectronica.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlProveedorFacturacionElectronica;
 
         /// <summary>
         /// Control pnlConfiguracionEfact.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlConfiguracionEfact;
 
         /// <summary>
@@ -790,15 +798,6 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblSaldo;
 
         /// <summary>
-        /// Control txtFechaVenta.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::Telerik.Web.UI.RadDatePicker txtFechaVenta;
-
-        /// <summary>
         /// Control cbxVendedor.
         /// </summary>
         /// <remarks>
@@ -853,6 +852,24 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblIdVenta;
 
         /// <summary>
+        /// Control txtFechaVenta.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::Telerik.Web.UI.RadDatePicker txtFechaVenta;
+
+        /// <summary>
+        /// Control txtFechaEntrega.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::Telerik.Web.UI.RadDatePicker txtFechaEntrega;
+
+        /// <summary>
         /// Control txtDetalle.
         /// </summary>
         /// <remarks>
@@ -869,15 +886,6 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtEspecificaciones;
-
-        /// <summary>
-        /// Control txtFechaEntrega.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::Telerik.Web.UI.RadDatePicker txtFechaEntrega;
 
         /// <summary>
         /// Control pnlRequisitos.
