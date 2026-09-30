@@ -682,6 +682,8 @@
     <Content Include="GestionTributaria\ImportIngresosExcel.ashx" />
     <Content Include="GestionTributaria\ImportComprasExcel.ashx" />
     <Content Include="GestionTributaria\ExportIngresosExcel.ashx" />
+    <Content Include="GestionTributaria\ResumenDeclaracionIva.aspx" />
+    <Content Include="GestionTributaria\ReporteIngresosRetencionesGastos.aspx" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="App_Start\BundleConfig.cs" />
@@ -2707,6 +2709,8 @@
     <Compile Include="GestionTributaria\ExportIngresosExcel.ashx.cs">
       <DependentUpon>ExportIngresosExcel.ashx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\ResumenDeclaracionIva.aspx.cs" DependentUpon="ResumenDeclaracionIva.aspx" SubType="ASPXCodeBehind" />
+    <Compile Include="GestionTributaria\ReporteIngresosRetencionesGastos.aspx.cs" DependentUpon="ReporteIngresosRetencionesGastos.aspx" SubType="ASPXCodeBehind" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
@@ -3012,7 +3016,7 @@
   </ProjectExtensions>
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
-      <ErrorText>Este proyecto hace referencia a los paquetes NuGet que faltan en este equipo. Use la restauración de paquetes NuGet para descargarlos. Para obtener más información, consulte http://go.microsoft.com/fwlink/?LinkID=322105. El archivo que falta es {0}.</ErrorText>
+      <ErrorText>Este proyecto hace referencia a los paquetes NuGet que faltan en este equipo. Use la restauraciÃ³n de paquetes NuGet para descargarlos. Para obtener mÃ¡s informaciÃ³n, consulte http://go.microsoft.com/fwlink/?LinkID=322105. El archivo que falta es {0}.</ErrorText>
     </PropertyGroup>
     <Error Condition="!Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
   </Target>

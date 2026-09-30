@@ -7,6 +7,7 @@ using System.Configuration;
 using System.Data.SqlClient;
 using OfficeOpenXml;
 using System.Collections.Generic;
+using AspxMvc.Clases;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -39,7 +40,7 @@ namespace AspxMvc.GestionTributaria
                     context.Response.Write("Archivo vacío");
                     return;
                 }
-                
+
                 string idMovStr = context.Request.QueryString["idMov"];
                 if (string.IsNullOrEmpty(idMovStr) || !int.TryParse(idMovStr, out int idMov) || idMov <= 0)
                 {
@@ -47,7 +48,7 @@ namespace AspxMvc.GestionTributaria
                     context.Response.Write("ID de movimiento inválido");
                     return;
                 }
-                
+
                 int idServicio = context.Session["idServicio"] != null ? Convert.ToInt32(context.Session["idServicio"]) : 0;
                 int idCliente = context.Session["idCliente"] != null ? Convert.ToInt32(context.Session["idCliente"]) : 0;
                 int idUser = context.Session["userId"] != null ? Convert.ToInt32(context.Session["userId"]) : 0;
@@ -65,8 +66,8 @@ namespace AspxMvc.GestionTributaria
                         var wsFac = excel.Workbook.Worksheets["Facturas"];
                         if (wsFac != null)
                         {
-                            ImportTable(conn, wsFac, "gtingresos", 
-                                new[] { "tipoFacturacion", "serie", "numFactura", "fechaEmision", "ruc", "razonSocial", "concepto", "casilla", "tarifa", "base", "valorAlIva", "ventasCredIva", "valorIva" }, 
+                            ImportTable(conn, wsFac, "gtingresos",
+                                new[] { "tipoFacturacion", "serie", "numFactura", "fechaEmision", "ruc", "razonSocial", "concepto", "casilla", "tarifa", "base", "valorAlIva", "ventasCredIva", "valorIva" },
                                 idMov, idServicio, idCliente, idUser, "numFactura");
                         }
 
@@ -74,8 +75,8 @@ namespace AspxMvc.GestionTributaria
                         var wsNC = excel.Workbook.Worksheets.FirstOrDefault(w => w.Name.StartsWith("Notas de Cr"));
                         if (wsNC != null)
                         {
-                            ImportTable(conn, wsNC, "gtNotasCredito", 
-                                new[] { "tipoFacturacion", "serie", "numNotaCred", "fechaEmision", "ruc", "razonSocial", "concepto", "casilla", "tarifa", "base", "valorIva", "numFactura", "serieFac" }, 
+                            ImportTable(conn, wsNC, "gtNotasCredito",
+                                new[] { "tipoFacturacion", "serie", "numNotaCred", "fechaEmision", "ruc", "razonSocial", "concepto", "casilla", "tarifa", "base", "valorIva", "numFactura", "serieFac" },
                                 idMov, idServicio, idCliente, idUser, "numNotaCred");
                         }
 
@@ -83,8 +84,8 @@ namespace AspxMvc.GestionTributaria
                         var wsRet = excel.Workbook.Worksheets["Retenciones"];
                         if (wsRet != null)
                         {
-                            ImportTable(conn, wsRet, "gtingresoRete", 
-                                new[] { "serie", "numComprobRetencion", "numFactura", "fechaEmision", "ruc", "razonSocial", "baseRet", "porRete", "valorRetRenta", "baseIva", "porRetIva", "valorRetIva", "tipoIngresoAsociado", "numAutorizacion", "serieFac" }, 
+                            ImportTable(conn, wsRet, "gtingresoRete",
+                                new[] { "serie", "numComprobRetencion", "numFactura", "fechaEmision", "ruc", "razonSocial", "baseRet", "porRete", "valorRetRenta", "baseIva", "porRetIva", "valorRetIva", "tipoIngresoAsociado", "numAutorizacion", "serieFac" },
                                 idMov, idServicio, idCliente, idUser, "numComprobRetencion");
                         }
                     }
@@ -99,7 +100,7 @@ namespace AspxMvc.GestionTributaria
                 context.Response.Write("Error: " + ex.Message);
             }
         }
-        
+
         private string PadNum(string num)
         {
             if (string.IsNullOrEmpty(num)) return "000000000";
@@ -122,24 +123,38 @@ namespace AspxMvc.GestionTributaria
                 string header = ws.Cells[1, col].Text.Trim();
                 if (!string.IsNullOrEmpty(header)) headers[header] = col;
             }
-            
+
             if (!headers.ContainsKey(keyColumn)) return;
 
             for (int row = 2; row <= rowCount; row++)
             {
+                string serieVal = "";
                 string numKeyVal = ws.Cells[row, headers[keyColumn]].Text.Trim();
-                if (string.IsNullOrEmpty(numKeyVal)) continue; 
-                
+                try
+                {
+                    serieVal = numKeyVal.Substring(0, 7).Replace("-", "");
+                    numKeyVal = numKeyVal.Substring(8, 9);
+                }
+                catch
+                {
+
+                }
+
+                if (string.IsNullOrEmpty(numKeyVal)) continue;
+
                 // Formatear numFactura a 9 dgitos (como en Ingresos.aspx.cs numFac())
                 numKeyVal = PadNum(numKeyVal);
-                
-                string serieVal = "";
-                if (headers.ContainsKey("serie")) {
+
+
+
+                if (headers.ContainsKey("serie"))
+                {
                     serieVal = ws.Cells[row, headers["serie"]].Text.Trim();
                 }
-                
+
                 string rucVal = "";
-                if (headers.ContainsKey("ruc")) {
+                if (headers.ContainsKey("ruc"))
+                {
                     rucVal = ws.Cells[row, headers["ruc"]].Text.Trim();
                 }
                 string tarifa = "";
@@ -153,20 +168,21 @@ namespace AspxMvc.GestionTributaria
 
                 string porRete = "";
                 string porRetIva = "";
-                if (tableName == "gtingresoRete") {
-                    
+                if (tableName == "gtingresoRete")
+                {
+
                     if (headers.ContainsKey("porRete"))
                     {
                         porRete = ws.Cells[row, headers["porRete"]].Text.Trim();
                     }
-                    
+
                     if (headers.ContainsKey("porRetIva"))
                     {
                         porRetIva = ws.Cells[row, headers["porRetIva"]].Text.Trim();
                     }
                     qCheck = $"SELECT COUNT(*) FROM {tableName} WHERE {keyColumn} = @key AND serie = @serie AND idMovimiento = @idMov and estado ='true' and (porRete = @porRete OR porRetIva = @porRetIva)"; // Retenciones a veces no asocian ruc como primary check
                 }
-                
+
                 using (var checkCmd = new SqlCommand(qCheck, conn))
                 {
                     checkCmd.Parameters.AddWithValue("@key", numKeyVal);
@@ -193,33 +209,63 @@ namespace AspxMvc.GestionTributaria
                 colNames.Add("idMovimiento"); paramNames.Add("@idMovimiento"); cmd.Parameters.AddWithValue("@idMovimiento", idMovimiento);
                 colNames.Add("idServicio"); paramNames.Add("@idServicio"); cmd.Parameters.AddWithValue("@idServicio", idServicio);
                 colNames.Add("idCliente"); paramNames.Add("@idCliente"); cmd.Parameters.AddWithValue("@idCliente", idCliente);
-                
+
                 // idUserIngreso
-                if (tableName == "gtingresos" || tableName == "gtNotasCredito" || tableName == "gtingresoRete") {
+                if (tableName == "gtingresos" || tableName == "gtNotasCredito" || tableName == "gtingresoRete")
+                {
                     colNames.Add("idUserIngreso"); paramNames.Add("@idUserIngreso"); cmd.Parameters.AddWithValue("@idUserIngreso", idUser);
                 }
 
                 colNames.Add("estado"); paramNames.Add("@estado"); cmd.Parameters.AddWithValue("@estado", true);
-                
-                if (tableName == "gtingresos") {
+
+                if (tableName == "gtingresos")
+                {
                     colNames.Add("tipo"); paramNames.Add("@tipo"); cmd.Parameters.AddWithValue("@tipo", "IVA");
                     colNames.Add("anulados"); paramNames.Add("@anulados"); cmd.Parameters.AddWithValue("@anulados", false);
                 }
-                if (tableName == "gtingresoRete") {
+                if (tableName == "gtingresoRete")
+                {
                     colNames.Add("tipo"); paramNames.Add("@tipo"); cmd.Parameters.AddWithValue("@tipo", "IVA");
                 }
-                
+
                 int numDoc = 0;
                 if (int.TryParse(numKeyVal, out int parsedNum)) numDoc = parsedNum;
                 colNames.Add("numDocumento"); paramNames.Add("@numDocumento"); cmd.Parameters.AddWithValue("@numDocumento", numDoc);
 
+
+                //ammentar los otros documentos Actividad Aplicada
+                string tipoFac = "";
+                if (headers.ContainsKey("Actividad aplicada"))
+                {
+                    try
+                    {
+                        sqlMetodos sql = new sqlMetodos();
+                        tipoFac = ws.Cells[row, headers["Actividad aplicada"]].Text.Trim();
+                        string consulta = "SELECT idTipoIngresoAsociado, descripcion, estado FROM GTTIPOINGRESOASOCIADOPARAM where descripcion = '" + tipoFac + "'";
+
+                        tipoFac = sql.EjecutarConsulta(consulta, null).Tables[0].Rows[0][0].ToString();
+                        //colNames.Add(colName); paramNames.Add("@" + colName);
+                        //cmd.Parameters.AddWithValue("@" + colName, tipoFac);
+                    }
+                    catch
+                    {
+
+                    }
+                }
+
                 foreach (string colName in importColumns)
                 {
+                    if (colName == "tipoFacturacion")
+                    {
+                        colNames.Add(colName); paramNames.Add("@" + colName);
+                        cmd.Parameters.AddWithValue("@" + colName, tipoFac);
+                    }
                     if (headers.TryGetValue(colName, out int colIdx))
                     {
                         string val = ws.Cells[row, colIdx].Text;
-                        
-                        if (colName.Equals(keyColumn, StringComparison.OrdinalIgnoreCase)) {
+
+                        if (colName.Equals(keyColumn, StringComparison.OrdinalIgnoreCase))
+                        {
                             val = numKeyVal; // El valor formateado a 9 digitos
                         }
 
@@ -231,9 +277,12 @@ namespace AspxMvc.GestionTributaria
                                 cmd.Parameters.AddWithValue("@" + colName, "Sin registros");
                             }
                         }
+                      
                         else
                         {
+
                             colNames.Add(colName); paramNames.Add("@" + colName);
+
                             if (colName.ToLower() == "fechaemision")
                             {
                                 if (DateTime.TryParseExact(val, "dd/MM/yyyy", null, System.Globalization.DateTimeStyles.None, out DateTime dt))
@@ -275,10 +324,12 @@ namespace AspxMvc.GestionTributaria
 
                 if (colNames.Count > 0)
                 {
-                    cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)}) VALUES ({string.Join(", ", paramNames)})";
-                    try {
+                    cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "')";
+                    try
+                    {
                         cmd.ExecuteNonQuery();
-                    } catch { }
+                    }
+                    catch { }
                 }
             }
         }
