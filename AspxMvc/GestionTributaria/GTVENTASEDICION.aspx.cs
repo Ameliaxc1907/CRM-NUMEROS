@@ -145,6 +145,11 @@ namespace AspxMvc.GestionTributaria
 
         private bool ValidarVentaAntesDeGuardar()
         {
+            if (EsFacturacionElectronicaSeleccionadaEdicion() && !ProveedorFacturacionElectronicaValido())
+            {
+                mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
+                return false;
+            }
             if (OmitirValidacionesFormularioTemporalmente)
             {
                 if (v.validaNumInt(lblIdVenta.Text) == 0)
@@ -325,6 +330,8 @@ namespace AspxMvc.GestionTributaria
                     chkRequisitos.DataTextField = "descripcion";
                     chkRequisitos.DataValueField = "idDevolucionRequisitos";
                     chkRequisitos.DataBind();
+                    foreach (ListItem requisito in chkRequisitos.Items)
+                        requisito.Text = requisitoLista.ConInicialMayuscula(requisito.Text);
                 }
                 catch (Exception ex)
                 {
@@ -1111,6 +1118,7 @@ namespace AspxMvc.GestionTributaria
                 c.anioHasta = txtAnioFinal.Text;
                 if (ddlMesFinal.SelectedIndex > 0)
                     c.mesHasta = ddlMesFinal.SelectedValue;
+                PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.lineaServicio = ddlServicioLinea.SelectedValue;
@@ -1872,6 +1880,7 @@ namespace AspxMvc.GestionTributaria
                 c.anioHasta = txtAnioFinal.Text;
                 if (ddlMesFinal.SelectedIndex > 0)
                     c.mesHasta = ddlMesFinal.SelectedValue;
+                PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.idServicioTipo = v.validaNumInt(ddlServicioLinea.SelectedValue);

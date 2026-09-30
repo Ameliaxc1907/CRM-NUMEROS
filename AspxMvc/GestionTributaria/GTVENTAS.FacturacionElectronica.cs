@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Web.UI.WebControls;
 
 namespace AspxMvc
@@ -131,15 +132,79 @@ namespace AspxMvc
             pnlFacturacionElectronica.CssClass = "service-parameter-panel efact-config efact-config--full crm-section";
             pnlPeriodosContenedor.Visible = false;
             pnlCantidadServicio.Visible = false;
-            txtValorSolicitar.ReadOnly = true;
             lblMensaje.Text = string.Empty;
 
-            bool debeInicializar = limpiarValores || string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value);
-            if (debeInicializar)
+            if (limpiarValores)
+            {
+                ddlProveedorFacturacionElectronica.SelectedIndex = 0;
+                LimpiarConfiguracionEfact(true);
+                txtValorSolicitar.ReadOnly = true;
+                return;
+            }
+            else if (string.IsNullOrWhiteSpace(ddlProveedorFacturacionElectronica.SelectedValue)
+                && v.validaNumInt(lblIdVenta.Text) > 0)
+            {
+                string proveedor = GestionTributaria.FacturacionElectronicaFlujoService.ExtraerProveedorRegistrado(txtDetalle.Text);
+                ddlProveedorFacturacionElectronica.SelectedValue = string.IsNullOrEmpty(proveedor) ? "Efact" : proveedor;
+            }
+
+            ConfigurarVistaProveedorFacturacionElectronica(true);
+        }
+
+        private bool EsProveedorEfactSeleccionado()
+        {
+            return string.Equals(GestionTributaria.FacturacionElectronicaFlujoService
+                .NormalizarProveedor(ddlProveedorFacturacionElectronica.SelectedValue), "Efact", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void ConfigurarVistaProveedorFacturacionElectronica(bool inicializarEfact)
+        {
+            string proveedor = GestionTributaria.FacturacionElectronicaFlujoService
+                .NormalizarProveedor(ddlProveedorFacturacionElectronica.SelectedValue);
+            bool esEfact = string.Equals(proveedor, "Efact", StringComparison.OrdinalIgnoreCase);
+            pnlConfiguracionEfact.Visible = esEfact;
+
+            if (string.IsNullOrEmpty(proveedor))
+            {
+                txtValorSolicitar.ReadOnly = true;
+                return;
+            }
+
+            txtValorSolicitar.ReadOnly = esEfact;
+            if (!esEfact)
+            {
+                hfFacturacionElectronicaPlan.Value = string.Empty;
+                return;
+            }
+
+            if (inicializarEfact && string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value))
             {
                 hfFacturacionElectronicaPlan.Value = "25";
                 AplicarPlanFacturacionElectronica(false);
             }
+        }
+
+        private void LimpiarConfiguracionEfact(bool limpiarPrecio)
+        {
+            pnlConfiguracionEfact.Visible = false;
+            hfFacturacionElectronicaPlan.Value = string.Empty;
+            txtEfactDocumentosPersonalizados.Text = string.Empty;
+            txtEfactMontoPersonalizado.Text = string.Empty;
+            lblEfactDocumentos.Text = string.Empty;
+            lblEfactSubtotal.Text = string.Empty;
+            lblEfactIva.Text = string.Empty;
+            lblEfactTotal.Text = string.Empty;
+            lblEfactDescripcion.Text = string.Empty;
+            lblEfactTarifa.Text = string.Empty;
+
+            List<string> lineas = (txtDetalle.Text ?? string.Empty)
+                .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(a => a.Trim())
+                .Where(a => !a.StartsWith("Recarga e-fact:", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            txtDetalle.Text = string.Join(Environment.NewLine, lineas.ToArray());
+            if (limpiarPrecio)
+                txtValorSolicitar.Text = string.Empty;
         }
 
         private void AplicarPlanFacturacionElectronica(bool actualizarDetalle)
@@ -212,9 +277,44 @@ namespace AspxMvc
             txtDetalle.Text = string.Join(Environment.NewLine, lineas.ToArray());
         }
 
+        private bool ProveedorFacturacionElectronicaValido()
+        {
+            return !string.IsNullOrEmpty(GestionTributaria.FacturacionElectronicaFlujoService
+                .NormalizarProveedor(ddlProveedorFacturacionElectronica.SelectedValue));
+        }
+
+        private void PrepararDetalleProveedorFacturacionElectronica()
+        {
+            if (EsFacturacionElectronicaSeleccionada() && ProveedorFacturacionElectronicaValido())
+                txtDetalle.Text = GestionTributaria.FacturacionElectronicaFlujoService.AplicarProveedor(
+                    txtDetalle.Text, ddlProveedorFacturacionElectronica.SelectedValue);
+        }
+
+        protected void ddlProveedorFacturacionElectronica_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            bool teniaConfiguracionEfact = !string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value)
+                || (txtDetalle.Text ?? string.Empty).IndexOf("Recarga e-fact:", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (EsProveedorEfactSeleccionado())
+            {
+                ConfigurarVistaProveedorFacturacionElectronica(false);
+                if (string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value))
+                    hfFacturacionElectronicaPlan.Value = "25";
+                AplicarPlanFacturacionElectronica(true);
+            }
+            else
+            {
+                LimpiarConfiguracionEfact(teniaConfiguracionEfact);
+                ConfigurarVistaProveedorFacturacionElectronica(false);
+                if (ProveedorFacturacionElectronicaValido())
+                    lblMensaje.Text = "Ingrese manualmente el precio del servicio.";
+                calculoTotal();
+            }
+            PrepararDetalleProveedorFacturacionElectronica();
+        }
+
         protected void facturacionElectronicaPlan_Command(object sender, CommandEventArgs e)
         {
-            if (!EsFacturacionElectronicaSeleccionada())
+            if (!EsFacturacionElectronicaSeleccionada() || !EsProveedorEfactSeleccionado())
                 return;
 
             hfFacturacionElectronicaPlan.Value = Convert.ToString(e.CommandArgument, CultureInfo.InvariantCulture);
@@ -224,7 +324,7 @@ namespace AspxMvc
 
         protected void facturacionElectronicaDocumentos_Changed(object sender, EventArgs e)
         {
-            if (!EsFacturacionElectronicaSeleccionada())
+            if (!EsFacturacionElectronicaSeleccionada() || !EsProveedorEfactSeleccionado())
                 return;
 
             int documentos;
@@ -246,7 +346,7 @@ namespace AspxMvc
 
         protected void facturacionElectronicaMonto_Changed(object sender, EventArgs e)
         {
-            if (!EsFacturacionElectronicaSeleccionada())
+            if (!EsFacturacionElectronicaSeleccionada() || !EsProveedorEfactSeleccionado())
                 return;
 
             decimal monto = LeerDecimalEfact(txtEfactMontoPersonalizado.Text);

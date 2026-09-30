@@ -10,6 +10,7 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class FacturacionElectronica
     {
+        protected global::System.Web.UI.WebControls.Label lblTituloPagina;
         protected global::System.Web.UI.WebControls.TextBox txtBuscar;
         protected global::System.Web.UI.WebControls.DropDownList ddlServicio;
         protected global::System.Web.UI.WebControls.DropDownList ddlEstado;
@@ -24,8 +25,18 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblMensaje;
         protected global::System.Web.UI.WebControls.Panel pnlGestion;
         protected global::System.Web.UI.WebControls.Label lblGestionTitulo;
+        protected global::System.Web.UI.WebControls.HyperLink lnkAccesoProveedor;
         protected global::System.Web.UI.WebControls.HiddenField hfVentaId;
         protected global::System.Web.UI.WebControls.Label lblGestionContexto;
+        protected global::System.Web.UI.WebControls.Panel pnlCredencialesProveedor;
+        protected global::System.Web.UI.WebControls.Label lblCredTitulo;
+        protected global::System.Web.UI.WebControls.Label lblCredUsuario;
+        protected global::System.Web.UI.WebControls.Label lblCredPassDisplay;
+        protected global::System.Web.UI.HtmlControls.HtmlButton btnToggleCredPass;
+        protected global::System.Web.UI.WebControls.HyperLink lnkCredUrl;
+        protected global::System.Web.UI.WebControls.Label lblCredUrlNoRegistrado;
+        protected global::System.Web.UI.WebControls.Panel pnlCredencialesVacio;
+        protected global::System.Web.UI.WebControls.Label lblCredVacioTitulo;
         protected global::System.Web.UI.WebControls.TextBox txtReferenciaEfact;
         protected global::System.Web.UI.WebControls.TextBox txtFechaFinalizacion;
         protected global::System.Web.UI.WebControls.TextBox txtFechaVencimiento;

@@ -93,6 +93,8 @@ namespace AspxMvc.GestionTributaria
                     chkRequisitos.DataTextField = "descripcion";
                     chkRequisitos.DataValueField = "idDevolucionRequisitos";
                     chkRequisitos.DataBind();
+                    foreach (System.Web.UI.WebControls.ListItem requisito in chkRequisitos.Items)
+                        requisito.Text = requisitoLista.ConInicialMayuscula(requisito.Text);
                 }
                 catch (Exception ex)
                 {

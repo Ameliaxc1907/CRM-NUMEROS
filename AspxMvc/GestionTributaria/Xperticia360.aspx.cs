@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -10,6 +11,7 @@ using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using AspxMvc.Clases;
+using OfficeOpenXml;
 using Telerik.Web.UI;
 
 namespace AspxMvc.GestionTributaria
@@ -38,6 +40,8 @@ namespace AspxMvc.GestionTributaria
             get { return Convert.ToString(ViewState["FiltroLineaServicios"]); }
             set { ViewState["FiltroLineaServicios"] = value ?? String.Empty; }
         }
+
+        private bool descargaGenerada;
 
         private int UsuarioActual
         {
@@ -68,6 +72,12 @@ namespace AspxMvc.GestionTributaria
                 else
                     MostrarVacio();
             }
+        }
+
+        protected override void Render(HtmlTextWriter writer)
+        {
+            if (!descargaGenerada)
+                base.Render(writer);
         }
 
         private DataTable Consultar(string consulta, params SqlParameter[] parametros)
@@ -138,6 +148,8 @@ namespace AspxMvc.GestionTributaria
             pnlAgregarComentario.Visible = false;
             pnlResumen.Visible = false;
             pnlInstruccion.Visible = true;
+            btnExportarPdf.Visible = false;
+            btnExportarExcel.Visible = false;
         }
 
         private void MostrarCliente(int clienteId)
@@ -199,6 +211,8 @@ namespace AspxMvc.GestionTributaria
             pnlAgregarComentario.Visible = true;
             pnlResumen.Visible = true;
             pnlInstruccion.Visible = false;
+            btnExportarPdf.Visible = true;
+            btnExportarExcel.Visible = true;
             CargarFiltroHistorial();
             CargarAtenciones();
         }
@@ -703,30 +717,228 @@ namespace AspxMvc.GestionTributaria
             pnlMensaje.Visible = false;
         }
 
-        protected void btnExportar_Click(object sender, EventArgs e)
+        protected void btnExportarExcel_Click(object sender, EventArgs e)
         {
-            if (ClienteActual <= 0)
+            if (!ValidarClienteParaReporte()) return;
+
+            DataTable cliente = ObtenerClienteReporte();
+            DataTable servicios = ObtenerServiciosReporte();
+            DataTable atenciones = ObtenerAtenciones(false);
+            using (ExcelPackage paquete = new ExcelPackage())
             {
-                MostrarMensaje("Seleccione un cliente antes de exportar el historial.", false);
-                return;
+                var resumen = paquete.Workbook.Worksheets.Add("Cliente");
+                resumen.Cells["A1"].Value = "REPORTE CLIENTE 360";
+                resumen.Cells["A3"].Value = "Cliente";
+                resumen.Cells["B3"].Value = cliente.Rows[0]["Nombre"];
+                resumen.Cells["A4"].Value = "Identificación";
+                resumen.Cells["B4"].Value = cliente.Rows[0]["Identificacion"];
+                resumen.Cells["A5"].Value = "Correo";
+                resumen.Cells["B5"].Value = cliente.Rows[0]["Correo"];
+                resumen.Cells["A6"].Value = "Teléfono";
+                resumen.Cells["B6"].Value = cliente.Rows[0]["Telefono"];
+                resumen.Cells["A7"].Value = "Dirección";
+                resumen.Cells["B7"].Value = cliente.Rows[0]["Direccion"];
+                resumen.Cells["A9"].Value = "Total facturado";
+                resumen.Cells["B9"].Value = lblTotalFacturado.Text;
+                resumen.Cells["A10"].Value = "Total pagado";
+                resumen.Cells["B10"].Value = lblTotalPagado.Text;
+                resumen.Cells["A11"].Value = "Pendiente de cobro";
+                resumen.Cells["B11"].Value = lblPendienteCobro.Text;
+                resumen.Cells.AutoFitColumns();
+
+                var hojaServicios = paquete.Workbook.Worksheets.Add("Servicios");
+                hojaServicios.Cells["A1"].LoadFromDataTable(servicios, true);
+                hojaServicios.Cells.AutoFitColumns();
+                var hojaGestiones = paquete.Workbook.Worksheets.Add("Gestiones");
+                hojaGestiones.Cells["A1"].LoadFromDataTable(atenciones, true);
+                hojaGestiones.Cells.AutoFitColumns();
+
+                DescargarArchivo(paquete.GetAsByteArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "cliente-360-" + ClienteActual + ".xlsx");
             }
-            DataTable datos = ObtenerAtenciones(false);
-            StringBuilder csv = new StringBuilder();
-            csv.AppendLine("Fecha;Usuario;Tipo de atención;Comentario;Estado;Archivo adjunto");
-            foreach (DataRow fila in datos.Rows)
-                csv.Append(EscapeCsv(Convert.ToDateTime(fila["FechaAtencion"]).ToString("dd/MM/yyyy HH:mm"))).Append(';')
-                    .Append(EscapeCsv(Convert.ToString(fila["UsuarioNombre"]))).Append(';')
-                    .Append(EscapeCsv(Convert.ToString(fila["TipoAtencion"]))).Append(';')
-                    .Append(EscapeCsv(Convert.ToString(fila["Comentario"]))).Append(';')
-                    .Append(EscapeCsv(EstadoTexto(fila["Estado"]))).Append(';')
-                    .Append(EscapeCsv(Convert.ToString(fila["ArchivoNombre"]))).AppendLine();
+        }
+
+        protected void btnExportarPdf_Click(object sender, EventArgs e)
+        {
+            if (!ValidarClienteParaReporte()) return;
+
+            DataRow cliente = ObtenerClienteReporte().Rows[0];
+            DataTable servicios = ObtenerServiciosReporte();
+            DataTable atenciones = ObtenerAtenciones(false);
+            List<string> lineas = new List<string>();
+            AgregarLineaPdf(lineas, "REPORTE CLIENTE 360");
+            AgregarLineaPdf(lineas, "Fecha de emisión: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+            AgregarLineaPdf(lineas, "");
+            AgregarLineaPdf(lineas, "DATOS DEL CLIENTE");
+            AgregarLineaPdf(lineas, "Cliente: " + Convert.ToString(cliente["Nombre"]));
+            AgregarLineaPdf(lineas, "Identificación: " + Convert.ToString(cliente["Identificacion"]));
+            AgregarLineaPdf(lineas, "Correo: " + Convert.ToString(cliente["Correo"]));
+            AgregarLineaPdf(lineas, "Teléfono: " + Convert.ToString(cliente["Telefono"]));
+            AgregarLineaPdf(lineas, "Dirección: " + Convert.ToString(cliente["Direccion"]));
+            AgregarLineaPdf(lineas, "Total facturado: " + lblTotalFacturado.Text + " | Total pagado: "
+                + lblTotalPagado.Text + " | Pendiente: " + lblPendienteCobro.Text);
+            AgregarLineaPdf(lineas, "");
+            AgregarLineaPdf(lineas, "SERVICIOS Y TRÁMITES");
+            foreach (DataRow servicio in servicios.Rows)
+                AgregarLineaPdf(lineas, FormatearFechaReporte(servicio["Fecha"]) + " | " + Convert.ToString(servicio["Servicio"])
+                    + " | " + Convert.ToString(servicio["Estado"]) + " | Valor: " + Moneda(servicio["Valor"])
+                    + " | Saldo: " + Moneda(servicio["Saldo"]));
+            if (servicios.Rows.Count == 0) AgregarLineaPdf(lineas, "Sin servicios registrados.");
+            AgregarLineaPdf(lineas, "");
+            AgregarLineaPdf(lineas, "GESTIONES");
+            foreach (DataRow atencion in atenciones.Rows)
+            {
+                AgregarLineaPdf(lineas, FormatearFechaReporte(atencion["FechaAtencion"]) + " | "
+                    + Convert.ToString(atencion["TipoAtencion"]) + " | " + EstadoTexto(atencion["Estado"])
+                    + " | " + Convert.ToString(atencion["UsuarioNombre"]));
+                AgregarLineaPdf(lineas, "  " + Convert.ToString(atencion["Comentario"]));
+            }
+            if (atenciones.Rows.Count == 0) AgregarLineaPdf(lineas, "Sin gestiones registradas.");
+
+            DescargarArchivo(CrearPdfTexto(lineas), "application/pdf", "cliente-360-" + ClienteActual + ".pdf");
+        }
+
+        private bool ValidarClienteParaReporte()
+        {
+            if (ClienteActual > 0 && ObtenerClienteReporte().Rows.Count > 0) return true;
+            MostrarMensaje("Seleccione un cliente antes de generar el reporte.", false);
+            return false;
+        }
+
+        private DataTable ObtenerClienteReporte()
+        {
+            return Consultar(@"SELECT nombreRazonSocial AS Nombre, numeroIdentificacion AS Identificacion,
+                    ISNULL(correo, '') AS Correo,
+                    COALESCE(NULLIF(celular, ''), NULLIF(telefonoConvencional, ''), '') AS Telefono,
+                    ISNULL(direccion, '') AS Direccion
+                FROM CLIENTES WHERE codCliente=@clienteId",
+                new SqlParameter("@clienteId", ClienteActual));
+        }
+
+        private DataTable ObtenerServiciosReporte()
+        {
+            return Consultar(@"SELECT ISNULL(gs.descripcion, 'Servicio') AS Servicio,
+                    ISNULL(NULLIF(cs.estado, ''), 'EN PROCESO') AS Estado,
+                    COALESCE(cs.fechaAnalisis, cs.FechaEntrega, cs.FechaVenta, cs.fechaRegistro) AS Fecha,
+                    COALESCE(NULLIF(LTRIM(RTRIM(ISNULL(cs.mes, '') + CASE WHEN ISNULL(cs.anio, '')='' THEN '' ELSE ' ' + cs.anio END)), ''), 'Sin período') AS Periodo,
+                    ISNULL(cs.total, ISNULL(cs.valor, 0)) AS Valor,
+                    CASE WHEN ISNULL(cs.total, ISNULL(cs.valor,0)) > ISNULL(cs.anticipo,0) + ISNULL(pagos.MontoPagado,0) + ISNULL(cobros.MontoPagado,0)
+                         THEN ISNULL(cs.total,ISNULL(cs.valor,0))-ISNULL(cs.anticipo,0)-ISNULL(pagos.MontoPagado,0)-ISNULL(cobros.MontoPagado,0) ELSE 0 END AS Saldo
+                FROM GTCLIENTESSERVICIOS cs
+                LEFT JOIN GTSERVICIOS gs ON gs.idServicio=cs.idServicio
+                OUTER APPLY (SELECT SUM(ISNULL(p.pago,0)) AS MontoPagado FROM GTPAGOSERVICIOS p WHERE p.idServicio=cs.sec AND ISNULL(p.estado,'') <> 'ELIMINADO') pagos
+                OUTER APPLY (SELECT SUM(ISNULL(cp.MontoPagado,0)) AS MontoPagado FROM CobranzaDocumento d INNER JOIN CobranzaPago cp ON cp.IdDocumentoCartera=d.IdDocumentoCartera WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=cs.sec AND ISNULL(cp.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')) cobros
+                WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
+                  AND UPPER(LTRIM(RTRIM(ISNULL(cs.estado,'')))) <> 'COTIZACION'
+                ORDER BY COALESCE(cs.FechaVenta, cs.fechaRegistro) DESC",
+                new SqlParameter("@clienteId", ClienteActual));
+        }
+
+        private void DescargarArchivo(byte[] contenido, string tipo, string nombre)
+        {
+            if (contenido == null || contenido.Length == 0)
+                throw new InvalidOperationException("No fue posible generar el archivo solicitado.");
+
             Response.Clear();
-            Response.ContentType = "text/csv";
-            Response.ContentEncoding = Encoding.UTF8;
-            Response.AddHeader("Content-Disposition", "attachment; filename=historial-xperticia-" + ClienteActual + ".csv");
-            Response.BinaryWrite(Encoding.UTF8.GetPreamble());
-            Response.Write(csv.ToString());
+            Response.ClearHeaders();
+            Response.BufferOutput = true;
+            Response.ContentType = tipo;
+            Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            Response.Cache.SetNoStore();
+            Response.AddHeader("Content-Disposition", "attachment; filename=\"" + nombre.Replace("\"", String.Empty) + "\"");
+            Response.AddHeader("Content-Length", contenido.Length.ToString(CultureInfo.InvariantCulture));
+            Response.OutputStream.Write(contenido, 0, contenido.Length);
+            descargaGenerada = true;
             HttpContext.Current.ApplicationInstance.CompleteRequest();
+        }
+
+        private static string FormatearFechaReporte(object valor)
+        {
+            DateTime fecha;
+            return DateTime.TryParse(Convert.ToString(valor), out fecha) ? fecha.ToString("dd/MM/yyyy HH:mm") : "Sin fecha";
+        }
+
+        private static void AgregarLineaPdf(List<string> lineas, string texto)
+        {
+            texto = (texto ?? string.Empty).Replace("\r", " ").Replace("\n", " ").TrimEnd();
+            if (texto.Length == 0) { lineas.Add(string.Empty); return; }
+            const int ancho = 92;
+            while (texto.Length > ancho)
+            {
+                int corte = texto.LastIndexOf(' ', ancho);
+                if (corte < 1) corte = ancho;
+                lineas.Add(texto.Substring(0, corte).Trim());
+                texto = texto.Substring(corte).TrimStart();
+            }
+            lineas.Add(texto);
+        }
+
+        private static byte[] CrearPdfTexto(List<string> lineas)
+        {
+            const int lineasPorPagina = 50;
+            List<List<string>> paginas = new List<List<string>>();
+            for (int i = 0; i < lineas.Count; i += lineasPorPagina)
+                paginas.Add(lineas.Skip(i).Take(lineasPorPagina).ToList());
+            if (paginas.Count == 0) paginas.Add(new List<string> { "Reporte sin datos." });
+
+            Encoding codificacion = Encoding.GetEncoding(1252);
+            int fuenteId = 3 + paginas.Count * 2;
+            byte[][] objetos = new byte[fuenteId + 1][];
+            objetos[1] = codificacion.GetBytes("<< /Type /Catalog /Pages 2 0 R >>");
+            string hijos = string.Join(" ", Enumerable.Range(0, paginas.Count).Select(i => (3 + i * 2) + " 0 R"));
+            objetos[2] = codificacion.GetBytes("<< /Type /Pages /Kids [" + hijos + "] /Count " + paginas.Count + " >>");
+            for (int i = 0; i < paginas.Count; i++)
+            {
+                int paginaId = 3 + i * 2;
+                int contenidoId = paginaId + 1;
+                objetos[paginaId] = codificacion.GetBytes("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 " + fuenteId + " 0 R >> >> /Contents " + contenidoId + " 0 R >>");
+                StringBuilder contenido = new StringBuilder("BT\n/F1 10 Tf\n45 755 Td\n13 TL\n");
+                foreach (string linea in paginas[i])
+                    contenido.Append('(').Append(EscaparPdf(linea)).Append(") Tj\nT*\n");
+                contenido.Append("ET");
+                byte[] flujo = codificacion.GetBytes(contenido.ToString());
+                objetos[contenidoId] = Combinar(codificacion.GetBytes("<< /Length " + flujo.Length + " >>\nstream\n"), flujo, codificacion.GetBytes("\nendstream"));
+            }
+            objetos[fuenteId] = codificacion.GetBytes("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+
+            using (MemoryStream salida = new MemoryStream())
+            {
+                EscribirPdf(salida, codificacion, "%PDF-1.4\n");
+                long[] posiciones = new long[objetos.Length];
+                for (int i = 1; i < objetos.Length; i++)
+                {
+                    posiciones[i] = salida.Position;
+                    EscribirPdf(salida, codificacion, i + " 0 obj\n");
+                    salida.Write(objetos[i], 0, objetos[i].Length);
+                    EscribirPdf(salida, codificacion, "\nendobj\n");
+                }
+                long inicioXref = salida.Position;
+                EscribirPdf(salida, codificacion, "xref\n0 " + objetos.Length + "\n0000000000 65535 f \n");
+                for (int i = 1; i < objetos.Length; i++)
+                    EscribirPdf(salida, codificacion, posiciones[i].ToString("D10", CultureInfo.InvariantCulture) + " 00000 n \n");
+                EscribirPdf(salida, codificacion, "trailer\n<< /Size " + objetos.Length + " /Root 1 0 R >>\nstartxref\n" + inicioXref + "\n%%EOF");
+                return salida.ToArray();
+            }
+        }
+
+        private static string EscaparPdf(string texto)
+        {
+            return (texto ?? string.Empty).Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
+        }
+
+        private static byte[] Combinar(params byte[][] partes)
+        {
+            int tamano = partes.Sum(a => a.Length);
+            byte[] resultado = new byte[tamano];
+            int posicion = 0;
+            foreach (byte[] parte in partes) { System.Buffer.BlockCopy(parte, 0, resultado, posicion, parte.Length); posicion += parte.Length; }
+            return resultado;
+        }
+
+        private static void EscribirPdf(Stream destino, Encoding codificacion, string texto)
+        {
+            byte[] datos = codificacion.GetBytes(texto);
+            destino.Write(datos, 0, datos.Length);
         }
 
         private void MostrarMensaje(string mensaje, bool exitoso)

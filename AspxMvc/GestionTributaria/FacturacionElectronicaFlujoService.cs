@@ -4,17 +4,105 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace AspxMvc.GestionTributaria
 {
     internal static class FacturacionElectronicaFlujoService
     {
         internal const int EstadoProceso = 10;
+        private const string PrefijoProveedor = "Proveedor de facturación electrónica:";
+        private static readonly string[] Proveedores = { "Facturador SRI", "Efact", "iConta", "Contifico", "Perseo", "Fenix" };
+
+        internal static string NormalizarProveedor(string proveedor)
+        {
+            string buscado = Normalizar(proveedor).Replace(" ", string.Empty).Replace("-", string.Empty);
+            foreach (string opcion in Proveedores)
+            {
+                string normalizado = Normalizar(opcion).Replace(" ", string.Empty).Replace("-", string.Empty);
+                if (buscado == normalizado)
+                    return opcion;
+            }
+            return string.Empty;
+        }
+
+        internal static string ExtraerProveedorRegistrado(string detalle)
+        {
+            foreach (string linea in (detalle ?? string.Empty).Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string texto = linea.Trim();
+                if (texto.StartsWith(PrefijoProveedor, StringComparison.OrdinalIgnoreCase))
+                    return NormalizarProveedor(texto.Substring(PrefijoProveedor.Length).Trim());
+            }
+
+            string detalleNorm = Normalizar(detalle ?? string.Empty).Replace(" ", string.Empty).Replace("-", string.Empty);
+            foreach (string opcion in Proveedores)
+            {
+                if (string.Equals(opcion, "Facturador SRI", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string normalizado = Normalizar(opcion).Replace(" ", string.Empty).Replace("-", string.Empty);
+                if (detalleNorm.Contains(normalizado))
+                    return opcion;
+            }
+
+            return string.Empty;
+        }
+
+        internal static string ObtenerProveedor(string detalle)
+        {
+            string proveedor = ExtraerProveedorRegistrado(detalle);
+            return string.IsNullOrEmpty(proveedor) ? "Efact" : proveedor;
+        }
+
+        internal static string AplicarProveedor(string detalle, string proveedor)
+        {
+            proveedor = NormalizarProveedor(proveedor);
+            if (string.IsNullOrEmpty(proveedor))
+                return detalle ?? string.Empty;
+
+            List<string> lineas = (detalle ?? string.Empty)
+                .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(a => a.Trim())
+                .Where(a => !a.StartsWith(PrefijoProveedor, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            lineas.Insert(0, PrefijoProveedor + " " + proveedor);
+            return string.Join(Environment.NewLine, lineas.ToArray());
+        }
+
+        internal static bool InstitucionCorresponde(string institucion, string proveedor)
+        {
+            string nombre = Normalizar(institucion).Replace(" ", string.Empty).Replace("-", string.Empty);
+            string proveedorValido = NormalizarProveedor(proveedor);
+            if (string.Equals(proveedorValido, "Facturador SRI", StringComparison.OrdinalIgnoreCase))
+                return nombre.Contains("SRI") || nombre.Contains("SERVICIODERENTASINTERNAS");
+            string buscado = Normalizar(proveedorValido).Replace(" ", string.Empty).Replace("-", string.Empty);
+            return !string.IsNullOrEmpty(buscado) && nombre.Contains(buscado);
+        }
+
+        internal static string ExtraerUrlAcceso(string datosAdicionales)
+        {
+            string valor = (datosAdicionales ?? string.Empty).Trim();
+            Match enlace = Regex.Match(valor, @"https?://[^\s,;]+", RegexOptions.IgnoreCase);
+            if (enlace.Success)
+                valor = enlace.Value.TrimEnd('.', ')', ']', '}', '>', '\"', '\'');
+            else if (!valor.Contains(" ") && valor.Contains(".") && !valor.Contains("://"))
+                valor = "https://" + valor;
+
+            Uri uri;
+            return Uri.TryCreate(valor, UriKind.Absolute, out uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                ? uri.AbsoluteUri : string.Empty;
+        }
 
         internal static bool EsServicio(string descripcion)
         {
             string nombre = Normalizar(descripcion);
             return nombre == "FACTURACION ELECTRONICA" || nombre == "FIRMA ELECTRONICA";
+        }
+
+        internal static bool EsFacturacionElectronica(string descripcion)
+        {
+            return Normalizar(descripcion) == "FACTURACION ELECTRONICA";
         }
 
         internal static bool EsVenta(int ventaId)

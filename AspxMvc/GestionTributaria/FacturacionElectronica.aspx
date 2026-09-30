@@ -109,6 +109,14 @@
 
         #fePage .fe-panel { overflow: hidden; }
 
+        #fePage .fe-provider-link {
+            margin-left: 12px;
+            color: #0369a1;
+            font-size: .82rem;
+            font-weight: 750;
+            text-decoration: underline;
+        }
+
         #fePage .fe-panel-title {
             padding: 14px 18px;
             border-bottom: 1px solid #cce4f5;
@@ -239,6 +247,116 @@
         }
 
         #fePage .fe-panel-heading .fe-panel-title { padding: 0; border: 0; background: transparent; }
+
+        #fePage .fe-heading-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        #fePage .fe-credentials-card {
+            margin-bottom: 16px;
+            padding: 14px 18px;
+            border: 1px solid #bae6fd;
+            border-radius: 9px;
+            background: #f8fcff;
+            box-shadow: 0 1px 4px rgba(14, 165, 233, .06);
+        }
+
+        #fePage .fe-credentials-header {
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0f2fe;
+        }
+
+        #fePage .fe-credentials-title {
+            color: #0369a1;
+            font-size: .8rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        #fePage .fe-credentials-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 768px) {
+            #fePage .fe-credentials-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        #fePage .fe-credential-col {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        #fePage .fe-credential-label {
+            color: #64748b;
+            font-size: .74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+        }
+
+        #fePage .fe-credential-val-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 28px;
+        }
+
+        #fePage .fe-credential-value {
+            color: #0f172a;
+            font-size: .88rem;
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        #fePage .fe-btn-toggle-pass {
+            padding: 3px 9px;
+            border: 1px solid #7dd3fc;
+            border-radius: 5px;
+            background: #ffffff;
+            color: #0369a1;
+            font-size: .75rem;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1.2;
+            transition: all .15s ease;
+        }
+
+        #fePage .fe-btn-toggle-pass:hover {
+            background: #e0f2fe;
+            border-color: #0284c7;
+        }
+
+        #fePage .fe-credential-link {
+            display: inline-flex;
+            align-items: center;
+            color: #0284c7;
+            font-size: .88rem;
+            font-weight: 700;
+            text-decoration: underline;
+            min-height: 28px;
+        }
+
+        #fePage .fe-credential-link:hover {
+            color: #0369a1;
+        }
+
+        #fePage .fe-credentials-empty {
+            color: #64748b;
+            font-size: .85rem;
+            font-style: italic;
+            padding: 4px 0;
+        }
 
         #fePage .fe-count {
             padding: 4px 9px;
@@ -398,10 +516,10 @@
         <header class="fe-header">
             <div>
                 <div class="fe-kicker">Servicio al Cliente</div>
-                <h1>Facturación electrónica</h1>
-                <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación electrónica E-fact y firma electrónica.</p>
+                <h1><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label></h1>
+                <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación y firma electrónica.</p>
             </div>
-            <div class="fe-system"><span class="fe-system-dot"></span>E-fact y Firma electrónica</div>
+            <div class="fe-system"><span class="fe-system-dot"></span>Facturación y Firma electrónica</div>
         </header>
 
         <section class="fe-panel fe-filters" aria-label="Filtros de búsqueda">
@@ -461,11 +579,48 @@
 
         <asp:Panel ID="pnlGestion" runat="server" CssClass="fe-panel fe-management" Visible="False">
             <div class="fe-panel-heading">
-                <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar orden E-fact" CssClass="fe-panel-title"></asp:Label>
+                <div class="fe-heading-group">
+                    <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar Orden" CssClass="fe-panel-title"></asp:Label>
+                    <asp:HyperLink ID="lnkAccesoProveedor" runat="server" CssClass="fe-provider-link" Target="_blank" rel="noopener noreferrer" Visible="False"></asp:HyperLink>
+                </div>
             </div>
             <div class="fe-management-body">
                 <asp:HiddenField ID="hfVentaId" runat="server" />
                 <asp:Label ID="lblGestionContexto" runat="server" CssClass="fe-management-context"></asp:Label>
+
+                <asp:Panel ID="pnlCredencialesProveedor" runat="server" CssClass="fe-credentials-card" Visible="False">
+                    <div class="fe-credentials-header">
+                        <asp:Label ID="lblCredTitulo" runat="server" CssClass="fe-credentials-title" Text="ACCESO AL SERVICIO"></asp:Label>
+                    </div>
+                    <div class="fe-credentials-grid">
+                        <div class="fe-credential-col">
+                            <span class="fe-credential-label">Usuario</span>
+                            <asp:Label ID="lblCredUsuario" runat="server" CssClass="fe-credential-value"></asp:Label>
+                        </div>
+                        <div class="fe-credential-col">
+                            <span class="fe-credential-label">Contraseña</span>
+                            <div class="fe-credential-val-row">
+                                <asp:Label ID="lblCredPassDisplay" runat="server" CssClass="fe-credential-value" data-masked="1" Text="••••••••"></asp:Label>
+                                <button type="button" id="btnToggleCredPass" runat="server" class="fe-btn-toggle-pass" onclick="toggleCredPassword(this);">Ver</button>
+                            </div>
+                        </div>
+                        <div class="fe-credential-col">
+                            <span class="fe-credential-label">Link</span>
+                            <asp:HyperLink ID="lnkCredUrl" runat="server" CssClass="fe-credential-link" Target="_blank" rel="noopener noreferrer" Visible="False"></asp:HyperLink>
+                            <asp:Label ID="lblCredUrlNoRegistrado" runat="server" CssClass="fe-credentials-empty" Text="Link de acceso no registrado." Visible="False"></asp:Label>
+                        </div>
+                    </div>
+                </asp:Panel>
+
+                <asp:Panel ID="pnlCredencialesVacio" runat="server" CssClass="fe-credentials-card" Visible="False">
+                    <div class="fe-credentials-header">
+                        <asp:Label ID="lblCredVacioTitulo" runat="server" CssClass="fe-credentials-title" Text="ACCESO AL SERVICIO"></asp:Label>
+                    </div>
+                    <div class="fe-credentials-empty">
+                        No existen credenciales registradas para este servicio.
+                    </div>
+                </asp:Panel>
+
                 <div class="fe-management-grid">
                     <div class="fe-field">
                         <label for="<%= txtReferenciaEfact.ClientID %>">Referencia u orden de E-fact *</label>
@@ -546,4 +701,25 @@
             </asp:Panel>
         </section>
     </main>
+
+    <script type="text/javascript">
+        function toggleCredPassword(btn) {
+            if (!btn) return;
+            var wrap = btn.closest('.fe-credential-val-row');
+            if (!wrap) return;
+            var span = wrap.querySelector('.fe-credential-value');
+            if (!span) return;
+            var pass = span.getAttribute('data-pass') || '';
+            var isMasked = span.getAttribute('data-masked') === '1';
+            if (isMasked) {
+                span.textContent = pass;
+                span.setAttribute('data-masked', '0');
+                btn.textContent = 'Ocultar';
+            } else {
+                span.textContent = '••••••••';
+                span.setAttribute('data-masked', '1');
+                btn.textContent = 'Ver';
+            }
+        }
+    </script>
 </asp:Content>

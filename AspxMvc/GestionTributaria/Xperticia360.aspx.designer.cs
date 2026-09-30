@@ -8,7 +8,8 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class Xperticia360
     {
-        protected global::System.Web.UI.WebControls.Button btnExportar;
+        protected global::System.Web.UI.WebControls.Button btnExportarPdf;
+        protected global::System.Web.UI.WebControls.Button btnExportarExcel;
         protected global::System.Web.UI.WebControls.Button btnLimpiar;
         protected global::Telerik.Web.UI.RadComboBox txtBusquedaCliente;
         protected global::System.Web.UI.WebControls.Panel pnlInstruccion;

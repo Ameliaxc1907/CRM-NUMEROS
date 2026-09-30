@@ -310,7 +310,8 @@ namespace AspxMvc.GestionTributaria
             DataTable datos = new DataTable();
             using (SqlConnection conexion = new SqlConnection(cadenaConexion))
             using (SqlCommand comando = new SqlCommand(@"
-                SELECT V.sec, ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec)) AS Proceso,
+                SELECT V.sec, V.idCliente, V.Detalle,
+                       ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec)) AS Proceso,
                        C.nombreRazonSocial AS Cliente, S.descripcion AS Servicio, V.estadoProceso,
                        ISNULL(V.asignacionUsuario, 0) AS AsignacionUsuario,
                        G.ReferenciaEfact, G.FechaFinalizacion, G.FechaVencimiento, G.Resultado, G.Observacion,
@@ -343,7 +344,16 @@ namespace AspxMvc.GestionTributaria
             }
 
             hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
-            lblGestionTitulo.Text = soloLectura ? "Cierre de la orden E-fact" : "Gestionar orden E-fact";
+            string servicio = Convert.ToString(fila["Servicio"]);
+            bool esFacturacion = FacturacionElectronicaFlujoService.EsFacturacionElectronica(servicio);
+            string proveedor = esFacturacion
+                ? FacturacionElectronicaFlujoService.ObtenerProveedor(Convert.ToString(fila["Detalle"]))
+                : "Firma Electrónica";
+            lblTituloPagina.Text = esFacturacion
+                ? "Facturación Electrónica - " + proveedor
+                : "Firma Electrónica";
+            lblGestionTitulo.Text = (soloLectura ? "Cierre de la Orden " : "Gestionar Orden ") + proveedor;
+            ConfigurarCredencialesProveedor(LeerEntero(fila["idCliente"]), proveedor, esFacturacion);
             lblGestionContexto.Text = "Proceso " + Convert.ToString(fila["Proceso"]) + " · "
                 + Convert.ToString(fila["Cliente"]) + " · " + Convert.ToString(fila["Servicio"]);
             txtReferenciaEfact.Text = Convert.ToString(fila["ReferenciaEfact"]);
@@ -372,6 +382,104 @@ namespace AspxMvc.GestionTributaria
         {
             pnlGestion.Visible = false;
             hfVentaId.Value = string.Empty;
+            lblTituloPagina.Text = "Facturación electrónica";
+            lnkAccesoProveedor.Visible = false;
+            lnkAccesoProveedor.NavigateUrl = string.Empty;
+            pnlCredencialesProveedor.Visible = false;
+            pnlCredencialesVacio.Visible = false;
+        }
+
+        private void ConfigurarCredencialesProveedor(int clienteId, string proveedor, bool esFacturacion)
+        {
+            lnkAccesoProveedor.Visible = false;
+            lnkAccesoProveedor.NavigateUrl = string.Empty;
+            pnlCredencialesProveedor.Visible = false;
+            pnlCredencialesVacio.Visible = false;
+
+            if (!esFacturacion || clienteId <= 0)
+                return;
+
+            string proveedorMayus = (proveedor ?? string.Empty).ToUpperInvariant();
+            DataTable credenciales = new DataTable();
+            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
+            using (SqlCommand comando = new SqlCommand(@"
+                SELECT sec, Institucion, NombreUsuario, Password, DatosAdicionales
+                  FROM CLIENTEPASSWORD
+                 WHERE idCliente = @cliente
+                 ORDER BY sec DESC", conexion))
+            {
+                comando.Parameters.Add("@cliente", SqlDbType.Int).Value = clienteId;
+                using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
+                    adaptador.Fill(credenciales);
+            }
+
+            DataRow credencialEncontrada = null;
+            foreach (DataRow credencial in credenciales.Rows)
+            {
+                if (FacturacionElectronicaFlujoService.InstitucionCorresponde(
+                    Convert.ToString(credencial["Institucion"]), proveedor))
+                {
+                    credencialEncontrada = credencial;
+                    break;
+                }
+            }
+
+            if (credencialEncontrada == null)
+            {
+                lblCredVacioTitulo.Text = "ACCESO A " + proveedorMayus;
+                pnlCredencialesVacio.Visible = true;
+                return;
+            }
+
+            pnlCredencialesProveedor.Visible = true;
+            lblCredTitulo.Text = "ACCESO A " + proveedorMayus;
+
+            string usuario = Convert.ToString(credencialEncontrada["NombreUsuario"]).Trim();
+            lblCredUsuario.Text = string.IsNullOrEmpty(usuario) ? "No registrado" : usuario;
+
+            string contrasena = Convert.ToString(credencialEncontrada["Password"]);
+            if (string.IsNullOrEmpty(contrasena))
+            {
+                lblCredPassDisplay.Text = "No registrada";
+                lblCredPassDisplay.Attributes["data-masked"] = "0";
+                lblCredPassDisplay.Attributes["data-pass"] = string.Empty;
+                btnToggleCredPass.Visible = false;
+            }
+            else
+            {
+                lblCredPassDisplay.Text = "••••••••";
+                lblCredPassDisplay.Attributes["data-masked"] = "1";
+                lblCredPassDisplay.Attributes["data-pass"] = contrasena;
+                btnToggleCredPass.Visible = true;
+                btnToggleCredPass.InnerText = "Ver";
+            }
+
+            string enlace = FacturacionElectronicaFlujoService.ExtraerUrlAcceso(
+                Convert.ToString(credencialEncontrada["DatosAdicionales"]));
+
+            if (!string.IsNullOrEmpty(enlace))
+            {
+                string textoLink = "Acceder a " + proveedor + " ↗";
+
+                lnkAccesoProveedor.NavigateUrl = enlace;
+                lnkAccesoProveedor.Text = textoLink;
+                lnkAccesoProveedor.Attributes["rel"] = "noopener noreferrer";
+                lnkAccesoProveedor.Target = "_blank";
+                lnkAccesoProveedor.Visible = true;
+
+                lnkCredUrl.NavigateUrl = enlace;
+                lnkCredUrl.Text = textoLink;
+                lnkCredUrl.Attributes["rel"] = "noopener noreferrer";
+                lnkCredUrl.Target = "_blank";
+                lnkCredUrl.Visible = true;
+                lblCredUrlNoRegistrado.Visible = false;
+            }
+            else
+            {
+                lnkAccesoProveedor.Visible = false;
+                lnkCredUrl.Visible = false;
+                lblCredUrlNoRegistrado.Visible = true;
+            }
         }
 
         private void MostrarMensaje(string mensaje, bool exitoso)

@@ -798,6 +798,16 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.HiddenField hfFacturacionElectronicaPlan;
 
         /// <summary>
+        /// Control ddlProveedorFacturacionElectronica.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.DropDownList ddlProveedorFacturacionElectronica;
+
+        /// <summary>
+        /// Control pnlConfiguracionEfact.
+        /// </summary>
+        protected global::System.Web.UI.WebControls.Panel pnlConfiguracionEfact;
+
+        /// <summary>
         /// Control btnEfact25.
         /// </summary>
         /// <remarks>

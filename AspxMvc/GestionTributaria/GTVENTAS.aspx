@@ -1937,10 +1937,36 @@
                                     <asp:HiddenField ID="hfFacturacionElectronicaPlan" runat="server" />
                                     <div class="efact-heading">
                                         <div>
+                                            <span class="service-parameter-heading">Proveedor de facturaci&oacute;n electr&oacute;nica</span>
+                                            <span class="service-parameter-help">Seleccione primero la plataforma solicitada por el cliente.</span>
+                                        </div>
+                                        <span class="efact-badge">Facturaci&oacute;n electr&oacute;nica</span>
+                                    </div>
+
+                                    <div class="service-parameter-grid">
+                                        <div class="form-item">
+                                            <label class="label-modern" for="<%= ddlProveedorFacturacionElectronica.ClientID %>">Proveedor de facturaci&oacute;n electr&oacute;nica *</label>
+                                            <asp:DropDownList ID="ddlProveedorFacturacionElectronica" runat="server" CssClass="input-modern-full"
+                                                AutoPostBack="True" OnSelectedIndexChanged="ddlProveedorFacturacionElectronica_SelectedIndexChanged">
+                                                <asp:ListItem Value="">Seleccione un proveedor</asp:ListItem>
+                                                <asp:ListItem Value="Facturador SRI">Facturador SRI</asp:ListItem>
+                                                <asp:ListItem Value="Efact">Efact</asp:ListItem>
+                                                <asp:ListItem Value="iConta">iConta</asp:ListItem>
+                                                <asp:ListItem Value="Contifico">Contifico</asp:ListItem>
+                                                <asp:ListItem Value="Perseo">Perseo</asp:ListItem>
+                                                <asp:ListItem Value="Fenix">Fenix</asp:ListItem>
+                                            </asp:DropDownList>
+                                            <span class="service-parameter-help">Seleccione la plataforma solicitada por el cliente.</span>
+                                        </div>
+                                    </div>
+
+                                    <asp:Panel ID="pnlConfiguracionEfact" runat="server" Visible="False">
+                                    <div class="efact-heading">
+                                        <div>
                                             <span class="service-parameter-heading">Plan / Recarga e-fact</span>
                                             <span class="service-parameter-help">Seleccione la cantidad de documentos. Los precios mostrados ya incluyen IVA.</span>
                                         </div>
-                                        <span class="efact-badge">Facturaci&oacute;n electr&oacute;nica</span>
+                                        <span class="efact-badge">Efact</span>
                                     </div>
 
                                     <div class="efact-plan-grid" role="group" aria-label="Planes de recarga e-fact">
@@ -2031,6 +2057,7 @@
                                         <span aria-hidden="true">&#10003;</span>
                                         <div><strong>La recarga no caduca.</strong> El cliente podr&aacute; adquirir nuevas recargas cuando las necesite.</div>
                                     </div>
+                                    </asp:Panel>
                                 </asp:Panel>
 
                                 <asp:Panel ID="pnlAsesoriaContable" runat="server" Visible="False" CssClass="service-parameter-panel asesoria-contable-panel crm-section">

@@ -401,6 +401,13 @@
             var pestana = abrirServicios ? document.querySelector('[data-x360-section="servicios"]') : document.querySelector('.x360-section-tab');
             navegarSeccionCliente(pestana, abrirServicios ? 'servicios' : '#x360ResumenCliente');
         }
+        function prepararDescargaCliente360() {
+            function ocultarCarga() {
+                if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
+            }
+            setTimeout(ocultarCarga, 350);
+            setTimeout(ocultarCarga, 1500);
+        }
         if (window.Sys && Sys.Application) Sys.Application.add_load(cargarCliente360); else window.addEventListener('load', cargarCliente360);
     </script>
 </asp:Content>
@@ -410,7 +417,7 @@
         <div class="x360-card x360-client-command">
             <div class="x360-header">
                 <div class="x360-title-line"><div class="x360-title-icon"><svg class="x360-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><path d="M16 5.5a3 3 0 0 1 0 5.7M21 20c0-2.7-1.8-5-4.3-5.7"></path></svg></div><div><h2>Cliente 360</h2><p class="x360-subtitle">Consulta el historial de atención y registra comentarios del cliente.</p></div></div>
-                <div class="x360-actions"><asp:Button ID="btnExportar" runat="server" Text="Exportar historial" CssClass="x360-btn" Visible="false" OnClick="btnExportar_Click" /><asp:Button ID="btnLimpiar" runat="server" Text="Limpiar selección" CssClass="x360-btn" OnClick="btnLimpiar_Click" /><a class="x360-btn x360-btn-primary" href="#nueva-atencion">Nueva atención&nbsp; <i class="fa fa-plus"></i></a></div>
+                <div class="x360-actions"><asp:Button ID="btnExportarPdf" runat="server" Text="Reporte PDF" CssClass="x360-btn" Visible="false" OnClick="btnExportarPdf_Click" OnClientClick="prepararDescargaCliente360();" /><asp:Button ID="btnExportarExcel" runat="server" Text="Reporte Excel" CssClass="x360-btn" Visible="false" OnClick="btnExportarExcel_Click" OnClientClick="prepararDescargaCliente360();" /><asp:Button ID="btnLimpiar" runat="server" Text="Limpiar selección" CssClass="x360-btn" OnClick="btnLimpiar_Click" /><a class="x360-btn x360-btn-primary" href="#nueva-atencion">Nueva atención&nbsp; <i class="fa fa-plus"></i></a></div>
             </div>
             <div class="x360-search-row"><div class="x360-search-field"><label class="x360-label">Cliente <span class="x360-required">*</span></label><telerik:RadComboBox ID="txtBusquedaCliente" runat="server" EmptyMessage="Escribe nombre, apellido o identificación..." Width="100%" DropDownWidth="520" MaxHeight="320px" DropDownCssClass="x360-client-dropdown" ExpandDirection="Down" Filter="Contains" EnableLoadOnDemand="true" EnableItemCaching="false" ItemsPerRequest="50" MarkFirstMatch="false" AllowCustomText="true" AutoPostBack="true" OnItemsRequested="txtBusquedaCliente_ItemsRequested" OnSelectedIndexChanged="txtBusquedaCliente_SelectedIndexChanged"></telerik:RadComboBox></div><asp:Panel ID="pnlInstruccion" runat="server" CssClass="x360-info"><i class="fa fa-info-circle"></i>&nbsp; Selecciona un cliente para consultar su historial completo de atenciones.</asp:Panel></div>
         </div>

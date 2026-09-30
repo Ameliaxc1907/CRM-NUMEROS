@@ -1915,6 +1915,8 @@ namespace AspxMvc
                     chkRequisitos.DataTextField = "descripcion";
                     chkRequisitos.DataValueField = "idDevolucionRequisitos";
                     chkRequisitos.DataBind();
+                    foreach (ListItem requisito in chkRequisitos.Items)
+                        requisito.Text = requisitoLista.ConInicialMayuscula(requisito.Text);
                 }
                 catch (Exception ex)
                 {
@@ -2843,6 +2845,11 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE EL SERVICIO A REALIZAR");
                 return false;
             }
+            if (EsFacturacionElectronicaSeleccionada() && !ProveedorFacturacionElectronicaValido())
+            {
+                mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
+                return false;
+            }
             if (v.validaNumInt(ddlServicios.SelectedValue) == 97
                 && (!txtProyeccionAnioFiscal.SelectedDate.HasValue
                     || txtProyeccionAnioFiscal.SelectedDate.Value.Year < 2000
@@ -3116,6 +3123,7 @@ namespace AspxMvc
                 c.anioHasta = txtAnioFinal.Text;
                 if (ddlMesFinal.SelectedIndex > 0)
                     c.mesHasta = ddlMesFinal.SelectedValue;
+                PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.lineaServicio = ddlServicioLinea.SelectedValue;
@@ -4431,6 +4439,7 @@ namespace AspxMvc
                 c.anioHasta = txtAnioFinal.Text;
                 if (ddlMesFinal.SelectedIndex > 0)
                     c.mesHasta = ddlMesFinal.SelectedValue;
+                PrepararDetalleProveedorFacturacionElectronica();
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.idServicioTipo = v.validaNumInt(ddlServicioLinea.SelectedValue);
@@ -4700,5 +4709,17 @@ class requisitoLista
     string descripcion;
 
     public int Id { get => id; set => id = value; }
-    public string Descripcion { get => descripcion; set => descripcion = value; }
+    public string Descripcion { get => descripcion; set => descripcion = ConInicialMayuscula(value); }
+
+    public static string ConInicialMayuscula(string texto)
+    {
+        if (string.IsNullOrEmpty(texto)) return texto;
+        for (int i = 0; i < texto.Length; i++)
+        {
+            if (!char.IsLetter(texto[i])) continue;
+            char inicial = char.ToUpper(texto[i], CultureInfo.GetCultureInfo("es-EC"));
+            return inicial == texto[i] ? texto : texto.Substring(0, i) + inicial + texto.Substring(i + 1);
+        }
+        return texto;
+    }
 }
