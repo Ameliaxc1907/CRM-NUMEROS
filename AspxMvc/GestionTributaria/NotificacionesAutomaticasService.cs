@@ -31,8 +31,9 @@ namespace AspxMvc
 
         internal static void NotificarFacturacionElectronica(int idVenta, int emisorId)
         {
+            string bandeja = ObtenerBandejaElectronica(idVenta);
             NotificarPerfiles(idVenta, emisorId, VentaFacturacionElectronica,
-                "Nueva venta disponible en Facturación Electrónica de Servicio al Cliente.",
+                "Nueva venta disponible en " + bandeja + " de Servicio al Cliente.",
                 new[] { 5, 8 }, true);
         }
 
@@ -48,8 +49,9 @@ namespace AspxMvc
                     return;
                 if (GestionTributaria.FacturacionElectronicaFlujoService.EsServicio(servicio == null ? string.Empty : servicio.descripcion))
                 {
+                    string bandeja = NombreBandejaElectronica(servicio == null ? string.Empty : servicio.descripcion);
                     CrearParaPerfiles(db, registro, emisorId, VentaFacturacionElectronica,
-                        "Venta de Facturación/Firma Electrónica actualizada por Comercial.", new[] { 5, 8 }, false);
+                        "Venta de " + bandeja + " actualizada por Comercial.", new[] { 5, 8 }, false);
                     db.SaveChanges();
                     return;
                 }
@@ -60,6 +62,25 @@ namespace AspxMvc
                 CrearParaPerfiles(db, registro, emisorId, RegistroEditado, tipo, new[] { 4, 10 }, false);
                 db.SaveChanges();
             }
+        }
+
+        private static string ObtenerBandejaElectronica(int idVenta)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                string servicio = (from venta in db.GTCLIENTESSERVICIOS
+                                   join catalogo in db.GTSERVICIOS on venta.idServicio equals catalogo.idServicio
+                                   where venta.sec == idVenta
+                                   select catalogo.descripcion).FirstOrDefault();
+                return NombreBandejaElectronica(servicio);
+            }
+        }
+
+        private static string NombreBandejaElectronica(string servicio)
+        {
+            return (servicio ?? string.Empty).IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0
+                ? "Firma Electrónica"
+                : "Facturación Electrónica";
         }
 
         internal static void NotificarContratoAceptado(int idVenta, int emisorId)

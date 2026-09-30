@@ -39,7 +39,12 @@ namespace AspxMvc.GestionTributaria
             }
 
             if (!IsPostBack)
+            {
+                CargarComerciales();
                 CargarBandeja();
+                if (pnlRetornos.Visible)
+                    MostrarRespuestaRetorno(0);
+            }
         }
 
         protected void btnConsultar_Click(object sender, EventArgs e)
@@ -52,13 +57,40 @@ namespace AspxMvc.GestionTributaria
         protected void btnLimpiar_Click(object sender, EventArgs e)
         {
             txtBuscar.Text = string.Empty;
-            ddlServicio.SelectedValue = string.Empty;
             ddlEstado.SelectedValue = "10";
             txtFechaDesde.Text = string.Empty;
             txtFechaHasta.Text = string.Empty;
             gvVentas.PageIndex = 0;
             OcultarGestion();
             CargarBandeja();
+        }
+
+        protected void btnVerRetornos_Click(object sender, EventArgs e)
+        {
+            MostrarRespuestaRetorno(0);
+        }
+
+        protected void btnCerrarRespuestaRetorno_Click(object sender, EventArgs e)
+        {
+            pnlRespuestaRetorno.Visible = false;
+            hfRespuestaVentaId.Value = string.Empty;
+        }
+
+        protected void btnGestionarRespuesta_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfRespuestaVentaId.Value, out ventaId) || ventaId <= 0)
+                return;
+
+            pnlRespuestaRetorno.Visible = false;
+            MostrarGestion(ventaId, false);
+        }
+
+        protected void btnVerRespuestaGestion_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (int.TryParse(hfVentaId.Value, out ventaId) && ventaId > 0)
+                MostrarRespuestaRetorno(ventaId);
         }
 
         protected void gvVentas_PageIndexChanging(object sender, GridViewPageEventArgs e)
@@ -193,7 +225,7 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        protected void btnDevolverComercial_Click(object sender, EventArgs e)
+        protected void btnAbrirDevolucion_Click(object sender, EventArgs e)
         {
             int ventaId;
             if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
@@ -202,17 +234,49 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            string error;
-            if (!FacturacionElectronicaFlujoService.DevolverAComercial(ventaId, UsuarioActual,
-                txtObservacionGestion.Text, out error))
+            ddlDestinoDevolucion.SelectedValue = "COMERCIAL";
+            ddlComercialDevolucion.SelectedValue = "0";
+            txtMotivoDevolucion.Text = txtObservacionGestion.Text;
+            pnlDevolucion.Visible = true;
+            ScriptManager.RegisterStartupScript(this, GetType(), "destinoDevolucion",
+                "feActualizarDestinoComercial();", true);
+        }
+
+        protected void btnCancelarDevolucion_Click(object sender, EventArgs e)
+        {
+            pnlDevolucion.Visible = false;
+        }
+
+        protected void btnConfirmarDevolucion_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
             {
-                MostrarMensaje(error, false);
+                pnlDevolucion.Visible = false;
+                MostrarMensaje("Seleccione nuevamente la orden que desea devolver.", false);
                 return;
             }
 
+            string destino = ddlDestinoDevolucion.SelectedValue;
+            int receptorComercial = 0;
+            if (destino == "COMERCIAL")
+                int.TryParse(ddlComercialDevolucion.SelectedValue, out receptorComercial);
+
+            if (!VentasFlujoService.DevolverVenta(ventaId, destino, txtMotivoDevolucion.Text,
+                UsuarioActual, receptorComercial))
+            {
+                MostrarMensaje("Ingrese el motivo y verifique el departamento o destinatario seleccionado.", false);
+                ScriptManager.RegisterStartupScript(this, GetType(), "destinoDevolucion",
+                    "feActualizarDestinoComercial();", true);
+                return;
+            }
+
+            string nombreDestino = ddlDestinoDevolucion.SelectedItem == null
+                ? "el departamento seleccionado" : ddlDestinoDevolucion.SelectedItem.Text;
+            pnlDevolucion.Visible = false;
             OcultarGestion();
             CargarBandeja();
-            MostrarMensaje("La orden fue devuelta a Comercial con el motivo registrado.", true);
+            MostrarMensaje("La orden fue enviada a " + nombreDestino + " con el motivo registrado.", true);
         }
 
         protected void btnCancelarGestion_Click(object sender, EventArgs e)
@@ -236,7 +300,7 @@ namespace AspxMvc.GestionTributaria
                   INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = G.VentaId
                   INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                  WHERE G.VentaId = @venta
-                   AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'FIRMA ELECTRONICA')", conexion))
+                   AND S.descripcion COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA'", conexion))
             {
                 comando.Parameters.Add("@venta", SqlDbType.Int).Value = ventaId;
                 conexion.Open();
@@ -321,7 +385,7 @@ namespace AspxMvc.GestionTributaria
                   INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                   LEFT JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
                  WHERE V.sec = @venta
-                   AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'FIRMA ELECTRONICA')", conexion))
+                   AND S.descripcion COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA'", conexion))
             {
                 comando.Parameters.Add("@venta", SqlDbType.Int).Value = ventaId;
                 using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
@@ -374,13 +438,17 @@ namespace AspxMvc.GestionTributaria
             txtObservacionGestion.ReadOnly = soloLectura;
             fuEvidencia.Enabled = !soloLectura;
             btnFinalizarGestion.Visible = !soloLectura;
-            btnDevolverComercial.Visible = !soloLectura;
+            btnAbrirDevolucion.Visible = !soloLectura;
+            btnVerRespuestaGestion.Visible = !soloLectura
+                && FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
+                    ventaId, UsuarioActual, "FACTURACION ELECTRONICA") != null;
             pnlGestion.Visible = true;
         }
 
         private void OcultarGestion()
         {
             pnlGestion.Visible = false;
+            pnlDevolucion.Visible = false;
             hfVentaId.Value = string.Empty;
             lblTituloPagina.Text = "Facturación electrónica";
             lnkAccesoProveedor.Visible = false;
@@ -489,10 +557,66 @@ namespace AspxMvc.GestionTributaria
             pnlMensaje.Visible = true;
         }
 
+        private void MostrarRespuestaRetorno(int ventaId)
+        {
+            RespuestaRetornoElectronico respuesta =
+                FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
+                    ventaId, UsuarioActual, "FACTURACION ELECTRONICA");
+            if (respuesta == null)
+            {
+                pnlRespuestaRetorno.Visible = false;
+                hfRespuestaVentaId.Value = string.Empty;
+                MostrarMensaje("No se encontró una respuesta de retorno disponible para esta orden.", false);
+                return;
+            }
+
+            hfRespuestaVentaId.Value = respuesta.VentaId.ToString(CultureInfo.InvariantCulture);
+            lblRespuestaProceso.Text = respuesta.Proceso;
+            lblRespuestaCliente.Text = respuesta.Cliente;
+            lblRespuestaUsuario.Text = respuesta.RespondidoPor;
+            lblRespuestaFecha.Text = respuesta.Fecha.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+            lblRespuestaRetorno.Text = respuesta.Respuesta;
+            pnlRespuestaRetorno.Visible = true;
+        }
+
         private void CargarBandeja()
         {
+            FacturacionElectronicaFlujoService.RestaurarRetornosEnGestion();
+            CargarAvisoRetornos();
             CargarIndicadores();
             CargarVentas();
+        }
+
+        private void CargarAvisoRetornos()
+        {
+            int cantidad = FacturacionElectronicaFlujoService.ContarRetornosPendientes(
+                UsuarioActual, "FACTURACION ELECTRONICA");
+            pnlRetornos.Visible = cantidad > 0;
+            lblRetornos.Text = cantidad == 1
+                ? "1 orden retornada requiere continuar la gestión en Facturación Electrónica."
+                : cantidad + " órdenes retornadas requieren continuar la gestión en Facturación Electrónica.";
+        }
+
+        private void CargarComerciales()
+        {
+            ddlComercialDevolucion.Items.Clear();
+            ddlComercialDevolucion.Items.Add(new ListItem("Todos", "0"));
+            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
+            using (SqlCommand comando = new SqlCommand(@"
+                SELECT usu_secuencial, usu_nombre
+                  FROM Usuario
+                 WHERE usu_estado = 'A' AND tipoUsuario IN (2, 3)
+                 ORDER BY usu_nombre", conexion))
+            {
+                conexion.Open();
+                using (SqlDataReader lector = comando.ExecuteReader())
+                {
+                    while (lector.Read())
+                        ddlComercialDevolucion.Items.Add(new ListItem(
+                            Convert.ToString(lector["usu_nombre"]),
+                            Convert.ToString(lector["usu_secuencial"])));
+                }
+            }
         }
 
         private void CargarIndicadores()
@@ -504,7 +628,7 @@ namespace AspxMvc.GestionTributaria
                     SUM(CASE WHEN V.estadoProceso = 1 THEN 1 ELSE 0 END) AS Finalizadas
                 FROM GTCLIENTESSERVICIOS V
                 INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
-                WHERE S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'FIRMA ELECTRONICA')
+                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA'
                   AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
                   AND ISNULL(V.estadoEliminado, 'NO') <> 'SI';";
 
@@ -551,7 +675,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN Usuario UA ON UA.usu_secuencial = V.asignacionUsuario
                 LEFT JOIN Usuario UE ON UE.usu_secuencial = C.idEjecutivoCuenta
                 LEFT JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
-                WHERE S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'FIRMA ELECTRONICA')
+                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA'
                   AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
                   AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
                   AND V.estadoProceso IN (1, 7, 10)";
@@ -570,17 +694,18 @@ namespace AspxMvc.GestionTributaria
                     comando.Parameters.Add("@Busqueda", SqlDbType.VarChar, 180).Value = "%" + txtBuscar.Text.Trim() + "%";
                 }
 
-                if (!string.IsNullOrWhiteSpace(ddlServicio.SelectedValue))
+                if (ddlEstado.SelectedValue == "10-GESTION")
                 {
-                    consulta += " AND S.descripcion COLLATE Latin1_General_CI_AI = @Servicio";
-                    comando.Parameters.Add("@Servicio", SqlDbType.VarChar, 100).Value = ddlServicio.SelectedValue;
+                    consulta += " AND V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0";
                 }
-
-                int estado;
-                if (int.TryParse(ddlEstado.SelectedValue, out estado) && estado > 0)
+                else
                 {
-                    consulta += " AND V.estadoProceso = @Estado";
-                    comando.Parameters.Add("@Estado", SqlDbType.Int).Value = estado;
+                    int estado;
+                    if (int.TryParse(ddlEstado.SelectedValue, out estado) && estado > 0)
+                    {
+                        consulta += " AND V.estadoProceso = @Estado";
+                        comando.Parameters.Add("@Estado", SqlDbType.Int).Value = estado;
+                    }
                 }
 
                 DateTime fecha;
@@ -617,5 +742,6 @@ namespace AspxMvc.GestionTributaria
         {
             return valor == null || valor == DBNull.Value ? 0 : Convert.ToInt32(valor, CultureInfo.InvariantCulture);
         }
+
     }
 }

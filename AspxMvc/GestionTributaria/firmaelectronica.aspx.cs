@@ -1,0 +1,639 @@
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
+using System.IO;
+using System.Web;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class FirmaElectronica : Page
+    {
+        private const int TamanoMaximoEvidencia = 8 * 1024 * 1024;
+        private static readonly HashSet<string> ExtensionesEvidencia = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ".pdf", ".jpg", ".jpeg", ".png"
+        };
+
+        private readonly string cadenaConexion = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+
+        private int UsuarioActual
+        {
+            get
+            {
+                int id;
+                return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0;
+            }
+        }
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Session["userName"] == null)
+            {
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+
+            if (!IsPostBack)
+            {
+                CargarComerciales();
+                CargarBandeja();
+                if (pnlRetornos.Visible)
+                    MostrarRespuestaRetorno(0);
+            }
+        }
+
+        protected void btnConsultar_Click(object sender, EventArgs e)
+        {
+            gvVentas.PageIndex = 0;
+            OcultarGestion();
+            CargarBandeja();
+        }
+
+        protected void btnLimpiar_Click(object sender, EventArgs e)
+        {
+            txtBuscar.Text = string.Empty;
+            ddlEstado.SelectedValue = "10";
+            txtFechaDesde.Text = string.Empty;
+            txtFechaHasta.Text = string.Empty;
+            gvVentas.PageIndex = 0;
+            OcultarGestion();
+            CargarBandeja();
+        }
+
+        protected void btnVerRetornos_Click(object sender, EventArgs e)
+        {
+            MostrarRespuestaRetorno(0);
+        }
+
+        protected void btnCerrarRespuestaRetorno_Click(object sender, EventArgs e)
+        {
+            pnlRespuestaRetorno.Visible = false;
+            hfRespuestaVentaId.Value = string.Empty;
+        }
+
+        protected void btnGestionarRespuesta_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfRespuestaVentaId.Value, out ventaId) || ventaId <= 0)
+                return;
+
+            pnlRespuestaRetorno.Visible = false;
+            MostrarGestion(ventaId, false);
+        }
+
+        protected void btnVerRespuestaGestion_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (int.TryParse(hfVentaId.Value, out ventaId) && ventaId > 0)
+                MostrarRespuestaRetorno(ventaId);
+        }
+
+        protected void gvVentas_PageIndexChanging(object sender, GridViewPageEventArgs e)
+        {
+            gvVentas.PageIndex = e.NewPageIndex;
+            OcultarGestion();
+            CargarBandeja();
+        }
+
+        protected void gvVentas_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out ventaId) || ventaId <= 0)
+                return;
+
+            if (e.CommandName == "Tomar")
+            {
+                if (UsuarioActual <= 0)
+                {
+                    MostrarMensaje("No fue posible identificar al usuario conectado.", false);
+                    return;
+                }
+
+                string responsable;
+                if (!FacturacionElectronicaFlujoService.TomarGestion(ventaId, UsuarioActual, out responsable))
+                {
+                    MostrarMensaje("La orden ya fue tomada por " + responsable + ".", false);
+                    CargarBandeja();
+                    return;
+                }
+
+                MostrarGestion(ventaId, false);
+                CargarBandeja();
+                MostrarMensaje("La orden fue asignada correctamente. Registre el resultado cuando termine la firma electrónica.", true);
+            }
+            else if (e.CommandName == "Gestionar")
+            {
+                MostrarGestion(ventaId, false);
+            }
+            else if (e.CommandName == "VerGestion")
+            {
+                MostrarGestion(ventaId, true);
+            }
+        }
+
+        protected void btnFinalizarGestion_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
+            {
+                MostrarMensaje("Seleccione nuevamente la orden que desea finalizar.", false);
+                return;
+            }
+
+            DateTime fechaFinalizacion;
+            if (!DateTime.TryParseExact(txtFechaFinalizacion.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out fechaFinalizacion))
+            {
+                MostrarMensaje("Ingrese una fecha de finalización válida.", false);
+                return;
+            }
+
+            DateTime fechaVencimientoValor;
+            DateTime? fechaVencimiento = null;
+            if (!string.IsNullOrWhiteSpace(txtFechaVencimiento.Text))
+            {
+                if (!DateTime.TryParseExact(txtFechaVencimiento.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out fechaVencimientoValor))
+                {
+                    MostrarMensaje("Ingrese una fecha de vencimiento válida.", false);
+                    return;
+                }
+                fechaVencimiento = fechaVencimientoValor.Date;
+            }
+
+            if (string.IsNullOrWhiteSpace(txtReferenciaEfact.Text) || string.IsNullOrWhiteSpace(txtResultado.Text))
+            {
+                MostrarMensaje("La referencia de la firma electrónica y el resultado son obligatorios.", false);
+                return;
+            }
+            if (!fuEvidencia.HasFile)
+            {
+                MostrarMensaje("Adjunte un PDF, JPG o PNG que demuestre la finalización de la firma electrónica.", false);
+                return;
+            }
+
+            string extension = Path.GetExtension(fuEvidencia.FileName);
+            if (!ExtensionesEvidencia.Contains(extension))
+            {
+                MostrarMensaje("La evidencia debe ser un archivo PDF, JPG o PNG.", false);
+                return;
+            }
+            if (fuEvidencia.PostedFile.ContentLength <= 0 || fuEvidencia.PostedFile.ContentLength > TamanoMaximoEvidencia)
+            {
+                MostrarMensaje("La evidencia está vacía o supera el límite de 8 MB.", false);
+                return;
+            }
+
+            string carpetaVirtual = "~/App_Data/FacturacionElectronicaEvidencias";
+            string carpetaFisica = Server.MapPath(carpetaVirtual);
+            Directory.CreateDirectory(carpetaFisica);
+            string nombreOriginal = Path.GetFileName(fuEvidencia.FileName);
+            string nombreSeguro = ventaId + "_" + Guid.NewGuid().ToString("N") + extension.ToLowerInvariant();
+            string rutaFisica = Path.Combine(carpetaFisica, nombreSeguro);
+            string rutaVirtual = carpetaVirtual + "/" + nombreSeguro;
+
+            try
+            {
+                fuEvidencia.SaveAs(rutaFisica);
+                string error;
+                bool finalizada = FacturacionElectronicaFlujoService.FinalizarGestion(ventaId, UsuarioActual,
+                    txtReferenciaEfact.Text, fechaFinalizacion, fechaVencimiento, txtResultado.Text,
+                    txtObservacionGestion.Text, nombreOriginal, rutaVirtual, fuEvidencia.PostedFile.ContentType,
+                    fuEvidencia.PostedFile.ContentLength, out error);
+                if (!finalizada)
+                {
+                    if (File.Exists(rutaFisica))
+                        File.Delete(rutaFisica);
+                    MostrarMensaje(error, false);
+                    return;
+                }
+
+                OcultarGestion();
+                CargarBandeja();
+                MostrarMensaje("La orden fue finalizada con evidencia y quedó registrada en el historial.", true);
+            }
+            catch (Exception ex)
+            {
+                if (File.Exists(rutaFisica))
+                    File.Delete(rutaFisica);
+                MostrarMensaje("No fue posible finalizar la orden: " + ex.Message, false);
+            }
+        }
+
+        protected void btnAbrirDevolucion_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
+            {
+                MostrarMensaje("Seleccione nuevamente la orden que desea devolver.", false);
+                return;
+            }
+
+            ddlDestinoDevolucion.SelectedValue = "COMERCIAL";
+            ddlComercialDevolucion.SelectedValue = "0";
+            txtMotivoDevolucion.Text = txtObservacionGestion.Text;
+            pnlDevolucion.Visible = true;
+            ScriptManager.RegisterStartupScript(this, GetType(), "destinoDevolucion",
+                "feActualizarDestinoComercial();", true);
+        }
+
+        protected void btnCancelarDevolucion_Click(object sender, EventArgs e)
+        {
+            pnlDevolucion.Visible = false;
+        }
+
+        protected void btnConfirmarDevolucion_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
+            {
+                pnlDevolucion.Visible = false;
+                MostrarMensaje("Seleccione nuevamente la orden que desea devolver.", false);
+                return;
+            }
+
+            string destino = ddlDestinoDevolucion.SelectedValue;
+            int receptorComercial = 0;
+            if (destino == "COMERCIAL")
+                int.TryParse(ddlComercialDevolucion.SelectedValue, out receptorComercial);
+
+            if (!VentasFlujoService.DevolverVenta(ventaId, destino, txtMotivoDevolucion.Text,
+                UsuarioActual, receptorComercial))
+            {
+                MostrarMensaje("Ingrese el motivo y verifique el departamento o destinatario seleccionado.", false);
+                ScriptManager.RegisterStartupScript(this, GetType(), "destinoDevolucion",
+                    "feActualizarDestinoComercial();", true);
+                return;
+            }
+
+            string nombreDestino = ddlDestinoDevolucion.SelectedItem == null
+                ? "el departamento seleccionado" : ddlDestinoDevolucion.SelectedItem.Text;
+            pnlDevolucion.Visible = false;
+            OcultarGestion();
+            CargarBandeja();
+            MostrarMensaje("La orden fue enviada a " + nombreDestino + " con el motivo registrado.", true);
+        }
+
+        protected void btnCancelarGestion_Click(object sender, EventArgs e)
+        {
+            OcultarGestion();
+        }
+
+        protected void btnDescargarEvidencia_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
+                return;
+
+            string ruta = null;
+            string nombre = null;
+            string tipo = null;
+            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
+            using (SqlCommand comando = new SqlCommand(@"
+                SELECT G.EvidenciaRuta, G.EvidenciaNombre, G.EvidenciaTipo
+                  FROM dbo.FacturacionElectronicaGestion G
+                  INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = G.VentaId
+                  INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                 WHERE G.VentaId = @venta
+                   AND S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'", conexion))
+            {
+                comando.Parameters.Add("@venta", SqlDbType.Int).Value = ventaId;
+                conexion.Open();
+                using (SqlDataReader lector = comando.ExecuteReader())
+                {
+                    if (lector.Read())
+                    {
+                        ruta = Convert.ToString(lector["EvidenciaRuta"]);
+                        nombre = Path.GetFileName(Convert.ToString(lector["EvidenciaNombre"]));
+                        tipo = Convert.ToString(lector["EvidenciaTipo"]);
+                    }
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(ruta))
+            {
+                MostrarMensaje("La orden no tiene una evidencia disponible.", false);
+                return;
+            }
+
+            string raiz = Path.GetFullPath(Server.MapPath("~/App_Data/FacturacionElectronicaEvidencias"));
+            string archivo = Path.GetFullPath(Server.MapPath(ruta));
+            if (!archivo.StartsWith(raiz + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(archivo))
+            {
+                MostrarMensaje("El archivo de evidencia no está disponible.", false);
+                return;
+            }
+
+            Response.Clear();
+            Response.ContentType = string.IsNullOrWhiteSpace(tipo) ? "application/octet-stream" : tipo;
+            Response.AddHeader("Content-Disposition", "attachment; filename=\"" + (nombre ?? "evidencia").Replace("\"", string.Empty) + "\"");
+            Response.TransmitFile(archivo);
+            HttpContext.Current.ApplicationInstance.CompleteRequest();
+        }
+
+        protected string ObtenerComandoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
+        {
+            int estado = LeerEntero(estadoProceso);
+            int asignado = LeerEntero(asignacionUsuario);
+            if (estado == 1 && LeerEntero(tieneGestion) == 1)
+                return "VerGestion";
+            if (estado != FacturacionElectronicaFlujoService.EstadoProceso)
+                return string.Empty;
+            return asignado == 0 ? "Tomar" : asignado == UsuarioActual ? "Gestionar" : string.Empty;
+        }
+
+        protected string ObtenerTextoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
+        {
+            string comando = ObtenerComandoAccion(estadoProceso, asignacionUsuario, tieneGestion);
+            if (comando == "Tomar") return "Tomar gestión";
+            if (comando == "Gestionar") return "Gestionar";
+            if (comando == "VerGestion") return "Ver cierre";
+            return string.Empty;
+        }
+
+        protected bool PuedeMostrarAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
+        {
+            return !string.IsNullOrEmpty(ObtenerComandoAccion(estadoProceso, asignacionUsuario, tieneGestion));
+        }
+
+        protected string ObtenerClaseEstado(object estadoProceso)
+        {
+            int estado = LeerEntero(estadoProceso);
+            if (estado == 1) return "fe-status fe-status--done";
+            if (estado == 7) return "fe-status fe-status--returned";
+            return "fe-status";
+        }
+
+        private void MostrarGestion(int ventaId, bool soloLectura)
+        {
+            DataTable datos = new DataTable();
+            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
+            using (SqlCommand comando = new SqlCommand(@"
+                SELECT V.sec, ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec)) AS Proceso,
+                       C.nombreRazonSocial AS Cliente, S.descripcion AS Servicio, V.estadoProceso,
+                       ISNULL(V.asignacionUsuario, 0) AS AsignacionUsuario,
+                       G.ReferenciaEfact, G.FechaFinalizacion, G.FechaVencimiento, G.Resultado, G.Observacion,
+                       G.EvidenciaNombre, G.EvidenciaRuta
+                  FROM GTCLIENTESSERVICIOS V
+                  INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                  INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                  LEFT JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
+                 WHERE V.sec = @venta
+                   AND S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'", conexion))
+            {
+                comando.Parameters.Add("@venta", SqlDbType.Int).Value = ventaId;
+                using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
+                    adaptador.Fill(datos);
+            }
+
+            if (datos.Rows.Count == 0)
+            {
+                MostrarMensaje("No se encontró la orden seleccionada.", false);
+                return;
+            }
+
+            DataRow fila = datos.Rows[0];
+            int asignado = LeerEntero(fila["AsignacionUsuario"]);
+            int estado = LeerEntero(fila["estadoProceso"]);
+            if (!soloLectura && (estado != FacturacionElectronicaFlujoService.EstadoProceso || asignado != UsuarioActual))
+            {
+                MostrarMensaje("La orden no está asignada al usuario conectado.", false);
+                return;
+            }
+
+            hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
+            lblGestionTitulo.Text = soloLectura ? "Cierre de la firma electrónica" : "Gestionar firma electrónica";
+            lblGestionContexto.Text = "Proceso " + Convert.ToString(fila["Proceso"]) + " · "
+                + Convert.ToString(fila["Cliente"]) + " · " + Convert.ToString(fila["Servicio"]);
+            txtReferenciaEfact.Text = Convert.ToString(fila["ReferenciaEfact"]);
+            txtResultado.Text = Convert.ToString(fila["Resultado"]);
+            txtObservacionGestion.Text = Convert.ToString(fila["Observacion"]);
+            txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value
+                ? DateTime.Today.ToString("yyyy-MM-dd") : Convert.ToDateTime(fila["FechaFinalizacion"]).ToString("yyyy-MM-dd");
+            txtFechaVencimiento.Text = fila["FechaVencimiento"] == DBNull.Value
+                ? string.Empty : Convert.ToDateTime(fila["FechaVencimiento"]).ToString("yyyy-MM-dd");
+            string evidencia = Convert.ToString(fila["EvidenciaNombre"]);
+            lblEvidenciaActual.Text = string.IsNullOrWhiteSpace(evidencia) ? string.Empty : "Archivo registrado: " + evidencia;
+            btnDescargarEvidencia.Visible = !string.IsNullOrWhiteSpace(Convert.ToString(fila["EvidenciaRuta"]));
+
+            txtReferenciaEfact.ReadOnly = soloLectura;
+            txtFechaFinalizacion.ReadOnly = soloLectura;
+            txtFechaVencimiento.ReadOnly = soloLectura;
+            txtResultado.ReadOnly = soloLectura;
+            txtObservacionGestion.ReadOnly = soloLectura;
+            fuEvidencia.Enabled = !soloLectura;
+            btnFinalizarGestion.Visible = !soloLectura;
+            btnAbrirDevolucion.Visible = !soloLectura;
+            btnVerRespuestaGestion.Visible = !soloLectura
+                && FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
+                    ventaId, UsuarioActual, "FIRMA ELECTRONICA") != null;
+            pnlGestion.Visible = true;
+        }
+
+        private void OcultarGestion()
+        {
+            pnlGestion.Visible = false;
+            pnlDevolucion.Visible = false;
+            hfVentaId.Value = string.Empty;
+        }
+
+        private void MostrarMensaje(string mensaje, bool exitoso)
+        {
+            pnlMensaje.CssClass = "fe-message " + (exitoso ? "fe-message--ok" : "fe-message--error");
+            lblMensaje.Text = mensaje;
+            pnlMensaje.Visible = true;
+        }
+
+        private void MostrarRespuestaRetorno(int ventaId)
+        {
+            RespuestaRetornoElectronico respuesta =
+                FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
+                    ventaId, UsuarioActual, "FIRMA ELECTRONICA");
+            if (respuesta == null)
+            {
+                pnlRespuestaRetorno.Visible = false;
+                hfRespuestaVentaId.Value = string.Empty;
+                MostrarMensaje("No se encontró una respuesta de retorno disponible para esta orden.", false);
+                return;
+            }
+
+            hfRespuestaVentaId.Value = respuesta.VentaId.ToString(CultureInfo.InvariantCulture);
+            lblRespuestaProceso.Text = respuesta.Proceso;
+            lblRespuestaCliente.Text = respuesta.Cliente;
+            lblRespuestaUsuario.Text = respuesta.RespondidoPor;
+            lblRespuestaFecha.Text = respuesta.Fecha.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
+            lblRespuestaRetorno.Text = respuesta.Respuesta;
+            pnlRespuestaRetorno.Visible = true;
+        }
+
+        private void CargarBandeja()
+        {
+            FacturacionElectronicaFlujoService.RestaurarRetornosEnGestion();
+            CargarAvisoRetornos();
+            CargarIndicadores();
+            CargarVentas();
+        }
+
+        private void CargarAvisoRetornos()
+        {
+            int cantidad = FacturacionElectronicaFlujoService.ContarRetornosPendientes(
+                UsuarioActual, "FIRMA ELECTRONICA");
+            pnlRetornos.Visible = cantidad > 0;
+            lblRetornos.Text = cantidad == 1
+                ? "1 orden retornada requiere continuar la gestión en Firma Electrónica."
+                : cantidad + " órdenes retornadas requieren continuar la gestión en Firma Electrónica.";
+        }
+
+        private void CargarComerciales()
+        {
+            ddlComercialDevolucion.Items.Clear();
+            ddlComercialDevolucion.Items.Add(new ListItem("Todos", "0"));
+            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
+            using (SqlCommand comando = new SqlCommand(@"
+                SELECT usu_secuencial, usu_nombre
+                  FROM Usuario
+                 WHERE usu_estado = 'A' AND tipoUsuario IN (2, 3)
+                 ORDER BY usu_nombre", conexion))
+            {
+                conexion.Open();
+                using (SqlDataReader lector = comando.ExecuteReader())
+                {
+                    while (lector.Read())
+                        ddlComercialDevolucion.Items.Add(new ListItem(
+                            Convert.ToString(lector["usu_nombre"]),
+                            Convert.ToString(lector["usu_secuencial"])));
+                }
+            }
+        }
+
+        private void CargarIndicadores()
+        {
+            const string consulta = @"
+                SELECT
+                    SUM(CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) = 0 THEN 1 ELSE 0 END) AS Pendientes,
+                    SUM(CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0 THEN 1 ELSE 0 END) AS EnGestion,
+                    SUM(CASE WHEN V.estadoProceso = 1 THEN 1 ELSE 0 END) AS Finalizadas
+                FROM GTCLIENTESSERVICIOS V
+                INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
+                  AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
+                  AND ISNULL(V.estadoEliminado, 'NO') <> 'SI';";
+
+            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
+            using (SqlCommand comando = new SqlCommand(consulta, conexion))
+            {
+                conexion.Open();
+                using (SqlDataReader lector = comando.ExecuteReader())
+                {
+                    if (!lector.Read())
+                        return;
+                    lblPendientes.Text = LeerEntero(lector["Pendientes"]).ToString(CultureInfo.InvariantCulture);
+                    lblEnGestion.Text = LeerEntero(lector["EnGestion"]).ToString(CultureInfo.InvariantCulture);
+                    lblFinalizadas.Text = LeerEntero(lector["Finalizadas"]).ToString(CultureInfo.InvariantCulture);
+                }
+            }
+        }
+
+        private void CargarVentas()
+        {
+            string consulta = @"
+                SELECT V.sec,
+                    ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec)) AS Proceso,
+                    ISNULL(C.nombreRazonSocial, '') AS Cliente,
+                    ISNULL(C.numeroIdentificacion, '') AS Identificacion,
+                    S.descripcion AS Servicio,
+                    COALESCE(NULLIF(LTRIM(RTRIM(V.Detalle)), ''), NULLIF(LTRIM(RTRIM(V.Especificaciones)), ''), '-') AS Detalle,
+                    COALESCE(V.FechaVenta, V.fechaRegistro) AS FechaIngreso,
+                    V.FechaEntrega,
+                    COALESCE(NULLIF(UA.usu_nombre, ''), NULLIF(UE.usu_nombre, ''), 'Sin asignar') AS Responsable,
+                    V.estadoProceso AS EstadoProceso,
+                    ISNULL(V.asignacionUsuario, 0) AS AsignacionUsuario,
+                    CASE WHEN G.IdGestion IS NULL THEN 0 ELSE 1 END AS TieneGestion,
+                    CASE
+                        WHEN V.estadoProceso = 1 THEN 'FINALIZADA'
+                        WHEN V.estadoProceso = 7 THEN 'DEVUELTA A COMERCIAL'
+                        WHEN ISNULL(V.asignacionUsuario, 0) > 0 THEN 'EN GESTIÓN'
+                        ELSE 'PENDIENTE'
+                    END AS EstadoFlujo,
+                    ISNULL(V.total, 0) AS Total
+                FROM GTCLIENTESSERVICIOS V
+                INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                LEFT JOIN Usuario UA ON UA.usu_secuencial = V.asignacionUsuario
+                LEFT JOIN Usuario UE ON UE.usu_secuencial = C.idEjecutivoCuenta
+                LEFT JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
+                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
+                  AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
+                  AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+                  AND V.estadoProceso IN (1, 7, 10)";
+
+            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
+            using (SqlCommand comando = new SqlCommand())
+            {
+                comando.Connection = conexion;
+
+                if (!string.IsNullOrWhiteSpace(txtBuscar.Text))
+                {
+                    consulta += @" AND (C.nombreRazonSocial LIKE @Busqueda
+                                      OR C.numeroIdentificacion LIKE @Busqueda
+                                      OR V.proceso LIKE @Busqueda
+                                      OR CONVERT(varchar(20), V.sec) LIKE @Busqueda)";
+                    comando.Parameters.Add("@Busqueda", SqlDbType.VarChar, 180).Value = "%" + txtBuscar.Text.Trim() + "%";
+                }
+
+                if (ddlEstado.SelectedValue == "10-GESTION")
+                {
+                    consulta += " AND V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0";
+                }
+                else
+                {
+                    int estado;
+                    if (int.TryParse(ddlEstado.SelectedValue, out estado) && estado > 0)
+                    {
+                        consulta += " AND V.estadoProceso = @Estado";
+                        comando.Parameters.Add("@Estado", SqlDbType.Int).Value = estado;
+                    }
+                }
+
+                DateTime fecha;
+                if (DateTime.TryParse(txtFechaDesde.Text, out fecha))
+                {
+                    consulta += " AND COALESCE(V.FechaVenta, V.fechaRegistro) >= @FechaDesde";
+                    comando.Parameters.Add("@FechaDesde", SqlDbType.Date).Value = fecha.Date;
+                }
+                if (DateTime.TryParse(txtFechaHasta.Text, out fecha))
+                {
+                    consulta += " AND COALESCE(V.FechaVenta, V.fechaRegistro) < DATEADD(day, 1, @FechaHasta)";
+                    comando.Parameters.Add("@FechaHasta", SqlDbType.Date).Value = fecha.Date;
+                }
+
+                consulta += @"
+                    ORDER BY
+                        CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) = 0 THEN 0
+                             WHEN V.estadoProceso = 10 THEN 1 WHEN V.estadoProceso = 7 THEN 2 ELSE 3 END,
+                        COALESCE(V.FechaVenta, V.fechaRegistro), V.sec;";
+                comando.CommandText = consulta;
+
+                DataTable ventas = new DataTable();
+                using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
+                    adaptador.Fill(ventas);
+
+                gvVentas.DataSource = ventas;
+                gvVentas.DataBind();
+                pnlVacio.Visible = ventas.Rows.Count == 0;
+                lblResultados.Text = ventas.Rows.Count == 1 ? "1 venta" : ventas.Rows.Count + " ventas";
+            }
+        }
+
+        private static int LeerEntero(object valor)
+        {
+            return valor == null || valor == DBNull.Value ? 0 : Convert.ToInt32(valor, CultureInfo.InvariantCulture);
+        }
+
+    }
+}

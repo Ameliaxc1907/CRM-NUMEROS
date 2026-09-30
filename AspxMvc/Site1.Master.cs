@@ -398,6 +398,7 @@ namespace AspxMvc
                 {
                     "gestiontributaria/inicioserviciocliente.aspx",
                     "gestiontributaria/facturacionelectronica.aspx",
+                    "gestiontributaria/firmaelectronica.aspx",
                     "gestiontributaria/principalflujo.aspx?gestiones=asignada",
                     "gestiontributaria/servicioclientecrm.aspx",
                     "gestiontributaria/xperticia360.aspx"
@@ -686,15 +687,21 @@ namespace AspxMvc
                 return;
 
             const string urlFacturacionElectronica = "~/GestionTributaria/FacturacionElectronica.aspx";
+            const string urlFirmaElectronica = "~/GestionTributaria/firmaelectronica.aspx";
             const string urlVentasDevueltas = "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=ASIGNADA";
             RadMenuItem facturacionElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFacturacionElectronica)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACIÓN ELECTRÓNICA")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACION ELECTRONICA");
+            RadMenuItem firmaElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFirmaElectronica)
+                ?? BuscarItemPorTexto(RadMenu1.Items, "FIRMA ELECTRÓNICA")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "FIRMA ELECTRONICA");
             RadMenuItem ventasDevueltas = BuscarItemPorUrl(RadMenu1.Items, urlVentasDevueltas)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS");
 
             if (facturacionElectronica != null && RadMenu1.Items.IndexOf(facturacionElectronica) < 0)
                 ExtraerItem(RadMenu1.Items, facturacionElectronica);
+            if (firmaElectronica != null && RadMenu1.Items.IndexOf(firmaElectronica) < 0)
+                ExtraerItem(RadMenu1.Items, firmaElectronica);
             if (ventasDevueltas != null && RadMenu1.Items.IndexOf(ventasDevueltas) < 0)
                 ExtraerItem(RadMenu1.Items, ventasDevueltas);
 
@@ -710,13 +717,25 @@ namespace AspxMvc
                 RadMenu1.Items.Insert(indiceDashboard >= 0 ? indiceDashboard + 1 : RadMenu1.Items.Count, facturacionElectronica);
             }
 
+            if (firmaElectronica != null)
+            {
+                firmaElectronica.Text = "FIRMA ELECTRÓNICA";
+                firmaElectronica.NavigateUrl = urlFirmaElectronica;
+                int indiceFacturacion = facturacionElectronica == null ? -1 : RadMenu1.Items.IndexOf(facturacionElectronica);
+                int indiceDashboard = RadMenu1.Items.IndexOf(dashboard);
+                int indiceInsercion = indiceFacturacion >= 0 ? indiceFacturacion + 1 : indiceDashboard + 1;
+                RadMenu1.Items.Insert(indiceInsercion >= 0 ? indiceInsercion : RadMenu1.Items.Count, firmaElectronica);
+            }
+
             if (ventasDevueltas != null)
             {
                 ventasDevueltas.Text = "VENTAS DEVUELTAS";
                 ventasDevueltas.NavigateUrl = urlVentasDevueltas;
-                int indiceFacturacion = facturacionElectronica == null ? -1 : RadMenu1.Items.IndexOf(facturacionElectronica);
+                int indiceAnterior = firmaElectronica == null
+                    ? (facturacionElectronica == null ? -1 : RadMenu1.Items.IndexOf(facturacionElectronica))
+                    : RadMenu1.Items.IndexOf(firmaElectronica);
                 int indiceDashboard = RadMenu1.Items.IndexOf(dashboard);
-                int indiceInsercion = indiceFacturacion >= 0 ? indiceFacturacion + 1 : indiceDashboard + 1;
+                int indiceInsercion = indiceAnterior >= 0 ? indiceAnterior + 1 : indiceDashboard + 1;
                 RadMenu1.Items.Insert(indiceInsercion >= 0 ? indiceInsercion : RadMenu1.Items.Count, ventasDevueltas);
             }
 

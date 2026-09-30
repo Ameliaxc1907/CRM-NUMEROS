@@ -174,6 +174,7 @@ namespace AspxMvc
                 {
                     "gestiontributaria/inicioserviciocliente.aspx",
                     "gestiontributaria/facturacionelectronica.aspx",
+                    "gestiontributaria/firmaelectronica.aspx",
                     "gestiontributaria/principalflujo.aspx?gestiones=asignada",
                     "gestiontributaria/servicioclientecrm.aspx",
                     "gestiontributaria/xperticia360.aspx"

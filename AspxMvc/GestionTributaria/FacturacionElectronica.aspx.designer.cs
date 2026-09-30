@@ -11,8 +11,19 @@ namespace AspxMvc.GestionTributaria
     public partial class FacturacionElectronica
     {
         protected global::System.Web.UI.WebControls.Label lblTituloPagina;
+        protected global::System.Web.UI.WebControls.Panel pnlRetornos;
+        protected global::System.Web.UI.WebControls.Label lblRetornos;
+        protected global::System.Web.UI.WebControls.LinkButton btnVerRetornos;
+        protected global::System.Web.UI.WebControls.Panel pnlRespuestaRetorno;
+        protected global::System.Web.UI.WebControls.HiddenField hfRespuestaVentaId;
+        protected global::System.Web.UI.WebControls.Label lblRespuestaProceso;
+        protected global::System.Web.UI.WebControls.Label lblRespuestaFecha;
+        protected global::System.Web.UI.WebControls.Label lblRespuestaCliente;
+        protected global::System.Web.UI.WebControls.Label lblRespuestaUsuario;
+        protected global::System.Web.UI.WebControls.Label lblRespuestaRetorno;
+        protected global::System.Web.UI.WebControls.LinkButton btnGestionarRespuesta;
+        protected global::System.Web.UI.WebControls.LinkButton btnCerrarRespuestaRetorno;
         protected global::System.Web.UI.WebControls.TextBox txtBuscar;
-        protected global::System.Web.UI.WebControls.DropDownList ddlServicio;
         protected global::System.Web.UI.WebControls.DropDownList ddlEstado;
         protected global::System.Web.UI.WebControls.TextBox txtFechaDesde;
         protected global::System.Web.UI.WebControls.TextBox txtFechaHasta;
@@ -46,8 +57,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.LinkButton btnDescargarEvidencia;
         protected global::System.Web.UI.WebControls.TextBox txtObservacionGestion;
         protected global::System.Web.UI.WebControls.Button btnCancelarGestion;
-        protected global::System.Web.UI.WebControls.Button btnDevolverComercial;
+        protected global::System.Web.UI.WebControls.Button btnVerRespuestaGestion;
+        protected global::System.Web.UI.WebControls.Button btnAbrirDevolucion;
         protected global::System.Web.UI.WebControls.Button btnFinalizarGestion;
+        protected global::System.Web.UI.WebControls.Panel pnlDevolucion;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDestinoDevolucion;
+        protected global::System.Web.UI.WebControls.DropDownList ddlComercialDevolucion;
+        protected global::System.Web.UI.WebControls.TextBox txtMotivoDevolucion;
+        protected global::System.Web.UI.WebControls.Button btnCancelarDevolucion;
+        protected global::System.Web.UI.WebControls.Button btnConfirmarDevolucion;
         protected global::System.Web.UI.WebControls.Label lblResultados;
         protected global::System.Web.UI.WebControls.GridView gvVentas;
         protected global::System.Web.UI.WebControls.Panel pnlVacio;

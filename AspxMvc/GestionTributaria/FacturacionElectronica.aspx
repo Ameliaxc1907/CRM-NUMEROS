@@ -178,7 +178,7 @@
 
         #fePage .fe-filters {
             display: grid;
-            grid-template-columns: minmax(220px, 1.6fr) repeat(4, minmax(150px, 1fr)) auto;
+            grid-template-columns: minmax(220px, 1.6fr) repeat(3, minmax(150px, 1fr)) auto;
             gap: 12px;
             align-items: end;
             padding: 15px 18px;
@@ -436,6 +436,34 @@
             text-decoration: none;
         }
 
+        #fePage .fe-return-alert {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 14px;
+            padding: 12px 16px;
+            border: 1px solid #fca5a5;
+            border-left: 6px solid #dc2626;
+            border-radius: 9px;
+            background: #fff7ed;
+            color: #991b1b;
+            box-shadow: 0 3px 10px rgba(220, 38, 38, .1);
+            font-size: .82rem;
+            font-weight: 700;
+        }
+
+        #fePage .fe-return-alert strong {
+            margin-right: 6px;
+            padding: 3px 7px;
+            border-radius: 5px;
+            background: #fee2e2;
+            font-size: .68rem;
+            text-transform: uppercase;
+        }
+
+        #fePage .fe-return-alert .fe-row-action { white-space: nowrap; }
+
         #fePage .fe-message {
             display: block;
             margin-bottom: 14px;
@@ -472,6 +500,46 @@
         }
         #fePage .fe-btn--danger { border-color: #dc2626; background: #fff; color: #b91c1c; }
         #fePage .fe-btn--success { border-color: #15803d; background: #16a34a; }
+
+        #fePage .fe-return-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 12000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, .62);
+            backdrop-filter: blur(3px);
+        }
+
+        #fePage .fe-return-dialog {
+            width: min(620px, 100%);
+            overflow: hidden;
+            border: 1px solid #bfdbfe;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, .28);
+        }
+
+        #fePage .fe-return-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid #dbeafe;
+            background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+        }
+
+        #fePage .fe-return-header strong { display: block; color: #0c4a6e; font-size: 1.05rem; }
+        #fePage .fe-return-header span { display: block; margin-top: 4px; color: #475569; font-size: .8rem; }
+        #fePage .fe-return-body { display: grid; gap: 14px; padding: 20px; }
+        #fePage .fe-return-commercial.is-hidden { display: none; }
+        #fePage .fe-return-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 15px 20px;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
 
         #fePage .fe-grid .pagination td {
             padding: 12px;
@@ -517,10 +585,48 @@
             <div>
                 <div class="fe-kicker">Servicio al Cliente</div>
                 <h1><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label></h1>
-                <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación y firma electrónica.</p>
+                <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación electrónica E-fact.</p>
             </div>
-            <div class="fe-system"><span class="fe-system-dot"></span>Facturación y Firma electrónica</div>
+            <div class="fe-system"><span class="fe-system-dot"></span>E-fact</div>
         </header>
+
+        <asp:Panel ID="pnlRetornos" runat="server" CssClass="fe-return-alert" Visible="False">
+            <div><strong>Urgente</strong><asp:Label ID="lblRetornos" runat="server"></asp:Label></div>
+            <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="Ver respuesta →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
+        </asp:Panel>
+
+        <asp:Panel ID="pnlRespuestaRetorno" runat="server" CssClass="crm-return-modal-overlay" Visible="False">
+            <asp:HiddenField ID="hfRespuestaVentaId" runat="server" />
+            <div class="crm-return-modal-card" role="dialog" aria-modal="true" aria-labelledby="feResponseTitle">
+                <div class="crm-return-modal-header">
+                    <div class="crm-return-modal-badge">
+                        <span class="crm-return-beacon" style="width:8px;height:8px;display:inline-block;"></span>
+                        <span>Acción inmediata requerida</span>
+                    </div>
+                    <h2 id="feResponseTitle" class="crm-return-modal-title">Trámite Devuelto Pendiente</h2>
+                </div>
+                <div class="crm-return-modal-body">
+                    <div class="crm-return-modal-banner">
+                        <div class="crm-return-modal-icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="crm-return-modal-text-lead">Respuesta recibida para el proceso <asp:Label ID="lblRespuestaProceso" runat="server"></asp:Label></div>
+                            <p class="crm-return-modal-text-desc"><asp:Label ID="lblRespuestaCliente" runat="server"></asp:Label> · <asp:Label ID="lblRespuestaFecha" runat="server"></asp:Label> · <asp:Label ID="lblRespuestaUsuario" runat="server"></asp:Label></p>
+                        </div>
+                    </div>
+                    <p class="crm-return-modal-guidance"><asp:Label ID="lblRespuestaRetorno" runat="server"></asp:Label></p>
+                </div>
+                <div class="crm-return-modal-footer">
+                    <asp:LinkButton ID="btnGestionarRespuesta" runat="server" CssClass="crm-return-btn-manage" CausesValidation="False" OnClick="btnGestionarRespuesta_Click">⚡ Continuar gestión</asp:LinkButton>
+                    <asp:LinkButton ID="btnCerrarRespuestaRetorno" runat="server" CssClass="crm-return-btn-dismiss" CausesValidation="False" OnClick="btnCerrarRespuestaRetorno_Click">Cerrar y recordar luego</asp:LinkButton>
+                </div>
+            </div>
+        </asp:Panel>
 
         <section class="fe-panel fe-filters" aria-label="Filtros de búsqueda">
             <div class="fe-field">
@@ -528,17 +634,10 @@
                 <asp:TextBox ID="txtBuscar" runat="server" CssClass="fe-input" placeholder="Buscar venta..."></asp:TextBox>
             </div>
             <div class="fe-field">
-                <label for="<%= ddlServicio.ClientID %>">Servicio</label>
-                <asp:DropDownList ID="ddlServicio" runat="server" CssClass="fe-select">
-                    <asp:ListItem Value="">Todos</asp:ListItem>
-                    <asp:ListItem Value="FACTURACION ELECTRONICA">Facturación electrónica</asp:ListItem>
-                    <asp:ListItem Value="FIRMA ELECTRONICA">Firma electrónica</asp:ListItem>
-                </asp:DropDownList>
-            </div>
-            <div class="fe-field">
                 <label for="<%= ddlEstado.ClientID %>">Estado</label>
                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="fe-select">
                     <asp:ListItem Value="10" Selected="True">Activas</asp:ListItem>
+                    <asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
                     <asp:ListItem Value="1">Finalizadas</asp:ListItem>
                     <asp:ListItem Value="7">Devueltas a Comercial</asp:ListItem>
                     <asp:ListItem Value="">Todas</asp:ListItem>
@@ -653,15 +752,61 @@
                 </div>
                 <div class="fe-management-actions">
                     <asp:Button ID="btnCancelarGestion" runat="server" Text="Cerrar" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarGestion_Click" />
-                    <asp:Button ID="btnDevolverComercial" runat="server" Text="Devolver a Comercial" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnDevolverComercial_Click" OnClientClick="return confirm('¿Desea devolver esta orden a Comercial?');" />
+                    <asp:Button ID="btnVerRespuestaGestion" runat="server" Text="Ver respuesta" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" Visible="False" OnClick="btnVerRespuestaGestion_Click" />
+                    <asp:Button ID="btnAbrirDevolucion" runat="server" Text="Devolver" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnAbrirDevolucion_Click" />
                     <asp:Button ID="btnFinalizarGestion" runat="server" Text="Finalizar con evidencia" CssClass="fe-btn fe-btn--success" CausesValidation="False" OnClick="btnFinalizarGestion_Click" OnClientClick="return confirm('¿Confirma que el trabajo fue completado en E-fact?');" />
                 </div>
             </div>
         </asp:Panel>
 
+        <asp:Panel ID="pnlDevolucion" runat="server" CssClass="fe-return-overlay" Visible="False">
+            <div class="fe-return-dialog" role="dialog" aria-modal="true" aria-labelledby="feReturnTitle">
+                <div class="fe-return-header">
+                    <strong id="feReturnTitle">Devolver orden</strong>
+                    <span>Seleccione el departamento que debe continuar la gestión.</span>
+                </div>
+                <div class="fe-return-body">
+                    <div class="fe-field">
+                        <label for="<%= ddlDestinoDevolucion.ClientID %>">Departamento de destino *</label>
+                        <asp:DropDownList ID="ddlDestinoDevolucion" runat="server" CssClass="fe-select" onchange="feActualizarDestinoComercial();">
+                            <asp:ListItem Value="COMERCIAL">Comercial</asp:ListItem>
+                            <asp:ListItem Value="ANALISIS">Análisis</asp:ListItem>
+                            <asp:ListItem Value="COBRANZA">Cobranza</asp:ListItem>
+                            <asp:ListItem Value="SERVICIO_CLIENTE">Servicio al Cliente</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+                    <div id="feDestinoComercial" class="fe-field fe-return-commercial">
+                        <label for="<%= ddlComercialDevolucion.ClientID %>">Destinatario en Comercial</label>
+                        <asp:DropDownList ID="ddlComercialDevolucion" runat="server" CssClass="fe-select"></asp:DropDownList>
+                        <span class="fe-help">Seleccione una persona o deje “Todos” para enviarla a Comercial en general.</span>
+                    </div>
+                    <div class="fe-field">
+                        <label for="<%= txtMotivoDevolucion.ClientID %>">Motivo u observación *</label>
+                        <asp:TextBox ID="txtMotivoDevolucion" runat="server" TextMode="MultiLine" CssClass="fe-input fe-textarea" MaxLength="1000" placeholder="Explique por qué se envía la orden al departamento seleccionado."></asp:TextBox>
+                    </div>
+                </div>
+                <div class="fe-return-actions">
+                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="Cancelar" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarDevolucion_Click" />
+                    <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="Enviar devolución" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
+                </div>
+            </div>
+        </asp:Panel>
+
+        <script type="text/javascript">
+            function feActualizarDestinoComercial() {
+                var destino = document.getElementById('<%= ddlDestinoDevolucion.ClientID %>');
+                var comercial = document.getElementById('feDestinoComercial');
+                if (destino && comercial)
+                    comercial.className = destino.value === 'COMERCIAL'
+                        ? 'fe-field fe-return-commercial'
+                        : 'fe-field fe-return-commercial is-hidden';
+            }
+        </script>
+
+
         <section class="fe-panel" aria-labelledby="feBandejaTitulo">
             <div class="fe-panel-heading">
-                <div id="feBandejaTitulo" class="fe-panel-title">Bandeja de facturación y firma electrónica</div>
+                <div id="feBandejaTitulo" class="fe-panel-title">Bandeja de facturación electrónica</div>
                 <asp:Label ID="lblResultados" runat="server" Text="0 ventas" CssClass="fe-count"></asp:Label>
             </div>
             <div class="fe-table-wrap">
@@ -697,7 +842,7 @@
             <asp:Panel ID="pnlVacio" runat="server" CssClass="fe-empty" Visible="False">
                 <div class="fe-empty-icon">FE</div>
                 <strong>No hay ventas que coincidan con los filtros.</strong>
-                <span>Las nuevas ventas de facturación o firma electrónica aparecerán automáticamente.</span>
+                <span>Las nuevas ventas de facturación electrónica aparecerán automáticamente.</span>
             </asp:Panel>
         </section>
     </main>

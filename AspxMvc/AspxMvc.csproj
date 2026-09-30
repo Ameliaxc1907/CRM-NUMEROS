@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -301,6 +301,7 @@
     <Content Include="GestionTributaria\InicioCoordinador.aspx" />
     <Content Include="GestionTributaria\InicioCoordinadorGestion.aspx" />
     <Content Include="GestionTributaria\FacturacionElectronica.aspx" />
+    <Content Include="GestionTributaria\firmaelectronica.aspx" />
     <Content Include="GestionTributaria\ventadevoluciones.aspx" />
     <Content Include="GestionTributaria\ordenesdevoluciones.aspx" />
     <Content Include="GestionTributaria\InicioServicioCliente.aspx" />
@@ -596,6 +597,8 @@
     <Content Include="Datasets\DsRetencionVentas.xss">
       <DependentUpon>DsRetencionVentas.xsd</DependentUpon>
     </Content>
+    <None Include="Properties\PublishProfiles\FolderProfile.pubxml" />
+    <None Include="Properties\PublishProfiles\FTPProfile.pubxml" />
     <None Include="Scripts\jquery-3.4.1.intellisense.js" />
     <Content Include="imagenes\agregar.png" />
     <Content Include="imagenes\agregarAzul.png" />
@@ -675,7 +678,7 @@
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Index\Index.cshtml" />
     <Content Include="GestionTributaria\CrmProspectos.aspx" />
-        <Content Include="GestionTributaria\ExportComprasExcel.ashx" />
+    <Content Include="GestionTributaria\ExportComprasExcel.ashx" />
     <Content Include="GestionTributaria\ImportIngresosExcel.ashx" />
     <Content Include="GestionTributaria\ImportComprasExcel.ashx" />
     <Content Include="GestionTributaria\ExportIngresosExcel.ashx" />
@@ -1866,6 +1869,13 @@
     <Compile Include="GestionTributaria\FacturacionElectronica.aspx.designer.cs">
       <DependentUpon>FacturacionElectronica.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GestionTributaria\firmaelectronica.aspx.cs">
+      <DependentUpon>firmaelectronica.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\firmaelectronica.aspx.designer.cs">
+      <DependentUpon>firmaelectronica.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GestionTributaria\FacturacionElectronicaFlujoService.cs" />
     <Compile Include="GestionTributaria\ventadevoluciones.aspx.cs">
       <DependentUpon>ventadevoluciones.aspx</DependentUpon>
@@ -2685,7 +2695,7 @@
     <Compile Include="GestionTributaria\CrmProspectos.aspx.designer.cs">
       <DependentUpon>CrmProspectos.aspx</DependentUpon>
     </Compile>
-        <Compile Include="GestionTributaria\ExportComprasExcel.ashx.cs">
+    <Compile Include="GestionTributaria\ExportComprasExcel.ashx.cs">
       <DependentUpon>ExportComprasExcel.ashx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\ImportIngresosExcel.ashx.cs">
@@ -2729,6 +2739,7 @@
     <None Include="db\20260929_002_menu_permisos_consistentes.sql" />
     <None Include="db\20260929_003_menus_exactos_por_area.sql" />
     <None Include="db\20260929_004_ordenes_devoluciones_y_atencion_cliente.sql" />
+    <None Include="db\20260930_001_menu_firma_electronica.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

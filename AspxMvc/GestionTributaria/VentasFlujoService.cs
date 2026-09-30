@@ -185,11 +185,17 @@ namespace AspxMvc
                     return false;
 
                 string destinoNormalizado = Normalizar(destino);
+                string descripcionServicio = db.GTSERVICIOS.Where(a => a.idServicio == venta.idServicio)
+                    .Select(a => a.descripcion).FirstOrDefault();
+                bool esVentaElectronica = GestionTributaria.FacturacionElectronicaFlujoService.EsServicio(descripcionServicio);
                 int estadoDestino = destinoNormalizado == "COMERCIAL" ? 7
-                    : destinoNormalizado == "SERVICIO_CLIENTE" ? 3
-                    : destinoNormalizado == "COBRANZA" ? 11 : 0;
+                    : destinoNormalizado == "SERVICIO_CLIENTE" ? (esVentaElectronica ? 10 : 3)
+                    : destinoNormalizado == "COBRANZA" ? 11
+                    : destinoNormalizado == "ANALISIS" ? 6 : 0;
                 int estadoActual = venta.estadoProceso.GetValueOrDefault();
-                if (estadoDestino == 0 || estadoActual == estadoDestino || !PuedeTransferirGestion(db, venta, emisor))
+                bool liberarEnServicioCliente = esVentaElectronica && estadoActual == 10 && estadoDestino == 10;
+                if (estadoDestino == 0 || (estadoActual == estadoDestino && !liberarEnServicioCliente)
+                    || !PuedeTransferirGestion(db, venta, emisor, esVentaElectronica))
                     return false;
 
                 List<int> receptores;
@@ -212,17 +218,24 @@ namespace AspxMvc
                             .Select(a => a.usu_secuencial).ToList();
                     }
                 }
-                else if (estadoDestino == 3)
+                else if (estadoDestino == 3 || estadoDestino == 10)
                 {
                     nombreDestino = "Servicio al Cliente";
                     evento = NotificacionesAutomaticasService.DevueltaServicioCliente;
                     receptores = ObtenerReceptoresServicioCliente(db, venta);
                 }
-                else
+                else if (estadoDestino == 11)
                 {
                     nombreDestino = "Cobranza";
                     evento = NotificacionesAutomaticasService.DevueltaCobranza;
                     receptores = db.Usuario.Where(a => a.usu_estado == "A" && a.tipoUsuario == 14)
+                        .Select(a => a.usu_secuencial).ToList();
+                }
+                else
+                {
+                    nombreDestino = "Análisis";
+                    evento = NotificacionesAutomaticasService.RetornadaAnalisis;
+                    receptores = db.Usuario.Where(a => a.usu_estado == "A" && (a.tipoUsuario == 4 || a.tipoUsuario == 10))
                         .Select(a => a.usu_secuencial).ToList();
                 }
 
@@ -246,6 +259,20 @@ namespace AspxMvc
                 venta.asignacionUsuario = null;
                 venta.observacionAnalisis = observacion.Trim();
                 venta.fechaObsAnalisis = DateTime.Now;
+                if (esVentaElectronica)
+                {
+                    db.Database.ExecuteSqlCommand(@"
+                        UPDATE dbo.FacturacionElectronicaGestion
+                           SET Estado = @estadoGestion, Observacion = @observacion, FechaActualizacion = GETDATE()
+                         WHERE VentaId = @venta;
+                        INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
+                        VALUES (@venta, @eventoHistorial, @observacion, @usuario);",
+                        new SqlParameter("@estadoGestion", estadoDestino == 10 ? "PENDIENTE" : "DEVUELTA"),
+                        new SqlParameter("@observacion", observacion.Trim()),
+                        new SqlParameter("@venta", idVenta),
+                        new SqlParameter("@eventoHistorial", "ENVIADA_" + destinoNormalizado),
+                        new SqlParameter("@usuario", emisorId));
+                }
                 CrearNotificaciones(db, idVenta, emisorId, receptores,
                     "Devuelto a " + nombreDestino + ": " + observacion.Trim(), "FLUJO", evento,
                     "La gestión fue enviada a " + nombreDestino + ": " + observacion.Trim(), false);
@@ -256,14 +283,16 @@ namespace AspxMvc
         }
 
         private static bool PuedeTransferirGestion(Datos.DB_9AE444_facturacionAvEntities db,
-            Datos.GTCLIENTESSERVICIOS venta, Datos.Usuario emisor)
+            Datos.GTCLIENTESSERVICIOS venta, Datos.Usuario emisor, bool esVentaElectronica)
         {
             int perfil = emisor.tipoUsuario.GetValueOrDefault();
             int estado = venta.estadoProceso.GetValueOrDefault();
             if (perfil == 1 || perfil == 7 || perfil == 13)
-                return estado == 2 || estado == 3 || estado == 6 || estado == 7 || estado == 11;
+                return estado == 2 || estado == 3 || estado == 6 || estado == 7 || estado == 10 || estado == 11;
             if ((perfil == 4 || perfil == 10) && (estado == 2 || estado == 6))
                 return true;
+            if (esVentaElectronica && estado == 10 && (perfil == 5 || perfil == 8))
+                return venta.asignacionUsuario.GetValueOrDefault() == emisor.usu_secuencial;
 
             bool perfilDelArea = (estado == 7 && (perfil == 2 || perfil == 3))
                 || (estado == 3 && (perfil == 5 || perfil == 8))

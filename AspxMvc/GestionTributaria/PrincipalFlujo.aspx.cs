@@ -142,12 +142,12 @@ namespace AspxMvc.GestionTributaria
             Page.Title = "Gestiones devueltas";
             lblFlujoSubtitulo.Text = "Gestión " + nombreBandeja;
             lblFlujoTitulo.Text = "VENTAS DEVUELTAS";
-            lblFlujoEstado.Text = estado > 0 ? "Ventas devueltas por Análisis" : "Bandeja no disponible";
+            lblFlujoEstado.Text = estado > 0 ? "Ventas devueltas para gestión" : "Bandeja no disponible";
             pnlAvisoGestiones.Visible = true;
             lblAvisoGestiones.Text = estado > 0
-                ? "Aquí se muestran únicamente las ventas que Análisis devolvió a "
+                ? "Aquí se muestran únicamente las ventas devueltas a "
                     + nombreBandeja
-                    + ". Revise la solicitud, realice la gestión y retórnela a Análisis o reenvíela al área que corresponda."
+                    + ". Revise la solicitud, realice la gestión y retórnela al área de origen o reenvíela al área que corresponda."
                 : "Su perfil no tiene acceso a esta bandeja de gestiones.";
             filtroEstadoContainer.Visible = false;
         }
@@ -606,6 +606,23 @@ namespace AspxMvc.GestionTributaria
             return estado == 11 && tipoUsuario == 14;
         }
 
+        protected bool EsServicioElectronico(object servicio)
+        {
+            return FacturacionElectronicaFlujoService.EsServicio(Convert.ToString(servicio));
+        }
+
+        protected bool MostrarEnvioServicioCliente(object estadoProceso, object servicio)
+        {
+            return !EsServicioElectronico(servicio) && PuedeEnviarGestionA(estadoProceso, 3);
+        }
+
+        protected string TextoRetornoGestion(object servicio)
+        {
+            return EsServicioElectronico(servicio)
+                ? "✓ Retornar a Servicio al Cliente"
+                : "✓ Retornar a Análisis";
+        }
+
         protected string FormatearPeriodo(object mes, object anio, object mesHasta, object anioHasta)
         {
             string desde = FormatearMesAnio(mes, anio);
@@ -763,7 +780,7 @@ namespace AspxMvc.GestionTributaria
                 btnLiberarGestion.Visible = esAnalista && idAnalistaAsignado == idUsuario && gestionAccesible;
                 lnkServicio.Enabled = !bloqueadaPorOtro && gestionAccesible;
                 lnkClaves.Enabled = !bloqueadaPorOtro;
-                string[] controlesGestion = { "txtGestionRetorno", "ddlDestinoComercial", "btnDevolverComercial", "btnDevolverServicio", "btnDevolverCobranza" };
+                string[] controlesGestion = { "txtGestionRetorno", "ddlDestinoComercial", "btnDevolverComercial", "btnDevolverAnalisis", "btnDevolverServicio", "btnDevolverCobranza" };
                 foreach (string idControl in controlesGestion)
                 {
                     WebControl control = item.FindControl(idControl) as WebControl;
@@ -925,8 +942,9 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            if (e.CommandName == "DevolverComercial" || e.CommandName == "DevolverServicioCliente"
-                || e.CommandName == "DevolverCobranza" || e.CommandName == "RetornarAnalisis")
+            if (e.CommandName == "DevolverComercial" || e.CommandName == "DevolverAnalisis"
+                || e.CommandName == "DevolverServicioCliente" || e.CommandName == "DevolverCobranza"
+                || e.CommandName == "RetornarAnalisis")
             {
                 int idVenta = v.validaNumInt(item["COD"].Text);
                 TextBox textoGestion = item.FindControl("txtGestionRetorno") as TextBox;
@@ -950,8 +968,11 @@ namespace AspxMvc.GestionTributaria
                 {
                     string destino = e.CommandName == "DevolverComercial"
                         ? "COMERCIAL"
+                        : e.CommandName == "DevolverAnalisis" ? "ANALISIS"
                         : e.CommandName == "DevolverServicioCliente" ? "SERVICIO_CLIENTE" : "COBRANZA";
-                    int estadoDestino = destino == "COMERCIAL" ? 7 : destino == "SERVICIO_CLIENTE" ? 3 : 11;
+                    int estadoDestino = destino == "COMERCIAL" ? 7
+                        : destino == "ANALISIS" ? 6
+                        : destino == "SERVICIO_CLIENTE" ? 3 : 11;
                     int receptorComercial = 0;
                     DropDownList ddlDestinoComercial = item.FindControl("ddlDestinoComercial") as DropDownList;
                     if (destino == "COMERCIAL" && ddlDestinoComercial != null)

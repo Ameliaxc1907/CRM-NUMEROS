@@ -8,6 +8,16 @@ using System.Text.RegularExpressions;
 
 namespace AspxMvc.GestionTributaria
 {
+    internal sealed class RespuestaRetornoElectronico
+    {
+        public int VentaId { get; set; }
+        public string Proceso { get; set; }
+        public string Cliente { get; set; }
+        public string Respuesta { get; set; }
+        public string RespondidoPor { get; set; }
+        public DateTime Fecha { get; set; }
+    }
+
     internal static class FacturacionElectronicaFlujoService
     {
         internal const int EstadoProceso = 10;
@@ -335,17 +345,27 @@ namespace AspxMvc.GestionTributaria
             using (var transaccion = db.Database.BeginTransaction())
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
-                if (!EsVentaValida(db, venta) || venta.estadoProceso != 7)
+                if (!EsVentaValida(db, venta)
+                    || (venta.estadoProceso != 3 && venta.estadoProceso != 7 && venta.estadoProceso != 11))
                     return false;
 
+                int responsableId = db.Database.SqlQuery<int?>(@"
+                    SELECT TOP(1) G.ResponsableId
+                      FROM dbo.FacturacionElectronicaGestion G
+                      INNER JOIN Usuario U ON U.usu_secuencial = G.ResponsableId
+                     WHERE G.VentaId = @venta
+                       AND U.usu_estado = 'A'
+                       AND U.tipoUsuario IN (5, 8)",
+                    new SqlParameter("@venta", ventaId)).FirstOrDefault().GetValueOrDefault();
+
                 venta.estadoProceso = EstadoProceso;
-                venta.asignacionUsuario = null;
+                venta.asignacionUsuario = responsableId > 0 ? (int?)responsableId : null;
                 venta.observacionAnalisis = Limitar(respuesta.Trim(), 500);
                 venta.fechaObsAnalisis = DateTime.Now;
 
                 foreach (Datos.GTFLUJOESTADO solicitud in db.GTFLUJOESTADO.Where(a => a.idServicioFlujo == ventaId
                     && a.origen == "FLUJO" && a.estado == "PENDIENTE" && a.atendido != true
-                    && a.mensajeEmisor.StartsWith("Devuelto a Comercial")))
+                    && a.mensajeEmisor.StartsWith("Devuelto a ")))
                 {
                     solicitud.estado = "PROCESADO";
                     solicitud.atendido = true;
@@ -356,24 +376,145 @@ namespace AspxMvc.GestionTributaria
 
                 db.Database.ExecuteSqlCommand(@"
                     UPDATE dbo.FacturacionElectronicaGestion
-                       SET Estado = 'PENDIENTE', Observacion = @respuesta, FechaActualizacion = GETDATE()
+                       SET Estado = CASE WHEN @responsable > 0 THEN 'EN_GESTION' ELSE 'PENDIENTE' END,
+                           Observacion = @respuesta, FechaActualizacion = GETDATE()
                      WHERE VentaId = @venta;
                     INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
                     VALUES (@venta, 'RETORNADA_EFACT', @respuesta, @usuario);",
                     new SqlParameter("@respuesta", respuesta.Trim()), new SqlParameter("@venta", ventaId),
-                    new SqlParameter("@usuario", usuarioId));
+                    new SqlParameter("@usuario", usuarioId), new SqlParameter("@responsable", responsableId));
 
-                List<int> receptores = db.Usuario.Where(a => (a.tipoUsuario == 5 || a.tipoUsuario == 8) && a.usu_estado == "A")
-                    .Select(a => a.usu_secuencial).ToList();
+                List<int> receptores = responsableId > 0
+                    ? new List<int> { responsableId }
+                    : db.Usuario.Where(a => (a.tipoUsuario == 5 || a.tipoUsuario == 8) && a.usu_estado == "A")
+                        .Select(a => a.usu_secuencial).ToList();
                 NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, usuarioId, receptores,
                     NotificacionesAutomaticasService.VentaFacturacionElectronica,
-                    "Comercial corrigió y retornó la orden a Facturación Electrónica: " + respuesta.Trim(), false);
+                    "La gestión fue atendida y retornada a la bandeja electrónica: " + respuesta.Trim(), false);
                 db.SaveChanges();
                 transaccion.Commit();
             }
 
-            Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Orden corregida y retornada al flujo E-fact");
+            Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Orden atendida y retornada a la bandeja electrónica");
             return true;
+        }
+
+        internal static int ContarRetornosPendientes(int usuarioId, string servicio)
+        {
+            if (usuarioId <= 0 || !EsServicio(servicio))
+                return 0;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                return db.Database.SqlQuery<int>(@"
+                    SELECT COUNT(*)
+                      FROM GTCLIENTESSERVICIOS V
+                      INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                      INNER JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
+                     WHERE V.estadoProceso = @estado
+                       AND V.asignacionUsuario = @usuario
+                       AND G.Estado = 'EN_GESTION'
+                       AND S.descripcion COLLATE Latin1_General_CI_AI = @servicio
+                       AND EXISTS
+                       (
+                           SELECT 1
+                             FROM dbo.FacturacionElectronicaGestionHistorial H
+                            WHERE H.IdHistorial =
+                                  (SELECT MAX(H2.IdHistorial)
+                                     FROM dbo.FacturacionElectronicaGestionHistorial H2
+                                    WHERE H2.VentaId = V.sec)
+                              AND H.Evento = 'RETORNADA_EFACT'
+                       )",
+                    new SqlParameter("@estado", EstadoProceso),
+                    new SqlParameter("@usuario", usuarioId),
+                    new SqlParameter("@servicio", servicio)).FirstOrDefault();
+            }
+        }
+
+        internal static RespuestaRetornoElectronico ObtenerRespuestaRetorno(
+            int ventaId, int usuarioId, string servicio)
+        {
+            if (usuarioId <= 0 || !EsServicio(servicio))
+                return null;
+
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                return db.Database.SqlQuery<RespuestaRetornoElectronico>(@"
+                    SELECT TOP (1)
+                           V.sec AS VentaId,
+                           ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec)) AS Proceso,
+                           ISNULL(C.nombreRazonSocial, '') AS Cliente,
+                           ISNULL(NULLIF(LTRIM(RTRIM(H.Detalle)), ''), 'Sin respuesta registrada.') AS Respuesta,
+                           ISNULL(U.usu_nombre, 'Usuario del sistema') AS RespondidoPor,
+                           H.Fecha
+                      FROM GTCLIENTESSERVICIOS V
+                      INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                      INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                      INNER JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
+                      INNER JOIN dbo.FacturacionElectronicaGestionHistorial H ON H.VentaId = V.sec
+                      LEFT JOIN Usuario U ON U.usu_secuencial = H.UsuarioId
+                     WHERE V.estadoProceso = @estado
+                       AND V.asignacionUsuario = @usuario
+                       AND G.Estado = 'EN_GESTION'
+                       AND S.descripcion COLLATE Latin1_General_CI_AI = @servicio
+                       AND (@venta = 0 OR V.sec = @venta)
+                       AND H.IdHistorial =
+                           (SELECT MAX(H2.IdHistorial)
+                              FROM dbo.FacturacionElectronicaGestionHistorial H2
+                             WHERE H2.VentaId = V.sec)
+                       AND H.Evento = 'RETORNADA_EFACT'
+                     ORDER BY H.IdHistorial DESC",
+                    new SqlParameter("@estado", EstadoProceso),
+                    new SqlParameter("@usuario", usuarioId),
+                    new SqlParameter("@servicio", servicio),
+                    new SqlParameter("@venta", ventaId)).FirstOrDefault();
+            }
+        }
+
+        internal static void RestaurarRetornosEnGestion()
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                db.Database.ExecuteSqlCommand(@"
+                    UPDATE V
+                       SET V.asignacionUsuario = G.ResponsableId
+                      FROM GTCLIENTESSERVICIOS V
+                      INNER JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
+                      INNER JOIN Usuario U ON U.usu_secuencial = G.ResponsableId
+                     WHERE V.estadoProceso = @estado
+                       AND ISNULL(V.asignacionUsuario, 0) = 0
+                       AND U.usu_estado = 'A'
+                       AND U.tipoUsuario IN (5, 8)
+                       AND EXISTS
+                       (
+                           SELECT 1
+                             FROM dbo.FacturacionElectronicaGestionHistorial H
+                            WHERE H.IdHistorial =
+                                  (SELECT MAX(H2.IdHistorial)
+                                     FROM dbo.FacturacionElectronicaGestionHistorial H2
+                                    WHERE H2.VentaId = V.sec)
+                              AND H.Evento = 'RETORNADA_EFACT'
+                       );
+
+                    UPDATE G
+                       SET G.Estado = 'EN_GESTION', G.FechaActualizacion = GETDATE()
+                      FROM dbo.FacturacionElectronicaGestion G
+                      INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = G.VentaId
+                     WHERE V.estadoProceso = @estado
+                       AND V.asignacionUsuario = G.ResponsableId
+                       AND G.Estado = 'PENDIENTE'
+                       AND EXISTS
+                       (
+                           SELECT 1
+                             FROM dbo.FacturacionElectronicaGestionHistorial H
+                            WHERE H.IdHistorial =
+                                  (SELECT MAX(H2.IdHistorial)
+                                     FROM dbo.FacturacionElectronicaGestionHistorial H2
+                                    WHERE H2.VentaId = V.sec)
+                              AND H.Evento = 'RETORNADA_EFACT'
+                       );",
+                    new SqlParameter("@estado", EstadoProceso));
+            }
         }
 
         private static bool EsVentaValida(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)
