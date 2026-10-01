@@ -744,7 +744,7 @@
                 <h1><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label></h1>
                 <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación electrónica E-fact.</p>
             </div>
-            <div class="fe-system"><span class="fe-system-dot"></span>E-fact</div>
+            <div class="fe-system"><span class="fe-system-dot"></span>FACTURADOR</div>
         </header>
 
         <asp:Panel ID="pnlRetornos" runat="server" CssClass="fe-return-alert" Visible="False">

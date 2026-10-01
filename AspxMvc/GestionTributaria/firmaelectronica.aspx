@@ -484,7 +484,7 @@
                 <h1>Firma electrónica</h1>
                 <p class="fe-subtitle">Bandeja exclusiva para ventas de firma electrónica.</p>
             </div>
-            <div class="fe-system"><span class="fe-system-dot"></span>Firma electrónica</div>
+            <div class="fe-system"><span class="fe-system-dot"></span>FIRMA ELECTRONICA</div>
         </header>
 
         <asp:Panel ID="pnlRetornos" runat="server" CssClass="fe-return-alert" Visible="False">
