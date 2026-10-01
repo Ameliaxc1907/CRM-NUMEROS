@@ -281,11 +281,11 @@ namespace AspxMvc.GestionTributaria
             if (sistemaFacturacion == "" && EsSistemaFacturacion(nombreInstitucion))
             {
                 sistemaFacturacion = nombreInstitucion;
-                nombreInstitucion = "Sistema de facturacion";
+                nombreInstitucion = "FACTURADOR";
             }
 
             ddlInstitucion.SelectedValue = ValorOtraInstitucion;
-            txtNomInst.Text = nombreInstitucion;
+            txtNomInst.Text = "FACTURADOR";
             ListItem sistema = ddlSistemaFacturacion.Items.Cast<ListItem>().FirstOrDefault(a =>
                 string.Equals(a.Value, sistemaFacturacion, StringComparison.OrdinalIgnoreCase));
             if (sistema != null)
@@ -301,10 +301,9 @@ namespace AspxMvc.GestionTributaria
                 return valor;
             }
 
-            string nombreInstitucion = NormalizarInstitucion(txtNomInst.Text);
+            string nombreInstitucion = "FACTURADOR";
+            txtNomInst.Text = "FACTURADOR";
             string sistemaFacturacion = NormalizarInstitucion(ddlSistemaFacturacion.SelectedValue);
-            if (nombreInstitucion == "")
-                return "";
             return sistemaFacturacion == ""
                 ? nombreInstitucion
                 : nombreInstitucion + SeparadorSistemaFacturacion + sistemaFacturacion;
@@ -313,13 +312,13 @@ namespace AspxMvc.GestionTributaria
         bool InstitucionCredencialCompleta()
         {
             if (ddlInstitucion.SelectedValue == ValorOtraInstitucion)
-                return NormalizarInstitucion(txtNomInst.Text) != "" && ddlSistemaFacturacion.SelectedValue != "";
+                return ddlSistemaFacturacion.SelectedValue != "";
             return ddlInstitucion.SelectedValue != "";
         }
 
         static bool EsSistemaFacturacion(string valor)
         {
-            return new[] { "Iconta", "Contifico", "Perseo", "Fenix" }
+            return new[] { "Efact", "Iconta", "Contifico", "Perseo", "Fenix" }
                 .Any(a => string.Equals(a, valor, StringComparison.OrdinalIgnoreCase));
         }
 
@@ -698,7 +697,7 @@ namespace AspxMvc.GestionTributaria
 
             row["institucion"] = InstitucionSeleccionada();
             row["nombreusuario"] = txtUsuario.Text.Trim();
-            row["adicional"] = txtAdicional.Text.Trim();
+            row["adicional"] = ddlInstitucion.SelectedValue == ValorOtraInstitucion ? "" : txtAdicional.Text.Trim();
             row["datosadicionales"] = txtDatosAdicionales.Text.Trim();
             if (password == "" && sec > 0)
             {
@@ -2766,7 +2765,7 @@ namespace AspxMvc.GestionTributaria
             if (!InstitucionCredencialCompleta() || txtUsuario.Text.Trim() == "" || (txtContrasena.Text.Trim() == "" && sec <= 0))
             {
                 string mensaje = ddlInstitucion.SelectedValue == ValorOtraInstitucion
-                    ? "Ingrese la institución, seleccione el sistema de facturación y complete usuario y contraseña."
+                    ? "Seleccione el sistema de facturación y complete usuario y contraseña."
                     : "Es necesario llenar institución, usuario y contraseña.";
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('" + mensaje + "')", true);
                 return;
@@ -2787,7 +2786,7 @@ namespace AspxMvc.GestionTributaria
 
             clave.Institucion = InstitucionSeleccionada();
             clave.NombreUsuario = txtUsuario.Text.Trim();
-            clave.adicional = txtAdicional.Text.Trim();
+            clave.adicional = ddlInstitucion.SelectedValue == ValorOtraInstitucion ? "" : txtAdicional.Text.Trim();
             clave.DatosAdicionales = txtDatosAdicionales.Text.Trim();
             clave.Password = password;
             clave.idCliente = idCliente;

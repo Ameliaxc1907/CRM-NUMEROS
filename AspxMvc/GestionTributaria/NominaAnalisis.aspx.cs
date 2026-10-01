@@ -351,17 +351,17 @@ namespace AspxMvc.GestionTributaria
             {
                 string titulo = co == "HORA_25" ? "Horas extras 25 %" : co == "HORA_50" ? "Horas extras 50 %" :
                     co == "HORA_100" ? "Horas extras 100 %" : co == "PERMISO_MEDICO" ? "Días permiso médico" : co.Replace('_', ' ');
-                h.Append("<th>").Append(E(titulo)).Append("</th>");
-                if (co == "HORA_25") h.Append("<th>Sueldo completo</th>");
+                h.Append("<th class='nm-money'>").Append(E(titulo)).Append("</th>");
+                if (co == "HORA_25") h.Append("<th class='nm-money'>Sueldo completo</th>");
             }
-            if (grupo == "sobretiempo") h.Append("<th>Valor 50 %</th><th>Valor 100 %</th>");
-            h.Append("<th>Registros</th>");
-            if (editable) h.Append("<th>Acción</th>");
+            if (grupo == "sobretiempo") h.Append("<th class='nm-money'>Valor 50 %</th><th class='nm-money'>Valor 100 %</th>");
+            h.Append("<th class='nm-center'>Registros</th>");
+            if (editable) h.Append("<th class='nm-center'>Acción</th>");
             h.Append("</tr></thead><tbody>");
             foreach (var emp in empleados)
             {
                 var propios = novedades.Where(x => x.EmpleadoId == emp.Id).ToList();
-                h.Append("<tr><td>").Append(E(emp.Apellidos + " " + emp.Nombres)).Append("</td>");
+                h.Append("<tr><td><strong>").Append(E(emp.Apellidos + " " + emp.Nombres)).Append("</strong></td>");
                 foreach (var co in conceptos)
                 {
                     var lineas = propios.Where(x => x.Concepto == co).ToList();
@@ -382,8 +382,8 @@ namespace AspxMvc.GestionTributaria
                         .Append("</td><td class='nm-money'>").Append(rol == null ? "—" : E(Dinero(Valor(rol, "HORA_100", "INGRESO"))))
                         .Append("</td>");
                 }
-                h.Append("<td>").Append(propios.Count(x => conceptos.Contains(x.Concepto))).Append("</td>");
-                if (editable) h.Append("<td><a class='nm-btn nm-btn--secondary' href='#nmNovedadEditor' onclick=\"document.getElementById('")
+                h.Append("<td class='nm-center'>").Append(propios.Count(x => conceptos.Contains(x.Concepto))).Append("</td>");
+                if (editable) h.Append("<td class='nm-center'><a class='nm-btn nm-btn--secondary' href='#nmNovedadEditor' onclick=\"document.getElementById('")
                     .Append(HttpUtility.HtmlAttributeEncode(selectorId)).Append("').value='")
                     .Append(emp.Id.ToString(Inv)).Append("';nmCalcularSobretiempo()\">Agregar</a></td>");
                 h.Append("</tr>");
@@ -408,9 +408,9 @@ namespace AspxMvc.GestionTributaria
             h.Append("<th colspan='3' class='nm-th-group'>ELEGIBILIDAD</th>");
             h.Append("<th colspan='5' class='nm-th-group'>RESULTADO CALCULADO</th>");
             h.Append("</tr><tr>");
-            h.Append("<th>Trabajador</th><th>Fecha Ingreso</th><th>Modalidad</th>");
-            h.Append("<th>Fecha Cálculo</th><th>Antigüedad</th><th>Aplica Fondo</th>");
-            h.Append("<th>Base Afecta</th><th>% Fondo</th><th>Valor Fondo</th><th>Fondo en Rol</th><th>Fondo Acumulado</th>");
+            h.Append("<th>Trabajador</th><th class='nm-center'>Fecha Ingreso</th><th class='nm-center'>Modalidad</th>");
+            h.Append("<th class='nm-center'>Fecha Cálculo</th><th>Antigüedad</th><th class='nm-center'>Aplica Fondo</th>");
+            h.Append("<th class='nm-money'>Base Afecta</th><th class='nm-center'>% Fondo</th><th class='nm-money'>Valor Fondo</th><th class='nm-money'>Fondo en Rol</th><th class='nm-money'>Fondo Acumulado</th>");
             h.Append("</tr></thead><tbody>");
 
             foreach (var emp in empleados)
@@ -424,18 +424,18 @@ namespace AspxMvc.GestionTributaria
                 h.Append("<tr>");
                 // DATOS BASE
                 h.Append("<td><strong>").Append(E(emp.Apellidos + " " + emp.Nombres)).Append("</strong></td>");
-                h.Append("<td>").Append(c == null ? "—" : E(c.FechaIngreso.ToString("dd/MM/yyyy", Inv))).Append("</td>");
-                h.Append("<td><span class='nm-badge'>").Append(E(modalidad)).Append("</span></td>");
+                h.Append("<td class='nm-center'>").Append(c == null ? "—" : E(c.FechaIngreso.ToString("dd/MM/yyyy", Inv))).Append("</td>");
+                h.Append("<td class='nm-center'><span class='nm-badge'>").Append(E(modalidad)).Append("</span></td>");
 
                 // ELEGIBILIDAD
-                h.Append("<td>").Append(E(corte.ToString("dd/MM/yyyy", Inv))).Append("</td>");
+                h.Append("<td class='nm-center'>").Append(E(corte.ToString("dd/MM/yyyy", Inv))).Append("</td>");
                 h.Append("<td>").Append(c == null ? "—" : E(Antiguedad(c.FechaIngreso, corte))).Append("</td>");
-                h.Append("<td><span class='").Append(!calculado ? "nm-badge nm-badge--muted" : aplica ? "nm-badge" : "nm-badge nm-badge--warning").Append("'>")
+                h.Append("<td class='nm-center'><span class='").Append(!calculado ? "nm-badge nm-badge--muted" : aplica ? "nm-badge" : "nm-badge nm-badge--warning").Append("'>")
                  .Append(!calculado ? "Pendiente" : aplica ? "SÍ" : "NO").Append("</span></td>");
 
                 // RESULTADO CALCULADO
                 h.Append("<td class='nm-money'>").Append(fondo != null && fondo.Base.HasValue ? E(Dinero(fondo.Base.Value)) : "—").Append("</td>");
-                h.Append("<td style='text-align:center'>").Append(fondo != null && fondo.Tasa.HasValue ? E(fondo.Tasa.Value.ToString("0.##%", CultureInfo.GetCultureInfo("es-EC"))) : (aplica ? "8,33%" : "—")).Append("</td>");
+                h.Append("<td class='nm-center'>").Append(fondo != null && fondo.Tasa.HasValue ? E(fondo.Tasa.Value.ToString("0.##%", CultureInfo.GetCultureInfo("es-EC"))) : (aplica ? "8,33%" : "—")).Append("</td>");
                 h.Append("<td class='nm-money'><strong>").Append(fondo != null ? E(Dinero(fondo.Importe)) : "—").Append("</strong></td>");
                 h.Append("<td class='nm-money'>").Append(fondo != null && fondo.Tipo == "INGRESO" ? E(Dinero(fondo.Importe)) : "—").Append("</td>");
                 h.Append("<td class='nm-money'>").Append(fondo != null && fondo.Tipo == "INFORMATIVO" ? E(Dinero(fondo.Importe)) : "—").Append("</td>");

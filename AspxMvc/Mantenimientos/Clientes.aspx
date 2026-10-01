@@ -10,16 +10,33 @@
             var nombre = document.getElementById("<%= txtNomInst.ClientID %>");
             var sistema = document.getElementById("<%= ddlSistemaFacturacion.ClientID %>");
 
-            if (grupoNombre) grupoNombre.style.display = esOtros ? "block" : "none";
+            var grupoUsuarioAdic = document.getElementById("grupoUsuarioAdicional");
+            var lblDatosAdic = document.getElementById("lblDatosAdicionales");
+            var usuarioAdic = document.getElementById("<%= txtAdicional.ClientID %>");
+            var grid = document.querySelector(".credentials-form-grid");
+
+            if (grid) {
+                if (esOtros) {
+                    grid.classList.add("credenciales-modo-otros");
+                } else {
+                    grid.classList.remove("credenciales-modo-otros");
+                }
+            }
+
+            if (grupoNombre) grupoNombre.style.display = "none";
             if (grupoSistema) grupoSistema.style.display = esOtros ? "block" : "none";
+            if (grupoUsuarioAdic) grupoUsuarioAdic.style.display = esOtros ? "none" : "block";
+            if (lblDatosAdic) lblDatosAdic.textContent = esOtros ? "Link:" : "Datos adicionales:";
             if (!nombre || !sistema) return;
 
             if (esOtros) {
+                nombre.value = "FACTURADOR";
                 if (limpiar) {
-                    nombre.value = "";
+                    nombre.value = "FACTURADOR";
+                    if (usuarioAdic) usuarioAdic.value = "";
                     sistema.selectedIndex = 0;
                 }
-                if (limpiar) nombre.focus();
+                if (limpiar && sistema) sistema.focus();
             } else {
                 nombre.value = select ? select.value : "";
                 sistema.selectedIndex = 0;
@@ -322,6 +339,52 @@
             align-self: end;
             grid-column: -2 / -1;
             min-height: 42px;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoOtraInstitucion {
+            display: none !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoInstitucion {
+            order: 1 !important;
+            grid-column: 1 !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoSistemaFacturacion {
+            display: block !important;
+            order: 2 !important;
+            grid-column: 2 !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoUsuario {
+            order: 3 !important;
+            grid-column: 1 !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoUsuarioAdicional {
+            display: none !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoContrasena {
+            order: 4 !important;
+            grid-column: 2 !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoDatosAdicionales {
+            order: 5 !important;
+            grid-column: 3 !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoAccionCredencial,
+        .credentials-form-grid.credenciales-modo-otros .credentials-add-action {
+            order: 6 !important;
+            grid-column: 1 !important;
+            justify-content: flex-start !important;
         }
 
         .label-modern {
@@ -1431,7 +1494,7 @@
                                     <div style="padding: 20px;">
                                         <div class="credentials-form-grid">
 
-                                            <div class="form-group">
+                                            <div class="form-group" id="grupoInstitucion">
                                                 <label class="label-modern">Institución / Empresa</label>
                                                 <asp:DropDownList ID="ddlInstitucion" runat="server" CssClass="input-modern-full" Width="100%" onchange="actualizarCamposInstitucion(this, true);">
                                                     <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
@@ -1455,6 +1518,7 @@
                                                 <label class="label-modern">Sistema de facturación</label>
                                                 <asp:DropDownList ID="ddlSistemaFacturacion" runat="server" CssClass="input-modern-full" Width="100%">
                                                     <asp:ListItem Value="">Seleccione un sistema</asp:ListItem>
+                                                    <asp:ListItem Value="Efact">Efact</asp:ListItem>
                                                     <asp:ListItem Value="Iconta">Iconta</asp:ListItem>
                                                     <asp:ListItem Value="Contifico">Contifico</asp:ListItem>
                                                     <asp:ListItem Value="Perseo">Perseo</asp:ListItem>
@@ -1462,27 +1526,27 @@
                                                 </asp:DropDownList>
                                             </div>
 
-                                            <div class="form-group">
+                                            <div class="form-group" id="grupoUsuario">
                                                 <label class="label-modern">Usuario:</label>
                                                 <asp:TextBox ID="txtUsuario" runat="server" CssClass="input-modern-full" Height="20px" Width="100%"></asp:TextBox>
                                             </div>
 
-                                            <div class="form-group">
+                                            <div class="form-group" id="grupoUsuarioAdicional">
                                                 <label class="label-modern">Usuario Adicional:</label>
                                                 <asp:TextBox ID="txtAdicional" runat="server" CssClass="input-modern-full" MaxLength="50" Width="100%"></asp:TextBox>
                                             </div>
 
-                                            <div class="form-group">
-                                                <label class="label-modern">Datos adicionales:</label>
+                                            <div class="form-group" id="grupoDatosAdicionales">
+                                                <label id="lblDatosAdicionales" class="label-modern">Datos adicionales:</label>
                                                 <asp:TextBox ID="txtDatosAdicionales" runat="server" CssClass="input-modern-full" MaxLength="100" Width="100%"></asp:TextBox>
                                             </div>
 
-                                            <div class="form-group">
+                                            <div class="form-group" id="grupoContrasena">
                                                 <label class="label-modern">Contrasena:</label>
                                                 <asp:TextBox ID="txtContrasena" runat="server" CssClass="input-modern-full" Width="100%"></asp:TextBox>
                                             </div>
 
-                                            <div class="credentials-add-action">
+                                            <div class="credentials-add-action" id="grupoAccionCredencial">
                                                 <asp:ImageButton ID="ImageButton3" runat="server" ImageUrl="~/imagenes/agregarAzul.png" OnClick="ImageButton3_Click" CssClass="icon-action-button" AlternateText="Agregar credencial" ToolTip="Agregar credencial" />
                                             </div>
                                         </div>

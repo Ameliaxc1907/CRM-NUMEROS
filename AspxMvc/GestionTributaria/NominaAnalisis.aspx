@@ -38,11 +38,41 @@
  #nominaPage .nm-field input,#nominaPage .nm-field select,#nominaPage .nm-field textarea{width:100%;min-height:36px;border:1px solid #b9d0e4;border-radius:6px;background:#fff;color:#17324d;padding:7px 9px;font:500 .85rem 'Segoe UI',Arial,sans-serif}
  #nominaPage .nm-field textarea{min-height:70px;resize:vertical}
  #nominaPage .nm-field input:focus,#nominaPage .nm-field select:focus{outline:2px solid #b8e4ff;border-color:#0879b9}
+ #nominaPage .rfdSelect{display:none!important}
+ #nominaPage select,#nominaPage .nm-select{
+   display:block!important;
+   visibility:visible!important;
+   width:100%!important;
+   height:38px!important;
+   min-height:38px!important;
+   padding:7px 34px 7px 11px!important;
+   border:1px solid #b9d0e4!important;
+   border-radius:7px!important;
+   background-color:#ffffff!important;
+   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%230879b9' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E")!important;
+   background-repeat:no-repeat!important;
+   background-position:right 12px center!important;
+   background-size:11px!important;
+   color:#17324d!important;
+   font:500 .85rem 'Segoe UI',Arial,sans-serif!important;
+   text-transform:none!important;
+   box-shadow:0 1px 2px rgba(24,61,96,.04)!important;
+   appearance:none!important;
+   -webkit-appearance:none!important;
+   -moz-appearance:none!important;
+   cursor:pointer!important;
+   box-sizing:border-box!important
+ }
+ #nominaPage select:hover,#nominaPage .nm-select:hover{border-color:#0879b9!important}
+ #nominaPage select:focus,#nominaPage .nm-select:focus{outline:2px solid #b8e4ff!important;border-color:#0879b9!important;box-shadow:0 0 0 3px rgba(8,121,185,.12)!important}
  #nominaPage .nm-field--wide{grid-column:span 2}
  #nominaPage .nm-table-wrap{overflow-x:auto;width:100%}
  #nominaPage .nm-sheet{max-height:68vh;overflow:auto;border:1px solid #d7e6f5;border-radius:8px}
  #nominaPage .nm-sheet table{min-width:1250px}
- #nominaPage .nm-sheet th{position:sticky;top:0;z-index:2;background:#eaf4fc}
+ #nominaPage .nm-sheet th{position:sticky;top:0;z-index:2;background:#eaf4fc;padding:10px 14px;white-space:nowrap}
+ #nominaPage .nm-sheet td{padding:10px 14px;vertical-align:middle}
+ #nominaPage th.nm-money,#nominaPage .nm-sheet th.nm-money{text-align:right!important}
+ #nominaPage th.nm-center,#nominaPage td.nm-center,#nominaPage .nm-sheet th.nm-center,#nominaPage .nm-sheet td.nm-center{text-align:center!important}
  #nominaPage .nm-sheet th:first-child,#nominaPage .nm-sheet td:first-child{position:sticky;left:0;z-index:1;background:#fff;min-width:180px}
  #nominaPage .nm-sheet th:first-child{z-index:3;background:#eaf4fc}
  #nominaPage .nm-sheet td.nm-money{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -108,7 +138,7 @@
 </style>
 </asp:Content>
 <asp:Content ID="MainContent" ContentPlaceHolderID="MainContent" runat="server">
-<section id="nominaPage" aria-label="Gestión de Nómina en Análisis">
+<section id="nominaPage" class="rfdIgnore" aria-label="Gestión de Nómina en Análisis">
  <div class="nm-card nm-header">
   <div><span class="nm-eyebrow">Flujo de Análisis · Servicios 85 / 86 / 87</span><h1>Nómina</h1>
    <div class="nm-muted">Vista anual de ventas mensuales; cada caso conserva su propio período.</div>
@@ -297,16 +327,16 @@
     <asp:Panel ID="pnlFondo" runat="server" Visible="false"><asp:Literal ID="ltFondo" runat="server" /></asp:Panel>
     <asp:Panel ID="pnlEditorNovedad" runat="server">
     <details class="nm-details"><summary>Ver registros del mes para editar o eliminar</summary>
-    <div class="nm-table-wrap"><table><thead><tr><th>Trabajador</th><th>Fecha / mes</th><th>Concepto</th><th>Detalle</th><th>Clasificación</th><th>Valor</th><th>Horas</th><th>Días</th><th>Referencia</th><th>Acciones</th></tr></thead><tbody>
+    <div class="nm-table-wrap"><table><thead><tr><th>Trabajador</th><th class="nm-center">Fecha / mes</th><th>Concepto</th><th>Detalle</th><th>Clasificación</th><th class="nm-money">Valor</th><th class="nm-money">Horas</th><th class="nm-money">Días</th><th>Referencia</th><th class="nm-center">Acciones</th></tr></thead><tbody>
      <asp:Repeater ID="repNovedades" runat="server" OnItemCommand="repNovedades_ItemCommand"><ItemTemplate><tr>
-      <td><%#: Eval("Trabajador") %></td><td><%#: Eval("FechaAplicacion", "{0:dd/MM/yyyy}") %></td><td><%#: Eval("Concepto") %></td><td><%#: Eval("Detalle") %></td><td><%#: Eval("Naturaleza") %></td><td><%#: Eval("Importe", "{0:C2}") %></td><td><%#: Eval("Horas", "{0:0.######}") %></td><td><%#: Eval("DiasAusencia", "{0:0.####}") %></td><td><%#: Eval("Referencia") %></td>
-      <td><asp:LinkButton runat="server" Text="Editar" CssClass="nm-btn nm-btn--secondary" CommandName="Editar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" /> <asp:LinkButton runat="server" Text="Eliminar" CssClass="nm-btn nm-btn--secondary" CommandName="Eliminar" CommandArgument='<%# Eval("Id") %>' OnClientClick="return confirm('¿Eliminar esta novedad?');" CausesValidation="false" /></td>
+      <td><%#: Eval("Trabajador") %></td><td class="nm-center"><%#: Eval("FechaAplicacion", "{0:dd/MM/yyyy}") %></td><td><%#: Eval("Concepto") %></td><td><%#: Eval("Detalle") %></td><td><%#: Eval("Naturaleza") %></td><td class="nm-money"><%#: Eval("Importe", "{0:C2}") %></td><td class="nm-money"><%#: Eval("Horas", "{0:0.######}") %></td><td class="nm-money"><%#: Eval("DiasAusencia", "{0:0.####}") %></td><td><%#: Eval("Referencia") %></td>
+      <td class="nm-center"><asp:LinkButton runat="server" Text="Editar" CssClass="nm-btn nm-btn--secondary" CommandName="Editar" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" /> <asp:LinkButton runat="server" Text="Eliminar" CssClass="nm-btn nm-btn--secondary" CommandName="Eliminar" CommandArgument='<%# Eval("Id") %>' OnClientClick="return confirm('¿Eliminar esta novedad?');" CausesValidation="false" /></td>
      </tr></ItemTemplate></asp:Repeater></tbody></table></div></details>
     <div class="nm-card" id="nmNovedadEditor" style="margin-top:17px"><div class="nm-section-head"><h2>Agregar / editar registro del mes</h2><span class="nm-muted">La venta fija el mes. Los importes se reflejan al recalcular.</span></div><div class="nm-body"><asp:HiddenField ID="hfNovedadId" runat="server" Value="0" />
     <div class="nm-grid">
-     <label class="nm-field">Trabajador<asp:DropDownList ID="ddlTrabajadorNovedad" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlTrabajadorNovedad_Changed" /></label>
+     <label class="nm-field">Trabajador<asp:DropDownList ID="ddlTrabajadorNovedad" runat="server" CssClass="rfdIgnore nm-select" AutoPostBack="true" OnSelectedIndexChanged="ddlTrabajadorNovedad_Changed" /></label>
      <details class="nm-details nm-nov-fecha-detalle nm-nov-especial"><summary>Fecha de aplicación (si hubo cambio de vigencia o permiso médico)</summary><label class="nm-field nm-nov-fecha">Fecha de aplicación<asp:TextBox ID="txtFechaNovedad" runat="server" TextMode="Date" /></label></details>
-     <label class="nm-field nm-nov-concepto">Concepto<asp:DropDownList ID="ddlConcepto" runat="server">
+     <label class="nm-field nm-nov-concepto">Concepto<asp:DropDownList ID="ddlConcepto" runat="server" CssClass="rfdIgnore nm-select">
        <asp:ListItem Value="COMISION">Ingreso · Comisión</asp:ListItem><asp:ListItem Value="BONO">Ingreso · Bono / gratificación</asp:ListItem>
        <asp:ListItem Value="ALIMENTACION">Ingreso / informativo · Alimentación</asp:ListItem><asp:ListItem Value="HORA_50">Ingreso · Horas 50 %</asp:ListItem><asp:ListItem Value="HORA_100">Ingreso · Horas 100 %</asp:ListItem>
        <asp:ListItem Value="HORA_25">Pendiente · Horas 25 % (sin cálculo)</asp:ListItem>
@@ -315,7 +345,7 @@
        <asp:ListItem Value="IMPUESTO_RENTA">Descuento · Impuesto a la renta</asp:ListItem><asp:ListItem Value="RETENCION_JUDICIAL">Descuento · Retención judicial</asp:ListItem>
        <asp:ListItem Value="AUSENCIA">Tiempo · Ausencia</asp:ListItem><asp:ListItem Value="PERMISO_MEDICO">Tiempo · Permiso médico</asp:ListItem>
       </asp:DropDownList></label>
-     <details class="nm-details nm-nov-naturaleza nm-nov-especial"><summary>Clasificación (opcional)</summary><label class="nm-field">Tratamiento del valor<asp:DropDownList ID="ddlNaturaleza" runat="server">
+     <details class="nm-details nm-nov-naturaleza nm-nov-especial"><summary>Clasificación (opcional)</summary><label class="nm-field">Tratamiento del valor<asp:DropDownList ID="ddlNaturaleza" runat="server" CssClass="rfdIgnore nm-select">
        <asp:ListItem Value="">No aplica</asp:ListItem><asp:ListItem Value="REMUNERATIVO">Bono remunerativo</asp:ListItem><asp:ListItem Value="NO_REMUNERATIVO">Bono no remunerativo</asp:ListItem>
        <asp:ListItem Value="REMUNERACION">Alimentación como remuneración</asp:ListItem><asp:ListItem Value="REEMBOLSO">Alimentación reembolso</asp:ListItem><asp:ListItem Value="ESPECIE_TERCERO">Alimentación en especie / tercero</asp:ListItem>
       </asp:DropDownList></label></details>
@@ -356,7 +386,7 @@
    </asp:Panel>
 
    <asp:Panel ID="pnlRoles" runat="server" Visible="false">
-    <h3>Rol individual</h3><div class="nm-muted">Documento de pago del trabajador; los valores se leen del resultado guardado. Si falta cálculo, se muestra su estructura pendiente.</div><label class="nm-field" style="max-width:380px;margin-top:12px">Trabajador<asp:DropDownList ID="ddlTrabajadorRol" runat="server" AutoPostBack="true" OnSelectedIndexChanged="ddlTrabajadorRol_Changed" /></label>
+    <h3>Rol individual</h3><div class="nm-muted">Documento de pago del trabajador; los valores se leen del resultado guardado. Si falta cálculo, se muestra su estructura pendiente.</div><label class="nm-field" style="max-width:380px;margin-top:12px">Trabajador<asp:DropDownList ID="ddlTrabajadorRol" runat="server" CssClass="rfdIgnore nm-select" AutoPostBack="true" OnSelectedIndexChanged="ddlTrabajadorRol_Changed" /></label>
     <asp:Literal ID="ltRolIndividual" runat="server" />
     <div style="margin-top:12px">
      <button type="button" class="nm-btn nm-btn--secondary" onclick="nmImprimirDocumento('nmRolIndividualDoc', 'Rol Individual de Pagos', 'portrait')">&#128438; Imprimir rol individual</button>
