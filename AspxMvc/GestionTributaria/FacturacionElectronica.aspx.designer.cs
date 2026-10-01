@@ -24,6 +24,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.LinkButton btnGestionarRespuesta;
         protected global::System.Web.UI.WebControls.LinkButton btnCerrarRespuestaRetorno;
         protected global::System.Web.UI.WebControls.TextBox txtBuscar;
+        protected global::System.Web.UI.WebControls.Repeater rptSugerenciasBusqueda;
         protected global::System.Web.UI.WebControls.DropDownList ddlEstado;
         protected global::System.Web.UI.WebControls.TextBox txtFechaDesde;
         protected global::System.Web.UI.WebControls.TextBox txtFechaHasta;
