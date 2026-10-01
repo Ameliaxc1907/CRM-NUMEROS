@@ -782,7 +782,10 @@
                     </div>
                 </aside>
                 <main class="app-content app-main-panel">
-                    <div id="crm-return-alert-host"><asp:Literal ID="litTramitesDevueltos" runat="server" EnableViewState="false"></asp:Literal></div>
+                    <div id="crm-return-alert-host">
+                        <asp:Literal ID="litTramitesDevueltos" runat="server" EnableViewState="false"></asp:Literal>
+                        <asp:Literal ID="litAlertasFirmaElectronica" runat="server" EnableViewState="false"></asp:Literal>
+                    </div>
                     <asp:Literal ID="litAlertasCRM" runat="server"></asp:Literal>
                     <asp:ContentPlaceHolder ID="MainContent" runat="server">
                     </asp:ContentPlaceHolder>
@@ -916,6 +919,40 @@
             }
         };
 
+        window.crmCerrarAvisoFirmaElectronica = function () {
+            var modal = document.getElementById('crmSignatureModal');
+            if (!modal) return;
+            modal.style.display = 'none';
+            try {
+                var clave = modal.getAttribute('data-alert-key') || 'actual';
+                sessionStorage.setItem('crm_firma_dismissed_' + clave, '1');
+            } catch (e) { }
+        };
+
+        window.crmGestionarAlertaFirmaElectronica = function (urlDestino) {
+            window.crmCerrarAvisoFirmaElectronica();
+            if (urlDestino) window.location.href = urlDestino;
+            return false;
+        };
+
+        window.crmVerificarAvisoFirmaElectronica = function () {
+            var modal = document.getElementById('crmSignatureModal');
+            if (!modal) return;
+
+            var modalDevuelto = document.getElementById('crmReturnModal');
+            if (modalDevuelto && modalDevuelto.style.display !== 'none') return;
+
+            try {
+                var clave = modal.getAttribute('data-alert-key') || 'actual';
+                if (sessionStorage.getItem('crm_firma_dismissed_' + clave) === '1')
+                    return;
+            } catch (e) { }
+
+            if (modal.getAttribute('data-shown') === '1') return;
+            modal.setAttribute('data-shown', '1');
+            modal.style.display = 'flex';
+        };
+
         window.crmVerificarAvisoDevuelto = function () {
             var modal = document.getElementById('crmReturnModal');
             if (!modal) {
@@ -981,12 +1018,18 @@
             if (modal && e.target === modal) {
                 window.crmCerrarAvisoDevuelto();
             }
+            var modalFirma = document.getElementById('crmSignatureModal');
+            if (modalFirma && e.target === modalFirma) {
+                window.crmCerrarAvisoFirmaElectronica();
+            }
         });
 
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', window.crmVerificarAvisoDevuelto);
+            document.addEventListener('DOMContentLoaded', window.crmVerificarAvisoFirmaElectronica);
         } else {
             window.crmVerificarAvisoDevuelto();
+            window.crmVerificarAvisoFirmaElectronica();
         }
     </script>
     <script type="text/javascript">window.crmWorkerCompletionEndpoint = '<%= ResolveUrl("~/GestionTributaria/WorkerFinalizacion.ashx") %>';</script>

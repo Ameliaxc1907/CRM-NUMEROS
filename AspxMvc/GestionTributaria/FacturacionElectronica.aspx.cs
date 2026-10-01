@@ -166,9 +166,9 @@ namespace AspxMvc.GestionTributaria
                 fechaVencimiento = fechaVencimientoValor.Date;
             }
 
-            if (string.IsNullOrWhiteSpace(txtReferenciaEfact.Text) || string.IsNullOrWhiteSpace(txtResultado.Text))
+            if (string.IsNullOrWhiteSpace(txtReferenciaEfact.Text))
             {
-                MostrarMensaje("La referencia de E-fact y el resultado son obligatorios.", false);
+                MostrarMensaje("No fue posible identificar el número del proceso.", false);
                 return;
             }
             if (!fuEvidencia.HasFile)
@@ -202,8 +202,8 @@ namespace AspxMvc.GestionTributaria
                 fuEvidencia.SaveAs(rutaFisica);
                 string error;
                 bool finalizada = FacturacionElectronicaFlujoService.FinalizarGestion(ventaId, UsuarioActual,
-                    txtReferenciaEfact.Text, fechaFinalizacion, fechaVencimiento, txtResultado.Text,
-                    txtObservacionGestion.Text, nombreOriginal, rutaVirtual, fuEvidencia.PostedFile.ContentType,
+                    txtReferenciaEfact.Text, fechaFinalizacion, fechaVencimiento, "Gestión finalizada con evidencia.",
+                    string.Empty, nombreOriginal, rutaVirtual, fuEvidencia.PostedFile.ContentType,
                     fuEvidencia.PostedFile.ContentLength, out error);
                 if (!finalizada)
                 {
@@ -236,7 +236,7 @@ namespace AspxMvc.GestionTributaria
 
             ddlDestinoDevolucion.SelectedValue = "COMERCIAL";
             ddlComercialDevolucion.SelectedValue = "0";
-            txtMotivoDevolucion.Text = txtObservacionGestion.Text;
+            txtMotivoDevolucion.Text = string.Empty;
             pnlDevolucion.Visible = true;
             ScriptManager.RegisterStartupScript(this, GetType(), "destinoDevolucion",
                 "feActualizarDestinoComercial();", true);
@@ -336,6 +336,58 @@ namespace AspxMvc.GestionTributaria
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
+        protected void btnEnviarCorreo_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
+            {
+                MostrarMensaje("Seleccione nuevamente la orden.", false);
+                return;
+            }
+
+            ContactoProcesoElectronico contacto = FacturacionElectronicaFlujoService.ObtenerContacto(ventaId);
+            if (contacto == null || string.IsNullOrWhiteSpace(contacto.Correo))
+            {
+                MostrarMensaje("El cliente no tiene un correo electrónico registrado.", false);
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(txtCorreoAsunto.Text) || string.IsNullOrWhiteSpace(txtCorreoMensaje.Text))
+            {
+                MostrarMensaje("Ingrese el asunto y el mensaje del correo.", false);
+                ScriptManager.RegisterStartupScript(this, GetType(), "abrirCorreo", "document.getElementById('feCorreoModal').style.display='flex';", true);
+                return;
+            }
+
+            byte[] adjunto;
+            string nombreAdjunto;
+            string errorAdjunto;
+            if (!ObtenerAdjuntoCorreo(ventaId, out adjunto, out nombreAdjunto, out errorAdjunto))
+            {
+                MostrarMensaje(errorAdjunto, false);
+                ScriptManager.RegisterStartupScript(this, GetType(), "abrirCorreo", "document.getElementById('feCorreoModal').style.display='flex';", true);
+                return;
+            }
+
+            try
+            {
+                string mensaje = HttpUtility.HtmlEncode(txtCorreoMensaje.Text).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
+                bool enviado = new CrmComunicaciones().EnviarCorreo(UsuarioActual, ventaId, contacto.Correo.Trim(),
+                    txtCorreoAsunto.Text.Trim(), mensaje, adjunto, nombreAdjunto, false, false);
+                if (!enviado)
+                {
+                    MostrarMensaje("El usuario no tiene una cuenta de correo activa configurada en el CRM.", false);
+                    return;
+                }
+
+                Cliente360ActividadService.RegistrarVenta(ventaId, UsuarioActual, "Evidencia enviada por correo al cliente");
+                MostrarMensaje("Correo enviado correctamente al cliente.", true);
+            }
+            catch
+            {
+                MostrarMensaje("No fue posible enviar el correo con la configuración actual del CRM.", false);
+            }
+        }
+
         protected string ObtenerComandoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
         {
             int estado = LeerEntero(estadoProceso);
@@ -350,9 +402,9 @@ namespace AspxMvc.GestionTributaria
         protected string ObtenerTextoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
         {
             string comando = ObtenerComandoAccion(estadoProceso, asignacionUsuario, tieneGestion);
-            if (comando == "Tomar") return "Tomar gestión";
-            if (comando == "Gestionar") return "Gestionar";
-            if (comando == "VerGestion") return "Ver cierre";
+            if (comando == "Tomar") return "TOMAR GESTIÓN";
+            if (comando == "Gestionar") return "GESTIONAR";
+            if (comando == "VerGestion") return "VER CIERRE";
             return string.Empty;
         }
 
@@ -420,9 +472,7 @@ namespace AspxMvc.GestionTributaria
             ConfigurarCredencialesProveedor(LeerEntero(fila["idCliente"]), proveedor, esFacturacion);
             lblGestionContexto.Text = "Proceso " + Convert.ToString(fila["Proceso"]) + " · "
                 + Convert.ToString(fila["Cliente"]) + " · " + Convert.ToString(fila["Servicio"]);
-            txtReferenciaEfact.Text = Convert.ToString(fila["ReferenciaEfact"]);
-            txtResultado.Text = Convert.ToString(fila["Resultado"]);
-            txtObservacionGestion.Text = Convert.ToString(fila["Observacion"]);
+            txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
             txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value
                 ? DateTime.Today.ToString("yyyy-MM-dd") : Convert.ToDateTime(fila["FechaFinalizacion"]).ToString("yyyy-MM-dd");
             txtFechaVencimiento.Text = fila["FechaVencimiento"] == DBNull.Value
@@ -431,17 +481,16 @@ namespace AspxMvc.GestionTributaria
             lblEvidenciaActual.Text = string.IsNullOrWhiteSpace(evidencia) ? string.Empty : "Archivo registrado: " + evidencia;
             btnDescargarEvidencia.Visible = !string.IsNullOrWhiteSpace(Convert.ToString(fila["EvidenciaRuta"]));
 
-            txtReferenciaEfact.ReadOnly = soloLectura;
+            txtReferenciaEfact.ReadOnly = true;
             txtFechaFinalizacion.ReadOnly = soloLectura;
             txtFechaVencimiento.ReadOnly = soloLectura;
-            txtResultado.ReadOnly = soloLectura;
-            txtObservacionGestion.ReadOnly = soloLectura;
             fuEvidencia.Enabled = !soloLectura;
             btnFinalizarGestion.Visible = !soloLectura;
             btnAbrirDevolucion.Visible = !soloLectura;
             btnVerRespuestaGestion.Visible = !soloLectura
                 && FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
                     ventaId, UsuarioActual, "FACTURACION ELECTRONICA") != null;
+            CargarContactoCliente(ventaId, evidencia);
             pnlGestion.Visible = true;
         }
 
@@ -455,6 +504,59 @@ namespace AspxMvc.GestionTributaria
             lnkAccesoProveedor.NavigateUrl = string.Empty;
             pnlCredencialesProveedor.Visible = false;
             pnlCredencialesVacio.Visible = false;
+            hfTelefonoCliente.Value = string.Empty;
+            hfCorreoCliente.Value = string.Empty;
+            hfNombreCliente.Value = string.Empty;
+        }
+
+        private void CargarContactoCliente(int ventaId, string evidencia)
+        {
+            ContactoProcesoElectronico contacto = FacturacionElectronicaFlujoService.ObtenerContacto(ventaId);
+            hfTelefonoCliente.Value = contacto == null ? string.Empty
+                : FacturacionElectronicaFlujoService.NormalizarTelefonoWhatsApp(contacto.Telefono);
+            hfCorreoCliente.Value = contacto == null ? string.Empty : (contacto.Correo ?? string.Empty).Trim();
+            hfNombreCliente.Value = contacto == null ? string.Empty : (contacto.Cliente ?? string.Empty).Trim();
+            txtCorreoPara.Text = hfCorreoCliente.Value;
+            txtCorreoAsunto.Text = "Confirmación del proceso " + txtReferenciaEfact.Text;
+            lblCorreoAdjunto.Text = string.IsNullOrWhiteSpace(evidencia) ? "Evidencia pendiente de seleccionar" : evidencia;
+        }
+
+        private bool ObtenerAdjuntoCorreo(int ventaId, out byte[] contenido, out string nombre, out string error)
+        {
+            contenido = null;
+            nombre = null;
+            error = string.Empty;
+            if (fuEvidencia.HasFile)
+            {
+                string extension = Path.GetExtension(fuEvidencia.FileName);
+                if (!ExtensionesEvidencia.Contains(extension) || fuEvidencia.PostedFile.ContentLength <= 0
+                    || fuEvidencia.PostedFile.ContentLength > TamanoMaximoEvidencia)
+                {
+                    error = "La evidencia debe ser un PDF, JPG o PNG de máximo 8 MB.";
+                    return false;
+                }
+                contenido = fuEvidencia.FileBytes;
+                nombre = Path.GetFileName(fuEvidencia.FileName);
+                return true;
+            }
+
+            EvidenciaProcesoElectronico evidencia = FacturacionElectronicaFlujoService.ObtenerEvidencia(ventaId);
+            if (evidencia == null || string.IsNullOrWhiteSpace(evidencia.Ruta))
+            {
+                error = "Seleccione la evidencia de finalización antes de enviar el correo.";
+                return false;
+            }
+
+            string raiz = Path.GetFullPath(Server.MapPath("~/App_Data/FacturacionElectronicaEvidencias"));
+            string archivo = Path.GetFullPath(Server.MapPath(evidencia.Ruta));
+            if (!archivo.StartsWith(raiz + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || !File.Exists(archivo))
+            {
+                error = "El archivo de evidencia no está disponible.";
+                return false;
+            }
+            contenido = File.ReadAllBytes(archivo);
+            nombre = Path.GetFileName(evidencia.Nombre);
+            return true;
         }
 
         private void ConfigurarCredencialesProveedor(int clienteId, string proveedor, bool esFacturacion)

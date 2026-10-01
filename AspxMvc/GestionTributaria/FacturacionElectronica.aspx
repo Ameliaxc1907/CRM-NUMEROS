@@ -321,10 +321,13 @@
 
         #fePage .fe-btn-toggle-pass {
             padding: 3px 9px;
-            border: 1px solid #7dd3fc;
+            border: 1px solid #7dd3fc !important;
             border-radius: 5px;
-            background: #ffffff;
-            color: #0369a1;
+            background: #ffffff !important;
+            background-image: none !important;
+            color: #0369a1 !important;
+            box-shadow: none !important;
+            font-family: inherit !important;
             font-size: .75rem;
             font-weight: 700;
             cursor: pointer;
@@ -333,8 +336,8 @@
         }
 
         #fePage .fe-btn-toggle-pass:hover {
-            background: #e0f2fe;
-            border-color: #0284c7;
+            background: #e0f2fe !important;
+            border-color: #0284c7 !important;
         }
 
         #fePage .fe-credential-link {
@@ -356,6 +359,145 @@
             font-size: .85rem;
             font-style: italic;
             padding: 4px 0;
+        }
+
+        #fePage .fe-credentials-launch {
+            margin-bottom: 16px;
+        }
+
+        #fePage .fe-credentials-open {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 39px;
+            padding: 8px 14px;
+            border: 1px solid #0284c7 !important;
+            border-radius: 7px;
+            background: #fff !important;
+            background-image: none !important;
+            color: #0369a1 !important;
+            box-shadow: none !important;
+            font-family: inherit !important;
+            font-size: .8rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        #fePage .fe-credentials-open:hover {
+            background: #eaf6ff !important;
+            border-color: #0369a1 !important;
+        }
+
+        #fePage .fe-credentials-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10050;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, .48);
+        }
+
+        #fePage .fe-credentials-dialog {
+            width: min(820px, 100%);
+            overflow: hidden;
+            border: 1px solid #c5dceb;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 22px 60px rgba(15, 23, 42, .24);
+        }
+
+        #fePage .fe-credentials-modal-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 20px;
+            border-left: 4px solid #0ea5e9;
+            border-bottom: 1px solid #b9d9ee;
+            background: #eaf6ff;
+        }
+
+        #fePage .fe-credentials-modal-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            border: 1px solid #bae6fd;
+            border-radius: 8px;
+            background: #fff;
+            color: #0284c7;
+            font-size: 1rem;
+        }
+
+        #fePage .fe-credentials-modal-heading {
+            display: flex;
+            min-width: 0;
+            flex: 1;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        #fePage .fe-credentials-modal-heading .fe-credentials-title {
+            color: #0b3553;
+            font-size: 1rem;
+        }
+
+        #fePage .fe-credentials-modal-subtitle {
+            color: #64748b;
+            font-size: .76rem;
+        }
+
+        #fePage .fe-credentials-close {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border: 0 !important;
+            background: transparent !important;
+            background-image: none !important;
+            color: #64748b !important;
+            box-shadow: none !important;
+            font-family: inherit !important;
+            font-size: 1.5rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        #fePage .fe-credentials-modal-body {
+            padding: 20px;
+        }
+
+        #fePage .fe-credentials-modal-body .fe-credential-col {
+            min-width: 0;
+            padding: 13px 14px;
+            border: 1px solid #d7e6f0;
+            border-radius: 8px;
+            background: #f8fbfd;
+        }
+
+        #fePage .fe-credentials-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            padding: 12px 20px;
+            border-top: 1px solid #d7e6f0;
+            background: #f8fbfd;
+        }
+
+        #fePage .fe-credentials-footer-close {
+            min-height: 36px;
+            padding: 7px 14px;
+            border: 1px solid #7dd3fc !important;
+            border-radius: 6px;
+            background: #fff !important;
+            background-image: none !important;
+            color: #0369a1 !important;
+            box-shadow: none !important;
+            font-family: inherit !important;
+            font-size: .78rem;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         #fePage .fe-count {
@@ -498,6 +640,21 @@
             padding-top: 14px;
             border-top: 1px solid #e2e8f0;
         }
+        #fePage .fe-contact-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        #fePage .fe-contact-actions .fe-contact-btn {
+            min-width: 110px;
+            border: 1px solid #0284c7 !important;
+            background: #0284c7 !important;
+            background-image: none !important;
+            color: #fff !important;
+            box-shadow: none !important;
+            font-family: inherit !important;
+        }
+        #fePage .fe-contact-actions .fe-contact-btn:hover {
+            border-color: #0369a1 !important;
+            background: #0369a1 !important;
+            background-image: none !important;
+        }
         #fePage .fe-btn--danger { border-color: #dc2626; background: #fff; color: #b91c1c; }
         #fePage .fe-btn--success { border-color: #15803d; background: #16a34a; }
 
@@ -592,7 +749,7 @@
 
         <asp:Panel ID="pnlRetornos" runat="server" CssClass="fe-return-alert" Visible="False">
             <div><strong>Urgente</strong><asp:Label ID="lblRetornos" runat="server"></asp:Label></div>
-            <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="Ver respuesta →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
+            <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="VER RESPUESTA →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
         </asp:Panel>
 
         <asp:Panel ID="pnlRespuestaRetorno" runat="server" CssClass="crm-return-modal-overlay" Visible="False">
@@ -622,8 +779,8 @@
                     <p class="crm-return-modal-guidance"><asp:Label ID="lblRespuestaRetorno" runat="server"></asp:Label></p>
                 </div>
                 <div class="crm-return-modal-footer">
-                    <asp:LinkButton ID="btnGestionarRespuesta" runat="server" CssClass="crm-return-btn-manage" CausesValidation="False" OnClick="btnGestionarRespuesta_Click">⚡ Continuar gestión</asp:LinkButton>
-                    <asp:LinkButton ID="btnCerrarRespuestaRetorno" runat="server" CssClass="crm-return-btn-dismiss" CausesValidation="False" OnClick="btnCerrarRespuestaRetorno_Click">Cerrar y recordar luego</asp:LinkButton>
+                    <asp:LinkButton ID="btnGestionarRespuesta" runat="server" CssClass="crm-return-btn-manage" CausesValidation="False" OnClick="btnGestionarRespuesta_Click">⚡ CONTINUAR GESTIÓN</asp:LinkButton>
+                    <asp:LinkButton ID="btnCerrarRespuestaRetorno" runat="server" CssClass="crm-return-btn-dismiss" CausesValidation="False" OnClick="btnCerrarRespuestaRetorno_Click">CERRAR Y RECORDAR LUEGO</asp:LinkButton>
                 </div>
             </div>
         </asp:Panel>
@@ -652,8 +809,8 @@
                 <asp:TextBox ID="txtFechaHasta" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
             </div>
             <div class="fe-actions">
-                <asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="fe-btn fe-btn--secondary" OnClick="btnLimpiar_Click" />
-                <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="fe-btn" OnClick="btnConsultar_Click" />
+                <asp:Button ID="btnLimpiar" runat="server" Text="LIMPIAR" CssClass="fe-btn fe-btn--secondary" OnClick="btnLimpiar_Click" />
+                <asp:Button ID="btnConsultar" runat="server" Text="CONSULTAR" CssClass="fe-btn" OnClick="btnConsultar_Click" />
             </div>
         </section>
 
@@ -685,28 +842,50 @@
             </div>
             <div class="fe-management-body">
                 <asp:HiddenField ID="hfVentaId" runat="server" />
+                <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
+                <asp:HiddenField ID="hfCorreoCliente" runat="server" />
+                <asp:HiddenField ID="hfNombreCliente" runat="server" />
                 <asp:Label ID="lblGestionContexto" runat="server" CssClass="fe-management-context"></asp:Label>
 
-                <asp:Panel ID="pnlCredencialesProveedor" runat="server" CssClass="fe-credentials-card" Visible="False">
-                    <div class="fe-credentials-header">
-                        <asp:Label ID="lblCredTitulo" runat="server" CssClass="fe-credentials-title" Text="ACCESO AL SERVICIO"></asp:Label>
-                    </div>
-                    <div class="fe-credentials-grid">
-                        <div class="fe-credential-col">
-                            <span class="fe-credential-label">Usuario</span>
-                            <asp:Label ID="lblCredUsuario" runat="server" CssClass="fe-credential-value"></asp:Label>
-                        </div>
-                        <div class="fe-credential-col">
-                            <span class="fe-credential-label">Contraseña</span>
-                            <div class="fe-credential-val-row">
-                                <asp:Label ID="lblCredPassDisplay" runat="server" CssClass="fe-credential-value" data-masked="1" Text="••••••••"></asp:Label>
-                                <button type="button" id="btnToggleCredPass" runat="server" class="fe-btn-toggle-pass" onclick="toggleCredPassword(this);">Ver</button>
+                <asp:Panel ID="pnlCredencialesProveedor" runat="server" CssClass="fe-credentials-launch" Visible="False">
+                    <button type="button" class="fe-credentials-open" onclick="return feAbrirCredenciales();">
+                        <span aria-hidden="true">&#128274;</span>
+                        VER DATOS DE ACCESO
+                    </button>
+
+                    <div id="feCredentialsModal" class="fe-credentials-overlay" role="dialog" aria-modal="true" aria-labelledby="lblCredTitulo" onclick="feCerrarCredencialesFondo(event);">
+                        <div class="fe-credentials-dialog">
+                            <div class="fe-credentials-modal-header">
+                                <span class="fe-credentials-modal-icon" aria-hidden="true">&#128274;</span>
+                                <div class="fe-credentials-modal-heading">
+                                    <asp:Label ID="lblCredTitulo" runat="server" ClientIDMode="Static" CssClass="fe-credentials-title" Text="ACCESO AL SERVICIO"></asp:Label>
+                                    <span class="fe-credentials-modal-subtitle">Usuario, contraseña y enlace registrados para el cliente</span>
+                                </div>
+                                <button type="button" class="fe-credentials-close" aria-label="Cerrar" onclick="feCerrarCredenciales();">&times;</button>
                             </div>
-                        </div>
-                        <div class="fe-credential-col">
-                            <span class="fe-credential-label">Link</span>
-                            <asp:HyperLink ID="lnkCredUrl" runat="server" CssClass="fe-credential-link" Target="_blank" rel="noopener noreferrer" Visible="False"></asp:HyperLink>
-                            <asp:Label ID="lblCredUrlNoRegistrado" runat="server" CssClass="fe-credentials-empty" Text="Link de acceso no registrado." Visible="False"></asp:Label>
+                            <div class="fe-credentials-modal-body">
+                                <div class="fe-credentials-grid">
+                                    <div class="fe-credential-col">
+                                        <span class="fe-credential-label">Usuario</span>
+                                        <asp:Label ID="lblCredUsuario" runat="server" CssClass="fe-credential-value"></asp:Label>
+                                    </div>
+                                    <div class="fe-credential-col">
+                                        <span class="fe-credential-label">Contraseña</span>
+                                        <div class="fe-credential-val-row">
+                                            <asp:Label ID="lblCredPassDisplay" runat="server" CssClass="fe-credential-value" data-masked="1" Text="••••••••"></asp:Label>
+                                            <button type="button" id="btnToggleCredPass" runat="server" class="fe-btn-toggle-pass" onclick="toggleCredPassword(this);">VER</button>
+                                        </div>
+                                    </div>
+                                    <div class="fe-credential-col">
+                                        <span class="fe-credential-label">Link</span>
+                                        <asp:HyperLink ID="lnkCredUrl" runat="server" CssClass="fe-credential-link" Target="_blank" rel="noopener noreferrer" Visible="False"></asp:HyperLink>
+                                        <asp:Label ID="lblCredUrlNoRegistrado" runat="server" CssClass="fe-credentials-empty" Text="Link de acceso no registrado." Visible="False"></asp:Label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="fe-credentials-modal-footer">
+                                <button type="button" class="fe-credentials-footer-close" onclick="feCerrarCredenciales();">CERRAR</button>
+                            </div>
                         </div>
                     </div>
                 </asp:Panel>
@@ -722,39 +901,34 @@
 
                 <div class="fe-management-grid">
                     <div class="fe-field">
-                        <label for="<%= txtReferenciaEfact.ClientID %>">Referencia u orden de E-fact *</label>
-                        <asp:TextBox ID="txtReferenciaEfact" runat="server" CssClass="fe-input" MaxLength="100"></asp:TextBox>
+                        <label for="<%= txtReferenciaEfact.ClientID %>">Referencia</label>
+                        <asp:TextBox ID="txtReferenciaEfact" runat="server" CssClass="fe-input" MaxLength="100" ReadOnly="True"></asp:TextBox>
+                    </div>
+                    <div class="fe-field">
+                        <label for="<%= txtFechaVencimiento.ClientID %>">Fecha de vencimiento</label>
+                        <asp:TextBox ID="txtFechaVencimiento" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
                     </div>
                     <div class="fe-field">
                         <label for="<%= txtFechaFinalizacion.ClientID %>">Fecha de finalización *</label>
                         <asp:TextBox ID="txtFechaFinalizacion" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
                     </div>
-                    <div class="fe-field">
-                        <label for="<%= txtFechaVencimiento.ClientID %>">Fecha de vencimiento</label>
-                        <asp:TextBox ID="txtFechaVencimiento" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
-                        <span class="fe-help">Úsela principalmente para firmas electrónicas.</span>
-                    </div>
                     <div class="fe-field fe-field--wide">
-                        <label for="<%= txtResultado.ClientID %>">Resultado del trabajo realizado *</label>
-                        <asp:TextBox ID="txtResultado" runat="server" TextMode="MultiLine" CssClass="fe-input fe-textarea" MaxLength="1000"></asp:TextBox>
-                    </div>
-                    <div class="fe-field">
                         <label for="<%= fuEvidencia.ClientID %>">Evidencia de finalización *</label>
                         <asp:FileUpload ID="fuEvidencia" runat="server" CssClass="fe-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+                        <span class="fe-help">Adjunta una captura que evidencie la realización de la orden.</span>
                         <span class="fe-help">PDF, JPG o PNG. Máximo 8 MB.</span>
                         <asp:Label ID="lblEvidenciaActual" runat="server" CssClass="fe-help"></asp:Label>
-                        <asp:LinkButton ID="btnDescargarEvidencia" runat="server" Text="Descargar evidencia" CssClass="fe-row-action" Visible="False" OnClick="btnDescargarEvidencia_Click" CausesValidation="False"></asp:LinkButton>
-                    </div>
-                    <div class="fe-field fe-field--wide">
-                        <label for="<%= txtObservacionGestion.ClientID %>">Observaciones / motivo de devolución</label>
-                        <asp:TextBox ID="txtObservacionGestion" runat="server" TextMode="MultiLine" CssClass="fe-input fe-textarea" MaxLength="1000"></asp:TextBox>
+                        <asp:LinkButton ID="btnDescargarEvidencia" runat="server" Text="DESCARGAR EVIDENCIA" CssClass="fe-row-action" Visible="False" OnClick="btnDescargarEvidencia_Click" CausesValidation="False"></asp:LinkButton>
+                        <div class="fe-contact-actions">
+                            <button type="button" class="fe-btn fe-contact-btn" onclick="return feAbrirWhatsApp();">WHATSAPP</button>
+                            <button type="button" class="fe-btn fe-contact-btn" onclick="return feAbrirCorreo();">CORREO</button>
+                        </div>
                     </div>
                 </div>
                 <div class="fe-management-actions">
-                    <asp:Button ID="btnCancelarGestion" runat="server" Text="Cerrar" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarGestion_Click" />
-                    <asp:Button ID="btnVerRespuestaGestion" runat="server" Text="Ver respuesta" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" Visible="False" OnClick="btnVerRespuestaGestion_Click" />
-                    <asp:Button ID="btnAbrirDevolucion" runat="server" Text="Devolver" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnAbrirDevolucion_Click" />
-                    <asp:Button ID="btnFinalizarGestion" runat="server" Text="Finalizar con evidencia" CssClass="fe-btn fe-btn--success" CausesValidation="False" OnClick="btnFinalizarGestion_Click" OnClientClick="return confirm('¿Confirma que el trabajo fue completado en E-fact?');" />
+                    <asp:Button ID="btnVerRespuestaGestion" runat="server" Text="VER RESPUESTA" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" Visible="False" OnClick="btnVerRespuestaGestion_Click" />
+                    <asp:Button ID="btnAbrirDevolucion" runat="server" Text="DEVOLVER" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnAbrirDevolucion_Click" />
+                    <asp:Button ID="btnFinalizarGestion" runat="server" Text="FINALIZADO" CssClass="fe-btn fe-btn--success" CausesValidation="False" OnClick="btnFinalizarGestion_Click" OnClientClick="return confirm('¿Confirma que el trabajo fue completado?');" />
                 </div>
             </div>
         </asp:Panel>
@@ -786,11 +960,39 @@
                     </div>
                 </div>
                 <div class="fe-return-actions">
-                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="Cancelar" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarDevolucion_Click" />
-                    <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="Enviar devolución" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
+                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="CANCELAR" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarDevolucion_Click" />
+                    <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="ENVIAR DEVOLUCIÓN" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
                 </div>
             </div>
         </asp:Panel>
+
+        <div id="feCorreoModal" class="fe-return-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="feCorreoTitulo">
+            <div class="fe-return-dialog">
+                <div class="fe-return-header">
+                    <strong id="feCorreoTitulo">ENVIAR CORREO</strong>
+                    <span>La evidencia seleccionada se adjuntará al mensaje.</span>
+                </div>
+                <div class="fe-return-body">
+                    <div class="fe-field">
+                        <label for="<%= txtCorreoPara.ClientID %>">Para</label>
+                        <asp:TextBox ID="txtCorreoPara" runat="server" CssClass="fe-input" ReadOnly="True"></asp:TextBox>
+                    </div>
+                    <div class="fe-field">
+                        <label for="<%= txtCorreoAsunto.ClientID %>">Asunto</label>
+                        <asp:TextBox ID="txtCorreoAsunto" runat="server" CssClass="fe-input" MaxLength="200"></asp:TextBox>
+                    </div>
+                    <div class="fe-field">
+                        <label for="<%= txtCorreoMensaje.ClientID %>">Mensaje</label>
+                        <asp:TextBox ID="txtCorreoMensaje" runat="server" CssClass="fe-input fe-textarea" TextMode="MultiLine" MaxLength="2000"></asp:TextBox>
+                    </div>
+                    <div class="fe-field"><strong>Adjunto:</strong> <asp:Label ID="lblCorreoAdjunto" runat="server" Text="Evidencia pendiente de seleccionar"></asp:Label></div>
+                </div>
+                <div class="fe-return-actions">
+                    <button type="button" class="fe-btn fe-btn--secondary" onclick="feCerrarCorreo();">CANCELAR</button>
+                    <asp:Button ID="btnEnviarCorreo" runat="server" Text="ENVIAR" CssClass="fe-btn" CausesValidation="False" OnClick="btnEnviarCorreo_Click" />
+                </div>
+            </div>
+        </div>
 
         <script type="text/javascript">
             function feActualizarDestinoComercial() {
@@ -800,6 +1002,38 @@
                     comercial.className = destino.value === 'COMERCIAL'
                         ? 'fe-field fe-return-commercial'
                         : 'fe-field fe-return-commercial is-hidden';
+            }
+
+            function feAbrirWhatsApp() {
+                var telefono = document.getElementById('<%= hfTelefonoCliente.ClientID %>').value;
+                if (!telefono) {
+                    alert('El cliente no tiene un número de teléfono registrado.');
+                    return false;
+                }
+                var cliente = document.getElementById('<%= hfNombreCliente.ClientID %>').value;
+                var referencia = document.getElementById('<%= txtReferenciaEfact.ClientID %>').value;
+                var mensaje = 'Hola ' + cliente + ', compartimos la confirmación del proceso ' + referencia + '.';
+                window.open('https://wa.me/' + telefono + '?text=' + encodeURIComponent(mensaje), '_blank', 'noopener');
+                return false;
+            }
+
+            function feAbrirCorreo() {
+                var correo = document.getElementById('<%= hfCorreoCliente.ClientID %>').value;
+                if (!correo) {
+                    alert('El cliente no tiene un correo electrónico registrado.');
+                    return false;
+                }
+                document.getElementById('<%= txtCorreoPara.ClientID %>').value = correo;
+                var archivo = document.getElementById('<%= fuEvidencia.ClientID %>');
+                var adjunto = document.getElementById('<%= lblCorreoAdjunto.ClientID %>');
+                if (archivo && archivo.files && archivo.files.length)
+                    adjunto.textContent = archivo.files[0].name;
+                document.getElementById('feCorreoModal').style.display = 'flex';
+                return false;
+            }
+
+            function feCerrarCorreo() {
+                document.getElementById('feCorreoModal').style.display = 'none';
             }
         </script>
 
@@ -848,6 +1082,33 @@
     </main>
 
     <script type="text/javascript">
+        function feAbrirCredenciales() {
+            var modal = document.getElementById('feCredentialsModal');
+            if (!modal) return false;
+            modal.style.display = 'flex';
+            var cerrar = modal.querySelector('.fe-credentials-close');
+            if (cerrar) cerrar.focus();
+            return false;
+        }
+
+        function feCerrarCredenciales() {
+            var modal = document.getElementById('feCredentialsModal');
+            if (!modal) return;
+            modal.style.display = 'none';
+            var span = modal.querySelector('.fe-credential-value[data-pass]');
+            var boton = modal.querySelector('.fe-btn-toggle-pass');
+            if (span && span.getAttribute('data-pass')) {
+                span.textContent = '••••••••';
+                span.setAttribute('data-masked', '1');
+                if (boton) boton.textContent = 'VER';
+            }
+        }
+
+        function feCerrarCredencialesFondo(evento) {
+            if (evento && evento.target === evento.currentTarget)
+                feCerrarCredenciales();
+        }
+
         function toggleCredPassword(btn) {
             if (!btn) return;
             var wrap = btn.closest('.fe-credential-val-row');
@@ -859,12 +1120,16 @@
             if (isMasked) {
                 span.textContent = pass;
                 span.setAttribute('data-masked', '0');
-                btn.textContent = 'Ocultar';
+                btn.textContent = 'OCULTAR';
             } else {
                 span.textContent = '••••••••';
                 span.setAttribute('data-masked', '1');
-                btn.textContent = 'Ver';
+                btn.textContent = 'VER';
             }
         }
+
+        document.addEventListener('keydown', function (evento) {
+            if (evento.key === 'Escape') feCerrarCredenciales();
+        });
     </script>
 </asp:Content>

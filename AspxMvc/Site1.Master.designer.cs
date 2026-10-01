@@ -61,6 +61,8 @@ namespace AspxMvc
 
         protected global::System.Web.UI.WebControls.Literal litTramitesDevueltos;
 
+        protected global::System.Web.UI.WebControls.Literal litAlertasFirmaElectronica;
+
         protected global::System.Web.UI.WebControls.Literal litAlertasCRM;
 
         /// <summary>

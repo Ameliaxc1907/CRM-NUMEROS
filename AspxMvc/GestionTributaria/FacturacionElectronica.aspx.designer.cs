@@ -38,6 +38,9 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblGestionTitulo;
         protected global::System.Web.UI.WebControls.HyperLink lnkAccesoProveedor;
         protected global::System.Web.UI.WebControls.HiddenField hfVentaId;
+        protected global::System.Web.UI.WebControls.HiddenField hfTelefonoCliente;
+        protected global::System.Web.UI.WebControls.HiddenField hfCorreoCliente;
+        protected global::System.Web.UI.WebControls.HiddenField hfNombreCliente;
         protected global::System.Web.UI.WebControls.Label lblGestionContexto;
         protected global::System.Web.UI.WebControls.Panel pnlCredencialesProveedor;
         protected global::System.Web.UI.WebControls.Label lblCredTitulo;
@@ -51,12 +54,9 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtReferenciaEfact;
         protected global::System.Web.UI.WebControls.TextBox txtFechaFinalizacion;
         protected global::System.Web.UI.WebControls.TextBox txtFechaVencimiento;
-        protected global::System.Web.UI.WebControls.TextBox txtResultado;
         protected global::System.Web.UI.WebControls.FileUpload fuEvidencia;
         protected global::System.Web.UI.WebControls.Label lblEvidenciaActual;
         protected global::System.Web.UI.WebControls.LinkButton btnDescargarEvidencia;
-        protected global::System.Web.UI.WebControls.TextBox txtObservacionGestion;
-        protected global::System.Web.UI.WebControls.Button btnCancelarGestion;
         protected global::System.Web.UI.WebControls.Button btnVerRespuestaGestion;
         protected global::System.Web.UI.WebControls.Button btnAbrirDevolucion;
         protected global::System.Web.UI.WebControls.Button btnFinalizarGestion;
@@ -66,6 +66,11 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtMotivoDevolucion;
         protected global::System.Web.UI.WebControls.Button btnCancelarDevolucion;
         protected global::System.Web.UI.WebControls.Button btnConfirmarDevolucion;
+        protected global::System.Web.UI.WebControls.TextBox txtCorreoPara;
+        protected global::System.Web.UI.WebControls.TextBox txtCorreoAsunto;
+        protected global::System.Web.UI.WebControls.TextBox txtCorreoMensaje;
+        protected global::System.Web.UI.WebControls.Label lblCorreoAdjunto;
+        protected global::System.Web.UI.WebControls.Button btnEnviarCorreo;
         protected global::System.Web.UI.WebControls.Label lblResultados;
         protected global::System.Web.UI.WebControls.GridView gvVentas;
         protected global::System.Web.UI.WebControls.Panel pnlVacio;

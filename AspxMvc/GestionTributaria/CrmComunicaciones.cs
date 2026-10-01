@@ -27,7 +27,7 @@ namespace AspxMvc.GestionTributaria
             connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
         }
 
-        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false)
+        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false, bool registrarInteraccion = true)
         {
             try
             {
@@ -93,7 +93,7 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 string adjuntoUrl = "";
-                if (adjuntoBytes != null && adjuntoBytes.Length > 0 && !string.IsNullOrEmpty(adjuntoNombre))
+                if (registrarInteraccion && adjuntoBytes != null && adjuntoBytes.Length > 0 && !string.IsNullOrEmpty(adjuntoNombre))
                 {
                     string saveDir = System.Web.HttpContext.Current.Server.MapPath("~/DocumentosCRM/Correos/");
                     if (!System.IO.Directory.Exists(saveDir)) System.IO.Directory.CreateDirectory(saveDir);
@@ -103,12 +103,14 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 string msgLog = adjuntoBytes != null ? $"{mensaje}\n[Adjunto enviado]" : mensaje;
-                RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, msgLog, "ENVIADO", adjuntoUrl, esServicioCliente);
+                if (registrarInteraccion)
+                    RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, msgLog, "ENVIADO", adjuntoUrl, esServicioCliente);
                 return true;
             }
             catch (Exception ex)
             {
-                RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, mensaje + " | Error: " + ex.Message, "ERROR", null, esServicioCliente);
+                if (registrarInteraccion)
+                    RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, mensaje + " | Error: " + ex.Message, "ERROR", null, esServicioCliente);
                 throw new Exception("Fallo al enviar correo: " + ex.Message, ex);
             }
         }

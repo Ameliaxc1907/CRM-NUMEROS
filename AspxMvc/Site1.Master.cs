@@ -42,7 +42,7 @@ namespace AspxMvc
             switch (modulo.ToUpperInvariant())
             {
                 case "COMERCIAL": return "Comercial";
-                case "EXPERTICIA": return "Experticia";
+                case "EXPERTICIA": return "SERVICIO AL CLIENTE";
                 case "ANALISIS": return "Analisis";
                 case "CONTABILIDAD": return "Contabilidad";
                 case "ADMINISTRATIVO": return "Administrativo";
@@ -88,6 +88,7 @@ namespace AspxMvc
                     else
                         cargaMenu();
                     RepararEnlacesComerciales();
+                    ConfigurarDashboardServicioCliente();
                     CompletarMenuCobranza();
                     NormalizarMenuLateral();
                     LimitarMenuFlujoAnalisis();
@@ -292,12 +293,144 @@ namespace AspxMvc
             }
         }
 
+        private void MostrarAlertasFirmaElectronica()
+        {
+            litAlertasFirmaElectronica.Text = string.Empty;
+            if (!ObtenerModuloActual().ToUpperInvariant().Contains("EXPERTICIA"))
+                return;
+
+            try
+            {
+                string conexion = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                int ventaId;
+                int diasRestantes;
+                int totalAlertas;
+                string cliente;
+                DateTime fechaVencimiento;
+
+                using (SqlConnection conn = new SqlConnection(conexion))
+                {
+                    conn.Open();
+                    using (SqlCommand verificar = new SqlCommand(
+                        "SELECT CASE WHEN COL_LENGTH('dbo.FacturacionElectronicaGestion', 'FechaAlerta') IS NULL THEN 0 ELSE 1 END", conn))
+                    {
+                        if (Convert.ToInt32(verificar.ExecuteScalar()) == 0)
+                            return;
+                    }
+
+                    const string consulta = @"
+                        WITH FirmasCliente AS
+                        (
+                            SELECT G.IdGestion, G.VentaId, V.idCliente, C.nombreRazonSocial AS Cliente,
+                                   G.FechaVencimiento, G.FechaAlerta,
+                                   ROW_NUMBER() OVER
+                                   (
+                                       PARTITION BY V.idCliente
+                                       ORDER BY G.FechaFinalizacion DESC, G.IdGestion DESC
+                                   ) AS OrdenCliente
+                              FROM dbo.FacturacionElectronicaGestion G
+                              INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = G.VentaId
+                              INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                              INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                             WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
+                               AND G.Estado = 'FINALIZADA'
+                               AND V.estadoProceso = 1
+                               AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+                               AND G.FechaVencimiento IS NOT NULL
+                               AND G.FechaAlerta IS NOT NULL
+                        ),
+                        AlertasActivas AS
+                        (
+                            SELECT IdGestion, VentaId, idCliente, Cliente, FechaVencimiento, FechaAlerta,
+                                   DATEDIFF(DAY, CONVERT(date, GETDATE()), FechaVencimiento) AS DiasRestantes
+                              FROM FirmasCliente
+                             WHERE OrdenCliente = 1
+                               AND FechaAlerta <= CONVERT(date, GETDATE())
+                        )
+                        SELECT TOP (1) VentaId, idCliente, Cliente, FechaVencimiento, DiasRestantes,
+                               COUNT(*) OVER() AS TotalAlertas
+                          FROM AlertasActivas
+                         ORDER BY FechaVencimiento, IdGestion;";
+
+                    using (SqlCommand cmd = new SqlCommand(consulta, conn))
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (!reader.Read())
+                            return;
+
+                        ventaId = Convert.ToInt32(reader["VentaId"]);
+                        cliente = Convert.ToString(reader["Cliente"]);
+                        fechaVencimiento = Convert.ToDateTime(reader["FechaVencimiento"]);
+                        diasRestantes = Convert.ToInt32(reader["DiasRestantes"]);
+                        totalAlertas = Convert.ToInt32(reader["TotalAlertas"]);
+                    }
+                }
+
+                bool vencida = diasRestantes <= 0;
+                string titulo = vencida ? "FIRMA ELECTRÓNICA VENCIDA" : "FIRMA ELECTRÓNICA PRÓXIMA A VENCER";
+                string distintivo = vencida ? "VENCIDA" : "PRÓXIMA A VENCER";
+                string clienteHtml = HttpUtility.HtmlEncode(cliente);
+                string fechaHtml = fechaVencimiento.ToString("dd/MM/yyyy");
+                string cantidadHtml = totalAlertas > 1
+                    ? " Hay " + totalAlertas + " alertas de firma electrónica activas."
+                    : string.Empty;
+                string ruta = ResolveUrl("~/GestionTributaria/firmaelectronica.aspx?alertas=1");
+                string rutaHtml = HttpUtility.HtmlAttributeEncode(ruta);
+                string rutaJs = HttpUtility.JavaScriptStringEncode(ruta);
+
+                string bannerHtml = "<div class='crm-return-alert crm-signature-alert' role='alert'>"
+                    + "<div class='crm-return-alert__content'>"
+                    + "<span class='crm-return-beacon' aria-hidden='true'></span>"
+                    + "<span><span class='crm-return-alert__badge'>" + distintivo + "</span>"
+                    + "<strong>" + titulo + ":</strong> " + clienteHtml
+                    + ". Vencimiento: " + fechaHtml + ". Días restantes: " + diasRestantes + "."
+                    + cantidadHtml + "</span></div>"
+                    + "<a class='crm-return-alert__action' href='" + rutaHtml
+                    + "' onclick='crmCerrarAvisoFirmaElectronica();'>Gestionar alerta &rarr;</a>"
+                    + "</div>";
+
+                string modalHtml = "<div id='crmSignatureModal' class='crm-return-modal-overlay' role='dialog' aria-modal='true' "
+                    + "aria-labelledby='crmSignatureModalTitle' data-alert-key='" + ventaId + "' style='display:none;'>"
+                    + "<div class='crm-return-modal-card'>"
+                    + "<div class='crm-return-modal-header'>"
+                    + "<div class='crm-return-modal-badge'><span class='crm-return-beacon' style='width:8px;height:8px;display:inline-block;'></span>"
+                    + "<span>ALERTA DE VENCIMIENTO</span></div>"
+                    + "<h2 id='crmSignatureModalTitle' class='crm-return-modal-title'>" + titulo + "</h2>"
+                    + "</div>"
+                    + "<div class='crm-return-modal-body'>"
+                    + "<div class='crm-return-modal-banner'><div class='crm-return-modal-icon'>"
+                    + "<svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>"
+                    + "<circle cx='12' cy='12' r='9'></circle><path d='M12 7v5l3 2'></path></svg>"
+                    + "</div><div>"
+                    + "<div class='crm-return-modal-text-lead'>Cliente: " + clienteHtml + "</div>"
+                    + "<p class='crm-return-modal-text-desc'>Vencimiento: " + fechaHtml
+                    + " &middot; Días restantes: " + diasRestantes + "</p>"
+                    + "</div></div>"
+                    + "<p class='crm-return-modal-guidance'>La firma electrónica de este cliente está próxima a vencer.</p>"
+                    + "</div>"
+                    + "<div class='crm-return-modal-footer'>"
+                    + "<a href='" + rutaHtml + "' class='crm-return-btn-manage' "
+                    + "onclick='return crmGestionarAlertaFirmaElectronica(\"" + rutaJs + "\");'>"
+                    + "<span>Gestionar alerta de firma electrónica</span></a>"
+                    + "<a href='javascript:void(0);' role='button' class='crm-return-btn-dismiss' "
+                    + "onclick='crmCerrarAvisoFirmaElectronica(); return false;'>Continuar en esta pantalla y recordar luego</a>"
+                    + "</div></div></div>";
+
+                litAlertasFirmaElectronica.Text = bannerHtml + modalHtml;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceWarning("No se pudo consultar alertas de firma electrónica: " + ex.Message);
+            }
+        }
+
         protected override void OnPreRender(EventArgs e)
         {
             // MENUACCESO puede volver a enlazar el menú después de Page_Load.
             // Se elimina al final del ciclo para que "Cierre del día" no pueda mostrarse.
             OcultarCierreDiaCobranza();
             MostrarTramitesDevueltos();
+            MostrarAlertasFirmaElectronica();
             base.OnPreRender(e);
         }
 
@@ -682,13 +815,20 @@ namespace AspxMvc
             if (!ObtenerModuloActual().ToUpperInvariant().Contains("EXPERTICIA"))
                 return;
 
-            RadMenuItem dashboard = BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AL CLIENTE");
-            if (dashboard == null)
+            RadMenuItem servicioCliente = BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AL CLIENTE")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AI CLIENTE")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "SERVICIO AL CLIENTE");
+            if (servicioCliente == null)
                 return;
 
             const string urlFacturacionElectronica = "~/GestionTributaria/FacturacionElectronica.aspx";
             const string urlFirmaElectronica = "~/GestionTributaria/firmaelectronica.aspx";
             const string urlVentasDevueltas = "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=ASIGNADA";
+            const string urlDashboard = "~/GestionTributaria/InicioServicioCliente.aspx";
+            const string urlCliente360 = "~/GestionTributaria/Xperticia360.aspx";
+            const string urlAtencionCliente = "~/GestionTributaria/ServicioClienteCRM.aspx";
+            RadMenuItem dashboard = BuscarItemPorUrl(RadMenu1.Items, urlDashboard)
+                ?? BuscarItemPorTexto(RadMenu1.Items, "DASHBOARD");
             RadMenuItem facturacionElectronica = BuscarItemPorUrl(RadMenu1.Items, urlFacturacionElectronica)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACIÓN ELECTRÓNICA")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FACTURACION ELECTRONICA");
@@ -697,46 +837,32 @@ namespace AspxMvc
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FIRMA ELECTRONICA");
             RadMenuItem ventasDevueltas = BuscarItemPorUrl(RadMenu1.Items, urlVentasDevueltas)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS");
+            RadMenuItem cliente360 = BuscarItemPorUrl(RadMenu1.Items, urlCliente360)
+                ?? BuscarItemPorTexto(RadMenu1.Items, "CLIENTE 360")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "XPERTICIA 360");
+            RadMenuItem atencionCliente = BuscarItemPorUrl(RadMenu1.Items, urlAtencionCliente)
+                ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCIÓN CLIENTE")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCION CLIENTE");
 
-            if (facturacionElectronica != null && RadMenu1.Items.IndexOf(facturacionElectronica) < 0)
-                ExtraerItem(RadMenu1.Items, facturacionElectronica);
-            if (firmaElectronica != null && RadMenu1.Items.IndexOf(firmaElectronica) < 0)
-                ExtraerItem(RadMenu1.Items, firmaElectronica);
-            if (ventasDevueltas != null && RadMenu1.Items.IndexOf(ventasDevueltas) < 0)
-                ExtraerItem(RadMenu1.Items, ventasDevueltas);
+            RadMenuItem[] orden = { dashboard, facturacionElectronica, firmaElectronica, ventasDevueltas, cliente360, atencionCliente };
+            foreach (RadMenuItem item in orden.Where(a => a != null))
+                ExtraerItem(RadMenu1.Items, item);
 
-            dashboard.Text = "DASHBOARD";
-            dashboard.NavigateUrl = "~/GestionTributaria/InicioServicioCliente.aspx";
-            dashboard.Items.Clear();
-
-            if (facturacionElectronica != null)
+            servicioCliente.Items.Clear();
+            servicioCliente.Text = "SERVICIO AL CLIENTE";
+            if (RadMenu1.Items.IndexOf(servicioCliente) > 0)
             {
-                facturacionElectronica.Text = "FACTURACIÓN ELECTRÓNICA";
-                facturacionElectronica.NavigateUrl = urlFacturacionElectronica;
-                int indiceDashboard = RadMenu1.Items.IndexOf(dashboard);
-                RadMenu1.Items.Insert(indiceDashboard >= 0 ? indiceDashboard + 1 : RadMenu1.Items.Count, facturacionElectronica);
+                RadMenu1.Items.Remove(servicioCliente);
+                RadMenu1.Items.Insert(0, servicioCliente);
             }
 
-            if (firmaElectronica != null)
+            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE" };
+            for (int i = 0; i < orden.Length; i++)
             {
-                firmaElectronica.Text = "FIRMA ELECTRÓNICA";
-                firmaElectronica.NavigateUrl = urlFirmaElectronica;
-                int indiceFacturacion = facturacionElectronica == null ? -1 : RadMenu1.Items.IndexOf(facturacionElectronica);
-                int indiceDashboard = RadMenu1.Items.IndexOf(dashboard);
-                int indiceInsercion = indiceFacturacion >= 0 ? indiceFacturacion + 1 : indiceDashboard + 1;
-                RadMenu1.Items.Insert(indiceInsercion >= 0 ? indiceInsercion : RadMenu1.Items.Count, firmaElectronica);
-            }
-
-            if (ventasDevueltas != null)
-            {
-                ventasDevueltas.Text = "VENTAS DEVUELTAS";
-                ventasDevueltas.NavigateUrl = urlVentasDevueltas;
-                int indiceAnterior = firmaElectronica == null
-                    ? (facturacionElectronica == null ? -1 : RadMenu1.Items.IndexOf(facturacionElectronica))
-                    : RadMenu1.Items.IndexOf(firmaElectronica);
-                int indiceDashboard = RadMenu1.Items.IndexOf(dashboard);
-                int indiceInsercion = indiceAnterior >= 0 ? indiceAnterior + 1 : indiceDashboard + 1;
-                RadMenu1.Items.Insert(indiceInsercion >= 0 ? indiceInsercion : RadMenu1.Items.Count, ventasDevueltas);
+                if (orden[i] == null)
+                    continue;
+                orden[i].Text = textos[i];
+                servicioCliente.Items.Add(orden[i]);
             }
 
             EliminarItemPorTexto(RadMenu1.Items, "Renovacion");

@@ -380,6 +380,21 @@
             padding-top: 14px;
             border-top: 1px solid #e2e8f0;
         }
+        #fePage .fe-contact-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        #fePage .fe-contact-actions .fe-contact-btn {
+            min-width: 110px;
+            border: 1px solid #0284c7 !important;
+            background: #0284c7 !important;
+            background-image: none !important;
+            color: #fff !important;
+            box-shadow: none !important;
+            font-family: inherit !important;
+        }
+        #fePage .fe-contact-actions .fe-contact-btn:hover {
+            border-color: #0369a1 !important;
+            background: #0369a1 !important;
+            background-image: none !important;
+        }
         #fePage .fe-btn--danger { border-color: #dc2626; background: #fff; color: #b91c1c; }
         #fePage .fe-btn--success { border-color: #15803d; background: #16a34a; }
 
@@ -474,7 +489,7 @@
 
         <asp:Panel ID="pnlRetornos" runat="server" CssClass="fe-return-alert" Visible="False">
             <div><strong>Urgente</strong><asp:Label ID="lblRetornos" runat="server"></asp:Label></div>
-            <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="Ver respuesta →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
+            <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="VER RESPUESTA →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
         </asp:Panel>
 
         <asp:Panel ID="pnlRespuestaRetorno" runat="server" CssClass="crm-return-modal-overlay" Visible="False">
@@ -504,8 +519,8 @@
                     <p class="crm-return-modal-guidance"><asp:Label ID="lblRespuestaRetorno" runat="server"></asp:Label></p>
                 </div>
                 <div class="crm-return-modal-footer">
-                    <asp:LinkButton ID="btnGestionarRespuesta" runat="server" CssClass="crm-return-btn-manage" CausesValidation="False" OnClick="btnGestionarRespuesta_Click">⚡ Continuar gestión</asp:LinkButton>
-                    <asp:LinkButton ID="btnCerrarRespuestaRetorno" runat="server" CssClass="crm-return-btn-dismiss" CausesValidation="False" OnClick="btnCerrarRespuestaRetorno_Click">Cerrar y recordar luego</asp:LinkButton>
+                    <asp:LinkButton ID="btnGestionarRespuesta" runat="server" CssClass="crm-return-btn-manage" CausesValidation="False" OnClick="btnGestionarRespuesta_Click">⚡ CONTINUAR GESTIÓN</asp:LinkButton>
+                    <asp:LinkButton ID="btnCerrarRespuestaRetorno" runat="server" CssClass="crm-return-btn-dismiss" CausesValidation="False" OnClick="btnCerrarRespuestaRetorno_Click">CERRAR Y RECORDAR LUEGO</asp:LinkButton>
                 </div>
             </div>
         </asp:Panel>
@@ -521,6 +536,7 @@
                     <asp:ListItem Value="10" Selected="True">Activas</asp:ListItem>
                     <asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
                     <asp:ListItem Value="1">Finalizadas</asp:ListItem>
+                    <asp:ListItem Value="ALERTAS">Alertas de vencimiento</asp:ListItem>
                     <asp:ListItem Value="7">Devueltas a Comercial</asp:ListItem>
                     <asp:ListItem Value="">Todas</asp:ListItem>
                 </asp:DropDownList>
@@ -534,8 +550,8 @@
                 <asp:TextBox ID="txtFechaHasta" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
             </div>
             <div class="fe-actions">
-                <asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="fe-btn fe-btn--secondary" OnClick="btnLimpiar_Click" />
-                <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="fe-btn" OnClick="btnConsultar_Click" />
+                <asp:Button ID="btnLimpiar" runat="server" Text="LIMPIAR" CssClass="fe-btn fe-btn--secondary" OnClick="btnLimpiar_Click" />
+                <asp:Button ID="btnConsultar" runat="server" Text="CONSULTAR" CssClass="fe-btn" OnClick="btnConsultar_Click" />
             </div>
         </section>
 
@@ -564,42 +580,40 @@
             </div>
             <div class="fe-management-body">
                 <asp:HiddenField ID="hfVentaId" runat="server" />
+                <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
+                <asp:HiddenField ID="hfCorreoCliente" runat="server" />
+                <asp:HiddenField ID="hfNombreCliente" runat="server" />
                 <asp:Label ID="lblGestionContexto" runat="server" CssClass="fe-management-context"></asp:Label>
                 <div class="fe-management-grid">
                     <div class="fe-field">
-                        <label for="<%= txtReferenciaEfact.ClientID %>">Referencia de firma electrónica *</label>
-                        <asp:TextBox ID="txtReferenciaEfact" runat="server" CssClass="fe-input" MaxLength="100"></asp:TextBox>
+                        <label for="<%= txtReferenciaEfact.ClientID %>">Referencia</label>
+                        <asp:TextBox ID="txtReferenciaEfact" runat="server" CssClass="fe-input" MaxLength="100" ReadOnly="True"></asp:TextBox>
+                    </div>
+                    <div class="fe-field">
+                        <label for="<%= txtFechaVencimiento.ClientID %>">Fecha de vencimiento *</label>
+                        <asp:TextBox ID="txtFechaVencimiento" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
                     </div>
                     <div class="fe-field">
                         <label for="<%= txtFechaFinalizacion.ClientID %>">Fecha de finalización *</label>
                         <asp:TextBox ID="txtFechaFinalizacion" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
                     </div>
-                    <div class="fe-field">
-                        <label for="<%= txtFechaVencimiento.ClientID %>">Fecha de vencimiento</label>
-                        <asp:TextBox ID="txtFechaVencimiento" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
-                        <span class="fe-help">Úsela principalmente para firmas electrónicas.</span>
-                    </div>
                     <div class="fe-field fe-field--wide">
-                        <label for="<%= txtResultado.ClientID %>">Resultado del trabajo realizado *</label>
-                        <asp:TextBox ID="txtResultado" runat="server" TextMode="MultiLine" CssClass="fe-input fe-textarea" MaxLength="1000"></asp:TextBox>
-                    </div>
-                    <div class="fe-field">
                         <label for="<%= fuEvidencia.ClientID %>">Evidencia de finalización *</label>
                         <asp:FileUpload ID="fuEvidencia" runat="server" CssClass="fe-input" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+                        <span class="fe-help">Adjunta una captura que evidencie la realización de la orden.</span>
                         <span class="fe-help">PDF, JPG o PNG. Máximo 8 MB.</span>
                         <asp:Label ID="lblEvidenciaActual" runat="server" CssClass="fe-help"></asp:Label>
-                        <asp:LinkButton ID="btnDescargarEvidencia" runat="server" Text="Descargar evidencia" CssClass="fe-row-action" Visible="False" OnClick="btnDescargarEvidencia_Click" CausesValidation="False"></asp:LinkButton>
-                    </div>
-                    <div class="fe-field fe-field--wide">
-                        <label for="<%= txtObservacionGestion.ClientID %>">Observaciones / motivo de devolución</label>
-                        <asp:TextBox ID="txtObservacionGestion" runat="server" TextMode="MultiLine" CssClass="fe-input fe-textarea" MaxLength="1000"></asp:TextBox>
+                        <asp:LinkButton ID="btnDescargarEvidencia" runat="server" Text="DESCARGAR EVIDENCIA" CssClass="fe-row-action" Visible="False" OnClick="btnDescargarEvidencia_Click" CausesValidation="False"></asp:LinkButton>
+                        <div class="fe-contact-actions">
+                            <button type="button" class="fe-btn fe-contact-btn" onclick="return feAbrirWhatsApp();">WHATSAPP</button>
+                            <button type="button" class="fe-btn fe-contact-btn" onclick="return feAbrirCorreo();">CORREO</button>
+                        </div>
                     </div>
                 </div>
                 <div class="fe-management-actions">
-                    <asp:Button ID="btnCancelarGestion" runat="server" Text="Cerrar" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarGestion_Click" />
-                    <asp:Button ID="btnVerRespuestaGestion" runat="server" Text="Ver respuesta" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" Visible="False" OnClick="btnVerRespuestaGestion_Click" />
-                    <asp:Button ID="btnAbrirDevolucion" runat="server" Text="Devolver" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnAbrirDevolucion_Click" />
-                    <asp:Button ID="btnFinalizarGestion" runat="server" Text="Finalizar con evidencia" CssClass="fe-btn fe-btn--success" CausesValidation="False" OnClick="btnFinalizarGestion_Click" OnClientClick="return confirm('¿Confirma que la firma electrónica fue completada?');" />
+                    <asp:Button ID="btnVerRespuestaGestion" runat="server" Text="VER RESPUESTA" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" Visible="False" OnClick="btnVerRespuestaGestion_Click" />
+                    <asp:Button ID="btnAbrirDevolucion" runat="server" Text="DEVOLVER" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnAbrirDevolucion_Click" />
+                    <asp:Button ID="btnFinalizarGestion" runat="server" Text="FINALIZADO" CssClass="fe-btn fe-btn--success" CausesValidation="False" OnClientClick="return feAbrirVencimiento();" />
                 </div>
             </div>
         </asp:Panel>
@@ -631,11 +645,58 @@
                     </div>
                 </div>
                 <div class="fe-return-actions">
-                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="Cancelar" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarDevolucion_Click" />
-                    <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="Enviar devolución" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
+                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="CANCELAR" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarDevolucion_Click" />
+                    <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="ENVIAR DEVOLUCIÓN" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
                 </div>
             </div>
         </asp:Panel>
+
+        <div id="feVencimientoModal" class="fe-return-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="feVencimientoTitulo">
+            <div class="fe-return-dialog">
+                <div class="fe-return-header">
+                    <strong id="feVencimientoTitulo">FECHA DE VENCIMIENTO DE LA FIRMA ELECTRÓNICA</strong>
+                    <span>Ingresa la fecha exacta en la que caduca la firma electrónica del cliente.</span>
+                </div>
+                <div class="fe-return-body">
+                    <div class="fe-field">
+                        <label for="<%= txtFechaVencimientoConfirmacion.ClientID %>">FECHA DE VENCIMIENTO</label>
+                        <asp:TextBox ID="txtFechaVencimientoConfirmacion" runat="server" TextMode="Date" CssClass="fe-input"></asp:TextBox>
+                    </div>
+                </div>
+                <div class="fe-return-actions">
+                    <button type="button" class="fe-btn fe-btn--secondary" onclick="feCerrarVencimiento();">CANCELAR</button>
+                    <asp:Button ID="btnConfirmarFinalizacion" runat="server" Text="CONFIRMAR Y FINALIZAR" CssClass="fe-btn fe-btn--success" CausesValidation="False" OnClick="btnFinalizarGestion_Click" />
+                </div>
+            </div>
+        </div>
+
+        <div id="feCorreoModal" class="fe-return-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="feCorreoTitulo">
+            <div class="fe-return-dialog">
+                <div class="fe-return-header">
+                    <strong id="feCorreoTitulo">ENVIAR CORREO</strong>
+                    <span>La evidencia seleccionada se adjuntará al mensaje.</span>
+                </div>
+                <div class="fe-return-body">
+                    <div class="fe-field">
+                        <label for="<%= txtCorreoPara.ClientID %>">Para</label>
+                        <asp:TextBox ID="txtCorreoPara" runat="server" CssClass="fe-input" ReadOnly="True"></asp:TextBox>
+                    </div>
+                    <div class="fe-field">
+                        <label for="<%= txtCorreoAsunto.ClientID %>">Asunto</label>
+                        <asp:TextBox ID="txtCorreoAsunto" runat="server" CssClass="fe-input" MaxLength="200"></asp:TextBox>
+                    </div>
+                    <div class="fe-field">
+                        <label for="<%= txtCorreoMensaje.ClientID %>">Mensaje</label>
+                        <asp:TextBox ID="txtCorreoMensaje" runat="server" CssClass="fe-input fe-textarea" TextMode="MultiLine" MaxLength="2000"></asp:TextBox>
+                    </div>
+                    <div class="fe-field"><strong>Adjunto:</strong> <asp:Label ID="lblCorreoAdjunto" runat="server" Text="Evidencia pendiente de seleccionar"></asp:Label></div>
+                </div>
+                <div class="fe-return-actions">
+                    <button type="button" class="fe-btn fe-btn--secondary" onclick="feCerrarCorreo();">CANCELAR</button>
+                    <asp:Button ID="btnEnviarCorreo" runat="server" Text="ENVIAR" CssClass="fe-btn" CausesValidation="False" OnClick="btnEnviarCorreo_Click" />
+                </div>
+            </div>
+        </div>
 
         <script type="text/javascript">
             function feActualizarDestinoComercial() {
@@ -645,6 +706,51 @@
                     comercial.className = destino.value === 'COMERCIAL'
                         ? 'fe-field fe-return-commercial'
                         : 'fe-field fe-return-commercial is-hidden';
+            }
+
+            function feAbrirVencimiento() {
+                var fecha = document.getElementById('<%= txtFechaVencimiento.ClientID %>').value;
+                var confirmacion = document.getElementById('<%= txtFechaVencimientoConfirmacion.ClientID %>');
+                confirmacion.value = fecha;
+                document.getElementById('feVencimientoModal').style.display = 'flex';
+                confirmacion.focus();
+                return false;
+            }
+
+            function feCerrarVencimiento() {
+                document.getElementById('feVencimientoModal').style.display = 'none';
+            }
+
+            function feAbrirWhatsApp() {
+                var telefono = document.getElementById('<%= hfTelefonoCliente.ClientID %>').value;
+                if (!telefono) {
+                    alert('El cliente no tiene un número de teléfono registrado.');
+                    return false;
+                }
+                var cliente = document.getElementById('<%= hfNombreCliente.ClientID %>').value;
+                var referencia = document.getElementById('<%= txtReferenciaEfact.ClientID %>').value;
+                var mensaje = 'Hola ' + cliente + ', compartimos la confirmación del proceso ' + referencia + '.';
+                window.open('https://wa.me/' + telefono + '?text=' + encodeURIComponent(mensaje), '_blank', 'noopener');
+                return false;
+            }
+
+            function feAbrirCorreo() {
+                var correo = document.getElementById('<%= hfCorreoCliente.ClientID %>').value;
+                if (!correo) {
+                    alert('El cliente no tiene un correo electrónico registrado.');
+                    return false;
+                }
+                document.getElementById('<%= txtCorreoPara.ClientID %>').value = correo;
+                var archivo = document.getElementById('<%= fuEvidencia.ClientID %>');
+                var adjunto = document.getElementById('<%= lblCorreoAdjunto.ClientID %>');
+                if (archivo && archivo.files && archivo.files.length)
+                    adjunto.textContent = archivo.files[0].name;
+                document.getElementById('feCorreoModal').style.display = 'flex';
+                return false;
+            }
+
+            function feCerrarCorreo() {
+                document.getElementById('feCorreoModal').style.display = 'none';
             }
         </script>
 

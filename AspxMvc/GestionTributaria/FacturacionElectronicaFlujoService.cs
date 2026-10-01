@@ -18,6 +18,20 @@ namespace AspxMvc.GestionTributaria
         public DateTime Fecha { get; set; }
     }
 
+    internal sealed class ContactoProcesoElectronico
+    {
+        public int ClienteId { get; set; }
+        public string Cliente { get; set; }
+        public string Telefono { get; set; }
+        public string Correo { get; set; }
+    }
+
+    internal sealed class EvidenciaProcesoElectronico
+    {
+        public string Nombre { get; set; }
+        public string Ruta { get; set; }
+    }
+
     internal static class FacturacionElectronicaFlujoService
     {
         internal const int EstadoProceso = 10;
@@ -130,6 +144,50 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        internal static ContactoProcesoElectronico ObtenerContacto(int ventaId)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                return db.Database.SqlQuery<ContactoProcesoElectronico>(@"
+                    SELECT V.idCliente AS ClienteId, ISNULL(C.nombreRazonSocial, '') AS Cliente,
+                           ISNULL(COALESCE(NULLIF(LTRIM(RTRIM(C.celular)), ''),
+                               (SELECT TOP 1 NULLIF(LTRIM(RTRIM(T.descripcion)), '')
+                                  FROM GTTELEFONOSPARAM T
+                                 WHERE T.idCliente = C.codCliente AND T.estado = 'true' AND T.tipo = 'movil'
+                                 ORDER BY T.sec DESC),
+                               NULLIF(LTRIM(RTRIM(C.telefonoConvencional)), ''),
+                               NULLIF(LTRIM(RTRIM(C.telefonoOfi)), '')), '') AS Telefono,
+                           ISNULL(COALESCE(NULLIF(LTRIM(RTRIM(C.correo)), ''),
+                               (SELECT TOP 1 NULLIF(LTRIM(RTRIM(E.descripcion)), '')
+                                  FROM GTEMAILPARAM E
+                                 WHERE E.idCliente = C.codCliente AND E.estado = 'true'
+                                 ORDER BY E.sec DESC),
+                               NULLIF(LTRIM(RTRIM(C.emailOfi)), '')), '') AS Correo
+                      FROM GTCLIENTESSERVICIOS V
+                      INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                     WHERE V.sec = @venta", new SqlParameter("@venta", ventaId)).FirstOrDefault();
+            }
+        }
+
+        internal static EvidenciaProcesoElectronico ObtenerEvidencia(int ventaId)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                return db.Database.SqlQuery<EvidenciaProcesoElectronico>(@"
+                    SELECT ISNULL(EvidenciaNombre, '') AS Nombre, ISNULL(EvidenciaRuta, '') AS Ruta
+                      FROM dbo.FacturacionElectronicaGestion
+                     WHERE VentaId = @venta", new SqlParameter("@venta", ventaId)).FirstOrDefault();
+            }
+        }
+
+        internal static string NormalizarTelefonoWhatsApp(string telefono)
+        {
+            string numero = Regex.Replace(telefono ?? string.Empty, @"[^0-9]", string.Empty);
+            if (numero.StartsWith("0", StringComparison.Ordinal))
+                numero = "593" + numero.Substring(1);
+            return numero;
+        }
+
         internal static bool EnviarVenta(int ventaId, int emisorId)
         {
             bool notificar;
@@ -235,6 +293,25 @@ namespace AspxMvc.GestionTributaria
                     return false;
                 }
 
+                string descripcionServicio = db.GTSERVICIOS
+                    .Where(a => a.idServicio == venta.idServicio)
+                    .Select(a => a.descripcion)
+                    .FirstOrDefault();
+                bool esFirmaElectronica = Normalizar(descripcionServicio) == "FIRMA ELECTRONICA";
+                if (esFirmaElectronica && !fechaVencimiento.HasValue)
+                {
+                    error = "Ingrese la fecha exacta de vencimiento de la firma electrónica.";
+                    return false;
+                }
+                DateTime? fechaAlerta = esFirmaElectronica
+                    ? fechaVencimiento.Value.Date.AddDays(-7)
+                    : (DateTime?)null;
+                string detalleHistorial = esFirmaElectronica
+                    ? "Gestión de firma electrónica finalizada. Vencimiento: "
+                        + fechaVencimiento.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+                        + ". Alerta desde: " + fechaAlerta.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) + "."
+                    : "Gestión E-fact finalizada. Referencia: " + referencia.Trim();
+
                 db.Database.ExecuteSqlCommand(@"
                     UPDATE dbo.FacturacionElectronicaGestion
                        SET Estado = 'FINALIZADA', ReferenciaEfact = @referencia,
@@ -258,7 +335,17 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@evidenciaTamano", evidenciaTamano),
                     new SqlParameter("@usuario", usuarioId),
                     new SqlParameter("@venta", ventaId),
-                    new SqlParameter("@detalleHistorial", "Gestión E-fact finalizada. Referencia: " + referencia.Trim()));
+                    new SqlParameter("@detalleHistorial", detalleHistorial));
+
+                if (esFirmaElectronica)
+                {
+                    db.Database.ExecuteSqlCommand(@"
+                        UPDATE dbo.FacturacionElectronicaGestion
+                           SET FechaAlerta = @fechaAlerta
+                         WHERE VentaId = @venta;",
+                        new SqlParameter("@fechaAlerta", fechaAlerta.Value),
+                        new SqlParameter("@venta", ventaId));
+                }
 
                 venta.estadoProceso = 1;
                 venta.asignacionUsuario = null;
