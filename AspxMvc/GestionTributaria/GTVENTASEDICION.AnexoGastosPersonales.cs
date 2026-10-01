@@ -538,9 +538,11 @@ namespace AspxMvc.GestionTributaria
             bool esRenta = EsDeclaracionRentaSeleccionada();
             bool esDeclaracion = esIva || esRenta;
 
-            txtFechaEntrega.Enabled = !esDeclaracion;
+            txtFechaEntrega.Enabled = true;
+            txtFechaEntrega.DateInput.ReadOnly = false;
+            txtFechaEntrega.DateInput.Attributes.Remove("readonly");
             txtFechaEntrega.ToolTip = esDeclaracion
-                ? "Fecha máxima calculada según el noveno dígito de la identificación del cliente."
+                ? "Fecha calculada según el noveno dígito de la identificación del cliente; puede modificarla manualmente."
                 : string.Empty;
 
             if (!esDeclaracion)
