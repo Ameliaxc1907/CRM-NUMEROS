@@ -726,7 +726,7 @@
                         <div id="salesClientHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmEdicionClienteTitulo">VENTA Y CLIENTE</h3>
-                                <p>Seleccione la orden o busque al cliente para cargar la operaci&oacute;n que desea actualizar.</p>
+                                <p>SELECCIONE LA ORDEN O BUSQUE AL CLIENTE PARA CARGAR LA OPERACION QUE DESEA ACTUALIZAR.</p>
                             </div>
                         </div>
                         <div class="crm-section-body">
@@ -774,7 +774,7 @@
                         <div id="salesAssignmentHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmEdicionAsignacionTitulo">ASIGNACI&Oacute;N COMERCIAL</h3>
-                                <p>Revise la fecha, la periodicidad y los responsables asociados a la venta.</p>
+                                <p>REVISE LA FECHA, LA PERIODICIDAD Y LOS  RESPONSABLES ASOCIADOS A LA VENTA.</p>
                             </div>
                         </div>
                         <div class="crm-section-body">
@@ -817,7 +817,7 @@
                         <div id="salesServiceHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmEdicionServicioTitulo">SERVICIO, CONFIGURACI&Oacute;N Y VALORES</h3>
-                                <p>Actualice el alcance del servicio y verifique el total, el anticipo y el saldo.</p>
+                                <p>ACTUALICE EL ALCANCE DEL SERVICIO Y VERIFIQUE EL TOTAL, EL ANTICIPO Y EL SALDO.</p>
                             </div>
                         </div>
 

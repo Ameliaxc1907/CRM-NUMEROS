@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Inicio.aspx.cs" Inherits="AspxMvc.GestionTributaria.Inicio1" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Inicio.aspx.cs" Inherits="AspxMvc.GestionTributaria.Inicio1" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -1131,6 +1131,24 @@
                     <span style="font-size: 0.75rem; color: #718096;">Resúmenes y reportes</span>
                 </div>
             </div>
+              <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
+  
+              <div class="wizard-step" onclick="selectTab(5);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 5 ? "" : "opacity: 0.6;" %>">
+                  <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 5 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 5 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">6</span>
+                  <div style="display: flex; flex-direction: column;">
+                      <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 5 ? "#3182ce" : "#4a5568" %>;">Resumen IVA</span>
+                      <span style="font-size: 0.75rem; color: #718096;">Resumen de declaración</span>
+                  </div>
+              </div>
+              <div style="flex-grow: 1; height: 1px; background: #e2e8f0; margin: 0 15px;"></div>
+  
+              <div class="wizard-step" onclick="selectTab(6);" style="display: flex; align-items: center; gap: 12px; <%= RadTabStrip1.SelectedIndex == 6 ? "" : "opacity: 0.6;" %>">
+                  <span class="step-number" style="background: <%= RadTabStrip1.SelectedIndex == 6 ? "#3182ce" : "#e2e8f0" %>; color: <%= RadTabStrip1.SelectedIndex == 6 ? "#ffffff" : "#4a5568" %>; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">7</span>
+                  <div style="display: flex; flex-direction: column;">
+                      <span style="font-weight: 700; font-size: 0.85rem; color: <%= RadTabStrip1.SelectedIndex == 6 ? "#3182ce" : "#4a5568" %>;">Reporte Ing./Ret./Gas.</span>
+                      <span style="font-size: 0.75rem; color: #718096;">Reporte general</span>
+                  </div>
+              </div>
         </div>
 
         <div class="section-tabs-wrap">
@@ -1145,6 +1163,8 @@
                         <telerik:RadTab Text="COMPRAS" Width="150px" Height="40px"></telerik:RadTab>
                         <telerik:RadTab Text="DECLARACIÓN" Width="150px" Height="40px"></telerik:RadTab>
                         <telerik:RadTab Text="REPORTES" Width="150px" Height="40px"></telerik:RadTab>
+                        <telerik:RadTab Text="RESUMEN IVA" Width="150px" Height="40px"></telerik:RadTab>
+                        <telerik:RadTab Text="REPORTE IRG" Width="150px" Height="40px"></telerik:RadTab>
                     </Tabs>
                 </telerik:RadTabStrip>
             </div>
@@ -2027,7 +2047,11 @@
 
         <telerik:RadPageView runat="server" ID="REPORTES" CssClass="fixed-page-height" ContentUrl="ReportesCliente.aspx">
         </telerik:RadPageView>
-        </telerik:RadMultiPage>
+
+          <telerik:RadPageView runat="server" ID="RESUMEN_IVA" CssClass="fixed-page-height" ContentUrl="ResumenDeclaracionIva.aspx"></telerik:RadPageView>
+
+        <telerik:RadPageView runat="server" ID="REPORTE_IRG" CssClass="fixed-page-height" ContentUrl="ReporteIngresosRetencionesGastos.aspx"></telerik:RadPageView>
+</telerik:RadMultiPage>
     </div>
     </div>
 
