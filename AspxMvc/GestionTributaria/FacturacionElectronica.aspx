@@ -788,7 +788,12 @@
         <section class="fe-panel fe-filters" aria-label="Filtros de búsqueda">
             <div class="fe-field">
                 <label for="<%= txtBuscar.ClientID %>">Cliente, identificación o proceso</label>
-                <asp:TextBox ID="txtBuscar" runat="server" CssClass="fe-input" placeholder="Buscar venta..."></asp:TextBox>
+                <asp:TextBox ID="txtBuscar" runat="server" CssClass="fe-input" placeholder="Buscar venta..." autocomplete="off"></asp:TextBox>
+                <datalist id="feSugerenciasBusqueda">
+                    <asp:Repeater ID="rptSugerenciasBusqueda" runat="server">
+                        <ItemTemplate><option value="<%#: Eval("Valor") %>"></option></ItemTemplate>
+                    </asp:Repeater>
+                </datalist>
             </div>
             <div class="fe-field">
                 <label for="<%= ddlEstado.ClientID %>">Estado</label>

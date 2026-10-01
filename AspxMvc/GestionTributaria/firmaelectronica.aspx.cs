@@ -43,9 +43,12 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
+            txtBuscar.Attributes["list"] = "firmaSugerenciasBusqueda";
+
             if (!IsPostBack)
             {
                 CargarComerciales();
+                CargarSugerenciasBusqueda();
                 if (EsSolicitudAlertas)
                     ddlEstado.SelectedValue = "ALERTAS";
                 CargarBandeja();
@@ -58,6 +61,47 @@ namespace AspxMvc.GestionTributaria
                 }
                 if (pnlRetornos.Visible)
                     MostrarRespuestaRetorno(0);
+            }
+        }
+
+        private void CargarSugerenciasBusqueda()
+        {
+            const string consulta = @"
+                SELECT DISTINCT Valor
+                FROM (
+                    SELECT LTRIM(RTRIM(C.nombreRazonSocial)) AS Valor
+                    FROM GTCLIENTESSERVICIOS V
+                    INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                    INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                    WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
+                      AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
+                      AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+                    UNION
+                    SELECT LTRIM(RTRIM(C.numeroIdentificacion))
+                    FROM GTCLIENTESSERVICIOS V
+                    INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                    INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                    WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
+                      AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
+                      AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+                    UNION
+                    SELECT ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec))
+                    FROM GTCLIENTESSERVICIOS V
+                    INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                    WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
+                      AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
+                      AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+                ) Sugerencias
+                WHERE NULLIF(Valor, '') IS NOT NULL
+                ORDER BY Valor";
+
+            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
+            using (SqlDataAdapter adaptador = new SqlDataAdapter(consulta, conexion))
+            {
+                DataTable datos = new DataTable();
+                adaptador.Fill(datos);
+                rptSugerenciasBusqueda.DataSource = datos;
+                rptSugerenciasBusqueda.DataBind();
             }
         }
 
