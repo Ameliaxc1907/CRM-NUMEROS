@@ -511,6 +511,7 @@ namespace AspxMvc
                     "gestiontributaria/gtventasedicion.aspx",
                     "gestiontributaria/ventasconsultas.aspx",
                     "gestiontributaria/ventadevoluciones.aspx",
+                    "gestiontributaria/gtventas.aspx?modo=devoluciones",
                     "gestiontributaria/principalflujo.aspx?gestiones=asignada",
                     "mantenimientos/clientes.aspx",
                     "gestiontributaria/gtclientesedicion.aspx",
@@ -901,6 +902,10 @@ namespace AspxMvc
         {
             ActualizarUrlItemSiExiste("Cotizaciones", "~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION");
             ActualizarUrlItemSiExiste("Repositorio de cotizaciones", "~/GestionTributaria/RepositorioCotizaciones.aspx");
+            ActualizarUrlItemSiExiste("VENTA DEVOLUCIONES", "~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
+            ActualizarUrlItemSiExiste("Venta Devoluciones", "~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
+            ActualizarUrlItemSiExiste("VENTAS DEVOLUCIONES", "~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
+            ActualizarUrlItemSiExiste("Ventas Devoluciones", "~/GestionTributaria/GTVENTAS.aspx?modo=DEVOLUCIONES");
 
             RadMenuItem cliente360 = BuscarItemPorTexto(RadMenu1.Items, "CLIENTE 360")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "XPERTICIA 360");

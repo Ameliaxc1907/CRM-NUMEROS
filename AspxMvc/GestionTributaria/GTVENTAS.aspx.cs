@@ -79,6 +79,8 @@ namespace AspxMvc
             "RECLAMO DE RENTA NATURALES"
         };
 
+        internal static readonly int[] ServiciosExcluidosVentaNueva = new int[] { 60, 61, 66, 67, 68, 69 };
+
         private bool EsServicioConInstitucion(string servicio)
         {
             return ServiciosPorPorcentajeCotizacion.Contains(NormalizarTextoCotizacion(servicio));
@@ -173,14 +175,50 @@ namespace AspxMvc
             return modo.Contains("COT");
         }
 
+        internal bool EsModoDevoluciones()
+        {
+            string modo = (Request.QueryString["modo"] ?? string.Empty).ToUpperInvariant();
+            return modo.Contains("DEVOLUCION");
+        }
+
         void AplicarModoVenta()
         {
             bool esCotizacion = EsModoCotizacion();
-            lblModoVenta.Text = esCotizacion ? "Modo cotizaci\u00f3n" : "Modo venta";
-            lblTituloVenta.Text = esCotizacion ? "Registro de Cotizaciones" : "Registro de Ventas";
-            Button2.Text = esCotizacion ? "Guardar cotización" : "Guardar incompleta";
-            Button4.Text = esCotizacion ? "Guardar cotización" : "Generar venta";
-            Button2.Visible = !esCotizacion;
+            bool esDevoluciones = EsModoDevoluciones();
+
+            if (esDevoluciones)
+            {
+                lblModoVenta.Text = "Modo devoluciones";
+                lblTituloVenta.Text = "Venta Devoluciones";
+                Button2.Text = "Guardar incompleta";
+                Button4.Text = "Generar venta";
+                Button2.Visible = true;
+                if (ddlServicioLinea.Items.FindByValue("TRIBUTARIA") != null)
+                {
+                    ddlServicioLinea.ClearSelection();
+                    ddlServicioLinea.SelectedValue = "TRIBUTARIA";
+                }
+                ddlServicioLinea.Enabled = false;
+                cargaServicios();
+            }
+            else if (esCotizacion)
+            {
+                lblModoVenta.Text = "Modo cotizaci\u00f3n";
+                lblTituloVenta.Text = "Registro de Cotizaciones";
+                Button2.Text = "Guardar cotización";
+                Button4.Text = "Guardar cotización";
+                Button2.Visible = false;
+                ddlServicioLinea.Enabled = true;
+            }
+            else
+            {
+                lblModoVenta.Text = "Modo venta";
+                lblTituloVenta.Text = "Registro de Ventas";
+                Button2.Text = "Guardar incompleta";
+                Button4.Text = "Generar venta";
+                Button2.Visible = true;
+                ddlServicioLinea.Enabled = true;
+            }
         }
 
         void SeleccionarClienteDesdeQuery()
@@ -3951,16 +3989,31 @@ namespace AspxMvc
             {
                 string idServicioLinea = ddlServicioLinea.SelectedValue;
                 bool esCotizacion = EsModoCotizacion();
+                bool esDevoluciones = EsModoDevoluciones();
                 bool esLineaLegal = NormalizarTextoLegal(idServicioLinea).Contains("LEGAL");
                 if (esLineaLegal)
                     idServicioLinea = "LEGALES";
 
-                var servicios = db.GTSERVICIOS
-                    .Where(a => a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
+                int idVentaActual = v.validaNumInt(lblIdVenta.Text);
+                int idServicioActual = v.validaNumInt(lblIdServicio.Text);
+
+                var query = db.GTSERVICIOS.AsQueryable();
+
+                if (esDevoluciones)
+                {
+                    query = query.Where(a => ServiciosExcluidosVentaNueva.Contains(a.idServicio));
+                }
+                else
+                {
+                    query = query.Where(a => (a.linea == idServicioLinea || (idServicioLinea == "LEGALES" && a.linea == "LEGAL"))
+                        && (idVentaActual > 0 || a.idServicio == idServicioActual || !ServiciosExcluidosVentaNueva.Contains(a.idServicio)));
+                }
+
+                var servicios = query
                     .OrderBy(a => a.descripcion)
                     .ToList();
 
-                if (esLineaLegal)
+                if (esLineaLegal && !esDevoluciones)
                 {
                     var serviciosLegales = servicios
                         .Select(a => new
@@ -3990,7 +4043,7 @@ namespace AspxMvc
                 ddlServicios.DataTextField = "descripcion";
                 ddlServicios.DataValueField = "idServicio";
                 ddlServicios.DataBind();
-                ddlServicios.Items.Insert(0, "Selecciones un servicio");
+                ddlServicios.Items.Insert(0, "Seleccione un servicio");
             }
         }
         protected void txtExtra_TextChanged(object sender, EventArgs e)
@@ -4526,6 +4579,9 @@ namespace AspxMvc
                 return;
 
             if (GestionTributaria.RepositorioTramitesService.EnviarVentaAlRepositorio(idServicio, (int)Session["userId"]))
+                return;
+
+            if (GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(idServicio, (int)Session["userId"]))
                 return;
 
             NotificacionesAutomaticasService.NotificarAnalisis(idServicio, (int)Session["userId"],

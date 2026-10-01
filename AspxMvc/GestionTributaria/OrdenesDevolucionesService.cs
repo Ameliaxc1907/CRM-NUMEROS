@@ -61,6 +61,15 @@ WHERE C.codCliente=@cliente AND C.estado='A';",
             string detalle, string especificaciones, DateTime fechaDesde, DateTime fechaHasta, DateTime fechaEntrega,
             string estadoOrden, int usuarioId, out string numeroCotizacionGenerado)
         {
+            return CrearOrden(clienteId, servicioId, proceso, numeroCotizacion, detalle, especificaciones,
+                fechaDesde, fechaHasta, fechaEntrega, estadoOrden, usuarioId, 0m, 0m, 0m, 0m, 0m, null, out numeroCotizacionGenerado);
+        }
+
+        internal static int CrearOrden(int clienteId, int servicioId, string proceso, string numeroCotizacion,
+            string detalle, string especificaciones, DateTime fechaDesde, DateTime fechaHasta, DateTime fechaEntrega,
+            string estadoOrden, int usuarioId, decimal valorReclamo, decimal tasa, decimal valor, decimal iva, decimal total,
+            string anioFiscal, out string numeroCotizacionGenerado)
+        {
             numeroCotizacionGenerado = string.Empty;
             if (estadoOrden != EstadoPreanalisis && estadoOrden != EstadoProcesar)
                 throw new InvalidOperationException("El tipo de orden no es válido.");
@@ -116,14 +125,14 @@ INSERT INTO GTCLIENTESSERVICIOS
      Especificaciones,FechaEntrega,valor,iva,total,proceso,anticipo,aprobacion,
      estadoProceso,asignacionUsuario,idUser,estadoAprobado,rebaja,anio,mes,
      estado,porcentajeIva,anioHasta,mesHasta,idEjecutivoCuenta,lineaServicio,
-     vendido,cantidad,ContratoFirmado,EstadoPago,estadoEliminado)
+     vendido,cantidad,ContratoFirmado,EstadoPago,estadoEliminado,TasaDevolucion,valorReclamo)
 OUTPUT INSERTED.sec
 VALUES
     (@cliente,@servicio,@cotizacion,@registro,@vendedor,@venta,@detalle,
-     @especificaciones,@entrega,0,0,0,@proceso,0,'NO REQUIERE APROBACION',
+     @especificaciones,@entrega,@valor,@iva,@total,@proceso,0,'NO REQUIERE APROBACION',
      6,NULL,@usuario,'APROBADO','0',@anio,@mes,
-     'PROCESADO',0,@anioHasta,@mesHasta,@ejecutivo,'TRIBUTARIA',
-     0,1,0,'PENDIENTE','NO');", conexion, transaccion))
+     'PROCESADO',15,@anioHasta,@mesHasta,@ejecutivo,'TRIBUTARIA',
+     0,1,0,'PENDIENTE','NO',@tasa,@valorReclamo);", conexion, transaccion))
                         {
                             comando.Parameters.AddWithValue("@cliente", clienteId);
                             comando.Parameters.AddWithValue("@servicio", servicioId);
@@ -134,13 +143,28 @@ VALUES
                             comando.Parameters.AddWithValue("@detalle", string.IsNullOrWhiteSpace(detalle) ? nombreServicio : detalle.Trim());
                             comando.Parameters.AddWithValue("@especificaciones", (especificaciones ?? string.Empty).Trim());
                             comando.Parameters.AddWithValue("@entrega", fechaEntrega.Date);
+                            comando.Parameters.AddWithValue("@valor", valor);
+                            comando.Parameters.AddWithValue("@iva", iva);
+                            comando.Parameters.AddWithValue("@total", total);
                             comando.Parameters.AddWithValue("@proceso", proceso);
                             comando.Parameters.AddWithValue("@usuario", usuarioId);
-                            comando.Parameters.AddWithValue("@anio", fechaDesde.Year.ToString(CultureInfo.InvariantCulture));
-                            comando.Parameters.AddWithValue("@mes", NombreMes(fechaDesde.Month));
-                            comando.Parameters.AddWithValue("@anioHasta", fechaHasta.Year.ToString(CultureInfo.InvariantCulture));
-                            comando.Parameters.AddWithValue("@mesHasta", NombreMes(fechaHasta.Month));
+                            if (!string.IsNullOrWhiteSpace(anioFiscal))
+                            {
+                                comando.Parameters.AddWithValue("@anio", anioFiscal.Trim());
+                                comando.Parameters.AddWithValue("@mes", DBNull.Value);
+                                comando.Parameters.AddWithValue("@anioHasta", DBNull.Value);
+                                comando.Parameters.AddWithValue("@mesHasta", DBNull.Value);
+                            }
+                            else
+                            {
+                                comando.Parameters.AddWithValue("@anio", fechaDesde.Year.ToString(CultureInfo.InvariantCulture));
+                                comando.Parameters.AddWithValue("@mes", NombreMes(fechaDesde.Month));
+                                comando.Parameters.AddWithValue("@anioHasta", fechaHasta.Year.ToString(CultureInfo.InvariantCulture));
+                                comando.Parameters.AddWithValue("@mesHasta", NombreMes(fechaHasta.Month));
+                            }
                             comando.Parameters.AddWithValue("@ejecutivo", ejecutivo);
+                            comando.Parameters.AddWithValue("@tasa", tasa > 0 ? (object)tasa : DBNull.Value);
+                            comando.Parameters.AddWithValue("@valorReclamo", valorReclamo > 0 ? (object)valorReclamo : DBNull.Value);
                             int ventaId = Convert.ToInt32(comando.ExecuteScalar(), CultureInfo.InvariantCulture);
 
                             numeroCotizacionGenerado = string.IsNullOrWhiteSpace(numeroCotizacion)
@@ -309,6 +333,141 @@ UPDATE GTORDENESDEVOLUCIONES SET FechaActualizacion=GETDATE(),ActualizadoPor=@us
             return resultado;
         }
 
+        internal static bool EsServicioDevolucionId(int servicioId)
+        {
+            return servicioId == 60 || servicioId == 61 || servicioId == 66 ||
+                   servicioId == 67 || servicioId == 68 || servicioId == 69;
+        }
+
+        internal static bool CrearOrdenDesdeVentaRegistrada(int ventaId, int usuarioId)
+        {
+            if (ventaId <= 0) return false;
+
+            using (SqlConnection conexion = new SqlConnection(CadenaConexion))
+            {
+                conexion.Open();
+                using (SqlTransaction transaccion = conexion.BeginTransaction())
+                {
+                    try
+                    {
+                        DataTable venta = Consultar(conexion, transaccion, @"
+SELECT TOP (1) sec, idCliente, idServicio, NumCotizacion, anio, mes, anioHasta, mesHasta,
+       valorReclamo, TasaDevolucion, valor, iva, total, estado, estadoProceso
+FROM GTCLIENTESSERVICIOS WITH (UPDLOCK, HOLDLOCK)
+WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
+                            new SqlParameter("@venta", ventaId));
+
+                        if (venta.Rows.Count == 0)
+                            return false;
+
+                        int idServicio = venta.Rows[0]["idServicio"] == DBNull.Value ? 0 : Convert.ToInt32(venta.Rows[0]["idServicio"]);
+                        if (!EsServicioDevolucionId(idServicio))
+                            return false;
+
+                        int yaExiste = Convert.ToInt32(Escalar(conexion, transaccion,
+                            "SELECT COUNT(1) FROM GTORDENESDEVOLUCIONES WITH (UPDLOCK, HOLDLOCK) WHERE VentaId = @venta;",
+                            new SqlParameter("@venta", ventaId)), CultureInfo.InvariantCulture);
+
+                        if (yaExiste > 0)
+                            return true;
+
+                        DateTime hoy = DateTime.Today;
+                        DateTime fechaDesde = new DateTime(hoy.Year, 1, 1);
+                        DateTime fechaHasta = hoy;
+
+                        string anio = Convert.ToString(venta.Rows[0]["anio"]);
+                        string mes = Convert.ToString(venta.Rows[0]["mes"]);
+                        string anioHasta = Convert.ToString(venta.Rows[0]["anioHasta"]);
+                        string mesHasta = Convert.ToString(venta.Rows[0]["mesHasta"]);
+
+                        int aDesde, aHasta;
+                        if (int.TryParse(anio, out aDesde) && aDesde >= 2000 && aDesde <= 2100)
+                        {
+                            int mDesde = NumeroMes(mes);
+                            fechaDesde = new DateTime(aDesde, mDesde > 0 ? mDesde : 1, 1);
+                        }
+
+                        if (int.TryParse(anioHasta, out aHasta) && aHasta >= 2000 && aHasta <= 2100)
+                        {
+                            int mHasta = NumeroMes(mesHasta);
+                            int mesH = mHasta > 0 ? mHasta : 12;
+                            fechaHasta = new DateTime(aHasta, mesH, DateTime.DaysInMonth(aHasta, mesH));
+                        }
+                        else if (int.TryParse(anio, out aDesde) && aDesde >= 2000 && aDesde <= 2100)
+                        {
+                            int mDesde = NumeroMes(mes);
+                            if (mDesde > 0)
+                                fechaHasta = new DateTime(aDesde, mDesde, DateTime.DaysInMonth(aDesde, mDesde));
+                            else
+                                fechaHasta = new DateTime(aDesde, 12, 31);
+                        }
+
+                        if (fechaDesde > fechaHasta)
+                        {
+                            fechaHasta = fechaDesde;
+                        }
+
+                        string cotizacion = Convert.ToString(venta.Rows[0]["NumCotizacion"]);
+                        if (string.IsNullOrWhiteSpace(cotizacion))
+                        {
+                            cotizacion = "DEV-" + hoy.Year.ToString(CultureInfo.InvariantCulture) + "-" + ventaId.ToString("D6", CultureInfo.InvariantCulture);
+                            Ejecutar(conexion, transaccion,
+                                "UPDATE GTCLIENTESSERVICIOS SET NumCotizacion = @cotizacion WHERE sec = @venta;",
+                                new SqlParameter("@cotizacion", cotizacion), new SqlParameter("@venta", ventaId));
+                        }
+
+                        Ejecutar(conexion, transaccion, @"
+INSERT INTO GTORDENESDEVOLUCIONES
+    (VentaId, Estado, FechaDesde, FechaHasta, FechaCreacion, CreadoPor, FechaActualizacion, ActualizadoPor)
+VALUES (@venta, @estado, @desde, @hasta, GETDATE(), @usuario, GETDATE(), @usuario);",
+                            new SqlParameter("@venta", ventaId),
+                            new SqlParameter("@estado", EstadoPreanalisis),
+                            new SqlParameter("@desde", fechaDesde.Date),
+                            new SqlParameter("@hasta", fechaHasta.Date),
+                            new SqlParameter("@usuario", usuarioId));
+
+                        Ejecutar(conexion, transaccion, @"
+UPDATE GTCLIENTESSERVICIOS
+SET estadoProceso = 6, estado = 'PROCESADO'
+WHERE sec = @venta;",
+                            new SqlParameter("@venta", ventaId));
+
+                        transaccion.Commit();
+                        return true;
+                    }
+                    catch
+                    {
+                        transaccion.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        private static int NumeroMes(string mes)
+        {
+            if (string.IsNullOrWhiteSpace(mes)) return 0;
+            string m = mes.Trim().ToUpperInvariant();
+            switch (m)
+            {
+                case "ENERO": case "01": case "1": return 1;
+                case "FEBRERO": case "02": case "2": return 2;
+                case "MARZO": case "03": case "3": return 3;
+                case "ABRIL": case "04": case "4": return 4;
+                case "MAYO": case "05": case "5": return 5;
+                case "JUNIO": case "06": case "6": return 6;
+                case "JULIO": case "07": case "7": return 7;
+                case "AGOSTO": case "08": case "8": return 8;
+                case "SEPTIEMBRE": case "09": case "9": return 9;
+                case "OCTUBRE": case "10": return 10;
+                case "NOVIEMBRE": case "11": return 11;
+                case "DICIEMBRE": case "12": return 12;
+                default:
+                    int num;
+                    return int.TryParse(m, out num) && num >= 1 && num <= 12 ? num : 0;
+            }
+        }
+
         private static DateTime SumarDiasHabiles(DateTime fecha, int dias)
         {
             DateTime resultado = fecha;
@@ -327,7 +486,7 @@ UPDATE GTORDENESDEVOLUCIONES SET FechaActualizacion=GETDATE(),ActualizadoPor=@us
             return CultureInfo.GetCultureInfo("es-EC").DateTimeFormat.GetMonthName(mes).ToUpperInvariant();
         }
 
-        private static string Normalizar(string texto)
+        internal static string Normalizar(string texto)
         {
             string valor = (texto ?? string.Empty).Trim().ToUpperInvariant();
             return valor.Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U");
