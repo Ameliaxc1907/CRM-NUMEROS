@@ -900,7 +900,7 @@
         .sales-payment-details {
             grid-column: 1 / -1;
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 14px;
         }
 
@@ -1808,14 +1808,27 @@
                                     <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
                                 </asp:Panel>
                                 <asp:Panel ID="pnlDatosComprobante" runat="server" CssClass="sales-payment-details" Visible="False">
-                                    <div class="form-item">
+                                    <asp:Panel ID="pnlBancoPago" runat="server" CssClass="form-item">
                                         <asp:Label runat="server" AssociatedControlID="txtBancoPago" CssClass="label-modern" Text="Banco *" />
                                         <asp:TextBox ID="txtBancoPago" runat="server" CssClass="input-modern-full" MaxLength="80" />
-                                    </div>
-                                    <div class="form-item">
+                                    </asp:Panel>
+                                    <asp:Panel ID="pnlNumeroComprobante" runat="server" CssClass="form-item">
                                         <asp:Label runat="server" AssociatedControlID="txtNumeroComprobante" CssClass="label-modern" Text="No. de Comprobante *" />
                                         <asp:TextBox ID="txtNumeroComprobante" runat="server" CssClass="input-modern-full" MaxLength="80" />
-                                    </div>
+                                    </asp:Panel>
+                                    <asp:Panel ID="pnlInstitucionTramite" runat="server" CssClass="form-item" Visible="False">
+                                        <asp:Label runat="server" AssociatedControlID="ddlInstitucionTramite" CssClass="label-modern" Text="Institución *" />
+                                        <asp:DropDownList ID="ddlInstitucionTramite" runat="server" CssClass="input-modern-full">
+                                            <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
+                                            <asp:ListItem>IESS Patronal</asp:ListItem>
+                                            <asp:ListItem>IESS Doméstico</asp:ListItem>
+                                            <asp:ListItem>Servicio de Rentas Internas (SRI)</asp:ListItem>
+                                            <asp:ListItem>Municipio del DMQ</asp:ListItem>
+                                            <asp:ListItem>Superintendencia de Compañías</asp:ListItem>
+                                            <asp:ListItem>Salarios en Línea</asp:ListItem>
+                                            <asp:ListItem>Ministerio de trabajo</asp:ListItem>
+                                        </asp:DropDownList>
+                                    </asp:Panel>
                                 </asp:Panel>
                                 <asp:PlaceHolder ID="phPeriodoReclamoIvaEmpresas" runat="server"></asp:PlaceHolder>
                                 <asp:Panel ID="pnlCantidadServicio" runat="server" Visible="False">

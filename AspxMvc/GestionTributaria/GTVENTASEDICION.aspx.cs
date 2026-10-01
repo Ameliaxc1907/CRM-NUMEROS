@@ -22,6 +22,15 @@ namespace AspxMvc.GestionTributaria
         private const string CondicionSinAnticipo = "3";
         private const decimal PorcentajeMinimoAnticipoCredito = 0.50m;
         private const bool OmitirValidacionesFormularioTemporalmente = true;
+        private static readonly HashSet<string> ServiciosConInstitucion = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "DEVOLUCION IVA DISCAPACITADOS",
+            "DEVOLUCION IVA TERCERA EDAD",
+            "RECLAMO DE IVA EMPRESAS",
+            "RECLAMO DE IVA NATURALES",
+            "RECLAMO DE RENTA EMPRESAS",
+            "RECLAMO DE RENTA NATURALES"
+        };
         static readonly string[] ServiciosContabilidad = new[]
         {
             "IGUALACION CONTABLE",
@@ -36,6 +45,56 @@ namespace AspxMvc.GestionTributaria
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
         int contProceso = 0;
+
+        private bool EsServicioConInstitucionSeleccionado()
+        {
+            return ddlServicios.SelectedItem != null &&
+                ServiciosConInstitucion.Contains((ddlServicios.SelectedItem.Text ?? string.Empty).Trim());
+        }
+
+        private void AplicarVisibilidadDatosPagoEdicion()
+        {
+            bool requiereComprobante = ddlCondiciones.SelectedValue == CondicionContado ||
+                ddlCondiciones.SelectedValue == CondicionCredito;
+            bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
+            pnlDatosPagoEdicion.Visible = requiereComprobante || requiereInstitucion;
+            pnlBancoPagoEdicion.Visible = pnlNumeroComprobanteEdicion.Visible = requiereComprobante;
+            pnlInstitucionTramiteEdicion.Visible = requiereInstitucion;
+            ddlInstitucionTramiteEdicion.Enabled = requiereInstitucion;
+        }
+
+        private void CargarDatosPagoEdicion(Datos.GTCLIENTESSERVICIOS venta)
+        {
+            txtBancoPagoEdicion.Text = string.Empty;
+            txtNumeroComprobanteEdicion.Text = string.Empty;
+            string acuerdo = venta.acuerdoPago ?? string.Empty;
+            foreach (string parte in acuerdo.Split(new[] { " | " }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (parte.StartsWith("Banco: ", StringComparison.OrdinalIgnoreCase))
+                    txtBancoPagoEdicion.Text = parte.Substring(7).Trim();
+                else if (parte.StartsWith("No. de Comprobante: ", StringComparison.OrdinalIgnoreCase))
+                    txtNumeroComprobanteEdicion.Text = parte.Substring(20).Trim();
+            }
+
+            ddlInstitucionTramiteEdicion.SelectedIndex = 0;
+            if (!string.IsNullOrWhiteSpace(venta.institucion) &&
+                ddlInstitucionTramiteEdicion.Items.FindByValue(venta.institucion) != null)
+                ddlInstitucionTramiteEdicion.SelectedValue = venta.institucion;
+            AplicarVisibilidadDatosPagoEdicion();
+        }
+
+        private void GuardarDatosPagoEdicion(Datos.GTCLIENTESSERVICIOS venta)
+        {
+            bool requiereComprobante = ddlCondiciones.SelectedValue == CondicionContado ||
+                ddlCondiciones.SelectedValue == CondicionCredito;
+            venta.acuerdoPago = requiereComprobante
+                ? "Banco: " + (txtBancoPagoEdicion.Text ?? string.Empty).Trim() +
+                  " | No. de Comprobante: " + (txtNumeroComprobanteEdicion.Text ?? string.Empty).Trim()
+                : null;
+            venta.institucion = EsServicioConInstitucionSeleccionado()
+                ? ddlInstitucionTramiteEdicion.SelectedValue
+                : null;
+        }
 
         private static bool EsCotizacion(Datos.GTCLIENTESSERVICIOS registro)
         {
@@ -148,6 +207,12 @@ namespace AspxMvc.GestionTributaria
             if (EsFacturacionElectronicaSeleccionadaEdicion() && !ProveedorFacturacionElectronicaValido())
             {
                 mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
+                return false;
+            }
+            if (EsServicioConInstitucionSeleccionado() &&
+                string.IsNullOrWhiteSpace(ddlInstitucionTramiteEdicion.SelectedValue))
+            {
+                mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
                 return false;
             }
             if (OmitirValidacionesFormularioTemporalmente)
@@ -832,6 +897,7 @@ namespace AspxMvc.GestionTributaria
                 catch
                 {
                 }
+                CargarDatosPagoEdicion(c);
                 AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
                 cargaRequisitos(idVenta);
@@ -989,6 +1055,7 @@ namespace AspxMvc.GestionTributaria
 
         decimal AplicarCondicionPagoEdicion(decimal total)
         {
+            AplicarVisibilidadDatosPagoEdicion();
             decimal anticipo = v.validaNum(txtAnticipo.Text);
             txtAnticipo.Enabled = true;
             if (ddlCondiciones.SelectedValue == CondicionContado)
@@ -1091,6 +1158,7 @@ namespace AspxMvc.GestionTributaria
                 c.iva = v.validaNum(lblValorIva.Text);
                 c.anticipo = v.validaNum(txtAnticipo.Text);
                 c.condicionesPago = v.validaNum(ddlCondiciones.SelectedValue).ToString();
+                GuardarDatosPagoEdicion(c);
 
                 c.Especificaciones = txtEspecificaciones.Text;
 
@@ -1202,6 +1270,7 @@ namespace AspxMvc.GestionTributaria
                 }
             }
             AplicarRestriccionesPagoServicio();
+            AplicarVisibilidadDatosPagoEdicion();
             txtDetalle.Text = string.Empty;
             txtDetalle.ReadOnly = false;
         }
@@ -1500,6 +1569,7 @@ namespace AspxMvc.GestionTributaria
                 c.iva = v.validaNum(lblValorIva.Text);
                 c.anticipo = v.validaNum(txtAnticipo.Text);
                 c.condicionesPago = v.validaNum(ddlCondiciones.SelectedValue).ToString();
+                GuardarDatosPagoEdicion(c);
 
                 c.Especificaciones = txtEspecificaciones.Text;
 
@@ -1628,6 +1698,9 @@ namespace AspxMvc.GestionTributaria
             lblSaldo.Text = "";
             txtTasa.Text = "";
             txtValorReclamo.Text = "";
+            txtBancoPagoEdicion.Text = txtNumeroComprobanteEdicion.Text = "";
+            ddlInstitucionTramiteEdicion.SelectedIndex = 0;
+            pnlDatosPagoEdicion.Visible = false;
         }
 
         protected void ddlCondiciones_SelectedIndexChanged(object sender, EventArgs e)
@@ -1860,6 +1933,7 @@ namespace AspxMvc.GestionTributaria
                 c.iva = v.validaNum(lblValorIva.Text);
                 c.anticipo = v.validaNum(txtAnticipo.Text);
                 c.condicionesPago = v.validaNum(ddlCondiciones.SelectedValue).ToString();
+                GuardarDatosPagoEdicion(c);
 
                 c.Especificaciones = txtEspecificaciones.Text;
 

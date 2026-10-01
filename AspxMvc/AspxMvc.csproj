@@ -2744,6 +2744,8 @@
     <None Include="db\20260929_003_menus_exactos_por_area.sql" />
     <None Include="db\20260929_004_ordenes_devoluciones_y_atencion_cliente.sql" />
     <None Include="db\20260930_001_menu_firma_electronica.sql" />
+    <None Include="db\20261001_001_ventas_devueltas_menu_raiz.sql" />
+    <None Include="db\20261001_002_seguimiento_multiples_providencias.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

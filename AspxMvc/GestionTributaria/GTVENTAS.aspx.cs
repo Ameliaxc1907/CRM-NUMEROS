@@ -79,6 +79,17 @@ namespace AspxMvc
             "RECLAMO DE RENTA NATURALES"
         };
 
+        private bool EsServicioConInstitucion(string servicio)
+        {
+            return ServiciosPorPorcentajeCotizacion.Contains(NormalizarTextoCotizacion(servicio));
+        }
+
+        private bool EsServicioConInstitucionSeleccionado()
+        {
+            Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            return servicio != null && EsServicioConInstitucion(servicio.descripcion);
+        }
+
         private static readonly Dictionary<string, decimal> TasasDirectasCotizacion = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
         {
             { "NEGOCIACION NOTAS DE CREDITO", 10m },
@@ -1036,6 +1047,7 @@ namespace AspxMvc
             txtDescuento.Text = "0";
             txtAnticipo.Text = "";
             txtBancoPago.Text = txtNumeroComprobante.Text = "";
+            ddlInstitucionTramite.SelectedIndex = 0;
             lblValorIva.Text = "";
             lblTotal.Text = "";
             lblSaldo.Text = "";
@@ -2663,8 +2675,12 @@ namespace AspxMvc
 
             bool requiereComprobante = !EsModoCotizacion() &&
                 (condicion == CondicionContado || condicion == CondicionCredito);
-            pnlDatosComprobante.Visible = requiereComprobante;
+            bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
+            pnlDatosComprobante.Visible = requiereComprobante || requiereInstitucion;
+            pnlBancoPago.Visible = pnlNumeroComprobante.Visible = requiereComprobante;
+            pnlInstitucionTramite.Visible = requiereInstitucion;
             txtBancoPago.Enabled = txtNumeroComprobante.Enabled = requiereComprobante;
+            ddlInstitucionTramite.Enabled = requiereInstitucion;
 
             txtAnticipo.Enabled = true;
             if (condicion == CondicionContado)
@@ -2886,6 +2902,11 @@ namespace AspxMvc
                     return false;
                 }
             }
+            if (EsServicioConInstitucionSeleccionado() && string.IsNullOrWhiteSpace(ddlInstitucionTramite.SelectedValue))
+            {
+                mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
+                return false;
+            }
             if (ddlPeriodicidad.Visible && v.validaNumInt(ddlPeriodicidad.SelectedValue) == 0)
             {
                 mostrarMensaje("INGRESE PERIODICIDAD");
@@ -3104,6 +3125,7 @@ namespace AspxMvc
 
                 c.idCliente = v.validaNumInt(txtNombreC.Entries[0].Value);
                 c.idServicio = v.validaNumInt(ddlServicios.SelectedValue);
+                c.institucion = EsServicioConInstitucionSeleccionado() ? ddlInstitucionTramite.SelectedValue : null;
                 c.idVendedor1 = ObtenerIdVendedorPrincipal();
                 c.idVendedor2 = ObtenerIdVendedorCompartido();
                 c.porcentajeIva = PorcentajeIvaCotizacionActual();
@@ -4119,6 +4141,7 @@ namespace AspxMvc
             lblValorIva.Text = "";
             txtAnticipo.Text = "";
             txtBancoPago.Text = txtNumeroComprobante.Text = "";
+            ddlInstitucionTramite.SelectedIndex = 0;
             if (ddlCondiciones.Items.FindByValue("1") != null)
                 ddlCondiciones.SelectedValue = "1";
             else

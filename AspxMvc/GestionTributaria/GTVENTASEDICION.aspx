@@ -46,9 +46,48 @@
             panel.style.display = hayCamposVisibles ? '' : 'none';
         }
 
+        function renderCondicionesPagoEdicion() {
+            var select = document.querySelector("[id$='ddlCondiciones']");
+            if (!select) return;
+
+            var options = Array.prototype.filter.call(select.options, function (option) {
+                var text = option && option.text ? option.text.replace(/\s+/g, ' ').trim() : '';
+                return option && option.value && text && option.style.display !== 'none' && !/^selecc/i.test(text);
+            });
+            if (!options.length) return;
+
+            select.classList.add('choice-source-hidden');
+            var host = select.nextElementSibling;
+            if (!host || !host.classList.contains('sales-condiciones-choices')) {
+                host = document.createElement('div');
+                select.parentNode.insertBefore(host, select.nextSibling);
+            }
+
+            host.className = 'sales-condiciones-choices choice-chip-row';
+            host.innerHTML = '';
+            options.forEach(function (option) {
+                var button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'choice-chip' + (option.selected ? ' is-active' : '');
+                button.textContent = option.text;
+                button.onclick = function () {
+                    if (select.value === option.value) return;
+                    select.value = option.value;
+                    var inline = select.getAttribute('onchange');
+                    if (inline) new Function(inline).call(select);
+                    else if (window.__doPostBack) __doPostBack(select.name, '');
+                };
+                host.appendChild(button);
+            });
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             ajustarPeriodoEdicion();
-            if (window.Sys && Sys.Application) Sys.Application.add_load(ajustarPeriodoEdicion);
+            renderCondicionesPagoEdicion();
+            if (window.Sys && Sys.Application) {
+                Sys.Application.add_load(ajustarPeriodoEdicion);
+                Sys.Application.add_load(renderCondicionesPagoEdicion);
+            }
         });
     </script>
     <style>
@@ -584,8 +623,41 @@
             justify-self: stretch !important;
         }
 
+        .app-content .sales-edit-workflow .sales-payment-details {
+            grid-column: 1 / -1 !important;
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 14px !important;
+            width: 100% !important;
+        }
+
+        .app-content .sales-edit-workflow .sales-condiciones-choices.choice-chip-row {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            align-items: center;
+            width: 100%;
+        }
+
+        .app-content .sales-edit-workflow .sales-condiciones-choices .choice-chip {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            white-space: nowrap;
+            text-transform: uppercase;
+        }
+
+        .app-content .sales-edit-workflow .payment-condition-status {
+            display: block;
+            margin-top: 8px;
+            color: #a34700 !important;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
         @media (max-width: 640px) {
             .app-content .sales-edit-workflow .sales-service-card .sales-service-config > .service-selection-grid {
+                grid-template-columns: minmax(0, 1fr) !important;
+            }
+            .app-content .sales-edit-workflow .sales-payment-details {
                 grid-template-columns: minmax(0, 1fr) !important;
             }
         }
@@ -855,10 +927,34 @@
                                 </div>
 
                                 <asp:Panel ID="pnlCondicionesPago" runat="server" CssClass="form-item sales-edit-payment">
-                                    <label class="label-modern">Condiciones de pago</label>
+                                    <label class="label-modern">Condiciones de Pago:</label>
                                     <asp:DropDownList ID="ddlCondiciones" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlCondiciones_SelectedIndexChanged" CssClass="input-modern-full"></asp:DropDownList>
-                                    <asp:Label ID="lblEstado" runat="server" ForeColor="Red"></asp:Label>
+                                    <asp:Label ID="lblEstado" runat="server" CssClass="payment-condition-status"></asp:Label>
                                     <asp:Label ID="lblPagoCoord" runat="server" ForeColor="Red" Visible="False"></asp:Label>
+                                </asp:Panel>
+
+                                <asp:Panel ID="pnlDatosPagoEdicion" runat="server" CssClass="sales-payment-details" Visible="False">
+                                    <asp:Panel ID="pnlBancoPagoEdicion" runat="server" CssClass="form-item">
+                                        <asp:Label runat="server" AssociatedControlID="txtBancoPagoEdicion" CssClass="label-modern" Text="Banco *" />
+                                        <asp:TextBox ID="txtBancoPagoEdicion" runat="server" CssClass="input-modern-full" MaxLength="80" />
+                                    </asp:Panel>
+                                    <asp:Panel ID="pnlNumeroComprobanteEdicion" runat="server" CssClass="form-item">
+                                        <asp:Label runat="server" AssociatedControlID="txtNumeroComprobanteEdicion" CssClass="label-modern" Text="No. de Comprobante *" />
+                                        <asp:TextBox ID="txtNumeroComprobanteEdicion" runat="server" CssClass="input-modern-full" MaxLength="80" />
+                                    </asp:Panel>
+                                    <asp:Panel ID="pnlInstitucionTramiteEdicion" runat="server" CssClass="form-item" Visible="False">
+                                        <asp:Label runat="server" AssociatedControlID="ddlInstitucionTramiteEdicion" CssClass="label-modern" Text="Institución *" />
+                                        <asp:DropDownList ID="ddlInstitucionTramiteEdicion" runat="server" CssClass="input-modern-full">
+                                            <asp:ListItem Value="">Seleccione institución / empresa</asp:ListItem>
+                                            <asp:ListItem>IESS Patronal</asp:ListItem>
+                                            <asp:ListItem>IESS Doméstico</asp:ListItem>
+                                            <asp:ListItem>Servicio de Rentas Internas (SRI)</asp:ListItem>
+                                            <asp:ListItem>Municipio del DMQ</asp:ListItem>
+                                            <asp:ListItem>Superintendencia de Compañías</asp:ListItem>
+                                            <asp:ListItem>Salarios en Línea</asp:ListItem>
+                                            <asp:ListItem>Ministerio de trabajo</asp:ListItem>
+                                        </asp:DropDownList>
+                                    </asp:Panel>
                                 </asp:Panel>
 
                                 <asp:Panel ID="pnlAnexoGastos" runat="server" Visible="False" CssClass="service-parameter-panel crm-section">
@@ -1274,50 +1370,6 @@
                                     </asp:Panel>
                                 </asp:Panel>
 
-                                <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico de la venta">
-                                    <div class="sales-edit-price-heading">PRECIOS</div>
-                                    <div class="price-row">
-                                        <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
-                                        <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                    </div>
-                                    <div class="price-row">
-                                        <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
-                                        <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                    </div>
-                                    <div class="price-row">
-                                        <label>
-                                            <asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
-                                        <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                    </div>
-                                    <div class="price-row">
-                                        <label>Descuento (%):</label>
-                                        <asp:TextBox ID="txtDescuento" runat="server" Text="0" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtDescuento_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                    </div>
-                                    <div class="price-row">
-                                        <label>Cargo extra:</label>
-                                        <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                    </div>
-                                    <div class="price-row highlight-iva">
-                                        <label>
-                                            Iva %:
-                                    <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList></label>
-                                        <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold"></asp:Label>
-                                    </div>
-                                    <div class="price-row total-row">
-                                        <label>Total:</label>
-                                        <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
-                                    </div>
-                                    <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
-                                        <label>Anticipo:</label>
-                                        <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
-                                    </asp:Panel>
-
-                                    <div class="price-row saldo">
-                                        <label>Saldo a pagar:</label>
-                                        <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
-                                    </div>
-                                </div>
-
                             </div>
 
                             <div class="sales-service-details">
@@ -1396,6 +1448,46 @@
                                         <p>Para elaborar correctamente el Anexo de Relaci&oacute;n de Dependencia, verifique la informaci&oacute;n de ingresos, IESS, d&eacute;cimos, utilidades y discapacidad de cada empleado.</p>
                                     </div>
                                 </asp:Panel>
+
+                                <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
+                                    <div class="price-row">
+                                        <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
+                                        <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </div>
+                                    <div class="price-row">
+                                        <asp:Label ID="lblTasa" runat="server" Text="Tasa:" Visible="False"></asp:Label>
+                                        <asp:TextBox ID="txtTasa" runat="server" AutoPostBack="True" Visible="False" CssClass="input-price" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </div>
+                                    <div class="price-row">
+                                        <label><asp:Label ID="lblValor" runat="server" Text="Precio:"></asp:Label></label>
+                                        <asp:TextBox ID="txtValorSolicitar" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtValorSolicitar_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </div>
+                                    <div class="price-row">
+                                        <label>Descuento (%):</label>
+                                        <asp:TextBox ID="txtDescuento" runat="server" Text="0" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtDescuento_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </div>
+                                    <div class="price-row">
+                                        <label>Cargo extra:</label>
+                                        <asp:TextBox ID="txtExtra" runat="server" AutoPostBack="True" CssClass="input-price" OnTextChanged="txtExtra_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </div>
+                                    <div class="price-row highlight-iva">
+                                        <label>IVA %:</label>
+                                        <asp:DropDownList ID="ddlIva" runat="server" AutoPostBack="True" OnSelectedIndexChanged="ddlIva_SelectedIndexChanged" CssClass="input-mini"></asp:DropDownList>
+                                        <asp:Label ID="lblValorIva" runat="server" CssClass="text-bold" Style="display: none;"></asp:Label>
+                                    </div>
+                                    <div class="price-row total-row">
+                                        <label>Total:</label>
+                                        <asp:Label ID="lblTotal" runat="server" CssClass="total-amount"></asp:Label>
+                                    </div>
+                                    <asp:Panel ID="pnlAnticipo" runat="server" CssClass="price-row">
+                                        <label>Anticipo:</label>
+                                        <asp:TextBox ID="txtAnticipo" runat="server" CssClass="input-price" AutoPostBack="True" OnTextChanged="txtAnticipo_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
+                                    </asp:Panel>
+                                    <div class="price-row saldo">
+                                        <label>Saldo a pagar:</label>
+                                        <asp:Label ID="lblSaldo" runat="server" CssClass="text-bold-blue"></asp:Label>
+                                    </div>
+                                </div>
 
 
 

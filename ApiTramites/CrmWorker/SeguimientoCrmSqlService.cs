@@ -14,6 +14,7 @@ internal sealed record TramiteCrm(
     decimal? ValorSolicitado);
 
 internal sealed record CredencialCrm(string Usuario, string Adicional, string Password);
+internal sealed record ProvidenciaCrm(string Numero, string? Pdf, DateTime? FechaNotificacion, DateTime? FechaLimite = null);
 
 internal sealed class SeguimientoCrmSqlService
 {
@@ -208,6 +209,8 @@ WHERE sec=@sec;
 INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
 VALUES(@sec,'DOCUMENTOS',@mensaje);";
         await EjecutarResultadoAsync(sql, tramite.Sec, nroProvidencia, pdfProvidencia, nroContestacion, pdfContestacion, fechaContestacion, mensaje, valorAprobado, fechaLimite);
+        if (!string.IsNullOrWhiteSpace(nroProvidencia))
+            await GuardarProvidenciaDetalleAsync(tramite.Sec, new ProvidenciaCrm(nroProvidencia, pdfProvidencia, null, fechaLimite));
     }
 
     public async Task GuardarProvidenciaAsync(int sec, string numero, string? pdf, DateTime? fechaLimite = null)
@@ -229,6 +232,45 @@ VALUES(@sec,'PROVIDENCIA_LINEA',@mensaje);", cn);
         AddNullable(cmd, "@pdf", pdf);
         AddNullable(cmd, "@fechaLimite", fechaLimite);
         cmd.Parameters.AddWithValue("@mensaje", "Providencia validada por el trámite titular del PDF: " + numero);
+        await cn.OpenAsync();
+        await cmd.ExecuteNonQueryAsync();
+        await GuardarProvidenciaDetalleAsync(sec, new ProvidenciaCrm(numero, pdf, null, fechaLimite));
+    }
+
+    public async Task GuardarProvidenciasDetalleAsync(int sec, IEnumerable<ProvidenciaCrm> providencias)
+    {
+        foreach (var providencia in providencias
+            .Where(x => !string.IsNullOrWhiteSpace(x.Numero))
+            .GroupBy(x => x.Numero.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(x => x.OrderByDescending(p => p.FechaNotificacion).First()))
+        {
+            await GuardarProvidenciaDetalleAsync(sec, providencia);
+        }
+    }
+
+    private async Task GuardarProvidenciaDetalleAsync(int sec, ProvidenciaCrm providencia)
+    {
+        const string sql = @"
+IF OBJECT_ID(N'dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA',N'U') IS NULL RETURN;
+IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA WHERE idSeguimiento=@sec AND numero=@numero)
+    UPDATE dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA
+       SET pdf=COALESCE(@pdf,pdf),
+           fechaNotificacion=COALESCE(@fechaNotificacion,fechaNotificacion),
+           fechaLimite=COALESCE(@fechaLimite,fechaLimite),
+           origen='WORKER',fechaActualizacion=GETDATE()
+     WHERE idSeguimiento=@sec AND numero=@numero;
+ELSE
+    INSERT INTO dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA
+        (idSeguimiento,numero,pdf,fechaNotificacion,fechaLimite,origen)
+    VALUES(@sec,@numero,@pdf,@fechaNotificacion,@fechaLimite,'WORKER');";
+
+        await using var cn = new SqlConnection(_connectionString);
+        await using var cmd = new SqlCommand(sql, cn);
+        cmd.Parameters.AddWithValue("@sec", sec);
+        cmd.Parameters.AddWithValue("@numero", providencia.Numero.Trim());
+        AddNullable(cmd, "@pdf", providencia.Pdf);
+        AddNullable(cmd, "@fechaNotificacion", providencia.FechaNotificacion);
+        AddNullable(cmd, "@fechaLimite", providencia.FechaLimite);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
     }

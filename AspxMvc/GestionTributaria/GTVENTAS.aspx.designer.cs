@@ -483,6 +483,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Panel pnlDatosComprobante;
 
         /// <summary>
+        /// Control pnlBancoPago.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlBancoPago;
+
+        /// <summary>
         /// Control txtBancoPago.
         /// </summary>
         /// <remarks>
@@ -492,6 +501,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtBancoPago;
 
         /// <summary>
+        /// Control pnlNumeroComprobante.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlNumeroComprobante;
+
+        /// <summary>
         /// Control txtNumeroComprobante.
         /// </summary>
         /// <remarks>
@@ -499,6 +517,24 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtNumeroComprobante;
+
+        /// <summary>
+        /// Control pnlInstitucionTramite.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlInstitucionTramite;
+
+        /// <summary>
+        /// Control ddlInstitucionTramite.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlInstitucionTramite;
 
         /// <summary>
         /// Control phPeriodoReclamoIvaEmpresas.
@@ -800,11 +836,19 @@ namespace AspxMvc
         /// <summary>
         /// Control ddlProveedorFacturacionElectronica.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlProveedorFacturacionElectronica;
 
         /// <summary>
         /// Control pnlConfiguracionEfact.
         /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlConfiguracionEfact;
 
         /// <summary>

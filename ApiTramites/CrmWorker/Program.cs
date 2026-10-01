@@ -517,6 +517,15 @@ foreach (var tramite in tramites)
             SriProvidenciaPlazo.LeerFechaLimite(
                 providencia?.RutaPdf ?? resultadoNormal.RutaPdf,
                 providencia?.FechaNotificacion ?? resultadoNormal.FechaNotificacion));
+        await sql.GuardarProvidenciasDetalleAsync(
+            tramite.Sec,
+            resultadoNormal.Documentos
+                .Where(x => x.Tipo.Contains("PROVIDENCIA", StringComparison.OrdinalIgnoreCase))
+                .Select(x => new ProvidenciaCrm(
+                    x.NumeroDocumento,
+                    RutaWeb(x.RutaPdf, webRoot),
+                    x.FechaNotificacion,
+                    SriProvidenciaPlazo.LeerFechaLimite(x.RutaPdf, x.FechaNotificacion))));
         if (resolucion is not null)
             await CompletarInteresesAsync(tramite, (t, r, f, a) => notificaciones.BuscarValorConInteresesAsync(t, r, f, a, carpetaTramite));
         correctos++;

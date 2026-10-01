@@ -43,6 +43,7 @@ namespace AspxMvc
             public string CondicionPago { get; set; }
             public string BancoPago { get; set; }
             public string NumeroComprobante { get; set; }
+            public string Institucion { get; set; }
             public string Detalle { get; set; }
             public string Especificaciones { get; set; }
             public DateTime? FechaEntrega { get; set; }
@@ -252,6 +253,12 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE EL BANCO Y EL NÚMERO DE COMPROBANTE PARA LA VENTA");
                 return false;
             }
+            if (validarFormulario && EsServicioConInstitucion(servicio.descripcion) &&
+                string.IsNullOrWhiteSpace(ddlInstitucionTramite.SelectedValue))
+            {
+                mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
+                return false;
+            }
             decimal anticipo = v.validaNum(txtAnticipo.Text);
             decimal total = v.validaNum(lblTotal.Text);
 
@@ -279,6 +286,7 @@ namespace AspxMvc
                 CondicionPago = condicion,
                 BancoPago = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtBancoPago.Text.Trim() : null,
                 NumeroComprobante = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
+                Institucion = EsServicioConInstitucion(servicio.descripcion) ? ddlInstitucionTramite.SelectedValue : null,
                 Detalle = txtDetalle.Text,
                 Especificaciones = txtEspecificaciones.Text,
                 FechaEntrega = txtFechaEntrega.SelectedDate,
@@ -496,6 +504,12 @@ namespace AspxMvc
                 return;
             }
 
+            if (servicios.Any(item => EsServicioConInstitucion(item.Servicio) && string.IsNullOrWhiteSpace(item.Institucion)))
+            {
+                mostrarMensaje("SELECCIONE LA INSTITUCIÓN EN CADA SERVICIO DE TRÁMITE");
+                return;
+            }
+
             if (!esCotizacion && servicios.GroupBy(ClaveUnicaVenta).Any(grupo => grupo.Count() > 1))
             {
                 mostrarMensaje("EL MISMO SERVICIO EST\u00c1 REPETIDO EN LA VENTA");
@@ -560,6 +574,7 @@ namespace AspxMvc
                             condicionesPago = item.CondicionPago,
                             acuerdoPago = !esCotizacion && (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito)
                                 ? "Banco: " + item.BancoPago + " | No. de Comprobante: " + item.NumeroComprobante : null,
+                            institucion = item.Institucion,
                             Especificaciones = item.Especificaciones,
                             FechaEntrega = item.FechaEntrega,
                             idCliente = item.IdCliente,

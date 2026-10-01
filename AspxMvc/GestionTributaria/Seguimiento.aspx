@@ -43,6 +43,7 @@ SELECT CASE
      AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','fechaEmision') IS NOT NULL
      AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','observacion') IS NOT NULL
      AND COL_LENGTH('dbo.GTSEGUIMIENTOTRAMITES','formaPagoManual') IS NOT NULL
+     AND OBJECT_ID('dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA','U') IS NOT NULL
     THEN 1 ELSE 0 END";
 
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
@@ -60,7 +61,7 @@ SELECT CASE
         pnlContenido.Visible = disponible;
         if (!disponible)
         {
-            lblMensaje.Text = "Falta la estructura actualizada de Seguimiento. Ejecute db/20260925_001_seguimiento_tramites_operacion.sql.";
+            lblMensaje.Text = "Falta la estructura actualizada de Seguimiento. Ejecute db/20261001_002_seguimiento_multiples_providencias.sql.";
             return;
         }
 
@@ -116,42 +117,47 @@ FROM dbo.GTSEGUIMIENTOTRAMITES;";
     private void CargarGrid()
     {
         StringBuilder sql = new StringBuilder(@"
-SELECT sec,
-       'TRM-' + RIGHT('000000'+CONVERT(VARCHAR(12),sec),6) AS nroProceso,
-       nombreRazonSocial,tipoTramite,detalle,valorSolicitado,fechaIngreso,
-       tramiteNum,tramiteEnLinea,estadoSri,estadoCrm,
+SELECT g.sec,
+       'TRM-' + RIGHT('000000'+CONVERT(VARCHAR(12),g.sec),6) AS nroProceso,
+       g.nombreRazonSocial,g.tipoTramite,g.detalle,g.valorSolicitado,g.fechaIngreso,
+       COALESCE(NULLIF(LTRIM(RTRIM(ta.Institucion)),''),NULLIF(LTRIM(RTRIM(v.institucion)),''),'—') AS institucion,
+       g.tramiteNum,g.tramiteEnLinea,g.estadoSri,g.estadoCrm,
        CASE
-         WHEN UPPER(LTRIM(RTRIM(ISNULL(estadoSri,''))))='CONTESTACION' OR estadoCrm='CONTESTACION' OR nroContestacion IS NOT NULL OR pdfContestacion IS NOT NULL THEN 'CONTESTACION'
-         WHEN UPPER(LTRIM(RTRIM(ISNULL(estadoSri,''))))='PROVIDENCIA' OR estadoCrm='PROVIDENCIA' OR nroProvidencia IS NOT NULL OR pdfProvidencia IS NOT NULL THEN 'PROVIDENCIA'
-         WHEN UPPER(LTRIM(RTRIM(ISNULL(estadoSri,''))))='NOTIFICADO' OR estadoCrm='NOTIFICADO' THEN 'NOTIFICADO'
+         WHEN UPPER(LTRIM(RTRIM(ISNULL(g.estadoSri,''))))='CONTESTACION' OR g.estadoCrm='CONTESTACION' OR g.nroContestacion IS NOT NULL OR g.pdfContestacion IS NOT NULL THEN 'CONTESTACION'
+         WHEN UPPER(LTRIM(RTRIM(ISNULL(g.estadoSri,''))))='PROVIDENCIA' OR g.estadoCrm='PROVIDENCIA' OR g.nroProvidencia IS NOT NULL OR g.pdfProvidencia IS NOT NULL THEN 'PROVIDENCIA'
+         WHEN UPPER(LTRIM(RTRIM(ISNULL(g.estadoSri,''))))='NOTIFICADO' OR g.estadoCrm='NOTIFICADO' THEN 'NOTIFICADO'
          ELSE NULL END AS estadoSriVista,
-       nroProvidencia,pdfProvidencia,
-       fechaLimite,fechaIngresoSri,nroContestacion,pdfContestacion,fechaContestacion,
-       fechaRespuestaProvidencia,valorAprobado,valorAprobadoIntereses,formaPago,fechaEmision,observacion,fechaAcreditacionFinal,
-       fechaEstimadaVencimiento,mesAprobacion,comisionista,mesAnioIngreso,
-       tasa,tasaExito,tasaVenta,ventaPronosticada,ventaAproximada,
-       ultimaRevision,ultimaRevisionExitosa,ultimoError,intentosFallidos,activo
-FROM dbo.GTSEGUIMIENTOTRAMITES
+       g.nroProvidencia,g.pdfProvidencia,
+       g.fechaLimite,g.fechaIngresoSri,g.nroContestacion,g.pdfContestacion,g.fechaContestacion,
+       g.fechaRespuestaProvidencia,g.valorAprobado,g.valorAprobadoIntereses,g.formaPago,g.fechaEmision,g.observacion,g.fechaAcreditacionFinal,
+       g.fechaEstimadaVencimiento,g.mesAprobacion,g.comisionista,g.mesAnioIngreso,
+       g.tasa,g.tasaExito,g.tasaVenta,g.ventaPronosticada,g.ventaAproximada,
+       g.ultimaRevision,g.ultimaRevisionExitosa,g.ultimoError,g.intentosFallidos,g.activo,
+       (SELECT COUNT(1) FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA p WHERE p.idSeguimiento=g.sec) AS cantidadProvidencias
+FROM dbo.GTSEGUIMIENTOTRAMITES g
+LEFT JOIN dbo.AnalisisOportunidadTramite o ON o.Id=g.idOportunidad
+LEFT JOIN dbo.GTCLIENTESSERVICIOS v ON v.sec=o.VentaId
+OUTER APPLY (SELECT TOP 1 t.Institucion FROM dbo.GTANALISISTRAMITES t WHERE t.idVenta=o.VentaId ORDER BY t.sec DESC) ta
 WHERE 1=1 ");
 
         List<SqlParameter> parametros = new List<SqlParameter>();
         string buscar = (txtBuscar.Text ?? string.Empty).Trim();
         if (!string.IsNullOrWhiteSpace(buscar))
         {
-            sql.Append(" AND (nombreRazonSocial LIKE @buscar OR tramiteNum LIKE @buscar OR tipoTramite LIKE @buscar OR detalle LIKE @buscar) ");
+            sql.Append(" AND (g.nombreRazonSocial LIKE @buscar OR g.tramiteNum LIKE @buscar OR g.tipoTramite LIKE @buscar OR g.detalle LIKE @buscar) ");
             parametros.Add(new SqlParameter("@buscar", "%" + buscar + "%"));
         }
 
         if (!string.IsNullOrWhiteSpace(ddlEstado.SelectedValue))
         {
-            sql.Append(" AND estadoCrm=@estado ");
+            sql.Append(" AND g.estadoCrm=@estado ");
             parametros.Add(new SqlParameter("@estado", ddlEstado.SelectedValue));
         }
 
         if (chkSoloActivos.Checked)
-            sql.Append(" AND activo=1 AND estadoCrm<>'FINALIZADO' ");
+            sql.Append(" AND g.activo=1 AND g.estadoCrm<>'FINALIZADO' ");
 
-        sql.Append(" ORDER BY fechaIngreso DESC,sec DESC");
+        sql.Append(" ORDER BY g.fechaIngreso DESC,g.sec DESC");
 
         DataTable dt = new DataTable();
         using (SqlConnection cn = new SqlConnection(CadenaConexion))
@@ -250,6 +256,12 @@ WHERE 1=1 ");
             if (int.TryParse(Convert.ToString(e.CommandArgument), out observacionSec)) CargarObservacion(observacionSec);
             return;
         }
+        if (string.Equals(e.CommandName, "AgregarProvidencia", StringComparison.OrdinalIgnoreCase))
+        {
+            int providenciaSec;
+            if (int.TryParse(Convert.ToString(e.CommandArgument), out providenciaSec)) CargarNuevaProvidencia(providenciaSec);
+            return;
+        }
         if (!string.Equals(e.CommandName, "VerDetalle", StringComparison.OrdinalIgnoreCase)) return;
         int sec;
         if (int.TryParse(Convert.ToString(e.CommandArgument), out sec)) CargarDetalle(sec);
@@ -284,13 +296,32 @@ WHERE 1=1 ");
                 litErrorDetalle.Text = dr["ultimoError"] == DBNull.Value || string.IsNullOrWhiteSpace(Convert.ToString(dr["ultimoError"]))
                     ? "<span class='ok-note'>Sin errores pendientes.</span>"
                     : "<span class='error-note'>" + Server.HtmlEncode(Convert.ToString(dr["ultimoError"])) + "</span>";
-                PrepararLink(lnkProvidencia, dr["pdfProvidencia"], "Abrir PDF de providencia");
                 PrepararLink(lnkContestacion, dr["pdfContestacion"], "Abrir PDF de contestación");
             }
         }
 
+        CargarProvidencias(sec);
         CargarBitacora(sec);
         pnlDetalle.Visible = true;
+    }
+
+    private void CargarProvidencias(int sec)
+    {
+        DataTable dt = new DataTable();
+        using (SqlConnection cn = new SqlConnection(CadenaConexion))
+        using (SqlCommand cmd = new SqlCommand(@"
+SELECT ROW_NUMBER() OVER(ORDER BY COALESCE(fechaNotificacion,fechaCreacion),sec) AS orden,
+       numero,pdf
+FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA
+WHERE idSeguimiento=@sec
+ORDER BY COALESCE(fechaNotificacion,fechaCreacion),sec;", cn))
+        using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+        {
+            cmd.Parameters.AddWithValue("@sec", sec);
+            da.Fill(dt);
+        }
+        rptProvidencias.DataSource = dt;
+        rptProvidencias.DataBind();
     }
 
     private void CargarBitacora(int sec)
@@ -571,7 +602,7 @@ VALUES(@sec,'MANUAL_CANAL',@mensaje);", cn))
                 : null;
         if (valor == null)
         {
-            lblMensaje.Text = "La fecha actualizada no tiene un formato válido.";
+            lblMensaje.Text = "La fecha de prueba SRI no tiene un formato válido.";
             CargarGrid();
             return;
         }
@@ -592,13 +623,13 @@ SELECT @actualizados;", cn))
             cmd.Parameters.Add("@fecha", SqlDbType.DateTime).Value = valor;
             cmd.Parameters.AddWithValue("@sec", sec);
             cmd.Parameters.AddWithValue("@mensaje", valor == DBNull.Value
-                ? "Se eliminó la fecha de carga de la respuesta a la providencia."
-                : "Respuesta a la providencia cargada el " + ((DateTime)valor).ToString("dd/MM/yyyy") + ".");
+                ? "Se eliminó la fecha de prueba SRI."
+                : "Prueba SRI registrada el " + ((DateTime)valor).ToString("dd/MM/yyyy") + ".");
             cn.Open();
             int actualizados = Convert.ToInt32(cmd.ExecuteScalar());
             lblMensaje.Text = actualizados == 1
-                ? "Fecha actualizada guardada correctamente."
-                : "No se puede registrar la fecha actualizada porque el trámite todavía no tiene providencia.";
+                ? "Fecha de prueba SRI guardada correctamente."
+                : "No se puede registrar la fecha de prueba SRI porque el trámite todavía no tiene providencia.";
         }
         CargarGrid();
     }
@@ -662,6 +693,73 @@ VALUES(@sec,'FORMA_PAGO',@mensaje);", cn))
 
     protected void btnCerrarObservacion_Click(object sender, EventArgs e) { pnlObservacion.Visible = false; }
 
+    private void CargarNuevaProvidencia(int sec)
+    {
+        using (SqlConnection cn = new SqlConnection(CadenaConexion))
+        using (SqlCommand cmd = new SqlCommand("SELECT tramiteNum,nombreRazonSocial FROM dbo.GTSEGUIMIENTOTRAMITES WHERE sec=@sec", cn))
+        {
+            cmd.Parameters.AddWithValue("@sec", sec);
+            cn.Open();
+            using (SqlDataReader dr = cmd.ExecuteReader())
+            {
+                if (!dr.Read()) return;
+                hfProvidenciaSec.Value = sec.ToString(CultureInfo.InvariantCulture);
+                lblProvidenciaTramite.Text = Convert.ToString(dr["tramiteNum"]) + " · " + Convert.ToString(dr["nombreRazonSocial"]);
+            }
+        }
+        txtNuevaProvidencia.Text = string.Empty;
+        txtNuevaProvidenciaPdf.Text = string.Empty;
+        lblProvidenciaError.Text = string.Empty;
+        pnlProvidencia.Visible = true;
+    }
+
+    protected void btnCerrarProvidencia_Click(object sender, EventArgs e) { pnlProvidencia.Visible = false; }
+
+    protected void btnGuardarProvidencia_Click(object sender, EventArgs e)
+    {
+        int sec;
+        if (!int.TryParse(hfProvidenciaSec.Value, out sec)) return;
+        string numero = (txtNuevaProvidencia.Text ?? string.Empty).Trim();
+        string pdf = (txtNuevaProvidenciaPdf.Text ?? string.Empty).Trim();
+        if (numero.Length == 0 || numero.Length > 150 || pdf.Length > 1000)
+        {
+            lblProvidenciaError.Text = "Ingrese un número de providencia válido.";
+            return;
+        }
+
+        using (SqlConnection cn = new SqlConnection(CadenaConexion))
+        using (SqlCommand cmd = new SqlCommand(@"
+IF EXISTS (SELECT 1 FROM dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA WHERE idSeguimiento=@sec AND numero=@numero)
+    UPDATE dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA
+       SET pdf=COALESCE(NULLIF(@pdf,''),pdf),origen='MANUAL',fechaActualizacion=GETDATE()
+     WHERE idSeguimiento=@sec AND numero=@numero;
+ELSE
+    INSERT INTO dbo.GTSEGUIMIENTOTRAMITESPROVIDENCIA(idSeguimiento,numero,pdf,origen)
+    VALUES(@sec,@numero,NULLIF(@pdf,''),'MANUAL');
+
+UPDATE dbo.GTSEGUIMIENTOTRAMITES
+SET nroProvidencia=@numero,
+    pdfProvidencia=COALESCE(NULLIF(@pdf,''),pdfProvidencia),
+    fechaRespuestaProvidencia=NULL,
+    estadoSri=CASE WHEN estadoSri='CONTESTACION' THEN estadoSri ELSE 'PROVIDENCIA' END,
+    estadoCrm=CASE WHEN estadoCrm='CONTESTACION' THEN estadoCrm ELSE 'PROVIDENCIA' END,
+    fechaActualizacion=GETDATE()
+WHERE sec=@sec;
+
+INSERT INTO dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje)
+VALUES(@sec,'PROVIDENCIA_MANUAL','Providencia agregada manualmente: '+@numero);", cn))
+        {
+            cmd.Parameters.AddWithValue("@sec", sec);
+            cmd.Parameters.Add("@numero", SqlDbType.NVarChar, 150).Value = numero;
+            cmd.Parameters.Add("@pdf", SqlDbType.NVarChar, 1000).Value = pdf;
+            cn.Open();
+            cmd.ExecuteNonQuery();
+        }
+        pnlProvidencia.Visible = false;
+        lblMensaje.Text = "Providencia agregada correctamente.";
+        CargarGrid();
+    }
+
     protected void btnGuardarObservacion_Click(object sender, EventArgs e)
     {
         int sec;
@@ -700,6 +798,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
     }
 
     private static string TextoOGuion(object valor) { return valor == DBNull.Value || string.IsNullOrWhiteSpace(Convert.ToString(valor)) ? "—" : Convert.ToString(valor); }
+    protected bool TieneValor(object valor) { return valor != DBNull.Value && !string.IsNullOrWhiteSpace(Convert.ToString(valor)); }
     protected bool TieneProvidencia(object numero, object pdf) { return !string.IsNullOrWhiteSpace(Convert.ToString(numero == DBNull.Value ? null : numero)) || !string.IsNullOrWhiteSpace(Convert.ToString(pdf == DBNull.Value ? null : pdf)); }
     private static string Fecha(object valor) { return valor == DBNull.Value ? "—" : Convert.ToDateTime(valor).ToString("dd/MM/yyyy"); }
     private static string Moneda(object valor) { return valor == DBNull.Value ? "—" : Convert.ToDecimal(valor).ToString("C2", new CultureInfo("es-EC")); }
@@ -720,6 +819,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
 .st-card{background:#fff;border:1px solid #dbe6f1;border-radius:15px;box-shadow:0 5px 18px rgba(18,61,103,.055);overflow:hidden}.filters{display:grid;grid-template-columns:minmax(300px,2fr) minmax(210px,1fr) 185px 176px;gap:12px;align-items:end;padding:17px 18px;border-bottom:1px solid #e5edf5;background:linear-gradient(180deg,#fbfdff,#f7faff)}.field label,.field-label{display:block;margin-bottom:6px;color:#46637d;font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}.input{width:100%;height:42px;box-sizing:border-box;border:1px solid #c2d3e2;border-radius:9px;background:#fff;padding:0 12px;color:#18324a;font-size:12px;outline:0;transition:border-color .15s ease,box-shadow .15s ease}.input:hover{border-color:#9dbbd6}.input:focus{border-color:#377cc1;box-shadow:0 0 0 3px rgba(55,124,193,.09)}
 .active-toggle{position:relative;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start;gap:10px;height:42px;box-sizing:border-box;margin:0!important;padding:0 12px;border:1px solid #d1dfeb;border-radius:9px;background:#fff;cursor:pointer;user-select:none;overflow:hidden;transition:border-color .16s ease,background .16s ease}.active-toggle:hover{border-color:#a8c3dc;background:#fbfdff}.active-toggle .toggle-native,.active-toggle input[type=checkbox],.active-toggle input.rfdRealInput[type=checkbox]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;opacity:0!important;cursor:pointer!important;z-index:2!important}.RadForm_Silk .active-toggle .rfdCheckboxUnchecked,.RadForm_Silk .active-toggle .rfdCheckboxChecked,.active-toggle label.rfdCheckboxUnchecked,.active-toggle label.rfdCheckboxChecked,.active-toggle span.rfdCheckboxUnchecked,.active-toggle span.rfdCheckboxChecked{display:none!important}.toggle-track{position:relative;display:block;flex:0 0 34px;width:34px;height:19px;border-radius:999px;background:#d5e0e9;box-shadow:inset 0 0 0 1px rgba(72,103,129,.08);transition:background .17s ease}.toggle-track:after{content:"";position:absolute;left:3px;top:3px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(25,57,87,.24);transition:transform .17s ease}.active-toggle:has(input[type=checkbox]:checked) .toggle-track{background:#2674c8}.active-toggle:has(input[type=checkbox]:checked) .toggle-track:after{transform:translateX(15px)}.toggle-copy{display:flex;align-items:center;line-height:1}.toggle-copy strong{display:block;color:#345673;font-size:11px;font-weight:800;white-space:nowrap}.filter-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:center}.filter-actions .st-btn{width:100%;min-width:0;height:42px}
 .table-meta{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;color:#708497;font-size:10.5px;border-bottom:1px solid #edf2f7}.table-meta strong{color:#365b7a}.grid-wrap{overflow-x:auto}.st-grid{width:100%;border-collapse:collapse;min-width:2350px}.st-grid th{padding:10px 9px;background:#eef5fb;color:#3d5e7a;text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.025em;white-space:nowrap;border:0;border-bottom:1px solid #d9e5f0}.st-grid td{padding:10px 9px;border:0;border-bottom:1px solid #edf2f7;font-size:11.5px;vertical-align:middle;color:#29465f}.st-grid tr:hover td{background:#f9fcff}.cliente{font-weight:800;color:#1e4a70}.muted{display:block;color:#8193a4;font-size:9.5px;margin-top:3px}.estado,.canal{display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;background:#eef3f8;color:#4e657b;font-size:9.5px;font-weight:800;white-space:nowrap}.canal-linea{background:#e9f3ff;color:#225fa7}.estado-NOTIFICADO{background:#fff4d8;color:#8a5b00}.estado-PROVIDENCIA{background:#fff0e6;color:#9a4d1e}.estado-CONTESTACION{background:#f3edff;color:#6840a6}.estado-ACREDITACION,.estado-FINALIZADO{background:#e8f6ee;color:#267047}.grid-input{height:34px;min-width:138px;padding:0 8px;font-size:10.5px}.grid-input:disabled{background:#eef2f6;color:#8795a3;border-color:#d7e0e8;cursor:not-allowed}.grid-select{min-width:142px}.obs-preview{display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6c8092;font-size:9.5px;margin-bottom:4px}
+.providencia-cell{display:flex;align-items:center;gap:8px;min-width:210px}.providencia-cell>span{min-width:0}.providencia-cell .st-btn{flex:0 0 auto}
 .detail{margin-top:18px;border:1px solid #cfddeb;border-radius:13px;background:#fff;box-shadow:0 8px 24px rgba(20,58,94,.08);overflow:hidden}.detail-head{display:flex;justify-content:space-between;align-items:center;padding:15px 18px;background:#f4f8fc;border-bottom:1px solid #dce7f2}.detail-head h2{margin:0;color:#173f68;font-size:17px}.detail-body{padding:18px}.detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.ditem{padding:10px;border:1px solid #e0e9f2;border-radius:9px;background:#fbfdff}.ditem span{display:block;color:#75899c;font-size:9px;text-transform:uppercase;font-weight:800}.ditem strong{display:block;margin-top:4px;color:#234663;font-size:12px;word-break:break-word}.wide{grid-column:span 2}.full{grid-column:1/-1}.manual{margin-top:16px;padding-top:16px;border-top:1px solid #e5edf5;display:grid;grid-template-columns:220px auto;gap:12px;align-items:end}.doc-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.ok-note{color:#2c7049;font-weight:700}.error-note{color:#a13f34;font-weight:700}.bitacora{margin-top:16px}.bitacora h3{font-size:13px;color:#234b70}.log-grid{width:100%;border-collapse:collapse}.log-grid th,.log-grid td{padding:7px;border-bottom:1px solid #edf2f7;font-size:10px;text-align:left}.no-structure{padding:24px;border:1px solid #efc8a4;background:#fff8f1;border-radius:12px;color:#815426}
 .modal-mask{position:fixed;z-index:10050;inset:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px;overflow-y:auto;background:rgba(9,30,52,.68);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .modal-box,.modal-box *{box-sizing:border-box}.modal-box{position:relative;isolation:isolate;width:min(720px,calc(100vw - 48px));margin:auto;overflow:hidden;background:#fff;border:1px solid #c8daea;border-radius:18px;box-shadow:0 28px 70px rgba(3,25,48,.34);animation:modalEntrada .18s ease-out}.modal-box:before{content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:4px;background:#1976c9}
@@ -778,19 +878,21 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <asp:TemplateField HeaderText="Proceso"><ItemTemplate><strong><%# Eval("nroProceso") %></strong></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Cliente"><ItemTemplate><span class="cliente"><%# Server.HtmlEncode(Convert.ToString(Eval("nombreRazonSocial"))) %></span></ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="valorSolicitado" HeaderText="Valor solicitado" DataFormatString="{0:C2}" />
+                        <asp:TemplateField HeaderText="Fecha ingreso"><ItemTemplate><%# Fecha(Eval("fechaIngreso")) %></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Institución"><ItemTemplate><%# TextoOGuion(Eval("institucion")) %></ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="tramiteNum" HeaderText="Trámite SRI" />
-                        <asp:TemplateField HeaderText="Estado SRI"><ItemTemplate><span class='<%# EstadoCss(Eval("estadoSriVista")) %>'><%# TextoOGuion(Eval("estadoSriVista")) %></span></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Providencia"><ItemTemplate><%# TextoOGuion(Eval("nroProvidencia")) %></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Estado trámite"><ItemTemplate><span class='<%# EstadoCss(Eval("estadoSriVista")) %>'><%# TextoOGuion(Eval("estadoSriVista")) %></span></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Providencia"><ItemTemplate><div class="providencia-cell"><span><%# TextoOGuion(Eval("nroProvidencia")) %><small class="muted"><%# Convert.ToInt32(Eval("cantidadProvidencias")) > 1 ? Eval("cantidadProvidencias") + " providencias" : "" %></small></span><asp:LinkButton ID="btnAgregarProvidencia" runat="server" Text="+ Agregar" CssClass="st-btn st-btn-row st-btn-soft" CommandName="AgregarProvidencia" CommandArgument='<%# Eval("sec") %>' /></div></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Fecha límite"><ItemTemplate><%# Fecha(Eval("fechaLimite")) %></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Fecha actualizado"><ItemTemplate><asp:TextBox ID="txtFechaActualizadoFila" runat="server" CssClass="input grid-input" TextMode="Date" AutoPostBack="true" Text='<%# Eval("fechaRespuestaProvidencia", "{0:yyyy-MM-dd}") %>' Enabled='<%# TieneProvidencia(Eval("nroProvidencia"), Eval("pdfProvidencia")) %>' OnTextChanged="txtFechaActualizadoFila_TextChanged" ToolTip='<%# TieneProvidencia(Eval("nroProvidencia"), Eval("pdfProvidencia")) ? "Fecha en la que se cargó la respuesta a la providencia." : "Disponible cuando exista una providencia." %>' /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Fecha prueba SRI"><ItemTemplate><asp:TextBox ID="txtFechaActualizadoFila" runat="server" CssClass="input grid-input" TextMode="Date" AutoPostBack="true" Text='<%# Eval("fechaRespuestaProvidencia", "{0:yyyy-MM-dd}") %>' Enabled='<%# TieneProvidencia(Eval("nroProvidencia"), Eval("pdfProvidencia")) %>' OnTextChanged="txtFechaActualizadoFila_TextChanged" ToolTip='<%# TieneProvidencia(Eval("nroProvidencia"), Eval("pdfProvidencia")) ? "Fecha de ingreso de la prueba al SRI." : "Disponible cuando exista una providencia." %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Contestación"><ItemTemplate><%# TextoOGuion(Eval("nroContestacion")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Fecha contestación"><ItemTemplate><%# Fecha(Eval("fechaContestacion")) %></ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="valorAprobado" HeaderText="Valor aprobado" DataFormatString="{0:C2}" />
                         <asp:BoundField DataField="valorAprobadoIntereses" HeaderText="Valor + intereses" DataFormatString="{0:C2}" />
                         <asp:TemplateField HeaderText="Forma de pago"><ItemTemplate><asp:DropDownList ID="ddlFormaPagoFila" runat="server" CssClass="input grid-input grid-select" AutoPostBack="true" SelectedValue='<%# FormaPagoLista(Eval("formaPago")) %>' OnSelectedIndexChanged="ddlFormaPagoFila_SelectedIndexChanged"><asp:ListItem Value="NOTA DE CREDITO" Text="Nota de crédito" /><asp:ListItem Value="BANCO" Text="Banco" /><asp:ListItem Value="NO APLICA" Text="No aplica" /></asp:DropDownList></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Fecha de emisión"><ItemTemplate><%# Fecha(Eval("fechaEmision")) %></ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText=""><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" Text="Detalle" CssClass="st-btn st-btn-row st-btn-detail" CommandName="VerDetalle" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Fecha acreditación"><ItemTemplate><%# Fecha(Eval("fechaAcreditacionFinal")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate><span class="obs-preview" title='<%# Server.HtmlEncode(Convert.ToString(Eval("observacion"))) %>'><%# TextoOGuion(Eval("observacion")) %></span><asp:LinkButton ID="btnObservacion" runat="server" Text="Observación" CssClass="st-btn st-btn-row st-btn-soft" CommandName="Observacion" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText=""><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" Text="Detalle" CssClass="st-btn st-btn-row st-btn-detail" CommandName="VerDetalle" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                     </Columns>
                     <PagerStyle HorizontalAlign="Center" />
                 </asp:GridView>
@@ -815,7 +917,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                     <div class="ditem"><span>Venta aproximada</span><strong><asp:Label ID="lblDetalleAproximada" runat="server" /></strong></div>
                     <div class="ditem full"><span>Estado de revisión</span><strong><asp:Literal ID="litErrorDetalle" runat="server" /></strong></div>
                 </div>
-                <div class="doc-links"><asp:HyperLink ID="lnkProvidencia" runat="server" CssClass="st-btn" Visible="false" /><asp:HyperLink ID="lnkContestacion" runat="server" CssClass="st-btn" Visible="false" /></div>
+                <div class="doc-links"><asp:Repeater ID="rptProvidencias" runat="server"><ItemTemplate><asp:HyperLink runat="server" CssClass="st-btn" Target="_blank" NavigateUrl='<%# Eval("pdf") %>' Text='<%# "Providencia " + Eval("orden") + ": " + Eval("numero") %>' Visible='<%# TieneValor(Eval("pdf")) %>' /><asp:Label runat="server" CssClass="st-btn" Text='<%# "Providencia " + Eval("orden") + ": " + Eval("numero") %>' Visible='<%# !TieneValor(Eval("pdf")) %>' /></ItemTemplate></asp:Repeater><asp:HyperLink ID="lnkContestacion" runat="server" CssClass="st-btn" Visible="false" /></div>
                 <div class="manual">
                     <div class="field"><label>Fecha acreditación final</label><asp:TextBox ID="txtFechaAcreditacion" runat="server" CssClass="input" TextMode="Date" /></div>
                     <asp:Button ID="btnGuardarManual" runat="server" Text="Guardar cierre" CssClass="st-btn st-btn-primary" OnClick="btnGuardarManual_Click" />
@@ -837,6 +939,23 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                     <asp:Label ID="lblObservacionError" runat="server" CssClass="modal-error" />
                 </div>
                 <div class="modal-footer"><span class="modal-footer-note">Se guardará en la bitácora del trámite</span><div class="modal-actions"><asp:Button ID="btnCancelarObservacion" runat="server" Text="Cancelar" CssClass="st-btn modal-cancel" OnClick="btnCerrarObservacion_Click" /><asp:Button ID="btnGuardarObservacion" runat="server" Text="Guardar observación" CssClass="st-btn st-btn-primary modal-save" OnClick="btnGuardarObservacion_Click" /></div></div>
+            </div>
+        </asp:Panel>
+
+        <asp:Panel ID="pnlProvidencia" runat="server" Visible="false" CssClass="modal-mask">
+            <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="tituloProvidencia">
+                <asp:HiddenField ID="hfProvidenciaSec" runat="server" />
+                <div class="modal-head">
+                    <div class="modal-title"><span class="modal-icon" aria-hidden="true">＋</span><div><span class="modal-kicker">Seguimiento del trámite</span><h2 id="tituloProvidencia">Agregar providencia</h2><p>Registre otra providencia perteneciente al mismo trámite.</p></div></div>
+                    <asp:Button ID="btnCerrarProvidencia" runat="server" Text="✕" ToolTip="Cerrar" aria-label="Cerrar" CssClass="st-btn modal-close" OnClick="btnCerrarProvidencia_Click" />
+                </div>
+                <div class="modal-body">
+                    <div class="modal-context"><span class="modal-context-label">Trámite seleccionado</span><strong><asp:Label ID="lblProvidenciaTramite" runat="server" /></strong></div>
+                    <div class="field modal-field"><label>Número de providencia *</label><asp:TextBox ID="txtNuevaProvidencia" runat="server" CssClass="input" MaxLength="150" /></div>
+                    <div class="field modal-field"><label>Enlace del PDF (opcional)</label><asp:TextBox ID="txtNuevaProvidenciaPdf" runat="server" CssClass="input" MaxLength="1000" /></div>
+                    <asp:Label ID="lblProvidenciaError" runat="server" CssClass="modal-error" />
+                </div>
+                <div class="modal-footer"><span class="modal-footer-note">Se conservarán las providencias anteriores</span><div class="modal-actions"><asp:Button ID="btnCancelarProvidencia" runat="server" Text="Cancelar" CssClass="st-btn modal-cancel" OnClick="btnCerrarProvidencia_Click" /><asp:Button ID="btnGuardarProvidencia" runat="server" Text="Guardar providencia" CssClass="st-btn st-btn-primary modal-save" OnClick="btnGuardarProvidencia_Click" /></div></div>
             </div>
         </asp:Panel>
     </asp:Panel>
