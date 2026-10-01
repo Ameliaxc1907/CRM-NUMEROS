@@ -3,6 +3,17 @@
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
+        function actualizarCampoOtroSistemaFacturacion(limpiar) {
+            var sistema = document.getElementById("<%= ddlSistemaFacturacion.ClientID %>");
+            var grupoOtroSistema = document.getElementById("grupoOtroSistemaFacturacion");
+            var otroSistema = document.getElementById("<%= txtOtroSistemaFacturacion.ClientID %>");
+            var esOtroSistema = sistema && sistema.value === "__OTRO_SISTEMA__";
+
+            if (grupoOtroSistema) grupoOtroSistema.style.display = esOtroSistema ? "block" : "none";
+            if (otroSistema && limpiar) otroSistema.value = "";
+            if (esOtroSistema && limpiar && otroSistema) otroSistema.focus();
+        }
+
         function actualizarCamposInstitucion(select, limpiar) {
             var esOtros = select && select.value === "__OTROS__";
             var grupoNombre = document.getElementById("grupoOtraInstitucion");
@@ -41,6 +52,7 @@
                 nombre.value = select ? select.value : "";
                 sistema.selectedIndex = 0;
             }
+            actualizarCampoOtroSistemaFacturacion(limpiar);
         }
 
         function inicializarCamposInstitucion() {
@@ -1133,8 +1145,13 @@
             grid-column: 2 !important;
         }
 
-        .credentials-form-grid.credenciales-modo-otros #grupoUsuario {
+        .credentials-form-grid.credenciales-modo-otros #grupoOtroSistemaFacturacion {
             order: 3 !important;
+            grid-column: 3 !important;
+        }
+
+        .credentials-form-grid.credenciales-modo-otros #grupoUsuario {
+            order: 4 !important;
             grid-column: 1 !important;
         }
 
@@ -1143,18 +1160,18 @@
         }
 
         .credentials-form-grid.credenciales-modo-otros #grupoContrasena {
-            order: 4 !important;
+            order: 5 !important;
             grid-column: 2 !important;
         }
 
         .credentials-form-grid.credenciales-modo-otros #grupoDatosAdicionales {
-            order: 5 !important;
+            order: 6 !important;
             grid-column: 3 !important;
         }
 
         .credentials-form-grid.credenciales-modo-otros #grupoAccionCredencial,
         .credentials-form-grid.credenciales-modo-otros .credentials-add-action {
-            order: 6 !important;
+            order: 7 !important;
             grid-column: 1 !important;
         }
 
@@ -2061,14 +2078,20 @@
 
                                         <div id="grupoSistemaFacturacion" class="form-group" style="display:none;">
                                             <label class="label-modern">Sistema de facturación</label>
-                                            <asp:DropDownList ID="ddlSistemaFacturacion" runat="server" CssClass="input-modern-full" Width="100%">
+                                            <asp:DropDownList ID="ddlSistemaFacturacion" runat="server" CssClass="input-modern-full" Width="100%" onchange="actualizarCampoOtroSistemaFacturacion(true);">
                                                 <asp:ListItem Value="">Seleccione un sistema</asp:ListItem>
                                                 <asp:ListItem Value="Efact">Efact</asp:ListItem>
                                                 <asp:ListItem Value="Iconta">Iconta</asp:ListItem>
                                                 <asp:ListItem Value="Contifico">Contifico</asp:ListItem>
                                                 <asp:ListItem Value="Perseo">Perseo</asp:ListItem>
                                                 <asp:ListItem Value="Fenix">Fenix</asp:ListItem>
+                                                <asp:ListItem Value="__OTRO_SISTEMA__">Agregar otro</asp:ListItem>
                                             </asp:DropDownList>
+                                        </div>
+
+                                        <div id="grupoOtroSistemaFacturacion" class="form-group" style="display:none;">
+                                            <label class="label-modern">Otro sistema</label>
+                                            <asp:TextBox ID="txtOtroSistemaFacturacion" runat="server" CssClass="input-modern-full" MaxLength="100" Width="100%" placeholder="Escriba el sistema o proveedor"></asp:TextBox>
                                         </div>
 
                                         <div class="form-group" id="grupoUsuario">

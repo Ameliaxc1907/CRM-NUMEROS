@@ -14,6 +14,7 @@ namespace AspxMvc.GestionTributaria
     public partial class GTCLIENTESEDICION : System.Web.UI.Page
     {
         private const string ValorOtraInstitucion = "__OTROS__";
+        private const string ValorOtroSistemaFacturacion = "__OTRO_SISTEMA__";
         private const string SeparadorSistemaFacturacion = " | Sistema de facturacion: ";
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
@@ -101,6 +102,7 @@ namespace AspxMvc.GestionTributaria
             ConfiguraAutoAgregadoSoloEnter(txtAdicional, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtDatosAdicionales, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregadoSoloEnter(txtContrasena, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
+            ConfiguraAutoAgregadoSoloEnter(txtOtroSistemaFacturacion, ImageButton3, ddlInstitucion, txtUsuario, txtContrasena);
             ConfiguraAutoAgregado(txtObs, ImageButton5, ddlPeriodicidad, cbxServicios, txtInicioServicio);
         }
 
@@ -271,6 +273,7 @@ namespace AspxMvc.GestionTributaria
                 string.Equals(NormalizarInstitucion(a.Value), nombreInstitucion, StringComparison.OrdinalIgnoreCase));
 
             ddlSistemaFacturacion.SelectedIndex = 0;
+            txtOtroSistemaFacturacion.Text = "";
             if (opcion != null || valor == "")
             {
                 ddlInstitucion.SelectedValue = opcion == null ? "" : opcion.Value;
@@ -290,6 +293,11 @@ namespace AspxMvc.GestionTributaria
                 string.Equals(a.Value, sistemaFacturacion, StringComparison.OrdinalIgnoreCase));
             if (sistema != null)
                 ddlSistemaFacturacion.SelectedValue = sistema.Value;
+            else if (sistemaFacturacion != "")
+            {
+                ddlSistemaFacturacion.SelectedValue = ValorOtroSistemaFacturacion;
+                txtOtroSistemaFacturacion.Text = sistemaFacturacion;
+            }
         }
 
         string InstitucionSeleccionada()
@@ -303,7 +311,9 @@ namespace AspxMvc.GestionTributaria
 
             string nombreInstitucion = "FACTURADOR";
             txtNomInst.Text = "FACTURADOR";
-            string sistemaFacturacion = NormalizarInstitucion(ddlSistemaFacturacion.SelectedValue);
+            string sistemaFacturacion = ddlSistemaFacturacion.SelectedValue == ValorOtroSistemaFacturacion
+                ? NormalizarInstitucion(txtOtroSistemaFacturacion.Text)
+                : NormalizarInstitucion(ddlSistemaFacturacion.SelectedValue);
             return sistemaFacturacion == ""
                 ? nombreInstitucion
                 : nombreInstitucion + SeparadorSistemaFacturacion + sistemaFacturacion;
@@ -312,7 +322,9 @@ namespace AspxMvc.GestionTributaria
         bool InstitucionCredencialCompleta()
         {
             if (ddlInstitucion.SelectedValue == ValorOtraInstitucion)
-                return ddlSistemaFacturacion.SelectedValue != "";
+                return ddlSistemaFacturacion.SelectedValue == ValorOtroSistemaFacturacion
+                    ? NormalizarInstitucion(txtOtroSistemaFacturacion.Text) != ""
+                    : ddlSistemaFacturacion.SelectedValue != "";
             return ddlInstitucion.SelectedValue != "";
         }
 
@@ -574,6 +586,7 @@ namespace AspxMvc.GestionTributaria
         {
             SeleccionarInstitucion("");
             ddlSistemaFacturacion.SelectedIndex = 0;
+            txtOtroSistemaFacturacion.Text = "";
             txtUsuario.Text = "";
             txtAdicional.Text = "";
             txtDatosAdicionales.Text = "";
