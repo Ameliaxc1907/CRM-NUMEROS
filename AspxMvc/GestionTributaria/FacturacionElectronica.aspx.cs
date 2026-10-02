@@ -534,8 +534,18 @@ namespace AspxMvc.GestionTributaria
             btnVerRespuestaGestion.Visible = !soloLectura
                 && FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
                     ventaId, UsuarioActual, "FACTURACION ELECTRONICA") != null;
+            CargarFacturasProceso(ventaId);
             CargarContactoCliente(ventaId, evidencia);
             pnlGestion.Visible = true;
+        }
+
+        private void CargarFacturasProceso(int ventaId)
+        {
+            List<FacturaProcesoElectronico> facturas = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId);
+            gvFacturasProceso.DataSource = facturas;
+            gvFacturasProceso.DataBind();
+            gvFacturasProceso.Visible = facturas.Count > 0;
+            pnlFacturasVacio.Visible = facturas.Count == 0;
         }
 
         private void OcultarGestion()
@@ -551,6 +561,10 @@ namespace AspxMvc.GestionTributaria
             hfTelefonoCliente.Value = string.Empty;
             hfCorreoCliente.Value = string.Empty;
             hfNombreCliente.Value = string.Empty;
+            gvFacturasProceso.DataSource = null;
+            gvFacturasProceso.DataBind();
+            gvFacturasProceso.Visible = false;
+            pnlFacturasVacio.Visible = true;
         }
 
         private void CargarContactoCliente(int ventaId, string evidencia)

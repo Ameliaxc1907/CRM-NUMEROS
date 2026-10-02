@@ -447,6 +447,24 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.LinkButton btnDescargarEvidencia;
 
         /// <summary>
+        /// Control gvFacturasProceso.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvFacturasProceso;
+
+        /// <summary>
+        /// Control pnlFacturasVacio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlFacturasVacio;
+
+        /// <summary>
         /// Control btnVerRespuestaGestion.
         /// </summary>
         /// <remarks>
