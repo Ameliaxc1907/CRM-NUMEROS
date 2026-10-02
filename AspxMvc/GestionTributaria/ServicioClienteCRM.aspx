@@ -49,7 +49,7 @@
                     <asp:Button ID="btnAvanzar" runat="server" Text="Avanzar etapa" CssClass="op-btn op-btn-light" OnClick="btnAvanzar_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnResolverCaso" runat="server" Text="Generar resoluci&oacute;n" CssClass="op-btn op-btn-light" OnClick="btnResolverCaso_Click" CausesValidation="false" Visible="false" />
                     <asp:Button ID="btnCerrarCaso" runat="server" Text="Cerrar caso" CssClass="op-btn op-btn-primary" OnClick="btnCerrarCaso_Click" CausesValidation="false" Visible="false" />
-                    <asp:Button ID="btnGuardar" runat="server" Text="Guardar Cambios" CssClass="op-btn op-btn-primary" OnClick="btnGuardar_Click" />
+                    
                     <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="op-btn op-btn-danger" OnClick="btnEliminar_Click" CausesValidation="false" Visible="false" OnClientClick="return confirm('&iquest;Eliminar este caso?');" />
                     <asp:Button ID="btnCerrarFormulario" runat="server" Text="&times;" CssClass="op-btn op-btn-light" OnClick="btnCerrarFormulario_Click" CausesValidation="false" style="padding: 6px 14px; font-size: 18px; line-height:1;" />
                 </div>
@@ -66,8 +66,8 @@
                               <div class="op-field" style="grid-column: span 1 !important;"><label>Buscar Cliente (Base de datos)</label><br/><telerik:RadAutoCompleteBox ID="acbCliente" runat="server" Width="100%" DropDownWidth="400" DataSourceID="SqlClientesOportunidad" DataTextField="nombreRazonSocial" DataValueField="codCliente" OnDataSourceSelect="acbCliente_DataSourceSelect" OnEntryAdded="acbCliente_EntryAdded" /><asp:SqlDataSource ID="SqlClientesOportunidad" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT TOP 20 codCliente,nombreRazonSocial FROM CLIENTES WHERE estado='A' AND (nombreRazonSocial LIKE @filtro OR numeroIdentificacion LIKE @filtro)"><SelectParameters><asp:Parameter Name="filtro" DefaultValue="%" /></SelectParameters></asp:SqlDataSource><asp:HiddenField ID="hdnClienteId" runat="server" /><asp:Label ID="lblClienteSeleccionado" runat="server" /><asp:DropDownList ID="ddlCliente" runat="server" /></div>
                             <div class="op-field"><label>Origen</label><asp:DropDownList ID="ddlOrigen" runat="server" CssClass="op-select"><asp:ListItem>Referido</asp:ListItem><asp:ListItem>TikTok</asp:ListItem><asp:ListItem>Instagram</asp:ListItem><asp:ListItem>Facebook</asp:ListItem><asp:ListItem>Web</asp:ListItem><asp:ListItem>WhatsApp</asp:ListItem><asp:ListItem>Llamada</asp:ListItem><asp:ListItem>Otro</asp:ListItem></asp:DropDownList></div>
                             <div class="op-field"><label>Nombre</label><asp:TextBox ID="txtClientePotencialNombre" runat="server" CssClass="op-input" ReadOnly="true" /></div>
-                            <div class="op-field"><label>Tel&eacute;fono</label><asp:TextBox ID="txtClientePotencialTelefono" runat="server" CssClass="op-input" ReadOnly="true" /></div>
-                            <div class="op-field"><label>Correo</label><asp:TextBox ID="txtClientePotencialCorreo" runat="server" CssClass="op-input" TextMode="Email" ReadOnly="true" /></div>
+                            <div class="op-field"><label>Tel&eacute;fono</label><telerik:RadComboBox ID="ddlClienteTelefonos" runat="server" AllowCustomText="true" MarkFirstMatch="true" Width="100%" /></div>
+                            <div class="op-field"><label>Correo</label><telerik:RadComboBox ID="ddlClienteCorreos" runat="server" AllowCustomText="true" MarkFirstMatch="true" Width="100%" OnClientTextChange="onCorreoChanged" OnClientSelectedIndexChanged="onCorreoChanged" /></div>
                             
                             <div style="display:flex; gap:10px; font-size:11px; color:#64748b; margin-top:5px;">
                                 <div><b>Creado:</b> <asp:Label ID="lblFechaCreacion" runat="server" /></div>
@@ -97,8 +97,12 @@
                             <div class="op-field"><label>Descripci&oacute;n</label><asp:TextBox ID="txtDescripcion" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="2" /></div>
                         </div>
                     </details>
+                        <div style="text-align:right; margin-top:15px; padding: 15px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px;">
+                            <asp:Button ID="btnGuardar" runat="server" Text="Grabar" CssClass="op-btn op-btn-primary" OnClick="btnGuardar_Click" style="width:100%; font-size:1.1em; padding:12px;" />
+                        </div>
 
-                    <asp:Panel ID="pnlDetalleNuevo" runat="server" CssClass="op-stage-detail">
+
+                    <asp:Panel ID="pnlDetalleNuevo" runat="server" CssClass="op-stage-detail" Visible="false">
                         <div class="op-section-title" style="background:#e0f2fe; color:#0369a1;">Etapa Actual: Nuevo</div>
                         <div class="op-form-grid" style="padding-top:10px;">
                             <div class="op-field"><label>Fecha y hora</label><asp:TextBox ID="txtNuevoFecha" runat="server" CssClass="op-input" TextMode="DateTimeLocal" /></div>
@@ -145,7 +149,16 @@
                 </div>
 
                 <!-- COLUMNA CENTRAL: HUB DE GESTI&Oacute;N &#128241; TIMELINE -->
-                <div class="op-center">
+                <asp:Panel ID="pnlInteracciones" runat="server" CssClass="op-center" Visible="false">
+                    <div style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; display:flex; gap:15px; align-items:center; background:#f1f5f9;">
+                        <span style="font-weight:bold; color:#0f172a; font-size:12px;">Estado General:</span>
+                        <asp:DropDownList ID="ddlEstadoTimeline" runat="server" CssClass="op-select" style="max-width:200px; padding: 4px;" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoTimeline_SelectedIndexChanged">
+                            <asp:ListItem Value="NUEVO">Nuevo</asp:ListItem>
+                            <asp:ListItem Value="EN_ATENCION">En Atenci&oacute;n</asp:ListItem>
+                            <asp:ListItem Value="REUNION">Reuni&oacute;n / Gesti&oacute;n</asp:ListItem>
+                            <asp:ListItem Value="RESUELTO">Resuelto / Cerrado</asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
                     <ul class="hub-tabs">
                         <li class="hub-tab active" onclick="openHubTab('tabWhatsapp', this)">&#128241; WhatsApp</li>
                         <li class="hub-tab" onclick="openHubTab('tabCorreo', this)">&#128231; Correo</li>
@@ -181,8 +194,7 @@
                     <div id="tabCorreo" class="hub-content">
                         <asp:Panel ID="pnlCrmComunicaciones" runat="server">
                             <div class="op-form-grid" style="grid-template-columns: 1fr 1fr !important;">
-                                <div class="op-field"><label>Destinatario</label><asp:TextBox ID="txtCrmDestinatario" runat="server" CssClass="op-input" /></div>
-                                <div class="op-field" id="divCrmAsunto" runat="server"><label>Asunto</label><asp:TextBox ID="txtCrmAsunto" runat="server" CssClass="op-input" /></div>
+                                <div class="op-field"><label>Destinatario (Selec. arriba)</label><asp:TextBox ID="txtCrmDestinatario" runat="server" CssClass="op-input" /></div><div class="op-field"><label>CC (Con copia a)</label><telerik:RadComboBox ID="ddlCrmCC" runat="server" AllowCustomText="true" MarkFirstMatch="true" Filter="Contains" Width="100%" EmptyMessage="Seleccione o escriba..." /></div><div class="op-field" id="divCrmAsunto" runat="server"><label>Asunto</label><asp:TextBox ID="txtCrmAsunto" runat="server" CssClass="op-input" /></div>
                                 <div class="op-field op-field-wide" style="grid-column: span 2 !important;"><label>Mensaje</label><asp:TextBox ID="txtCrmMensaje" runat="server" CssClass="op-textarea" TextMode="MultiLine" Rows="4" /></div>
                                 <div class="op-field op-field-wide" style="grid-column: span 2 !important;"><label>Adjunto</label><asp:FileUpload ID="fuCrmAdjunto" runat="server" CssClass="op-input" /></div>
                             </div>
@@ -236,13 +248,19 @@
                     <div class="crm-timeline-container">
                         <div class="crm-timeline-header">
                             <span class="crm-section-header" style="margin:0; padding:0;">L&iacute;nea de Tiempo</span>
-                            <asp:LinkButton ID="btnSincronizarCorreos" runat="server" CssClass="op-btn op-btn-light" style="font-size:12px; padding:4px 10px;" OnClick="btnSincronizarCorreos_Click" CausesValidation="false">&#128260; Sincronizar Correos</asp:LinkButton>
+                            <div style="display:flex; align-items:center; gap: 15px;">
+                                <label style="font-size:12px; cursor:pointer; color:#475569;"><input type="checkbox" id="chkTimelineShowAll" checked="checked" onchange="filterTimeline()" style="vertical-align:middle; margin:0;" /> Mostrar todo</label>
+                                <asp:LinkButton ID="btnSincronizarCorreos" runat="server" CssClass="op-btn op-btn-light" style="font-size:12px; padding:4px 10px;" OnClick="btnSincronizarCorreos_Click" CausesValidation="false">&#128260; Sincronizar Correos</asp:LinkButton>
+                            </div>
                         </div>
-                        <asp:Literal ID="litCrmTimeline" runat="server" />
+                        <div id="timelineContainer">
+                            <asp:Literal ID="litCrmTimeline" runat="server" />
+                        </div>
                     </div>
-                </div>
+                </asp:Panel>
             </div>
-        </asp:Panel><asp:Panel ID="pnlTablero" runat="server">
+        </div>
+</asp:Panel><asp:Panel ID="pnlTablero" runat="server">
             <div class="op-filter">
                 <asp:TextBox ID="txtFiltro" runat="server" CssClass="op-input" placeholder="Buscar por cliente, servicio o responsable" />
                 <asp:DropDownList ID="ddlFiltroOrigen" runat="server" CssClass="op-select" style="max-width:180px"><asp:ListItem Value="">Todos los or&iacute;genes</asp:ListItem></asp:DropDownList>
@@ -256,9 +274,9 @@
     </div>
     
     <style>
-            .op-layout { display: flex; flex-wrap: wrap; gap: 20px; min-height: 85vh; background: #f8fafc; padding: 15px; border-radius: 0 0 8px 8px; border: 1px solid #e2e8f0; border-top: none; align-items: stretch; }
-    .op-left { flex: 1 1 280px; max-width: 350px; background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow-y:auto; max-height:83vh; }
-    .op-center { flex: 2 1 500px; min-width: 0; background: #fff; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow:hidden; max-height:83vh; }
+            .op-layout { display: flex; flex-direction: column; gap: 20px; min-height: 85vh; background: #f8fafc; padding: 15px; border-radius: 0 0 8px 8px; border: 1px solid #e2e8f0; border-top: none; align-items: stretch; }
+    .op-left { width: 100%; background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .op-center { width: 100%; background: #fff; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow:hidden; }
     
     @media (max-width: 1024px) {
         .op-left { max-width: 100%; max-height: none; flex: 1 1 100%; }
@@ -277,7 +295,7 @@
     .crm-timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; position: sticky; top: 0; background: #f8fafc; padding: 20px 0 10px 0; border-bottom: 2px solid #e2e8f0; z-index: 10; }
     .crm-section-header { font-weight: 700; color: #1e293b; font-size: 15px; }
     
-    .op-form-grid { grid-template-columns: 1fr !important; gap: 10px !important; }
+    
     .op-field-full, .op-field-wide { grid-column: span 1 !important; }
     .op-section-title { font-size: 13px !important; padding: 6px 10px !important; margin-top: 10px !important; background: #e2e8f0; border-radius: 4px; font-weight:bold; }
     .op-stage-detail { margin-top: 15px; border-top: 1px dashed #cbd5e1; padding-top:10px; }
@@ -288,7 +306,32 @@
     details.crm-details[open] summary:after { content: "\25B2"; }
     </style>
     
-    <script>
+        <script>
+        function onCorreoChanged(sender, args) {
+            var dest = document.querySelector('[id$=txtCrmDestinatario]');
+            if (dest) dest.value = sender.get_text();
+        }
+        
+        var currentTimelineTab = 'WHATSAPP';
+        function filterTimeline() {
+            var showAll = document.getElementById('chkTimelineShowAll');
+            if (!showAll) return;
+            
+            var items = document.querySelectorAll('#timelineContainer li');
+            for (var i = 0; i < items.length; i++) {
+                if (showAll.checked) {
+                    items[i].style.display = 'block';
+                } else {
+                    var type = items[i].getAttribute('data-type') || '';
+                    if (currentTimelineTab && type.indexOf(currentTimelineTab) !== -1) {
+                        items[i].style.display = 'block';
+                    } else {
+                        items[i].style.display = 'none';
+                    }
+                }
+            }
+        }
+
         function openHubTab(tabName, elmnt) {
             var i, tabcontent, tablinks;
             tabcontent = document.getElementsByClassName('hub-content');
@@ -301,6 +344,14 @@
             }
             document.getElementById(tabName).style.display = 'block';
             elmnt.className += ' active';
+            
+            if (tabName === 'tabWhatsapp') currentTimelineTab = 'WHATSAPP';
+            else if (tabName === 'tabCorreo') currentTimelineTab = 'EMAIL';
+            else if (tabName === 'tabNota') currentTimelineTab = 'NOTA';
+            else if (tabName === 'tabLlamada') currentTimelineTab = 'LLAMADA';
+            else if (tabName === 'tabActividad') currentTimelineTab = 'ACTIVIDAD';
+            
+            filterTimeline();
         }
         
         function sendWhatsApp() {

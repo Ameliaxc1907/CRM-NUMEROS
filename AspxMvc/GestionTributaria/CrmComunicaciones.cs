@@ -27,7 +27,7 @@ namespace AspxMvc.GestionTributaria
             connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
         }
 
-        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false, bool registrarInteraccion = true)
+        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false, bool registrarInteraccion = true, string cc = null)
         {
             try
             {
@@ -341,7 +341,15 @@ namespace AspxMvc.GestionTributaria
             try {
             using (SqlConnection conn = new SqlConnection(connString))
             {
-                string sql = "" + (esServicioCliente ? "INSERT INTO ServicioClienteInteracciones (IdSeguimiento" : "" + (esServicioCliente ? "INSERT INTO ServicioClienteInteracciones (IdSeguimiento" : "INSERT INTO GTCrmInteracciones (IdOportunidad") + "") + ", IdUsuario, TipoInteraccion, Destinatario, Asunto, Mensaje, EstadoEnvio, ArchivosAdjuntos) VALUES (@op, @usu, @tipo, @dest, @asunto, @msg, @est, @adj)";
+                string sql = "";
+                if (esServicioCliente)
+                {
+                    sql = "DECLARE @etapa VARCHAR(50); SELECT @etapa = Etapa FROM ServicioClienteSeguimiento WHERE Id = @op; INSERT INTO ServicioClienteInteracciones (IdSeguimiento, IdUsuario, TipoInteraccion, Destinatario, Asunto, Mensaje, EstadoEnvio, ArchivosAdjuntos, EstadoGeneral) VALUES (@op, @usu, @tipo, @dest, @asunto, @msg, @est, @adj, @etapa);";
+                }
+                else
+                {
+                    sql = "INSERT INTO GTCrmInteracciones (IdOportunidad, IdUsuario, TipoInteraccion, Destinatario, Asunto, Mensaje, EstadoEnvio, ArchivosAdjuntos) VALUES (@op, @usu, @tipo, @dest, @asunto, @msg, @est, @adj)";
+                }
                 using (SqlCommand cmd = new SqlCommand(sql, conn))
                 {
                     cmd.Parameters.AddWithValue("@op", idOportunidad);

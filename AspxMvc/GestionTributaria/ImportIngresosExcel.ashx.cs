@@ -223,8 +223,13 @@ namespace AspxMvc.GestionTributaria
                     colNames.Add("tipo"); paramNames.Add("@tipo"); cmd.Parameters.AddWithValue("@tipo", "IVA");
                     colNames.Add("anulados"); paramNames.Add("@anulados"); cmd.Parameters.AddWithValue("@anulados", false);
                 }
+                string serieFacRet = "";
+                string numFacRet = "";
                 if (tableName == "gtingresoRete")
                 {
+                    numFacRet = ws.Cells[row, headers["numFactura"]].Text.Trim();
+                    serieFacRet = numKeyVal.Substring(0, 7).Replace("-", "");
+                    numFacRet = numFacRet.Substring(8, 9);
                     colNames.Add("tipo"); paramNames.Add("@tipo"); cmd.Parameters.AddWithValue("@tipo", "IVA");
                 }
 
@@ -259,6 +264,16 @@ namespace AspxMvc.GestionTributaria
                     {
                         colNames.Add(colName); paramNames.Add("@" + colName);
                         cmd.Parameters.AddWithValue("@" + colName, tipoFac);
+                        continue;
+                    }
+                    if (tableName == "gtingresoRete")
+                    {
+                        if (colName == "numFactura")
+                    {
+                        colNames.Add(colName); paramNames.Add("@" + colName);
+                        cmd.Parameters.AddWithValue("@" + colName, numFacRet);
+                            continue;
+                        }
                     }
                     if (headers.TryGetValue(colName, out int colIdx))
                     {
@@ -324,7 +339,12 @@ namespace AspxMvc.GestionTributaria
 
                 if (colNames.Count > 0)
                 {
-                    cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "')";
+                    if (tableName == "gtingresoRete")
+                    {
+                        cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie,serieFac) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "','" + serieFacRet + "')";
+                    }
+                    else
+                        cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "')";
                     try
                     {
                         cmd.ExecuteNonQuery();

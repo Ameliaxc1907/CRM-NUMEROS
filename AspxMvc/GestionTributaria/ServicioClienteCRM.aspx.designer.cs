@@ -14,6 +14,24 @@ namespace AspxMvc.GestionTributaria
     public partial class ServicioClienteCRM
     {
         /// <summary>
+        /// Control pnlInteracciones.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlInteracciones;
+        
+        /// <summary>
+        /// Control ddlEstadoTimeline.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlEstadoTimeline;
+
+        /// <summary>
         /// Control txtCotizacionComentarios.
         /// </summary>
         /// <remarks>
@@ -183,7 +201,7 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtClientePotencialTelefono;
+        protected global::Telerik.Web.UI.RadComboBox ddlClienteTelefonos;
 
         /// <summary>
         /// Control txtClientePotencialCorreo.
@@ -192,7 +210,7 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtClientePotencialCorreo;
+        protected global::Telerik.Web.UI.RadComboBox ddlClienteCorreos;
 
         /// <summary>
         /// Control lblFechaCreacion.
@@ -580,6 +598,7 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtCrmDestinatario;
+        protected global::Telerik.Web.UI.RadComboBox ddlCrmCC;
 
         /// <summary>
         /// Control divCrmAsunto.

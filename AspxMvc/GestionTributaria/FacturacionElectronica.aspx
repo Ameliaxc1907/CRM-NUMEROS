@@ -655,6 +655,62 @@
             background: #0369a1 !important;
             background-image: none !important;
         }
+        #fePage .fe-invoice-section {
+            margin-top: 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            overflow: hidden;
+            background: #fff;
+        }
+        #fePage .fe-invoice-title {
+            padding: 11px 14px;
+            border-bottom: 1px solid #bfdbfe;
+            background: #eff6ff;
+            color: #0c4a6e;
+            font-size: .84rem;
+            font-weight: 800;
+        }
+        #fePage .fe-invoice-scroll {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        #fePage .fe-invoice-grid {
+            width: 100%;
+            min-width: 1380px;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+        #fePage .fe-invoice-grid th {
+            padding: 9px 11px;
+            border-right: 1px solid #dbeafe;
+            border-bottom: 1px solid #bfdbfe;
+            background: #dbeafe;
+            color: #0c4a6e;
+            font-size: .7rem;
+            font-weight: 800;
+            text-align: left;
+            white-space: nowrap;
+        }
+        #fePage .fe-invoice-grid td {
+            padding: 9px 11px;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            color: #334155;
+            font-size: .75rem;
+            line-height: 1.35;
+            vertical-align: top;
+        }
+        #fePage .fe-invoice-grid tr:nth-child(even) td { background: #f8fafc; }
+        #fePage .fe-invoice-grid tr:hover td { background: #eff6ff; }
+        #fePage .fe-invoice-grid .fe-invoice-document { white-space: nowrap; font-weight: 700; color: #075985; }
+        #fePage .fe-invoice-grid .fe-invoice-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        #fePage .fe-invoice-empty {
+            padding: 20px 14px;
+            color: #64748b;
+            font-size: .8rem;
+            text-align: center;
+        }
         #fePage .fe-btn--danger { border-color: #dc2626; background: #fff; color: #b91c1c; }
         #fePage .fe-btn--success { border-color: #15803d; background: #16a34a; }
 
@@ -744,7 +800,7 @@
                 <h1><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label></h1>
                 <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación electrónica E-fact.</p>
             </div>
-            <div class="fe-system"><span class="fe-system-dot"></span>E-fact</div>
+            <div class="fe-system"><span class="fe-system-dot"></span>FACTURADOR</div>
         </header>
 
         <asp:Panel ID="pnlRetornos" runat="server" CssClass="fe-return-alert" Visible="False">
@@ -930,6 +986,30 @@
                         </div>
                     </div>
                 </div>
+                <section class="fe-invoice-section" aria-labelledby="feFacturasProcesoTitulo">
+                    <div id="feFacturasProcesoTitulo" class="fe-invoice-title">Detalle de facturación</div>
+                    <div class="fe-invoice-scroll">
+                        <asp:GridView ID="gvFacturasProceso" runat="server" AutoGenerateColumns="False"
+                            CssClass="fe-invoice-grid" GridLines="None" Visible="False">
+                            <Columns>
+                                <asp:BoundField DataField="FechaEmision" HeaderText="fechaEmision" />
+                                <asp:BoundField DataField="NumFactura" HeaderText="numFactura" ItemStyle-CssClass="fe-invoice-document" />
+                                <asp:BoundField DataField="Ruc" HeaderText="ruc" ItemStyle-CssClass="fe-invoice-document" />
+                                <asp:BoundField DataField="RazonSocial" HeaderText="razonSocial" />
+                                <asp:BoundField DataField="Concepto" HeaderText="concepto" />
+                                <asp:BoundField DataField="Base" HeaderText="base" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
+                                <asp:BoundField DataField="Tarifa" HeaderText="tarifa" ItemStyle-CssClass="fe-invoice-number" />
+                                <asp:BoundField DataField="ValorAlIva" HeaderText="valorAlIva" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
+                                <asp:BoundField DataField="Casilla" HeaderText="casilla" />
+                                <asp:BoundField DataField="ActividadAplicada" HeaderText="Actividad aplicada" />
+                                <asp:BoundField DataField="VentasACredito" HeaderText="ventas a credito" />
+                            </Columns>
+                        </asp:GridView>
+                    </div>
+                    <asp:Panel ID="pnlFacturasVacio" runat="server" CssClass="fe-invoice-empty">
+                        No existen datos de facturación registrados para este proceso.
+                    </asp:Panel>
+                </section>
                 <div class="fe-management-actions">
                     <asp:Button ID="btnVerRespuestaGestion" runat="server" Text="VER RESPUESTA" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" Visible="False" OnClick="btnVerRespuestaGestion_Click" />
                     <asp:Button ID="btnAbrirDevolucion" runat="server" Text="DEVOLVER" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnAbrirDevolucion_Click" />

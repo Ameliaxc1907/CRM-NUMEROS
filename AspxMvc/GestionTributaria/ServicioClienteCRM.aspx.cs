@@ -116,6 +116,12 @@ namespace AspxMvc.GestionTributaria
             ddlResponsableActividad.DataValueField = "usu_secuencial";
             ddlResponsableActividad.DataBind();
             Seleccionar(ddlResponsableActividad, UsuarioActual.ToString());
+            
+            DataTable correos = Consultar("SELECT usu_nombre, usu_email FROM Usuario WHERE usu_estado = 'A' AND usu_email IS NOT NULL AND usu_email <> '' ORDER BY usu_nombre");
+            ddlCrmCC.DataSource = correos;
+            ddlCrmCC.DataTextField = "usu_email";
+            ddlCrmCC.DataValueField = "usu_email";
+            ddlCrmCC.DataBind();
         }
 
         private void CargarClientes(string filtro)
@@ -156,9 +162,115 @@ namespace AspxMvc.GestionTributaria
             if (dt.Rows.Count > 0)
             {
                 txtClientePotencialNombre.Text = Convert.ToString(dt.Rows[0]["nombreRazonSocial"]);
-                txtClientePotencialTelefono.Text = Convert.ToString(dt.Rows[0]["celular"]);
-                txtClientePotencialCorreo.Text = Convert.ToString(dt.Rows[0]["correo"]);
+                CargarContactosCliente(Convert.ToInt32(entrada.Value));
             }
+        }
+
+        
+        
+        private void CheckAndSaveNewContactos(int clienteId)
+        {
+            if (clienteId <= 0) return;
+            string newTel = ddlClienteTelefonos.Text.Trim();
+            if (!string.IsNullOrEmpty(newTel) && ddlClienteTelefonos.FindItemByText(newTel) == null)
+            {
+                // Verify it doesn't already exist in GTTELEFONOSPARAM for this client
+                DataTable dt = Consultar("SELECT sec FROM GTTELEFONOSPARAM WHERE idCliente=@id AND descripcion=@desc", new SqlParameter("@id", clienteId), new SqlParameter("@desc", newTel));
+                if (dt.Rows.Count == 0)
+                {
+                    
+                    using (SqlConnection conn = new SqlConnection(connectionString))
+                    {
+                        conn.Open();
+                        using (SqlCommand cmd = new SqlCommand("INSERT INTO GTTELEFONOSPARAM (idCliente, descripcion, tipo, estado) VALUES (@id, @desc, \'movil\', \'true\')", conn))
+                        {
+                            cmd.Parameters.AddWithValue("@id", clienteId);
+                            cmd.Parameters.AddWithValue("@desc", newTel);
+                            cmd.Parameters.AddWithValue("@usu", UsuarioActual);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+
+                }
+            }
+            
+            string newMail = ddlClienteCorreos.Text.Trim();
+            if (!string.IsNullOrEmpty(newMail) && ddlClienteCorreos.FindItemByText(newMail) == null)
+            {
+                DataTable dt = Consultar("SELECT sec FROM GTEMAILPARAM WHERE idCliente=@id AND descripcion=@desc", new SqlParameter("@id", clienteId), new SqlParameter("@desc", newMail));
+                if (dt.Rows.Count == 0)
+                {
+                    
+                    using (SqlConnection conn = new SqlConnection(connectionString))
+                    {
+                        conn.Open();
+                        using (SqlCommand cmd = new SqlCommand("INSERT INTO GTEMAILPARAM (idCliente, descripcion, estado) VALUES (@id, @desc, \'true\')", conn))
+                        {
+                            cmd.Parameters.AddWithValue("@id", clienteId);
+                            cmd.Parameters.AddWithValue("@desc", newMail);
+                            cmd.Parameters.AddWithValue("@usu", UsuarioActual);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+
+                }
+            }
+        }
+
+        private void CargarContactosCliente(int clienteId)
+        {
+            ddlClienteTelefonos.Items.Clear();
+            ddlClienteCorreos.Items.Clear();
+
+            // Teléfonos
+            DataTable dtTel = Consultar("SELECT descripcion FROM GTTELEFONOSPARAM WHERE idCliente = @id AND estado = 'true' ORDER BY tipo DESC, sec DESC", new SqlParameter("@id", clienteId));
+            foreach(DataRow row in dtTel.Rows)
+            {
+                string tel = Convert.ToString(row["descripcion"]).Trim();
+                if(!string.IsNullOrEmpty(tel))
+                {
+                    string[] parts = tel.Split(new char[] { '/', '-', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach(string p in parts)
+                    {
+                        string cleanP = p.Trim();
+                        if(cleanP.Length > 0 && ddlClienteTelefonos.Items.FindItemByValue(cleanP) == null)
+                            ddlClienteTelefonos.Items.Add(new Telerik.Web.UI.RadComboBoxItem(cleanP, cleanP));
+                    }
+                }
+            }
+
+            // Correos
+            DataTable dtMail = Consultar("SELECT descripcion FROM GTEMAILPARAM WHERE idCliente = @id AND estado = 'true' ORDER BY sec DESC", new SqlParameter("@id", clienteId));
+            foreach(DataRow row in dtMail.Rows)
+            {
+                string mail = Convert.ToString(row["descripcion"]).Trim();
+                if(!string.IsNullOrEmpty(mail))
+                {
+                    string[] parts = mail.Split(new char[] { '/', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach(string p in parts)
+                    {
+                        string cleanP = p.Trim();
+                        if(cleanP.Length > 0 && ddlClienteCorreos.Items.FindItemByValue(cleanP) == null)
+                            ddlClienteCorreos.Items.Add(new Telerik.Web.UI.RadComboBoxItem(cleanP, cleanP));
+                    }
+                }
+            }
+
+            // Datos tabla CLIENTES (por si no hay params)
+            DataTable dtCli = Consultar("SELECT celular, correo FROM CLIENTES WHERE codCliente=@id", new SqlParameter("@id", clienteId));
+            if(dtCli.Rows.Count > 0) 
+            {
+                string cel = Convert.ToString(dtCli.Rows[0]["celular"]).Trim();
+                if(!string.IsNullOrEmpty(cel) && ddlClienteTelefonos.Items.FindItemByValue(cel) == null)
+                    ddlClienteTelefonos.Items.Insert(0, new Telerik.Web.UI.RadComboBoxItem(cel, cel));
+                    
+                string cor = Convert.ToString(dtCli.Rows[0]["correo"]).Trim();
+                if(!string.IsNullOrEmpty(cor) && ddlClienteCorreos.Items.FindItemByValue(cor) == null)
+                    ddlClienteCorreos.Items.Insert(0, new Telerik.Web.UI.RadComboBoxItem(cor, cor));
+            }
+
+            if(ddlClienteTelefonos.Items.Count == 0) ddlClienteTelefonos.Items.Add(new Telerik.Web.UI.RadComboBoxItem("No registra teléfono", ""));
+            if(ddlClienteCorreos.Items.Count == 0) ddlClienteCorreos.Items.Add(new Telerik.Web.UI.RadComboBoxItem("No registra correo", ""));
         }
 
         private void CargarOrigenesFiltro()
@@ -174,6 +286,7 @@ namespace AspxMvc.GestionTributaria
 
         private void PrepararNuevaOportunidad()
         {
+            pnlInteracciones.Visible = false;
             SeguimientoActual = 0;
             ClienteActual = 0;
             litTituloFormulario.Text = "Nuevo registro CRM";
@@ -185,8 +298,8 @@ namespace AspxMvc.GestionTributaria
             lblClienteSeleccionado.Text = "";
             acbCliente.Entries.Clear();
             txtClientePotencialNombre.Text = "";
-            txtClientePotencialCorreo.Text = "";
-            txtClientePotencialTelefono.Text = "";
+            ddlClienteCorreos.Text = "";
+            ddlClienteTelefonos.Text = "";
             ddlEtapa.SelectedValue = Etapas[0];
             ddlEtapa.Enabled = false;
             LimpiarDetalleEtapas();
@@ -262,8 +375,9 @@ namespace AspxMvc.GestionTributaria
             }
             
             txtClientePotencialNombre.Text = Convert.ToString(fila["NombreCliente"]);
-            txtClientePotencialCorreo.Text = Convert.ToString(fila["CorreoCliente"]);
-            txtClientePotencialTelefono.Text = Convert.ToString(fila["TelefonoCliente"]);
+            ddlClienteCorreos.Text = Convert.ToString(fila["CorreoCliente"]);
+            ddlClienteTelefonos.Text = Convert.ToString(fila["TelefonoCliente"]);
+            txtCrmDestinatario.Text = Convert.ToString(fila["CorreoCliente"]);
             Seleccionar(ddlOrigen, Convert.ToString(fila["OrigenContacto"]));
             Seleccionar(ddlServicioPrincipal, Convert.ToString(fila["ServicioPrincipalId"]));
             SeleccionarMultiples(lstServiciosAdicionales, Convert.ToString(fila["ServiciosAdicionales"]));
@@ -275,7 +389,9 @@ namespace AspxMvc.GestionTributaria
             if (fila["FechaEstimadaCierre"] != DBNull.Value) txtFechaCierre.Text = Convert.ToDateTime(fila["FechaEstimadaCierre"]).ToString("yyyy-MM-dd");
             Seleccionar(ddlPrioridad, Convert.ToString(fila["Prioridad"]));
             txtDescripcion.Text = Convert.ToString(fila["DescripcionNecesidad"]);
-            btnEliminar.Visible = true;
+            pnlInteracciones.Visible = true;
+                ddlEstadoTimeline.SelectedValue = Convert.ToString(fila["Etapa"]);
+                btnEliminar.Visible = true;
             bool clienteCompleto = Convert.ToBoolean(fila["ClienteCompleto"]);
             CargarDetalleEtapas(id);
             ConfigurarEtapa(Convert.ToString(fila["Etapa"]), true, clienteCompleto);
@@ -297,7 +413,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             int indice = Array.IndexOf(Etapas, etapa);
-            if (pnlDetalleNuevo != null) pnlDetalleNuevo.Visible = indice >= 0;
+            if (pnlDetalleNuevo != null) pnlDetalleNuevo.Visible = false; // Oculto por peticion del usuario
             if (pnlDetalleEnAtencion != null) pnlDetalleEnAtencion.Visible = indice >= 1;
             if (pnlDetalleReunion != null) pnlDetalleReunion.Visible = indice >= 2;
             if (pnlDetalleResuelto != null) pnlDetalleResuelto.Visible = indice >= 3;
@@ -305,7 +421,7 @@ namespace AspxMvc.GestionTributaria
 
             if (btnAvanzar != null)
             {
-                btnAvanzar.Visible = guardada && (etapa == "NUEVO" || etapa == "EN_ATENCION" || etapa == "REUNION");
+                btnAvanzar.Visible = false; // Oculto por peticion del usuario
                 btnAvanzar.Text = btnAvanzar.Visible ? "Avanzar a " + NombreSiguienteEtapa(etapa) : "Avanzar";
             }
             if (btnResolverCaso != null) btnResolverCaso.Visible = false;
@@ -723,12 +839,61 @@ namespace AspxMvc.GestionTributaria
             return comando;
         }
 
+        
+        protected void ddlEstadoTimeline_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (SeguimientoActual <= 0) return;
+            string nuevoEstado = ddlEstadoTimeline.SelectedValue;
+            
+            try
+            {
+                using (SqlConnection conexion = new SqlConnection(connectionString))
+                {
+                    conexion.Open();
+                    using (SqlTransaction transaccion = conexion.BeginTransaction())
+                    {
+                        SqlCommand cmd = CrearComando(conexion, transaccion, "UPDATE ServicioClienteSeguimiento SET Etapa = @etapa WHERE Id = @id");
+                        cmd.Parameters.AddWithValue("@etapa", nuevoEstado);
+                        cmd.Parameters.AddWithValue("@id", SeguimientoActual);
+                        cmd.ExecuteNonQuery();
+                        transaccion.Commit();
+                    }
+                }
+                
+                // Register in timeline
+                string nombreEstado = ddlEstadoTimeline.SelectedItem.Text;
+                CrmComunicaciones crm = new CrmComunicaciones();
+                crm.RegistrarInteraccionPublica(SeguimientoActual, UsuarioActual, "ESTADO", "", "Cambio de Estado", "El estado general cambió a: " + nombreEstado, "COMPLETADO", esServicioCliente: true);
+                
+                // Also update the left panel ddlEtapa to match
+                ddlEtapa.SelectedValue = nuevoEstado;
+                CargarTimelineCrm(SeguimientoActual);
+                
+            if (!string.IsNullOrEmpty(hdnClienteId.Value))
+            {
+                int cliId = 0;
+                if (int.TryParse(hdnClienteId.Value, out cliId))
+                {
+                    CheckAndSaveNewContactos(cliId);
+                }
+            }
+
+            CargarTimelineCrm(SeguimientoActual);
+                CargarTablero();
+            }
+            catch (Exception ex)
+            {
+                MostrarMensaje("Error al cambiar estado: " + ex.Message, true);
+            }
+        }
+
         private void CargarTablero()
         {
             string filtro = (txtFiltro.Text ?? "").Trim();
             string origen = ddlFiltroOrigen.SelectedValue;
             DataTable oportunidades = Consultar(@"SELECT o.Id,o.Etapa,o.ValorEstimado,o.Moneda,o.ProbabilidadCierre,o.Prioridad,o.FechaEstimadaCierre,o.FechaCreacion,o.OrigenContacto,
-                    c.nombreRazonSocial AS NombreCliente, ISNULL(NULLIF(c.correo, ''), (SELECT TOP 1 descripcion FROM GTEMAILPARAM WHERE idCliente = c.codCliente AND estado = 'true' ORDER BY sec DESC)) AS Correo, ISNULL(NULLIF(c.celular, ''), ISNULL((SELECT TOP 1 descripcion FROM GTTELEFONOSPARAM WHERE idCliente = c.codCliente AND estado = 'true' AND tipo = 'movil' ORDER BY sec DESC), (SELECT TOP 1 descripcion FROM GTTELEFONOSPARAM WHERE idCliente = c.codCliente AND estado = 'true' ORDER BY sec DESC))) AS Telefono,s.descripcion AS Servicio,u.usu_nombre
+                    c.nombreRazonSocial AS NombreCliente, ISNULL(NULLIF(c.correo, ''), (SELECT TOP 1 descripcion FROM GTEMAILPARAM WHERE idCliente = c.codCliente AND estado = 'true' ORDER BY sec DESC)) AS Correo, ISNULL(NULLIF(c.celular, ''), ISNULL((SELECT TOP 1 descripcion FROM GTTELEFONOSPARAM WHERE idCliente = c.codCliente AND estado = 'true' AND tipo = 'movil' ORDER BY sec DESC), (SELECT TOP 1 descripcion FROM GTTELEFONOSPARAM WHERE idCliente = c.codCliente AND estado = 'true' ORDER BY sec DESC))) AS Telefono,s.descripcion AS Servicio,u.usu_nombre,
+                    (SELECT TOP 1 TipoInteraccion + ' [' + ISNULL(EstadoEnvio, '') + ']' FROM ServicioClienteInteracciones WHERE IdSeguimiento = o.Id ORDER BY FechaRegistro DESC) AS UltimoTimeline
                 FROM ServicioClienteSeguimiento o
                 LEFT JOIN CLIENTES c ON c.codCliente=o.ClienteId
                 
@@ -779,7 +944,7 @@ namespace AspxMvc.GestionTributaria
 
         private void RenderizarNuevosRegistros(DataTable datos)
         {
-            StringBuilder html = new StringBuilder("<div class='op-new-leads-head'><h3>Nuevas oportunidades recibidas</h3><span>Registros recientes</span></div><div class='op-new-table-wrap'><table class='op-new-table'><thead><tr><th>Fecha / hora</th><th>Prospecto</th><th>Origen</th><th>Servicio</th><th>Tel&#233;fono</th><th>Correo</th><th>Estado</th><th>Responsable</th><th>Acci&#243;n</th></tr></thead><tbody>");
+            StringBuilder html = new StringBuilder("<div class='op-new-leads-head'><h3>Nuevas oportunidades recibidas</h3><span>Registros recientes</span></div><div class='op-new-table-wrap'><table class='op-new-table'><thead><tr><th>Fecha / hora</th><th>Prospecto</th><th>Origen</th><th>Servicio</th><th>Tel&#233;fono</th><th>Correo</th><th>Estado</th><th>&#218;ltima interacci&#243;n</th><th>Responsable</th><th>Acci&#243;n</th></tr></thead><tbody>");
             foreach (DataRow fila in datos.AsEnumerable().Take(6))
             {
                 string fecha = fila["FechaCreacion"] == DBNull.Value ? "Sin fecha" : Convert.ToDateTime(fila["FechaCreacion"]).ToString("dd/MM/yyyy HH:mm");
@@ -787,9 +952,10 @@ namespace AspxMvc.GestionTributaria
                     .Append(Encode(string.IsNullOrWhiteSpace(Convert.ToString(fila["OrigenContacto"])) ? "Sin origen" : Convert.ToString(fila["OrigenContacto"]))).Append("</span></td><td>")
                     .Append(Encode(Convert.ToString(fila["Servicio"]))).Append("</td><td>").Append(Encode(Convert.ToString(fila["Telefono"]))).Append("</td><td>")
                     .Append(Encode(Convert.ToString(fila["Correo"]))).Append("</td><td><span class='op-stage-tag'>").Append(Encode(NombreEtapaActual(Convert.ToString(fila["Etapa"])))).Append("</span></td><td>")
+                    .Append(Encode(Convert.ToString(fila["UltimoTimeline"]))).Append("</td><td>")
                     .Append(Encode(Convert.ToString(fila["usu_nombre"]))).Append("</td><td><a class='op-new-view' href='ServicioClienteCRM.aspx?vista=crear&amp;id=").Append(fila["Id"]).Append("'>Ver</a></td></tr>");
             }
-            if (datos.Rows.Count == 0) html.Append("<tr><td colspan='9' class='op-empty'>No hay oportunidades para mostrar.</td></tr>");
+            if (datos.Rows.Count == 0) html.Append("<tr><td colspan='10' class='op-empty'>No hay oportunidades para mostrar.</td></tr>");
             html.Append("</tbody></table></div>");
             litNuevosRegistros.Text = html.ToString();
         }
@@ -898,7 +1064,7 @@ namespace AspxMvc.GestionTributaria
             lblMensaje.CssClass = esError ? "op-message op-error" : "op-message";
             lblMensaje.Visible = true;
             pnlFormulario.Visible = true;
-        }
+            }
 
         private static string Encode(string texto) { return HttpUtility.HtmlEncode(texto ?? ""); }
             protected void btnCrmGuardarNota_Click(object sender, EventArgs e)
@@ -907,6 +1073,16 @@ namespace AspxMvc.GestionTributaria
             CrmComunicaciones crm = new CrmComunicaciones();
             crm.RegistrarInteraccionPublica(SeguimientoActual, UsuarioActual, "NOTA", "", "Nota Interna", txtCrmNota.Text, "COMPLETADO", esServicioCliente: true);
             txtCrmNota.Text = "";
+            
+            if (!string.IsNullOrEmpty(hdnClienteId.Value))
+            {
+                int cliId = 0;
+                if (int.TryParse(hdnClienteId.Value, out cliId))
+                {
+                    CheckAndSaveNewContactos(cliId);
+                }
+            }
+
             CargarTimelineCrm(SeguimientoActual);
         }
 
@@ -930,8 +1106,18 @@ namespace AspxMvc.GestionTributaria
 
             CrmComunicaciones crm = new CrmComunicaciones();
             string msgLog = !string.IsNullOrEmpty(adjuntosSaved) ? $"{txtCrmMensajeWA.Text}\n[Adjunto enviado]" : txtCrmMensajeWA.Text;
-            crm.RegistrarInteraccionPublica(SeguimientoActual, UsuarioActual, "WHATSAPP_OUT", txtClientePotencialTelefono.Text, "WhatsApp Enviado", msgLog, "ENVIADO", adjuntosSaved, esServicioCliente: true);
+            crm.RegistrarInteraccionPublica(SeguimientoActual, UsuarioActual, "WHATSAPP_OUT", ddlClienteTelefonos.Text, "WhatsApp Enviado", msgLog, "ENVIADO", adjuntosSaved, esServicioCliente: true);
             txtCrmMensajeWA.Text = "";
+            
+            if (!string.IsNullOrEmpty(hdnClienteId.Value))
+            {
+                int cliId = 0;
+                if (int.TryParse(hdnClienteId.Value, out cliId))
+                {
+                    CheckAndSaveNewContactos(cliId);
+                }
+            }
+
             CargarTimelineCrm(SeguimientoActual);
         }
 
@@ -954,8 +1140,18 @@ namespace AspxMvc.GestionTributaria
             if (string.IsNullOrWhiteSpace(txtCrmRespuestaWA.Text) && string.IsNullOrEmpty(adjuntosSaved)) return;
 
             CrmComunicaciones crm = new CrmComunicaciones();
-            crm.RegistrarInteraccionPublica(SeguimientoActual, UsuarioActual, "WHATSAPP_IN", txtClientePotencialTelefono.Text, "WhatsApp Recibido", txtCrmRespuestaWA.Text, "RECIBIDO", adjuntosSaved, esServicioCliente: true);
+            crm.RegistrarInteraccionPublica(SeguimientoActual, UsuarioActual, "WHATSAPP_IN", ddlClienteTelefonos.Text, "WhatsApp Recibido", txtCrmRespuestaWA.Text, "RECIBIDO", adjuntosSaved, esServicioCliente: true);
             txtCrmRespuestaWA.Text = "";
+            
+            if (!string.IsNullOrEmpty(hdnClienteId.Value))
+            {
+                int cliId = 0;
+                if (int.TryParse(hdnClienteId.Value, out cliId))
+                {
+                    CheckAndSaveNewContactos(cliId);
+                }
+            }
+
             CargarTimelineCrm(SeguimientoActual);
         }
 
@@ -986,6 +1182,16 @@ namespace AspxMvc.GestionTributaria
             txtHoraActividad.Text = "";
             ddlTipoActividad.SelectedIndex = 0;
             txtNotaActividad.Text = "";
+            
+            if (!string.IsNullOrEmpty(hdnClienteId.Value))
+            {
+                int cliId = 0;
+                if (int.TryParse(hdnClienteId.Value, out cliId))
+                {
+                    CheckAndSaveNewContactos(cliId);
+                }
+            }
+
             CargarTimelineCrm(SeguimientoActual);
         }
 protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
@@ -998,10 +1204,20 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
             string msj = "Indicador: " + indic + (string.IsNullOrWhiteSpace(obs) ? "" : "\nObservaciones: " + obs);
             
             CrmComunicaciones crm = new CrmComunicaciones();
-            crm.RegistrarInteraccionPublica(SeguimientoActual, UsuarioActual, "LLAMADA", txtClientePotencialTelefono.Text, "Llamada Telefónica", msj, "COMPLETADO", esServicioCliente: true);
+            crm.RegistrarInteraccionPublica(SeguimientoActual, UsuarioActual, "LLAMADA", ddlClienteTelefonos.Text, "Llamada Telefónica", msj, "COMPLETADO", esServicioCliente: true);
             
             ddlCrmIndicadorLlamada.SelectedIndex = 0;
             txtCrmLlamadaObservacion.Text = "";
+            
+            if (!string.IsNullOrEmpty(hdnClienteId.Value))
+            {
+                int cliId = 0;
+                if (int.TryParse(hdnClienteId.Value, out cliId))
+                {
+                    CheckAndSaveNewContactos(cliId);
+                }
+            }
+
             CargarTimelineCrm(SeguimientoActual);
         } 
 
@@ -1025,7 +1241,7 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
 
         private void CargarTimelineCrm(int oportunidadId)
         {
-            DataTable dt = Consultar("SELECT TipoInteraccion, FechaRegistro, Destinatario, Mensaje, EstadoEnvio, u.usu_nombre, ArchivosAdjuntos FROM ServicioClienteInteracciones i LEFT JOIN Usuario u ON i.IdUsuario=u.usu_secuencial WHERE IdSeguimiento=@id ORDER BY FechaRegistro DESC", new SqlParameter("@id", oportunidadId));
+            DataTable dt = Consultar("SELECT TipoInteraccion, FechaRegistro, Destinatario, Mensaje, EstadoEnvio, u.usu_nombre, ArchivosAdjuntos, EstadoGeneral FROM ServicioClienteInteracciones i LEFT JOIN Usuario u ON i.IdUsuario=u.usu_secuencial WHERE IdSeguimiento=@id ORDER BY FechaRegistro DESC", new SqlParameter("@id", oportunidadId));
             if (dt.Rows.Count == 0) {
                 litCrmTimeline.Text = "<p style='color:#64748b; font-size:12px; margin:0;'>No hay interacciones recientes.</p>";
                 return;
@@ -1038,8 +1254,12 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
                 string estado = Convert.ToString(row["EstadoEnvio"]);
                 string estadoStyle = estado == "ERROR" ? "color:#ef4444;" : "color:#10b981;";
                 
-                sb.Append("<li style='margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #f1f5f9;'>");
-                sb.Append($"<div style='display:flex; justify-content:space-between; margin-bottom:4px;'><strong style='color:{color}; font-size:12px;'>{tipo} - {Convert.ToString(row["usu_nombre"])}</strong><span style='font-size:11px; color:#94a3b8;'>{fecha}</span></div>");
+                sb.Append($"<li data-type='{tipo}' style='margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #f1f5f9;'>");
+                string estadoGen = Convert.ToString(row["EstadoGeneral"]);
+                string bgBadge = estadoGen == "RESUELTO" ? "#dcfce7" : "#e0f2fe";
+                string colBadge = estadoGen == "RESUELTO" ? "#166534" : "#0369a1";
+                string badgeHtml = string.IsNullOrEmpty(estadoGen) ? "" : $"<span style='background:{bgBadge}; color:{colBadge}; padding: 2px 6px; border-radius: 4px; font-size: 10px; margin-left: 5px; vertical-align: middle;'>{NombreEtapaActual(estadoGen)}</span>";
+                sb.Append($"<div style='display:flex; justify-content:space-between; margin-bottom:4px;'><strong style='color:{color}; font-size:12px; display:flex; align-items:center;'>{tipo} - {Convert.ToString(row["usu_nombre"])} {badgeHtml}</strong><span style='font-size:11px; color:#94a3b8;'>{fecha}</span></div>");
                 sb.Append($"<div style='font-size:11px; color:#64748b; margin-bottom:4px;'>Para: {Convert.ToString(row["Destinatario"])} <span style='{estadoStyle} margin-left:10px;'>[{estado}]</span></div>");
                 sb.Append($"<div style='font-size:12px; color:#334155;'>{Convert.ToString(row["Mensaje"]).Replace("\n", "<br/>")}</div>");
                 
@@ -1088,7 +1308,7 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
             divCrmAsunto.Visible = false;
             btnCrmEnviarMensaje.CommandName = "WHATSAPP";
             btnCrmEnviarMensaje.Text = "Enviar WhatsApp";
-            txtCrmDestinatario.Text = txtClientePotencialTelefono.Text;
+            txtCrmDestinatario.Text = ddlClienteTelefonos.Text;
             txtCrmAsunto.Text = "";
             txtCrmMensaje.Text = "";
         }
@@ -1099,7 +1319,7 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
             divCrmAsunto.Visible = true;
             btnCrmEnviarMensaje.CommandName = "EMAIL";
             btnCrmEnviarMensaje.Text = "Enviar Email";
-            txtCrmDestinatario.Text = txtClientePotencialCorreo.Text;
+            txtCrmDestinatario.Text = ddlClienteCorreos.Text;
             txtCrmAsunto.Text = "Seguimiento CRM";
             txtCrmMensaje.Text = "";
         }
@@ -1129,13 +1349,23 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
             }
             else if (btnCrmEnviarMensaje.Text == "Enviar Correo")
             {
-                exito = crm.EnviarCorreo(UsuarioActual, SeguimientoActual, txtCrmDestinatario.Text, txtCrmAsunto.Text, txtCrmMensaje.Text, fileBytes, fileName, true);
+                exito = crm.EnviarCorreo(UsuarioActual, SeguimientoActual, txtCrmDestinatario.Text, txtCrmAsunto.Text, txtCrmMensaje.Text, fileBytes, fileName, true, true, ddlCrmCC.Text);
             }
 
             if (exito)
             {
                 pnlCrmComunicaciones.Visible = false;
-                CargarTimelineCrm(SeguimientoActual);
+                
+            if (!string.IsNullOrEmpty(hdnClienteId.Value))
+            {
+                int cliId = 0;
+                if (int.TryParse(hdnClienteId.Value, out cliId))
+                {
+                    CheckAndSaveNewContactos(cliId);
+                }
+            }
+
+            CargarTimelineCrm(SeguimientoActual);
                 ScriptManager.RegisterStartupScript(this, GetType(), "okMsg", "alert('Mensaje enviado correctamente.');", true);
             }
             else
@@ -1151,7 +1381,17 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
             
             if (SeguimientoActual > 0)
             {
-                CargarTimelineCrm(SeguimientoActual);
+                
+            if (!string.IsNullOrEmpty(hdnClienteId.Value))
+            {
+                int cliId = 0;
+                if (int.TryParse(hdnClienteId.Value, out cliId))
+                {
+                    CheckAndSaveNewContactos(cliId);
+                }
+            }
+
+            CargarTimelineCrm(SeguimientoActual);
                 ScriptManager.RegisterStartupScript(this, GetType(), "syncMsg", "alert('Sincronizacion completada.');", true);
             }
         }
@@ -1210,6 +1450,7 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
                     GuardarDetalleEtapas(conexion, transaccion, seguimientoId);
                     GuardarActividadSiCorresponde(conexion, transaccion, seguimientoId);
                     transaccion.Commit();
+                    CheckAndSaveNewContactos(clienteId);
                     Response.Redirect("ServicioClienteCRM.aspx?vista=crear&id=" + seguimientoId, false);
                     Context.ApplicationInstance.CompleteRequest();
                 }

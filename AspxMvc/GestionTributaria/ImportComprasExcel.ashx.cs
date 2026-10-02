@@ -125,8 +125,18 @@ namespace AspxMvc.GestionTributaria
                 if (string.IsNullOrEmpty(numKeyVal)) continue; 
                 
                 numKeyVal = PadNum(numKeyVal);
-                
                 string serieVal = "";
+                try
+                {
+                    serieVal = numKeyVal.Substring(0, 7).Replace("-", "");
+                    numKeyVal = numKeyVal.Substring(8, 9);
+                }
+                catch
+                {
+
+                }
+
+                
                 if (headers.ContainsKey("serie")) {
                     serieVal = ws.Cells[row, headers["serie"]].Text.Trim();
                 }
@@ -241,7 +251,7 @@ namespace AspxMvc.GestionTributaria
 
                 if (colNames.Count > 0)
                 {
-                    cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)}) VALUES ({string.Join(", ", paramNames)})";
+                    cmd.CommandText = $"INSERT INTO {tableName} ({string.Join(", ", colNames)},serie) VALUES ({string.Join(", ", paramNames)},'" + serieVal + "')";
                     try {
                         cmd.ExecuteNonQuery();
                     } catch { }
