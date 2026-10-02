@@ -623,7 +623,6 @@
 
         #fePage .fe-management { margin-bottom: 14px; }
         #fePage .fe-management-body { padding: 18px; }
-        #fePage .fe-management-context { margin: 0 0 15px; color: #475569; font-size: .84rem; }
         #fePage .fe-management-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -906,8 +905,6 @@
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
                 <asp:HiddenField ID="hfNombreCliente" runat="server" />
-                <asp:Label ID="lblGestionContexto" runat="server" CssClass="fe-management-context"></asp:Label>
-
                 <asp:Panel ID="pnlCredencialesProveedor" runat="server" CssClass="fe-credentials-launch" Visible="False">
                     <button type="button" class="fe-credentials-open" onclick="return feAbrirCredenciales();">
                         <span aria-hidden="true">&#128274;</span>
@@ -962,7 +959,7 @@
 
                 <div class="fe-management-grid">
                     <div class="fe-field">
-                        <label for="<%= txtReferenciaEfact.ClientID %>">Referencia</label>
+                        <label for="<%= txtReferenciaEfact.ClientID %>">NRO PROCESO</label>
                         <asp:TextBox ID="txtReferenciaEfact" runat="server" CssClass="fe-input" MaxLength="100" ReadOnly="True"></asp:TextBox>
                     </div>
                     <div class="fe-field">

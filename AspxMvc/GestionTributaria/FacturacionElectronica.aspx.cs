@@ -514,8 +514,6 @@ namespace AspxMvc.GestionTributaria
                 : "Firma Electrónica";
             lblGestionTitulo.Text = (soloLectura ? "Cierre de la Orden " : "Gestionar Orden ") + proveedor;
             ConfigurarCredencialesProveedor(LeerEntero(fila["idCliente"]), proveedor, esFacturacion);
-            lblGestionContexto.Text = "Proceso " + Convert.ToString(fila["Proceso"]) + " · "
-                + Convert.ToString(fila["Cliente"]) + " · " + Convert.ToString(fila["Servicio"]);
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
             txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value
                 ? DateTime.Today.ToString("yyyy-MM-dd") : Convert.ToDateTime(fila["FechaFinalizacion"]).ToString("yyyy-MM-dd");

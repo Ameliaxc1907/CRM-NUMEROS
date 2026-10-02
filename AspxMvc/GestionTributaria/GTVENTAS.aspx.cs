@@ -1794,12 +1794,35 @@ namespace AspxMvc
             calculoTotal();
         }
 
+        void ActualizarDetalleServicioElectronicoSeleccionado()
+        {
+            Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
+            if (servicio == null)
+                return;
+
+            string nombre = NormalizarTextoCotizacion(servicio.descripcion);
+            if (!ServicioEs(nombre, "FIRMA", "ELECTRONICA"))
+                return;
+
+            string duracion = ddlCotParam1.SelectedItem == null
+                ? string.Empty
+                : ddlCotParam1.SelectedItem.Text.Trim();
+            string tipoDocumento = ddlCotParam2.SelectedItem == null
+                ? string.Empty
+                : ddlCotParam2.SelectedItem.Text.Trim().ToLowerInvariant();
+
+            txtDetalle.Text = "Servicio de firma electrónica con vigencia de " + duracion
+                + (string.IsNullOrEmpty(tipoDocumento) ? "." : " para " + tipoDocumento + ".");
+            txtDetalle.ReadOnly = false;
+        }
+
         protected void cotizacionParametro_Changed(object sender, EventArgs e)
         {
             Datos.GTSERVICIOS servicio = ServicioSeleccionadoCotizacion();
             if (servicio == null)
                 return;
             CalcularCotizacionVariableSeleccionada();
+            ActualizarDetalleServicioElectronicoSeleccionado();
         }
         void cargaOrdenes()
         {
@@ -3308,6 +3331,7 @@ namespace AspxMvc
             calculoTotal();
             txtDetalle.Text = string.Empty;
             txtDetalle.ReadOnly = false;
+            ActualizarDetalleServicioElectronicoSeleccionado();
         }
         protected void txtTasa_TextChanged(object sender, EventArgs e)
         {

@@ -519,8 +519,6 @@ namespace AspxMvc.GestionTributaria
 
             hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
             lblGestionTitulo.Text = soloLectura ? "Cierre de la firma electrónica" : "Gestionar firma electrónica";
-            lblGestionContexto.Text = "Proceso " + Convert.ToString(fila["Proceso"]) + " · "
-                + Convert.ToString(fila["Cliente"]) + " · " + Convert.ToString(fila["Servicio"]);
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
             txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value
                 ? DateTime.Today.ToString("yyyy-MM-dd") : Convert.ToDateTime(fila["FechaFinalizacion"]).ToString("yyyy-MM-dd");
