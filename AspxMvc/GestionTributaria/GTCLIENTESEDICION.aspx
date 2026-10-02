@@ -701,14 +701,14 @@
     <style>
         /* Presentacion exclusiva de Editar cliente; los controles y sus eventos permanecen intactos. */
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit {
-            --ref-primary: #0b70ad;
-            --ref-primary-dark: #0c4f7e;
-            --ref-primary-soft: #eaf5fc;
-            --ref-ink: #17324a;
+            --ref-primary: #0d65c2;
+            --ref-primary-dark: #074f9c;
+            --ref-primary-soft: #eaf3ff;
+            --ref-ink: #13283d;
             --ref-muted: #61758a;
-            --ref-line: #d9e6f0;
-            --ref-line-strong: #b9ccdc;
-            --ref-radius: 12px;
+            --ref-line: #d9e4ef;
+            --ref-line-strong: #bfd0e1;
+            --ref-radius: 16px;
             --ref-control: 40px;
             background: transparent !important;
             color: var(--ref-ink);
@@ -730,8 +730,34 @@
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .header-minimalist {
-            padding: 20px 24px !important;
-            border-top: 3px solid var(--ref-primary) !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) auto !important;
+            align-items: center !important;
+            column-gap: 24px !important;
+            min-height: 116px !important;
+            margin-bottom: 14px !important;
+            padding: 21px 24px 20px 28px !important;
+            overflow: hidden !important;
+            border: 1px solid var(--ref-line) !important;
+            background: radial-gradient(circle at 94% 0%, rgba(13,101,194,.12), transparent 34%),
+                        linear-gradient(135deg, #fff 0%, #f5f9ff 100%) !important;
+        }
+
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .header-minimalist::before {
+            position: absolute !important;
+            inset: 0 auto 0 0 !important;
+            display: block !important;
+            width: 4px !important;
+            height: auto !important;
+            background: linear-gradient(180deg, var(--ref-primary), #d69b2d) !important;
+        }
+
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .header-minimalist > .header-content {
+            display: block !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: none !important;
+            text-align: left !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .main-title {
@@ -744,10 +770,17 @@
             line-height: 1.5 !important;
         }
 
-        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .record-actions-top {
-            justify-content: flex-start !important;
-            gap: 10px !important;
-            padding: 12px 16px !important;
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .header-minimalist .record-actions-top {
+            display: flex !important;
+            width: auto !important;
+            align-items: center !important;
+            justify-content: flex-end !important;
+            gap: 9px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-top input,
@@ -768,18 +801,20 @@
             transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease !important;
         }
 
-        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-top input:first-child {
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-top input,
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-top a {
             border-color: var(--ref-primary) !important;
             background: var(--ref-primary) !important;
             color: #fff !important;
         }
 
-        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-top input:first-child:hover {
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-top input:hover,
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-top a:hover {
             border-color: var(--ref-primary-dark) !important;
             background: var(--ref-primary-dark) !important;
+            color: #fff !important;
         }
 
-        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-top a:hover,
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .record-actions-sticky input[id$="btnLimpiar"]:hover {
             border-color: var(--ref-primary) !important;
             background: var(--ref-primary-soft) !important;
@@ -837,11 +872,24 @@
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .section-header-modern {
-            min-height: 46px !important;
-            padding: 13px 17px !important;
+            position: relative !important;
+            justify-content: flex-start !important;
+            min-height: 50px !important;
+            padding: 13px 17px 13px 20px !important;
+            border: 0 !important;
             border-bottom: 1px solid var(--ref-line) !important;
-            background: #f4f9fd !important;
+            border-radius: 0 !important;
+            background: linear-gradient(90deg, #e7f2ff 0%, #f4f8fd 100%) !important;
             text-align: left !important;
+        }
+
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .section-header-modern::before {
+            position: absolute !important;
+            inset: 0 auto 0 0 !important;
+            width: 4px !important;
+            height: auto !important;
+            border-radius: 0 !important;
+            background: var(--ref-primary) !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .section-header-modern h3 {
@@ -859,9 +907,11 @@
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .label-modern,
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .form-group > label {
             margin-bottom: 6px !important;
-            color: #3c556c !important;
-            font-size: 11px !important;
-            font-weight: 750 !important;
+            color: #36516a !important;
+            font-size: 10.5px !important;
+            font-weight: 800 !important;
+            letter-spacing: .035em !important;
+            text-transform: uppercase !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit input[type="text"],
@@ -870,11 +920,16 @@
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit textarea,
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .RadAutoCompleteBox .racTokenList,
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .RadDatePicker .riTextBox {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-height: 42px !important;
+            padding: 9px 11px !important;
             border-color: var(--ref-line-strong) !important;
             border-radius: 8px !important;
             background-color: #fff !important;
             color: var(--ref-ink) !important;
             font-size: 12px !important;
+            box-sizing: border-box !important;
             box-shadow: none !important;
         }
 
@@ -942,6 +997,17 @@
             background: #e9f2f9 !important;
         }
 
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .crm-client-type-icon svg {
+            display: block;
+            width: 19px;
+            height: 19px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .crm-client-type-enhanced > select,
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .crm-client-type-enhanced > .rfdSelect {
             position: absolute !important;
@@ -977,8 +1043,22 @@
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .icon-save-button {
             border: 1px solid #b8d2e4 !important;
             border-radius: 9px !important;
-            background: #eef6fc !important;
+            background: var(--ref-primary-soft) !important;
             box-shadow: none !important;
+        }
+
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .icon-action-button {
+            width: 40px !important;
+            height: 40px !important;
+            padding: 9px !important;
+        }
+
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .icon-save-button {
+            width: 44px !important;
+            height: 44px !important;
+            padding: 10px !important;
+            border-color: var(--ref-primary-dark) !important;
+            background: var(--ref-primary) !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .icon-action-button:hover,
@@ -990,20 +1070,8 @@
         /* Distribucion compacta de la ficha, sin mover controles ni alterar el orden de tabulacion. */
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit {
             width: 100% !important;
-            max-width: 1320px !important;
+            max-width: 1500px !important;
             margin: 0 auto !important;
-        }
-
-        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .header-minimalist {
-            min-height: 0 !important;
-            margin-bottom: 8px !important;
-            padding: 15px 20px !important;
-        }
-
-        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .record-actions-top {
-            min-height: 0 !important;
-            margin-bottom: 10px !important;
-            padding: 8px 12px !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .crm-stage-flow {
@@ -1025,6 +1093,10 @@
             overflow: visible !important;
         }
 
+        body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .commercial-section::before {
+            display: none !important;
+        }
+
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .commercial-section > .main-card-service {
             width: 100% !important;
             min-height: 0 !important;
@@ -1041,9 +1113,9 @@
             display: flex !important;
             align-items: center !important;
             box-sizing: border-box !important;
-            height: 42px !important;
-            min-height: 42px !important;
-            padding: 10px 16px !important;
+            height: 50px !important;
+            min-height: 50px !important;
+            padding: 13px 17px 13px 20px !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .section-header-modern h3 {
@@ -1054,10 +1126,10 @@
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .main-card-service > .service-grid-layout {
             width: 100% !important;
-            max-width: 1160px !important;
-            margin: 0 auto !important;
-            padding: 15px 18px !important;
-            gap: 12px 16px !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 20px !important;
+            gap: 18px 16px !important;
             align-items: start !important;
             border: 0 !important;
             background: transparent !important;
@@ -1097,15 +1169,15 @@
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .commercial-form-content {
-            padding: 14px 18px 16px !important;
+            padding: 20px !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .credentials-form-grid {
             display: grid !important;
             grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
             width: 100% !important;
-            max-width: 1040px !important;
-            margin: 0 auto !important;
+            max-width: none !important;
+            margin: 0 !important;
             padding: 0 !important;
             gap: 12px 16px !important;
             align-items: end !important;
@@ -1186,8 +1258,8 @@
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .commercial-section--services .service-grid-layout {
             grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(112px, 140px) !important;
             width: 100% !important;
-            max-width: 1040px !important;
-            margin: 0 auto !important;
+            max-width: none !important;
+            margin: 0 !important;
             padding: 0 !important;
             gap: 12px 16px !important;
             align-items: end !important;
@@ -1212,8 +1284,8 @@
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .service-observation {
             width: 100% !important;
-            max-width: 1040px !important;
-            margin: 13px auto 0 !important;
+            max-width: none !important;
+            margin: 13px 0 0 !important;
         }
 
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .grid-box,
@@ -1282,9 +1354,9 @@
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit input.input-modern-full,
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit select.input-modern-full,
         body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .RadDatePicker .riTextBox {
-            min-height: 38px !important;
-            height: 38px !important;
-            padding: 8px 10px !important;
+            min-height: 42px !important;
+            height: 42px !important;
+            padding: 9px 11px !important;
             box-sizing: border-box !important;
         }
 
@@ -1318,6 +1390,25 @@
         }
 
         @media (max-width: 700px) {
+            body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .header-minimalist {
+                grid-template-columns: minmax(0, 1fr) !important;
+                row-gap: 14px !important;
+                min-height: 0 !important;
+                align-items: stretch !important;
+                padding: 18px 18px 17px 22px !important;
+            }
+
+            body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .header-minimalist .record-actions-top {
+                width: 100% !important;
+                flex-direction: column !important;
+                align-items: stretch !important;
+            }
+
+            body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit > .header-minimalist .record-actions-top > * {
+                width: 100% !important;
+                margin: 0 !important;
+            }
+
             body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .commercial-section--selection .service-grid-layout,
             body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .commercial-section--general .service-grid-layout,
             body.page-gtclientesedicion .app-content .crm-reference-layout.commercial-client-edit .commercial-section--natural .service-grid-layout,
@@ -1338,6 +1429,47 @@
             }
         }
     </style>
+    <script type="text/javascript">
+        (function () {
+            var personIcon = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">' +
+                '<circle cx="12" cy="8" r="3.5"></circle>' +
+                '<path d="M5.5 20c.5-4 2.7-6 6.5-6s6 2 6.5 6"></path>' +
+                '</svg>';
+            var companyIcon = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">' +
+                '<rect x="5" y="3" width="14" height="18" rx="1.5"></rect>' +
+                '<path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"></path>' +
+                '</svg>';
+
+            function aplicarIconosTipoCliente() {
+                var root = document.getElementById("client-edit-shell");
+                if (!root) return;
+
+                var options = root.querySelectorAll(".crm-client-type-option");
+                for (var i = 0; i < options.length; i++) {
+                    var icon = options[i].querySelector(".crm-client-type-icon");
+                    if (!icon) continue;
+                    icon.innerHTML = options[i].getAttribute("data-client-type") === "2" ? companyIcon : personIcon;
+                }
+            }
+
+            function programarIconosTipoCliente() {
+                window.setTimeout(aplicarIconosTipoCliente, 0);
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", programarIconosTipoCliente);
+            } else {
+                programarIconosTipoCliente();
+            }
+
+            if (window.Sys && Sys.Application) {
+                Sys.Application.add_load(programarIconosTipoCliente);
+            }
+            if (window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                Sys.WebForms.PageRequestManager.getInstance().add_endRequest(programarIconosTipoCliente);
+            }
+        }());
+    </script>
     <%--  <asp:SqlDataSource ID="SqlProdEmp" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT sec, idCliente, Institucion, NombreUsuario, Password FROM CLIENTEPASSWORD where idCliente = @idCli">
                             <SelectParameters>
                                 <asp:ControlParameter ControlID="lblIdCliente" DefaultValue="0" Name="idCli" PropertyName="Text" />
@@ -1444,7 +1576,7 @@
 </script>--%>
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-            <div class="commercial-workflow crm-reference-layout commercial-workflow--clients commercial-page commercial-page--clients commercial-client-edit" style="width: 95%; margin: 0 auto; font-size: 13px; background-color: white">
+            <div id="client-edit-shell" class="commercial-workflow crm-reference-layout commercial-workflow--clients commercial-page commercial-page--clients commercial-client-edit" style="width: 95%; margin: 0 auto; font-size: 13px; background-color: white">
                 <div class="header-minimalist crm-page-header">
                     <div class="header-content">
                         <nav class="commercial-breadcrumb crm-page-kicker" aria-label="Ruta de navegaci&oacute;n">
@@ -1456,11 +1588,11 @@
                         <h1 id="client-edit-title" class="main-title">Editar Cliente</h1>
                         <p class="commercial-page-description crm-page-description">Busca un cliente y actualiza su informaci&oacute;n, contactos, credenciales y servicios.</p>
                     </div>
-                </div>
-                <div class="record-actions-top commercial-action-bar crm-action-bar" role="group" aria-label="Acciones del cliente seleccionado">
-                    <asp:Button ID="btnGuardarSuperior" runat="server" Text="Guardar cambios" CssClass="btn btn-primary" OnClick="btnGuardarSuperior_Click" />
-                    <asp:HyperLink ID="lnkAccionVentaSuperior" runat="server" Text="Crear venta" CssClass="btn btn-primary"></asp:HyperLink>
-                    <asp:HyperLink ID="lnkAccionCotizacionSuperior" runat="server" Text="Crear cotizacion" CssClass="btn btn-primary"></asp:HyperLink>
+                    <div class="record-actions-top commercial-action-bar crm-action-bar" role="group" aria-label="Acciones del cliente seleccionado">
+                        <asp:Button ID="btnGuardarSuperior" runat="server" Text="Guardar cambios" CssClass="btn btn-primary" OnClick="btnGuardarSuperior_Click" />
+                        <asp:HyperLink ID="lnkAccionVentaSuperior" runat="server" Text="Crear venta" CssClass="btn btn-primary"></asp:HyperLink>
+                        <asp:HyperLink ID="lnkAccionCotizacionSuperior" runat="server" Text="Crear cotizacion" CssClass="btn btn-primary"></asp:HyperLink>
+                    </div>
                 </div>
                 <div class="crm-stage-flow commercial-stepper crm-stepper" role="list" aria-label="Etapas de la edici&oacute;n del cliente">
                     <div class="crm-stage-item commercial-step is-active" role="listitem" aria-current="step"><strong>1 Selecci&oacute;n</strong><span>Buscar cliente</span></div>
