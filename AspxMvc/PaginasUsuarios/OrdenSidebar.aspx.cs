@@ -70,8 +70,10 @@ namespace AspxMvc.PaginasUsuarios
         private void CargarGrupos()
         {
             Grupo.Items.Clear();
-            Grupo.Items.Add(new ListItem("Elementos principales", string.Empty));
             var menus = MenusModulo().ToList();
+            bool soloServicioCliente = EsExperticia && menus.Count(f => Padre(f) == string.Empty) == 1
+                && menus.Any(f => Padre(f) == string.Empty && Convert.ToString(f["descripcion"]) == "SERVICIO AL CLIENTE");
+            if (!soloServicioCliente) Grupo.Items.Add(new ListItem("Elementos principales", string.Empty));
             var padres = new HashSet<string>(menus.Select(Padre));
             var porId = menus.ToDictionary(f => Convert.ToString(f["id"]));
             foreach (var fila in menus.OrderBy(f => Convert.ToString(f["descripcion"])))
@@ -107,7 +109,13 @@ namespace AspxMvc.PaginasUsuarios
             foreach (DataRow fila in modulo.Rows)
                 if (SidebarOrden.EsCliente360(fila)) fila["padre"] = DBNull.Value;
             if (perfil == 1) modulo = SidebarOrden.FiltrarPorModulo(modulo, Modulo.SelectedValue);
+            if (EsExperticia) SidebarOrden.AgruparServicioCliente(modulo);
             return modulo.AsEnumerable();
+        }
+
+        private bool EsExperticia
+        {
+            get { return string.Equals(Modulo.SelectedValue, "EXPERTICIA", StringComparison.OrdinalIgnoreCase); }
         }
 
         private bool PerteneceAlModulo(DataRow fila)
@@ -127,7 +135,8 @@ namespace AspxMvc.PaginasUsuarios
             int perfil;
             if (!int.TryParse(Perfil.SelectedValue, out perfil)) return;
             var orden = SidebarOrden.ObtenerOrden(perfil);
-            foreach (var fila in MenusGrupo().OrderBy(f => orden.ContainsKey(Convert.ToInt32(f["id"])) ? orden[Convert.ToInt32(f["id"])] : int.MaxValue).ThenBy(f => Convert.ToInt32(f["id"])))
+            foreach (var fila in MenusGrupo().OrderBy(f => orden.ContainsKey(Convert.ToInt32(f["id"])) ? orden[Convert.ToInt32(f["id"])] : int.MaxValue)
+                .ThenBy(f => EsExperticia ? SidebarOrden.PosicionServicioCliente(f) : Convert.ToInt32(f["id"])))
                 Elementos.Items.Add(new ListItem(Convert.ToString(fila["descripcion"]), Convert.ToString(fila["id"])));
             if (Elementos.Items.Count > 0) Elementos.SelectedIndex = 0;
         }

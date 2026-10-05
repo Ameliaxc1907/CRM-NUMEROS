@@ -10,6 +10,17 @@ namespace AspxMvc.Clases
 {
     public static class SidebarOrden
     {
+        private static readonly string[] RutasServicioCliente =
+        {
+            "gestiontributaria/inicioserviciocliente.aspx",
+            "gestiontributaria/facturacionelectronica.aspx",
+            "gestiontributaria/firmaelectronica.aspx",
+            "gestiontributaria/principalflujo.aspx?gestiones=asignada",
+            "gestiontributaria/xperticia360.aspx",
+            "gestiontributaria/servicioclientecrm.aspx",
+            "gestiontributaria/historialdevueltas.aspx"
+        };
+
         private static SqlConnection Conexion()
         {
             var settings = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"]
@@ -167,6 +178,34 @@ namespace AspxMvc.Clases
             while (ruta.StartsWith("~/", StringComparison.Ordinal) || ruta.StartsWith("/", StringComparison.Ordinal))
                 ruta = ruta.StartsWith("~/", StringComparison.Ordinal) ? ruta.Substring(2) : ruta.Substring(1);
             return ruta.ToLowerInvariant();
+        }
+
+        public static int PosicionServicioCliente(DataRow fila)
+        {
+            int posicion = Array.IndexOf(RutasServicioCliente, NormalizarRutaMenu(Convert.ToString(fila["url"])));
+            return posicion < 0 ? int.MaxValue : posicion;
+        }
+
+        public static void AgruparServicioCliente(DataTable menu)
+        {
+            DataRow grupo = menu.AsEnumerable().FirstOrDefault(f =>
+            {
+                string texto = Convert.ToString(f["descripcion"]).Trim();
+                return texto.Equals("EXPERTICIA AL CLIENTE", StringComparison.OrdinalIgnoreCase)
+                    || texto.Equals("EXPERTICIA AI CLIENTE", StringComparison.OrdinalIgnoreCase)
+                    || texto.Equals("SERVICIO AL CLIENTE", StringComparison.OrdinalIgnoreCase);
+            });
+            if (grupo == null) return;
+            grupo["descripcion"] = "SERVICIO AL CLIENTE";
+            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE", "HISTORIAL DEVUELTAS" };
+            foreach (DataRow fila in menu.Rows)
+            {
+                if (fila == grupo) continue;
+                int posicion = PosicionServicioCliente(fila);
+                if (posicion == int.MaxValue) continue;
+                fila["padre"] = Convert.ToString(grupo["id"]);
+                fila["descripcion"] = textos[posicion];
+            }
         }
 
         public static bool EsCliente360(DataRow fila)
