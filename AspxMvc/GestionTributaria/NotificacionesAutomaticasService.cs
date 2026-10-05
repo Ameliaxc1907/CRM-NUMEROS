@@ -135,9 +135,9 @@ namespace AspxMvc
 
         internal static void RegistrarConFlujo(Datos.DB_9AE444_facturacionAvEntities db,
             Datos.GTCLIENTESSERVICIOS venta, int emisorId, IEnumerable<int> receptores,
-            string evento, string accion, bool unica = true)
+            string evento, string accion, bool unica = true, bool siempre = false)
         {
-            CrearMensajes(db, venta, emisorId, receptores, evento, accion, unica);
+            CrearMensajes(db, venta, emisorId, receptores, evento, accion, unica, siempre);
         }
 
         internal static void ProcesarTransferenciasCobranza()
@@ -171,13 +171,13 @@ namespace AspxMvc
 
         private static void CrearMensajes(Datos.DB_9AE444_facturacionAvEntities db,
             Datos.GTCLIENTESSERVICIOS venta, int emisorId, IEnumerable<int> receptores,
-            string evento, string accion, bool unica)
+            string evento, string accion, bool unica, bool siempre = false)
         {
             int remitente = ResolverRemitente(db, emisorId);
             string contexto = ConstruirContexto(db, venta);
             foreach (int receptor in receptores.Where(a => a > 0).Distinct())
             {
-                bool existe = db.Mensajes.Any(a => a.idServicio == venta.sec
+                bool existe = !siempre && db.Mensajes.Any(a => a.idServicio == venta.sec
                     && a.DestinatarioID == receptor
                     && a.origen == Origen
                     && a.estado == evento

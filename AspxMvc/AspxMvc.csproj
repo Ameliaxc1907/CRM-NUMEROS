@@ -629,6 +629,10 @@
     <None Include="tailwind.config.js" />
     <Content Include="PaginasUsuarios\IngresoSistema2.aspx" />
     <Content Include="PaginasUsuarios\Perfiles.aspx" />
+    <Content Include="PaginasUsuarios\OrdenSidebar.aspx" />
+    <Content Include="GestionTributaria\HistorialDevueltas.aspx" />
+    <Content Include="db\20261005_002_historial_devueltas.sql" />
+    <Content Include="db\20261005_001_sidebar_orden_perfil.sql" />
     <Content Include="PaginasUsuarios\permisos.aspx" />
     <Content Include="PaginasUsuarios\permisosUsuarios.aspx" />
     <Content Include="Principal.aspx" />
@@ -697,6 +701,16 @@
     </Compile>
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Clases\Administracion.cs" />
+    <Compile Include="Clases\SidebarOrden.cs" />
+    <Compile Include="GestionTributaria\HistorialDevueltasService.cs" />
+    <Compile Include="GestionTributaria\HistorialDevueltas.aspx.cs">
+      <DependentUpon>HistorialDevueltas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaginasUsuarios\OrdenSidebar.aspx.cs">
+      <DependentUpon>OrdenSidebar.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="Clases\AdminUsuario.cs" />
     <Compile Include="Clases\Administrativo_DataAccess.cs" />
     <Compile Include="Clases\AppLoaderResponseFilter.cs" />

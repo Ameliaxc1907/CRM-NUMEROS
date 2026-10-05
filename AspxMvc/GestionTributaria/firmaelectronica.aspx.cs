@@ -64,49 +64,29 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        [System.Web.Services.WebMethod(EnableSession = true)]
-        public static List<string> BuscarSugerencias(string termino)
+        private void CargarSugerenciasBusqueda(DataTable ventas)
         {
-            if (HttpContext.Current.Session["userName"] == null)
-                return new List<string>();
-
-            termino = (termino ?? string.Empty).Trim();
-            if (termino.Length < 2)
-                return new List<string>();
-
-            const string consulta = @"
-                SELECT TOP (15) Sugerencias.Valor
-                FROM GTCLIENTESSERVICIOS V
-                INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
-                INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
-                CROSS APPLY (VALUES
-                    (LTRIM(RTRIM(C.nombreRazonSocial))),
-                    (LTRIM(RTRIM(C.numeroIdentificacion))),
-                    (ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec)))
-                ) Sugerencias(Valor)
-                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
-                  AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
-                  AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
-                  AND NULLIF(Sugerencias.Valor, '') IS NOT NULL
-                  AND Sugerencias.Valor LIKE @Busqueda
-                GROUP BY Sugerencias.Valor
-                ORDER BY Sugerencias.Valor";
-
-            List<string> sugerencias = new List<string>();
-            string conexionTexto = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
-            using (SqlConnection conexion = new SqlConnection(conexionTexto))
-            using (SqlCommand comando = new SqlCommand(consulta, conexion))
+            SortedSet<string> valores = new SortedSet<string>(StringComparer.CurrentCultureIgnoreCase);
+            foreach (DataRow venta in ventas.Rows)
             {
-                comando.Parameters.Add("@Busqueda", SqlDbType.VarChar, 180).Value = "%" + termino + "%";
-                conexion.Open();
-                using (SqlDataReader lector = comando.ExecuteReader())
+                string[] candidatos =
                 {
-                    while (lector.Read())
-                        sugerencias.Add(Convert.ToString(lector["Valor"]));
-                }
+                    Convert.ToString(venta["Cliente"]).Trim(),
+                    Convert.ToString(venta["Identificacion"]).Trim(),
+                    Convert.ToString(venta["Proceso"]).Trim()
+                };
+                foreach (string candidato in candidatos)
+                    if (!string.IsNullOrEmpty(candidato))
+                        valores.Add(candidato);
             }
 
-            return sugerencias;
+            DataTable sugerencias = new DataTable();
+            sugerencias.Columns.Add("Valor", typeof(string));
+            foreach (string valor in valores)
+                sugerencias.Rows.Add(valor);
+
+            rptSugerenciasBusqueda.DataSource = sugerencias;
+            rptSugerenciasBusqueda.DataBind();
         }
 
         protected void btnConsultar_Click(object sender, EventArgs e)
@@ -939,6 +919,7 @@ namespace AspxMvc.GestionTributaria
                 using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
                     adaptador.Fill(ventas);
 
+                CargarSugerenciasBusqueda(ventas);
                 gvVentas.DataSource = ventas;
                 gvVentas.DataBind();
                 pnlVacio.Visible = ventas.Rows.Count == 0;

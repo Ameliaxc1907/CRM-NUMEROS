@@ -60,6 +60,7 @@ namespace AspxMvc
                     else
                         cargaMenu();
                     PrepararMenuLateral(RadMenu1.Items, 0);
+                    Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
 
                     string url = (string)Session["url"];
                     RadMenuItem item = RadMenu1.FindItemByUrl(url);
@@ -90,7 +91,9 @@ namespace AspxMvc
 
         private void EnlazarMenu(DataTable menu)
         {
+            Clases.SidebarOrden.CompletarCliente360(menu);
             RadMenu1.DataTextField = "descripcion";
+            RadMenu1.DataValueField = "id";
             RadMenu1.DataFieldID = "id";
             RadMenu1.DataFieldParentID = "padre";
             RadMenu1.DataNavigateUrlField = "url";

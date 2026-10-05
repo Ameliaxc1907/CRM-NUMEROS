@@ -10,12 +10,14 @@ namespace AspxMvc.PaginasUsuarios
 {
     public partial class Perfiles : System.Web.UI.Page
     {
+        protected HyperLink OrdenSidebarLink;
         DataSet dataSetArbol;
         DataSet dataSetArbolVertical;
         string consulta;
         Clases.sqlMetodos sql = new Clases.sqlMetodos();
         protected void Page_Load(object sender, EventArgs e)
         {
+            OrdenSidebarLink.Visible = Convert.ToString(Session["tipouser"]) == "1";
 
             if (Session["userName"] == null)
                 Response.Redirect("IngresoSistema.aspx");

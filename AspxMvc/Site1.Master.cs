@@ -94,6 +94,7 @@ namespace AspxMvc
                     LimitarMenuFlujoAnalisis();
                     OcultarCierreDiaCobranza();
                     PrepararMenuLateral(RadMenu1.Items, 0);
+                    Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
                     
                     if (ObtenerModuloActual().ToUpperInvariant().Contains("COMERCIAL"))
                     {
@@ -473,9 +474,11 @@ namespace AspxMvc
 
         private void EnlazarMenu(DataTable menu)
         {
+            Clases.SidebarOrden.CompletarCliente360(menu);
             if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
                 menu = FiltrarMenuPorModulo(menu);
             RadMenu1.DataTextField = "descripcion";
+            RadMenu1.DataValueField = "id";
             RadMenu1.DataFieldID = "id";
             RadMenu1.DataFieldParentID = "padre";
             RadMenu1.DataNavigateUrlField = "url";
@@ -485,126 +488,7 @@ namespace AspxMvc
 
         private DataTable FiltrarMenuPorModulo(DataTable menu)
         {
-            if (menu == null || menu.Rows.Count == 0)
-                return menu;
-
-            string modulo = ObtenerModuloActual().Trim().ToUpperInvariant();
-            HashSet<string> rutasPermitidas = null;
-
-            if (modulo == "ANALISIS")
-            {
-                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "gestiontributaria/principalflujo.aspx",
-                    "gestiontributaria/oportunidadtramite.aspx",
-                    "gestiontributaria/tramitesanalisis.aspx",
-                    "gestiontributaria/seguimiento.aspx",
-                    "gestiontributaria/ordenesdevoluciones.aspx",
-                    "gestiontributaria/xperticia360.aspx"
-                };
-            }
-            else if (modulo == "COMERCIAL")
-            {
-                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "gestiontributaria/gtventas.aspx",
-                    "gestiontributaria/gtventasedicion.aspx",
-                    "gestiontributaria/ventasconsultas.aspx",
-                    "gestiontributaria/ventadevoluciones.aspx",
-                    "gestiontributaria/gtventas.aspx?modo=devoluciones",
-                    "gestiontributaria/principalflujo.aspx?gestiones=asignada",
-                    "mantenimientos/clientes.aspx",
-                    "gestiontributaria/gtclientesedicion.aspx",
-                    "gestiontributaria/clientesreporte.aspx",
-                    "gestiontributaria/gtventas.aspx?modo=cotizacion",
-                    "gestiontributaria/repositoriocotizaciones.aspx",
-                    "gestiontributaria/iniciocoordinador.aspx",
-                    "gestiontributaria/crmprospectos.aspx",
-                    "gestiontributaria/oportunidades.aspx",
-                    "gestiontributaria/oportunidades.aspx?vista=crear",
-                    "mantenimientos/servicioscliente.aspx?op=nuevo",
-                    "mantenimientos/servicioscliente.aspx?op=consultas",
-                    "gestiontributaria/xperticia360.aspx"
-                };
-            }
-            else if (modulo == "EXPERTICIA")
-            {
-                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "gestiontributaria/inicioserviciocliente.aspx",
-                    "gestiontributaria/facturacionelectronica.aspx",
-                    "gestiontributaria/firmaelectronica.aspx",
-                    "gestiontributaria/principalflujo.aspx?gestiones=asignada",
-                    "gestiontributaria/servicioclientecrm.aspx",
-                    "gestiontributaria/xperticia360.aspx"
-                };
-            }
-            else if (modulo == "COBRANZA")
-            {
-                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "principal.aspx",
-                    "gestiontributaria/cobranza/gestioncartera.aspx",
-                    "gestiontributaria/cobranza/promesaspago.aspx",
-                    "gestiontributaria/cobranza/acuerdospago.aspx",
-                    "gestiontributaria/cobranza/recordatorios.aspx",
-                    "gestiontributaria/cobranza/estadocuenta.aspx",
-                    "gestiontributaria/cobranza/kpiscobranza.aspx",
-                    "gestiontributaria/cobranza/bitacoracobranza.aspx",
-                    "gestiontributaria/cobranza/registropago.aspx",
-                    "gestiontributaria/cobranza/asignacionpagos.aspx",
-                    "gestiontributaria/cobranza/reportescobranza.aspx",
-                    "gestiontributaria/cobranza/resumenpagos.aspx",
-                    "gestiontributaria/xperticia360.aspx"
-                };
-            }
-
-            if (rutasPermitidas == null)
-                return menu;
-
-            HashSet<string> idsPermitidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (DataRow fila in menu.Rows)
-            {
-                string descripcion = Convert.ToString(fila["descripcion"]).Trim();
-                bool esSeguimientoClienteRedundante = modulo == "EXPERTICIA"
-                    && string.Equals(descripcion, "SEGUIMIENTO CLIENTES", StringComparison.OrdinalIgnoreCase);
-                if (!esSeguimientoClienteRedundante
-                    && rutasPermitidas.Contains(NormalizarRutaMenu(Convert.ToString(fila["url"]))))
-                    idsPermitidos.Add(Convert.ToString(fila["id"]));
-            }
-
-            bool agregoPadre;
-            do
-            {
-                agregoPadre = false;
-                foreach (DataRow fila in menu.Rows)
-                {
-                    string id = Convert.ToString(fila["id"]);
-                    if (!idsPermitidos.Contains(id))
-                        continue;
-
-                    string padre = Convert.ToString(fila["padre"]).Trim();
-                    if (padre.Length > 0 && idsPermitidos.Add(padre))
-                        agregoPadre = true;
-                }
-            }
-            while (agregoPadre);
-
-            DataTable filtrado = menu.Clone();
-            foreach (DataRow fila in menu.Rows)
-            {
-                if (idsPermitidos.Contains(Convert.ToString(fila["id"])))
-                    filtrado.ImportRow(fila);
-            }
-            return filtrado;
-        }
-
-        private static string NormalizarRutaMenu(string ruta)
-        {
-            ruta = (ruta ?? string.Empty).Trim().Replace('\\', '/');
-            while (ruta.StartsWith("~/", StringComparison.Ordinal) || ruta.StartsWith("/", StringComparison.Ordinal))
-                ruta = ruta.StartsWith("~/", StringComparison.Ordinal) ? ruta.Substring(2) : ruta.Substring(1);
-            return ruta.ToLowerInvariant();
+            return Clases.SidebarOrden.FiltrarPorModulo(menu, ObtenerModuloActual());
         }
 
         private string ObtenerClaveMenu()
@@ -848,8 +732,9 @@ namespace AspxMvc
             RadMenuItem atencionCliente = BuscarItemPorUrl(RadMenu1.Items, urlAtencionCliente)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCIÓN CLIENTE")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCION CLIENTE");
+            RadMenuItem historialDevueltas = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/HistorialDevueltas.aspx");
 
-            RadMenuItem[] orden = { dashboard, facturacionElectronica, firmaElectronica, ventasDevueltas, cliente360, atencionCliente };
+            RadMenuItem[] orden = { dashboard, facturacionElectronica, firmaElectronica, ventasDevueltas, cliente360, atencionCliente, historialDevueltas };
             foreach (RadMenuItem item in orden.Where(a => a != null))
                 ExtraerItem(RadMenu1.Items, item);
 
@@ -861,7 +746,7 @@ namespace AspxMvc
                 RadMenu1.Items.Insert(0, servicioCliente);
             }
 
-            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE" };
+            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE", "HISTORIAL DEVUELTAS" };
             for (int i = 0; i < orden.Length; i++)
             {
                 if (orden[i] == null)
