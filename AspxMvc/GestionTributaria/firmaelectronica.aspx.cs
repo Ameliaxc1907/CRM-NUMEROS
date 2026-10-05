@@ -44,6 +44,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             txtBuscar.Attributes["list"] = "firmaSugerenciasBusqueda";
+            chkCorreoAdjuntarEvidencia.InputAttributes["class"] = "radPreventDecorate";
 
             if (!IsPostBack)
             {
@@ -400,6 +401,7 @@ namespace AspxMvc.GestionTributaria
             if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
             {
                 MostrarMensaje("Seleccione nuevamente la orden.", false);
+                ReabrirModalCorreo();
                 return;
             }
 
@@ -407,42 +409,81 @@ namespace AspxMvc.GestionTributaria
             if (contacto == null || string.IsNullOrWhiteSpace(contacto.Correo))
             {
                 MostrarMensaje("El cliente no tiene un correo electrónico registrado.", false);
+                ReabrirModalCorreo();
                 return;
             }
             if (string.IsNullOrWhiteSpace(txtCorreoAsunto.Text) || string.IsNullOrWhiteSpace(txtCorreoMensaje.Text))
             {
                 MostrarMensaje("Ingrese el asunto y el mensaje del correo.", false);
-                ScriptManager.RegisterStartupScript(this, GetType(), "abrirCorreo", "document.getElementById('feCorreoModal').style.display='flex';", true);
+                ReabrirModalCorreo();
                 return;
             }
 
-            byte[] adjunto;
-            string nombreAdjunto;
-            string errorAdjunto;
-            if (!ObtenerAdjuntoCorreo(ventaId, out adjunto, out nombreAdjunto, out errorAdjunto))
+            string cc;
+            string cco;
+            if (!ValidarDestinatariosOpcionales(txtCorreoCC.Text, out cc)
+                || !ValidarDestinatariosOpcionales(txtCorreoCCO.Text, out cco))
             {
-                MostrarMensaje(errorAdjunto, false);
-                ScriptManager.RegisterStartupScript(this, GetType(), "abrirCorreo", "document.getElementById('feCorreoModal').style.display='flex';", true);
+                MostrarMensaje("Revise las direcciones ingresadas en Copia y Copia oculta.", false);
+                ReabrirModalCorreo();
                 return;
+            }
+
+            bool pieAutomatico = !string.Equals(ddlCorreoPie.SelectedValue, "MANUAL", StringComparison.OrdinalIgnoreCase);
+            if (!pieAutomatico && string.IsNullOrWhiteSpace(txtCorreoPieManual.Text) && !fuCorreoPieImagen.HasFile)
+            {
+                MostrarMensaje("Ingrese el texto del pie de página o seleccione una imagen.", false);
+                ReabrirModalCorreo();
+                return;
+            }
+
+            byte[] adjunto = null;
+            string nombreAdjunto = null;
+            if (chkCorreoAdjuntarEvidencia.Checked)
+            {
+                string errorAdjunto;
+                if (!ObtenerAdjuntoCorreo(ventaId, out adjunto, out nombreAdjunto, out errorAdjunto))
+                {
+                    MostrarMensaje(errorAdjunto, false);
+                    ReabrirModalCorreo();
+                    return;
+                }
             }
 
             try
             {
-                string mensaje = HttpUtility.HtmlEncode(txtCorreoMensaje.Text).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
-                bool enviado = new CrmComunicaciones().EnviarCorreo(UsuarioActual, ventaId, contacto.Correo.Trim(),
-                    txtCorreoAsunto.Text.Trim(), mensaje, adjunto, nombreAdjunto, false, false);
-                if (!enviado)
+                byte[] pieImagen;
+                string pieImagenNombre;
+                string errorPie;
+                if (!ObtenerImagenPieCorreo(pieAutomatico, out pieImagen, out pieImagenNombre, out errorPie))
                 {
-                    MostrarMensaje("El usuario no tiene una cuenta de correo activa configurada en el CRM.", false);
+                    MostrarMensaje(errorPie, false);
+                    ReabrirModalCorreo();
                     return;
                 }
 
-                Cliente360ActividadService.RegistrarVenta(ventaId, UsuarioActual, "Evidencia de firma electrónica enviada por correo");
+                string mensaje = HttpUtility.HtmlEncode(txtCorreoMensaje.Text).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
+                if (!pieAutomatico && !string.IsNullOrWhiteSpace(txtCorreoPieManual.Text))
+                    mensaje += "<br/><br/>" + HttpUtility.HtmlEncode(txtCorreoPieManual.Text).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
+                bool enviado = new CrmComunicaciones().EnviarCorreo(UsuarioActual, ventaId, contacto.Correo.Trim(),
+                    txtCorreoAsunto.Text.Trim(), mensaje, adjunto, nombreAdjunto, false, false,
+                    cc, cco, false, true, pieImagen, pieImagenNombre);
+                if (!enviado)
+                {
+                    MostrarMensaje("El usuario no tiene una cuenta de correo activa configurada en el CRM.", false);
+                    ReabrirModalCorreo();
+                    return;
+                }
+
+                Cliente360ActividadService.RegistrarVenta(ventaId, UsuarioActual,
+                    adjunto == null ? "Correo de firma electrónica enviado al cliente" : "Evidencia de firma electrónica enviada por correo");
                 MostrarMensaje("Correo enviado correctamente al cliente.", true);
+                ScriptManager.RegisterStartupScript(this, GetType(), "cerrarCorreo", "feCerrarCorreo();if(window.AppGlobalLoader)window.AppGlobalLoader.hide();", true);
             }
             catch
             {
                 MostrarMensaje("No fue posible enviar el correo con la configuración actual del CRM.", false);
+                ReabrirModalCorreo();
             }
         }
 
@@ -564,6 +605,90 @@ namespace AspxMvc.GestionTributaria
             txtCorreoPara.Text = hfCorreoCliente.Value;
             txtCorreoAsunto.Text = "Confirmación del proceso " + txtReferenciaEfact.Text;
             lblCorreoAdjunto.Text = string.IsNullOrWhiteSpace(evidencia) ? "Evidencia pendiente de seleccionar" : evidencia;
+            txtCorreoCC.Text = string.Empty;
+            txtCorreoCCO.Text = string.Empty;
+            chkCorreoAdjuntarEvidencia.Checked = !string.IsNullOrWhiteSpace(evidencia) || fuEvidencia.HasFile;
+            ddlCorreoPie.SelectedValue = "AUTO";
+            txtCorreoPieManual.Text = string.Empty;
+        }
+
+        private void ReabrirModalCorreo()
+        {
+            ScriptManager.RegisterStartupScript(this, GetType(), "abrirCorreo",
+                "feMostrarErrorCorreo('" + HttpUtility.JavaScriptStringEncode(lblMensaje.Text) + "');", true);
+        }
+
+        private bool ObtenerImagenPieCorreo(bool automatico, out byte[] contenido, out string nombre, out string error)
+        {
+            contenido = null;
+            nombre = null;
+            error = string.Empty;
+            if (automatico)
+            {
+                string ruta = Server.MapPath("~/imagenes/pie-correo-pruebas.png");
+                if (!File.Exists(ruta))
+                {
+                    error = "La imagen del pie automático no está disponible.";
+                    return false;
+                }
+                contenido = File.ReadAllBytes(ruta);
+                nombre = "pie-correo-pruebas.png";
+                return true;
+            }
+
+            if (!fuCorreoPieImagen.HasFile)
+                return true;
+
+            string extension = Path.GetExtension(fuCorreoPieImagen.FileName).ToLowerInvariant();
+            int tamano = fuCorreoPieImagen.PostedFile.ContentLength;
+            if ((extension != ".png" && extension != ".jpg" && extension != ".jpeg")
+                || tamano <= 0 || tamano > 2 * 1024 * 1024)
+            {
+                error = "La imagen del pie debe ser PNG o JPG y no superar 2 MB.";
+                return false;
+            }
+
+            contenido = fuCorreoPieImagen.FileBytes;
+            bool png = contenido.Length >= 8 && contenido[0] == 0x89 && contenido[1] == 0x50
+                && contenido[2] == 0x4E && contenido[3] == 0x47 && contenido[4] == 0x0D
+                && contenido[5] == 0x0A && contenido[6] == 0x1A && contenido[7] == 0x0A;
+            bool jpg = contenido.Length >= 3 && contenido[0] == 0xFF && contenido[1] == 0xD8
+                && contenido[2] == 0xFF;
+            if (extension == ".png" ? !png : !jpg)
+            {
+                error = "El archivo seleccionado no corresponde a una imagen PNG o JPG válida.";
+                return false;
+            }
+
+            nombre = Path.GetFileName(fuCorreoPieImagen.FileName);
+            return true;
+        }
+
+        private static bool ValidarDestinatariosOpcionales(string valor, out string normalizado)
+        {
+            normalizado = string.Empty;
+            if (string.IsNullOrWhiteSpace(valor))
+                return true;
+
+            List<string> correos = new List<string>();
+            foreach (string elemento in valor.Split(new[] { ';', ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string correo = elemento.Trim();
+                try
+                {
+                    var direccion = new System.Net.Mail.MailAddress(correo);
+                    if (!string.Equals(direccion.Address, correo, StringComparison.OrdinalIgnoreCase))
+                        return false;
+                    correos.Add(direccion.Address);
+                }
+                catch (FormatException)
+                {
+                    return false;
+                }
+            }
+
+            normalizado = string.Join(";", correos);
+            return correos.Count > 0;
         }
 
         private bool ObtenerAdjuntoCorreo(int ventaId, out byte[] contenido, out string nombre, out string error)

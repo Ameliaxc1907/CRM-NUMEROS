@@ -608,6 +608,7 @@
     <Content Include="imagenes\GRABAR.png" />
     <Content Include="imagenes\LOGO.png" />
     <Content Include="imagenes\numeros-logo.png" />
+    <Content Include="imagenes\pie-correo-pruebas.png" />
     <Content Include="imagenes\Ok.ico" />
     <Content Include="imagenes\principal.jpg" />
     <Content Include="imagenes\retorno.png" />

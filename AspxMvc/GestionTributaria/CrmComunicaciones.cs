@@ -27,7 +27,7 @@ namespace AspxMvc.GestionTributaria
             connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
         }
 
-        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false, bool registrarInteraccion = true, string cc = null)
+        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false, bool registrarInteraccion = true, string cc = null, string cco = null, bool incluirFirmaAutomatica = true, bool usarOpcionesAvanzadas = false, byte[] pieImagenBytes = null, string pieImagenNombre = null)
         {
             try
             {
@@ -61,10 +61,21 @@ namespace AspxMvc.GestionTributaria
                 var mimeMsg = new MimeMessage();
                 mimeMsg.From.Add(new MailboxAddress(Convert.ToString(smtpConf["RemitenteNombre"]), Convert.ToString(smtpConf["Usuario"])));
                 mimeMsg.To.Add(new MailboxAddress("", destinatario));
+                if (usarOpcionesAvanzadas)
+                {
+                    AgregarDestinatarios(mimeMsg.Cc, cc);
+                    AgregarDestinatarios(mimeMsg.Bcc, cco);
+                }
                 mimeMsg.Subject = asunto + " [CRM-" + idOportunidad + "]";
 
                 var builder = new BodyBuilder();
-                builder.HtmlBody = mensaje + "<br/><br/>" + firma;
+                builder.HtmlBody = mensaje + (usarOpcionesAvanzadas && !incluirFirmaAutomatica ? string.Empty : "<br/><br/>" + firma);
+                if (usarOpcionesAvanzadas && pieImagenBytes != null && pieImagenBytes.Length > 0 && !string.IsNullOrWhiteSpace(pieImagenNombre))
+                {
+                    var imagenPie = builder.LinkedResources.Add(pieImagenNombre, pieImagenBytes);
+                    imagenPie.ContentId = MimeKit.Utils.MimeUtils.GenerateMessageId();
+                    builder.HtmlBody += "<br/><br/><img src=\"cid:" + imagenPie.ContentId + "\" alt=\"Pie de página\" width=\"600\" style=\"display:block;width:100%;max-width:600px;height:auto;\" />";
+                }
 
                 if (adjuntoBytes != null && adjuntoBytes.Length > 0 && !string.IsNullOrEmpty(adjuntoNombre))
                 {
@@ -113,6 +124,15 @@ namespace AspxMvc.GestionTributaria
                     RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, mensaje + " | Error: " + ex.Message, "ERROR", null, esServicioCliente);
                 throw new Exception("Fallo al enviar correo: " + ex.Message, ex);
             }
+        }
+
+        private static void AgregarDestinatarios(InternetAddressList lista, string destinatarios)
+        {
+            if (string.IsNullOrWhiteSpace(destinatarios))
+                return;
+
+            foreach (string destinatario in destinatarios.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries))
+                lista.Add(new MailboxAddress("", destinatario.Trim()));
         }
 
         public void SincronizarCorreosEntrantes(int idUsuario, bool esServicioCliente = false)

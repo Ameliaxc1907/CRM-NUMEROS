@@ -754,6 +754,92 @@
             background: #f8fafc;
         }
 
+        #fePage .fe-mail-addresses {
+            display: grid;
+            gap: 12px;
+        }
+        #fePage .fe-mail-list { min-height: 58px; resize: vertical; }
+        #fePage .fe-mail-hint { margin: 0; color: #64748b; font-size: .73rem; }
+        #fePage .fe-mail-option {
+            padding: 11px 12px;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            background: #f8fbff;
+        }
+        #fePage .fe-mail-option .fe-mail-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #fePage .fe-mail-option .fe-mail-check input[type="checkbox"] {
+            width: 16px !important;
+            height: 16px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            appearance: auto !important;
+            accent-color: #0284c7;
+            box-shadow: none !important;
+        }
+        #fePage .fe-mail-option .fe-mail-check label {
+            display: inline !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            color: #334155 !important;
+            font-size: .78rem;
+            font-weight: 700;
+            line-height: 1.3;
+            text-transform: none;
+            box-shadow: none !important;
+            cursor: pointer;
+        }
+        #fePage .fe-mail-attachment {
+            display: block;
+            margin-top: 6px;
+            color: #475569;
+            font-size: .76rem;
+        }
+        #fePage .fe-mail-footer-manual { display: none; }
+        #fePage .fe-mail-footer-manual.is-visible { display: block; }
+        #fePage .fe-mail-footer-auto {
+            padding: 10px;
+            border: 1px solid #dbeafe;
+            border-radius: 8px;
+            background: #fff;
+        }
+        #fePage .fe-mail-footer-auto.is-hidden { display: none; }
+        #fePage .fe-mail-footer-auto img { display: block; width: 100%; height: auto; }
+        #fePage .fe-mail-footer-manual .fe-field + .fe-field { margin-top: 12px; }
+        #fePage .fe-mail-footer-manual input[type="file"]::file-selector-button {
+            margin-right: 10px;
+            padding: 5px 9px;
+            border: 1px solid #bfd5e5;
+            border-radius: 5px;
+            background: #f0f9ff;
+            color: #0369a1;
+            cursor: pointer;
+        }
+        #fePage .fe-mail-dialog {
+            display: flex;
+            max-height: calc(100vh - 40px);
+            flex-direction: column;
+        }
+        #fePage .fe-mail-dialog .fe-return-body { overflow-y: auto; }
+        #fePage .fe-mail-dialog .fe-message { margin: 0; }
+        #fePage .fe-mail-dialog .fe-btn {
+            border-color: #0284c7 !important;
+            background: #0284c7 !important;
+            background-image: none !important;
+            color: #fff !important;
+            text-indent: 0 !important;
+        }
+        #fePage .fe-mail-dialog .fe-btn--secondary {
+            border-color: #bfd5e5 !important;
+            background: #fff !important;
+            color: #0369a1 !important;
+        }
+
         #fePage .fe-grid .pagination td {
             padding: 12px;
             text-align: center;
@@ -1052,15 +1138,27 @@
         </asp:Panel>
 
         <div id="feCorreoModal" class="fe-return-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="feCorreoTitulo">
-            <div class="fe-return-dialog">
+            <div class="fe-return-dialog fe-mail-dialog">
                 <div class="fe-return-header">
                     <strong id="feCorreoTitulo">ENVIAR CORREO</strong>
-                    <span>La evidencia seleccionada se adjuntará al mensaje.</span>
+                    <span>Configure destinatarios, evidencia y pie de página antes de enviar.</span>
                 </div>
                 <div class="fe-return-body">
+                    <div id="feCorreoError" class="fe-message fe-message--error" role="alert" style="display:none;"></div>
                     <div class="fe-field">
                         <label for="<%= txtCorreoPara.ClientID %>">Para</label>
                         <asp:TextBox ID="txtCorreoPara" runat="server" CssClass="fe-input" ReadOnly="True"></asp:TextBox>
+                    </div>
+                    <div class="fe-mail-addresses">
+                        <p class="fe-mail-hint">Para agregar varios destinatarios, escriba un correo por línea en cada campo.</p>
+                        <div class="fe-field">
+                            <label for="<%= txtCorreoCC.ClientID %>">Copia (CC)</label>
+                            <asp:TextBox ID="txtCorreoCC" runat="server" CssClass="fe-input fe-mail-list" TextMode="MultiLine" Rows="2" MaxLength="500" placeholder="Un correo por línea"></asp:TextBox>
+                        </div>
+                        <div class="fe-field">
+                            <label for="<%= txtCorreoCCO.ClientID %>">Copia oculta (CCO)</label>
+                            <asp:TextBox ID="txtCorreoCCO" runat="server" CssClass="fe-input fe-mail-list" TextMode="MultiLine" Rows="2" MaxLength="500" placeholder="Un correo por línea"></asp:TextBox>
+                        </div>
                     </div>
                     <div class="fe-field">
                         <label for="<%= txtCorreoAsunto.ClientID %>">Asunto</label>
@@ -1070,11 +1168,35 @@
                         <label for="<%= txtCorreoMensaje.ClientID %>">Mensaje</label>
                         <asp:TextBox ID="txtCorreoMensaje" runat="server" CssClass="fe-input fe-textarea" TextMode="MultiLine" MaxLength="2000"></asp:TextBox>
                     </div>
-                    <div class="fe-field"><strong>Adjunto:</strong> <asp:Label ID="lblCorreoAdjunto" runat="server" Text="Evidencia pendiente de seleccionar"></asp:Label></div>
+                    <div class="fe-mail-option">
+                        <asp:CheckBox ID="chkCorreoAdjuntarEvidencia" runat="server" CssClass="fe-mail-check" Checked="True" Text="Adjuntar evidencia de finalización" />
+                        <span class="fe-mail-attachment"><strong>Archivo:</strong> <asp:Label ID="lblCorreoAdjunto" runat="server" Text="Evidencia pendiente de seleccionar"></asp:Label></span>
+                    </div>
+                    <div class="fe-field">
+                        <label for="<%= ddlCorreoPie.ClientID %>">Pie de página</label>
+                        <asp:DropDownList ID="ddlCorreoPie" runat="server" CssClass="fe-select" onchange="feActualizarPieCorreo();">
+                            <asp:ListItem Value="AUTO" Text="Automático (imagen de prueba)"></asp:ListItem>
+                            <asp:ListItem Value="MANUAL" Text="Manual"></asp:ListItem>
+                        </asp:DropDownList>
+                    </div>
+                    <div id="feCorreoPieAutomatico" class="fe-mail-footer-auto">
+                        <img src='<%= ResolveUrl("~/imagenes/pie-correo-pruebas.png") %>' alt="Vista previa del pie de página automático" />
+                    </div>
+                    <div id="feCorreoPieManual" class="fe-mail-footer-manual">
+                        <div class="fe-field">
+                            <label for="<%= txtCorreoPieManual.ClientID %>">Texto del pie (opcional)</label>
+                            <asp:TextBox ID="txtCorreoPieManual" runat="server" CssClass="fe-input fe-textarea" TextMode="MultiLine" MaxLength="1000" placeholder="Escriba el texto que se agregará al correo."></asp:TextBox>
+                        </div>
+                        <div class="fe-field">
+                            <label for="<%= fuCorreoPieImagen.ClientID %>">Imagen del pie (opcional)</label>
+                            <asp:FileUpload ID="fuCorreoPieImagen" runat="server" CssClass="fe-input radPreventDecorate" accept=".png,.jpg,.jpeg,image/png,image/jpeg" />
+                            <small class="fe-mail-hint">PNG o JPG, máximo 2 MB. Ingrese texto o seleccione una imagen.</small>
+                        </div>
+                    </div>
                 </div>
                 <div class="fe-return-actions">
-                    <button type="button" class="fe-btn fe-btn--secondary" onclick="feCerrarCorreo();">CANCELAR</button>
-                    <asp:Button ID="btnEnviarCorreo" runat="server" Text="ENVIAR" CssClass="fe-btn" CausesValidation="False" OnClick="btnEnviarCorreo_Click" />
+                    <button type="button" class="fe-btn fe-btn--secondary radPreventDecorate" onclick="feCerrarCorreo();">CANCELAR</button>
+                    <asp:Button ID="btnEnviarCorreo" runat="server" Text="ENVIAR" CssClass="fe-btn radPreventDecorate" CausesValidation="False" OnClientClick="if (!fePrepararEnvioCorreo(this)) return false;" OnClick="btnEnviarCorreo_Click" />
                 </div>
             </div>
         </div>
@@ -1102,6 +1224,28 @@
                 return false;
             }
 
+            var feCorreoEnviando = false;
+
+            function fePrepararEnvioCorreo(boton) {
+                if (feCorreoEnviando) return false;
+                feCorreoEnviando = true;
+                boton.value = 'ENVIANDO...';
+                return true;
+            }
+
+            function feMostrarErrorCorreo(mensaje) {
+                var modal = document.getElementById('feCorreoModal');
+                var error = document.getElementById('feCorreoError');
+                error.textContent = mensaje;
+                error.style.display = 'block';
+                feCorreoEnviando = false;
+                document.getElementById('<%= btnEnviarCorreo.ClientID %>').value = 'ENVIAR';
+                feActualizarPieCorreo();
+                modal.style.display = 'flex';
+                modal.querySelector('.fe-return-body').scrollTop = 0;
+                if (window.AppGlobalLoader) window.AppGlobalLoader.hide();
+            }
+
             function feAbrirCorreo() {
                 var correo = document.getElementById('<%= hfCorreoCliente.ClientID %>').value;
                 if (!correo) {
@@ -1111,14 +1255,36 @@
                 document.getElementById('<%= txtCorreoPara.ClientID %>').value = correo;
                 var archivo = document.getElementById('<%= fuEvidencia.ClientID %>');
                 var adjunto = document.getElementById('<%= lblCorreoAdjunto.ClientID %>');
-                if (archivo && archivo.files && archivo.files.length)
+                var adjuntar = document.getElementById('<%= chkCorreoAdjuntarEvidencia.ClientID %>');
+                if (archivo && archivo.files && archivo.files.length) {
                     adjunto.textContent = archivo.files[0].name;
+                    if (adjuntar)
+                        adjuntar.checked = true;
+                }
+                feActualizarPieCorreo();
+                document.getElementById('feCorreoError').style.display = 'none';
                 document.getElementById('feCorreoModal').style.display = 'flex';
                 return false;
             }
 
+            function feActualizarPieCorreo() {
+                var tipo = document.getElementById('<%= ddlCorreoPie.ClientID %>');
+                var manual = document.getElementById('feCorreoPieManual');
+                var automatico = document.getElementById('feCorreoPieAutomatico');
+                if (tipo && manual && automatico) {
+                    manual.className = tipo.value === 'MANUAL'
+                        ? 'fe-mail-footer-manual is-visible'
+                        : 'fe-mail-footer-manual';
+                    automatico.className = tipo.value === 'AUTO'
+                        ? 'fe-mail-footer-auto'
+                        : 'fe-mail-footer-auto is-hidden';
+                }
+            }
+
             function feCerrarCorreo() {
                 document.getElementById('feCorreoModal').style.display = 'none';
+                document.getElementById('feCorreoError').style.display = 'none';
+                feCorreoEnviando = false;
             }
         </script>
 

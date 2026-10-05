@@ -1844,6 +1844,148 @@
         .solicitud-modal-meta span { display: block; margin-bottom: 3px; color: #64748b; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
         .solicitud-modal-meta strong { color: #173f68; font-size: 12px; }
         .solicitud-modal-message { min-height: 110px; padding: 16px; border: 1px solid #bae6fd; border-left: 4px solid #0284c7; border-radius: 9px; background: #f0f9ff; color: #173f68; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+        /* Presentación modal de la devolución; conserva controles y acciones existentes. */
+        .gestion-popover-card {
+            position: fixed !important;
+            inset: 0 !important;
+            z-index: 999999 !important;
+            width: auto !important;
+            max-width: none !important;
+            height: auto !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 20px !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: rgba(15, 23, 42, .62) !important;
+            box-shadow: none !important;
+            backdrop-filter: blur(3px);
+            box-sizing: border-box !important;
+        }
+        .gestion-popover-dialog {
+            width: min(620px, 100%);
+            max-height: calc(100vh - 40px);
+            overflow: auto;
+            border: 1px solid #bfdbfe;
+            border-radius: 16px;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, .28);
+        }
+        .gestion-popover-header {
+            min-height: 84px;
+            margin: 0 !important;
+            padding: 18px 20px !important;
+            border-bottom: 1px solid #dbeafe !important;
+            background: linear-gradient(135deg, #eff6ff, #e0f2fe) !important;
+            color: #0c4a6e !important;
+            box-sizing: border-box;
+        }
+        .popover-heading-copy { min-width: 0; }
+        .popover-header-title {
+            gap: 8px !important;
+            color: #0c4a6e !important;
+            font-size: 17px !important;
+            font-weight: 800 !important;
+        }
+        .popover-header-title svg { width: 16px !important; height: 16px !important; flex: 0 0 16px; }
+        .popover-header-subtitle {
+            display: block;
+            margin: 5px 0 0 24px;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+        .gestion-popover-body {
+            display: grid;
+            gap: 14px;
+            padding: 20px;
+        }
+        .gestion-popover-field { min-width: 0; }
+        .gestion-popover-body .popover-input-label {
+            margin: 0 0 6px !important;
+            color: #52677e !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+        }
+        .gestion-popover-body .management-response-input {
+            min-height: 86px !important;
+            margin: 0 !important;
+            padding: 10px 12px !important;
+            border: 1px solid #bfd5e5 !important;
+            border-radius: 8px !important;
+            color: #0f172a !important;
+            font-size: 13px !important;
+        }
+        .gestion-popover-body .flow-commercial-target {
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+        }
+        .gestion-popover-body .flow-commercial-target .flow-control-select {
+            width: 100% !important;
+            min-height: 40px !important;
+            padding: 8px 11px !important;
+            border: 1px solid #bfd5e5 !important;
+            border-radius: 8px !important;
+            background: #fff !important;
+            color: #0f172a !important;
+            font-size: 13px !important;
+        }
+        .gestion-popover-actions {
+            display: grid;
+            gap: 9px;
+            padding: 15px 20px;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+        .gestion-popover-actions .quote-approval-actions {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px !important;
+            margin: 0 !important;
+        }
+        .gestion-popover-actions .quote-approval-action.reject,
+        .gestion-popover-actions .management-return-action {
+            min-height: 40px !important;
+            padding: 8px 11px !important;
+            border: 1px solid #bfd5e5 !important;
+            border-radius: 8px !important;
+            background: #fff !important;
+            color: #0c4a6e !important;
+            font-size: 11.5px !important;
+            font-weight: 750 !important;
+            text-align: center !important;
+            box-shadow: none !important;
+        }
+        .gestion-popover-actions .quote-approval-action.reject:hover,
+        .gestion-popover-actions .management-return-action:hover {
+            border-color: #0284c7 !important;
+            background: #eff6ff !important;
+            color: #075985 !important;
+        }
+        .gestion-popover-header a.gestion-popover-close {
+            width: 32px !important;
+            height: 32px !important;
+            flex: 0 0 32px;
+            border-radius: 8px !important;
+            color: #64748b !important;
+            font-size: 22px !important;
+        }
+        .gestion-popover-header a.gestion-popover-close:hover {
+            background: rgba(255,255,255,.7) !important;
+            color: #0c4a6e !important;
+        }
+        @media (max-width: 680px) {
+            .gestion-popover-card { padding: 12px !important; }
+            .gestion-popover-dialog { max-height: calc(100vh - 24px); }
+            .gestion-popover-header,
+            .gestion-popover-body,
+            .gestion-popover-actions { padding-left: 15px !important; padding-right: 15px !important; }
+            .gestion-popover-actions .quote-approval-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
     </style>
 
     <telerik:RadAjaxLoadingPanel ID="RadAjaxLoadingPanel1" runat="server" Skin="Default"></telerik:RadAjaxLoadingPanel>
@@ -2136,31 +2278,41 @@
                                             </svg>
                                             <span>Devolver</span>
                                         </a>
-                                        <div class="gestion-popover-card" style="display: none;">
-                                            <div class="gestion-popover-header">
-                                                <div class="popover-header-title">
-                                                    <svg viewBox="0 0 20 20" width="13" height="13" fill="#0284c7">
-                                                        <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clip-rule="evenodd" />
-                                                    </svg>
-                                                    <span>Devolución / Observación</span>
+                                        <div class="gestion-popover-card" style="display: none;" onclick="if (event.target === this) { this.style.display = 'none'; }">
+                                            <div class="gestion-popover-dialog" role="dialog" aria-modal="true" aria-label="Devolución u observación">
+                                                <div class="gestion-popover-header">
+                                                    <div class="popover-heading-copy">
+                                                        <div class="popover-header-title">
+                                                            <svg viewBox="0 0 20 20" width="13" height="13" fill="#0284c7">
+                                                                <path fill-rule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clip-rule="evenodd" />
+                                                            </svg>
+                                                            <span>Devolución / Observación</span>
+                                                        </div>
+                                                        <span class="popover-header-subtitle">Seleccione el área que debe continuar la gestión.</span>
+                                                    </div>
+                                                    <a href="javascript:void(0);" role="button" class="gestion-popover-close" aria-label="Cerrar" onclick="cerrarGestionPopover(this, event); return false;">&times;</a>
                                                 </div>
-                                                <a href="javascript:void(0);" role="button" class="gestion-popover-close" onclick="cerrarGestionPopover(this, event); return false;">&times;</a>
+                                                <div class="gestion-popover-body">
+                                                    <div class="gestion-popover-field">
+                                                        <label class="popover-input-label">Motivo u Observación:</label>
+                                                        <asp:TextBox ID="txtGestionRetorno" runat="server" TextMode="MultiLine" Rows="3" CssClass="management-response-input" placeholder="Observación o motivo de devolución..."></asp:TextBox>
+                                                    </div>
+                                                    <div class="flow-commercial-target" runat="server" visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>
+                                                        <label class="popover-input-label">Destinatario en Comercial:</label>
+                                                        <asp:DropDownList ID="ddlDestinoComercial" runat="server" DataSourceID="SqlComercial" DataTextField="usu_nombre" DataValueField="usu_secuencial" AppendDataBoundItems="true" CssClass="flow-control-select">
+                                                            <asp:ListItem Value="0">Todos</asp:ListItem>
+                                                        </asp:DropDownList>
+                                                    </div>
+                                                </div>
+                                                <div class="gestion-popover-actions">
+                                                    <div class="quote-approval-actions">
+                                                        <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>A Comercial</asp:LinkButton>
+                                                        <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject" Visible='<%# MostrarEnvioServicioCliente(Eval("estadoProceso"), Eval("SERVICIO")) %>'>A Servicio Cliente</asp:LinkButton>
+                                                        <asp:LinkButton ID="btnDevolverCobranza" runat="server" CommandName="DevolverCobranza" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 11) %>'>A Cobranza</asp:LinkButton>
+                                                    </div>
+                                                    <asp:LinkButton ID="btnRetornarAnalisis" runat="server" CommandName="RetornarAnalisis" CssClass="quote-approval-action approve management-return-action" Visible='<%# PuedeRetornarAAnalisis(Eval("estadoProceso")) %>' Text='<%# TextoRetornoGestion(Eval("SERVICIO")) %>'></asp:LinkButton>
+                                                </div>
                                             </div>
-                                            <label class="popover-input-label">Motivo u Observación:</label>
-                                            <asp:TextBox ID="txtGestionRetorno" runat="server" TextMode="MultiLine" Rows="3" CssClass="management-response-input" placeholder="Observación o motivo de devolución..."></asp:TextBox>
-                                            <div class="flow-commercial-target" runat="server" visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>
-                                                <label class="popover-input-label">Destinatario en Comercial:</label>
-                                                <asp:DropDownList ID="ddlDestinoComercial" runat="server" DataSourceID="SqlComercial" DataTextField="usu_nombre" DataValueField="usu_secuencial" AppendDataBoundItems="true" CssClass="flow-control-select">
-                                                    <asp:ListItem Value="0">Todos</asp:ListItem>
-                                                </asp:DropDownList>
-                                            </div>
-                                            <div class="quote-approval-actions">
-                                                <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>A Comercial</asp:LinkButton>
-                                                <asp:LinkButton ID="btnDevolverAnalisis" runat="server" CommandName="DevolverAnalisis" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 6) %>'>A Análisis</asp:LinkButton>
-                                                <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject" Visible='<%# MostrarEnvioServicioCliente(Eval("estadoProceso"), Eval("SERVICIO")) %>'>A Servicio Cliente</asp:LinkButton>
-                                                <asp:LinkButton ID="btnDevolverCobranza" runat="server" CommandName="DevolverCobranza" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 11) %>'>A Cobranza</asp:LinkButton>
-                                            </div>
-                                            <asp:LinkButton ID="btnRetornarAnalisis" runat="server" CommandName="RetornarAnalisis" CssClass="quote-approval-action approve management-return-action" Visible='<%# PuedeRetornarAAnalisis(Eval("estadoProceso")) %>' Text='<%# TextoRetornoGestion(Eval("SERVICIO")) %>'></asp:LinkButton>
                                         </div>
                                     </div>
                                 </ItemTemplate>
@@ -2544,7 +2696,7 @@
                 if (!container) return;
                 var card = container.querySelector('.gestion-popover-card');
                 if (!card) return;
-                var isVisible = card.style.display === 'block';
+                var isVisible = card.style.display === 'flex';
 
                 // Cerrar otros popovers abiertos
                 document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
@@ -2552,27 +2704,7 @@
                 });
 
                 if (!isVisible) {
-                    card.style.display = 'block';
-                    card.style.position = 'fixed';
-                    card.style.zIndex = '999999';
-
-                    var rect = btn.getBoundingClientRect();
-                    var cardWidth = 320;
-                    var top = rect.bottom + 6;
-                    var left = rect.right - cardWidth;
-
-                    if (left < 10) left = 10;
-                    if (left + cardWidth > window.innerWidth - 10) {
-                        left = window.innerWidth - cardWidth - 10;
-                    }
-                    var altoEstimado = Math.min(card.scrollHeight || 390, window.innerHeight - 20);
-                    if (top + altoEstimado > window.innerHeight && rect.top > altoEstimado) {
-                        top = Math.max(10, rect.top - altoEstimado - 6);
-                    }
-
-                    card.style.top = top + 'px';
-                    card.style.left = left + 'px';
-                    card.style.width = cardWidth + 'px';
+                    card.style.display = 'flex';
 
                     var textarea = card.querySelector('textarea');
                     if (textarea) textarea.focus();
