@@ -424,6 +424,7 @@
                     <span class="header-subtitle">Configuración de Sistema</span>
                     <h2 class="main-title">ADMINISTRACIÓN PERFILES USUARIOS</h2>
                     <div class="status-badge">Módulo de Seguridad</div>
+                    <p><asp:HyperLink ID="OrdenSidebarLink" runat="server" NavigateUrl="~/PaginasUsuarios/OrdenSidebar.aspx" CssClass="btn-modern-action" Text="Ordenar sidebar por perfil" Visible="false" /></p>
                 </div>
             </header>
 

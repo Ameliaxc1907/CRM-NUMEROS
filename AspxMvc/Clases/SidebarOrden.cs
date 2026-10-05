@@ -1,0 +1,262 @@
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using Telerik.Web.UI;
+
+namespace AspxMvc.Clases
+{
+    public static class SidebarOrden
+    {
+        private static SqlConnection Conexion()
+        {
+            var settings = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"]
+                ?? ConfigurationManager.ConnectionStrings["TFacturacionConnectionString1"];
+            if (settings == null) throw new ConfigurationErrorsException("No existe una conexión para el sidebar.");
+            return new SqlConnection(settings.ConnectionString);
+        }
+
+        public static DataTable ObtenerMenus(int perfil)
+        {
+            const string query = @";WITH Permitidos AS (
+                SELECT M.id, M.padre, M.descripcion, M.tipo, M.url FROM dbo.MENU M
+                WHERE @perfil = 1
+                   OR EXISTS (SELECT 1 FROM dbo.PERFILES P WHERE P.idMenu=M.id AND P.idPerfil=@perfil)
+                   OR EXISTS (SELECT 1 FROM dbo.MENUACCESO A
+                              INNER JOIN dbo.Usuario U ON U.usu_secuencial=A.mac_idUser
+                              WHERE A.mac_idmenu=M.id AND U.tipoUsuario=@perfil)
+                   OR (@perfil IN (2,3) AND UPPER(LTRIM(RTRIM(M.descripcion)))='VENTAS DEVUELTAS')
+                   OR UPPER(LTRIM(RTRIM(M.descripcion))) IN ('CLIENTE 360','XPERTICIA 360')
+                UNION ALL
+                SELECT M.id, M.padre, M.descripcion, M.tipo, M.url FROM dbo.MENU M
+                INNER JOIN Permitidos H ON CONVERT(varchar(20),M.id)=LTRIM(RTRIM(H.padre))
+            ) SELECT DISTINCT id, padre, descripcion, tipo, url FROM Permitidos OPTION (MAXRECURSION 100)";
+            using (var conexion = Conexion())
+            using (var comando = new SqlCommand(query, conexion))
+            using (var adaptador = new SqlDataAdapter(comando))
+            {
+                comando.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
+                var tabla = new DataTable();
+                adaptador.Fill(tabla);
+                return tabla;
+            }
+        }
+
+        public static DataTable FiltrarPorModulo(DataTable menu, string modulo)
+        {
+            if (menu == null || menu.Rows.Count == 0)
+                return menu;
+
+            modulo = (modulo ?? string.Empty).Trim().ToUpperInvariant();
+            HashSet<string> rutasPermitidas = null;
+
+            if (modulo == "ANALISIS")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "gestiontributaria/principalflujo.aspx",
+                    "gestiontributaria/oportunidadtramite.aspx",
+                    "gestiontributaria/tramitesanalisis.aspx",
+                    "gestiontributaria/seguimiento.aspx",
+                    "gestiontributaria/ordenesdevoluciones.aspx",
+                    "gestiontributaria/xperticia360.aspx"
+                };
+            }
+            else if (modulo == "COMERCIAL")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "gestiontributaria/gtventas.aspx",
+                    "gestiontributaria/gtventasedicion.aspx",
+                    "gestiontributaria/ventasconsultas.aspx",
+                    "gestiontributaria/ventadevoluciones.aspx",
+                    "gestiontributaria/gtventas.aspx?modo=devoluciones",
+                    "gestiontributaria/principalflujo.aspx?gestiones=asignada",
+                    "mantenimientos/clientes.aspx",
+                    "gestiontributaria/gtclientesedicion.aspx",
+                    "gestiontributaria/clientesreporte.aspx",
+                    "gestiontributaria/gtventas.aspx?modo=cotizacion",
+                    "gestiontributaria/repositoriocotizaciones.aspx",
+                    "gestiontributaria/iniciocoordinador.aspx",
+                    "gestiontributaria/crmprospectos.aspx",
+                    "gestiontributaria/oportunidades.aspx",
+                    "gestiontributaria/oportunidades.aspx?vista=crear",
+                    "mantenimientos/servicioscliente.aspx?op=nuevo",
+                    "mantenimientos/servicioscliente.aspx?op=consultas",
+                    "gestiontributaria/xperticia360.aspx"
+                };
+            }
+            else if (modulo == "EXPERTICIA")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "gestiontributaria/inicioserviciocliente.aspx",
+                    "gestiontributaria/facturacionelectronica.aspx",
+                    "gestiontributaria/firmaelectronica.aspx",
+                    "gestiontributaria/principalflujo.aspx?gestiones=asignada",
+                    "gestiontributaria/servicioclientecrm.aspx",
+                    "gestiontributaria/xperticia360.aspx"
+                };
+            }
+            else if (modulo == "COBRANZA")
+            {
+                rutasPermitidas = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    "principal.aspx",
+                    "gestiontributaria/cobranza/gestioncartera.aspx",
+                    "gestiontributaria/cobranza/promesaspago.aspx",
+                    "gestiontributaria/cobranza/acuerdospago.aspx",
+                    "gestiontributaria/cobranza/recordatorios.aspx",
+                    "gestiontributaria/cobranza/estadocuenta.aspx",
+                    "gestiontributaria/cobranza/kpiscobranza.aspx",
+                    "gestiontributaria/cobranza/bitacoracobranza.aspx",
+                    "gestiontributaria/cobranza/registropago.aspx",
+                    "gestiontributaria/cobranza/asignacionpagos.aspx",
+                    "gestiontributaria/cobranza/reportescobranza.aspx",
+                    "gestiontributaria/cobranza/resumenpagos.aspx",
+                    "gestiontributaria/xperticia360.aspx"
+                };
+            }
+
+            if (rutasPermitidas == null)
+                return menu;
+
+            HashSet<string> idsPermitidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataRow fila in menu.Rows)
+            {
+                string descripcion = Convert.ToString(fila["descripcion"]).Trim();
+                bool esSeguimientoClienteRedundante = modulo == "EXPERTICIA"
+                    && string.Equals(descripcion, "SEGUIMIENTO CLIENTES", StringComparison.OrdinalIgnoreCase);
+                if (!esSeguimientoClienteRedundante
+                    && rutasPermitidas.Contains(NormalizarRutaMenu(Convert.ToString(fila["url"]))))
+                    idsPermitidos.Add(Convert.ToString(fila["id"]));
+            }
+
+            bool agregoPadre;
+            do
+            {
+                agregoPadre = false;
+                foreach (DataRow fila in menu.Rows)
+                {
+                    string id = Convert.ToString(fila["id"]);
+                    if (!idsPermitidos.Contains(id))
+                        continue;
+
+                    string padre = Convert.ToString(fila["padre"]).Trim();
+                    if (padre.Length > 0 && idsPermitidos.Add(padre))
+                        agregoPadre = true;
+                }
+            }
+            while (agregoPadre);
+
+            DataTable filtrado = menu.Clone();
+            foreach (DataRow fila in menu.Rows)
+            {
+                if (idsPermitidos.Contains(Convert.ToString(fila["id"])))
+                    filtrado.ImportRow(fila);
+            }
+            return filtrado;
+        }
+
+        private static string NormalizarRutaMenu(string ruta)
+        {
+            ruta = (ruta ?? string.Empty).Trim().Replace('\\', '/');
+            while (ruta.StartsWith("~/", StringComparison.Ordinal) || ruta.StartsWith("/", StringComparison.Ordinal))
+                ruta = ruta.StartsWith("~/", StringComparison.Ordinal) ? ruta.Substring(2) : ruta.Substring(1);
+            return ruta.ToLowerInvariant();
+        }
+
+        public static bool EsCliente360(DataRow fila)
+        {
+            string descripcion = Convert.ToString(fila["descripcion"]).Trim();
+            return descripcion.Equals("CLIENTE 360", StringComparison.OrdinalIgnoreCase)
+                || descripcion.Equals("XPERTICIA 360", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static void CompletarCliente360(DataTable menu)
+        {
+            DataRow cliente = menu.AsEnumerable().FirstOrDefault(EsCliente360);
+            if (cliente == null)
+            {
+                using (var conexion = Conexion())
+                using (var comando = new SqlCommand(@"SELECT TOP (1) id, padre, descripcion, url FROM dbo.MENU
+                    WHERE UPPER(LTRIM(RTRIM(descripcion))) IN ('CLIENTE 360','XPERTICIA 360') ORDER BY id", conexion))
+                using (var adaptador = new SqlDataAdapter(comando))
+                {
+                    var tabla = new DataTable();
+                    adaptador.Fill(tabla);
+                    if (tabla.Rows.Count == 0) return;
+                    cliente = menu.NewRow();
+                    foreach (DataColumn columna in tabla.Columns)
+                        cliente[columna.ColumnName] = tabla.Rows[0][columna.ColumnName];
+                    menu.Rows.Add(cliente);
+                }
+            }
+            cliente["padre"] = DBNull.Value;
+            cliente["descripcion"] = "CLIENTE 360";
+            cliente["url"] = "~/GestionTributaria/Xperticia360.aspx";
+        }
+
+        public static Dictionary<int, int> ObtenerOrden(int perfil)
+        {
+            using (var conexion = Conexion())
+            using (var comando = new SqlCommand(@"IF OBJECT_ID('dbo.SidebarOrdenPerfil','U') IS NOT NULL
+                SELECT IdMenu, Posicion FROM dbo.SidebarOrdenPerfil WHERE IdPerfil=@perfil", conexion))
+            {
+                comando.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
+                conexion.Open();
+                var orden = new Dictionary<int, int>();
+                using (var lector = comando.ExecuteReader())
+                    while (lector.Read()) orden.Add(lector.GetInt32(0), lector.GetInt32(1));
+                return orden;
+            }
+        }
+
+        public static void Guardar(int perfil, IList<int> ids, bool restaurar)
+        {
+            using (var conexion = Conexion())
+            {
+                conexion.Open();
+                using (var transaccion = conexion.BeginTransaction())
+                {
+                    for (int i = 0; i < ids.Count; i++)
+                    {
+                        using (var comando = new SqlCommand(@"DELETE FROM dbo.SidebarOrdenPerfil WHERE IdPerfil=@perfil AND IdMenu=@menu;
+                            IF @restaurar=0 INSERT dbo.SidebarOrdenPerfil (IdPerfil,IdMenu,Posicion) VALUES (@perfil,@menu,@posicion);", conexion, transaccion))
+                        {
+                            comando.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
+                            comando.Parameters.Add("@menu", SqlDbType.Int).Value = ids[i];
+                            comando.Parameters.Add("@posicion", SqlDbType.Int).Value = i;
+                            comando.Parameters.Add("@restaurar", SqlDbType.Bit).Value = restaurar;
+                            comando.ExecuteNonQuery();
+                        }
+                    }
+                    transaccion.Commit();
+                }
+            }
+        }
+
+        public static void Aplicar(RadMenuItemCollection items, int perfil)
+        {
+            AplicarGrupo(items, ObtenerOrden(perfil));
+        }
+
+        private static void AplicarGrupo(RadMenuItemCollection items, Dictionary<int, int> orden)
+        {
+            var actuales = items.Cast<RadMenuItem>().ToList();
+            var ordenados = actuales.OrderBy(item =>
+            {
+                int id, posicion;
+                return int.TryParse(item.Value, out id) && orden.TryGetValue(id, out posicion) ? posicion : int.MaxValue;
+            }).ToList();
+            if (!actuales.SequenceEqual(ordenados))
+            {
+                foreach (var item in actuales) items.Remove(item);
+                foreach (var item in ordenados) items.Add(item);
+            }
+            foreach (var item in ordenados) AplicarGrupo(item.Items, orden);
+        }
+    }
+}
