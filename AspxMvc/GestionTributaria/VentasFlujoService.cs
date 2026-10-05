@@ -178,8 +178,9 @@ namespace AspxMvc
                 return false;
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
             {
-                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
+                Datos.GTCLIENTESSERVICIOS venta = GestionTributaria.HistorialDevueltasService.CargarVenta(db, idVenta);
                 Datos.Usuario emisor = db.Usuario.FirstOrDefault(a => a.usu_secuencial == emisorId && a.usu_estado == "A");
                 if (venta == null || emisor == null || EsCotizacion(venta) || venta.estadoProceso == 1)
                     return false;
@@ -255,6 +256,7 @@ namespace AspxMvc
                     pendiente.mensajeReceptor = "Gestión reenviada a " + nombreDestino + ": " + observacion.Trim();
                 }
 
+                int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
                 venta.estadoProceso = estadoDestino;
                 venta.asignacionUsuario = null;
                 venta.observacionAnalisis = observacion.Trim();
@@ -276,7 +278,10 @@ namespace AspxMvc
                 CrearNotificaciones(db, idVenta, emisorId, receptores,
                     "Devuelto a " + nombreDestino + ": " + observacion.Trim(), "FLUJO", evento,
                     "La gestión fue enviada a " + nombreDestino + ": " + observacion.Trim(), false);
+                GestionTributaria.HistorialDevueltasService.Registrar(db, idVenta, estadoOrigenHistorial, estadoDestino,
+                    destinoNormalizado == "ANALISIS" ? "RETORNO" : "DEVOLUCION", observacion, emisorId);
                 db.SaveChanges();
+                transaccion.Commit();
                 Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio enviado a " + nombreDestino + " para gestión");
                 return true;
             }
@@ -311,8 +316,9 @@ namespace AspxMvc
                 return GestionTributaria.FacturacionElectronicaFlujoService.RetornarDesdeComercial(idVenta, respuesta, emisorId);
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
             {
-                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
+                Datos.GTCLIENTESSERVICIOS venta = GestionTributaria.HistorialDevueltasService.CargarVenta(db, idVenta);
                 if (venta == null || (venta.estadoProceso != 7 && venta.estadoProceso != 3 && venta.estadoProceso != 11))
                     return false;
 
@@ -335,6 +341,7 @@ namespace AspxMvc
                         && a.mensajeEmisor.StartsWith("Devuelto a "))
                     .ToList();
 
+                int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
                 venta.estadoProceso = 6;
                 venta.asignacionUsuario = null;
                 venta.observacionAnalisis = respuesta.Trim();
@@ -353,7 +360,10 @@ namespace AspxMvc
                     "Gestión completada y devuelta a Análisis: " + respuesta.Trim(), "FLUJO",
                     NotificacionesAutomaticasService.RetornadaAnalisis,
                     "La gestión fue completada y retornada a Análisis: " + respuesta.Trim(), false);
+                GestionTributaria.HistorialDevueltasService.Registrar(db, idVenta, estadoOrigenHistorial, 6,
+                    "RETORNO", respuesta, emisorId);
                 db.SaveChanges();
+                transaccion.Commit();
                 Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio retornado a Análisis");
                 return true;
             }
@@ -497,7 +507,11 @@ namespace AspxMvc
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
                 if (venta != null)
                     NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, emisorId, destinatarios,
-                        eventoAutomatico, mensajeAutomatico, unica);
+                        eventoAutomatico, mensajeAutomatico, unica,
+                        eventoAutomatico == NotificacionesAutomaticasService.DevueltaComercial
+                        || eventoAutomatico == NotificacionesAutomaticasService.DevueltaServicioCliente
+                        || eventoAutomatico == NotificacionesAutomaticasService.DevueltaCobranza
+                        || eventoAutomatico == NotificacionesAutomaticasService.RetornadaAnalisis);
             }
         }
 

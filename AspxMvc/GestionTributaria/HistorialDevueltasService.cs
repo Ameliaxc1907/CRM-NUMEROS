@@ -1,0 +1,108 @@
+using System;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+
+namespace AspxMvc.GestionTributaria
+{
+    internal static class HistorialDevueltasService
+    {
+        internal const string Ruta = "~/GestionTributaria/HistorialDevueltas.aspx";
+        private static string Cadena { get { return ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString; } }
+
+        internal static string AreaEstado(int estado)
+        {
+            switch (estado)
+            {
+                case 2: case 6: return "Análisis";
+                case 7: return "Comercial";
+                case 3: case 10: return "Servicio al Cliente";
+                case 11: return "Cobranza";
+                default: return "Flujo";
+            }
+        }
+
+        internal static Datos.GTCLIENTESSERVICIOS CargarVenta(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            return db.GTCLIENTESSERVICIOS.SqlQuery(@"SELECT * FROM dbo.GTCLIENTESSERVICIOS WITH (UPDLOCK,HOLDLOCK)
+                WHERE sec=@venta", new SqlParameter("@venta", ventaId)).FirstOrDefault();
+        }
+
+        internal static void Registrar(Datos.DB_9AE444_facturacionAvEntities db, int ventaId,
+            int estadoOrigen, int estadoDestino, string movimiento, string motivo, int usuarioId)
+        {
+            if (string.IsNullOrWhiteSpace(motivo))
+                throw new InvalidOperationException("El motivo o mensaje de gestión es obligatorio.");
+            if (db.Database.CurrentTransaction == null)
+                throw new InvalidOperationException("El historial debe guardarse junto con el movimiento de la venta.");
+            int registros = db.Database.ExecuteSqlCommand(@"
+                INSERT dbo.VentasDevueltasHistorial
+                    (VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
+                SELECT V.sec,@movimiento,@origen,@destino,@motivo,U.usu_secuencial,
+                       ISNULL(U.usu_nombre,''),ISNULL(T.descripcion,''),ISNULL(V.proceso,''),
+                       ISNULL(C.nombreRazonSocial,''),ISNULL(S.descripcion,'')
+                FROM GTCLIENTESSERVICIOS V
+                INNER JOIN Usuario U ON U.usu_secuencial=@usuario
+                LEFT JOIN USUARIOTIPO T ON T.idTipoUsuario=U.tipoUsuario
+                LEFT JOIN CLIENTES C ON C.codCliente=V.idCliente
+                LEFT JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                WHERE V.sec=@venta;",
+                new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId),
+                new SqlParameter("@movimiento", movimiento), new SqlParameter("@origen", AreaEstado(estadoOrigen)),
+                new SqlParameter("@destino", AreaEstado(estadoDestino)), new SqlParameter("@motivo", motivo.Trim()));
+            if (registros != 1) throw new InvalidOperationException("No se pudo registrar el historial de la venta.");
+        }
+
+        internal static bool PuedeConsultar(int usuarioId, int perfil)
+        {
+            if (perfil == 1) return true;
+            const string consulta = @"SELECT COUNT(*) FROM MENU M
+                WHERE LOWER(REPLACE(LTRIM(RTRIM(M.url)),'~/',''))='gestiontributaria/historialdevueltas.aspx'
+                AND ((EXISTS (SELECT 1 FROM MENUACCESO WHERE mac_idUser=@usuario)
+                      AND EXISTS (SELECT 1 FROM MENUACCESO WHERE mac_idUser=@usuario AND mac_idmenu=M.id))
+                  OR (NOT EXISTS (SELECT 1 FROM MENUACCESO WHERE mac_idUser=@usuario)
+                      AND EXISTS (SELECT 1 FROM PERFILES WHERE idPerfil=@perfil AND idMenu=M.id)))";
+            using (var conexion = new SqlConnection(Cadena))
+            using (var comando = new SqlCommand(consulta, conexion))
+            {
+                comando.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;
+                comando.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
+                conexion.Open();
+                return Convert.ToInt32(comando.ExecuteScalar()) > 0;
+            }
+        }
+
+        internal static DataTable Consultar(int usuarioId, bool verTodo, string busqueda, string movimiento,
+            DateTime? desde, DateTime? hasta, int pagina, int tamano, out int total)
+        {
+            const string filtro = @" FROM dbo.VentasDevueltasHistorial H
+                WHERE (@verTodo=1 OR EXISTS (SELECT 1 FROM dbo.VentasDevueltasHistorial P
+                       WHERE P.VentaId=H.VentaId AND P.UsuarioId=@usuario))
+                  AND (@busqueda='' OR H.Proceso LIKE @patron OR H.Cliente LIKE @patron OR H.Servicio LIKE @patron
+                       OR CONVERT(varchar(20),H.VentaId)=@busqueda)
+                  AND (@movimiento='' OR H.Movimiento=@movimiento)
+                  AND (@desde IS NULL OR H.Fecha>=@desde)
+                  AND (@hasta IS NULL OR H.Fecha<DATEADD(DAY,1,@hasta))";
+            using (var conexion = new SqlConnection(Cadena))
+            using (var comando = new SqlCommand("SELECT COUNT(*)" + filtro + "; SELECT H.*" + filtro
+                + " ORDER BY H.Fecha DESC,H.Id DESC OFFSET @inicio ROWS FETCH NEXT @tamano ROWS ONLY;", conexion))
+            using (var adaptador = new SqlDataAdapter(comando))
+            {
+                comando.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;
+                comando.Parameters.Add("@verTodo", SqlDbType.Bit).Value = verTodo;
+                comando.Parameters.Add("@busqueda", SqlDbType.NVarChar, 200).Value = (busqueda ?? string.Empty).Trim();
+                comando.Parameters.Add("@patron", SqlDbType.NVarChar, 202).Value = "%" + (busqueda ?? string.Empty).Trim() + "%";
+                comando.Parameters.Add("@movimiento", SqlDbType.VarChar, 12).Value = movimiento ?? string.Empty;
+                comando.Parameters.Add("@desde", SqlDbType.Date).Value = desde.HasValue ? (object)desde.Value.Date : DBNull.Value;
+                comando.Parameters.Add("@hasta", SqlDbType.Date).Value = hasta.HasValue ? (object)hasta.Value.Date : DBNull.Value;
+                comando.Parameters.Add("@inicio", SqlDbType.Int).Value = checked(pagina * tamano);
+                comando.Parameters.Add("@tamano", SqlDbType.Int).Value = tamano;
+                var datos = new DataSet();
+                adaptador.Fill(datos);
+                total = Convert.ToInt32(datos.Tables[0].Rows[0][0]);
+                return datos.Tables[1];
+            }
+        }
+    }
+}

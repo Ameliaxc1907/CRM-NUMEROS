@@ -732,8 +732,9 @@ namespace AspxMvc
             RadMenuItem atencionCliente = BuscarItemPorUrl(RadMenu1.Items, urlAtencionCliente)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCIÓN CLIENTE")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "ATENCION CLIENTE");
+            RadMenuItem historialDevueltas = BuscarItemPorUrl(RadMenu1.Items, "~/GestionTributaria/HistorialDevueltas.aspx");
 
-            RadMenuItem[] orden = { dashboard, facturacionElectronica, firmaElectronica, ventasDevueltas, cliente360, atencionCliente };
+            RadMenuItem[] orden = { dashboard, facturacionElectronica, firmaElectronica, ventasDevueltas, cliente360, atencionCliente, historialDevueltas };
             foreach (RadMenuItem item in orden.Where(a => a != null))
                 ExtraerItem(RadMenu1.Items, item);
 
@@ -745,7 +746,7 @@ namespace AspxMvc
                 RadMenu1.Items.Insert(0, servicioCliente);
             }
 
-            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE" };
+            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE", "HISTORIAL DEVUELTAS" };
             for (int i = 0; i < orden.Length; i++)
             {
                 if (orden[i] == null)

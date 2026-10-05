@@ -320,7 +320,18 @@ namespace AspxMvc
 
             dashboard.Text = "DASHBOARD";
             dashboard.NavigateUrl = "~/GestionTributaria/InicioServicioCliente.aspx";
+            RadMenuItem historialDevueltas = BuscarItemPorUrl(dashboard.Items, "~/GestionTributaria/HistorialDevueltas.aspx");
+            if (historialDevueltas != null) ExtraerItem(dashboard.Items, historialDevueltas);
             dashboard.Items.Clear();
+            if (historialDevueltas != null)
+            {
+                dashboard.Text = "SERVICIO AL CLIENTE";
+                dashboard.NavigateUrl = string.Empty;
+                RadMenuItem accesoDashboard = new RadMenuItem("DASHBOARD");
+                accesoDashboard.NavigateUrl = "~/GestionTributaria/InicioServicioCliente.aspx";
+                dashboard.Items.Add(accesoDashboard);
+                dashboard.Items.Add(historialDevueltas);
+            }
 
             EliminarItemPorTexto(RadMenu1.Items, "Renovacion");
             EliminarItemPorTexto(RadMenu1.Items, "Renovación");

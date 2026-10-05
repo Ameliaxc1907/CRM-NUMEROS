@@ -476,7 +476,7 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             using (var transaccion = db.Database.BeginTransaction())
             {
-                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                Datos.GTCLIENTESSERVICIOS venta = HistorialDevueltasService.CargarVenta(db, ventaId);
                 if (!EsVentaValida(db, venta) || venta.estadoProceso != EstadoProceso
                     || venta.asignacionUsuario.GetValueOrDefault() != usuarioId)
                 {
@@ -491,6 +491,7 @@ namespace AspxMvc.GestionTributaria
                     return false;
                 }
 
+                int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
                 venta.estadoProceso = 7;
                 venta.asignacionUsuario = null;
                 venta.observacionAnalisis = Limitar(motivo.Trim(), 500);
@@ -507,6 +508,8 @@ namespace AspxMvc.GestionTributaria
                     "Devuelto a Comercial desde E-fact: " + motivo.Trim(), "FLUJO",
                     NotificacionesAutomaticasService.DevueltaComercial,
                     "Servicio al Cliente devolvió la orden de E-fact a Comercial: " + motivo.Trim(), false);
+                HistorialDevueltasService.Registrar(db, ventaId, estadoOrigenHistorial, 7,
+                    "DEVOLUCION", motivo, usuarioId);
                 db.SaveChanges();
                 transaccion.Commit();
             }
@@ -523,7 +526,7 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             using (var transaccion = db.Database.BeginTransaction())
             {
-                Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                Datos.GTCLIENTESSERVICIOS venta = HistorialDevueltasService.CargarVenta(db, ventaId);
                 if (!EsVentaValida(db, venta)
                     || (venta.estadoProceso != 3 && venta.estadoProceso != 7 && venta.estadoProceso != 11))
                     return false;
@@ -537,6 +540,7 @@ namespace AspxMvc.GestionTributaria
                        AND U.tipoUsuario IN (5, 8)",
                     new SqlParameter("@venta", ventaId)).FirstOrDefault().GetValueOrDefault();
 
+                int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
                 venta.estadoProceso = EstadoProceso;
                 venta.asignacionUsuario = responsableId > 0 ? (int?)responsableId : null;
                 venta.observacionAnalisis = Limitar(respuesta.Trim(), 500);
@@ -569,7 +573,9 @@ namespace AspxMvc.GestionTributaria
                         .Select(a => a.usu_secuencial).ToList();
                 NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, usuarioId, receptores,
                     NotificacionesAutomaticasService.VentaFacturacionElectronica,
-                    "La gestión fue atendida y retornada a la bandeja electrónica: " + respuesta.Trim(), false);
+                    "La gestión fue atendida y retornada a la bandeja electrónica: " + respuesta.Trim(), false, true);
+                HistorialDevueltasService.Registrar(db, ventaId, estadoOrigenHistorial, EstadoProceso,
+                    "RETORNO", respuesta, usuarioId);
                 db.SaveChanges();
                 transaccion.Commit();
             }

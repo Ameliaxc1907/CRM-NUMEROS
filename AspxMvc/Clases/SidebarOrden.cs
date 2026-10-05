@@ -97,6 +97,7 @@ namespace AspxMvc.Clases
                     "gestiontributaria/firmaelectronica.aspx",
                     "gestiontributaria/principalflujo.aspx?gestiones=asignada",
                     "gestiontributaria/servicioclientecrm.aspx",
+                    "gestiontributaria/historialdevueltas.aspx",
                     "gestiontributaria/xperticia360.aspx"
                 };
             }
