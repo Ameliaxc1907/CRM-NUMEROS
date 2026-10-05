@@ -49,7 +49,6 @@ namespace AspxMvc.GestionTributaria
             if (!IsPostBack)
             {
                 CargarComerciales();
-                CargarSugerenciasBusqueda();
                 if (EsSolicitudAlertas)
                     ddlEstado.SelectedValue = "ALERTAS";
                 CargarBandeja();
@@ -65,45 +64,49 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
-        private void CargarSugerenciasBusqueda()
+        [System.Web.Services.WebMethod(EnableSession = true)]
+        public static List<string> BuscarSugerencias(string termino)
         {
-            const string consulta = @"
-                SELECT DISTINCT Valor
-                FROM (
-                    SELECT LTRIM(RTRIM(C.nombreRazonSocial)) AS Valor
-                    FROM GTCLIENTESSERVICIOS V
-                    INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
-                    INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
-                    WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
-                      AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
-                      AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
-                    UNION
-                    SELECT LTRIM(RTRIM(C.numeroIdentificacion))
-                    FROM GTCLIENTESSERVICIOS V
-                    INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
-                    INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
-                    WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
-                      AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
-                      AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
-                    UNION
-                    SELECT ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec))
-                    FROM GTCLIENTESSERVICIOS V
-                    INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
-                    WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
-                      AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
-                      AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
-                ) Sugerencias
-                WHERE NULLIF(Valor, '') IS NOT NULL
-                ORDER BY Valor";
+            if (HttpContext.Current.Session["userName"] == null)
+                return new List<string>();
 
-            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
-            using (SqlDataAdapter adaptador = new SqlDataAdapter(consulta, conexion))
+            termino = (termino ?? string.Empty).Trim();
+            if (termino.Length < 2)
+                return new List<string>();
+
+            const string consulta = @"
+                SELECT TOP (15) Sugerencias.Valor
+                FROM GTCLIENTESSERVICIOS V
+                INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                CROSS APPLY (VALUES
+                    (LTRIM(RTRIM(C.nombreRazonSocial))),
+                    (LTRIM(RTRIM(C.numeroIdentificacion))),
+                    (ISNULL(NULLIF(LTRIM(RTRIM(V.proceso)), ''), CONVERT(varchar(20), V.sec)))
+                ) Sugerencias(Valor)
+                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
+                  AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
+                  AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+                  AND NULLIF(Sugerencias.Valor, '') IS NOT NULL
+                  AND Sugerencias.Valor LIKE @Busqueda
+                GROUP BY Sugerencias.Valor
+                ORDER BY Sugerencias.Valor";
+
+            List<string> sugerencias = new List<string>();
+            string conexionTexto = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+            using (SqlConnection conexion = new SqlConnection(conexionTexto))
+            using (SqlCommand comando = new SqlCommand(consulta, conexion))
             {
-                DataTable datos = new DataTable();
-                adaptador.Fill(datos);
-                rptSugerenciasBusqueda.DataSource = datos;
-                rptSugerenciasBusqueda.DataBind();
+                comando.Parameters.Add("@Busqueda", SqlDbType.VarChar, 180).Value = "%" + termino + "%";
+                conexion.Open();
+                using (SqlDataReader lector = comando.ExecuteReader())
+                {
+                    while (lector.Read())
+                        sugerencias.Add(Convert.ToString(lector["Valor"]));
+                }
             }
+
+            return sugerencias;
         }
 
         protected void btnConsultar_Click(object sender, EventArgs e)
@@ -560,8 +563,6 @@ namespace AspxMvc.GestionTributaria
 
             hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
             lblGestionTitulo.Text = soloLectura ? "Cierre de la firma electrónica" : "Gestionar firma electrónica";
-            lblGestionContexto.Text = "Proceso " + Convert.ToString(fila["Proceso"]) + " · "
-                + Convert.ToString(fila["Cliente"]) + " · " + Convert.ToString(fila["Servicio"]);
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
             txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value
                 ? DateTime.Today.ToString("yyyy-MM-dd") : Convert.ToDateTime(fila["FechaFinalizacion"]).ToString("yyyy-MM-dd");
