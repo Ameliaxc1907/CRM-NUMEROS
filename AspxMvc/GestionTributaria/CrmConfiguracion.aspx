@@ -5,7 +5,7 @@
     <div class="row">
         <div class="col-md-12">
             <h2>Configuracion de Cuentas CRM</h2>
-            <p>Administre las credenciales de correo (SMTP) y WhatsApp para cada usuario.</p>
+            <p>Administre las cuentas de correo, WhatsApp y las firmas automáticas de cada usuario.</p>
         </div>
     </div>
     
@@ -14,6 +14,7 @@
             <telerik:RadTab Text="Cuentas de Correo (SMTP)" Value="SMTP"></telerik:RadTab>
             <telerik:RadTab Text="Cuentas WhatsApp (Meta)" Value="WA"></telerik:RadTab>
             <telerik:RadTab Text="Asignacion a Usuarios" Value="USUARIOS"></telerik:RadTab>
+            <telerik:RadTab Text="Firmas y pies de correo" Value="FIRMAS"></telerik:RadTab>
         </Tabs>
     </telerik:RadTabStrip>
 
@@ -75,6 +76,29 @@
             
             <asp:SqlDataSource ID="SqlDataSourceSmtp" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT Id, Usuario FROM GTCrmConfiguracionSmtp WHERE Activo=1 UNION SELECT NULL, 'Ninguna'"></asp:SqlDataSource>
             <asp:SqlDataSource ID="SqlDataSourceWa" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT Id, NombreCuenta FROM GTCrmConfiguracionWhatsApp WHERE Activo=1 UNION SELECT NULL, 'Ninguna'"></asp:SqlDataSource>
+        </telerik:RadPageView>
+        <telerik:RadPageView ID="pvFirmas" runat="server">
+            <h3>Firma / pie automático por usuario</h3>
+            <p>Pulse Editar para escribir el nombre, cargo, datos de contacto o texto de la empresa. La firma se añade al final de los correos de ese usuario, incluidos los de Atención Cliente. Deje el editor vacío y guarde para quitarla.</p>
+            <asp:Label ID="MensajeFirma" runat="server" role="status" />
+            <telerik:RadGrid ID="rgFirmas" runat="server" AutoGenerateColumns="false" AllowPaging="true" PageSize="20" Skin="Bootstrap"
+                OnNeedDataSource="rgUsuarios_NeedDataSource" OnUpdateCommand="rgFirmas_UpdateCommand">
+                <MasterTableView DataKeyNames="usu_secuencial" EditMode="InPlace" NoMasterRecordsText="No hay usuarios activos.">
+                    <Columns>
+                        <telerik:GridEditCommandColumn HeaderText="Configurar" EditText="Editar" UpdateText="Guardar firma" CancelText="Cancelar" ButtonType="LinkButton" />
+                        <telerik:GridBoundColumn DataField="usu_nombre" UniqueName="usu_nombre" HeaderText="Usuario" ReadOnly="true" HtmlEncode="true" />
+                        <telerik:GridTemplateColumn HeaderText="Firma / pie automático" UniqueName="FirmaCorreo">
+                            <ItemTemplate><asp:Label runat="server" Text='<%# TextoFirma(Eval("FirmaCorreo")) %>' style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-width:700px;" /></ItemTemplate>
+                            <EditItemTemplate>
+                                <telerik:RadEditor ID="EditorFirma" runat="server" Content='<%# Bind("FirmaCorreo") %>' EditModes="Design" Width="100%" Height="250px" Skin="Bootstrap">
+                                    <Tools><telerik:EditorToolGroup><telerik:EditorTool Name="Undo" /><telerik:EditorTool Name="Redo" /><telerik:EditorTool Name="Bold" /><telerik:EditorTool Name="Italic" /><telerik:EditorTool Name="Underline" /><telerik:EditorTool Name="LinkManager" /><telerik:EditorTool Name="Unlink" /></telerik:EditorToolGroup></Tools>
+                                </telerik:RadEditor>
+                            </EditItemTemplate>
+                        </telerik:GridTemplateColumn>
+                    </Columns>
+                </MasterTableView>
+                <PagerStyle Mode="NextPrevAndNumeric" PageSizeControlType="None" />
+            </telerik:RadGrid>
         </telerik:RadPageView>
     </telerik:RadMultiPage>
 </asp:Content>

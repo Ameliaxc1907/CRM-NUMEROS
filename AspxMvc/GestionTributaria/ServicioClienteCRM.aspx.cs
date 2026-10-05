@@ -1349,7 +1349,9 @@ protected void btnCrmGuardarLlamada_Click(object sender, EventArgs e)
             }
             else if (btnCrmEnviarMensaje.Text == "Enviar Correo")
             {
-                exito = crm.EnviarCorreo(UsuarioActual, SeguimientoActual, txtCrmDestinatario.Text, txtCrmAsunto.Text, txtCrmMensaje.Text, fileBytes, fileName, true, true, ddlCrmCC.Text);
+                exito = crm.EnviarCorreo(UsuarioActual, SeguimientoActual, txtCrmDestinatario.Text, txtCrmAsunto.Text,
+                    txtCrmMensaje.Text, fileBytes, fileName, esServicioCliente: true, registrarInteraccion: true,
+                    cc: ddlCrmCC.Text, usarOpcionesAvanzadas: true);
             }
 
             if (exito)

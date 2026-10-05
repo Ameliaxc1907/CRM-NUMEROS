@@ -12,6 +12,7 @@
                 <span class="status-pill">Permisos</span>
                 <span class="status-pill">Par&aacute;metros</span>
             </div>
+            <div style="margin-top:18px;"><asp:HyperLink ID="FirmasCorreoLink" runat="server" NavigateUrl="~/GestionTributaria/CrmConfiguracion.aspx?tab=firmas" Text="Configurar firmas y pies de correo" CssClass="btn btn-primary" /></div>
         </div>
         <img src="imagenes/principal.jpg" alt="Panel principal del sistema" />
     </div>

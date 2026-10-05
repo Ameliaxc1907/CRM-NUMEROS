@@ -3,16 +3,37 @@ using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using Telerik.Web.UI;
 
 namespace AspxMvc.GestionTributaria
 {
     public partial class CrmConfiguracion : Page
     {
+        protected RadGrid rgFirmas;
+        protected Label MensajeFirma;
         private readonly string connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+
+        protected override void OnInit(EventArgs e)
+        {
+            if (Session["userName"] == null)
+            {
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+            if (Convert.ToString(Session["tipouser"]) != "1")
+                throw new System.Web.HttpException(403, "Solo el administrador puede configurar las cuentas y firmas de correo.");
+            ViewStateUserKey = Session.SessionID;
+            base.OnInit(e);
+        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            if (!IsPostBack && string.Equals(Request.QueryString["tab"], "firmas", StringComparison.OrdinalIgnoreCase))
+            {
+                RadTabStrip1.SelectedIndex = 3;
+                RadMultiPage1.SelectedIndex = 3;
+            }
         }
 
         private DataTable Consultar(string sql)
@@ -159,12 +180,50 @@ namespace AspxMvc.GestionTributaria
         {
             string sql = @"
                 SELECT u.usu_secuencial, u.usu_nombre, 
-                       c.IdConfiguracionSmtp, c.IdConfiguracionWhatsApp
+                       c.IdConfiguracionSmtp, c.IdConfiguracionWhatsApp, c.FirmaCorreo
                 FROM Usuario u
                 LEFT JOIN GTCrmUsuarioConfiguracion c ON u.usu_secuencial = c.IdUsuario
                 WHERE u.usu_estado = 'A'
             ";
-            rgUsuarios.DataSource = Consultar(sql);
+            ((RadGrid)sender).DataSource = Consultar(sql);
+        }
+
+        protected void rgFirmas_UpdateCommand(object sender, GridCommandEventArgs e)
+        {
+            var item = (GridEditableItem)e.Item;
+            int usuario = Convert.ToInt32(item.GetDataKeyValue("usu_secuencial"));
+            string firma = ((RadEditor)item.FindControl("EditorFirma")).Content.Trim();
+            try
+            {
+                using (var conexion = new SqlConnection(connString))
+                {
+                    conexion.Open();
+                    using (var transaccion = conexion.BeginTransaction())
+                    using (var comando = new SqlCommand(@"
+                        UPDATE GTCrmUsuarioConfiguracion WITH (UPDLOCK,SERIALIZABLE) SET FirmaCorreo=@firma WHERE IdUsuario=@usuario;
+                        IF @@ROWCOUNT=0 INSERT GTCrmUsuarioConfiguracion (IdUsuario,FirmaCorreo) VALUES (@usuario,@firma);", conexion, transaccion))
+                    {
+                        comando.Parameters.Add("@usuario", SqlDbType.Int).Value = usuario;
+                        comando.Parameters.Add("@firma", SqlDbType.NVarChar, -1).Value = firma.Length == 0 ? (object)DBNull.Value : firma;
+                        comando.ExecuteNonQuery();
+                        transaccion.Commit();
+                    }
+                }
+                MensajeFirma.Text = "Firma guardada. Se aplicará a los próximos correos enviados por este usuario.";
+            }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("CrmConfiguracion firma: {0}", ex);
+                e.Canceled = true;
+                MensajeFirma.Text = "No se pudo guardar la firma. Intente nuevamente.";
+            }
+        }
+
+        protected string TextoFirma(object firma)
+        {
+            string texto = System.Text.RegularExpressions.Regex.Replace(Convert.ToString(firma), @"<br\s*/?>|</(?:p|div|li)>", "\n", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            texto = System.Web.HttpUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(texto, "<[^>]*>", string.Empty)).Trim();
+            return Server.HtmlEncode(texto.Length == 0 ? "Sin firma configurada" : texto);
         }
 
         protected void rgUsuarios_UpdateCommand(object sender, GridCommandEventArgs e)

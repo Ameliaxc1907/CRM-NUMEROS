@@ -15,7 +15,7 @@ namespace AspxMvc
         private string ObtenerModuloActual()
         {
             string ruta = Convert.ToString(Request.AppRelativeCurrentExecutionFilePath ?? string.Empty).ToUpperInvariant();
-            if (ruta == "~/PRINCIPALCONFIGURACION.ASPX")
+            if (ruta == "~/PRINCIPALCONFIGURACION.ASPX" || ruta == "~/GESTIONTRIBUTARIA/CRMCONFIGURACION.ASPX")
                 return "CONFIG";
 
             if (ruta.StartsWith("~/PAGINASUSUARIOS/") && !ruta.Contains("INGRESOSISTEMA"))
