@@ -414,9 +414,9 @@ namespace AspxMvc.GestionTributaria
 
             int indice = Array.IndexOf(Etapas, etapa);
             if (pnlDetalleNuevo != null) pnlDetalleNuevo.Visible = false; // Oculto por peticion del usuario
-            if (pnlDetalleEnAtencion != null) pnlDetalleEnAtencion.Visible = indice >= 1;
-            if (pnlDetalleReunion != null) pnlDetalleReunion.Visible = indice >= 2;
-            if (pnlDetalleResuelto != null) pnlDetalleResuelto.Visible = indice >= 3;
+            //if (pnlDetalleEnAtencion != null) pnlDetalleEnAtencion.Visible = indice >= 1;
+            //if (pnlDetalleReunion != null) pnlDetalleReunion.Visible = indice >= 2;
+            //if (pnlDetalleResuelto != null) pnlDetalleResuelto.Visible = indice >= 3;
             if (pnlDetalleResueltoOculto != null) pnlDetalleResueltoOculto.Visible = false;
 
             if (btnAvanzar != null)

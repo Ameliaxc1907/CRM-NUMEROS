@@ -13,33 +13,6 @@ namespace AspxMvc.GestionTributaria
 
     public partial class ServicioClienteCRM
     {
-        /// <summary>
-        /// Control pnlInteracciones.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Panel pnlInteracciones;
-        
-        /// <summary>
-        /// Control ddlEstadoTimeline.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlEstadoTimeline;
-
-        /// <summary>
-        /// Control txtCotizacionComentarios.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtCotizacionComentarios;
-
 
         /// <summary>
         /// Control btnNueva.
@@ -94,15 +67,6 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnCerrarCaso;
-
-        /// <summary>
-        /// Control btnGuardar.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnGuardar;
 
         /// <summary>
         /// Control btnEliminar.
@@ -195,7 +159,7 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtClientePotencialNombre;
 
         /// <summary>
-        /// Control txtClientePotencialTelefono.
+        /// Control ddlClienteTelefonos.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -204,7 +168,7 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadComboBox ddlClienteTelefonos;
 
         /// <summary>
-        /// Control txtClientePotencialCorreo.
+        /// Control ddlClienteCorreos.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
@@ -310,6 +274,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtDescripcion;
+
+        /// <summary>
+        /// Control btnGuardar.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnGuardar;
 
         /// <summary>
         /// Control pnlDetalleNuevo.
@@ -465,13 +438,13 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.TextBox txtResueltoValor;
 
         /// <summary>
-        /// Control txtCotizaciónComentarios.
+        /// Control txtCotizacionComentarios.
         /// </summary>
         /// <remarks>
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtCotizaciónComentarios;
+        protected global::System.Web.UI.WebControls.TextBox txtCotizacionComentarios;
 
         /// <summary>
         /// Control pnlDetalleResueltoOculto.
@@ -526,6 +499,24 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtGanadaObservaciones;
+
+        /// <summary>
+        /// Control pnlInteracciones.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlInteracciones;
+
+        /// <summary>
+        /// Control ddlEstadoTimeline.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlEstadoTimeline;
 
         /// <summary>
         /// Control txtCrmMensajeWA.
@@ -598,6 +589,14 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtCrmDestinatario;
+
+        /// <summary>
+        /// Control ddlCrmCC.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::Telerik.Web.UI.RadComboBox ddlCrmCC;
 
         /// <summary>
