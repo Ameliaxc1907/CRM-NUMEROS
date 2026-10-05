@@ -1110,7 +1110,6 @@
                             <asp:ListItem Value="COMERCIAL">Comercial</asp:ListItem>
                             <asp:ListItem Value="ANALISIS">Análisis</asp:ListItem>
                             <asp:ListItem Value="COBRANZA">Cobranza</asp:ListItem>
-                            <asp:ListItem Value="SERVICIO_CLIENTE">Servicio al Cliente</asp:ListItem>
                         </asp:DropDownList>
                     </div>
                     <div id="feDestinoComercial" class="fe-field fe-return-commercial">

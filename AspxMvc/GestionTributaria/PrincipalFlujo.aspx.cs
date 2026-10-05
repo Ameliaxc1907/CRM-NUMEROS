@@ -578,7 +578,7 @@ namespace AspxMvc.GestionTributaria
         protected bool PuedeEnviarGestionA(object estadoProceso, int estadoDestino)
         {
             int estadoActual = v.validaNumInt(Convert.ToString(estadoProceso));
-            if (estadoActual == estadoDestino)
+            if (estadoActual == estadoDestino || (estadoDestino == 6 && estadoActual == 2))
                 return false;
 
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());

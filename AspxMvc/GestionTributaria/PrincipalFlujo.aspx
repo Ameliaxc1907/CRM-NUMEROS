@@ -2307,6 +2307,7 @@
                                                 <div class="gestion-popover-actions">
                                                     <div class="quote-approval-actions">
                                                         <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>A Comercial</asp:LinkButton>
+                                                        <asp:LinkButton ID="btnDevolverAnalisis" runat="server" CommandName="DevolverAnalisis" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 6) %>'>A Análisis</asp:LinkButton>
                                                         <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject" Visible='<%# MostrarEnvioServicioCliente(Eval("estadoProceso"), Eval("SERVICIO")) %>'>A Servicio Cliente</asp:LinkButton>
                                                         <asp:LinkButton ID="btnDevolverCobranza" runat="server" CommandName="DevolverCobranza" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 11) %>'>A Cobranza</asp:LinkButton>
                                                     </div>
