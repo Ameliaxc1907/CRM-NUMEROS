@@ -20,6 +20,6 @@
         <friendlyUrls:ViewSwitcher runat="server" />
     </div>
     </form>
-    <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
+    <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
 </body>
 </html>

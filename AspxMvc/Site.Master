@@ -1075,7 +1075,7 @@
             })();
         </script>
     <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260910-sidebar-v7") %>" defer></script>
-    <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
+    <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
     <script type="text/javascript">
         (function () {
             function normalizarMenuAdministrativo() {

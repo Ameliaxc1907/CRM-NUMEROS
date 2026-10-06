@@ -766,7 +766,7 @@
         html body a.crm-history-link:hover { color:#075985 !important; }
         html body a.crm-history-link[hidden] { display:none !important; }
         #crmHistorialModal[hidden] { display:none !important; }
-        #crmHistorialModal { position:fixed; inset:0; z-index:120000; background:rgba(15,23,42,.65); display:flex; align-items:center; justify-content:center; padding:18px; }
+        #crmHistorialModal { position:fixed; inset:0; z-index:1000000; background:rgba(15,23,42,.65); display:flex; align-items:center; justify-content:center; padding:18px; }
         .crm-history-card { background:white; color:#263d53; border-radius:14px; width:min(900px,96vw); max-height:90vh; display:flex; flex-direction:column; padding:22px; }
         #crmHistorialContenido { overflow:auto; }
         #crmHistorialContenido article { border-top:1px solid #dbe5ef; padding:16px 0; }
@@ -1085,7 +1085,7 @@
     <script src="<%= ResolveUrl("~/Scripts/worker-finalizacion.js?v=20260915c") %>"></script>
     <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260910-sidebar-v7") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
-    <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
+    <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
     <div id="crmHistorialModal" hidden role="dialog" aria-modal="true" aria-labelledby="crmHistorialTitulo">
         <section class="crm-history-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crmHistorialTitulo">Historial de devoluciones y retornos</h2><button id="crmHistorialCerrar" type="button" onclick="crmCerrarHistorial()" aria-label="Cerrar historial">Cerrar</button></div><div id="crmHistorialContenido" aria-live="polite"></div></section>
     </div>

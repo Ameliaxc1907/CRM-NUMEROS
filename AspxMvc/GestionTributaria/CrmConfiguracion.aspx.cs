@@ -2,6 +2,7 @@
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.IO;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using Telerik.Web.UI;
@@ -25,6 +26,8 @@ namespace AspxMvc.GestionTributaria
                 throw new System.Web.HttpException(403, "Solo el administrador puede configurar las cuentas y firmas de correo.");
             ViewStateUserKey = Session.SessionID;
             base.OnInit(e);
+            if (Page.Form != null)
+                Page.Form.Enctype = "multipart/form-data";
         }
 
         protected void Page_Load(object sender, EventArgs e)
@@ -192,9 +195,28 @@ namespace AspxMvc.GestionTributaria
         {
             var item = (GridEditableItem)e.Item;
             int usuario = Convert.ToInt32(item.GetDataKeyValue("usu_secuencial"));
-            string firma = ((RadEditor)item.FindControl("EditorFirma")).Content.Trim();
+            var imagen = (FileUpload)item.FindControl("ImagenFirma");
+            bool quitar = ((CheckBox)item.FindControl("QuitarFirma")).Checked;
+            string firma = string.Empty;
+            string archivoNuevo = null;
+            bool guardada = false;
             try
             {
+                if (imagen.HasFile && quitar)
+                    throw new InvalidOperationException("Seleccione una imagen o marque Quitar pie, pero no ambas opciones.");
+                if (!imagen.HasFile && !quitar)
+                    throw new InvalidOperationException("Seleccione la imagen que desea cargar o marque Quitar pie.");
+                if (imagen.HasFile)
+                {
+                    if (imagen.PostedFile.ContentLength > 2 * 1024 * 1024)
+                        throw new InvalidOperationException("La imagen debe ser PNG o JPG y no superar 2 MB.");
+                    byte[] contenido = imagen.FileBytes;
+                    string extension = ValidarImagenFirma(contenido, imagen.FileName);
+                    firma = "~/DocumentosCRM/Firmas/" + Guid.NewGuid().ToString("N") + extension;
+                    archivoNuevo = Server.MapPath(firma);
+                    Directory.CreateDirectory(Path.GetDirectoryName(archivoNuevo));
+                    File.WriteAllBytes(archivoNuevo, contenido);
+                }
                 using (var conexion = new SqlConnection(connString))
                 {
                     conexion.Open();
@@ -207,9 +229,16 @@ namespace AspxMvc.GestionTributaria
                         comando.Parameters.Add("@firma", SqlDbType.NVarChar, -1).Value = firma.Length == 0 ? (object)DBNull.Value : firma;
                         comando.ExecuteNonQuery();
                         transaccion.Commit();
+                        guardada = true;
                     }
                 }
-                MensajeFirma.Text = "Firma guardada. Se aplicará a los próximos correos enviados por este usuario.";
+                MensajeFirma.Text = quitar ? "Pie de correo eliminado."
+                    : "Imagen guardada. Se incluirá automáticamente en los próximos correos de este usuario.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                e.Canceled = true;
+                MensajeFirma.Text = Server.HtmlEncode(ex.Message);
             }
             catch (SqlException ex)
             {
@@ -217,6 +246,60 @@ namespace AspxMvc.GestionTributaria
                 e.Canceled = true;
                 MensajeFirma.Text = "No se pudo guardar la firma. Intente nuevamente.";
             }
+            catch (IOException ex)
+            {
+                System.Diagnostics.Trace.TraceError("CrmConfiguracion imagen: {0}", ex);
+                e.Canceled = true;
+                MensajeFirma.Text = "No se pudo guardar la imagen. Verifique el acceso a la carpeta DocumentosCRM/Firmas.";
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                System.Diagnostics.Trace.TraceError("CrmConfiguracion imagen: {0}", ex);
+                e.Canceled = true;
+                MensajeFirma.Text = "No se pudo guardar la imagen. Verifique el acceso a la carpeta DocumentosCRM/Firmas.";
+            }
+            finally
+            {
+                if (!guardada && archivoNuevo != null && File.Exists(archivoNuevo))
+                {
+                    try { File.Delete(archivoNuevo); }
+                    catch (IOException ex) { System.Diagnostics.Trace.TraceError("CrmConfiguracion limpieza imagen: {0}", ex); }
+                    catch (UnauthorizedAccessException ex) { System.Diagnostics.Trace.TraceError("CrmConfiguracion limpieza imagen: {0}", ex); }
+                }
+            }
+        }
+
+        internal static string ValidarImagenFirma(byte[] contenido, string nombre)
+        {
+            string extension = Path.GetExtension(nombre).ToLowerInvariant();
+            if ((extension != ".png" && extension != ".jpg" && extension != ".jpeg")
+                || contenido == null || contenido.Length == 0 || contenido.Length > 2 * 1024 * 1024)
+                throw new InvalidOperationException("La imagen debe ser PNG o JPG y no superar 2 MB.");
+            try
+            {
+                using (var stream = new MemoryStream(contenido))
+                using (var imagen = System.Drawing.Image.FromStream(stream, false, true))
+                {
+                    bool png = imagen.RawFormat.Guid == System.Drawing.Imaging.ImageFormat.Png.Guid;
+                    bool jpg = imagen.RawFormat.Guid == System.Drawing.Imaging.ImageFormat.Jpeg.Guid;
+                    if ((extension == ".png" ? !png : !jpg) || (long)imagen.Width * imagen.Height > 20000000)
+                        throw new InvalidOperationException("Seleccione una imagen PNG o JPG válida de hasta 20 millones de píxeles.");
+                    return png ? ".png" : ".jpg";
+                }
+            }
+            catch (ArgumentException)
+            {
+                throw new InvalidOperationException("El archivo seleccionado no es una imagen PNG o JPG válida.");
+            }
+            catch (OutOfMemoryException)
+            {
+                throw new InvalidOperationException("El archivo seleccionado no es una imagen PNG o JPG válida.");
+            }
+        }
+
+        protected string ImagenFirmaUrl(object firma)
+        {
+            return CrmComunicaciones.RutaImagenFirma(firma);
         }
 
         protected string TextoFirma(object firma)

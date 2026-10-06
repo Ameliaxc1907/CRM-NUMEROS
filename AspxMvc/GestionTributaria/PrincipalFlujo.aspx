@@ -2248,6 +2248,7 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
+                            <telerik:GridBoundColumn DataField="DESTINODEVOLUCION" HeaderText="ÁREA DESTINO" UniqueName="DESTINODEVOLUCION" Display="false" HeaderStyle-Width="8%" ItemStyle-Width="8%" />
                             <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD" UniqueName="SOLICITUDGESTION" HeaderStyle-Width="6%" ItemStyle-Width="6%">
                                 <ItemTemplate>
                                     <div class="solicitud-cell">
@@ -2766,6 +2767,7 @@
 
             // Cerrar popovers al hacer clic fuera o scroll
             document.addEventListener('click', function (e) {
+                if (e.target.closest('#crmHistorialModal')) return;
                 if (!e.target.closest('.gestion-popover-container') && !e.target.closest('.gestion-popover-card')) {
                     document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
                         c.style.display = 'none';
@@ -2773,7 +2775,8 @@
                 }
             });
 
-            window.addEventListener('scroll', function () {
+            window.addEventListener('scroll', function (e) {
+                if (e.target.closest && e.target.closest('#crmHistorialModal')) return;
                 document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
                     c.style.display = 'none';
                 });
