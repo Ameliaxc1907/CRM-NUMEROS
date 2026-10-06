@@ -254,7 +254,7 @@ namespace AspxMvc
             string condicion = EsServicioPagoInmediato(servicio.descripcion) ? CondicionContado : ddlCondiciones.SelectedValue;
             if (validarFormulario && !EsModoCotizacion() &&
                 (condicion == CondicionContado || condicion == CondicionCredito) &&
-                (string.IsNullOrWhiteSpace(txtBancoPago.Text) || string.IsNullOrWhiteSpace(txtNumeroComprobante.Text)))
+                (string.IsNullOrWhiteSpace(ObtenerBancoPago()) || string.IsNullOrWhiteSpace(txtNumeroComprobante.Text)))
             {
                 mostrarMensaje("INGRESE EL BANCO Y EL NÚMERO DE COMPROBANTE PARA LA VENTA");
                 return false;
@@ -293,7 +293,7 @@ namespace AspxMvc
                 Anticipo = anticipo,
                 Saldo = decimal.Round(total - anticipo, 2),
                 CondicionPago = condicion,
-                BancoPago = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtBancoPago.Text.Trim() : null,
+                BancoPago = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? ObtenerBancoPago() : null,
                 NumeroComprobante = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
                 Institucion = EsServicioConInstitucion(servicio.descripcion) ? ddlInstitucionTramite.SelectedValue : null,
                 Detalle = ObtenerDetallePeriodoRevision(),

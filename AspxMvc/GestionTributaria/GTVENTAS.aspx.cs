@@ -1085,6 +1085,7 @@ namespace AspxMvc
             txtDescuento.Text = "0";
             txtAnticipo.Text = "";
             txtBancoPago.Text = txtNumeroComprobante.Text = "";
+            ddlBancoPago.SelectedIndex = 0;
             ddlInstitucionTramite.SelectedIndex = 0;
             lblValorIva.Text = "";
             lblTotal.Text = "";
@@ -2734,6 +2735,12 @@ namespace AspxMvc
 
         }
 
+        private string ObtenerBancoPago()
+        {
+            string banco = ddlBancoPago.SelectedValue;
+            return (banco == "OTRO" ? txtBancoPago.Text : banco ?? string.Empty).Trim();
+        }
+
         decimal AplicarCondicionPago(decimal total)
         {
             string condicion = ddlCondiciones.SelectedValue;
@@ -2745,7 +2752,7 @@ namespace AspxMvc
             pnlDatosComprobante.Visible = requiereComprobante || requiereInstitucion;
             pnlBancoPago.Visible = pnlNumeroComprobante.Visible = requiereComprobante;
             pnlInstitucionTramite.Visible = requiereInstitucion;
-            txtBancoPago.Enabled = txtNumeroComprobante.Enabled = requiereComprobante;
+            ddlBancoPago.Enabled = txtBancoPago.Enabled = txtNumeroComprobante.Enabled = requiereComprobante;
             ddlInstitucionTramite.Enabled = requiereInstitucion;
 
             txtAnticipo.Enabled = true;
@@ -2957,7 +2964,8 @@ namespace AspxMvc
             {
                 txtBancoPago.Text = (txtBancoPago.Text ?? "").Trim();
                 txtNumeroComprobante.Text = (txtNumeroComprobante.Text ?? "").Trim();
-                if (txtBancoPago.Text.Length == 0 || txtBancoPago.Text.Length > 80)
+                string bancoPago = ObtenerBancoPago();
+                if (bancoPago.Length == 0 || bancoPago.Length > 80)
                 {
                     mostrarMensaje("INGRESE EL BANCO PARA LA VENTA");
                     return false;
@@ -4231,6 +4239,7 @@ namespace AspxMvc
             lblValorIva.Text = "";
             txtAnticipo.Text = "";
             txtBancoPago.Text = txtNumeroComprobante.Text = "";
+            ddlBancoPago.SelectedIndex = 0;
             ddlInstitucionTramite.SelectedIndex = 0;
             if (ddlCondiciones.Items.FindByValue("1") != null)
                 ddlCondiciones.SelectedValue = "1";

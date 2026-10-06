@@ -1809,8 +1809,43 @@
                                 </asp:Panel>
                                 <asp:Panel ID="pnlDatosComprobante" runat="server" CssClass="sales-payment-details" Visible="False">
                                     <asp:Panel ID="pnlBancoPago" runat="server" CssClass="form-item">
-                                        <asp:Label runat="server" AssociatedControlID="txtBancoPago" CssClass="label-modern" Text="Banco *" />
-                                        <asp:TextBox ID="txtBancoPago" runat="server" CssClass="input-modern-full" MaxLength="80" />
+                                        <asp:Label runat="server" AssociatedControlID="ddlBancoPago" CssClass="label-modern" Text="Banco *" />
+                                        <asp:DropDownList ID="ddlBancoPago" runat="server" CssClass="input-modern-full" onchange="actualizarOtroBancoPago();">
+                                            <asp:ListItem Value="">Seleccione un banco</asp:ListItem>
+                                            <asp:ListItem>BanEcuador</asp:ListItem>
+                                            <asp:ListItem>Banco Amazonas</asp:ListItem>
+                                            <asp:ListItem>Banco Atlántida</asp:ListItem>
+                                            <asp:ListItem>Banco Austro</asp:ListItem>
+                                            <asp:ListItem>Banco Bolivariano</asp:ListItem>
+                                            <asp:ListItem>Banco Capital</asp:ListItem>
+                                            <asp:ListItem>Banco Coopnacional</asp:ListItem>
+                                            <asp:ListItem>Banco de Desarrollo del Ecuador</asp:ListItem>
+                                            <asp:ListItem>Banco de la Producción (Produbanco)</asp:ListItem>
+                                            <asp:ListItem>Banco de Loja</asp:ListItem>
+                                            <asp:ListItem>Banco de Machala</asp:ListItem>
+                                            <asp:ListItem>Banco del Litoral</asp:ListItem>
+                                            <asp:ListItem>Banco del Pacífico</asp:ListItem>
+                                            <asp:ListItem>Banco Delbank</asp:ListItem>
+                                            <asp:ListItem>Banco Desarrollo de los Pueblos (Codesarrollo)</asp:ListItem>
+                                            <asp:ListItem>Banco Diners Club del Ecuador</asp:ListItem>
+                                            <asp:ListItem>Banco General Rumiñahui</asp:ListItem>
+                                            <asp:ListItem>Banco Guayaquil</asp:ListItem>
+                                            <asp:ListItem>Banco Internacional</asp:ListItem>
+                                            <asp:ListItem>Banco Manabí</asp:ListItem>
+                                            <asp:ListItem>Banco Pichincha</asp:ListItem>
+                                            <asp:ListItem>Banco ProCredit</asp:ListItem>
+                                            <asp:ListItem>Banco Solidario</asp:ListItem>
+                                            <asp:ListItem>Banco Sudamericano</asp:ListItem>
+                                            <asp:ListItem>Banco VisionFund Ecuador</asp:ListItem>
+                                            <asp:ListItem>BIESS</asp:ListItem>
+                                            <asp:ListItem>Citibank N.A. Sucursal Ecuador</asp:ListItem>
+                                            <asp:ListItem>Corporación Financiera Nacional</asp:ListItem>
+                                            <asp:ListItem Value="OTRO">Agregar otro</asp:ListItem>
+                                        </asp:DropDownList>
+                                        <div id="otroBancoPago" style="display:none; margin-top:8px;">
+                                            <asp:Label runat="server" AssociatedControlID="txtBancoPago" CssClass="label-modern" Text="Otro banco *" />
+                                            <asp:TextBox ID="txtBancoPago" runat="server" CssClass="input-modern-full" MaxLength="80" placeholder="Escriba el nombre del banco" />
+                                        </div>
                                     </asp:Panel>
                                     <asp:Panel ID="pnlNumeroComprobante" runat="server" CssClass="form-item">
                                         <asp:Label runat="server" AssociatedControlID="txtNumeroComprobante" CssClass="label-modern" Text="No. de Comprobante *" />
@@ -4485,6 +4520,13 @@
                 panel.classList.toggle('legal-contract-requirements', linea.indexOf('LEGAL') >= 0 && servicio.indexOf('CONTRATO') >= 0);
             };
 
+            window.actualizarOtroBancoPago = function () {
+                var banco = document.getElementById('<%= ddlBancoPago.ClientID %>');
+                var otro = document.getElementById('otroBancoPago');
+                if (banco && otro)
+                    otro.style.display = banco.value === 'OTRO' ? 'block' : 'none';
+            };
+
             // Helper normalization function (removes accents and converts to uppercase)
             function normText(str) {
                 if (!str) return '';
@@ -4509,6 +4551,7 @@
                 Sys.Application.add_load(window.renderReclamoIvaEmpresasLayout);
                 Sys.Application.add_load(window.configurarChecksReclamoIvaEmpresas);
                 Sys.Application.add_load(window.aplicarVistaContratoLegal);
+                Sys.Application.add_load(window.actualizarOtroBancoPago);
                 Sys.Application.add_load(window.hideBlueBoxForPrescripcion);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
@@ -4522,6 +4565,7 @@
                 document.addEventListener('DOMContentLoaded', window.renderReclamoIvaEmpresasLayout);
                 document.addEventListener('DOMContentLoaded', window.configurarChecksReclamoIvaEmpresas);
                 document.addEventListener('DOMContentLoaded', window.aplicarVistaContratoLegal);
+                document.addEventListener('DOMContentLoaded', window.actualizarOtroBancoPago);
                 document.addEventListener('DOMContentLoaded', window.hideBlueBoxForPrescripcion);
             }
         })();
