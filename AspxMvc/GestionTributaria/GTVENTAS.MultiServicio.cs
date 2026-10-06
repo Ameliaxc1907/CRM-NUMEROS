@@ -217,7 +217,8 @@ namespace AspxMvc
             return requisitos;
         }
 
-        private bool CapturarServicioActual(out VentaServicioPendiente pendiente, bool validarFormulario)
+        private bool CapturarServicioActual(out VentaServicioPendiente pendiente, bool validarFormulario,
+            bool preanalisisDevolucion = false)
         {
             pendiente = null;
             int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
@@ -230,7 +231,7 @@ namespace AspxMvc
             try { LeerFacturasRevision(); LeerVencimientoRevision(); }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
 
-            if (validarFormulario && !validarVenta(0, false))
+            if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion))
                 return false;
 
             bool requisitosCompletos;
@@ -259,7 +260,7 @@ namespace AspxMvc
             PrepararDetalleProveedorFacturacionElectronica();
 
             string condicion = EsServicioPagoInmediato(servicio.descripcion) ? CondicionContado : ddlCondiciones.SelectedValue;
-            if (validarFormulario && !EsModoCotizacion() &&
+            if (validarFormulario && !EsModoCotizacion() && !preanalisisDevolucion &&
                 (condicion == CondicionContado || condicion == CondicionCredito) &&
                 (string.IsNullOrWhiteSpace(ObtenerBancoPago()) || string.IsNullOrWhiteSpace(txtNumeroComprobante.Text)))
             {
@@ -478,7 +479,7 @@ namespace AspxMvc
             }
         }
 
-        private void GuardarLoteServicios(string estadoAprobado)
+        private void GuardarLoteServicios(string estadoAprobado, string estadoOrdenDevolucion = null)
         {
             int serviciosOportunidadPendientes = ObtenerServiciosOportunidadPendientes().Count;
             if (serviciosOportunidadPendientes > 0)
@@ -501,7 +502,8 @@ namespace AspxMvc
             if (v.validaNumInt(ddlServicios.SelectedValue) > 0)
             {
                 VentaServicioPendiente actual;
-                if (!CapturarServicioActual(out actual, true))
+                if (!CapturarServicioActual(out actual, true,
+                    EsModoDevoluciones() && estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis))
                     return;
                 servicios.Add(actual);
             }
@@ -512,7 +514,25 @@ namespace AspxMvc
                 return;
             }
 
-            if (!esCotizacion && servicios.Any(item =>
+            try
+            {
+                if (EsModoDevoluciones()
+                    && estadoOrdenDevolucion == GestionTributaria.OrdenesDevolucionesService.EstadoProcesar
+                    && servicios.Any(item => GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(item.Servicio)
+                        && GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(item.IdCliente) != 1))
+                {
+                    mostrarMensaje("TERCERA EDAD GRUPO 2 REQUIERE PREANÁLISIS Y PAGO CONFIRMADO ANTES DE PROCESAR");
+                    return;
+                }
+            }
+            catch (SqlException)
+            {
+                mostrarMensaje("NO SE PUDO VALIDAR EL GRUPO DE TERCERA EDAD. REVISE LA ESTRUCTURA DE DATOS");
+                return;
+            }
+
+            if (!esCotizacion && estadoOrdenDevolucion != GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
+                && servicios.Any(item =>
                 (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito) &&
                 (string.IsNullOrWhiteSpace(item.BancoPago) || string.IsNullOrWhiteSpace(item.NumeroComprobante))))
             {
@@ -589,6 +609,7 @@ namespace AspxMvc
                             anticipo = item.Anticipo,
                             condicionesPago = item.CondicionPago,
                             acuerdoPago = !esCotizacion && (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito)
+                                && !string.IsNullOrWhiteSpace(item.BancoPago) && !string.IsNullOrWhiteSpace(item.NumeroComprobante)
                                 ? "Banco: " + item.BancoPago + " | No. de Comprobante: " + item.NumeroComprobante : null,
                             institucion = item.Institucion,
                             Especificaciones = item.Especificaciones,
@@ -631,6 +652,13 @@ namespace AspxMvc
                     }
 
                     contexto.SaveChanges();
+
+                    if (!esCotizacion)
+                        foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
+                            if (guardado.Key.EsVentaDevoluciones
+                                && GestionTributaria.OrdenesDevolucionesService.EsTerceraEdad(guardado.Key.Servicio))
+                                GestionTributaria.OrdenesDevolucionesService.RegistrarGrupoTerceraEdad(
+                                    contexto, guardado.Key.IdCliente, idUsuario);
 
                     if (esCotizacion && string.IsNullOrWhiteSpace(numeroCotizacionLote))
                     {
@@ -753,11 +781,13 @@ namespace AspxMvc
                     if (string.Equals(estadoAprobado, VentasFlujoService.EstadoIncompleta, StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario);
+                    VentasFlujoService.PrepararVentaNueva(idRegistro, idUsuario, estadoOrdenDevolucion);
                 }
                 catch
                 {
-                    advertencias.Add("notificación de " + item.Servicio);
+                    advertencias.Add(item.EsVentaDevoluciones
+                        ? "orden de devoluciones del proceso " + item.Proceso
+                        : "notificación de " + item.Servicio);
                 }
             }
 

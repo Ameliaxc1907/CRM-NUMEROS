@@ -14,6 +14,28 @@ namespace AspxMvc.GestionTributaria
         internal const string EstadoCancelar = "CANCELAR";
         internal const string EstadoFinalizado = "FINALIZADO";
 
+        internal static bool EsTerceraEdad(string servicio)
+        {
+            return Normalizar(servicio) == "DEVOLUCION IVA TERCERA EDAD";
+        }
+
+        internal static int ObtenerGrupoTerceraEdad(int clienteId)
+        {
+            DataTable grupo = Consultar("SELECT Grupo FROM GTCLIENTEGRUPOTERCERAEDAD WHERE ClienteId=@cliente",
+                new SqlParameter("@cliente", clienteId));
+            return grupo.Rows.Count == 0 ? 2 : Convert.ToInt32(grupo.Rows[0]["Grupo"], CultureInfo.InvariantCulture);
+        }
+
+        internal static void RegistrarGrupoTerceraEdad(Datos.DB_9AE444_facturacionAvEntities contexto,
+            int clienteId, int usuarioId)
+        {
+            contexto.Database.ExecuteSqlCommand(@"
+IF NOT EXISTS (SELECT 1 FROM GTCLIENTEGRUPOTERCERAEDAD WITH (UPDLOCK, HOLDLOCK) WHERE ClienteId=@cliente)
+    INSERT INTO GTCLIENTEGRUPOTERCERAEDAD (ClienteId, Grupo, FechaAsignacion, AsignadoPor)
+    VALUES (@cliente, 2, GETDATE(), @usuario);",
+                new SqlParameter("@cliente", clienteId), new SqlParameter("@usuario", usuarioId));
+        }
+
         private static string CadenaConexion
         {
             get { return ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString; }
@@ -276,6 +298,15 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                 conexion.Open();
                 using (SqlTransaction transaccion = conexion.BeginTransaction())
                 {
+                    if (estado == EstadoProcesar || estado == EstadoFinalizado)
+                    {
+                        object venta = Escalar(conexion, transaccion,
+                            "SELECT VentaId FROM GTORDENESDEVOLUCIONES WHERE Id=@orden",
+                            new SqlParameter("@orden", ordenId));
+                        if (venta != null)
+                            ExigirPagoTerceraEdadGrupo2(conexion, transaccion,
+                                Convert.ToInt32(venta, CultureInfo.InvariantCulture));
+                    }
                     Ejecutar(conexion, transaccion, @"
 UPDATE GTORDENESDEVOLUCIONES
 SET Estado=@estado,FechaActualizacion=GETDATE(),ActualizadoPor=@usuario
@@ -346,7 +377,15 @@ UPDATE GTORDENESDEVOLUCIONES SET FechaActualizacion=GETDATE(),ActualizadoPor=@us
 
         internal static bool CrearOrdenDesdeVentaRegistrada(int ventaId, int usuarioId)
         {
+            return CrearOrdenDesdeVentaRegistrada(ventaId, usuarioId, null);
+        }
+
+        internal static bool CrearOrdenDesdeVentaRegistrada(int ventaId, int usuarioId, string estadoOrden)
+        {
             if (ventaId <= 0) return false;
+            if (string.IsNullOrEmpty(estadoOrden)) estadoOrden = EstadoPreanalisis;
+            if (estadoOrden != EstadoPreanalisis && estadoOrden != EstadoProcesar)
+                throw new InvalidOperationException("El tipo de orden no es válido.");
 
             using (SqlConnection conexion = new SqlConnection(CadenaConexion))
             {
@@ -368,6 +407,9 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                         int idServicio = venta.Rows[0]["idServicio"] == DBNull.Value ? 0 : Convert.ToInt32(venta.Rows[0]["idServicio"]);
                         if (!EsServicioDevolucionId(idServicio) || !Convert.ToBoolean(venta.Rows[0]["EsVentaDevoluciones"]))
                             return false;
+
+                        if (estadoOrden == EstadoProcesar)
+                            ExigirPagoTerceraEdadGrupo2(conexion, transaccion, ventaId);
 
                         int yaExiste = Convert.ToInt32(Escalar(conexion, transaccion,
                             "SELECT COUNT(1) FROM GTORDENESDEVOLUCIONES WITH (UPDLOCK, HOLDLOCK) WHERE VentaId = @venta;",
@@ -426,7 +468,7 @@ INSERT INTO GTORDENESDEVOLUCIONES
     (VentaId, Estado, FechaDesde, FechaHasta, FechaCreacion, CreadoPor, FechaActualizacion, ActualizadoPor)
 VALUES (@venta, @estado, @desde, @hasta, GETDATE(), @usuario, GETDATE(), @usuario);",
                             new SqlParameter("@venta", ventaId),
-                            new SqlParameter("@estado", EstadoPreanalisis),
+                            new SqlParameter("@estado", estadoOrden),
                             new SqlParameter("@desde", fechaDesde.Date),
                             new SqlParameter("@hasta", fechaHasta.Date),
                             new SqlParameter("@usuario", usuarioId));
@@ -447,6 +489,35 @@ WHERE sec = @venta;",
                     }
                 }
             }
+        }
+
+        private static void ExigirPagoTerceraEdadGrupo2(SqlConnection conexion, SqlTransaction transaccion, int ventaId)
+        {
+            object servicio = Escalar(conexion, transaccion, @"
+SELECT S.descripcion FROM GTCLIENTESSERVICIOS V
+INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio WHERE V.sec=@venta;",
+                new SqlParameter("@venta", ventaId));
+            if (!EsTerceraEdad(Convert.ToString(servicio))) return;
+
+            DataTable pagos = Consultar(conexion, transaccion, @"
+SELECT V.total, V.EstadoPago,
+       ISNULL((SELECT SUM(P.pago) FROM GTPAGOSERVICIOS P
+               WHERE P.idServicio=V.sec AND ISNULL(P.estado,'')<>'ELIMINADO'),0)
+       + ISNULL((SELECT SUM(CP.MontoPagado) FROM CobranzaDocumento D
+                 INNER JOIN CobranzaPago CP ON CP.IdDocumentoCartera=D.IdDocumentoCartera
+                 WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND D.IdOrigen=V.sec
+                   AND ISNULL(CP.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')),0) AS Pagado
+FROM GTCLIENTESSERVICIOS V
+INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+INNER JOIN GTCLIENTEGRUPOTERCERAEDAD G ON G.ClienteId=V.idCliente AND G.Grupo=2
+WHERE V.sec=@venta AND UPPER(LTRIM(RTRIM(S.descripcion)))='DEVOLUCION IVA TERCERA EDAD';",
+                new SqlParameter("@venta", ventaId));
+            if (pagos.Rows.Count == 0) return;
+            decimal total = pagos.Rows[0]["total"] == DBNull.Value ? 0m : Convert.ToDecimal(pagos.Rows[0]["total"]);
+            decimal pagado = Convert.ToDecimal(pagos.Rows[0]["Pagado"]);
+            if (total <= 0m || pagado < total ||
+                !string.Equals(Convert.ToString(pagos.Rows[0]["EstadoPago"]), "PAGADA", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("El pago total de Tercera Edad Grupo 2 debe estar confirmado antes de procesar.");
         }
 
         private static int NumeroMes(string mes)

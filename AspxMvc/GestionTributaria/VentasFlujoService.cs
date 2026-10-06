@@ -40,6 +40,11 @@ namespace AspxMvc
 
         internal static void PrepararVentaNueva(int idVenta, int idEmisor)
         {
+            PrepararVentaNueva(idVenta, idEmisor, null);
+        }
+
+        internal static void PrepararVentaNueva(int idVenta, int idEmisor, string estadoOrdenDevolucion)
+        {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
@@ -47,7 +52,8 @@ namespace AspxMvc
                     return;
                 if (GestionTributaria.VentaRevisionService.Obtener(idVenta).EsVentaDevoluciones)
                 {
-                    GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(idVenta, idEmisor);
+                    GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
+                        idVenta, idEmisor, estadoOrdenDevolucion);
                     return;
                 }
 

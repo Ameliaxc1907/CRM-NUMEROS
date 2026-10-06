@@ -141,6 +141,7 @@ namespace AspxMvc
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         Clases.valida v = new Clases.valida();
         protected TextBox txtCantidad;
+        protected Button btnPreanalisisDevolucion, btnProcesarDevolucion;
         private static bool? _gtClientesServiciosTieneCantidad;
         int contProceso = 0;
         protected void Page_Load(object sender, EventArgs e)
@@ -194,6 +195,8 @@ namespace AspxMvc
                 Button2.Text = "Guardar incompleta";
                 Button4.Text = "Generar venta";
                 Button2.Visible = true;
+                Button4.Visible = false;
+                btnPreanalisisDevolucion.Visible = btnProcesarDevolucion.Visible = true;
                 if (ddlServicioLinea.Items.FindByValue("TRIBUTARIA") != null)
                 {
                     ddlServicioLinea.ClearSelection();
@@ -2899,7 +2902,7 @@ namespace AspxMvc
             }
         }
 
-        bool validarVenta(int idVentaActual, bool validarDuplicado)
+        bool validarVenta(int idVentaActual, bool validarDuplicado, bool preanalisisDevolucion = false)
         {
             if (!ValidarDatosLegales())
                 return false;
@@ -2975,7 +2978,7 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE UNA CONDICI\u00d3N DE PAGO V\u00c1LIDA");
                 return false;
             }
-            if (idVentaActual == 0 && !EsModoCotizacion() &&
+            if (idVentaActual == 0 && !EsModoCotizacion() && !preanalisisDevolucion &&
                 (ddlCondiciones.SelectedValue == CondicionContado || ddlCondiciones.SelectedValue == CondicionCredito))
             {
                 txtBancoPago.Text = (txtBancoPago.Text ?? "").Trim();
@@ -3002,7 +3005,7 @@ namespace AspxMvc
                 mostrarMensaje("INGRESE PERIODICIDAD");
                 return false;
             }
-            if (v.validaNum(txtValorSolicitar.Text) <= 0)
+            if (!preanalisisDevolucion && v.validaNum(txtValorSolicitar.Text) <= 0)
             {
                 mostrarMensaje("INGRESE UN VALOR MAYOR A CERO");
                 return false;
@@ -3013,7 +3016,7 @@ namespace AspxMvc
                 return false;
             }
             calculoTotal();
-            if (v.validaNum(lblTotal.Text) <= 0)
+            if (!preanalisisDevolucion && v.validaNum(lblTotal.Text) <= 0)
             {
                 mostrarMensaje("EL TOTAL DEBE SER MAYOR A CERO");
                 return false;
@@ -3028,7 +3031,7 @@ namespace AspxMvc
                 mostrarMensaje("EL ANTICIPO NO PUEDE SUPERAR EL TOTAL");
                 return false;
             }
-            if (ddlCondiciones.SelectedValue == CondicionCredito)
+            if (!preanalisisDevolucion && ddlCondiciones.SelectedValue == CondicionCredito)
             {
                 decimal anticipoMinimo = decimal.Round(v.validaNum(lblTotal.Text) * PorcentajeMinimoAnticipoCredito, 2);
                 if (v.validaNum(txtAnticipo.Text) < anticipoMinimo)
@@ -3042,17 +3045,17 @@ namespace AspxMvc
                 mostrarMensaje("LA FECHA DE ENTREGA NO PUEDE SER MENOR A LA FECHA DE VENTA");
                 return false;
             }
-            if (txtValorReclamo.Visible && v.validaNum(txtValorReclamo.Text) <= 0)
+            if (!preanalisisDevolucion && txtValorReclamo.Visible && v.validaNum(txtValorReclamo.Text) <= 0)
             {
                 mostrarMensaje("INGRESE EL VALOR DE RECLAMO");
                 return false;
             }
-            if (txtTasa.Visible && (v.validaNum(txtTasa.Text) <= 0 || v.validaNum(txtTasa.Text) > 100))
+            if (!preanalisisDevolucion && txtTasa.Visible && (v.validaNum(txtTasa.Text) <= 0 || v.validaNum(txtTasa.Text) > 100))
             {
                 mostrarMensaje("LA TASA DEBE SER MAYOR A 0 Y MENOR O IGUAL A 100");
                 return false;
             }
-            if (EsDevolucionIvaConTasaEspecialSeleccionada()
+            if (!preanalisisDevolucion && EsDevolucionIvaConTasaEspecialSeleccionada()
                 && !GestionTributaria.RepositorioTramitesService.EsServicioDeTramite(ServicioSeleccionadoCotizacion() == null ? string.Empty : ServicioSeleccionadoCotizacion().descripcion))
             {
                 decimal tasaDevolucion = v.validaNum(txtTasa.Text);
@@ -4619,6 +4622,18 @@ namespace AspxMvc
         protected void Button4_Click(object sender, EventArgs e)
         {
             GuardarLoteServicios(EsModoCotizacion() ? "REGISTRADA" : EstadoPendienteAprobacion);
+        }
+
+        protected void btnPreanalisisDevolucion_Click(object sender, EventArgs e)
+        {
+            if (EsModoDevoluciones())
+                GuardarLoteServicios(EstadoPendienteAprobacion, GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis);
+        }
+
+        protected void btnProcesarDevolucion_Click(object sender, EventArgs e)
+        {
+            if (EsModoDevoluciones())
+                GuardarLoteServicios(EstadoPendienteAprobacion, GestionTributaria.OrdenesDevolucionesService.EstadoProcesar);
         }
 
         protected void txtAnticipo_TextChanged(object sender, EventArgs e)

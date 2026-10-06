@@ -3389,6 +3389,8 @@
                             <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
                             <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Poner en Espera" CssClass="btn-modern btn-wait" />
                             <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al Flujo" CssClass="btn-modern btn-flow" />
+                            <asp:Button ID="btnPreanalisisDevolucion" runat="server" OnClick="btnPreanalisisDevolucion_Click" Text="PREANÁLISIS" CssClass="btn-modern btn-flow" Visible="false" />
+                            <asp:Button ID="btnProcesarDevolucion" runat="server" OnClick="btnProcesarDevolucion_Click" Text="PROCESAR" CssClass="btn-modern btn-flow" Visible="false" />
                             <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn-modern btn-update" />
                             <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn-modern btn-cancel" />
                         </div>
