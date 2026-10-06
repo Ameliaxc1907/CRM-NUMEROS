@@ -639,6 +639,7 @@
     <Content Include="PaginasUsuarios\OrdenSidebar.aspx" />
     <Content Include="GestionTributaria\HistorialDevueltas.aspx" />
     <Content Include="db\20261005_002_historial_devueltas.sql" />
+    <Content Include="db\20261006_001_menu_firmas_correo.sql" />
     <Content Include="db\20261005_001_sidebar_orden_perfil.sql" />
     <Content Include="PaginasUsuarios\permisos.aspx" />
     <Content Include="PaginasUsuarios\permisosUsuarios.aspx" />
