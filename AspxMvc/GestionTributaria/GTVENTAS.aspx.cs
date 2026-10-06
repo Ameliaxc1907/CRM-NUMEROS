@@ -834,6 +834,8 @@ namespace AspxMvc
 
         int ObtenerCantidadVenta()
         {
+            if (ddlServicios.SelectedItem != null
+                && NormalizarTextoCotizacion(ddlServicios.SelectedItem.Text) == "FACTURACION ELECTRONICA") return 1;
             int cantidad = txtCantidad == null ? 1 : v.validaNumInt(txtCantidad.Text);
             return cantidad > 0 ? cantidad : 1;
         }
@@ -2731,6 +2733,7 @@ namespace AspxMvc
         }
         void calculoTotal()
         {
+            ActualizarPrecioFacturasElectronicas();
             decimal precio = ObtenerBaseImponibleConDescuento();
             decimal iva = PorcentajeIvaCotizacionActual();
             lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();
@@ -2950,6 +2953,8 @@ namespace AspxMvc
             }
             try { LeerFacturasRevision(); LeerVencimientoRevision(); }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
+            if (EsFacturacionElectronicaSeleccionada())
+                calculoTotal();
             if (v.validaNumInt(ddlServicios.SelectedValue) == 97
                 && (!txtProyeccionAnioFiscal.SelectedDate.HasValue
                     || txtProyeccionAnioFiscal.SelectedDate.Value.Year < 2000

@@ -902,6 +902,8 @@ namespace AspxMvc.GestionTributaria
                 }
                 CargarDatosPagoEdicion(c);
                 AplicarRestriccionesPagoServicio();
+                if (EsFacturacionElectronicaSeleccionadaEdicion())
+                    calculoTotal();
                 cargaCamposRequisitos();
                 txtDetalle.Text = c.Detalle ?? string.Empty;
                 cargaRequisitos(idVenta);
@@ -1047,6 +1049,7 @@ namespace AspxMvc.GestionTributaria
         }
         void calculoTotal()
         {
+            ActualizarPrecioFacturasElectronicas();
             decimal precio = ObtenerBaseImponibleConDescuentoEdicion();
             decimal iva = v.validaNum(ddlIva.SelectedValue);
             lblValorIva.Text = decimal.Round(precio * iva / 100m, 2).ToString();

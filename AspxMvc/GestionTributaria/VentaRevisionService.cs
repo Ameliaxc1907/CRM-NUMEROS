@@ -17,6 +17,8 @@ namespace AspxMvc.GestionTributaria
 
     internal static class VentaRevisionService
     {
+        internal const decimal PrecioFacturaElectronicaSinIva = 3.30m;
+
         internal static string RequisitoDevolucion(string texto)
         {
             string requisito = Regex.Replace(texto ?? "", @"^\s*copia\s+(?:de\s+)?", "", RegexOptions.IgnoreCase).Trim();

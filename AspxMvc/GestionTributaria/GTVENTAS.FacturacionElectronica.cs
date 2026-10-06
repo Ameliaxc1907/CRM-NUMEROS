@@ -70,6 +70,20 @@ namespace AspxMvc
             return cantidad;
         }
 
+        private void ActualizarPrecioFacturasElectronicas()
+        {
+            if (!EsFacturacionElectronicaSeleccionada()) return;
+            int cantidad;
+            txtValorSolicitar.Text = int.TryParse(txtFacturasEmitir.Text, out cantidad) && cantidad > 0
+                ? (cantidad * GestionTributaria.VentaRevisionService.PrecioFacturaElectronicaSinIva).ToString("0.00", CultureInfo.CurrentCulture)
+                : string.Empty;
+        }
+
+        protected void txtFacturasEmitir_TextChanged(object sender, EventArgs e)
+        {
+            calculoTotal();
+        }
+
         private void GuardarDatosRevisionVenta(int ventaId)
         {
             using (var contexto = new Datos.DB_9AE444_facturacionAvEntities())
@@ -287,7 +301,7 @@ namespace AspxMvc
                 return;
             }
 
-            txtValorSolicitar.ReadOnly = esEfact;
+            txtValorSolicitar.ReadOnly = esEfact || EsFacturacionElectronicaSeleccionada();
             if (!esEfact)
             {
                 hfFacturacionElectronicaPlan.Value = string.Empty;
@@ -422,7 +436,7 @@ namespace AspxMvc
             {
                 LimpiarConfiguracionEfact(teniaConfiguracionEfact);
                 ConfigurarVistaProveedorFacturacionElectronica(false);
-                if (ProveedorFacturacionElectronicaValido())
+                if (ProveedorFacturacionElectronicaValido() && !EsFacturacionElectronicaSeleccionada())
                     lblMensaje.Text = "Ingrese manualmente el precio del servicio.";
                 calculoTotal();
             }

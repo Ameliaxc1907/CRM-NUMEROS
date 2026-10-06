@@ -70,6 +70,20 @@ namespace AspxMvc.GestionTributaria
             return cantidad;
         }
 
+        private void ActualizarPrecioFacturasElectronicas()
+        {
+            if (!EsFacturacionElectronicaSeleccionadaEdicion()) return;
+            int cantidad;
+            txtValorSolicitar.Text = int.TryParse(txtFacturasEmitir.Text, out cantidad) && cantidad > 0
+                ? (cantidad * GestionTributaria.VentaRevisionService.PrecioFacturaElectronicaSinIva).ToString("0.00", CultureInfo.CurrentCulture)
+                : string.Empty;
+        }
+
+        protected void txtFacturasEmitir_TextChanged(object sender, EventArgs e)
+        {
+            calculoTotal();
+        }
+
         private void GuardarDatosRevisionVenta(int ventaId)
         {
             using (var contexto = new Datos.DB_9AE444_facturacionAvEntities())
@@ -231,7 +245,7 @@ namespace AspxMvc.GestionTributaria
             pnlOtroProveedorFacturacion.Visible = ddlProveedorFacturacionElectronica.SelectedValue == FacturacionElectronicaFlujoService.OtroProveedor;
             bool esEfact = EsPaqueteFacturacionSeleccionadoEdicion() && EsProveedorEfactSeleccionado();
             pnlConfiguracionEfact.Visible = esEfact;
-            txtValorSolicitar.ReadOnly = esEfact;
+            txtValorSolicitar.ReadOnly = esEfact || EsFacturacionElectronicaSeleccionadaEdicion();
             if (!esEfact)
             {
                 hfFacturacionElectronicaPlan.Value = string.Empty;
@@ -415,8 +429,9 @@ namespace AspxMvc.GestionTributaria
             else
             {
                 LimpiarConfiguracionEfactEdicion(teniaConfiguracionEfact);
-                txtValorSolicitar.ReadOnly = !ProveedorFacturacionElectronicaValido() && !pnlOtroProveedorFacturacion.Visible;
-                if (ProveedorFacturacionElectronicaValido())
+                txtValorSolicitar.ReadOnly = EsFacturacionElectronicaSeleccionadaEdicion()
+                    || (!ProveedorFacturacionElectronicaValido() && !pnlOtroProveedorFacturacion.Visible);
+                if (ProveedorFacturacionElectronicaValido() && !EsFacturacionElectronicaSeleccionadaEdicion())
                     lblMensaje.Text = "Ingrese manualmente el precio del servicio.";
                 calculoTotal();
             }

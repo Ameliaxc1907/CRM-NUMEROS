@@ -2701,7 +2701,7 @@
                                 <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
                                     <asp:Panel ID="pnlFacturasEmitir" runat="server" CssClass="price-row" Visible="false">
                                         <label for="<%= txtFacturasEmitir.ClientID %>">Facturas por emitir:</label>
-                                        <asp:TextBox ID="txtFacturasEmitir" runat="server" CssClass="input-price" TextMode="Number" min="1" step="1" />
+                                        <asp:TextBox ID="txtFacturasEmitir" runat="server" CssClass="input-price" TextMode="Number" min="1" step="1" AutoPostBack="True" OnTextChanged="txtFacturasEmitir_TextChanged" />
                                     </asp:Panel>
                                     <div class="price-row">
                                         <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
@@ -3503,6 +3503,7 @@
             <asp:AsyncPostBackTrigger ControlID="txtValorReclamo" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtTasa" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtValorSolicitar" EventName="TextChanged" />
+            <asp:AsyncPostBackTrigger ControlID="txtFacturasEmitir" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtDescuento" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="txtExtra" EventName="TextChanged" />
             <asp:AsyncPostBackTrigger ControlID="ddlIva" EventName="SelectedIndexChanged" />
