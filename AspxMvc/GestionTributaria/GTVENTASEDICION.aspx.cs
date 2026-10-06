@@ -204,6 +204,8 @@ namespace AspxMvc.GestionTributaria
 
         private bool ValidarVentaAntesDeGuardar()
         {
+            try { LeerFacturasRevision(); LeerVencimientoRevision(); }
+            catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
             if (EsFacturacionElectronicaSeleccionadaEdicion() && !ProveedorFacturacionElectronicaValido())
             {
                 mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
@@ -837,6 +839,7 @@ namespace AspxMvc.GestionTributaria
                     txtNombreC.Entries[0].Value = idClienteServicio.ToString();
                 }
                 txtDetalle.Text = c.Detalle;
+                CargarDatosRevisionVenta(c.sec);
                 try
                 {
                     ddlIva.SelectedValue = ((int)(c.porcentajeIva)).ToString();
@@ -900,6 +903,7 @@ namespace AspxMvc.GestionTributaria
                 CargarDatosPagoEdicion(c);
                 AplicarRestriccionesPagoServicio();
                 cargaCamposRequisitos();
+                txtDetalle.Text = c.Detalle ?? string.Empty;
                 cargaRequisitos(idVenta);
                 ConfigurarContratoServicio(true, idVenta);
                 lblPago.Text = c.sec.ToString();
@@ -1209,6 +1213,7 @@ namespace AspxMvc.GestionTributaria
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
                 //db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
+                GuardarDatosRevisionVenta(c.sec);
                 AspxMvc.Cliente360ActividadService.RegistrarVenta(c.sec, idUser,
                     esCotizacion ? "Cotización editada" : "Venta editada");
                 grabaRequisitos(c.sec);
@@ -1402,6 +1407,8 @@ namespace AspxMvc.GestionTributaria
                     if (lr.Count > 0)
                     {
                         pnlRequisitos.Visible = true;
+                        if (GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio))
+                            foreach (var requisito in lr) requisito.Descripcion = GestionTributaria.VentaRevisionService.RequisitoDevolucion(requisito.Descripcion);
                         rdgRequisitos.DataSource = lr;
                         rdgRequisitos.DataBind();
                         if (srvNombre.Contains("ANEXO") && srvNombre.Contains("PATRIMONIAL"))
@@ -1609,6 +1616,7 @@ namespace AspxMvc.GestionTributaria
                 if (grabar == true)
                     db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
+                GuardarDatosRevisionVenta(c.sec);
                 AspxMvc.Cliente360ActividadService.RegistrarVenta(c.sec, idUser,
                     grabar ? "Venta creada" : "Venta editada");
                 grabaRequisitos(c.sec);
@@ -1971,6 +1979,7 @@ namespace AspxMvc.GestionTributaria
                     c.vendido = false;
                 }
                 db.SaveChanges();
+                GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 if (!esCotizacion)
                     AspxMvc.VentasFlujoService.EnrutarVentaSiLista(c.sec, v.validaNumInt(Convert.ToString(Session["userId"])));

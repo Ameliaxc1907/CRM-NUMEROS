@@ -918,6 +918,7 @@
                         </div>
                     </div>
                     <p class="crm-return-modal-guidance"><asp:Label ID="lblRespuestaRetorno" runat="server"></asp:Label></p>
+                    <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfRespuestaVentaId.ClientID %>').value)">Historial</a>
                 </div>
                 <div class="crm-return-modal-footer">
                     <asp:LinkButton ID="btnGestionarRespuesta" runat="server" CssClass="crm-return-btn-manage" CausesValidation="False" OnClick="btnGestionarRespuesta_Click">⚡ CONTINUAR GESTIÓN</asp:LinkButton>
@@ -1043,6 +1044,7 @@
                     </div>
                 </asp:Panel>
 
+                <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial</a>
                 <div class="fe-management-grid">
                     <div class="fe-field">
                         <label for="<%= txtReferenciaEfact.ClientID %>">NRO PROCESO</label>
@@ -1124,6 +1126,7 @@
                     <div class="fe-field">
                         <label for="<%= txtMotivoDevolucion.ClientID %>">Motivo u observación *</label>
                         <asp:TextBox ID="txtMotivoDevolucion" runat="server" TextMode="MultiLine" CssClass="fe-input fe-textarea" MaxLength="1000" placeholder="Explique por qué se envía la orden al departamento seleccionado."></asp:TextBox>
+                        <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial</a>
                     </div>
                 </div>
                 <div class="fe-return-actions">
@@ -1143,7 +1146,7 @@
                     <div id="feCorreoError" class="fe-message fe-message--error" role="alert" style="display:none;"></div>
                     <div class="fe-field">
                         <label for="<%= txtCorreoPara.ClientID %>">Para</label>
-                        <asp:TextBox ID="txtCorreoPara" runat="server" CssClass="fe-input" ReadOnly="True"></asp:TextBox>
+                        <asp:TextBox ID="txtCorreoPara" runat="server" CssClass="fe-input"></asp:TextBox>
                     </div>
                     <div class="fe-mail-addresses">
                         <p class="fe-mail-hint">Para agregar varios destinatarios, escriba un correo por línea en cada campo.</p>

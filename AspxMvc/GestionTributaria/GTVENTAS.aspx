@@ -1677,12 +1677,12 @@
                                         <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
                                     </div>
 
-                                    <div class="form-item">
+                                    <div class="form-item" id="pnlFechaDeclaracionSRI" runat="server">
                                         <label class="label-modern">Fecha Declaracion SRI:</label>
                                         <asp:TextBox ID="txtFechaDeclaracionSRI" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
                                     </div>
 
-                                    <div class="form-item">
+                                    <div class="form-item" id="pnlFechaDeclaracionMunicipio" runat="server">
                                         <label class="label-modern">Fecha Declaracion Municipio:</label>
                                         <asp:TextBox ID="txtFechaDeclaracionMunicipio" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
                                     </div>
@@ -2369,11 +2369,11 @@
                                             <asp:Label ID="lblHasta" runat="server" Text="Hasta:" Visible="False" Style="font-weight: bold; color: #004b87;"></asp:Label>
                                             <div style="display: flex; align-items: center; gap: 10px;">
                                                 <asp:Label ID="lblAnioHasta" runat="server" Text="A&ntilde;o:" Visible="False" Style="min-width: 40px; white-space: nowrap;"></asp:Label>
-                                                <asp:DropDownList ID="txtAnioFinal" runat="server" Visible="False" CssClass="input-modern-full service-year-select"></asp:DropDownList>
+                                                <asp:DropDownList ID="txtAnioFinal" runat="server" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed" Visible="False" CssClass="input-modern-full service-year-select"></asp:DropDownList>
                                             </div>
                                             <div style="display: flex; align-items: center; gap: 10px;">
                                                 <asp:Label ID="lblMesHasta" runat="server" Text="Mes:" Visible="False" Style="min-width: 40px; white-space: normal; line-height: 1.2; padding-right: 5px;"></asp:Label>
-                                                <asp:DropDownList ID="ddlMesFinal" runat="server" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
+                                                <asp:DropDownList ID="ddlMesFinal" runat="server" AutoPostBack="True" OnSelectedIndexChanged="declaracionPeriodo_Changed" Visible="False" CssClass="input-modern-full"></asp:DropDownList>
                                             </div>
 
                                             <!-- TIPO DE DECLARACIÓN (ANEXO PATRIMONIAL ESTILO DIMM SRI) -->
@@ -2579,7 +2579,7 @@
                                 </asp:Panel>
                                 <div id="asesoria-inputs-container" style="width: 100%; grid-column: 1 / -1;">
                                     <div id="divDetalleHeaderDevolucion" runat="server" style="display: flex; align-items: center; color: #2a52be; font-weight: bold; font-size: 14px; text-transform: uppercase; margin-bottom: 15px; border-bottom: 1px solid #e0e0e0; padding-bottom: 8px;">
-                                        <i class="fa fa-file-text-o" style="margin-right: 8px; font-size: 16px;"></i>DETALLE DEL SERVICIO
+                                        <i class="fa fa-file-text-o" style="margin-right: 8px; font-size: 16px;"></i><span id="lblTituloDetalleRevision" runat="server">DETALLE DEL SERVICIO</span>
                                     </div>
                                     <div class="form-item sales-field-vendedor">
                                         <label class="label-modern">Vendedor:</label>
@@ -2598,6 +2598,10 @@
                                         <label class="label-modern" id="lblFechaEntregaTitle" runat="server">Fecha de entrega:</label>
                                         <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy"></telerik:RadDatePicker>
                                     </div>
+                                    <asp:Panel ID="pnlVencimientoServicio" runat="server" CssClass="form-item" Visible="false">
+                                        <label for="<%= txtVencimientoServicio.ClientID %>">Fecha de vencimiento:</label>
+                                        <asp:TextBox ID="txtVencimientoServicio" runat="server" CssClass="input-modern-full" TextMode="Date" />
+                                    </asp:Panel>
                                     <div class="form-item sales-field-detalle">
                                         <label class="label-modern" id="lblDetalleTitle" runat="server">Detalle del Servicio:</label>
                                         <span id="lblDetalleHelp" runat="server" style="display: none; font-size: 12px; color: #555; margin-bottom: 5px;"></span>
@@ -2652,6 +2656,10 @@
                                 </asp:Panel>
 
                                 <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
+                                    <asp:Panel ID="pnlFacturasEmitir" runat="server" CssClass="price-row" Visible="false">
+                                        <label for="<%= txtFacturasEmitir.ClientID %>">Facturas por emitir:</label>
+                                        <asp:TextBox ID="txtFacturasEmitir" runat="server" CssClass="input-price" TextMode="Number" min="1" step="1" />
+                                    </asp:Panel>
                                     <div class="price-row">
                                         <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
                                         <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
@@ -3170,10 +3178,10 @@
                             </asp:Panel>
                         </div>
                     </div>
-                    <div class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmVentaServiciosTitulo">
-                        <div class="section-divider-center crm-section-header">
+                    <details class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmVentaServiciosTitulo">
+                        <summary class="section-divider-center crm-section-header" style="cursor:pointer;list-style:disclosure-closed">
                             <span id="crmVentaServiciosTitulo">Resumen de Servicios Almacenados</span>
-                        </div>
+                        </summary>
 
                         <div class="grids-layout crm-section-body">
                             <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios pendientes o en proceso">
@@ -3339,7 +3347,7 @@
                             <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn-modern btn-update" />
                             <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn-modern btn-cancel" />
                         </div>
-                    </div>
+                    </details>
                 </div>
             </div>
             <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"

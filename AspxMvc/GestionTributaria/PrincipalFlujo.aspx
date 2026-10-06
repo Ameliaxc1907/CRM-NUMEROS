@@ -1943,7 +1943,7 @@
         }
         .gestion-popover-actions .quote-approval-actions {
             display: grid !important;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
             gap: 8px !important;
             margin: 0 !important;
         }
@@ -2258,6 +2258,7 @@
                                             <span>Ver solicitud</span>
                                         </a>
                                         <div class="solicitud-payload" style="display:none;">
+                                            <span data-solicitud="venta"><%# Eval("COD") %></span>
                                             <span data-solicitud="mensaje"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDGESTION"))) %></span>
                                             <span data-solicitud="remitente"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDREMITENTE"))) %></span>
                                             <span data-solicitud="perfil"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDPERFIL"))) %></span>
@@ -2296,6 +2297,7 @@
                                                     <div class="gestion-popover-field">
                                                         <label class="popover-input-label">Motivo u Observación:</label>
                                                         <asp:TextBox ID="txtGestionRetorno" runat="server" TextMode="MultiLine" Rows="3" CssClass="management-response-input" placeholder="Observación o motivo de devolución..."></asp:TextBox>
+                                                        <a href="#" class="crm-history-link" data-crm-historial='<%# Eval("COD") %>'>Historial</a>
                                                     </div>
                                                     <div class="flow-commercial-target" runat="server" visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>
                                                         <label class="popover-input-label">Destinatario en Comercial:</label>
@@ -2306,12 +2308,12 @@
                                                 </div>
                                                 <div class="gestion-popover-actions">
                                                     <div class="quote-approval-actions">
-                                                        <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>A Comercial</asp:LinkButton>
-                                                        <asp:LinkButton ID="btnDevolverAnalisis" runat="server" CommandName="DevolverAnalisis" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 6) %>'>A Análisis</asp:LinkButton>
-                                                        <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject" Visible='<%# MostrarEnvioServicioCliente(Eval("estadoProceso"), Eval("SERVICIO")) %>'>A Servicio Cliente</asp:LinkButton>
-                                                        <asp:LinkButton ID="btnDevolverCobranza" runat="server" CommandName="DevolverCobranza" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 11) %>'>A Cobranza</asp:LinkButton>
-                                                    </div>
+                                                        <asp:LinkButton ID="btnDevolverComercial" runat="server" CommandName="DevolverComercial" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 7) %>'>Comercial</asp:LinkButton>
+                                                        <asp:LinkButton ID="btnDevolverAnalisis" runat="server" CommandName="DevolverAnalisis" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 6) %>'>Análisis</asp:LinkButton>
+                                                        <asp:LinkButton ID="btnDevolverServicio" runat="server" CommandName="DevolverServicioCliente" CssClass="quote-approval-action reject" Visible='<%# MostrarEnvioServicioCliente(Eval("estadoProceso"), Eval("SERVICIO")) %>'>Servicio al Cliente</asp:LinkButton>
+                                                        <asp:LinkButton ID="btnDevolverCobranza" runat="server" CommandName="DevolverCobranza" CssClass="quote-approval-action reject" Visible='<%# PuedeEnviarGestionA(Eval("estadoProceso"), 11) %>'>Cobranza</asp:LinkButton>
                                                     <asp:LinkButton ID="btnRetornarAnalisis" runat="server" CommandName="RetornarAnalisis" CssClass="quote-approval-action approve management-return-action" Visible='<%# PuedeRetornarAAnalisis(Eval("estadoProceso")) %>' Text='<%# TextoRetornoGestion(Eval("SERVICIO")) %>'></asp:LinkButton>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -2585,6 +2587,7 @@
                         <div><span>Fecha de envío</span><strong id="modalSolicitudFecha">Sin registrar</strong></div>
                     </div>
                     <div class="solicitud-modal-message" id="modalSolicitudMensaje"></div>
+                    <a href="#" id="modalSolicitudHistorial" class="crm-history-link">Historial</a>
                 </div>
                 <div class="flujo-modal-footer">
                     <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarModalSolicitud(); return false;">Cerrar</a>
@@ -2796,6 +2799,7 @@
                 document.getElementById('modalSolicitudProceso').textContent = proceso ? 'PROCESO #' + proceso : 'PROCESO';
                 document.getElementById('modalSolicitudCliente').textContent = cliente ? 'Cliente: ' + cliente : '';
                 document.getElementById('modalSolicitudMensaje').textContent = mensaje || 'Sin solicitud registrada.';
+                document.getElementById('modalSolicitudHistorial').setAttribute('data-crm-historial', obtenerDatoSolicitud(payload, 'venta'));
                 document.getElementById('modalSolicitudRemitente').textContent = remitente || 'Sistema';
                 document.getElementById('modalSolicitudPerfil').textContent = perfil || 'Sin especificar';
                 document.getElementById('modalSolicitudFecha').textContent = fecha || 'Sin registrar';

@@ -43,6 +43,8 @@ namespace AspxMvc
             PrepararAnexoPatrimonialEnPreRender();
             AplicarRestriccionesPagoServicio();
             EnlazarServiciosPendientes();
+            ActualizarCamposRevision();
+            ActualizarDetallePeriodoRevision();
             base.OnPreRender(e);
         }
 

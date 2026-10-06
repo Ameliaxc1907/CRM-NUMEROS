@@ -32,6 +32,9 @@ namespace AspxMvc
             public string NumCotizacion { get; set; }
             public string Proceso { get; set; }
             public int Cantidad { get; set; }
+            public int? CantidadFacturasEmitir { get; set; }
+            public DateTime? FechaVencimientoServicio { get; set; }
+            public bool EsVentaDevoluciones { get; set; }
             public decimal Precio { get; set; }
             public decimal DescuentoPorcentaje { get; set; }
             public decimal CargoExtra { get; set; }
@@ -224,6 +227,9 @@ namespace AspxMvc
                 return false;
             }
 
+            try { LeerFacturasRevision(); LeerVencimientoRevision(); }
+            catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
+
             if (validarFormulario && !validarVenta(0, false))
                 return false;
 
@@ -275,6 +281,9 @@ namespace AspxMvc
                 NumCotizacion = txtCotizacion.Text,
                 Proceso = lblNumProceso.Text,
                 Cantidad = ObtenerCantidadVenta(),
+                CantidadFacturasEmitir = LeerFacturasRevision(),
+                FechaVencimientoServicio = LeerVencimientoRevision(),
+                EsVentaDevoluciones = EsModoDevoluciones(),
                 Precio = v.validaNum(txtValorSolicitar.Text),
                 DescuentoPorcentaje = ObtenerDescuentoPorcentaje(),
                 CargoExtra = v.validaNum(txtExtra.Text),
@@ -287,7 +296,7 @@ namespace AspxMvc
                 BancoPago = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtBancoPago.Text.Trim() : null,
                 NumeroComprobante = !EsModoCotizacion() && (condicion == CondicionContado || condicion == CondicionCredito) ? txtNumeroComprobante.Text.Trim() : null,
                 Institucion = EsServicioConInstitucion(servicio.descripcion) ? ddlInstitucionTramite.SelectedValue : null,
-                Detalle = txtDetalle.Text,
+                Detalle = ObtenerDetallePeriodoRevision(),
                 Especificaciones = txtEspecificaciones.Text,
                 FechaEntrega = txtFechaEntrega.SelectedDate,
                 IdVendedor1 = ObtenerIdVendedorPrincipal(),
@@ -663,6 +672,8 @@ namespace AspxMvc
 
                     foreach (KeyValuePair<VentaServicioPendiente, Datos.GTCLIENTESSERVICIOS> guardado in guardados)
                     {
+                        GestionTributaria.VentaRevisionService.Guardar(contexto, guardado.Value.sec,
+                            guardado.Key.CantidadFacturasEmitir, guardado.Key.FechaVencimientoServicio, guardado.Key.EsVentaDevoluciones);
                         foreach (RequisitoVentaPendiente requisito in guardado.Key.Requisitos)
                         {
                             contexto.GTSERVICIODEVREQ.Add(new Datos.GTSERVICIODEVREQ

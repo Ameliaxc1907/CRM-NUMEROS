@@ -1,6 +1,7 @@
 using System;
 using System.Data;
 using System.Globalization;
+using System.Linq;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -29,6 +30,12 @@ namespace AspxMvc.GestionTributaria
             if (!IsPostBack)
             {
                 CargarServicios();
+                int venta;
+                if (int.TryParse(Request.QueryString["venta"], out venta) && venta > 0)
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                        txtProceso.Text = db.GTCLIENTESSERVICIOS.Where(v => v.sec == venta).Select(v => v.proceso).FirstOrDefault() ?? "";
+                }
                 CargarOrdenes();
             }
         }
@@ -41,6 +48,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void btnLimpiar_Click(object sender, EventArgs e)
         {
+            txtCliente.ClearSelection();
             txtCliente.Text = string.Empty;
             txtProceso.Text = string.Empty;
             ddlEstado.SelectedIndex = 0;
@@ -176,6 +184,30 @@ namespace AspxMvc.GestionTributaria
             ddlServicio.Items.Insert(0, new ListItem("Todos", "0"));
         }
 
+
+        protected void txtCliente_ItemsRequested(object sender, Telerik.Web.UI.RadComboBoxItemsRequestedEventArgs e)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var clientes = db.Database.SqlQuery<ClienteSugerenciaRevision>(@"SELECT codCliente AS Id,
+                    nombreRazonSocial AS Nombre, ISNULL(numeroIdentificacion,'') AS Identificacion FROM CLIENTES
+                    WHERE estado='A' AND (nombreRazonSocial LIKE @texto OR numeroIdentificacion LIKE @texto)
+                    ORDER BY nombreRazonSocial,codCliente OFFSET @inicio ROWS FETCH NEXT 31 ROWS ONLY",
+                    new System.Data.SqlClient.SqlParameter("@texto", "%" + (e.Text ?? "").Trim() + "%"),
+                    new System.Data.SqlClient.SqlParameter("@inicio", e.NumberOfItems)).ToList();
+                foreach (var cliente in clientes.Take(30))
+                    txtCliente.Items.Add(new Telerik.Web.UI.RadComboBoxItem(cliente.Nombre + " · " + cliente.Identificacion, cliente.Id.ToString()));
+                e.EndOfItems = clientes.Count <= 30;
+                e.Message = clientes.Count + " clientes encontrados; escriba más para precisar la búsqueda.";
+            }
+        }
+        private sealed class ClienteSugerenciaRevision
+        {
+            public int Id { get; set; }
+            public string Nombre { get; set; }
+            public string Identificacion { get; set; }
+        }
+
         private void CargarOrdenes()
         {
             DateTime fecha;
@@ -183,7 +215,9 @@ namespace AspxMvc.GestionTributaria
             DateTime? hasta = DateTime.TryParseExact(txtHasta.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha) ? (DateTime?)fecha : null;
             int servicio;
             int servicioId = int.TryParse(ddlServicio.SelectedValue, out servicio) ? servicio : 0;
-            DataTable tabla = OrdenesDevolucionesService.ConsultarOrdenes(txtCliente.Text, txtProceso.Text, ddlEstado.SelectedValue, servicioId, desde, hasta);
+            int clienteId;
+            int.TryParse(txtCliente.SelectedValue, out clienteId);
+            DataTable tabla = OrdenesDevolucionesService.ConsultarOrdenes(txtCliente.Text, txtProceso.Text, ddlEstado.SelectedValue, servicioId, desde, hasta, clienteId);
             gvOrdenes.DataSource = tabla;
             gvOrdenes.DataBind();
             lblCantidad.Text = tabla.Rows.Count.ToString(CultureInfo.InvariantCulture) + (tabla.Rows.Count == 1 ? " orden" : " órdenes");

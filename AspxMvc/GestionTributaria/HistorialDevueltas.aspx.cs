@@ -14,7 +14,7 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class HistorialDevueltas : Page
     {
-        protected TextBox Busqueda, Desde, Hasta;
+        protected TextBox Busqueda, Desde, Hasta, Orden;
         protected DropDownList Movimiento;
         protected Label Alcance, Mensaje;
         protected RadGrid Historial;
@@ -40,6 +40,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            if (!IsPostBack && Request.QueryString["venta"] != null) Orden.Text = Request.QueryString["venta"];
             Alcance.Text = VerTodo ? "Consulta de todo el historial." : "Historial de las ventas en cuyos movimientos ha participado.";
         }
 
@@ -51,7 +52,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void Limpiar_Click(object sender, EventArgs e)
         {
-            Busqueda.Text = Desde.Text = Hasta.Text = string.Empty;
+            Orden.Text = Busqueda.Text = Desde.Text = Hasta.Text = string.Empty;
             Movimiento.SelectedIndex = 0;
             Consultar_Click(sender, e);
         }
@@ -110,8 +111,11 @@ namespace AspxMvc.GestionTributaria
             DateTime? desde = Fecha(Desde.Text), hasta = Fecha(Hasta.Text);
             if (desde.HasValue && hasta.HasValue && desde > hasta)
                 throw new InvalidOperationException("La fecha Desde no puede ser posterior a Hasta.");
+            int orden = 0;
+            if (!string.IsNullOrWhiteSpace(Orden.Text) && (!int.TryParse(Orden.Text, out orden) || orden <= 0))
+                throw new InvalidOperationException("Ingrese un número de orden válido.");
             return HistorialDevueltasService.Consultar(Usuario, VerTodo, Busqueda.Text,
-                Movimiento.SelectedValue, desde, hasta, pagina, tamano, out total);
+                Movimiento.SelectedValue, desde, hasta, pagina, tamano, out total, orden);
         }
 
         protected void Exportar_Click(object sender, EventArgs e)

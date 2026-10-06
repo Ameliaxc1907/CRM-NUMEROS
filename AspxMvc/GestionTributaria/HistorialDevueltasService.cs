@@ -74,11 +74,14 @@ namespace AspxMvc.GestionTributaria
         }
 
         internal static DataTable Consultar(int usuarioId, bool verTodo, string busqueda, string movimiento,
-            DateTime? desde, DateTime? hasta, int pagina, int tamano, out int total)
+            DateTime? desde, DateTime? hasta, int pagina, int tamano, out int total, int ventaId = 0)
         {
             const string filtro = @" FROM dbo.VentasDevueltasHistorial H
                 WHERE (@verTodo=1 OR EXISTS (SELECT 1 FROM dbo.VentasDevueltasHistorial P
-                       WHERE P.VentaId=H.VentaId AND P.UsuarioId=@usuario))
+                       WHERE P.VentaId=H.VentaId AND P.UsuarioId=@usuario)
+                    OR EXISTS(SELECT 1 FROM GTCLIENTESSERVICIOS V WHERE V.sec=H.VentaId AND V.asignacionUsuario=@usuario)
+                    OR EXISTS(SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo=H.VentaId AND F.idReceptor=@usuario))
+                  AND (@venta=0 OR H.VentaId=@venta)
                   AND (@busqueda='' OR H.Proceso LIKE @patron OR H.Cliente LIKE @patron OR H.Servicio LIKE @patron
                        OR CONVERT(varchar(20),H.VentaId)=@busqueda)
                   AND (@movimiento='' OR H.Movimiento=@movimiento)
@@ -91,6 +94,7 @@ namespace AspxMvc.GestionTributaria
             {
                 comando.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;
                 comando.Parameters.Add("@verTodo", SqlDbType.Bit).Value = verTodo;
+                comando.Parameters.Add("@venta", SqlDbType.Int).Value = ventaId;
                 comando.Parameters.Add("@busqueda", SqlDbType.NVarChar, 200).Value = (busqueda ?? string.Empty).Trim();
                 comando.Parameters.Add("@patron", SqlDbType.NVarChar, 202).Value = "%" + (busqueda ?? string.Empty).Trim() + "%";
                 comando.Parameters.Add("@movimiento", SqlDbType.VarChar, 12).Value = movimiento ?? string.Empty;

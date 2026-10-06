@@ -44,6 +44,7 @@
             <p>Consulte cada devolución y retorno con su motivo o gestión realizada, área de origen, destino, autor y fecha y hora.</p>
             <asp:Label ID="Alcance" runat="server" CssClass="hist-status" />
             <div class="hist-filters">
+                <div><asp:Label runat="server" AssociatedControlID="Orden" Text="Orden (número de venta)" /><asp:TextBox ID="Orden" runat="server" TextMode="Number" min="1" /></div>
                 <div class="hist-search"><asp:Label runat="server" AssociatedControlID="Busqueda" Text="Venta, proceso, cliente o servicio" /><asp:TextBox ID="Busqueda" runat="server" MaxLength="200" /></div>
                 <div><asp:Label runat="server" AssociatedControlID="Movimiento" Text="Movimiento" /><asp:DropDownList ID="Movimiento" runat="server"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="DEVOLUCION">Devolución</asp:ListItem><asp:ListItem Value="RETORNO">Retorno</asp:ListItem></asp:DropDownList></div>
                 <div><asp:Label runat="server" AssociatedControlID="Desde" Text="Desde" /><asp:TextBox ID="Desde" runat="server" TextMode="Date" /></div>
@@ -81,6 +82,7 @@
                         <telerik:GridBoundColumn DataField="UsuarioNombre" HeaderText="Realizado por" HtmlEncode="true"><HeaderStyle Width="9%" /></telerik:GridBoundColumn>
                         <telerik:GridBoundColumn DataField="PerfilNombre" HeaderText="Perfil" HtmlEncode="true"><HeaderStyle Width="9%" /></telerik:GridBoundColumn>
                         <telerik:GridBoundColumn DataField="Motivo" HeaderText="Motivo / gestión realizada" HtmlEncode="true"><HeaderStyle Width="21%" /><ItemStyle CssClass="hist-message" /></telerik:GridBoundColumn>
+                        <telerik:GridTemplateColumn HeaderText="Ver" Exportable="false"><ItemTemplate><a href="#" class="crm-history-link" data-crm-historial='<%# Eval("VentaId") %>'>Historial</a></ItemTemplate></telerik:GridTemplateColumn>
                     </Columns>
                 </MasterTableView>
                 <PagerStyle Visible="false" />

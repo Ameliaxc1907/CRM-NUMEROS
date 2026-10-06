@@ -9,6 +9,75 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class GTVENTASEDICION
     {
+        protected System.Web.UI.HtmlControls.HtmlGenericControl lblDetalleRevision;
+        protected System.Web.UI.HtmlControls.HtmlGenericControl lblTituloDetalleRevision;
+        protected Panel pnlFacturasEmitir, pnlVencimientoServicio;
+        protected TextBox txtFacturasEmitir, txtVencimientoServicio;
+        protected System.Web.UI.HtmlControls.HtmlGenericControl pnlFechaDeclaracionSRI, pnlFechaDeclaracionMunicipio;
+
+        private bool EsServicioElectronicoRevision()
+        {
+            string nombre = ddlServicios.SelectedItem == null ? "" : NormalizarNombreServicioEdicion(ddlServicios.SelectedItem.Text);
+            return nombre.Contains("FACTURACION ELECTRONICA") || nombre.Contains("FIRMA ELECTRONICA");
+        }
+
+        private void ActualizarCamposRevision()
+        {
+            bool facturacion = EsFacturacionElectronicaSeleccionadaEdicion();
+            pnlFechaDeclaracionSRI.Visible = pnlFechaDeclaracionMunicipio.Visible = !facturacion;
+            pnlFacturasEmitir.Visible = facturacion;
+            lblTituloDetalleRevision.InnerText = facturacion ? "Emisión de factura" : "Detalle del servicio";
+            pnlVencimientoServicio.Visible = EsServicioElectronicoRevision();
+            lblDetalleRevision.InnerText = facturacion ? "Emisión de factura:" : "Detalle del Servicio:";
+            if (pnlVencimientoServicio.Visible)
+            {
+                string servicio = ddlServicios.SelectedItem.Text;
+                string duracion = txtDetalle.Text;
+                string fecha = GestionTributaria.VentaRevisionService.VencimientoPredeterminado(
+                    txtFechaVenta.SelectedDate ?? DateTime.Today, servicio, duracion).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                if (string.IsNullOrWhiteSpace(txtVencimientoServicio.Text)
+                    || txtVencimientoServicio.Text == Convert.ToString(ViewState["VencimientoAutomatico"]))
+                    txtVencimientoServicio.Text = fecha;
+                ViewState["VencimientoAutomatico"] = fecha;
+            }
+        }
+
+        private void CargarDatosRevisionVenta(int ventaId)
+        {
+            var datos = GestionTributaria.VentaRevisionService.Obtener(ventaId);
+            txtFacturasEmitir.Text = datos.CantidadFacturasEmitir.HasValue ? datos.CantidadFacturasEmitir.Value.ToString() : "";
+            txtVencimientoServicio.Text = datos.FechaVencimientoServicio.HasValue
+                ? datos.FechaVencimientoServicio.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
+            ViewState["VencimientoAutomatico"] = null;
+        }
+
+        private DateTime? LeerVencimientoRevision()
+        {
+            ActualizarCamposRevision();
+            if (!EsServicioElectronicoRevision()) return null;
+            DateTime fecha;
+            if (!DateTime.TryParseExact(txtVencimientoServicio.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out fecha)) throw new InvalidOperationException("Ingrese una fecha de vencimiento válida.");
+            return fecha.Date;
+        }
+
+        private int? LeerFacturasRevision()
+        {
+            if (!EsFacturacionElectronicaSeleccionadaEdicion()) return null;
+            int cantidad;
+            if (!int.TryParse(txtFacturasEmitir.Text, out cantidad) || cantidad <= 0)
+                throw new InvalidOperationException("Ingrese la cantidad de facturas por emitir, mayor a cero.");
+            return cantidad;
+        }
+
+        private void GuardarDatosRevisionVenta(int ventaId)
+        {
+            using (var contexto = new Datos.DB_9AE444_facturacionAvEntities())
+                GestionTributaria.VentaRevisionService.Guardar(contexto, ventaId, LeerFacturasRevision(),
+                    LeerVencimientoRevision(), false);
+        }
+
+
         private sealed class PlanFacturacionElectronicaEdicion
         {
             public string Codigo { get; set; }

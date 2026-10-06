@@ -8,6 +8,96 @@ namespace AspxMvc
 {
     public partial class GTVENTAS
     {
+        protected System.Web.UI.HtmlControls.HtmlGenericControl lblTituloDetalleRevision;
+        protected Panel pnlFacturasEmitir, pnlVencimientoServicio;
+        protected TextBox txtFacturasEmitir, txtVencimientoServicio;
+        protected System.Web.UI.HtmlControls.HtmlGenericControl pnlFechaDeclaracionSRI, pnlFechaDeclaracionMunicipio;
+
+        private bool EsServicioElectronicoRevision()
+        {
+            string nombre = ddlServicios.SelectedItem == null ? "" : NormalizarTextoCotizacion(ddlServicios.SelectedItem.Text);
+            return nombre.Contains("FACTURACION ELECTRONICA") || nombre.Contains("FIRMA ELECTRONICA");
+        }
+
+        private void ActualizarCamposRevision()
+        {
+            bool facturacion = EsFacturacionElectronicaSeleccionada();
+            pnlFechaDeclaracionSRI.Visible = pnlFechaDeclaracionMunicipio.Visible = !facturacion;
+            pnlFacturasEmitir.Visible = facturacion;
+            lblTituloDetalleRevision.InnerText = facturacion ? "Emisión de factura" : "Detalle del servicio";
+            pnlVencimientoServicio.Visible = EsServicioElectronicoRevision();
+            if (facturacion) lblDetalleTitle.InnerText = "Emisión de factura:";
+            else if (lblDetalleTitle.InnerText == "Emisión de factura:") lblDetalleTitle.InnerText = "Detalle del Servicio:";
+            if (pnlVencimientoServicio.Visible)
+            {
+                string servicio = ddlServicios.SelectedItem.Text;
+                string duracion = servicio.ToUpperInvariant().Contains("FIRMA") && ddlCotParam1.SelectedItem != null
+                    ? ddlCotParam1.SelectedItem.Text : "";
+                string fecha = GestionTributaria.VentaRevisionService.VencimientoPredeterminado(
+                    txtFechaVenta.SelectedDate ?? DateTime.Today, servicio, duracion).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                if (string.IsNullOrWhiteSpace(txtVencimientoServicio.Text)
+                    || txtVencimientoServicio.Text == Convert.ToString(ViewState["VencimientoAutomatico"]))
+                    txtVencimientoServicio.Text = fecha;
+                ViewState["VencimientoAutomatico"] = fecha;
+            }
+        }
+
+        private void CargarDatosRevisionVenta(int ventaId)
+        {
+            var datos = GestionTributaria.VentaRevisionService.Obtener(ventaId);
+            txtFacturasEmitir.Text = datos.CantidadFacturasEmitir.HasValue ? datos.CantidadFacturasEmitir.Value.ToString() : "";
+            txtVencimientoServicio.Text = datos.FechaVencimientoServicio.HasValue
+                ? datos.FechaVencimientoServicio.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
+            ViewState["VencimientoAutomatico"] = null;
+        }
+
+        private DateTime? LeerVencimientoRevision()
+        {
+            ActualizarCamposRevision();
+            if (!EsServicioElectronicoRevision()) return null;
+            DateTime fecha;
+            if (!DateTime.TryParseExact(txtVencimientoServicio.Text, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out fecha)) throw new InvalidOperationException("Ingrese una fecha de vencimiento válida.");
+            return fecha.Date;
+        }
+
+        private int? LeerFacturasRevision()
+        {
+            if (!EsFacturacionElectronicaSeleccionada()) return null;
+            int cantidad;
+            if (!int.TryParse(txtFacturasEmitir.Text, out cantidad) || cantidad <= 0)
+                throw new InvalidOperationException("Ingrese la cantidad de facturas por emitir, mayor a cero.");
+            return cantidad;
+        }
+
+        private void GuardarDatosRevisionVenta(int ventaId)
+        {
+            using (var contexto = new Datos.DB_9AE444_facturacionAvEntities())
+                GestionTributaria.VentaRevisionService.Guardar(contexto, ventaId, LeerFacturasRevision(),
+                    LeerVencimientoRevision(), EsModoDevoluciones());
+        }
+
+
+        private void ActualizarDetallePeriodoRevision()
+        {
+            if (!EsModoDevoluciones() || Convert.ToBoolean(ViewState["DetallePeriodoManual"] ?? false)) return;
+            string detalle = GestionTributaria.VentaRevisionService.DetallePeriodo(txtAnioInicio.Text,
+                ddlMesInicio.SelectedValue, txtAnioFinal.Text, ddlMesFinal.SelectedValue);
+            if (string.IsNullOrEmpty(detalle)) return;
+            string anterior = Convert.ToString(ViewState["DetallePeriodoAutomatico"]);
+            if (string.IsNullOrWhiteSpace(txtDetalle.Text) || txtDetalle.Text == anterior
+                || txtDetalle.Text.StartsWith("Elaboración y presentación", StringComparison.OrdinalIgnoreCase))
+                txtDetalle.Text = detalle;
+            ViewState["DetallePeriodoAutomatico"] = detalle;
+            txtDetalle.ReadOnly = false;
+        }
+
+        private string ObtenerDetallePeriodoRevision()
+        {
+            ActualizarDetallePeriodoRevision();
+            return txtDetalle.Text;
+        }
+
         private sealed class PlanFacturacionElectronica
         {
             public string Codigo { get; set; }

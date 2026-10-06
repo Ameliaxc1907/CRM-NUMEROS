@@ -2449,6 +2449,7 @@ namespace AspxMvc
                 txtFechaEntrega.SelectedDate = c.FechaEntrega;
                 txtNombreC.Entries[0].Value = c.idCliente.ToString();
                 txtDetalle.Text = c.Detalle;
+                CargarDatosRevisionVenta(c.sec);
                 try
                 {
                     ddlIva.SelectedValue = c.porcentajeIva.ToString();
@@ -2576,6 +2577,10 @@ namespace AspxMvc
                 actualizarVisibilidadPanelPeriodos();
                 CargarDetalleLegal(idVenta);
                 RestaurarValoresEconomicosCotizacion(c, idVenta);
+                txtDetalle.Text = c.Detalle ?? string.Empty;
+                string periodoGuardado = GestionTributaria.VentaRevisionService.DetallePeriodo(c.anio,c.mes,c.anioHasta,c.mesHasta);
+                ViewState["DetallePeriodoAutomatico"] = periodoGuardado;
+                ViewState["DetallePeriodoManual"] = !string.IsNullOrWhiteSpace(c.Detalle) && c.Detalle != periodoGuardado;
 
             }
         }
@@ -3126,6 +3131,9 @@ namespace AspxMvc
 
         void limpiarDespuesDeGuardar()
         {
+            txtFacturasEmitir.Text = txtVencimientoServicio.Text = "";
+            ViewState["DetallePeriodoManual"] = null;
+            ViewState["VencimientoAutomatico"] = ViewState["DetallePeriodoAutomatico"] = null;
             string idCliente = lblIdCliente.Text;
             string vendedor = lblVendedor.Text;
             string idVendedor = lblIdVendedor.Text;
@@ -3239,6 +3247,7 @@ namespace AspxMvc
                 AspxMvc.Cliente360ActividadService.RegistrarVenta(c.sec, idUser,
                     EsModoCotizacion() ? "Cotización creada" : "Venta creada");
                 GuardarCantidadVenta(c.sec, ObtenerCantidadVenta());
+                GuardarDatosRevisionVenta(c.sec);
                 //if (v.validaNum(txtAnticipo.Text) > 0)
                 //{
                 //    grabaPago(c.sec);
@@ -3682,15 +3691,15 @@ namespace AspxMvc
                         lr.Clear();
                         lr.Add(new requisitoLista() { Id = 1, Descripcion = "Declaraciones de IVA" });
                         lr.Add(new requisitoLista() { Id = 2, Descripcion = "Base de retenciones de IVA" });
-                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia de cédula de identidad" });
-                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "Copia de papeleta de votación" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Cédula de identidad" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "Papeleta de votación" });
                     }
                     else if (srvNombre == "RECLAMO DE RENTA NATURALES" || srvNombre == "RECLAMO RENTA NATURALES")
                     {
                         lr.Clear();
                         lr.Add(new requisitoLista() { Id = 1, Descripcion = "Declaración Base de retenciones de renta" });
-                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "Copia cédula identida" });
-                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Copia papeleta de votación" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = "Cédula de identidad" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Papeleta de votación" });
                     }
                     else if (srvNombre == "NOMINA PAQUETE BASICO")
                     {
@@ -3726,6 +3735,8 @@ namespace AspxMvc
                     {
                         pnlRequisitos.Visible = true;
                         
+                        if (GestionTributaria.OrdenesDevolucionesService.EsServicioDevolucionId(idServicio))
+                            foreach (var requisito in lr) requisito.Descripcion = GestionTributaria.VentaRevisionService.RequisitoDevolucion(requisito.Descripcion);
                         rdgRequisitos.DataSource = lr;
                         rdgRequisitos.DataBind();
                         if (srvNombre.Contains("ANEXO") && srvNombre.Contains("PATRIMONIAL"))
@@ -4082,7 +4093,8 @@ namespace AspxMvc
 
         protected void txtDetalle_TextChanged(object sender, EventArgs e)
         {
-
+            ViewState["DetallePeriodoManual"] = !string.IsNullOrWhiteSpace(txtDetalle.Text)
+                && txtDetalle.Text != Convert.ToString(ViewState["DetallePeriodoAutomatico"]);
         }
 
         protected void ImageButton1_Click(object sender, ImageClickEventArgs e)
@@ -4195,6 +4207,7 @@ namespace AspxMvc
                 }
                 db.SaveChanges();
                 GuardarCantidadVenta(c.sec, ObtenerCantidadVenta());
+                GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 limpiarDespuesDeGuardar();
                 mostrarMensaje("TRANSACCI\u00d3N REGISTRADA");
@@ -4562,6 +4575,7 @@ namespace AspxMvc
                 db.SaveChanges();
                 GuardarDetalleLegalFueraDeLote(c.sec);
                 GuardarCantidadVenta(c.sec, ObtenerCantidadVenta());
+                GuardarDatosRevisionVenta(c.sec);
                 grabaRequisitos(c.sec);
                 limpiarDespuesDeGuardar();
                 mostrarMensaje("TRANSACCI\u00d3N ACTUALIZADA");
@@ -4599,6 +4613,11 @@ namespace AspxMvc
         }
         void notificarAnalisisFlujoVenta(int idServicio, string mensaje)
         {
+            if (EsModoDevoluciones())
+            {
+                GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(idServicio, (int)Session["userId"]);
+                return;
+            }
             if (GestionTributaria.FacturacionElectronicaFlujoService.EnviarVenta(idServicio, (int)Session["userId"]))
                 return;
 

@@ -196,11 +196,16 @@ VALUES (@venta,@estado,@desde,@hasta,GETDATE(),@usuario,GETDATE(),@usuario);",
         }
 
         internal static DataTable ConsultarOrdenes(string cliente, string proceso, string estado, int servicioId,
-            DateTime? desde, DateTime? hasta)
+            DateTime? desde, DateTime? hasta, int clienteId = 0)
         {
             List<SqlParameter> parametros = new List<SqlParameter>();
             string filtro = string.Empty;
-            if (!string.IsNullOrWhiteSpace(cliente))
+            if (clienteId > 0)
+            {
+                filtro += " AND V.idCliente=@clienteId";
+                parametros.Add(new SqlParameter("@clienteId", clienteId));
+            }
+            else if (!string.IsNullOrWhiteSpace(cliente))
             {
                 filtro += " AND C.nombreRazonSocial LIKE @cliente";
                 parametros.Add(new SqlParameter("@cliente", "%" + cliente.Trim() + "%"));
@@ -239,7 +244,7 @@ SELECT O.Id AS OrdenId,V.sec AS VentaId,V.proceso AS Proceso,V.NumCotizacion,
        ISNULL(Ejecutivo.usu_nombre,'Sin asignar') AS Ejecutivo,
        V.FechaVenta AS Ingreso,V.FechaEntrega AS EntregaMax,
        ISNULL(C.codigo,'') AS Codigo,C.nombreRazonSocial AS Cliente,
-       S.descripcion AS Servicio,V.Detalle,V.Especificaciones,
+       S.descripcion AS Servicio,V.Detalle,V.Especificaciones,ISNULL(V.valorReclamo,0) AS ValorSolicitado,
        O.FechaDesde,O.FechaHasta,O.Estado,V.estadoProceso,V.asignacionUsuario,
        ISNULL(Analista.usu_nombre,'Sin asignar') AS Analista
 FROM GTORDENESDEVOLUCIONES O
@@ -352,7 +357,7 @@ UPDATE GTORDENESDEVOLUCIONES SET FechaActualizacion=GETDATE(),ActualizadoPor=@us
                     {
                         DataTable venta = Consultar(conexion, transaccion, @"
 SELECT TOP (1) sec, idCliente, idServicio, NumCotizacion, anio, mes, anioHasta, mesHasta,
-       valorReclamo, TasaDevolucion, valor, iva, total, estado, estadoProceso
+       valorReclamo, TasaDevolucion, valor, iva, total, estado, estadoProceso,ISNULL(EsVentaDevoluciones,0) AS EsVentaDevoluciones
 FROM GTCLIENTESSERVICIOS WITH (UPDLOCK, HOLDLOCK)
 WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                             new SqlParameter("@venta", ventaId));
@@ -361,7 +366,7 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                             return false;
 
                         int idServicio = venta.Rows[0]["idServicio"] == DBNull.Value ? 0 : Convert.ToInt32(venta.Rows[0]["idServicio"]);
-                        if (!EsServicioDevolucionId(idServicio))
+                        if (!EsServicioDevolucionId(idServicio) || !Convert.ToBoolean(venta.Rows[0]["EsVentaDevoluciones"]))
                             return false;
 
                         int yaExiste = Convert.ToInt32(Escalar(conexion, transaccion,

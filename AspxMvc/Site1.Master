@@ -753,6 +753,55 @@
             return false;
         }
     </script>
+    <style>
+        .crm-devolucion-destino { display:block; font-size:24px !important; font-weight:900 !important; color:#b91c1c !important; margin-bottom:8px; }
+        .solicitud-modal-message { font-size:17px !important; font-weight:700 !important; }
+        html body a.crm-history-link, html body .app-content a.crm-history-link {
+            display:inline !important; width:auto !important; height:auto !important; min-width:0 !important; min-height:0 !important;
+            padding:0 !important; margin:10px 0 0 !important; border:0 !important; border-radius:0 !important;
+            background:transparent !important; background-image:none !important; box-shadow:none !important;
+            color:#0369a1 !important; font-size:14px !important; font-weight:600 !important; line-height:1.6 !important;
+            text-decoration:underline !important; text-underline-offset:3px; cursor:pointer; transform:none !important;
+        }
+        html body a.crm-history-link:hover { color:#075985 !important; }
+        html body a.crm-history-link[hidden] { display:none !important; }
+        #crmHistorialModal[hidden] { display:none !important; }
+        #crmHistorialModal { position:fixed; inset:0; z-index:120000; background:rgba(15,23,42,.65); display:flex; align-items:center; justify-content:center; padding:18px; }
+        .crm-history-card { background:white; color:#263d53; border-radius:14px; width:min(900px,96vw); max-height:90vh; display:flex; flex-direction:column; padding:22px; }
+        #crmHistorialContenido { overflow:auto; }
+        #crmHistorialContenido article { border-top:1px solid #dbe5ef; padding:16px 0; }
+        #crmHistorialContenido p { margin:8px 0; }
+        .crm-history-message { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+        #crmReturnModal { background:rgba(15,23,42,.55); backdrop-filter:blur(3px); }
+        #crmReturnModal .crm-return-modal-card { display:flex; flex-direction:column; width:100%; max-width:580px; max-height:calc(100vh - 40px); border-radius:18px; border-top:4px solid #dc2626; box-shadow:0 24px 70px rgba(15,23,42,.28); }
+        #crmReturnModal .crm-return-modal-header { position:relative; display:flex; align-items:center; gap:16px; padding:28px 54px 24px 28px; background:#fff !important; border:0 !important; }
+        #crmReturnModal .crm-return-heading-icon { flex:0 0 48px; height:48px; display:flex; align-items:center; justify-content:center; color:#dc2626; background:#fff1f2; border-radius:14px; }
+        #crmReturnModal .crm-return-modal-badge { display:block; padding:0; margin:0 0 7px; background:none; border:0; border-radius:0; color:#b91c1c; font-size:10px; line-height:1.5; font-weight:700; letter-spacing:.04em; }
+        #crmReturnModal #crmReturnModalTitle { margin:0 !important; padding:0 !important; border:0 !important; color:#12395b !important; font-size:23px !important; line-height:1.3 !important; font-weight:800 !important; letter-spacing:-.02em; }
+        html body #crmReturnModal button.crm-return-close { position:absolute; top:16px; right:16px; width:30px !important; height:30px !important; min-width:0 !important; min-height:0 !important; display:flex !important; align-items:center; justify-content:center; padding:0 !important; margin:0 !important; border:0 !important; border-radius:8px !important; background:transparent !important; background-image:none !important; color:#64748b !important; font:26px/1 Arial !important; box-shadow:none !important; cursor:pointer; }
+        html body #crmReturnModal button.crm-return-close:hover { background:#f1f5f9 !important; color:#12395b !important; }
+        #crmReturnModal .crm-return-modal-body { padding:0 28px 26px; min-height:0; overflow-y:auto; }
+        #crmReturnModal .crm-return-order-data { display:grid; grid-template-columns:minmax(90px,.7fr) minmax(0,2fr); gap:20px; margin:0 0 24px; padding:18px 0; border-top:1px solid #e8edf3; border-bottom:1px solid #e8edf3; }
+        #crmReturnModal .crm-return-order-data dt { margin:0 0 5px; color:#64748b; font-size:11px; font-weight:600; }
+        #crmReturnModal .crm-return-order-data dd { margin:0; color:#263d53; font-size:14px; line-height:1.5; font-weight:650; overflow-wrap:anywhere; }
+        #crmReturnModal .crm-return-reason-label { margin:0 0 9px !important; padding:0 !important; border:0 !important; font-size:12px !important; font-weight:700 !important; color:#475569 !important; }
+        #crmReturnModal .crm-return-modal-guidance { margin:0 0 12px; padding:14px 16px; border:1px solid #e8edf3; border-radius:10px; background:#f8fafc; color:#334155; font-size:14px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+        #crmReturnModal .crm-return-modal-footer { display:grid; grid-template-columns:1fr 1.2fr; gap:12px; padding:20px 28px; border-top:1px solid #e8edf3; background:#fafbfd; }
+        html body #crmReturnModal .crm-return-btn-manage, html body #crmReturnModal .crm-return-btn-dismiss { display:flex !important; align-items:center !important; justify-content:center !important; width:100% !important; height:44px !important; min-height:44px !important; padding:0 16px !important; margin:0 !important; border-radius:9px !important; font-size:13px !important; font-weight:700 !important; line-height:1.3 !important; text-decoration:none !important; box-shadow:none !important; background-image:none !important; transform:none !important; cursor:pointer; }
+        html body #crmReturnModal .crm-return-btn-manage { background:#dc2626 !important; border:1px solid #dc2626 !important; color:#fff !important; }
+        html body #crmReturnModal .crm-return-btn-manage:hover { background:#b91c1c !important; border-color:#b91c1c !important; }
+        html body #crmReturnModal .crm-return-btn-dismiss { background:#fff !important; border:1px solid #cbd5e1 !important; color:#475569 !important; }
+        html body #crmReturnModal .crm-return-btn-dismiss:hover { background:#f1f5f9 !important; color:#12395b !important; }
+        #crmReturnModal a:focus-visible, #crmReturnModal button:focus-visible { outline:3px solid #93c5fd !important; outline-offset:3px; }
+        @media (max-width:480px) {
+            #crmReturnModal .crm-return-modal-header { padding:22px 42px 20px 20px; gap:12px; }
+            #crmReturnModal #crmReturnModalTitle { font-size:20px !important; }
+            #crmReturnModal .crm-return-modal-body { padding:0 20px 20px; }
+            #crmReturnModal .crm-return-modal-footer { padding:16px 20px; grid-template-columns:1fr; }
+            #crmReturnModal .crm-return-btn-manage { order:-1; }
+        }
+    </style>
 </head>
 <body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
     <form runat="server">
@@ -1037,5 +1086,10 @@
     <script src="<%= ResolveUrl("~/Scripts/sidebar-navigation.js?v=20260910-sidebar-v7") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20260518a") %>" defer></script>
+    <div id="crmHistorialModal" hidden role="dialog" aria-modal="true" aria-labelledby="crmHistorialTitulo">
+        <section class="crm-history-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crmHistorialTitulo">Historial de devoluciones y retornos</h2><button id="crmHistorialCerrar" type="button" onclick="crmCerrarHistorial()" aria-label="Cerrar historial">Cerrar</button></div><div id="crmHistorialContenido" aria-live="polite"></div></section>
+    </div>
+    <script>window.crmRevisionVentasEndpoint = '<%= ResolveUrl("~/GestionTributaria/RevisionVentas.ashx") %>';</script>
+    <script src="<%= ResolveUrl("~/Scripts/revision-ventas.js") %>"></script>
 </body>
 </html>

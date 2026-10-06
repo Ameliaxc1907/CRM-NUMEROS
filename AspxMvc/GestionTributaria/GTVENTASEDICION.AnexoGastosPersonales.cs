@@ -57,6 +57,7 @@ namespace AspxMvc.GestionTributaria
             AplicarFechaMaximaDeclaracionSeleccionada();
             PrepararAnexoPatrimonialEnPreRender();
             AplicarRestriccionesPagoServicio();
+            ActualizarCamposRevision();
             base.OnPreRender(e);
         }
 

@@ -60,7 +60,7 @@ namespace AspxMvc.GestionTributaria
 
                 var mimeMsg = new MimeMessage();
                 mimeMsg.From.Add(new MailboxAddress(Convert.ToString(smtpConf["RemitenteNombre"]), Convert.ToString(smtpConf["Usuario"])));
-                mimeMsg.To.Add(new MailboxAddress("", destinatario));
+                AgregarDestinatarios(mimeMsg.To, destinatario);
                 if (usarOpcionesAvanzadas)
                 {
                     AgregarDestinatarios(mimeMsg.Cc, cc);

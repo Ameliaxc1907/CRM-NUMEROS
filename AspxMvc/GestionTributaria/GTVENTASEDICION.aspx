@@ -915,12 +915,12 @@
                                         <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" CssClass="msg-alert"></asp:Label>
                                     </div>
 
-                                    <div class="form-item">
+                                    <div class="form-item" id="pnlFechaDeclaracionSRI" runat="server">
                                         <label class="label-modern">Fecha Declaracion SRI:</label>
                                         <asp:TextBox ID="txtFechaDeclaracionSRI" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
                                     </div>
 
-                                    <div class="form-item">
+                                    <div class="form-item" id="pnlFechaDeclaracionMunicipio" runat="server">
                                         <label class="label-modern">Fecha Declaracion Municipio:</label>
                                         <asp:TextBox ID="txtFechaDeclaracionMunicipio" runat="server" CssClass="input-modern-full" ReadOnly="true"></asp:TextBox>
                                     </div>
@@ -1375,7 +1375,7 @@
                             <div class="sales-service-details">
                                 <div id="asesoria-inputs-container" style="width: 100%; grid-column: 1 / -1;">
                                     <div id="divDetalleHeaderEdicion" style="display: flex; align-items: center; color: #2a52be; font-weight: bold; font-size: 14px; text-transform: uppercase; margin-bottom: 15px; border-bottom: 1px solid #e0e0e0; padding-bottom: 8px;">
-                                        <i class="fa fa-file-text-o" style="margin-right: 8px; font-size: 16px;"></i>DETALLE DEL SERVICIO
+                                        <i class="fa fa-file-text-o" style="margin-right: 8px; font-size: 16px;"></i><span id="lblTituloDetalleRevision" runat="server">DETALLE DEL SERVICIO</span>
                                     </div>
                                     <div class="form-item sales-field-vendedor">
                                         <label class="label-modern">Vendedor:</label>
@@ -1394,8 +1394,12 @@
                                         <label class="label-modern">Fecha de entrega:</label>
                                         <telerik:RadDatePicker ID="txtFechaEntrega" runat="server" Width="100%" Culture="es-EC" Enabled="true" DateInput-ReadOnly="false" EnableTyping="true" DateInput-DateFormat="dd/MM/yyyy" DateInput-DisplayDateFormat="dd/MM/yyyy" OnClientLoad="habilitarFechaEntregaEdicion"></telerik:RadDatePicker>
                                     </div>
+                                    <asp:Panel ID="pnlVencimientoServicio" runat="server" CssClass="form-item" Visible="false">
+                                        <label for="<%= txtVencimientoServicio.ClientID %>">Fecha de vencimiento:</label>
+                                        <asp:TextBox ID="txtVencimientoServicio" runat="server" CssClass="input-modern-full" TextMode="Date" />
+                                    </asp:Panel>
                                     <div class="form-item sales-field-detalle">
-                                        <label class="label-modern">Detalle del Servicio:</label>
+                                        <label class="label-modern" id="lblDetalleRevision" runat="server">Detalle del Servicio:</label>
                                         <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>
                                     </div>
                                     <div class="form-item sales-field-especificaciones">
@@ -1450,6 +1454,10 @@
                                 </asp:Panel>
 
                                 <div class="price-summary-card service-values-panel crm-summary-panel" aria-label="Resumen econ&oacute;mico del servicio">
+                                    <asp:Panel ID="pnlFacturasEmitir" runat="server" CssClass="price-row" Visible="false">
+                                        <label for="<%= txtFacturasEmitir.ClientID %>">Facturas por emitir:</label>
+                                        <asp:TextBox ID="txtFacturasEmitir" runat="server" CssClass="input-price" TextMode="Number" min="1" step="1" />
+                                    </asp:Panel>
                                     <div class="price-row">
                                         <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>
                                         <asp:TextBox ID="txtValorReclamo" runat="server" AutoPostBack="True" CssClass="input-price" Visible="False" OnTextChanged="txtTasa_TextChanged" oninput="filtrarNumeroDecimal(this)" onkeypress="return permitirNumeroDecimal(event,this)" inputmode="decimal"></asp:TextBox>
@@ -1966,13 +1974,13 @@
                             </asp:Panel>
                         </div>
                     </div>
-                    <div class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmEdicionServiciosTitulo">
-                        <div id="salesSummaryHeader" class="section-header-modern crm-section-header sales-section-heading">
+                    <details class="summary-container-modern crm-section crm-table-panel" aria-labelledby="crmEdicionServiciosTitulo">
+                        <summary id="salesSummaryHeader" class="section-header-modern crm-section-header sales-section-heading" style="cursor:pointer">
                             <div>
                                 <h3 id="crmEdicionServiciosTitulo">RESUMEN DE SERVICIOS ALMACENADOS</h3>
                                 <p>Servicios registrados y estado de las operaciones de este cliente.</p>
                             </div>
-                        </div>
+                        </summary>
 
                         <div class="grids-layout crm-section-body">
                             <div class="grid-box crm-scroll-region" role="region" aria-label="Servicios pendientes o en proceso">
@@ -2100,7 +2108,7 @@
                             </div>
                         </div>
 
-                    </div>
+                    </details>
                     <div class="actions-footer crm-action-bar" role="group" aria-label="Acciones de actualizaci&oacute;n de la venta">
                         <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn-modern btn-primary" />
                         <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Guardar incompleta" CssClass="btn-modern btn-wait" />

@@ -45,6 +45,11 @@ namespace AspxMvc
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
                 if (venta == null || EsCotizacion(venta))
                     return;
+                if (GestionTributaria.VentaRevisionService.Obtener(idVenta).EsVentaDevoluciones)
+                {
+                    GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(idVenta, idEmisor);
+                    return;
+                }
 
                 bool requiereAprobacionCoordinador = EsCondicionSinAnticipo(venta);
                 if (requiereAprobacionCoordinador)
@@ -86,6 +91,8 @@ namespace AspxMvc
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
                 if (venta == null || EsCotizacion(venta) || string.Equals(venta.estado, "ELIMINADO", StringComparison.OrdinalIgnoreCase))
                     return false;
+                if (GestionTributaria.VentaRevisionService.Obtener(idVenta).EsVentaDevoluciones)
+                    return GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(idVenta, idEmisor);
 
                 bool sinAnticipo = venta.anticipo.GetValueOrDefault() <= 0m;
                 bool requiereAprobacionCoordinador = EsCondicionSinAnticipo(venta);

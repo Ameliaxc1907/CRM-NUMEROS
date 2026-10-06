@@ -619,8 +619,8 @@ namespace AspxMvc.GestionTributaria
         protected string TextoRetornoGestion(object servicio)
         {
             return EsServicioElectronico(servicio)
-                ? "✓ Retornar a Servicio al Cliente"
-                : "✓ Retornar a Análisis";
+                ? "Servicio al Cliente"
+                : "Análisis";
         }
 
         protected string FormatearPeriodo(object mes, object anio, object mesHasta, object anioHasta)
@@ -1756,4 +1756,3 @@ namespace AspxMvc.GestionTributaria
         //}
     }
 }
-

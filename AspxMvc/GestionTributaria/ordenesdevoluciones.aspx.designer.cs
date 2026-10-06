@@ -4,7 +4,7 @@ namespace AspxMvc.GestionTributaria
     {
         protected global::System.Web.UI.WebControls.Panel pnlMensaje;
         protected global::System.Web.UI.WebControls.Label lblMensaje;
-        protected global::System.Web.UI.WebControls.TextBox txtCliente;
+        protected global::Telerik.Web.UI.RadComboBox txtCliente;
         protected global::System.Web.UI.WebControls.TextBox txtProceso;
         protected global::System.Web.UI.WebControls.DropDownList ddlEstado;
         protected global::System.Web.UI.WebControls.DropDownList ddlServicio;
