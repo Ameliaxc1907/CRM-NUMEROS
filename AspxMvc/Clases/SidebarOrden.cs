@@ -17,8 +17,7 @@ namespace AspxMvc.Clases
             "gestiontributaria/firmaelectronica.aspx",
             "gestiontributaria/principalflujo.aspx?gestiones=asignada",
             "gestiontributaria/xperticia360.aspx",
-            "gestiontributaria/servicioclientecrm.aspx",
-            "gestiontributaria/historialdevueltas.aspx"
+            "gestiontributaria/servicioclientecrm.aspx"
         };
 
         private static SqlConnection Conexion()
@@ -51,6 +50,7 @@ namespace AspxMvc.Clases
                 comando.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
                 var tabla = new DataTable();
                 adaptador.Fill(tabla);
+                PromoverHistorialDevueltas(tabla);
                 return tabla;
             }
         }
@@ -186,6 +186,26 @@ namespace AspxMvc.Clases
             return posicion < 0 ? int.MaxValue : posicion;
         }
 
+        public static void PromoverHistorialDevueltas(DataTable menu)
+        {
+            foreach (DataRow fila in menu.AsEnumerable().Where(f =>
+                NormalizarRutaMenu(Convert.ToString(f["url"])) == "gestiontributaria/historialdevueltas.aspx").ToList())
+            {
+                string padre = Convert.ToString(fila["padre"]).Trim();
+                fila["padre"] = DBNull.Value;
+                fila["descripcion"] = "HISTORIAL DEVUELTAS";
+                while (!string.IsNullOrEmpty(padre) && padre != "0")
+                {
+                    DataRow grupo = menu.AsEnumerable().FirstOrDefault(f => Convert.ToString(f["id"]) == padre);
+                    if (grupo == null || !string.IsNullOrWhiteSpace(Convert.ToString(grupo["url"]))
+                        || menu.AsEnumerable().Any(f => Convert.ToString(f["padre"]).Trim() == padre))
+                        break;
+                    padre = Convert.ToString(grupo["padre"]).Trim();
+                    menu.Rows.Remove(grupo);
+                }
+            }
+        }
+
         public static void AgruparServicioCliente(DataTable menu)
         {
             DataRow grupo = menu.AsEnumerable().FirstOrDefault(f =>
@@ -197,7 +217,7 @@ namespace AspxMvc.Clases
             });
             if (grupo == null) return;
             grupo["descripcion"] = "SERVICIO AL CLIENTE";
-            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE", "HISTORIAL DEVUELTAS" };
+            string[] textos = { "DASHBOARD", "FACTURACIÓN ELECTRÓNICA", "FIRMA ELECTRÓNICA", "VENTAS DEVUELTAS", "CLIENTE 360", "ATENCIÓN CLIENTE" };
             foreach (DataRow fila in menu.Rows)
             {
                 if (fila == grupo) continue;

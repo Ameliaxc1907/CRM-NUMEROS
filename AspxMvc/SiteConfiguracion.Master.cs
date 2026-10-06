@@ -91,6 +91,7 @@ namespace AspxMvc
 
         private void EnlazarMenu(DataTable menu)
         {
+            Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
             Clases.SidebarOrden.CompletarCliente360(menu);
             RadMenu1.DataTextField = "descripcion";
             RadMenu1.DataValueField = "id";

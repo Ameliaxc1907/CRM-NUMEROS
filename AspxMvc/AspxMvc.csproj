@@ -2769,6 +2769,7 @@
     <None Include="db\20260930_001_menu_firma_electronica.sql" />
     <None Include="db\20261001_001_ventas_devueltas_menu_raiz.sql" />
     <None Include="db\20261001_002_seguimiento_multiples_providencias.sql" />
+    <None Include="db\20261006_001_historial_devueltas_menu_principal.sql" />
     <None Include="packages.config" />
     <Content Include="Scripts\jquery-3.4.1.slim.min.map" />
     <Content Include="Scripts\jquery-3.4.1.min.map" />

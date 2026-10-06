@@ -575,8 +575,7 @@ namespace AspxMvc.GestionTributaria
                       FROM dbo.FacturacionElectronicaGestion G
                       INNER JOIN Usuario U ON U.usu_secuencial = G.ResponsableId
                      WHERE G.VentaId = @venta
-                       AND U.usu_estado = 'A'
-                       AND U.tipoUsuario IN (5, 8)",
+                       AND U.usu_estado = 'A'",
                     new SqlParameter("@venta", ventaId)).FirstOrDefault().GetValueOrDefault();
 
                 int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
@@ -710,7 +709,6 @@ namespace AspxMvc.GestionTributaria
                      WHERE V.estadoProceso = @estado
                        AND ISNULL(V.asignacionUsuario, 0) = 0
                        AND U.usu_estado = 'A'
-                       AND U.tipoUsuario IN (5, 8)
                        AND EXISTS
                        (
                            SELECT 1
