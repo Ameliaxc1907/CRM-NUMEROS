@@ -15,6 +15,7 @@ namespace AspxMvc.GestionTributaria
     {
         protected Repeater rptRequisitosFirma;
         protected Label lblRequisitosFirma;
+        protected Button btnGuardarRequisitosFirma;
         private const int TamanoMaximoEvidencia = 8 * 1024 * 1024;
         private static readonly HashSet<string> ExtensionesEvidencia = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -542,10 +543,6 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            var requisitos = VentaRevisionService.RequisitosFirma(ventaId);
-            rptRequisitosFirma.DataSource = requisitos;
-            rptRequisitosFirma.DataBind();
-            lblRequisitosFirma.Text = requisitos.Count == 0 ? "Esta venta no tiene requisitos registrados." : "Cumplimiento registrado al generar la venta.";
             DataRow fila = datos.Rows[0];
             int asignado = LeerEntero(fila["AsignacionUsuario"]);
             int estado = LeerEntero(fila["estadoProceso"]);
@@ -554,6 +551,8 @@ namespace AspxMvc.GestionTributaria
                 MostrarMensaje("La orden no está asignada al usuario conectado.", false);
                 return;
             }
+
+            CargarRequisitosFirma(ventaId, soloLectura);
 
             hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
             lblGestionTitulo.Text = soloLectura ? "Cierre de la firma electrónica" : "Gestionar firma electrónica";
@@ -582,6 +581,64 @@ namespace AspxMvc.GestionTributaria
                     ventaId, UsuarioActual, "FIRMA ELECTRONICA") != null;
             CargarContactoCliente(ventaId, evidencia);
             pnlGestion.Visible = true;
+        }
+
+        private void CargarRequisitosFirma(int ventaId, bool soloLectura)
+        {
+            var requisitos = VentaRevisionService.RequisitosFirma(ventaId);
+            rptRequisitosFirma.DataSource = requisitos;
+            rptRequisitosFirma.DataBind();
+            foreach (RepeaterItem item in rptRequisitosFirma.Items)
+            {
+                ((RadioButton)item.FindControl("rdgSI")).Enabled = !soloLectura;
+                ((RadioButton)item.FindControl("rdgNA")).Enabled = !soloLectura;
+            }
+            btnGuardarRequisitosFirma.Visible = !soloLectura && requisitos.Count > 0;
+            lblRequisitosFirma.Text = requisitos.Count == 0 ? "No hay requisitos configurados para este servicio."
+                : soloLectura ? "Consulta de los requisitos registrados en la venta."
+                : "Los mismos requisitos de la venta. Seleccione Sí o N/A y guarde los cambios.";
+        }
+
+        protected void RequisitoFirma_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            var requisito = e.Item.DataItem as VentaRevisionService.RequisitoFirma;
+            if (requisito == null) return;
+            foreach (string control in new[] { "rdgSI", "rdgNA" })
+            {
+                var opcion = (RadioButton)e.Item.FindControl(control);
+                opcion.InputAttributes["class"] = "radPreventDecorate";
+                opcion.InputAttributes["aria-label"] = (control == "rdgSI" ? "Sí: " : "N/A: ") + requisito.Descripcion;
+            }
+        }
+
+        protected void btnGuardarRequisitosFirma_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0) return;
+            try
+            {
+                var requisitos = new Dictionary<int, bool>();
+                foreach (RepeaterItem item in rptRequisitosFirma.Items)
+                {
+                    int id;
+                    if (!int.TryParse(((HiddenField)item.FindControl("hfRequisitoId")).Value, out id)
+                        || id <= 0 || requisitos.ContainsKey(id))
+                        throw new InvalidOperationException("Los requisitos cambiaron. Abra nuevamente la orden antes de guardar.");
+                    bool si = ((RadioButton)item.FindControl("rdgSI")).Checked;
+                    bool na = ((RadioButton)item.FindControl("rdgNA")).Checked;
+                    if (si == na) throw new InvalidOperationException("Seleccione una sola opción, Sí o N/A, para cada requisito.");
+                    requisitos.Add(id, si);
+                }
+                VentaRevisionService.GuardarRequisitosFirma(ventaId, UsuarioActual, requisitos);
+                CargarRequisitosFirma(ventaId, false);
+                MostrarMensaje("Requisitos guardados. Los cambios también se reflejan en la venta.", true);
+            }
+            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("FirmaElectronica requisitos: {0}", ex);
+                MostrarMensaje("No fue posible guardar los requisitos. Intente nuevamente.", false);
+            }
         }
 
         private void OcultarGestion()

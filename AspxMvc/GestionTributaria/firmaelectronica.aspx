@@ -363,6 +363,23 @@
 
         #fePage .fe-management { margin-bottom: 14px; }
         #fePage .fe-management-body { padding: 18px; }
+        #fePage .fe-requirements { margin: 14px 0 20px; border: 1px solid #d8e6f2; border-radius: 12px; overflow: hidden; }
+        #fePage .fe-requirements-head { padding: 18px 20px; background: #f7fbff; border-bottom: 1px solid #d8e6f2; }
+        #fePage .fe-requirements-head h3 { margin: 0 0 7px; color: #12395b; font-size: 17px; }
+        #fePage .fe-requirements-head span { color: #526b82; font-size: 12px; line-height: 1.6; }
+        #fePage .fe-requirements-scroll { overflow-x: auto; }
+        #fePage .fe-requirements-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 420px; }
+        #fePage .fe-requirements-table th { padding: 12px 16px !important; background: #edf4fb !important; border-bottom: 1px solid #d8e6f2 !important; color: #234560 !important; font-size: 11px !important; text-align: left; }
+        #fePage .fe-requirements-table td { padding: 14px 16px !important; border-bottom: 1px solid #e7edf4 !important; color: #263d53 !important; font-size: 13px !important; line-height: 1.6; vertical-align: middle; overflow-wrap: anywhere; }
+        #fePage .fe-requirements-table th:nth-child(-n+2), #fePage .fe-requirements-table td:nth-child(-n+2) { width: 90px; text-align: center; }
+        #fePage .fe-requirements-table tbody tr:nth-child(even) td { background: #f9fbfd !important; }
+        #fePage .fe-requirements-table tbody tr:hover td { background: #edf6ff !important; }
+        #fePage .fe-requirement-choice { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+        #fePage .fe-requirement-choice input[type=radio] { width: 19px !important; height: 19px !important; margin: 0 !important; accent-color: #087ca7; cursor: pointer; }
+        #fePage .fe-requirement-choice label { margin: 0 !important; font-size: 12px !important; text-transform: none !important; cursor: pointer; }
+        #fePage .fe-requirement-choice input:checked + label { color: #087ca7 !important; font-weight: 700; }
+        #fePage .fe-requirement-choice input:disabled { cursor: default; }
+        #fePage .fe-requirements-footer { padding: 14px 20px; background: #f7fbff; display: flex; justify-content: flex-end; }
         #fePage .fe-management-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -659,12 +676,19 @@
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
                 <asp:HiddenField ID="hfNombreCliente" runat="server" />
                 <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial</a>
-                <section class="fe-panel" aria-label="Requisitos registrados para la firma electrónica">
-                    <h3>Requisitos de firma electrónica</h3>
-                    <asp:Label ID="lblRequisitosFirma" runat="server" />
-                    <table class="fe-grid" style="width:100%"><thead><tr><th>Requisito</th><th>Sí</th><th>N/A</th></tr></thead><tbody>
-                    <asp:Repeater ID="rptRequisitosFirma" runat="server"><ItemTemplate><tr><td><%# Server.HtmlEncode(Convert.ToString(Eval("Descripcion"))) %></td><td><%# Convert.ToBoolean(Eval("Cumplido")) ? "✓" : "—" %></td><td><%# Convert.ToBoolean(Eval("Cumplido")) ? "—" : "✓" %></td></tr></ItemTemplate></asp:Repeater>
-                    </tbody></table>
+                <section class="fe-requirements" aria-label="Requisitos de firma electrónica">
+                    <div class="fe-requirements-head"><h3>Requisitos de firma electrónica</h3><asp:Label ID="lblRequisitosFirma" runat="server" /></div>
+                    <div class="fe-requirements-scroll">
+                    <table class="fe-requirements-table"><thead><tr><th scope="col">Sí</th><th scope="col">N/A</th><th scope="col">Descripción</th></tr></thead><tbody>
+                    <asp:Repeater ID="rptRequisitosFirma" runat="server" OnItemDataBound="RequisitoFirma_ItemDataBound">
+                        <ItemTemplate><tr>
+                            <td><asp:RadioButton ID="rdgSI" runat="server" GroupName="requisito" Text="Sí" CssClass="fe-requirement-choice" Checked='<%# Convert.ToBoolean(Eval("Cumplido")) %>' /></td>
+                            <td><asp:RadioButton ID="rdgNA" runat="server" GroupName="requisito" Text="N/A" CssClass="fe-requirement-choice" Checked='<%# !Convert.ToBoolean(Eval("Cumplido")) %>' /></td>
+                            <td><asp:HiddenField ID="hfRequisitoId" runat="server" Value='<%# Eval("Id") %>' /><%# Server.HtmlEncode(Convert.ToString(Eval("Descripcion"))) %></td>
+                        </tr></ItemTemplate>
+                    </asp:Repeater>
+                    </tbody></table></div>
+                    <div class="fe-requirements-footer"><asp:Button ID="btnGuardarRequisitosFirma" runat="server" Text="GUARDAR REQUISITOS" CssClass="fe-btn" CausesValidation="false" OnClick="btnGuardarRequisitosFirma_Click" /></div>
                 </section>
                 <div class="fe-management-grid">
                     <div class="fe-field">

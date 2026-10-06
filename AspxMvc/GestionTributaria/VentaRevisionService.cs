@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Text;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -27,6 +29,7 @@ namespace AspxMvc.GestionTributaria
 
         internal sealed class RequisitoFirma
         {
+            public int Id { get; set; }
             public string Descripcion { get; set; }
             public bool Cumplido { get; set; }
         }
@@ -34,15 +37,59 @@ namespace AspxMvc.GestionTributaria
         internal static System.Collections.Generic.List<RequisitoFirma> RequisitosFirma(int ventaId)
         {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                return db.Database.SqlQuery<RequisitoFirma>(@"SELECT
-                    COALESCE(R.requisito,'Requisito sin descripción en el catálogo') AS Descripcion,
-                    ISNULL(D.estado,0) AS Cumplido
-                    FROM GTSERVICIODEVREQ D
-                    INNER JOIN GTCLIENTESSERVICIOS V ON V.sec=D.idClientesServicios
-                    INNER JOIN CLIENTES C ON C.codCliente=V.idCliente
-                    OUTER APPLY(SELECT TOP(1) requisito FROM GTSERVICIOREQUISITOS
-                        WHERE sec=D.idDevolucionRequisitos AND tipo=CASE WHEN C.tipo_cliente='1' THEN 'NATURAL' ELSE 'EMPRESA' END) R
-                    WHERE V.sec=@venta ORDER BY D.idDevolucionRequisitos", new SqlParameter("@venta", ventaId)).ToList();
+                return RequisitosFirma(db, ventaId);
+        }
+
+        private static List<RequisitoFirma> RequisitosFirma(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            // La venta usa EMPRESA únicamente para el servicio 55; los demás usan NATURAL.
+            var requisitos = db.Database.SqlQuery<RequisitoFirma>(@"SELECT R.sec AS Id,
+                R.requisito AS Descripcion, ISNULL(D.estado,0) AS Cumplido
+                FROM GTCLIENTESSERVICIOS V
+                INNER JOIN CLIENTES C ON C.codCliente=V.idCliente
+                INNER JOIN GTSERVICIOSAREAS A ON A.idServicio=V.idServicio AND A.tipo='requisito'
+                INNER JOIN GTSERVICIOREQUISITOS R ON R.sec=TRY_CONVERT(int,A.area)
+                    AND R.tipo=CASE WHEN V.idServicio=55 AND ISNULL(C.tipo_cliente,'')<>'1' THEN 'EMPRESA' ELSE 'NATURAL' END
+                OUTER APPLY(SELECT TOP(1) estado FROM GTSERVICIODEVREQ
+                    WHERE idClientesServicios=V.sec AND idDevolucionRequisitos=R.sec ORDER BY sec DESC) D
+                WHERE V.sec=@venta ORDER BY A.sec", new SqlParameter("@venta", ventaId)).ToList();
+            foreach (var requisito in requisitos)
+                requisito.Descripcion = global::requisitoLista.ConInicialMayuscula(requisito.Descripcion);
+            return requisitos;
+        }
+
+        internal static void GuardarRequisitosFirma(int ventaId, int usuarioId, IDictionary<int, bool> requisitos)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                var venta = db.GTCLIENTESSERVICIOS.SqlQuery(@"SELECT V.* FROM GTCLIENTESSERVICIOS V WITH (UPDLOCK,HOLDLOCK)
+                    INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                    WHERE V.sec=@venta AND S.descripcion COLLATE Latin1_General_CI_AI='FIRMA ELECTRONICA'",
+                    new SqlParameter("@venta", ventaId)).FirstOrDefault();
+                if (usuarioId <= 0 || venta == null || venta.estadoProceso != FacturacionElectronicaFlujoService.EstadoProceso
+                    || venta.asignacionUsuario.GetValueOrDefault() != usuarioId)
+                    throw new InvalidOperationException("La orden debe estar en gestión y asignada al usuario conectado para modificar los requisitos.");
+
+                var catalogo = new HashSet<int>(RequisitosFirma(db, ventaId).Select(r => r.Id));
+                if (requisitos == null || catalogo.Count == 0 || !catalogo.SetEquals(requisitos.Keys))
+                    throw new InvalidOperationException("Los requisitos cambiaron. Abra nuevamente la orden antes de guardar.");
+
+                var sql = new StringBuilder();
+                var parametros = new List<SqlParameter> { new SqlParameter("@venta", ventaId) };
+                int indice = 0;
+                foreach (var requisito in requisitos)
+                {
+                    string id = "@requisito" + indice, estado = "@estado" + indice;
+                    sql.Append("UPDATE GTSERVICIODEVREQ SET estado=" + estado + " WHERE idClientesServicios=@venta AND idDevolucionRequisitos=" + id + "; ");
+                    sql.Append("IF @@ROWCOUNT=0 INSERT GTSERVICIODEVREQ (idClientesServicios,idDevolucionRequisitos,estado) VALUES (@venta," + id + "," + estado + "); ");
+                    parametros.Add(new SqlParameter(id, requisito.Key));
+                    parametros.Add(new SqlParameter(estado, requisito.Value));
+                    indice++;
+                }
+                db.Database.ExecuteSqlCommand(sql.ToString(), parametros.ToArray());
+                transaccion.Commit();
+            }
         }
 
         internal static DatosRevisionVenta Obtener(int ventaId)
