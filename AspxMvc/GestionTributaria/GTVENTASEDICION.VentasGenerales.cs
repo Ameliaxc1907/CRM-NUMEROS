@@ -27,7 +27,7 @@ namespace AspxMvc.GestionTributaria
         {
             string servicio = ddlServicios.SelectedItem == null ? string.Empty : ddlServicios.SelectedItem.Text;
             string normalizado = NormalizarNombreServicioEdicion(servicio);
-            return normalizado.Contains("FACTURACION ELECTRONICA") ||
+            return normalizado.Contains("FACTURACION ELECTRONICA") || normalizado.Contains("PAQUETE DE FACTURACION") ||
                    normalizado.Contains("FIRMA ELECTRONICA");
         }
 

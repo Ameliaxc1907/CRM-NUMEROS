@@ -206,7 +206,7 @@ namespace AspxMvc.GestionTributaria
         {
             try { LeerFacturasRevision(); LeerVencimientoRevision(); }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
-            if (EsFacturacionElectronicaSeleccionadaEdicion() && !ProveedorFacturacionElectronicaValido())
+            if (EsServicioFacturacionSeleccionadoEdicion() && !ProveedorFacturacionElectronicaValido())
             {
                 mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
                 return false;
@@ -1525,6 +1525,13 @@ namespace AspxMvc.GestionTributaria
         protected void ImageButton1_Click(object sender, ImageClickEventArgs e)
         {
             int idVenta = v.validaNumInt(lblIdVenta.Text);
+            try { LeerFacturasRevision(); LeerVencimientoRevision(); }
+            catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return; }
+            if (EsServicioFacturacionSeleccionadoEdicion() && !ProveedorFacturacionElectronicaValido())
+            {
+                mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
+                return;
+            }
             if (txtNombreC.Entries.Count == 0)
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('POR FAVOR, SELECCIONE UN CLIENTE');", true);
@@ -1606,6 +1613,8 @@ namespace AspxMvc.GestionTributaria
                 if (ddlMesFinal.Visible == true)
                     c.mesHasta = ddlMesFinal.SelectedValue;
 
+                PrepararDetalleProveedorFacturacionElectronica();
+                c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.lineaServicio = ddlServicioLinea.SelectedValue;
                 int idUser = (int)Session["userId"];

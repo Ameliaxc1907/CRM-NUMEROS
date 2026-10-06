@@ -2003,10 +2003,18 @@
                                                 <asp:ListItem Value="Contifico">Contifico</asp:ListItem>
                                                 <asp:ListItem Value="Perseo">Perseo</asp:ListItem>
                                                 <asp:ListItem Value="Fenix">Fenix</asp:ListItem>
+                                                <asp:ListItem Value="__OTRO_PROVEEDOR__">AGREGAR OTRO PROVEEDOR</asp:ListItem>
                                             </asp:DropDownList>
                                             <span class="service-parameter-help">Seleccione la plataforma solicitada por el cliente.</span>
                                         </div>
                                     </div>
+
+                                    <asp:Panel ID="pnlOtroProveedorFacturacion" runat="server" Visible="False" CssClass="service-parameter-grid">
+                                        <div class="form-item">
+                                            <label class="label-modern" for="<%= txtOtroProveedorFacturacion.ClientID %>">Otro proveedor de facturaci&oacute;n *</label>
+                                            <asp:TextBox ID="txtOtroProveedorFacturacion" runat="server" CssClass="input-modern-full" MaxLength="100" />
+                                        </div>
+                                    </asp:Panel>
 
                                     <asp:Panel ID="pnlConfiguracionEfact" runat="server" Visible="False">
                                     <div class="efact-heading">

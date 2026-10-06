@@ -329,7 +329,7 @@ namespace AspxMvc.GestionTributaria
                   INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = G.VentaId
                   INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                  WHERE G.VentaId = @venta
-                   AND S.descripcion COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA'", conexion))
+                   AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'PAQUETE DE FACTURACION')", conexion))
             {
                 comando.Parameters.Add("@venta", SqlDbType.Int).Value = ventaId;
                 conexion.Open();
@@ -506,7 +506,7 @@ namespace AspxMvc.GestionTributaria
                   INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                   LEFT JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
                  WHERE V.sec = @venta
-                   AND S.descripcion COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA'", conexion))
+                   AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'PAQUETE DE FACTURACION')", conexion))
             {
                 comando.Parameters.Add("@venta", SqlDbType.Int).Value = ventaId;
                 using (SqlDataAdapter adaptador = new SqlDataAdapter(comando))
@@ -899,7 +899,7 @@ namespace AspxMvc.GestionTributaria
                     SUM(CASE WHEN V.estadoProceso = 1 THEN 1 ELSE 0 END) AS Finalizadas
                 FROM GTCLIENTESSERVICIOS V
                 INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
-                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA'
+                WHERE S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'PAQUETE DE FACTURACION')
                   AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
                   AND ISNULL(V.estadoEliminado, 'NO') <> 'SI';";
 
@@ -946,7 +946,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN Usuario UA ON UA.usu_secuencial = V.asignacionUsuario
                 LEFT JOIN Usuario UE ON UE.usu_secuencial = C.idEjecutivoCuenta
                 LEFT JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
-                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FACTURACION ELECTRONICA'
+                WHERE S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'PAQUETE DE FACTURACION')
                   AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
                   AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
                   AND V.estadoProceso IN (1, 7, 10)";

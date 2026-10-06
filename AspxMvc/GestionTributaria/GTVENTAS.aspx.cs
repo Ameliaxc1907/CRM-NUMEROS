@@ -110,6 +110,7 @@ namespace AspxMvc
             "DECLARACION RENTA",
             "OTRAS DECLARACIONES",
             "FACTURACION ELECTRONICA",
+            "PAQUETE DE FACTURACION",
             "FACTURACION PREIMPRESA",
             "FIRMA ELECTRONICA",
             "ASESORIA MUNICIPAL",
@@ -1407,7 +1408,7 @@ namespace AspxMvc
                 return true;
             }
 
-            if (ServicioEs(nombre, "FACTURACION", "ELECTRONICA"))
+            if (nombre == "FACTURACION ELECTRONICA" || nombre == "PAQUETE DE FACTURACION")
             {
                 ConfigurarFacturacionElectronica(limpiarValores);
                 return true;
@@ -1739,9 +1740,17 @@ namespace AspxMvc
 
             if (ServicioEs(nombre, "FIRMA", "ELECTRONICA"))
                 precio = ValorCombo(ddlCotParam1);
-            else if (ServicioEs(nombre, "FACTURACION", "ELECTRONICA"))
+            else if (nombre == "PAQUETE DE FACTURACION")
             {
-                AplicarPlanFacturacionElectronica(false);
+                if (EsProveedorEfactSeleccionado())
+                    AplicarPlanFacturacionElectronica(false);
+                else
+                    calculoTotal();
+                return;
+            }
+            else if (nombre == "FACTURACION ELECTRONICA")
+            {
+                calculoTotal();
                 return;
             }
             else if (ServicioEs(nombre, "FACTURACION", "PREIMPRESA"))
@@ -2934,11 +2943,13 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE EL SERVICIO A REALIZAR");
                 return false;
             }
-            if (EsFacturacionElectronicaSeleccionada() && !ProveedorFacturacionElectronicaValido())
+            if (EsServicioFacturacionSeleccionado() && !ProveedorFacturacionElectronicaValido())
             {
                 mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
                 return false;
             }
+            try { LeerFacturasRevision(); LeerVencimientoRevision(); }
+            catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
             if (v.validaNumInt(ddlServicios.SelectedValue) == 97
                 && (!txtProyeccionAnioFiscal.SelectedDate.HasValue
                     || txtProyeccionAnioFiscal.SelectedDate.Value.Year < 2000
@@ -3456,7 +3467,7 @@ namespace AspxMvc
                 }
                 
                 string srvNombre = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
-                if (srvNombre == "FACTURACION ELECTRONICA" || srvNombre.StartsWith("FACTURACION ELECTRONICA - EMISI") || srvNombre == "FIRMA ELECTRONICA")
+                if (NormalizarTextoCotizacion(srvNombre) == "FACTURACION ELECTRONICA" || NormalizarTextoCotizacion(srvNombre) == "PAQUETE DE FACTURACION" || srvNombre.StartsWith("FACTURACION ELECTRONICA - EMISI") || srvNombre == "FIRMA ELECTRONICA")
                 {
                     pnlPeriodosContenedor.Visible = false;
                     lblPeriodo.Visible = false;
@@ -3930,7 +3941,7 @@ namespace AspxMvc
             if (nombre == "ACTUALIZACION RUC" || nombre == "ANEXO GASTOS PERSONALES" ||
                 nombre == "ASESORIA TRIBUTARIA" || nombre == "DECLARACION IVA" ||
                 nombre == "DEVOLUCION IVA DISCAPACITADOS" || nombre == "DEVOLUCION IVA TERCERA EDAD" ||
-                nombre == "FACTURACION ELECTRONICA" || nombre == "FIRMA ELECTRONICA" ||
+                nombre == "FACTURACION ELECTRONICA" || nombre == "PAQUETE DE FACTURACION" || nombre == "FIRMA ELECTRONICA" ||
                 nombre == "OTRAS DECLARACIONES" || nombre == "PROYECCION DE GASTOS" ||
                 nombre == "REPORTE INGRESOS Y EGRESOS")
                 diasHabiles = 2; // hasta 48 horas hábiles
@@ -4189,6 +4200,8 @@ namespace AspxMvc
                 if (ddlMesFinal.Visible == true)
                     c.mesHasta = ddlMesFinal.SelectedValue;
 
+                PrepararDetalleProveedorFacturacionElectronica();
+                c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.lineaServicio = ddlServicioLinea.SelectedValue;
                 int idUser = (int)Session["userId"];

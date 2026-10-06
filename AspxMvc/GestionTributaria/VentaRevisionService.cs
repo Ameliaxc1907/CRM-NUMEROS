@@ -59,13 +59,25 @@ namespace AspxMvc.GestionTributaria
             int? cantidad, DateTime? vencimiento, bool devoluciones)
         {
             if (cantidad.HasValue && cantidad <= 0) throw new InvalidOperationException("Ingrese una cantidad de facturas mayor a cero.");
+            var venta = (from v in db.GTCLIENTESSERVICIOS
+                         join s in db.GTSERVICIOS on v.idServicio equals s.idServicio
+                         where v.sec == ventaId
+                         select new { v.idCliente, v.Detalle, v.estado, Servicio = s.descripcion }).FirstOrDefault();
+            bool esPaquete = venta != null && FacturacionElectronicaFlujoService.EsPaqueteFacturacion(venta.Servicio);
             db.Database.ExecuteSqlCommand(@"UPDATE GTCLIENTESSERVICIOS SET
-                CantidadFacturasEmitir=@cantidad, FechaVencimientoServicio=@fecha,
+                CantidadFacturasEmitir=CASE WHEN @conservarCantidad=1 THEN CantidadFacturasEmitir ELSE @cantidad END,
+                FechaVencimientoServicio=@fecha,
                 EsVentaDevoluciones=CASE WHEN @devoluciones=1 THEN 1 ELSE ISNULL(EsVentaDevoluciones,0) END
                 WHERE sec=@venta", new SqlParameter("@venta", ventaId),
                 new SqlParameter("@cantidad", (object)cantidad ?? DBNull.Value),
                 new SqlParameter("@fecha", (object)vencimiento ?? DBNull.Value),
+                new SqlParameter("@conservarCantidad", esPaquete),
                 new SqlParameter("@devoluciones", devoluciones));
+
+            if (venta != null && !string.Equals(venta.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase)
+                && (esPaquete || FacturacionElectronicaFlujoService.EsFacturacionElectronica(venta.Servicio)))
+                FacturacionElectronicaFlujoService.RegistrarProveedorPersonalizado(db, venta.idCliente ?? 0,
+                    FacturacionElectronicaFlujoService.ExtraerProveedorRegistrado(venta.Detalle));
         }
 
         internal static DateTime VencimientoPredeterminado(DateTime fechaVenta, string servicio, string duracion)

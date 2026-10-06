@@ -67,10 +67,15 @@ namespace AspxMvc.GestionTributaria
     {
         internal const int EstadoProceso = 10;
         private const string PrefijoProveedor = "Proveedor de facturación electrónica:";
+        internal const string OtroProveedor = "__OTRO_PROVEEDOR__";
+        private const string PrefijoInstitucionFacturacion = "FACTURADOR | Sistema de facturacion: ";
         private static readonly string[] Proveedores = { "Facturador SRI", "Efact", "iConta", "Contifico", "Perseo", "Fenix" };
 
         internal static string NormalizarProveedor(string proveedor)
         {
+            proveedor = (proveedor ?? string.Empty).Trim();
+            if (proveedor.Length == 0 || proveedor.Length > 100 || proveedor == OtroProveedor || proveedor.Contains("\r") || proveedor.Contains("\n"))
+                return string.Empty;
             string buscado = Normalizar(proveedor).Replace(" ", string.Empty).Replace("-", string.Empty);
             foreach (string opcion in Proveedores)
             {
@@ -78,7 +83,30 @@ namespace AspxMvc.GestionTributaria
                 if (buscado == normalizado)
                     return opcion;
             }
-            return string.Empty;
+            return proveedor;
+        }
+
+        internal static bool EsProveedorPredefinido(string proveedor)
+        {
+            return Proveedores.Any(opcion => string.Equals(opcion, proveedor, StringComparison.OrdinalIgnoreCase));
+        }
+
+        internal static void RegistrarProveedorPersonalizado(Datos.DB_9AE444_facturacionAvEntities db, int clienteId, string proveedor)
+        {
+            proveedor = NormalizarProveedor(proveedor);
+            if (clienteId <= 0 || string.IsNullOrEmpty(proveedor) || EsProveedorPredefinido(proveedor))
+                return;
+
+            string institucion = PrefijoInstitucionFacturacion + proveedor;
+            if (!db.CLIENTEPASSWORD.Any(clave => clave.idCliente == clienteId && clave.Institucion == institucion))
+            {
+                db.CLIENTEPASSWORD.Add(new Datos.CLIENTEPASSWORD
+                {
+                    idCliente = clienteId,
+                    Institucion = institucion
+                });
+                db.SaveChanges();
+            }
         }
 
         internal static string ExtraerProveedorRegistrado(string detalle)
@@ -128,6 +156,11 @@ namespace AspxMvc.GestionTributaria
         {
             string nombre = Normalizar(institucion).Replace(" ", string.Empty).Replace("-", string.Empty);
             string proveedorValido = NormalizarProveedor(proveedor);
+            if (string.IsNullOrEmpty(proveedorValido))
+                return false;
+            if (!EsProveedorPredefinido(proveedorValido))
+                return string.Equals(Normalizar(institucion),
+                    Normalizar(PrefijoInstitucionFacturacion + proveedorValido), StringComparison.Ordinal);
             if (string.Equals(proveedorValido, "Facturador SRI", StringComparison.OrdinalIgnoreCase))
                 return nombre.Contains("SRI") || nombre.Contains("SERVICIODERENTASINTERNAS");
             string buscado = Normalizar(proveedorValido).Replace(" ", string.Empty).Replace("-", string.Empty);
@@ -152,12 +185,18 @@ namespace AspxMvc.GestionTributaria
         internal static bool EsServicio(string descripcion)
         {
             string nombre = Normalizar(descripcion);
-            return nombre == "FACTURACION ELECTRONICA" || nombre == "FIRMA ELECTRONICA";
+            return nombre == "FACTURACION ELECTRONICA" || nombre == "PAQUETE DE FACTURACION" || nombre == "FIRMA ELECTRONICA";
         }
 
         internal static bool EsFacturacionElectronica(string descripcion)
         {
-            return Normalizar(descripcion) == "FACTURACION ELECTRONICA";
+            string nombre = Normalizar(descripcion);
+            return nombre == "FACTURACION ELECTRONICA" || nombre == "PAQUETE DE FACTURACION";
+        }
+
+        internal static bool EsPaqueteFacturacion(string descripcion)
+        {
+            return Normalizar(descripcion) == "PAQUETE DE FACTURACION";
         }
 
         internal static bool EsVenta(int ventaId)
@@ -599,7 +638,8 @@ namespace AspxMvc.GestionTributaria
                      WHERE V.estadoProceso = @estado
                        AND V.asignacionUsuario = @usuario
                        AND G.Estado = 'EN_GESTION'
-                       AND S.descripcion COLLATE Latin1_General_CI_AI = @servicio
+                       AND (S.descripcion COLLATE Latin1_General_CI_AI = @servicio
+                            OR (@servicio = 'FACTURACION ELECTRONICA' AND S.descripcion COLLATE Latin1_General_CI_AI = 'PAQUETE DE FACTURACION'))
                        AND EXISTS
                        (
                            SELECT 1
@@ -641,7 +681,8 @@ namespace AspxMvc.GestionTributaria
                      WHERE V.estadoProceso = @estado
                        AND V.asignacionUsuario = @usuario
                        AND G.Estado = 'EN_GESTION'
-                       AND S.descripcion COLLATE Latin1_General_CI_AI = @servicio
+                       AND (S.descripcion COLLATE Latin1_General_CI_AI = @servicio
+                            OR (@servicio = 'FACTURACION ELECTRONICA' AND S.descripcion COLLATE Latin1_General_CI_AI = 'PAQUETE DE FACTURACION'))
                        AND (@venta = 0 OR V.sec = @venta)
                        AND H.IdHistorial =
                            (SELECT MAX(H2.IdHistorial)

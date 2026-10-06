@@ -365,6 +365,10 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlProveedorFacturacionElectronica;
 
+        protected global::System.Web.UI.WebControls.Panel pnlOtroProveedorFacturacion;
+
+        protected global::System.Web.UI.WebControls.TextBox txtOtroProveedorFacturacion;
+
         /// <summary>
         /// Control pnlConfiguracionEfact.
         /// </summary>

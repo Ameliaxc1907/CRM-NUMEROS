@@ -149,7 +149,7 @@ namespace AspxMvc
         private bool EsServicioPagoInmediato(string nombre)
         {
             string normalizado = NormalizarTextoCotizacion(nombre);
-            return normalizado.Contains("FACTURACION ELECTRONICA") ||
+            return normalizado.Contains("FACTURACION ELECTRONICA") || normalizado.Contains("PAQUETE DE FACTURACION") ||
                    normalizado.Contains("FIRMA ELECTRONICA");
         }
 
@@ -250,6 +250,13 @@ namespace AspxMvc
                 mostrarMensaje("NO FUE POSIBLE IDENTIFICAR EL SERVICIO SELECCIONADO");
                 return false;
             }
+
+            if (EsServicioFacturacionSeleccionado() && !ProveedorFacturacionElectronicaValido())
+            {
+                mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
+                return false;
+            }
+            PrepararDetalleProveedorFacturacionElectronica();
 
             string condicion = EsServicioPagoInmediato(servicio.descripcion) ? CondicionContado : ddlCondiciones.SelectedValue;
             if (validarFormulario && !EsModoCotizacion() &&
