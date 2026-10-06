@@ -165,7 +165,12 @@
             return false;
         }
 
-        var normalized = String(url).split('?')[0].toLowerCase();
+        var normalized = String(url).split(/[?#]/)[0].toLowerCase();
+        // Los avisos automáticos siguen consultándose sin bloquear el trabajo del usuario.
+        if ((/\/revisionventas\.ashx$/.test(normalized) && /[?&]accion=avisos(?:&|$)/i.test(String(url)))
+            || /\/(?:workerfinalizacion\.ashx|home\/(?:getmessagecount|getalertaspendientes|obteneragendatimbrado))\/?$/.test(normalized)) {
+            return false;
+        }
         return normalized.indexOf('/content/app-loader.css') < 0
             && normalized.indexOf('/scripts/app-loader.js') < 0
             && !/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map)$/i.test(normalized);

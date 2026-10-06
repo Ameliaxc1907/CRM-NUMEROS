@@ -2767,6 +2767,7 @@
 
             // Cerrar popovers al hacer clic fuera o scroll
             document.addEventListener('click', function (e) {
+                if (e.target.closest('#crmHistorialModal')) return;
                 if (!e.target.closest('.gestion-popover-container') && !e.target.closest('.gestion-popover-card')) {
                     document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
                         c.style.display = 'none';
@@ -2774,7 +2775,8 @@
                 }
             });
 
-            window.addEventListener('scroll', function () {
+            window.addEventListener('scroll', function (e) {
+                if (e.target.closest && e.target.closest('#crmHistorialModal')) return;
                 document.querySelectorAll('.gestion-popover-card').forEach(function (c) {
                     c.style.display = 'none';
                 });
