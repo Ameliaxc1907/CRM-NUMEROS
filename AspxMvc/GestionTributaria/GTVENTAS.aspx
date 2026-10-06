@@ -3380,6 +3380,8 @@
                             </div>
                         </asp:Panel>
 
+                    </details>
+
                         <asp:Button ID="btnAgregarOtroServicio" runat="server" Text="+ Agregar otro servicio"
                             OnClick="btnAgregarOtroServicio_Click" CssClass="btn-add-another-service" />
 
@@ -3390,7 +3392,6 @@
                             <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn-modern btn-update" />
                             <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn-modern btn-cancel" />
                         </div>
-                    </details>
                 </div>
             </div>
             <telerik:RadWindow RenderMode="Lightweight" ID="RadWindow1" runat="server" OpenerElementID="imprime"

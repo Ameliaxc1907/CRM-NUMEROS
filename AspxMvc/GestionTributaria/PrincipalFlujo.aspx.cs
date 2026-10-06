@@ -63,6 +63,8 @@ namespace AspxMvc.GestionTributaria
         string ObtenerBandejaSegunUsuario()
         {
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            if (tipoUsuario == 1)
+                return "TODAS";
             if (EsPerfilComercial(tipoUsuario))
                 return "COMERCIAL";
             if (tipoUsuario == 5 || tipoUsuario == 8)
@@ -78,7 +80,25 @@ namespace AspxMvc.GestionTributaria
         bool EsModoGestiones()
         {
             string bandeja = ObtenerBandejaGestionesSolicitada();
-            return bandeja == "COMERCIAL" || bandeja == "SERVICIO_CLIENTE" || bandeja == "COBRANZA" || bandeja == "ANALISIS";
+            return bandeja == "TODAS" || bandeja == "COMERCIAL" || bandeja == "SERVICIO_CLIENTE" || bandeja == "COBRANZA" || bandeja == "ANALISIS";
+        }
+        bool EsBandejaTodasDevoluciones()
+        {
+            return Convert.ToString(Session["tipouser"]) == "1" && ObtenerBandejaGestionesSolicitada() == "TODAS";
+        }
+        string CondicionTodasDevoluciones()
+        {
+            // Los estados 2, 6 y 10 también contienen ventas normales; deben tener una devolución vigente.
+            return @" AND (GTCLIENTESSERVICIOS.estadoProceso IN (3,7,11)
+                OR (GTCLIENTESSERVICIOS.estadoProceso IN (2,6,10) AND (
+                    (SELECT TOP(1) H.AreaDestino FROM VentasDevueltasHistorial H
+                     WHERE H.VentaId=GTCLIENTESSERVICIOS.sec ORDER BY H.Id DESC)
+                        = CASE WHEN GTCLIENTESSERVICIOS.estadoProceso=10 THEN N'Servicio al Cliente' ELSE N'Análisis' END
+                    OR EXISTS (SELECT 1 FROM GTFLUJOESTADO F
+                        WHERE F.idServicioFlujo=GTCLIENTESSERVICIOS.sec AND F.origen='FLUJO'
+                          AND F.estado='PENDIENTE' AND ISNULL(F.atendido,0)=0
+                          AND (F.mensajeEmisor LIKE N'Devuelto a %'
+                            OR F.mensajeEmisor LIKE N'Gestión completada y devuelta a Análisis:%')))))";
         }
         int ObtenerEstadoBandejaGestiones(int tipoUsuario)
         {
@@ -97,10 +117,12 @@ namespace AspxMvc.GestionTributaria
         void ConfigurarVistaGestiones()
         {
             bool modoGestiones = EsModoGestiones();
+            bool todasDevoluciones = EsBandejaTodasDevoluciones();
             bool soloDevueltos = string.Equals(Request.QueryString["devueltos"], "1", StringComparison.OrdinalIgnoreCase);
 
             RadGrid1.MasterTableView.GetColumn("devolucionGestion").HeaderText = "DEVOLUCIÓN";
             RadGrid1.MasterTableView.GetColumn("SOLICITUDGESTION").Display = modoGestiones;
+            RadGrid1.MasterTableView.GetColumn("DESTINODEVOLUCION").Display = todasDevoluciones;
 
             if (RadGrid1.MasterTableView.GetColumnSafe("FECHADECLARACIONSRI") != null)
             {
@@ -140,11 +162,13 @@ namespace AspxMvc.GestionTributaria
                 : "Análisis";
 
             Page.Title = "Gestiones devueltas";
-            lblFlujoSubtitulo.Text = "Gestión " + nombreBandeja;
+            lblFlujoSubtitulo.Text = todasDevoluciones ? "Todas las áreas" : "Gestión " + nombreBandeja;
             lblFlujoTitulo.Text = "VENTAS DEVUELTAS";
-            lblFlujoEstado.Text = estado > 0 ? "Ventas devueltas para gestión" : "Bandeja no disponible";
+            lblFlujoEstado.Text = todasDevoluciones || estado > 0 ? "Ventas devueltas para gestión" : "Bandeja no disponible";
             pnlAvisoGestiones.Visible = true;
-            lblAvisoGestiones.Text = estado > 0
+            lblAvisoGestiones.Text = todasDevoluciones
+                ? "Consulta de todas las ventas devueltas entre Comercial, Análisis, Servicio al Cliente y Cobranza, sin restricción por destinatario. El historial completo está disponible en Historial Devueltas."
+                : estado > 0
                 ? "Aquí se muestran únicamente las ventas devueltas a "
                     + nombreBandeja
                     + ". Revise la solicitud, realice la gestión y retórnela al área de origen o reenvíela al área que corresponda."
@@ -257,6 +281,8 @@ namespace AspxMvc.GestionTributaria
     + " ISNULL(GTCLIENTESSERVICIOS.vendido,0) AS VENDIDO,"
     + " GTCLIENTESSERVICIOS.NumCotizacion AS NUMCOTIZACION,"
     + " estadoProceso,"
+    + " CASE WHEN estadoProceso IN (2,6) THEN N'Análisis' WHEN estadoProceso=7 THEN N'Comercial'"
+    + " WHEN estadoProceso IN (3,10) THEN N'Servicio al Cliente' WHEN estadoProceso=11 THEN N'Cobranza' ELSE '' END AS DESTINODEVOLUCION,"
     + " observacionAnalisis,"
     + " COALESCE(NULLIF(SolicitudActual.mensajeEmisor,''),NULLIF(observacionAnalisis,''),'Sin solicitud registrada') AS SOLICITUDGESTION,"
     + " ISNULL(SolicitudActual.remitente,'Sistema') AS SOLICITUDREMITENTE,"
@@ -337,7 +363,11 @@ namespace AspxMvc.GestionTributaria
             bool soloDevueltos = string.Equals(Request.QueryString["devueltos"], "1", StringComparison.OrdinalIgnoreCase);
             int estadoGestiones = ObtenerEstadoBandejaGestiones(tipoUsuario);
 
-            if (soloDevueltos)
+            if (EsBandejaTodasDevoluciones())
+            {
+                cond += CondicionTodasDevoluciones();
+            }
+            else if (soloDevueltos)
             {
                 int estadoObjetivo = EsModoGestiones() ? estadoGestiones : 6;
                 if (estadoObjetivo > 0)

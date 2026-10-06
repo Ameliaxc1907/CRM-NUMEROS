@@ -213,6 +213,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblMensaje;
 
         /// <summary>
+        /// Control pnlFechaDeclaracionSRI.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlFechaDeclaracionSRI;
+
+        /// <summary>
         /// Control txtFechaDeclaracionSRI.
         /// </summary>
         /// <remarks>
@@ -220,6 +229,15 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtFechaDeclaracionSRI;
+
+        /// <summary>
+        /// Control pnlFechaDeclaracionMunicipio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlFechaDeclaracionMunicipio;
 
         /// <summary>
         /// Control txtFechaDeclaracionMunicipio.
@@ -1369,6 +1387,15 @@ namespace AspxMvc
         protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDetalleHeaderDevolucion;
 
         /// <summary>
+        /// Control lblTituloDetalleRevision.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl lblTituloDetalleRevision;
+
+        /// <summary>
         /// Control cbxVendedor.
         /// </summary>
         /// <remarks>
@@ -1448,6 +1475,24 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::Telerik.Web.UI.RadDatePicker txtFechaEntrega;
+
+        /// <summary>
+        /// Control pnlVencimientoServicio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlVencimientoServicio;
+
+        /// <summary>
+        /// Control txtVencimientoServicio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtVencimientoServicio;
 
         /// <summary>
         /// Control lblDetalleTitle.
@@ -1556,6 +1601,24 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblDiferenciaOportunidad;
+
+        /// <summary>
+        /// Control pnlFacturasEmitir.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlFacturasEmitir;
+
+        /// <summary>
+        /// Control txtFacturasEmitir.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFacturasEmitir;
 
         /// <summary>
         /// Control lblValorReclamo.

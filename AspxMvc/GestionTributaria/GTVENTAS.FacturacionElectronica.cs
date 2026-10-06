@@ -8,11 +8,6 @@ namespace AspxMvc
 {
     public partial class GTVENTAS
     {
-        protected System.Web.UI.HtmlControls.HtmlGenericControl lblTituloDetalleRevision;
-        protected Panel pnlFacturasEmitir, pnlVencimientoServicio;
-        protected TextBox txtFacturasEmitir, txtVencimientoServicio;
-        protected System.Web.UI.HtmlControls.HtmlGenericControl pnlFechaDeclaracionSRI, pnlFechaDeclaracionMunicipio;
-
         private bool EsServicioElectronicoRevision()
         {
             string nombre = ddlServicios.SelectedItem == null ? "" : NormalizarTextoCotizacion(ddlServicios.SelectedItem.Text);

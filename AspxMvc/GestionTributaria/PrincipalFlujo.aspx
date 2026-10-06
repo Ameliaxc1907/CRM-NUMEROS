@@ -2248,6 +2248,7 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
+                            <telerik:GridBoundColumn DataField="DESTINODEVOLUCION" HeaderText="ÁREA DESTINO" UniqueName="DESTINODEVOLUCION" Display="false" HeaderStyle-Width="8%" ItemStyle-Width="8%" />
                             <telerik:GridTemplateColumn DataField="SOLICITUDGESTION" HeaderText="SOLICITUD" UniqueName="SOLICITUDGESTION" HeaderStyle-Width="6%" ItemStyle-Width="6%">
                                 <ItemTemplate>
                                     <div class="solicitud-cell">

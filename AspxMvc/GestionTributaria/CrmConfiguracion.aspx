@@ -79,7 +79,7 @@
         </telerik:RadPageView>
         <telerik:RadPageView ID="pvFirmas" runat="server">
             <h3>Firma / pie automático por usuario</h3>
-            <p>Pulse Editar para escribir el nombre, cargo, datos de contacto o texto de la empresa. La firma se añade al final de los correos de ese usuario, incluidos los de Atención Cliente. Deje el editor vacío y guarde para quitarla.</p>
+            <p>Pulse Editar para cargar la imagen de firma de cada usuario. Se incluirá al final de sus correos, incluidos los de Atención Cliente. Formatos PNG o JPG, máximo 2 MB. Para eliminarla, marque Quitar pie y guarde.</p>
             <asp:Label ID="MensajeFirma" runat="server" role="status" />
             <telerik:RadGrid ID="rgFirmas" runat="server" AutoGenerateColumns="false" AllowPaging="true" PageSize="20" Skin="Bootstrap"
                 OnNeedDataSource="rgUsuarios_NeedDataSource" OnUpdateCommand="rgFirmas_UpdateCommand">
@@ -88,11 +88,15 @@
                         <telerik:GridEditCommandColumn HeaderText="Configurar" EditText="Editar" UpdateText="Guardar firma" CancelText="Cancelar" ButtonType="LinkButton" />
                         <telerik:GridBoundColumn DataField="usu_nombre" UniqueName="usu_nombre" HeaderText="Usuario" ReadOnly="true" HtmlEncode="true" />
                         <telerik:GridTemplateColumn HeaderText="Firma / pie automático" UniqueName="FirmaCorreo">
-                            <ItemTemplate><asp:Label runat="server" Text='<%# TextoFirma(Eval("FirmaCorreo")) %>' style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-width:700px;" /></ItemTemplate>
+                            <ItemTemplate>
+                                <asp:Image runat="server" ImageUrl='<%# ImagenFirmaUrl(Eval("FirmaCorreo")) %>' Visible='<%# !string.IsNullOrEmpty(ImagenFirmaUrl(Eval("FirmaCorreo"))) %>' AlternateText="Pie de correo configurado" style="display:block;max-width:600px;width:100%;height:auto;" />
+                                <asp:Label runat="server" Text='<%# TextoFirma(Eval("FirmaCorreo")) %>' Visible='<%# string.IsNullOrEmpty(ImagenFirmaUrl(Eval("FirmaCorreo"))) %>' style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-width:700px;" />
+                            </ItemTemplate>
                             <EditItemTemplate>
-                                <telerik:RadEditor ID="EditorFirma" runat="server" Content='<%# Bind("FirmaCorreo") %>' EditModes="Design" Width="100%" Height="250px" Skin="Bootstrap">
-                                    <Tools><telerik:EditorToolGroup><telerik:EditorTool Name="Undo" /><telerik:EditorTool Name="Redo" /><telerik:EditorTool Name="Bold" /><telerik:EditorTool Name="Italic" /><telerik:EditorTool Name="Underline" /><telerik:EditorTool Name="LinkManager" /><telerik:EditorTool Name="Unlink" /></telerik:EditorToolGroup></Tools>
-                                </telerik:RadEditor>
+                                <asp:Image runat="server" ImageUrl='<%# ImagenFirmaUrl(Eval("FirmaCorreo")) %>' Visible='<%# !string.IsNullOrEmpty(ImagenFirmaUrl(Eval("FirmaCorreo"))) %>' AlternateText="Pie actual" style="display:block;max-width:600px;width:100%;height:auto;margin-bottom:12px;" />
+                                <asp:Label runat="server" AssociatedControlID="ImagenFirma" Text="Cargar o reemplazar imagen (PNG o JPG, máximo 2 MB)" style="display:block;margin-bottom:8px;" />
+                                <asp:FileUpload ID="ImagenFirma" runat="server" accept="image/png,image/jpeg" />
+                                <asp:CheckBox ID="QuitarFirma" runat="server" Text="Quitar pie de correo" style="display:block;margin-top:12px;" />
                             </EditItemTemplate>
                         </telerik:GridTemplateColumn>
                     </Columns>

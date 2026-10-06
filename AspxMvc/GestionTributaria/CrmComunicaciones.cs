@@ -69,7 +69,9 @@ namespace AspxMvc.GestionTributaria
                 mimeMsg.Subject = asunto + " [CRM-" + idOportunidad + "]";
 
                 var builder = new BodyBuilder();
-                builder.HtmlBody = mensaje + (usarOpcionesAvanzadas && !incluirFirmaAutomatica ? string.Empty : "<br/><br/>" + firma);
+                builder.HtmlBody = mensaje;
+                if (!usarOpcionesAvanzadas || incluirFirmaAutomatica)
+                    AgregarFirmaAutomatica(builder, firma);
                 if (usarOpcionesAvanzadas && pieImagenBytes != null && pieImagenBytes.Length > 0 && !string.IsNullOrWhiteSpace(pieImagenNombre))
                 {
                     var imagenPie = builder.LinkedResources.Add(pieImagenNombre, pieImagenBytes);
@@ -124,6 +126,29 @@ namespace AspxMvc.GestionTributaria
                     RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, mensaje + " | Error: " + ex.Message, "ERROR", null, esServicioCliente);
                 throw new Exception("Fallo al enviar correo: " + ex.Message, ex);
             }
+        }
+
+        internal static string RutaImagenFirma(object firma)
+        {
+            string ruta = Convert.ToString(firma);
+            return System.Text.RegularExpressions.Regex.IsMatch(ruta,
+                @"\A~/DocumentosCRM/Firmas/[a-f0-9]{32}\.(?:png|jpg)\z") ? ruta : string.Empty;
+        }
+
+        internal static void AgregarFirmaAutomatica(BodyBuilder builder, string firma)
+        {
+            string ruta = RutaImagenFirma(firma);
+            if (ruta.Length == 0)
+            {
+                builder.HtmlBody += "<br/><br/>" + firma;
+                return;
+            }
+            // Incrustada en el mensaje para que el destinatario no dependa de una URL pública.
+            byte[] contenido = File.ReadAllBytes(System.Web.HttpContext.Current.Server.MapPath(ruta));
+            var recurso = builder.LinkedResources.Add(Path.GetFileName(ruta), contenido);
+            recurso.ContentId = MimeKit.Utils.MimeUtils.GenerateMessageId();
+            builder.HtmlBody += "<br/><br/><img src=\"cid:" + recurso.ContentId
+                + "\" alt=\"Firma de correo\" width=\"600\" style=\"display:block;width:100%;max-width:600px;height:auto;\" />";
         }
 
         private static void AgregarDestinatarios(InternetAddressList lista, string destinatarios)
