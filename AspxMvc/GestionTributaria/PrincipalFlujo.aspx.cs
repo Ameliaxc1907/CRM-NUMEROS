@@ -46,6 +46,19 @@ namespace AspxMvc.GestionTributaria
         {
             return tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13;
         }
+        bool PuedeAsignarVentasAnalisis()
+        {
+            int perfil = v.validaNumInt(Convert.ToString(Session["tipouser"]));
+            // USUARIOTIPO: 4 = Coordinador de Análisis; 10 = Analista.
+            return perfil == 1 || perfil == 4;
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            base.OnPreRender(e);
+            RadGrid1.MasterTableView.GetColumn("ASIGNACION").Display = PuedeAsignarVentasAnalisis() && !EsModoGestiones();
+        }
+
         bool EsPerfilComercial(int tipoUsuario)
         {
             return tipoUsuario == 2 || tipoUsuario == 3;
@@ -140,6 +153,7 @@ namespace AspxMvc.GestionTributaria
 
             if (!modoGestiones)
             {
+                RadGrid1.MasterTableView.GetColumn("ASIGNACION").Display = PuedeAsignarVentasAnalisis();
                 RadGrid1.CssClass += " analysis-grid";
                 return;
             }
@@ -213,8 +227,10 @@ namespace AspxMvc.GestionTributaria
             if (tipoUsuario == 5 || tipoUsuario == 8)
                 return " and (CLIENTES.idEjecutivoCuenta = " + idUser
                     + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
-            if (tipoUsuario == 4 || tipoUsuario == 10)
+            if (tipoUsuario == 4)
                 return "";
+            if (tipoUsuario == 10)
+                return " and GTCLIENTESSERVICIOS.asignacionUsuario = " + idUser;
             if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
                 return " and GTCLIENTESSERVICIOS.ESTADO = 'PROCESADO'";
             if (tipoUsuario == 15)
@@ -668,7 +684,10 @@ namespace AspxMvc.GestionTributaria
 
         protected bool MostrarEnvioServicioCliente(object estadoProceso, object servicio)
         {
-            return !EsServicioElectronico(servicio) && PuedeEnviarGestionA(estadoProceso, 3);
+            return PuedeEnviarGestionA(estadoProceso, 3)
+                && (!EsServicioElectronico(servicio)
+                    || v.validaNumInt(Convert.ToString(estadoProceso)) == 2
+                    || v.validaNumInt(Convert.ToString(estadoProceso)) == 6);
         }
 
         protected string TextoRetornoGestion(object servicio)
@@ -697,12 +716,6 @@ namespace AspxMvc.GestionTributaria
             return numeroAnio > 0 ? nombreMes + " " + numeroAnio : nombreMes;
         }
 
-        // Usuarios activos autorizados para la asignación de Análisis: Mayra y Bri.
-        static bool EsAsignacionAnalisisPermitida(int idUsuario)
-        {
-            return idUsuario == 0 || idUsuario == 85 || idUsuario == 82;
-        }
-
         bool IntentarTomarGestion(int idVenta, int idUsuario, out string analistaAsignado)
         {
             analistaAsignado = string.Empty;
@@ -713,7 +726,7 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 // Mantener el acceso existente sin asignar automáticamente otros responsables.
-                if (!EsAsignacionAnalisisPermitida(idUsuario))
+                if (!db.Usuario.Any(a => a.usu_secuencial == idUsuario && a.usu_estado == "A" && a.tipoUsuario == 10))
                     return !db.GTCLIENTESSERVICIOS.Any(a => a.sec == idVenta &&
                         a.asignacionUsuario > 0 && a.asignacionUsuario != idUsuario);
 
@@ -721,8 +734,8 @@ namespace AspxMvc.GestionTributaria
                     UPDATE GTCLIENTESSERVICIOS WITH (UPDLOCK, ROWLOCK)
                        SET asignacionUsuario = @usuario
                      WHERE sec = @venta
-                       AND ISNULL(estadoProceso, 0) NOT IN (1, 3, 7, 11)
-                       AND (ISNULL(asignacionUsuario, 0) = 0 OR asignacionUsuario = @usuario)",
+                       AND estadoProceso IN (2, 6)
+                       AND asignacionUsuario = @usuario",
                     new SqlParameter("@usuario", idUsuario),
                     new SqlParameter("@venta", idVenta));
                 if (filas > 0)
@@ -847,14 +860,7 @@ namespace AspxMvc.GestionTributaria
                     lnkServicio.ToolTip = lblBloqueoAnalista.Text;
                     lnkClaves.ToolTip = lblBloqueoAnalista.Text;
                 }
-                if (UsuarioPuedeVerTodoEnFlujo(tipoUsuario))
-                {
-                    ddlAsignacion.Visible = true;
-                }
-                else
-                {
-                    ddlAsignacion.Visible = false;
-                }
+                ddlAsignacion.Visible = PuedeAsignarVentasAnalisis() && gestionAccesible;
                 ddlNovedades.Items.Insert(0, "Seleccione");
                 try
                 {
@@ -1180,14 +1186,6 @@ namespace AspxMvc.GestionTributaria
                 Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
                 p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
                 p.estadoProceso = idEstadoProc;
-                int asignacion = v.validaNumInt(ddlAsignacion.SelectedValue);
-                if (!EsAsignacionAnalisisPermitida(asignacion) || (asignacion > 0 &&
-                    !db.Usuario.Any(a => a.usu_secuencial == asignacion && a.usu_estado == "A")))
-                {
-                    RadGrid1.Rebind();
-                    return;
-                }
-                p.asignacionUsuario = asignacion == 0 ? (int?)null : asignacion;
                 p.asignacionNovedades = v.validaNumInt(ddlNovedades.SelectedValue);
                 db.SaveChanges();
             }
@@ -1728,27 +1726,18 @@ namespace AspxMvc.GestionTributaria
 
         protected void ddlAsignacion_SelectedIndexChanged(object sender, EventArgs e)
         {
-            DropDownList ddlcasillaGrid = (DropDownList)sender;
-            GridDataItem RowNo = (sender as DropDownList).Parent.Parent as GridDataItem;
-            int index = RowNo.RowIndex;
-            int idIndex = RowNo.ItemIndex;
-            int cod = v.validaNumInt(RadGrid1.Items[idIndex]["COD"].Text);
-            DropDownList ddlAsignacion = (DropDownList)RadGrid1.Items[idIndex].FindControl("ddlAsignacion");
-            Datos.GTCLIENTESSERVICIOS p = new Datos.GTCLIENTESSERVICIOS();
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            {
-                p = db.GTCLIENTESSERVICIOS.Single(a => a.sec == cod);
-                int asignacion = v.validaNumInt(ddlAsignacion.SelectedValue);
-                if (!EsAsignacionAnalisisPermitida(asignacion) || (asignacion > 0 &&
-                    !db.Usuario.Any(a => a.usu_secuencial == asignacion && a.usu_estado == "A")))
-                {
-                    RadGrid1.Rebind();
-                    return;
-                }
-                p.asignacionUsuario = asignacion == 0 ? (int?)null : asignacion;
-                db.SaveChanges();
-                RadGrid1.Rebind();
-            }
+            if (!PuedeAsignarVentasAnalisis())
+                throw new HttpException(403, "Solo el administrador y el coordinador de Análisis pueden asignar ventas.");
+
+            DropDownList seleccion = (DropDownList)sender;
+            GridDataItem fila = (GridDataItem)seleccion.NamingContainer;
+            int ventaId = v.validaNumInt(fila["COD"].Text);
+            int analistaId = v.validaNumInt(seleccion.SelectedValue);
+            int coordinadorId = v.validaNumInt(Convert.ToString(Session["userId"]));
+            if (!VentasFlujoService.AsignarVentaAnalisis(ventaId, analistaId, coordinadorId))
+                ScriptManager.RegisterClientScriptBlock(this, GetType(), "asignacionInvalida",
+                    "alert('No se pudo asignar: revise el estado de la venta y que el analista esté activo.');", true);
+            RadGrid1.Rebind();
         }
         protected void ddlNovedades_SelectedIndexChanged(object sender, EventArgs e)
         {

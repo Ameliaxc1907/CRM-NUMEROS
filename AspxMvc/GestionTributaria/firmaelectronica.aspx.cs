@@ -488,8 +488,8 @@ namespace AspxMvc.GestionTributaria
         protected string ObtenerTextoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
         {
             string comando = ObtenerComandoAccion(estadoProceso, asignacionUsuario, tieneGestion);
-            if (comando == "Tomar") return "TOMAR GESTIÓN";
-            if (comando == "Gestionar") return "GESTIONAR";
+            if (comando == "Tomar") return "GESTIONAR";
+            if (comando == "Gestionar") return "EN GESTIÓN";
             if (comando == "VerGestion")
                 return ddlEstado.SelectedValue == "ALERTAS" ? "GESTIONAR ALERTA" : "VER CIERRE";
             return string.Empty;
@@ -504,7 +504,7 @@ namespace AspxMvc.GestionTributaria
         {
             int estado = LeerEntero(estadoProceso);
             if (estado == 1) return "fe-status fe-status--done";
-            if (estado == 7) return "fe-status fe-status--returned";
+            if (estado == 2 || estado == 6 || estado == 7 || estado == 11) return "fe-status fe-status--returned";
             return "fe-status";
         }
 
@@ -898,9 +898,11 @@ namespace AspxMvc.GestionTributaria
                     ISNULL(V.asignacionUsuario, 0) AS AsignacionUsuario,
                     CASE WHEN G.IdGestion IS NULL THEN 0 ELSE 1 END AS TieneGestion,
                     CASE
-                        WHEN V.estadoProceso = 1 THEN 'FINALIZADA'
-                        WHEN V.estadoProceso = 7 THEN 'DEVUELTA A COMERCIAL'
-                        WHEN ISNULL(V.asignacionUsuario, 0) > 0 THEN 'EN GESTIÓN'
+                        WHEN V.estadoProceso = 1 THEN 'FINALIZADO'
+                        WHEN V.estadoProceso = 7 THEN 'COMERCIAL'
+                        WHEN V.estadoProceso IN (2,6) THEN 'ANÁLISIS'
+                        WHEN V.estadoProceso = 11 THEN 'COBRANZA'
+                        WHEN V.estadoProceso = 3 OR (V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0) THEN 'EN GESTIÓN'
                         ELSE 'PENDIENTE'
                     END AS EstadoFlujo,
                     ISNULL(V.total, 0) AS Total
@@ -913,7 +915,7 @@ namespace AspxMvc.GestionTributaria
                 WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
                   AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
                   AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
-                  AND V.estadoProceso IN (1, 7, 10)";
+                  AND V.estadoProceso IN (1, 2, 3, 6, 7, 10, 11)";
 
             using (SqlConnection conexion = new SqlConnection(cadenaConexion))
             using (SqlCommand comando = new SqlCommand())
@@ -954,18 +956,9 @@ namespace AspxMvc.GestionTributaria
                              ORDER BY G2.FechaFinalizacion DESC, G2.IdGestion DESC
                         )";
                 }
-                else if (ddlEstado.SelectedValue == "10-GESTION")
-                {
-                    consulta += " AND V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0";
-                }
                 else
                 {
-                    int estado;
-                    if (int.TryParse(ddlEstado.SelectedValue, out estado) && estado > 0)
-                    {
-                        consulta += " AND V.estadoProceso = @Estado";
-                        comando.Parameters.Add("@Estado", SqlDbType.Int).Value = estado;
-                    }
+                    consulta += FacturacionElectronicaFlujoService.FiltroEstadoBandeja(ddlEstado.SelectedValue);
                 }
 
                 DateTime fecha;

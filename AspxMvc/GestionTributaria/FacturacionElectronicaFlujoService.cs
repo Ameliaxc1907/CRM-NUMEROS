@@ -569,6 +569,31 @@ namespace AspxMvc.GestionTributaria
             return true;
         }
 
+        internal static string FiltroEstadoBandeja(string estado)
+        {
+            switch (estado)
+            {
+                case "": return string.Empty;
+                case "ACTIVAS": return " AND V.estadoProceso <> 1";
+                case "10": return " AND V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario,0) = 0";
+                case "10-GESTION": return " AND (V.estadoProceso = 3 OR (V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario,0) > 0))";
+                case "6": return " AND V.estadoProceso IN (2,6)";
+                case "7": return " AND V.estadoProceso = 7";
+                case "11": return " AND V.estadoProceso = 11";
+                case "1": return " AND V.estadoProceso = 1";
+                default: return " AND 1 = 0";
+            }
+        }
+
+        internal static int? ObtenerResponsableRetorno(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            return db.Database.SqlQuery<int?>(@"
+                SELECT CASE WHEN U.usu_estado = 'A' THEN G.ResponsableId ELSE 0 END
+                FROM dbo.FacturacionElectronicaGestion G
+                LEFT JOIN Usuario U ON U.usu_secuencial = G.ResponsableId
+                WHERE G.VentaId = @venta", new SqlParameter("@venta", ventaId)).FirstOrDefault();
+        }
+
         internal static bool RetornarDesdeComercial(int ventaId, string respuesta, int usuarioId)
         {
             if (string.IsNullOrWhiteSpace(respuesta))
@@ -582,13 +607,7 @@ namespace AspxMvc.GestionTributaria
                     || (venta.estadoProceso != 3 && venta.estadoProceso != 7 && venta.estadoProceso != 11))
                     return false;
 
-                int responsableId = db.Database.SqlQuery<int?>(@"
-                    SELECT TOP(1) G.ResponsableId
-                      FROM dbo.FacturacionElectronicaGestion G
-                      INNER JOIN Usuario U ON U.usu_secuencial = G.ResponsableId
-                     WHERE G.VentaId = @venta
-                       AND U.usu_estado = 'A'",
-                    new SqlParameter("@venta", ventaId)).FirstOrDefault().GetValueOrDefault();
+                int responsableId = ObtenerResponsableRetorno(db, ventaId).GetValueOrDefault();
 
                 int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
                 string nombreEmisor = db.Usuario.Where(a => a.usu_secuencial == usuarioId)

@@ -1,12 +1,12 @@
-<%@ Page Title="Firma electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="firmaelectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FirmaElectronica" %>
+﻿<%@ Page Title="Firma electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="firmaelectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FirmaElectronica" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
     <style>
         #fePage {
             width: 100%;
             max-width: 1560px;
-            margin: 10px auto 40px;
-            padding: 0 16px;
+            margin: 18px auto 36px;
+            padding: 0 24px;
             box-sizing: border-box;
             color: #0f172a;
             font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
@@ -25,7 +25,7 @@
 
         #fePage .fe-header {
             border-top: 4px solid #0284c7;
-            padding: 18px 22px;
+            padding: 14px 18px;
             margin-bottom: 14px;
             display: flex;
             align-items: center;
@@ -45,7 +45,7 @@
         #fePage h1 {
             margin: 3px 0 4px;
             color: #0c4a6e;
-            font-size: 1.55rem;
+            font-size: 1.35rem;
             line-height: 1.2;
         }
 
@@ -84,7 +84,7 @@
         }
 
         #fePage .fe-metric {
-            padding: 14px 16px;
+            padding: 10px 14px;
             border: 1px solid #dbeafe;
             border-radius: 9px;
             background: #fff;
@@ -101,9 +101,9 @@
 
         #fePage .fe-metric-value {
             display: block;
-            margin-top: 5px;
+            margin-top: 3px;
             color: #075985;
-            font-size: 1.45rem;
+            font-size: 1.2rem;
             font-weight: 850;
         }
 
@@ -118,7 +118,7 @@
             font-weight: 800;
         }
 
-        #fePage .fe-table-wrap { overflow-x: auto; }
+        #fePage .fe-table-wrap { width: 100%; min-width: 0; }
 
         #fePage table {
             width: 100%;
@@ -251,17 +251,19 @@
 
         #fePage .fe-grid {
             width: 100%;
-            min-width: 1440px;
+            min-width: 0;
             border-collapse: collapse;
             table-layout: fixed;
         }
 
         #fePage .fe-grid th {
-            white-space: nowrap;
+            padding: 11px 8px;
+            white-space: normal;
+            overflow-wrap: anywhere;
         }
 
         #fePage .fe-grid td {
-            padding: 11px 14px;
+            padding: 11px 8px;
             border-bottom: 1px solid #e2e8f0;
             color: #334155;
             font-size: .78rem;
@@ -270,26 +272,32 @@
             overflow-wrap: anywhere;
         }
 
+        #fePage .fe-grid th, #fePage .fe-grid td { box-sizing: border-box; }
         #fePage .fe-grid tr:hover td { background: #f8fcff; }
-        #fePage .fe-grid .fe-process { color: #0369a1; font-weight: 800; white-space: nowrap; }
+        #fePage .fe-grid .fe-process { color: #0369a1; font-weight: 800; white-space: normal; }
         #fePage .fe-grid .fe-client { color: #0f172a; font-weight: 700; }
         #fePage .fe-grid .fe-detail { white-space: normal; }
-        #fePage .fe-grid .fe-money { white-space: nowrap; font-weight: 800; color: #0f766e; }
+        #fePage .fe-grid .fe-money { white-space: normal; font-weight: 800; color: #0f766e; }
 
-        #fePage .fe-grid th:nth-child(1), #fePage .fe-grid td:nth-child(1) { width: 90px; }
-        #fePage .fe-grid th:nth-child(2), #fePage .fe-grid td:nth-child(2) { width: 220px; }
-        #fePage .fe-grid th:nth-child(3), #fePage .fe-grid td:nth-child(3) { width: 125px; }
-        #fePage .fe-grid th:nth-child(4), #fePage .fe-grid td:nth-child(4) { width: 150px; }
-        #fePage .fe-grid th:nth-child(5), #fePage .fe-grid td:nth-child(5) { width: 210px; }
+        #fePage .fe-grid th:nth-child(1), #fePage .fe-grid td:nth-child(1) { width: 6%; }
+        #fePage .fe-grid th:nth-child(2), #fePage .fe-grid td:nth-child(2) { width: 15%; }
+        #fePage .fe-grid th:nth-child(3), #fePage .fe-grid td:nth-child(3) { width: 9%; }
+        #fePage .fe-grid th:nth-child(4), #fePage .fe-grid td:nth-child(4) { width: 11%; }
+        #fePage .fe-grid th:nth-child(5), #fePage .fe-grid td:nth-child(5) { width: 13%; }
         #fePage .fe-grid th:nth-child(6), #fePage .fe-grid td:nth-child(6),
-        #fePage .fe-grid th:nth-child(7), #fePage .fe-grid td:nth-child(7) { width: 90px; }
-        #fePage .fe-grid th:nth-child(8), #fePage .fe-grid td:nth-child(8) { width: 145px; }
-        #fePage .fe-grid th:nth-child(9), #fePage .fe-grid td:nth-child(9) { width: 110px; }
-        #fePage .fe-grid th:nth-child(10), #fePage .fe-grid td:nth-child(10) { width: 90px; }
-        #fePage .fe-grid th:nth-child(11), #fePage .fe-grid td:nth-child(11) { width: 130px; }
+        #fePage .fe-grid th:nth-child(7), #fePage .fe-grid td:nth-child(7) { width: 7%; }
+        #fePage .fe-grid td:nth-child(6), #fePage .fe-grid td:nth-child(7) { white-space: normal; overflow-wrap: anywhere; }
+        #fePage .fe-grid th:nth-child(8), #fePage .fe-grid td:nth-child(8) { width: 10%; }
+        #fePage .fe-grid th:nth-child(9), #fePage .fe-grid td:nth-child(9) { width: 8%; }
+        #fePage .fe-grid th:nth-child(10), #fePage .fe-grid td:nth-child(10) { width: 5%; }
+        #fePage .fe-grid th:nth-child(11), #fePage .fe-grid td:nth-child(11) { width: 9%; }
 
         #fePage .fe-status {
-            display: inline-flex;
+            display: inline-block;
+            max-width: 100%;
+            box-sizing: border-box;
+            white-space: normal;
+            overflow-wrap: break-word;
             padding: 4px 8px;
             border: 1px solid #bae6fd;
             border-radius: 999px;
@@ -297,14 +305,17 @@
             color: #0369a1;
             font-size: .68rem;
             font-weight: 800;
-            white-space: nowrap;
         }
 
         #fePage .fe-status--done { border-color: #bbf7d0; background: #f0fdf4; color: #15803d; }
         #fePage .fe-status--returned { border-color: #fed7aa; background: #fff7ed; color: #c2410c; }
 
         #fePage .fe-row-action {
-            display: inline-flex;
+            display: inline-block;
+            max-width: 100%;
+            text-align: center;
+            white-space: normal;
+            overflow-wrap: anywhere;
             align-items: center;
             justify-content: center;
             min-height: 30px;
@@ -524,7 +535,10 @@
             color: #0369a1 !important;
         }
 
+        #fePage .fe-grid .pagination table { width: auto; min-width: 0; table-layout: auto; }
+
         #fePage .fe-grid .pagination td {
+            width: auto;
             padding: 12px;
             text-align: center;
         }
@@ -544,6 +558,12 @@
         }
 
         #fePage .fe-grid .pagination span { background: #0284c7; color: #fff; }
+
+        @media (max-width: 1280px) {
+            #fePage .fe-grid th, #fePage .fe-grid td { padding: 9px 4px; font-size: .68rem; }
+            #fePage .fe-grid td:nth-child(6), #fePage .fe-grid td:nth-child(7) { white-space: normal; overflow-wrap: anywhere; }
+            #fePage .fe-status, #fePage .fe-row-action { padding: 4px; font-size: .65rem; }
+        }
 
         @media (max-width: 800px) {
             #fePage { padding: 0 8px; }
@@ -625,11 +645,14 @@
             <div class="fe-field">
                 <label for="<%= ddlEstado.ClientID %>">Estado</label>
                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="fe-select">
-                    <asp:ListItem Value="10" Selected="True">Activas</asp:ListItem>
+                    <asp:ListItem Value="ACTIVAS">Activas</asp:ListItem>
+                    <asp:ListItem Value="10" Selected="True">Pendiente</asp:ListItem>
                     <asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
-                    <asp:ListItem Value="1">Finalizadas</asp:ListItem>
+                    <asp:ListItem Value="6">Análisis</asp:ListItem>
+                    <asp:ListItem Value="11">Cobranza</asp:ListItem>
+                    <asp:ListItem Value="1">Finalizado</asp:ListItem>
                     <asp:ListItem Value="ALERTAS">Alertas de vencimiento</asp:ListItem>
-                    <asp:ListItem Value="7">Devueltas a Comercial</asp:ListItem>
+                    <asp:ListItem Value="7">Comercial</asp:ListItem>
                     <asp:ListItem Value="">Todas</asp:ListItem>
                 </asp:DropDownList>
             </div>
