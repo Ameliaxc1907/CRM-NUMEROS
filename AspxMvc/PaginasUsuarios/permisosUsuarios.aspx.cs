@@ -64,7 +64,9 @@ namespace AspxMvc.PaginasUsuarios
         {
             var sql = new Clases.sqlMetodos();
             string consulta;
-            consulta = "select descripcion as NombreNodo,id as IdentificadorNodo ,padrearbol as IdentificadorPadre,id from menu order by id";
+            consulta = @"select descripcion as NombreNodo,id as IdentificadorNodo,
+                CASE WHEN LOWER(REPLACE(LTRIM(RTRIM(url)),'~/',''))='gestiontributaria/historialdevueltas.aspx'
+                     THEN 0 ELSE padrearbol END as IdentificadorPadre,id from menu order by id";
             dataSetArbol = sql.EjecutarConsulta(consulta,null);
         }
         public void llena_usuarios(int nhcl)

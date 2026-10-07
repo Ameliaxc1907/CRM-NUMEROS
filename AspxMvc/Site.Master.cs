@@ -117,6 +117,7 @@ namespace AspxMvc
 
         private void EnlazarMenu(DataTable menu)
         {
+            Clases.SidebarOrden.PromoverHistorialDevueltas(menu);
             Clases.SidebarOrden.CompletarCliente360(menu);
             if (string.Equals(Convert.ToString(Session["tipouser"]), "1", StringComparison.Ordinal))
                 menu = FiltrarMenuPorModulo(menu);
