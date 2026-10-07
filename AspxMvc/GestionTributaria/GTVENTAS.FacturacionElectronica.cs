@@ -8,6 +8,8 @@ namespace AspxMvc
 {
     public partial class GTVENTAS
     {
+        protected System.Web.UI.HtmlControls.HtmlGenericControl divDetalleFacturacion;
+
         private bool EsServicioElectronicoRevision()
         {
             string nombre = ddlServicios.SelectedItem == null ? "" : NormalizarTextoCotizacion(ddlServicios.SelectedItem.Text);
@@ -17,12 +19,26 @@ namespace AspxMvc
         private void ActualizarCamposRevision()
         {
             bool facturacion = EsFacturacionElectronicaSeleccionada();
+            ConfigurarProveedoresPaqueteFacturacion();
             pnlFechaDeclaracionSRI.Visible = pnlFechaDeclaracionMunicipio.Visible = !EsServicioFacturacionSeleccionado();
             pnlFacturasEmitir.Visible = facturacion;
-            lblTituloDetalleRevision.InnerText = EsServicioFacturacionSeleccionado() ? "Emisión de factura" : "Detalle del servicio";
+            lblTituloDetalleRevision.InnerText = facturacion ? "Detalle" : EsServicioFacturacionSeleccionado() ? "Emisión de factura" : "Detalle del servicio";
             pnlVencimientoServicio.Visible = EsServicioElectronicoRevision();
-            if (EsServicioFacturacionSeleccionado()) lblDetalleTitle.InnerText = "Emisión de factura:";
-            else if (lblDetalleTitle.InnerText == "Emisión de factura:") lblDetalleTitle.InnerText = "Detalle del Servicio:";
+            if (facturacion)
+            {
+                lblDetalleTitle.InnerText = "Detalle:";
+                divEspecificaciones.Style["order"] = "1";
+                divDetalleFacturacion.Style["order"] = "2";
+                txtDetalle.Text = GestionTributaria.FacturacionElectronicaFlujoService.DetalleVisible(txtDetalle.Text);
+                if (string.IsNullOrWhiteSpace(txtDetalle.Text)) txtDetalle.Text = "Emision de Factura";
+            }
+            else
+            {
+                divEspecificaciones.Style.Remove("order");
+                divDetalleFacturacion.Style.Remove("order");
+                if (EsServicioFacturacionSeleccionado()) lblDetalleTitle.InnerText = "Emisión de factura:";
+                else if (lblDetalleTitle.InnerText == "Emisión de factura:" || lblDetalleTitle.InnerText == "Detalle:") lblDetalleTitle.InnerText = "Detalle del Servicio:";
+            }
             if (pnlVencimientoServicio.Visible)
             {
                 string servicio = ddlServicios.SelectedItem.Text;
@@ -41,6 +57,7 @@ namespace AspxMvc
         {
             var datos = GestionTributaria.VentaRevisionService.Obtener(ventaId);
             txtFacturasEmitir.Text = datos.CantidadFacturasEmitir.HasValue ? datos.CantidadFacturasEmitir.Value.ToString() : "";
+            ViewState["CantidadFacturasPrecioAutomatico"] = datos.CantidadFacturasEmitir;
             txtVencimientoServicio.Text = datos.FechaVencimientoServicio.HasValue
                 ? datos.FechaVencimientoServicio.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : "";
             ViewState["VencimientoAutomatico"] = null;
@@ -69,9 +86,14 @@ namespace AspxMvc
         {
             if (!EsFacturacionElectronicaSeleccionada()) return;
             int cantidad;
-            txtValorSolicitar.Text = int.TryParse(txtFacturasEmitir.Text, out cantidad) && cantidad > 0
+            if (!int.TryParse(txtFacturasEmitir.Text, out cantidad) || cantidad <= 0) cantidad = 0;
+            int anterior = ViewState["CantidadFacturasPrecioAutomatico"] == null
+                ? 0 : Convert.ToInt32(ViewState["CantidadFacturasPrecioAutomatico"], CultureInfo.InvariantCulture);
+            if (cantidad == anterior) return;
+            txtValorSolicitar.Text = cantidad > 0
                 ? (cantidad * GestionTributaria.VentaRevisionService.PrecioFacturaElectronicaSinIva).ToString("0.00", CultureInfo.CurrentCulture)
                 : string.Empty;
+            ViewState["CantidadFacturasPrecioAutomatico"] = cantidad > 0 ? (object)cantidad : null;
         }
 
         protected void txtFacturasEmitir_TextChanged(object sender, EventArgs e)
@@ -245,6 +267,7 @@ namespace AspxMvc
 
         private void ConfigurarFacturacionElectronica(bool limpiarValores)
         {
+            ConfigurarProveedoresPaqueteFacturacion();
             pnlFacturacionElectronica.Visible = true;
             pnlFacturacionElectronica.CssClass = "service-parameter-panel efact-config efact-config--full crm-section";
             pnlPeriodosContenedor.Visible = false;
@@ -257,7 +280,8 @@ namespace AspxMvc
                 txtOtroProveedorFacturacion.Text = string.Empty;
                 pnlOtroProveedorFacturacion.Visible = false;
                 LimpiarConfiguracionEfact(true);
-                txtValorSolicitar.ReadOnly = true;
+                ViewState["CantidadFacturasPrecioAutomatico"] = null;
+                txtValorSolicitar.ReadOnly = !EsFacturacionElectronicaSeleccionada();
                 return;
             }
             else if (string.IsNullOrWhiteSpace(ddlProveedorFacturacionElectronica.SelectedValue)
@@ -276,6 +300,29 @@ namespace AspxMvc
             ConfigurarVistaProveedorFacturacionElectronica(true);
         }
 
+        private void ConfigurarProveedoresPaqueteFacturacion()
+        {
+            bool paquete = EsPaqueteFacturacionSeleccionado();
+            string[] adicionales = { "Facturador SRI", "Perseo", "Fenix" };
+            if (paquete)
+            {
+                foreach (string proveedor in adicionales)
+                {
+                    ListItem opcion = ddlProveedorFacturacionElectronica.Items.FindByValue(proveedor);
+                    if (opcion != null) ddlProveedorFacturacionElectronica.Items.Remove(opcion);
+                }
+            }
+            else
+            {
+                if (ddlProveedorFacturacionElectronica.Items.FindByValue("Facturador SRI") == null)
+                    ddlProveedorFacturacionElectronica.Items.Insert(1, new ListItem("Facturador SRI"));
+                if (ddlProveedorFacturacionElectronica.Items.FindByValue("Perseo") == null)
+                    ddlProveedorFacturacionElectronica.Items.Insert(5, new ListItem("Perseo"));
+                if (ddlProveedorFacturacionElectronica.Items.FindByValue("Fenix") == null)
+                    ddlProveedorFacturacionElectronica.Items.Insert(6, new ListItem("Fenix"));
+            }
+        }
+
         private bool EsProveedorEfactSeleccionado()
         {
             return string.Equals(GestionTributaria.FacturacionElectronicaFlujoService
@@ -292,11 +339,11 @@ namespace AspxMvc
 
             if (string.IsNullOrEmpty(proveedor))
             {
-                txtValorSolicitar.ReadOnly = !pnlOtroProveedorFacturacion.Visible;
+                txtValorSolicitar.ReadOnly = !pnlOtroProveedorFacturacion.Visible && !EsFacturacionElectronicaSeleccionada();
                 return;
             }
 
-            txtValorSolicitar.ReadOnly = esEfact || EsFacturacionElectronicaSeleccionada();
+            txtValorSolicitar.ReadOnly = esEfact;
             if (!esEfact)
             {
                 hfFacturacionElectronicaPlan.Value = string.Empty;

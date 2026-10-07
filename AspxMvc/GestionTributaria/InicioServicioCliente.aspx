@@ -1032,7 +1032,7 @@
                                     <span class="h-badge-warning">Por gestionar</span>
                                 </div>
                                 <div class="h-gest-msg">
-                                    <%# Server.HtmlEncode(Convert.ToString(Eval("Solicitud"))) %>
+                                    <%# Server.HtmlEncode(AspxMvc.GestionTributaria.HistorialDevueltasService.MensajeVisible(Convert.ToString(Eval("Solicitud")))) %>
                                 </div>
                                 <div class="h-gest-meta-row">
                                     <span>Recibida: <%# Eval("FechaSolicitud", "{0:dd/MM/yyyy HH:mm}") %> &middot; Para: <%# Server.HtmlEncode(Convert.ToString(Eval("Destinatario"))) %></span>
@@ -1159,8 +1159,8 @@
                                     <tr class="sc-comm-row <%# Container.ItemIndex >= 5 ? "sc-comm-item--hidden" : "" %>" style='<%# Container.ItemIndex >= 5 ? "display:none;" : "" %>'>
                                         <td style="white-space:nowrap;font-weight:700;"><%# Eval("Fecha", "{0:dd/MM/yyyy HH:mm}") %></td>
                                         <td><strong><%# Server.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></strong></td>
-                                        <td style="max-width:280px;white-space:normal;" title='<%# Server.HtmlEncode(Convert.ToString(Eval("Mensaje"))) %>'>
-                                            <%# Server.HtmlEncode(Convert.ToString(Eval("Mensaje"))) %>
+                                        <td style="max-width:280px;white-space:normal;" title='<%# Server.HtmlEncode(AspxMvc.GestionTributaria.HistorialDevueltasService.MensajeVisible(Convert.ToString(Eval("Mensaje")))) %>'>
+                                            <%# Server.HtmlEncode(AspxMvc.GestionTributaria.HistorialDevueltasService.MensajeVisible(Convert.ToString(Eval("Mensaje")))) %>
                                         </td>
                                         <td><%# Server.HtmlEncode(Convert.ToString(Eval("Destinatario"))) %></td>
                                         <td><span class="sc-badge sc-badge--warning">Por responder</span></td>
@@ -1204,7 +1204,7 @@
                                         <td style="white-space:nowrap;font-weight:700;"><%# Eval("Fecha", "{0:dd/MM/yyyy HH:mm}") %></td>
                                         <td><strong><%# Server.HtmlEncode(Convert.ToString(Eval("Cliente"))) %></strong></td>
                                         <td><span class="sc-badge sc-badge--muted">Flujo</span></td>
-                                        <td style="max-width:260px;white-space:normal;"><%# Server.HtmlEncode(Convert.ToString(Eval("Mensaje"))) %></td>
+                                        <td style="max-width:260px;white-space:normal;"><%# Server.HtmlEncode(AspxMvc.GestionTributaria.HistorialDevueltasService.MensajeVisible(Convert.ToString(Eval("Mensaje")))) %></td>
                                         <td><%# Server.HtmlEncode(Convert.ToString(Eval("Responsable"))) %></td>
                                         <td><span class='<%# GetStatusCss(Eval("Estado")) %>'><%# Server.HtmlEncode(Convert.ToString(Eval("Estado"))) %></span></td>
                                     </tr>

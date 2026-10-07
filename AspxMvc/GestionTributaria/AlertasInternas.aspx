@@ -450,7 +450,7 @@
                         <telerik:GridBoundColumn DataField="RecibidoPor" HeaderText="Para" SortExpression="RecibidoPor" UniqueName="RecibidoPor"></telerik:GridBoundColumn>
                         <telerik:GridBoundColumn DataField="Servicio" HeaderText="Servicio" SortExpression="Servicio" UniqueName="Servicio"></telerik:GridBoundColumn>
                         <telerik:GridBoundColumn DataField="fechaEmisor" HeaderText="FECHA ORIGEN" SortExpression="fechaEmisor" UniqueName="fechaEmisor"></telerik:GridBoundColumn>
-                        <telerik:GridBoundColumn DataField="mensajeEmisor" HeaderText="MENSAJE" SortExpression="mensajeEmisor" UniqueName="mensajeEmisor"></telerik:GridBoundColumn>
+                        <telerik:GridTemplateColumn DataField="mensajeEmisor" HeaderText="MENSAJE" SortExpression="mensajeEmisor" UniqueName="mensajeEmisor"><ItemTemplate><%# Server.HtmlEncode(AspxMvc.GestionTributaria.HistorialDevueltasService.MensajeVisible(Convert.ToString(Eval("mensajeEmisor")))) %></ItemTemplate></telerik:GridTemplateColumn>
                         
                         <telerik:GridTemplateColumn DataField="RESPUESTA" HeaderText="RESPUESTA" SortExpression="RESPUESTA">
                             <ItemTemplate>

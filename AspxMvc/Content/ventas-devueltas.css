@@ -422,6 +422,7 @@ body.page-principalflujo .management-return-note + .patrimonial-card + .patrimon
 .flujo-sri-cell {
     display: flex;
     align-items: center;
+    justify-content: center;
     font-size: 0.81rem;
     min-height: 24px;
     white-space: nowrap;
@@ -434,21 +435,28 @@ th.flujo-sri-header,
     line-height: 1.25 !important;
 }
 .flujo-sri-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 7px;
-    border-radius: 4px;
-    background: #e0f2fe;
-    color: #0369a1;
-    border: 1px solid #bae6fd;
-    font-size: 0.74rem;
-    font-weight: 700;
-    white-space: nowrap;
+    position: relative;
+    display: inline-block;
+    width: 27px;
+    height: 27px;
+    color: #174a78;
 }
 .sri-icon-svg {
-    flex-shrink: 0;
-    color: #0284c7;
+    display: block;
+    width: 27px;
+    height: 27px;
+    color: #3984bd;
+}
+.flujo-sri-day {
+    position: absolute;
+    top: 13px;
+    left: 3px;
+    right: 3px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
 }
 
 /* Menú de 3 puntos */

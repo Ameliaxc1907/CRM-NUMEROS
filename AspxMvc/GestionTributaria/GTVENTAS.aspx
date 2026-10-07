@@ -2645,7 +2645,7 @@
                                         <label for="<%= txtVencimientoServicio.ClientID %>">Fecha de vencimiento:</label>
                                         <asp:TextBox ID="txtVencimientoServicio" runat="server" CssClass="input-modern-full" TextMode="Date" />
                                     </asp:Panel>
-                                    <div class="form-item sales-field-detalle">
+                                    <div class="form-item sales-field-detalle" id="divDetalleFacturacion" runat="server">
                                         <label class="label-modern" id="lblDetalleTitle" runat="server">Detalle del Servicio:</label>
                                         <span id="lblDetalleHelp" runat="server" style="display: none; font-size: 12px; color: #555; margin-bottom: 5px;"></span>
                                         <asp:TextBox ID="txtDetalle" runat="server" CssClass="input-modern-full textarea-style" OnTextChanged="txtDetalle_TextChanged" TextMode="MultiLine" Rows="2"></asp:TextBox>

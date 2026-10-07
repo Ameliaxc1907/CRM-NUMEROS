@@ -30,7 +30,7 @@
                                 <telerik:GridBoundColumn DataField="Cliente" FilterControlAltText="Filter Cliente column" HeaderText="Cliente" SortExpression="Cliente" UniqueName="Cliente"></telerik:GridBoundColumn>
                                 <telerik:GridBoundColumn DataField="Servicio" FilterControlAltText="Filter Servicio column" HeaderText="Servicio" SortExpression="Servicio" UniqueName="Servicio"></telerik:GridBoundColumn>
                                 <telerik:GridBoundColumn DataField="fechaEmisor" FilterControlAltText="Filter fechaEmisor column" HeaderText="FECHA ORIGEN" SortExpression="fechaEmisor" UniqueName="fechaEmisor"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="mensajeEmisor" FilterControlAltText="Filter mensajeEmisor column" HeaderText="MENSAJE" SortExpression="mensajeEmisor" UniqueName="mensajeEmisor"></telerik:GridBoundColumn>
+                                <telerik:GridTemplateColumn DataField="mensajeEmisor" HeaderText="MENSAJE" SortExpression="mensajeEmisor" UniqueName="mensajeEmisor"><ItemTemplate><%# Server.HtmlEncode(AspxMvc.GestionTributaria.HistorialDevueltasService.MensajeVisible(Convert.ToString(Eval("mensajeEmisor")))) %></ItemTemplate></telerik:GridTemplateColumn>
                                 <telerik:GridTemplateColumn DataField="RESPUESTA" HeaderText="RESPUESTA" SortExpression="RESPUESTA">
                                     <ItemTemplate>
                                         <asp:TextBox ID="txtRespuesta" runat="server" Width="200px" TextMode="MultiLine" Text='<%# DataBinder.Eval(Container, "DataItem.mensajeReceptor") %>'>

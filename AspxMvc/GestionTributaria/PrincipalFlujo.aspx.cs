@@ -519,11 +519,36 @@ namespace AspxMvc.GestionTributaria
             {
                 textoMostrar = dia.ToString();
             }
+              else
+              {
+                  DateTime fecha;
+                  if (fechaObj is DateTime)
+                      textoMostrar = ((DateTime)fechaObj).Day.ToString();
+                  else if ((val.Contains("/") || val.Contains("-")) && DateTime.TryParse(val, out fecha))
+                      textoMostrar = fecha.Day.ToString();
+              }
 
             string encoded = HttpUtility.HtmlEncode(textoMostrar);
-            return "<div class=\"flujo-sri-cell\"><span class=\"flujo-sri-badge\" title=\"Fecha de declaración SRI: " + encoded + "\">" +
-                   "<svg class=\"sri-icon-svg\" viewBox=\"0 0 24 24\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\" ry=\"2\"></rect><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"></line><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"></line><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"></line></svg>" +
-                   "<span>" + encoded + "</span></span></div>";
+              return "<div class=\"flujo-sri-cell\"><span class=\"flujo-sri-badge\" title=\"Fecha de declaración SRI: " + HttpUtility.HtmlEncode(val) + "\">" +
+                     "<svg class=\"sri-icon-svg\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"16.5\" rx=\"3\" fill=\"#f8fbff\"></rect><path d=\"M3.5 9.5h17M8 2.5v4M16 2.5v4\"></path></svg>" +
+                     "<span class=\"flujo-sri-day\">" + encoded + "</span></span></div>";
+        }
+
+        protected string MostrarSolicitud(object mensajeObj, object remitenteObj, object perfilObj)
+        {
+            string mensaje = HistorialDevueltasService.MensajeVisible(Convert.ToString(mensajeObj));
+            if (ObtenerBandejaGestionesSolicitada() != "COMERCIAL"
+                || string.IsNullOrWhiteSpace(mensaje) || mensaje == "Sin solicitud registrada")
+                return mensaje;
+
+            int parentesis = mensaje.IndexOf('(');
+            if (parentesis > 0 && mensaje.IndexOf("): ", parentesis, StringComparison.Ordinal) > parentesis)
+                return mensaje;
+
+            string remitente = Convert.ToString(remitenteObj).Trim();
+            string perfil = Convert.ToString(perfilObj).Trim();
+            return string.IsNullOrEmpty(remitente) || string.IsNullOrEmpty(perfil)
+                ? mensaje : perfil.ToUpperInvariant() + "(" + remitente + "): " + mensaje;
         }
 
         protected bool EsRegistroCotizacion(object estadoRegistro)
@@ -669,7 +694,7 @@ namespace AspxMvc.GestionTributaria
             if (numeroMes < 1 || numeroMes > 12)
                 return numeroAnio > 0 ? numeroAnio.ToString() : string.Empty;
             string nombreMes = new System.Globalization.CultureInfo("es-EC").DateTimeFormat.GetMonthName(numeroMes).ToUpperInvariant();
-            return numeroAnio > 0 ? nombreMes + "/" + numeroAnio : nombreMes;
+            return numeroAnio > 0 ? nombreMes + " " + numeroAnio : nombreMes;
         }
 
         // Usuarios activos autorizados para la asignación de Análisis: Mayra y Bri.

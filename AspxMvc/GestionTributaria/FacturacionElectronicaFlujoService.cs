@@ -152,6 +152,14 @@ namespace AspxMvc.GestionTributaria
             return string.Join(Environment.NewLine, lineas.ToArray());
         }
 
+        internal static string DetalleVisible(string detalle)
+        {
+            return string.Join(Environment.NewLine, (detalle ?? string.Empty)
+                .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(linea => !linea.TrimStart().StartsWith(PrefijoProveedor, StringComparison.OrdinalIgnoreCase))
+                .ToArray());
+        }
+
         internal static bool InstitucionCorresponde(string institucion, string proveedor)
         {
             string nombre = Normalizar(institucion).Replace(" ", string.Empty).Replace("-", string.Empty);
@@ -531,6 +539,10 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
+                string nombreEmisor = db.Usuario.Where(a => a.usu_secuencial == usuarioId)
+                    .Select(a => a.usu_nombre).FirstOrDefault();
+                string mensajeDevolucion = HistorialDevueltasService.FormatearMensaje(
+                    estadoOrigenHistorial, nombreEmisor, motivo);
                 venta.estadoProceso = 7;
                 venta.asignacionUsuario = null;
                 venta.observacionAnalisis = Limitar(motivo.Trim(), 500);
@@ -544,9 +556,9 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@motivo", motivo.Trim()), new SqlParameter("@venta", ventaId),
                     new SqlParameter("@usuario", usuarioId));
                 VentasFlujoService.CrearNotificaciones(db, ventaId, usuarioId, comerciales,
-                    "Devuelto a Comercial desde E-fact: " + motivo.Trim(), "FLUJO",
+                    "Devuelto a Comercial desde E-fact: " + mensajeDevolucion, "FLUJO",
                     NotificacionesAutomaticasService.DevueltaComercial,
-                    "Servicio al Cliente devolvió la orden de E-fact a Comercial: " + motivo.Trim(), false);
+                    mensajeDevolucion, false);
                 HistorialDevueltasService.Registrar(db, ventaId, estadoOrigenHistorial, 7,
                     "DEVOLUCION", motivo, usuarioId);
                 db.SaveChanges();
@@ -580,6 +592,10 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@venta", ventaId)).FirstOrDefault().GetValueOrDefault();
 
                 int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
+                string nombreEmisor = db.Usuario.Where(a => a.usu_secuencial == usuarioId)
+                    .Select(a => a.usu_nombre).FirstOrDefault();
+                string mensajeDevolucion = HistorialDevueltasService.FormatearMensaje(
+                    estadoOrigenHistorial, nombreEmisor, respuesta);
                 venta.estadoProceso = EstadoProceso;
                 venta.asignacionUsuario = responsableId > 0 ? (int?)responsableId : null;
                 venta.observacionAnalisis = Limitar(respuesta.Trim(), 500);
@@ -593,7 +609,7 @@ namespace AspxMvc.GestionTributaria
                     solicitud.atendido = true;
                     solicitud.respuestaLeido = false;
                     solicitud.fechaReceptor = DateTime.Now;
-                    solicitud.mensajeReceptor = respuesta.Trim();
+                    solicitud.mensajeReceptor = mensajeDevolucion;
                 }
 
                 db.Database.ExecuteSqlCommand(@"
@@ -612,7 +628,7 @@ namespace AspxMvc.GestionTributaria
                         .Select(a => a.usu_secuencial).ToList();
                 NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, usuarioId, receptores,
                     NotificacionesAutomaticasService.VentaFacturacionElectronica,
-                    "La gestión fue atendida y retornada a la bandeja electrónica: " + respuesta.Trim(), false, true);
+                    mensajeDevolucion, false, true, true);
                 HistorialDevueltasService.Registrar(db, ventaId, estadoOrigenHistorial, EstadoProceso,
                     "RETORNO", respuesta, usuarioId);
                 db.SaveChanges();

@@ -256,6 +256,10 @@ namespace AspxMvc
                 if (receptores.Count == 0)
                     return false;
 
+                int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
+                string mensajeDevolucion = GestionTributaria.HistorialDevueltasService.FormatearMensaje(
+                    estadoOrigenHistorial, emisor.usu_nombre, observacion);
+
                 List<Datos.GTFLUJOESTADO> pendientesActuales = db.GTFLUJOESTADO
                     .Where(a => a.idServicioFlujo == idVenta && a.origen == "FLUJO"
                         && a.estado == "PENDIENTE" && a.atendido != true)
@@ -266,10 +270,9 @@ namespace AspxMvc
                     pendiente.atendido = true;
                     pendiente.respuestaLeido = false;
                     pendiente.fechaReceptor = DateTime.Now;
-                    pendiente.mensajeReceptor = "Gestión reenviada a " + nombreDestino + ": " + observacion.Trim();
+                    pendiente.mensajeReceptor = mensajeDevolucion;
                 }
 
-                int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
                 venta.estadoProceso = estadoDestino;
                 venta.asignacionUsuario = null;
                 venta.observacionAnalisis = observacion.Trim();
@@ -289,8 +292,8 @@ namespace AspxMvc
                         new SqlParameter("@usuario", emisorId));
                 }
                 CrearNotificaciones(db, idVenta, emisorId, receptores,
-                    "Devuelto a " + nombreDestino + ": " + observacion.Trim(), "FLUJO", evento,
-                    "La gestión fue enviada a " + nombreDestino + ": " + observacion.Trim(), false);
+                    "Devuelto a " + nombreDestino + ": " + mensajeDevolucion, "FLUJO", evento,
+                    mensajeDevolucion, false);
                 GestionTributaria.HistorialDevueltasService.Registrar(db, idVenta, estadoOrigenHistorial, estadoDestino,
                     destinoNormalizado == "ANALISIS" ? "RETORNO" : "DEVOLUCION", observacion, emisorId);
                 db.SaveChanges();
@@ -355,6 +358,8 @@ namespace AspxMvc
                     .ToList();
 
                 int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
+                string mensajeDevolucion = GestionTributaria.HistorialDevueltasService.FormatearMensaje(
+                    estadoOrigenHistorial, usuario == null ? string.Empty : usuario.usu_nombre, respuesta);
                 venta.estadoProceso = 6;
                 venta.asignacionUsuario = null;
                 venta.observacionAnalisis = respuesta.Trim();
@@ -365,14 +370,14 @@ namespace AspxMvc
                     solicitud.atendido = true;
                     solicitud.respuestaLeido = false;
                     solicitud.fechaReceptor = DateTime.Now;
-                    solicitud.mensajeReceptor = respuesta.Trim();
+                    solicitud.mensajeReceptor = mensajeDevolucion;
                 }
                 List<int> receptores = db.Usuario.Where(a => (a.tipoUsuario == 4 || a.tipoUsuario == 10) && a.usu_estado == "A")
                     .Select(a => a.usu_secuencial).ToList();
                 CrearNotificaciones(db, idVenta, emisorId, receptores,
-                    "Gestión completada y devuelta a Análisis: " + respuesta.Trim(), "FLUJO",
+                    mensajeDevolucion, "FLUJO",
                     NotificacionesAutomaticasService.RetornadaAnalisis,
-                    "La gestión fue completada y retornada a Análisis: " + respuesta.Trim(), false);
+                    mensajeDevolucion, false);
                 GestionTributaria.HistorialDevueltasService.Registrar(db, idVenta, estadoOrigenHistorial, 6,
                     "RETORNO", respuesta, emisorId);
                 db.SaveChanges();
@@ -519,12 +524,14 @@ namespace AspxMvc
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
                 if (venta != null)
-                    NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, emisorId, destinatarios,
-                        eventoAutomatico, mensajeAutomatico, unica,
-                        eventoAutomatico == NotificacionesAutomaticasService.DevueltaComercial
+                {
+                    bool esMensajeDevolucion = eventoAutomatico == NotificacionesAutomaticasService.DevueltaComercial
                         || eventoAutomatico == NotificacionesAutomaticasService.DevueltaServicioCliente
                         || eventoAutomatico == NotificacionesAutomaticasService.DevueltaCobranza
-                        || eventoAutomatico == NotificacionesAutomaticasService.RetornadaAnalisis);
+                        || eventoAutomatico == NotificacionesAutomaticasService.RetornadaAnalisis;
+                    NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, emisorId, destinatarios,
+                        eventoAutomatico, mensajeAutomatico, unica, esMensajeDevolucion, esMensajeDevolucion);
+                }
             }
         }
 

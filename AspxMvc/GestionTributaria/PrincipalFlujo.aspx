@@ -2150,12 +2150,6 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="FECHADECLARACIONSRI" HeaderText="FECHA DECLARACIÓN" SortExpression="FECHADECLARACIONSRI" UniqueName="FECHADECLARACIONSRI" HeaderStyle-Width="6.5%" ItemStyle-Width="6.5%" HeaderStyle-Wrap="true" ItemStyle-Wrap="false" HeaderStyle-CssClass="flujo-sri-header">
-                                <ItemTemplate>
-                                    <%# RenderFechaDeclaracionSri(Eval("FECHADECLARACIONSRI")) %>
-                                </ItemTemplate>
-                            </telerik:GridTemplateColumn>
-
                             <telerik:GridTemplateColumn DataField="SERVICIO" HeaderText="SERVICIO" SortExpression="SERVICIO" UniqueName="SERVICIO" HeaderStyle-Width="10.5%" ItemStyle-Width="10.5%">
                                 <ItemTemplate>
                                     <div class="flujo-servicio-cell">
@@ -2177,6 +2171,12 @@
                                             <div class="specs-raw-content" style="display:none;"><div class="spec-detail-block"><strong>Detalle del servicio</strong><p><%# Server.HtmlEncode(Convert.ToString(DataBinder.Eval(Container, "DataItem.DETALLE"))) %></p></div><div class="spec-config-block"><%# DataBinder.Eval(Container, "DataItem.ESPECIFICACIONES") %></div></div>
                                         </div>
                                     </div>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
+
+                            <telerik:GridTemplateColumn DataField="FECHADECLARACIONSRI" HeaderText="FECHA DECLARACIÓN" SortExpression="FECHADECLARACIONSRI" UniqueName="FECHADECLARACIONSRI" HeaderStyle-Width="6.5%" ItemStyle-Width="6.5%" HeaderStyle-Wrap="true" ItemStyle-Wrap="false" HeaderStyle-CssClass="flujo-sri-header">
+                                <ItemTemplate>
+                                    <%# RenderFechaDeclaracionSri(Eval("FECHADECLARACIONSRI")) %>
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
@@ -2260,7 +2260,7 @@
                                         </a>
                                         <div class="solicitud-payload" style="display:none;">
                                             <span data-solicitud="venta"><%# Eval("COD") %></span>
-                                            <span data-solicitud="mensaje"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDGESTION"))) %></span>
+                                            <span data-solicitud="mensaje"><%# Server.HtmlEncode(MostrarSolicitud(Eval("SOLICITUDGESTION"), Eval("SOLICITUDREMITENTE"), Eval("SOLICITUDPERFIL"))) %></span>
                                             <span data-solicitud="remitente"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDREMITENTE"))) %></span>
                                             <span data-solicitud="perfil"><%# Server.HtmlEncode(Convert.ToString(Eval("SOLICITUDPERFIL"))) %></span>
                                             <span data-solicitud="fecha"><%# Eval("SOLICITUDFECHA", "{0:dd/MM/yyyy HH:mm}") %></span>
@@ -2439,7 +2439,7 @@
                             <Columns>
                                 <telerik:GridBoundColumn DataField="sec" Display="false" UniqueName="sec"></telerik:GridBoundColumn>
                                 <telerik:GridBoundColumn DataField="fechaEmisor" HeaderText="Fecha Envío" UniqueName="fechaEmisor"></telerik:GridBoundColumn>
-                                <telerik:GridBoundColumn DataField="mensajeEmisor" HeaderText="Mensaje Enviado" UniqueName="mensajeEmisor"></telerik:GridBoundColumn>
+                                <telerik:GridTemplateColumn DataField="mensajeEmisor" HeaderText="Mensaje Enviado" UniqueName="mensajeEmisor"><ItemTemplate><%# Server.HtmlEncode(AspxMvc.GestionTributaria.HistorialDevueltasService.MensajeVisible(Convert.ToString(Eval("mensajeEmisor")))) %></ItemTemplate></telerik:GridTemplateColumn>
                                 <telerik:GridBoundColumn DataField="fechareceptor" HeaderText="Fecha Respuesta" UniqueName="fechareceptor"></telerik:GridBoundColumn>
                                 <telerik:GridBoundColumn DataField="mensajeReceptor" HeaderText="Respuesta" UniqueName="mensajeReceptor"></telerik:GridBoundColumn>
                             </Columns>

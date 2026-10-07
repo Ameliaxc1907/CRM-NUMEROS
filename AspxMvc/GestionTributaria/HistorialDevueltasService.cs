@@ -6,7 +6,7 @@ using System.Linq;
 
 namespace AspxMvc.GestionTributaria
 {
-    internal static class HistorialDevueltasService
+    public static class HistorialDevueltasService
     {
         internal const string Ruta = "~/GestionTributaria/HistorialDevueltas.aspx";
         private static string Cadena { get { return ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString; } }
@@ -21,6 +21,22 @@ namespace AspxMvc.GestionTributaria
                 case 11: return "Cobranza";
                 default: return "Flujo";
             }
+        }
+
+        internal static string FormatearMensaje(int estadoOrigen, string usuarioNombre, string motivo)
+        {
+            string area = estadoOrigen == 2 || estadoOrigen == 6 ? "ANALISIS" : AreaEstado(estadoOrigen).ToUpperInvariant();
+            return area + "(" + (usuarioNombre ?? string.Empty).Trim() + "): " + (motivo ?? string.Empty).Trim();
+        }
+
+        public static string MensajeVisible(string mensaje)
+        {
+            if (!string.IsNullOrEmpty(mensaje) && mensaje.StartsWith("Devuelto a ", StringComparison.OrdinalIgnoreCase))
+            {
+                int separador = mensaje.IndexOf(": ", StringComparison.Ordinal);
+                if (separador >= 0) return mensaje.Substring(separador + 2);
+            }
+            return mensaje;
         }
 
         internal static Datos.GTCLIENTESSERVICIOS CargarVenta(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
@@ -39,7 +55,7 @@ namespace AspxMvc.GestionTributaria
             int registros = db.Database.ExecuteSqlCommand(@"
                 INSERT dbo.VentasDevueltasHistorial
                     (VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
-                SELECT V.sec,@movimiento,@origen,@destino,@motivo,U.usu_secuencial,
+                SELECT V.sec,@movimiento,@origen,@destino,@etiqueta+'('+ISNULL(U.usu_nombre,'')+'): '+@motivo,U.usu_secuencial,
                        ISNULL(U.usu_nombre,''),ISNULL(T.descripcion,''),ISNULL(V.proceso,''),
                        ISNULL(C.nombreRazonSocial,''),ISNULL(S.descripcion,'')
                 FROM GTCLIENTESSERVICIOS V
@@ -50,7 +66,9 @@ namespace AspxMvc.GestionTributaria
                 WHERE V.sec=@venta;",
                 new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId),
                 new SqlParameter("@movimiento", movimiento), new SqlParameter("@origen", AreaEstado(estadoOrigen)),
-                new SqlParameter("@destino", AreaEstado(estadoDestino)), new SqlParameter("@motivo", motivo.Trim()));
+                new SqlParameter("@destino", AreaEstado(estadoDestino)),
+                new SqlParameter("@etiqueta", estadoOrigen == 2 || estadoOrigen == 6 ? "ANALISIS" : AreaEstado(estadoOrigen).ToUpperInvariant()),
+                new SqlParameter("@motivo", motivo.Trim()));
             if (registros != 1) throw new InvalidOperationException("No se pudo registrar el historial de la venta.");
         }
 
