@@ -46,7 +46,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="GestionTributaria\VentaRevisionService.cs" />
-    <Compile Include="GestionTributaria\RevisionVentas.ashx.cs"><DependentUpon>RevisionVentas.ashx</DependentUpon></Compile>
+    <Compile Include="GestionTributaria\RevisionVentas.ashx.cs">
+      <DependentUpon>RevisionVentas.ashx</DependentUpon>
+    </Compile>
     <Content Include="GestionTributaria\RevisionVentas.ashx" />
     <Content Include="Scripts\revision-ventas.js" />
     <Content Include="db\20261005_001_revision_ventas.sql" />
@@ -639,6 +641,10 @@
     <Content Include="PaginasUsuarios\OrdenSidebar.aspx" />
     <Content Include="GestionTributaria\HistorialDevueltas.aspx" />
     <Content Include="db\20261005_002_historial_devueltas.sql" />
+    <Content Include="db\20261007_001_cambio_password_obligatorio.sql" />
+    <Content Include="App_Data\CambioPasswordObligatorio.config" />
+    <Content Include="Content\cambio-password.css" />
+    <Content Include="PaginasUsuarios\CambiarPassword.aspx" />
     <Content Include="db\20261006_001_menu_firmas_correo.sql" />
     <Content Include="db\20261005_001_sidebar_orden_perfil.sql" />
     <Content Include="PaginasUsuarios\permisos.aspx" />
@@ -709,6 +715,11 @@
     </Compile>
     <Compile Include="App_Start\RouteConfig.cs" />
     <Compile Include="Clases\Administracion.cs" />
+    <Compile Include="Clases\CambioPasswordService.cs" />
+    <Compile Include="PaginasUsuarios\CambiarPassword.aspx.cs">
+      <DependentUpon>CambiarPassword.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="Clases\SidebarOrden.cs" />
     <Compile Include="GestionTributaria\HistorialDevueltasService.cs" />
     <Compile Include="GestionTributaria\HistorialDevueltas.aspx.cs">

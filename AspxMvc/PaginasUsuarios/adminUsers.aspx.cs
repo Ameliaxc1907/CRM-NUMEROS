@@ -177,7 +177,12 @@ namespace AspxMvc.PaginasUsuarios
                 us.Nombres = txtNombres.Text.Trim();
                 us.cobranza = CheckBox1.Checked;
                 db.Usuario.Add(us);
-                db.SaveChanges();
+                using (var transaccion = db.Database.BeginTransaction())
+                {
+                    db.SaveChanges();
+                    CambioPasswordService.MarcarPendiente(db, us.usu_secuencial);
+                    transaccion.Commit();
+                }
                 lblIdUser.Text = us.usu_secuencial.ToString();
                 grabaPerfil();
                 grabaEjecutivo(us.usu_secuencial);
@@ -224,7 +229,13 @@ namespace AspxMvc.PaginasUsuarios
                 //}
                 u.cobranza = CheckBox1.Checked;
                 //grabaPerfil();
-                db.SaveChanges();
+                using (var transaccion = db.Database.BeginTransaction())
+                {
+                    db.SaveChanges();
+                    if (txtPass.Text.Trim() != "")
+                        CambioPasswordService.MarcarPendiente(db, u.usu_secuencial);
+                    transaccion.Commit();
+                }
                 grabaEjecutivo(u.usu_secuencial);
                 grabaVendedor(u.usu_secuencial);
                 return 1;

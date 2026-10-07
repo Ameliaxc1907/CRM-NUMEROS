@@ -27,6 +27,25 @@ namespace AspxMvc
             AppLoaderResponseFilter.Attach(Context);
         }
 
+        void Application_PostAcquireRequestState(object sender, EventArgs e)
+        {
+            if (Context.Session == null || Context.Session["userName"] == null
+                || CambioPasswordService.EsRutaPermitida(Request.AppRelativeCurrentExecutionFilePath)
+                || !CambioPasswordService.Activo)
+                return;
+
+            int usuarioId;
+            if (!int.TryParse(Convert.ToString(Context.Session["userId"]), out usuarioId)
+                || !CambioPasswordService.Pendiente(usuarioId))
+                return;
+
+            if (Request.HttpMethod == "GET" && Context.Session[CambioPasswordService.RetornoSesion] == null
+                && CambioPasswordService.EsRetornoLocal(Request.RawUrl))
+                Context.Session[CambioPasswordService.RetornoSesion] = Request.RawUrl;
+
+            Response.Redirect(CambioPasswordService.Ruta);
+        }
+
         void Application_Error(object sender, EventArgs e)
         {
             var exception = Server.GetLastError();

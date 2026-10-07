@@ -20,7 +20,12 @@ namespace AspxMvc.Clases
                 us.idSucursal = idSucursal;
                 us.idCaja = idCaja;
                 db.Usuario.Add(us);
-                db.SaveChanges();
+                using (var transaccion = db.Database.BeginTransaction())
+                {
+                    db.SaveChanges();
+                    CambioPasswordService.MarcarPendiente(db, us.usu_secuencial);
+                    transaccion.Commit();
+                }
                 return us.usu_secuencial;
             }
             catch
