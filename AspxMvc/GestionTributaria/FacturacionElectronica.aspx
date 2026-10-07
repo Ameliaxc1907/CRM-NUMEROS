@@ -5,8 +5,8 @@
         #fePage {
             width: 100%;
             max-width: 1560px;
-            margin: 10px auto 40px;
-            padding: 0 16px;
+            margin: 18px auto 36px;
+            padding: 0 24px;
             box-sizing: border-box;
             color: #0f172a;
             font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
@@ -25,7 +25,7 @@
 
         #fePage .fe-header {
             border-top: 4px solid #0284c7;
-            padding: 18px 22px;
+            padding: 14px 18px;
             margin-bottom: 14px;
             display: flex;
             align-items: center;
@@ -45,7 +45,7 @@
         #fePage h1 {
             margin: 3px 0 4px;
             color: #0c4a6e;
-            font-size: 1.55rem;
+            font-size: 1.35rem;
             line-height: 1.2;
         }
 
@@ -84,7 +84,7 @@
         }
 
         #fePage .fe-metric {
-            padding: 14px 16px;
+            padding: 10px 14px;
             border: 1px solid #dbeafe;
             border-radius: 9px;
             background: #fff;
@@ -101,9 +101,9 @@
 
         #fePage .fe-metric-value {
             display: block;
-            margin-top: 5px;
+            margin-top: 3px;
             color: #075985;
-            font-size: 1.45rem;
+            font-size: 1.2rem;
             font-weight: 850;
         }
 

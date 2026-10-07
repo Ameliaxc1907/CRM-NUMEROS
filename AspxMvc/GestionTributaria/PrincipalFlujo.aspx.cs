@@ -46,6 +46,19 @@ namespace AspxMvc.GestionTributaria
         {
             return tipoUsuario == 1 || tipoUsuario == 7 || tipoUsuario == 13;
         }
+        bool PuedeAsignarVentasAnalisis()
+        {
+            int perfil = v.validaNumInt(Convert.ToString(Session["tipouser"]));
+            // USUARIOTIPO: 4 = Coordinador de Análisis; 10 = Analista.
+            return perfil == 1 || perfil == 4;
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            base.OnPreRender(e);
+            RadGrid1.MasterTableView.GetColumn("ASIGNACION").Display = PuedeAsignarVentasAnalisis() && !EsModoGestiones();
+        }
+
         bool EsPerfilComercial(int tipoUsuario)
         {
             return tipoUsuario == 2 || tipoUsuario == 3;
@@ -140,7 +153,7 @@ namespace AspxMvc.GestionTributaria
 
             if (!modoGestiones)
             {
-                RadGrid1.MasterTableView.GetColumn("ASIGNACION").Display = Convert.ToString(Session["tipouser"]) == "10";
+                RadGrid1.MasterTableView.GetColumn("ASIGNACION").Display = PuedeAsignarVentasAnalisis();
                 RadGrid1.CssClass += " analysis-grid";
                 return;
             }
@@ -214,11 +227,10 @@ namespace AspxMvc.GestionTributaria
             if (tipoUsuario == 5 || tipoUsuario == 8)
                 return " and (CLIENTES.idEjecutivoCuenta = " + idUser
                     + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
-            if (tipoUsuario == 10)
-                return "";
             if (tipoUsuario == 4)
-                return " and (ISNULL(GTCLIENTESSERVICIOS.asignacionUsuario, 0) = 0"
-                    + " or GTCLIENTESSERVICIOS.asignacionUsuario = " + idUser + ")";
+                return "";
+            if (tipoUsuario == 10)
+                return " and GTCLIENTESSERVICIOS.asignacionUsuario = " + idUser;
             if (tipoUsuario == 14 || tipoUsuario == 6 || tipoUsuario == 16)
                 return " and GTCLIENTESSERVICIOS.ESTADO = 'PROCESADO'";
             if (tipoUsuario == 15)
@@ -714,7 +726,7 @@ namespace AspxMvc.GestionTributaria
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 // Mantener el acceso existente sin asignar automáticamente otros responsables.
-                if (!db.Usuario.Any(a => a.usu_secuencial == idUsuario && a.usu_estado == "A" && a.tipoUsuario == 4))
+                if (!db.Usuario.Any(a => a.usu_secuencial == idUsuario && a.usu_estado == "A" && a.tipoUsuario == 10))
                     return !db.GTCLIENTESSERVICIOS.Any(a => a.sec == idVenta &&
                         a.asignacionUsuario > 0 && a.asignacionUsuario != idUsuario);
 
@@ -723,7 +735,7 @@ namespace AspxMvc.GestionTributaria
                        SET asignacionUsuario = @usuario
                      WHERE sec = @venta
                        AND estadoProceso IN (2, 6)
-                       AND (ISNULL(asignacionUsuario, 0) = 0 OR asignacionUsuario = @usuario)",
+                       AND asignacionUsuario = @usuario",
                     new SqlParameter("@usuario", idUsuario),
                     new SqlParameter("@venta", idVenta));
                 if (filas > 0)
@@ -848,7 +860,7 @@ namespace AspxMvc.GestionTributaria
                     lnkServicio.ToolTip = lblBloqueoAnalista.Text;
                     lnkClaves.ToolTip = lblBloqueoAnalista.Text;
                 }
-                ddlAsignacion.Visible = tipoUsuario == 10 && gestionAccesible;
+                ddlAsignacion.Visible = PuedeAsignarVentasAnalisis() && gestionAccesible;
                 ddlNovedades.Items.Insert(0, "Seleccione");
                 try
                 {
@@ -1714,8 +1726,8 @@ namespace AspxMvc.GestionTributaria
 
         protected void ddlAsignacion_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (Convert.ToString(Session["tipouser"]) != "10")
-                throw new HttpException(403, "Solo el coordinador de Análisis puede asignar ventas.");
+            if (!PuedeAsignarVentasAnalisis())
+                throw new HttpException(403, "Solo el administrador y el coordinador de Análisis pueden asignar ventas.");
 
             DropDownList seleccion = (DropDownList)sender;
             GridDataItem fila = (GridDataItem)seleccion.NamingContainer;

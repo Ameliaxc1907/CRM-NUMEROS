@@ -2194,6 +2194,12 @@
 
                             <telerik:GridBoundColumn DataField="DETALLE" HeaderText="DETALLE" UniqueName="DETALLE" Display="false"></telerik:GridBoundColumn>
 
+                            <telerik:GridTemplateColumn DataField="ASIGNACION" HeaderText="ASIGNACIÓN" UniqueName="ASIGNACION" HeaderStyle-Width="6.5%" ItemStyle-Width="6.5%">
+                                <ItemTemplate>
+                                    <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" OnSelectedIndexChanged="ddlAsignacion_SelectedIndexChanged" AutoPostBack="true" CssClass="flow-control-select flow-assignment-select"></asp:DropDownList>
+                                </ItemTemplate>
+                            </telerik:GridTemplateColumn>
+
                             <telerik:GridTemplateColumn DataField="ESTADOPROC" HeaderText="ESTADO" UniqueName="ESTADOPROC" HeaderStyle-Width="7.5%" ItemStyle-Width="7.5%">
                                 <ItemTemplate>
                                     <asp:DropDownList ID="ddlEstadoProc" runat="server" DataSourceID="sqlEstadoProc" DataTextField="descripcion" DataValueField="idEstadoProc" AutoPostBack="true" OnSelectedIndexChanged="ddlEstadoProc_SelectedIndexChanged" CssClass="flow-control-select" Visible='<%# !EsRegistroCotizacion(Eval("ESTADOREGISTRO")) %>'></asp:DropDownList>
@@ -2322,11 +2328,7 @@
                                 </ItemTemplate>
                             </telerik:GridTemplateColumn>
 
-                            <telerik:GridTemplateColumn DataField="ASIGNACION" HeaderText="ASIGNACIÓN" UniqueName="ASIGNACION" HeaderStyle-Width="6.5%" ItemStyle-Width="6.5%">
-                                <ItemTemplate>
-                                    <asp:DropDownList ID="ddlAsignacion" runat="server" DataSourceID="SqlAsignacion" DataTextField="usu_nombre" DataValueField="usu_secuencial" OnSelectedIndexChanged="ddlAsignacion_SelectedIndexChanged" AutoPostBack="true" CssClass="flow-control-select flow-assignment-select"></asp:DropDownList>
-                                </ItemTemplate>
-                            </telerik:GridTemplateColumn>
+
 
                             <telerik:GridBoundColumn DataField="idEjecutivoCuenta" Display="false" UniqueName="idEjecutivoCuenta"></telerik:GridBoundColumn>
                             <telerik:GridButtonColumn ButtonType="LinkButton" CommandName="tramite" Text="Trámite" Display="false" UniqueName="tramiteCol">
@@ -2633,7 +2635,7 @@
         </div>
 
         <%-- Script y DataSources se mantienen igual --%>
-        <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and tipoUsuario = 4 ORDER BY usu_nombre"></asp:SqlDataSource>
+        <asp:SqlDataSource ID="SqlAsignacion" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] where usu_estado = 'A' and tipoUsuario IN (4, 10) ORDER BY usu_nombre"></asp:SqlDataSource>
         <asp:SqlDataSource ID="SqlComercial" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [usu_secuencial], [usu_nombre] FROM [Usuario] WHERE usu_estado = 'A' AND tipoUsuario IN (2,3) ORDER BY [usu_nombre]"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlEstadoProc" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], CASE [idEstadoProc] WHEN 3 THEN 'SERVICIO AL CLIENTE' WHEN 7 THEN 'COMERCIAL' WHEN 11 THEN 'COBRANZA' ELSE [descripcion] END AS descripcion FROM [gtestadoproceso] WHERE estado = 'true' AND [idEstadoProc] IN (1,2,3,6,7,11) ORDER BY idEstadoProc"></asp:SqlDataSource>
         <asp:SqlDataSource ID="sqlEstadoProcFiltro" runat="server" ConnectionString="<%$ ConnectionStrings:DB_9AE444_facturacionAvConnectionString %>" SelectCommand="SELECT [idEstadoProc], CASE [idEstadoProc] WHEN 3 THEN 'SERVICIO AL CLIENTE' WHEN 7 THEN 'COMERCIAL' WHEN 11 THEN 'COBRANZA' ELSE [descripcion] END AS descripcion FROM [gtestadoproceso] WHERE estado = 'true' AND [idEstadoProc] IN (1,2,3,6,7,11) ORDER BY idEstadoProc"></asp:SqlDataSource>

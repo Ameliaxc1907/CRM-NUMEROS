@@ -197,9 +197,9 @@ namespace AspxMvc
                        SET asignacionUsuario = NULLIF(@analista, 0)
                      WHERE sec = @venta AND estadoProceso IN (2, 6)
                        AND EXISTS (SELECT 1 FROM Usuario WHERE usu_secuencial = @coordinador
-                                   AND usu_estado = 'A' AND tipoUsuario = 10)
+                                   AND usu_estado = 'A' AND tipoUsuario IN (1, 4))
                        AND (@analista = 0 OR EXISTS (SELECT 1 FROM Usuario WHERE usu_secuencial = @analista
-                                                    AND usu_estado = 'A' AND tipoUsuario = 4))",
+                                                    AND usu_estado = 'A' AND tipoUsuario IN (4, 10)))",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@analista", analistaId),
                     new SqlParameter("@coordinador", coordinadorId)) == 1;
             }
@@ -342,7 +342,9 @@ namespace AspxMvc
             int estado = venta.estadoProceso.GetValueOrDefault();
             if (perfil == 1 || perfil == 7 || perfil == 13)
                 return estado == 2 || estado == 3 || estado == 6 || estado == 7 || estado == 10 || estado == 11;
-            if ((perfil == 4 || perfil == 10) && (estado == 2 || estado == 6))
+            if (perfil == 10 && (estado == 2 || estado == 6))
+                return venta.asignacionUsuario == emisor.usu_secuencial;
+            if (perfil == 4 && (estado == 2 || estado == 6))
                 return venta.asignacionUsuario.GetValueOrDefault() == 0
                     || venta.asignacionUsuario == emisor.usu_secuencial;
             if (esVentaElectronica && estado == 10 && (perfil == 5 || perfil == 8))
