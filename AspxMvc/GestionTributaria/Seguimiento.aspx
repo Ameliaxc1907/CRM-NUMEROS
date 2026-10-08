@@ -117,7 +117,10 @@ FROM dbo.GTSEGUIMIENTOTRAMITES;";
     private void CargarGrid()
     {
         StringBuilder sql = new StringBuilder(@"
-SELECT g.sec,
+SELECT g.sec," + (AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.EstructuraDisponible()
+            ? @"CAST(CASE WHEN EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES OD JOIN dbo.GTOrdenDevolucionGestion GD ON GD.OrdenId=OD.Id
+                WHERE OD.VentaId=o.VentaId AND GD.Etapa='EN_SEGUIMIENTO') THEN 1 ELSE 0 END AS bit)"
+            : "CAST(0 AS bit)") + @" AS EsOrdenDevolucion,
        'TRM-' + RIGHT('000000'+CONVERT(VARCHAR(12),g.sec),6) AS nroProceso,
        g.nombreRazonSocial,g.tipoTramite,g.detalle,g.valorSolicitado,g.fechaIngreso,
        COALESCE(NULLIF(LTRIM(RTRIM(ta.Institucion)),''),NULLIF(LTRIM(RTRIM(v.institucion)),''),'—') AS institucion,
@@ -204,6 +207,19 @@ WHERE 1=1 ");
 
     protected void gvTramites_RowCommand(object sender, GridViewCommandEventArgs e)
     {
+        if (e.CommandName == "FinalizarOrden")
+        {
+            try
+            {
+                int usuario;
+                int.TryParse(Convert.ToString(Session["userId"]), out usuario);
+                AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.Finalizar(Convert.ToInt32(e.CommandArgument), usuario);
+                lblMensaje.Text = "Orden finalizada manualmente después de CONTESTACIÓN.";
+                CargarPantalla();
+            }
+            catch (Exception ex) { lblMensaje.Text = Server.HtmlEncode(ex.Message); }
+            return;
+        }
         if (string.Equals(e.CommandName, "SeleccionarCliente", StringComparison.OrdinalIgnoreCase))
         {
             int seleccionado;
@@ -353,6 +369,24 @@ ORDER BY COALESCE(fechaNotificacion,fechaCreacion),sec;", cn))
     {
         int sec;
         if (!int.TryParse(hfSec.Value, out sec)) return;
+
+        if (AspxMvc.GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(ObtenerVentaIdSeguimiento(sec)))
+        {
+            DateTime acreditacion;
+            using (var cn = new SqlConnection(CadenaConexion))
+            using (var cmd = new SqlCommand(@"UPDATE dbo.GTSEGUIMIENTOTRAMITES SET fechaAcreditacionFinal=@fecha,fechaActualizacion=GETDATE() WHERE sec=@sec;
+                INSERT dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@sec,'MANUAL','Fecha de acreditación guardada; la orden conserva su etapa hasta la finalización manual.');", cn))
+            {
+                cmd.Parameters.AddWithValue("@fecha", DateTime.TryParse(txtFechaAcreditacion.Text, out acreditacion) ? (object)acreditacion : DBNull.Value);
+                cmd.Parameters.AddWithValue("@sec", sec);
+                cn.Open();
+                cmd.ExecuteNonQuery();
+            }
+            lblMensaje.Text = "Fecha guardada. Use Finalizar orden después de CONTESTACIÓN para cerrar el caso.";
+            CargarPantalla();
+            CargarDetalle(sec);
+            return;
+        }
 
         DateTime fechaAcreditacion;
         bool finalizaTramite = DateTime.TryParse(txtFechaAcreditacion.Text, out fechaAcreditacion);
@@ -893,6 +927,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
                         <asp:TemplateField HeaderText="Fecha acreditación"><ItemTemplate><%# Fecha(Eval("fechaAcreditacionFinal")) %></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate><span class="obs-preview" title='<%# Server.HtmlEncode(Convert.ToString(Eval("observacion"))) %>'><%# TextoOGuion(Eval("observacion")) %></span><asp:LinkButton ID="btnObservacion" runat="server" Text="Observación" CssClass="st-btn st-btn-row st-btn-soft" CommandName="Observacion" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText=""><ItemTemplate><asp:LinkButton ID="btnDetalle" runat="server" Text="Detalle" CssClass="st-btn st-btn-row st-btn-detail" CommandName="VerDetalle" CommandArgument='<%# Eval("sec") %>' /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Orden de devolución"><ItemTemplate><asp:LinkButton ID="btnFinalizarOrden" runat="server" Text="Finalizar orden" CssClass="st-btn st-btn-row st-btn-soft" CommandName="FinalizarOrden" CommandArgument='<%# Eval("sec") %>' Visible='<%# Convert.ToBoolean(Eval("EsOrdenDevolucion")) && (Convert.ToString(Eval("estadoCrm")) == "CONTESTACION" || Convert.ToString(Eval("estadoSri")) == "CONTESTACION") %>' OnClientClick="return confirm('¿Finalizar esta orden después de la contestación del SRI?');" /></ItemTemplate></asp:TemplateField>
                     </Columns>
                     <PagerStyle HorizontalAlign="Center" />
                 </asp:GridView>

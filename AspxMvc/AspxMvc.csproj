@@ -313,6 +313,9 @@
     <Content Include="GestionTributaria\firmaelectronica.aspx" />
     <Content Include="GestionTributaria\ventadevoluciones.aspx" />
     <Content Include="GestionTributaria\ordenesdevoluciones.aspx" />
+    <Content Include="GestionTributaria\OrdenesDevueltas.aspx" />
+    <Content Include="GestionTributaria\OrdenesDevolucionesGestion.ascx" />
+    <Content Include="db\20261008_001_flujo_ordenes_devoluciones.sql" />
     <Content Include="GestionTributaria\InicioServicioCliente.aspx" />
     <Content Include="GestionTributaria\InicioSinMaster.aspx" />
     <Content Include="GestionTributaria\InicioVendedor.aspx" />
@@ -2020,6 +2023,11 @@
       <DependentUpon>OportunidadTramite.aspx</DependentUpon>
     </Compile>
     <Compile Include="GestionTributaria\RepositorioTramitesService.cs" />
+    <Compile Include="GestionTributaria\OrdenesDevolucionesGestionService.cs" />
+    <Compile Include="GestionTributaria\OrdenesDevolucionesGestion.ascx.cs">
+      <DependentUpon>OrdenesDevolucionesGestion.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="GestionTributaria\TramitesAnalisis.aspx.cs">
       <DependentUpon>TramitesAnalisis.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

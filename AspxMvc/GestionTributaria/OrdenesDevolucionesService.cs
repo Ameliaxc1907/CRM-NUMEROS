@@ -260,6 +260,8 @@ VALUES (@venta,@estado,@desde,@hasta,GETDATE(),@usuario,GETDATE(),@usuario);",
                 parametros.Add(new SqlParameter("@hasta", hasta.Value.Date));
             }
 
+            bool gestionDisponible = OrdenesDevolucionesGestionService.EstructuraDisponible();
+            if (gestionDisponible && string.IsNullOrWhiteSpace(estado)) filtro += " AND G.OrdenId IS NULL";
             return Consultar(@"
 SELECT O.Id AS OrdenId,V.sec AS VentaId,V.proceso AS Proceso,V.NumCotizacion,
        ISNULL(Vendedor.Nombre,'Sin asignar') AS Vendedor,
@@ -268,8 +270,9 @@ SELECT O.Id AS OrdenId,V.sec AS VentaId,V.proceso AS Proceso,V.NumCotizacion,
        ISNULL(C.codigo,'') AS Codigo,C.nombreRazonSocial AS Cliente,
        S.descripcion AS Servicio,V.Detalle,V.Especificaciones,ISNULL(V.valorReclamo,0) AS ValorSolicitado,
        O.FechaDesde,O.FechaHasta,O.Estado,V.estadoProceso,V.asignacionUsuario,
-       ISNULL(Analista.usu_nombre,'Sin asignar') AS Analista
-FROM GTORDENESDEVOLUCIONES O
+       ISNULL(Analista.usu_nombre,'Sin asignar') AS Analista," + (gestionDisponible ? "ISNULL(G.Etapa,'')" : "CAST('' AS varchar(25))")
+       + " AS EtapaGestion,CAST(" + (gestionDisponible ? "1" : "0") + @" AS bit) AS GestionDisponible
+FROM GTORDENESDEVOLUCIONES O " + (gestionDisponible ? "LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id " : "") + @"
 INNER JOIN GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
 INNER JOIN CLIENTES C ON C.codCliente=V.idCliente
 INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
@@ -298,6 +301,13 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                 conexion.Open();
                 using (SqlTransaction transaccion = conexion.BeginTransaction())
                 {
+                    object gestion = Escalar(conexion, transaccion, @"IF OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL SELECT 0;
+                        ELSE SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
+                        WHERE O.Id=@orden AND (EXISTS(SELECT 1 FROM dbo.GTOrdenDevolucionGestion G WHERE G.OrdenId=O.Id)
+                            OR (@estado='FINALIZADO' AND ISNULL(V.EsVentaDevoluciones,0)=1))",
+                        new SqlParameter("@orden", ordenId), new SqlParameter("@estado", estado));
+                    if (Convert.ToInt32(gestion) > 0)
+                        throw new InvalidOperationException("Esta orden tiene una gestión en curso. Continúe desde su bandeja; solo se finaliza manualmente después de CONTESTACIÓN.");
                     if (estado == EstadoProcesar || estado == EstadoFinalizado)
                     {
                         object venta = Escalar(conexion, transaccion,
@@ -345,7 +355,14 @@ WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@ord
 UPDATE V SET asignacionUsuario=@analista
 FROM GTCLIENTESSERVICIOS V INNER JOIN GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
 WHERE O.Id=@orden;
-UPDATE GTORDENESDEVOLUCIONES SET FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden;",
+UPDATE GTORDENESDEVOLUCIONES SET FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden;
+IF OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NOT NULL
+BEGIN
+    UPDATE dbo.GTOrdenDevolucionGestion SET ResponsableAnalisisId=@analista,UsuarioActualiza=@usuario,FechaActualizacion=GETDATE() WHERE OrdenId=@orden;
+    INSERT dbo.GTOrdenDevolucionHistorial(OrdenId,Etapa,Departamento,Aceptacion,ValorRecuperable,ValorServicioPropuesto,Observaciones,Evidencia,UsuarioId)
+        SELECT O.Id,G.Etapa,G.Departamento,G.Aceptacion,O.ValorRecuperable,O.ValorServicioPropuesto,'Asignación de Análisis actualizada.',G.Evidencia,@usuario
+        FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id WHERE O.Id=@orden;
+END;",
                         new SqlParameter("@analista", analistaId.HasValue ? (object)analistaId.Value : DBNull.Value),
                         new SqlParameter("@orden", ordenId), new SqlParameter("@usuario", usuarioId));
                     transaccion.Commit();

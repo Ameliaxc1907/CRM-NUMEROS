@@ -283,7 +283,7 @@ ORDER BY CASE WHEN Estado='PENDIENTE' THEN 0 ELSE 1 END, Id DESC", new SqlParame
             pnlGestion.Visible = true;
         }
 
-        private bool SincronizarSeguimiento(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId, string numeroTramite, bool tramiteEnLinea)
+        internal static bool SincronizarSeguimiento(SqlConnection conexion, SqlTransaction transaccion, int oportunidadId, string numeroTramite, bool tramiteEnLinea)
         {
             using (SqlCommand verificar = CrearComando(conexion, transaccion, @"SELECT CASE WHEN OBJECT_ID(N'dbo.GTSEGUIMIENTOTRAMITES',N'U') IS NOT NULL
                 AND OBJECT_ID(N'dbo.GTSEGUIMIENTOTRAMITESLOG',N'U') IS NOT NULL
@@ -377,6 +377,8 @@ INNER JOIN GTSERVICIOS s ON s.idServicio=o.ServicioId
 WHERE o.Estado='EN_ANALISIS'";
 
             SqlParameter parametro = null;
+            if (OrdenesDevolucionesGestionService.EstructuraDisponible())
+                consulta += " AND NOT EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES OD JOIN dbo.GTOrdenDevolucionGestion GD ON GD.OrdenId=OD.Id WHERE OD.VentaId=o.VentaId)";
             if (!string.IsNullOrWhiteSpace(filtro))
             {
                 consulta += @" AND (c.nombreRazonSocial LIKE @filtro OR s.descripcion LIKE @filtro OR CONVERT(VARCHAR(20),o.Id) LIKE @filtro
@@ -419,7 +421,16 @@ END", conexion))
 
         private bool ObtenerIdGestion(out int id)
         {
-            if (int.TryParse(hdnTramiteGestionId.Value, out id)) return true;
+            if (int.TryParse(hdnTramiteGestionId.Value, out id))
+            {
+                DataTable caso = Consultar("SELECT ISNULL(VentaId,0) AS VentaId FROM dbo.AnalisisOportunidadTramite WHERE Id=@id", new SqlParameter("@id", id));
+                if (caso.Rows.Count > 0 && OrdenesDevolucionesGestionService.EsGestionada(Convert.ToInt32(caso.Rows[0]["VentaId"])))
+                {
+                    MostrarMensajeModal("Continúe esta devolución desde Órdenes Aceptadas.");
+                    return false;
+                }
+                return true;
+            }
             LimpiarGestion();
             MostrarMensaje("El trámite seleccionado ya no está disponible.", true);
             return false;

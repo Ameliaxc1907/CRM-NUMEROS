@@ -1,4 +1,5 @@
-<%@ Page Title="Trámites en análisis" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="TramitesAnalisis.aspx.cs" Inherits="AspxMvc.GestionTributaria.TramitesAnalisis" Culture="es-EC" UICulture="es-EC" %>
+<%@ Page Title="Órdenes en Análisis" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="TramitesAnalisis.aspx.cs" Inherits="AspxMvc.GestionTributaria.TramitesAnalisis" Culture="es-EC" UICulture="es-EC" %>
+<%@ Register Src="~/GestionTributaria/OrdenesDevolucionesGestion.ascx" TagPrefix="od" TagName="Gestion" %>
 
 <asp:Content ID="TramitesAnalisisHead" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -23,8 +24,9 @@
 </asp:Content>
 
 <asp:Content ID="TramitesAnalisisBody" ContentPlaceHolderID="MainContent" runat="server">
+    <od:Gestion ID="gestionDevoluciones" runat="server" Bandeja="ANALISIS" Area="ANALISIS" />
     <div class="ta-page">
-        <header class="ta-header"><span class="ta-kicker">Análisis · Gestión de trámites</span><h1>Trámites en análisis</h1><p>Casos tomados desde el repositorio para revisar requisitos, resolver pendientes y preparar el ingreso al SRI.</p></header>
+        <header class="ta-header"><span class="ta-kicker">Análisis · Gestión de trámites</span><h1>Órdenes en Análisis</h1><p>Casos tomados desde el repositorio para revisar requisitos, resolver pendientes y preparar el ingreso al SRI.</p></header>
         <asp:Label ID="lblMensaje" runat="server" Visible="false" />
         <section class="ta-card">
             <div class="ta-card-head"><h2>Casos asignados a análisis</h2><p>Abra un caso para registrar y resolver observaciones antes de enviarlo a Seguimiento.</p></div>

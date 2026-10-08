@@ -92,6 +92,7 @@ namespace AspxMvc
                     CompletarMenuCobranza();
                     NormalizarMenuLateral();
                     LimitarMenuFlujoAnalisis();
+                    CompletarMenusOrdenesDevoluciones();
                     OcultarCierreDiaCobranza();
                     PrepararMenuLateral(RadMenu1.Items, 0);
                     Clases.SidebarOrden.Aplicar(RadMenu1.Items, Convert.ToInt32(Session["tipouser"]));
@@ -692,8 +693,9 @@ namespace AspxMvc
             acceso.Text = texto;
             acceso.NavigateUrl = url;
 
-            const string textoAnalisis = "TRÁMITES EN ANÁLISIS";
-            RadMenuItem tramitesAnalisis = BuscarItemPorTexto(analisis.Items, textoAnalisis);
+            const string textoAnalisis = "ÓRDENES EN ANÁLISIS";
+            RadMenuItem tramitesAnalisis = BuscarItemPorTexto(analisis.Items, textoAnalisis)
+                ?? BuscarItemPorTexto(analisis.Items, "TRÁMITES EN ANÁLISIS");
             if (tramitesAnalisis == null)
             {
                 tramitesAnalisis = new RadMenuItem(textoAnalisis);
@@ -709,6 +711,21 @@ namespace AspxMvc
                 analisis.Items.Insert(indiceRepositorio >= 0 ? indiceRepositorio + 1 : analisis.Items.Count, tramitesAnalisis);
             }
             tramitesAnalisis.NavigateUrl = "~/GestionTributaria/TramitesAnalisis.aspx";
+            tramitesAnalisis.Text = textoAnalisis;
+        }
+
+        private void CompletarMenusOrdenesDevoluciones()
+        {
+            RadMenuItem analisis = BuscarItemPorTexto(RadMenu1.Items, "ANÁLISIS") ?? BuscarItemPorTexto(RadMenu1.Items, "ANALISIS");
+            if (analisis != null)
+                AgregarItemAlGrupoSiNoExiste(analisis, "ÓRDENES ACEPTADAS", "~/GestionTributaria/OrdenesDevueltas.aspx?bandeja=ACEPTADAS&area=ANALISIS");
+            RadMenuItem ventas = BuscarItemPorTexto(RadMenu1.Items, "VENTAS");
+            if (ventas != null)
+                AgregarItemAlGrupoSiNoExiste(ventas, "ÓRDENES DEVUELTAS", "~/GestionTributaria/OrdenesDevueltas.aspx?area=COMERCIAL");
+            RadMenuItem servicio = BuscarItemPorTexto(RadMenu1.Items, "SERVICIO AL CLIENTE")
+                ?? BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AL CLIENTE") ?? BuscarItemPorTexto(RadMenu1.Items, "EXPERTICIA AI CLIENTE");
+            if (servicio != null)
+                AgregarItemAlGrupoSiNoExiste(servicio, "ÓRDENES DEVUELTAS", "~/GestionTributaria/OrdenesDevueltas.aspx?area=SERVICIO_CLIENTE");
         }
 
         private void ConvertirMenuAdministrativoAMayusculas()

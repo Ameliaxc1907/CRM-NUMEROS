@@ -86,10 +86,18 @@ namespace AspxMvc.GestionTributaria
 
             var datos = new DataTable();
             using (var conexion = new SqlConnection(ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString))
-            using (var comando = new SqlCommand(@"SELECT V.sec,V.estadoProceso,S.descripcion,H.Id,H.Movimiento,H.Motivo,
+            {
+                conexion.Open();
+                bool tieneGestion;
+                using (var estructura = new SqlCommand("SELECT CASE WHEN OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL THEN 0 ELSE 1 END", conexion))
+                    tieneGestion = Convert.ToInt32(estructura.ExecuteScalar()) == 1;
+                string etapa = tieneGestion ? ",G.Etapa AS EtapaGestion" : ",CAST(NULL AS varchar(25)) AS EtapaGestion";
+                string gestion = tieneGestion ? " LEFT JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec LEFT JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id " : " ";
+                using (var comando = new SqlCommand(@"SELECT V.sec,V.estadoProceso,S.descripcion,H.Id,H.Movimiento,H.Motivo,
                     H.AreaDestino,H.Proceso,H.Cliente,H.Fecha,
-                    CASE WHEN EXISTS(SELECT 1 FROM GTORDENESDEVOLUCIONES O WHERE O.VentaId=V.sec) THEN 1 ELSE 0 END AS EsOrden
+                    CASE WHEN EXISTS(SELECT 1 FROM GTORDENESDEVOLUCIONES O WHERE O.VentaId=V.sec) THEN 1 ELSE 0 END AS EsOrden" + etapa + @"
                 FROM GTCLIENTESSERVICIOS V INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                " + gestion + @"
                 CROSS APPLY (SELECT TOP(1) * FROM VentasDevueltasHistorial WHERE VentaId=V.sec ORDER BY Id DESC) H
                 WHERE (V.estadoProceso=@estado OR (@estado=3 AND V.estadoProceso=10) OR (@estado=6 AND V.estadoProceso=2))
                   AND V.estado='PROCESADO' AND ISNULL(V.estadoEliminado,'NO')<>'SI'
@@ -99,25 +107,20 @@ namespace AspxMvc.GestionTributaria
                     OR (@estado=3 AND V.estadoProceso=10 AND H.Movimiento='RETORNO'
                         AND (@global=1 OR V.asignacionUsuario=@usuario
                             OR (ISNULL(V.asignacionUsuario,0)=0 AND @perfil IN (5,8))))) ORDER BY H.Id DESC", conexion))
-            {
-                comando.Parameters.AddWithValue("@estado", estado);
-                comando.Parameters.AddWithValue("@usuario", usuario);
-                comando.Parameters.AddWithValue("@global", perfil == 1 || perfil == 7 || perfil == 13);
-                comando.Parameters.AddWithValue("@perfil", perfil);
-                new SqlDataAdapter(comando).Fill(datos);
+                {
+                    comando.Parameters.AddWithValue("@estado", estado);
+                    comando.Parameters.AddWithValue("@usuario", usuario);
+                    comando.Parameters.AddWithValue("@global", perfil == 1 || perfil == 7 || perfil == 13);
+                    comando.Parameters.AddWithValue("@perfil", perfil);
+                    new SqlDataAdapter(comando).Fill(datos);
+                }
             }
             if (datos.Rows.Count == 0) return aviso;
             DataRow fila = datos.Rows[0];
             int venta = Convert.ToInt32(fila["sec"]);
             aviso.Version = string.Join(",", datos.AsEnumerable().Select(f => f["Id"] + ":" + f["sec"]));
-            string ruta;
-            if (estado == 3 && Convert.ToInt32(fila["estadoProceso"]) == 10)
-                ruta = "~/GestionTributaria/" + (Convert.ToString(fila["descripcion"]).IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0
-                    ? "firmaelectronica.aspx" : "FacturacionElectronica.aspx") + "?servicio=" + venta;
-            else if (estado == 6 && Convert.ToInt32(fila["EsOrden"]) == 1)
-                ruta = "~/GestionTributaria/ordenesdevoluciones.aspx?venta=" + venta;
-            else ruta = "~/GestionTributaria/PrincipalFlujo.aspx?devueltos=1&servicio=" + venta
-                + (estado == 7 ? "&gestiones=COMERCIAL" : estado == 3 ? "&gestiones=SERVICIO_CLIENTE" : estado == 11 ? "&gestiones=COBRANZA" : "");
+            string ruta = RutaGestion(estado, Convert.ToInt32(fila["estadoProceso"]), Convert.ToInt32(fila["EsOrden"]) == 1,
+                Convert.ToString(fila["EtapaGestion"]), Convert.ToString(fila["descripcion"]), venta);
             string url = HttpUtility.HtmlAttributeEncode(VirtualPathUtility.ToAbsolute(ruta, contexto.Request.ApplicationPath ?? "/"));
             string titulo = "Devuelto a " + Convert.ToString(fila["AreaDestino"]);
             string mensaje = HttpUtility.HtmlEncode(Convert.ToString(fila["Motivo"]));
@@ -142,6 +145,28 @@ namespace AspxMvc.GestionTributaria
                 + url + "' onclick='return crmTomarCasoDevuelto(this.href);'>Gestionar ahora</a>"
                 + "</div></div></div>";
             return aviso;
+        }
+
+        internal static string RutaGestion(int estado, int estadoProceso, bool esOrden, string etapa, string servicio, int venta)
+        {
+            if (esOrden && !string.IsNullOrEmpty(etapa))
+            {
+                if (estado == 6 && etapa == "EN_ANALISIS")
+                    return "~/GestionTributaria/TramitesAnalisis.aspx";
+                if (estado == 6 && etapa == "ORDENES_ACEPTADAS")
+                    return "~/GestionTributaria/OrdenesDevueltas.aspx?bandeja=ACEPTADAS&area=ANALISIS";
+                if ((estado == 3 || estado == 7) && (etapa == "PENDIENTE_ACEPTACION" || etapa == "RECHAZADA" || etapa == "ACEPTADA"))
+                    return "~/GestionTributaria/OrdenesDevueltas.aspx?area=" + (estado == 3 ? "SERVICIO_CLIENTE" : "COMERCIAL");
+                if (estado == 11 && etapa == "EN_COBRANZA")
+                    return "~/GestionTributaria/Cobranza/GestionCartera.aspx";
+            }
+            if (estado == 3 && estadoProceso == 10)
+                return "~/GestionTributaria/" + ((servicio ?? "").IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "firmaelectronica.aspx" : "FacturacionElectronica.aspx") + "?servicio=" + venta;
+            if (estado == 6 && esOrden)
+                return "~/GestionTributaria/ordenesdevoluciones.aspx?venta=" + venta;
+            return "~/GestionTributaria/PrincipalFlujo.aspx?devueltos=1&servicio=" + venta
+                + (estado == 7 ? "&gestiones=COMERCIAL" : estado == 3 ? "&gestiones=SERVICIO_CLIENTE" : estado == 11 ? "&gestiones=COBRANZA" : "");
         }
     }
 }

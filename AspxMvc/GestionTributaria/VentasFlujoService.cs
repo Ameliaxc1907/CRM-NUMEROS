@@ -207,6 +207,14 @@ namespace AspxMvc
 
         internal static bool DevolverVenta(int idVenta, string destino, string observacion, int emisorId, int receptorComercial = 0)
         {
+            return DevolverVenta(idVenta, destino, observacion, emisorId, receptorComercial, null);
+        }
+
+        internal static bool DevolverVenta(int idVenta, string destino, string observacion, int emisorId, int receptorComercial,
+            Action<Datos.DB_9AE444_facturacionAvEntities, Datos.GTCLIENTESSERVICIOS> guardarGestion)
+        {
+            if (guardarGestion == null && GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(idVenta))
+                throw new InvalidOperationException("Continúe esta orden desde su bandeja de devoluciones para conservar sus controles e historial.");
             if (string.IsNullOrWhiteSpace(observacion))
                 return false;
 
@@ -286,6 +294,7 @@ namespace AspxMvc
                 int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
                 string mensajeDevolucion = GestionTributaria.HistorialDevueltasService.FormatearMensaje(
                     estadoOrigenHistorial, emisor.usu_nombre, observacion);
+                if (guardarGestion != null) guardarGestion(db, venta);
 
                 List<Datos.GTFLUJOESTADO> pendientesActuales = db.GTFLUJOESTADO
                     .Where(a => a.idServicioFlujo == idVenta && a.origen == "FLUJO"
@@ -301,7 +310,8 @@ namespace AspxMvc
                 }
 
                 venta.estadoProceso = estadoDestino;
-                venta.asignacionUsuario = responsableId > 0 ? (int?)responsableId : null;
+                venta.asignacionUsuario = estadoDestino == 6 && guardarGestion != null
+                    ? venta.asignacionUsuario : responsableId > 0 ? (int?)responsableId : null;
                 venta.observacionAnalisis = observacion.Trim();
                 venta.fechaObsAnalisis = DateTime.Now;
                 if (esVentaElectronica)
@@ -360,6 +370,8 @@ namespace AspxMvc
 
         internal static bool RetornarAAnalisis(int idVenta, string respuesta, int emisorId)
         {
+            if (GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(idVenta))
+                throw new InvalidOperationException("Utilice Enviar a Análisis desde la gestión de la orden de devolución.");
             if (string.IsNullOrWhiteSpace(respuesta))
                 return false;
 
@@ -424,6 +436,8 @@ namespace AspxMvc
 
         public static bool FinalizarVenta(int idVenta, int emisorId)
         {
+            if (GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(idVenta))
+                throw new InvalidOperationException("Esta orden solo puede finalizarse manualmente después de CONTESTACIÓN en Seguimiento.");
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
@@ -470,19 +484,29 @@ namespace AspxMvc
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                db.Database.ExecuteSqlCommand(@"
+                ActualizarEstadoPago(db, idVenta);
+            }
+        }
+
+        internal static void ActualizarEstadoPago(Datos.DB_9AE444_facturacionAvEntities db, int idVenta)
+        {
+            bool esquemaOrdenes = db.Database.SqlQuery<int>(@"SELECT CASE WHEN OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NOT NULL
+                AND OBJECT_ID('dbo.GTCLIENTEGRUPOTERCERAEDAD','U') IS NOT NULL THEN 1 ELSE 0 END").Single() == 1;
+            string grupo2 = esquemaOrdenes ? GestionTributaria.OrdenesDevolucionesGestionService.Grupo2GestionadoSql : "1=0";
+            db.Database.ExecuteSqlCommand(@"
                     ;WITH Pagos AS
                     (
                         SELECT s.sec,
                                ISNULL((SELECT SUM(p.pago) FROM GTPAGOSERVICIOS p
-                                       WHERE p.idServicio = s.sec AND ISNULL(p.estado, '') <> 'ELIMINADO'), 0)
+                                       WHERE p.idServicio = s.sec AND ISNULL(p.estado, '') <> 'ELIMINADO'
+                                         AND (ISNULL(p.estado, '') <> 'ANULADO' OR NOT (" + grupo2 + @"))), 0)
                              + ISNULL((SELECT SUM(cp.MontoPagado)
                                        FROM CobranzaDocumento d
                                        INNER JOIN CobranzaPago cp ON cp.IdDocumentoCartera = d.IdDocumentoCartera
                                        WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                                          AND d.IdOrigen = s.sec
                                          AND ISNULL(cp.Estado, 'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')), 0) AS Pagado,
-                               ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) AS SaldoBase
+                               ISNULL(s.total, 0) - CASE WHEN " + grupo2 + @" THEN 0 ELSE ISNULL(s.anticipo, 0) END AS SaldoBase
                         FROM GTCLIENTESSERVICIOS s WHERE s.sec = @id
                     )
                     UPDATE s
@@ -496,7 +520,6 @@ namespace AspxMvc
                                ELSE NULL END
                     FROM GTCLIENTESSERVICIOS s
                     INNER JOIN Pagos p ON p.sec = s.sec;", new SqlParameter("@id", idVenta));
-            }
         }
 
         internal static List<int> ObtenerReceptoresComerciales(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)

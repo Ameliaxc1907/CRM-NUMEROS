@@ -117,8 +117,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 }
 
                 decimal monto;
-                if (!decimal.TryParse(txtMonto.Text, NumberStyles.Any, CultureInfo.CurrentCulture, out monto))
-                    decimal.TryParse(txtMonto.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out monto);
+                TryLeerMonto(txtMonto.Text, out monto);
 
                 if (monto <= 0)
                 {
@@ -230,8 +229,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 decimal monto;
                 if (!DateTime.TryParse(((TextBox)row.FindControl("txtEditFecha")).Text, out fecha))
                     throw new InvalidOperationException("Ingrese una fecha valida.");
-                if (!decimal.TryParse(((TextBox)row.FindControl("txtEditMonto")).Text, NumberStyles.Any, CultureInfo.CurrentCulture, out monto)
-                    && !decimal.TryParse(((TextBox)row.FindControl("txtEditMonto")).Text, NumberStyles.Any, CultureInfo.InvariantCulture, out monto))
+                if (!TryLeerMonto(((TextBox)row.FindControl("txtEditMonto")).Text, out monto))
                     throw new InvalidOperationException("Ingrese un monto valido.");
 
                 _dataAccess.ActualizarPagoStandBy(idValidacion, fecha, monto,
@@ -294,7 +292,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             ddlDocumento.DataTextField = "Descripcion";
             ddlDocumento.DataValueField = "IdDocumentoCartera";
             ddlDocumento.DataBind();
-            ddlDocumento.Items.Insert(0, new ListItem("Seleccione un documento", "0"));
+            ddlDocumento.Items.Insert(0, new ListItem(idCliente > 0 && documentos.Rows.Count == 0 ? "Sin documentos con saldo disponible" : "Seleccione un documento", "0"));
 
             int idDoc = LeerEntero(Request.QueryString["idDoc"]);
             if (idDoc > 0 && ddlDocumento.Items.FindByValue(idDoc.ToString()) != null)
@@ -538,11 +536,17 @@ namespace AspxMvc.GestionTributaria.Cobranza
                 return 0m;
 
             decimal resultado;
-            if (decimal.TryParse(Convert.ToString(valor), NumberStyles.Any, CultureInfo.CurrentCulture, out resultado)
-                || decimal.TryParse(Convert.ToString(valor), NumberStyles.Any, CultureInfo.InvariantCulture, out resultado))
+            if (TryLeerMonto(Convert.ToString(valor, CultureInfo.InvariantCulture), out resultado))
                 return resultado;
 
             return 0m;
+        }
+
+        private static bool TryLeerMonto(string texto, out decimal resultado)
+        {
+            // Punto y coma son decimales; no interpretar ninguno como separador de miles.
+            return decimal.TryParse((texto ?? string.Empty).Trim().Replace(',', '.'),
+                NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out resultado);
         }
 
         private static string FormatearFecha(object valor)
@@ -629,7 +633,7 @@ namespace AspxMvc.GestionTributaria.Cobranza
             int idClienteGlobal = LeerEntero(hfClienteGlobalId.Value);
             int idDocumento = LeerEntero(ddlServicioPropio.SelectedValue);
             decimal monto = 0;
-            decimal.TryParse(txtMontoServicioPropio.Text, out monto);
+            TryLeerMonto(txtMontoServicioPropio.Text, out monto);
 
             if (idClienteGlobal <= 0)
             {

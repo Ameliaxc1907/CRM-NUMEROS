@@ -26,7 +26,7 @@
         #odPage .od-filter-actions .od-btn:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
         .od-message{margin:0 0 12px;padding:10px 13px;border-radius:7px;font-size:.82rem;font-weight:700}.od-message.ok{background:#ecfdf5;border:1px solid #86efac;color:#166534}.od-message.error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
         .od-table-card{overflow:hidden}.od-table-title{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;background:#eaf6ff;border-bottom:1px solid #cce4f5;color:#075985;font-size:.86rem;font-weight:800}.od-table-scroll{overflow-x:auto;padding:0}
-        .od-grid{width:100%;min-width:1620px;border-collapse:collapse;table-layout:fixed}.od-grid th{padding:9px 7px;background:#e6f3fa;color:#075985;border-bottom:1px solid #bddbed;font-size:.65rem;text-transform:uppercase;text-align:left;line-height:1.15}.od-grid td{padding:8px 7px;border-bottom:1px solid #e2e8f0;color:#334155;font-size:.72rem;vertical-align:top;line-height:1.25;overflow-wrap:anywhere}.od-grid tr:hover td{background:#f8fbfe}
+        .od-grid{width:100%;min-width:1725px;border-collapse:collapse;table-layout:fixed}.od-grid th{padding:9px 7px;background:#e6f3fa;color:#075985;border-bottom:1px solid #bddbed;font-size:.65rem;text-transform:uppercase;text-align:left;line-height:1.15}.od-grid td{padding:8px 7px;border-bottom:1px solid #e2e8f0;color:#334155;font-size:.72rem;vertical-align:top;line-height:1.25;overflow-wrap:anywhere}.od-grid tr:hover td{background:#f8fbfe}
         .od-grid .w-process{width:85px}.od-grid .w-person{width:110px}.od-grid .w-date{width:100px}.od-grid .w-code{width:65px}.od-grid .w-client{width:190px}.od-grid .w-service{width:155px}.od-grid .w-detail{width:190px}.od-grid .w-amount{width:115px}.od-grid .w-state{width:135px}.od-grid .w-return{width:105px}.od-grid .w-assign{width:145px}
         .od-select{width:100%;min-height:30px;border:1px solid #9dcce8;border-radius:5px;background:#fff;padding:4px 5px;color:#075985;font-size:.7rem;font-weight:700}.od-badge{display:inline-block;padding:3px 7px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-weight:800;font-size:.65rem}
         .od-return summary{list-style:none;display:inline-block;padding:5px 8px;border:1px solid #7dd3fc;border-radius:5px;color:#0369a1;background:#fff;cursor:pointer;font-weight:800}.od-return summary::-webkit-details-marker{display:none}
@@ -93,6 +93,17 @@
                             </details>
                         </ItemTemplate></asp:TemplateField>
                         <asp:TemplateField HeaderText="Asignación" HeaderStyle-CssClass="w-assign" ItemStyle-CssClass="w-assign"><ItemTemplate><asp:DropDownList ID="ddlAnalista" runat="server" CssClass="od-select" AutoPostBack="true" OnSelectedIndexChanged="ddlAnalista_SelectedIndexChanged" /></ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Gestión" HeaderStyle-CssClass="w-return" ItemStyle-CssClass="w-return"><ItemTemplate>
+                            <asp:LinkButton ID="btnGestionarOrden" runat="server" CssClass="od-btn" Text="Gestionar" CommandName="GestionarOrden" CommandArgument='<%# Eval("VentaId") %>' />
+                            <asp:Panel ID="pnlGestionProcesar" runat="server"><details class="od-return"><summary>Gestionar</summary>
+                                <div class="od-return-backdrop" onclick="this.closest('details').open=false"></div>
+                                <section class="od-return-card" role="dialog" aria-modal="true" aria-label="Enviar a Cobranza">
+                                    <div class="od-return-header"><strong>Enviar a Cobranza</strong><button type="button" class="od-return-close" aria-label="Cerrar" onclick="this.closest('details').open=false">&times;</button></div>
+                                    <div class="od-return-body">Esta orden continuará directamente en Cobranza, conservando las reglas de pago de su servicio.</div>
+                                    <div class="od-return-footer"><asp:LinkButton ID="btnEnviarProcesar" runat="server" CssClass="od-btn primary" Text="Enviar a Cobranza" CommandArgument='<%# Eval("VentaId") %>' OnClick="btnEnviarProcesar_Click" /><button type="button" class="od-return-cancel" onclick="this.closest('details').open=false">Cancelar</button></div>
+                                </section>
+                            </details></asp:Panel>
+                        </ItemTemplate></asp:TemplateField>
                     </Columns>
                     <EmptyDataRowStyle CssClass="od-empty" />
                 </asp:GridView>

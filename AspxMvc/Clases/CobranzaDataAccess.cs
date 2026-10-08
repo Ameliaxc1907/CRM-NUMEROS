@@ -211,6 +211,7 @@ namespace AspxMvc.Clases
                 AplicarFechaCobranzaVentasFinalizadas();
                 RecalcularSaldosPagosCobranza();
                 AplicarDisponibilidadVentasFinalizadas();
+                AplicarDisponibilidadOrdenesDevoluciones();
                 AplicarBloqueoContratosPendientes();
                 AplicarEstadosOperativosCobranza();
                 HttpRuntime.Cache.Insert(SyncCacheKey, DateTime.UtcNow.ToString("o"));
@@ -305,6 +306,27 @@ namespace AspxMvc.Clases
                 INNER JOIN dbo.GTCLIENTESSERVICIOS venta
                         ON documento.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                        AND documento.IdOrigen = venta.sec;", null);
+        }
+
+        internal static void InvalidarSincronizacionOrdenes()
+        {
+            HttpRuntime.Cache.Remove(SyncCacheKey);
+        }
+
+        private void AplicarDisponibilidadOrdenesDevoluciones()
+        {
+            if (!ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U")) return;
+            EjecutarNonQuery(@"UPDATE D SET Activo=CASE WHEN G.Etapa='EN_COBRANZA' AND G.Aceptacion='ACEPTADA'
+                    AND D.SaldoPendiente>0 AND O.Estado IN ('PREANALISIS','PROCESAR')
+                    AND NOT (UPPER(S.descripcion) COLLATE Latin1_General_100_CI_AI='DEVOLUCION IVA TERCERA EDAD' AND ISNULL(C.Grupo,2)=1)
+                    THEN 1 ELSE 0 END
+                FROM dbo.CobranzaDocumento D JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=D.IdOrigen
+                JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
+                JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id
+                JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
+                LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
+                WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS'
+                    AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION') AND ISNULL(V.estadoEliminado,'NO')<>'SI';", null);
         }
 
         private void DesactivarCotizacionesEnCobranza(bool forzar = false)
@@ -431,6 +453,11 @@ namespace AspxMvc.Clases
                 return;
             }
 
+            string grupo2 = ExisteObjeto("dbo.GTOrdenDevolucionGestion", "U")
+                && ExisteObjeto("dbo.GTCLIENTEGRUPOTERCERAEDAD", "U")
+                ? GestionTributaria.OrdenesDevolucionesGestionService.Grupo2GestionadoSql : "1=0";
+            string anticipoAplicable = "CASE WHEN " + grupo2 + " THEN 0 ELSE ISNULL(s.anticipo,0) END";
+
             string consultaPagosSistema = ExisteObjeto("dbo.GTPAGOSERVICIOS", "U")
                 ? @"SELECT
                         d.IdDocumentoCartera,
@@ -439,6 +466,7 @@ namespace AspxMvc.Clases
                     INNER JOIN dbo.GTCLIENTESSERVICIOS s ON s.sec = d.IdOrigen
                     LEFT JOIN dbo.GTPAGOSERVICIOS ps ON ps.idServicio = s.sec
                         AND ISNULL(ps.estado, '') <> 'ELIMINADO'
+                        AND (ISNULL(ps.estado, '') <> 'ANULADO' OR NOT (" + grupo2 + @"))
                     WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
                     GROUP BY d.IdDocumentoCartera"
                 : @"SELECT d.IdDocumentoCartera, CAST(0 AS DECIMAL(18,2)) AS MontoPagadoSistema
@@ -467,8 +495,8 @@ namespace AspxMvc.Clases
                         CAST(ISNULL(pc.MontoPagadoCobranza, 0) AS DECIMAL(18,2)) AS MontoPagadoCobranza,
                         CAST(
                             CASE
-                                WHEN ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) - ISNULL(ps.MontoPagadoSistema, 0) < 0 THEN 0
-                                ELSE ISNULL(s.total, 0) - ISNULL(s.anticipo, 0) - ISNULL(ps.MontoPagadoSistema, 0)
+                                WHEN ISNULL(s.total, 0) - (" + anticipoAplicable + @") - ISNULL(ps.MontoPagadoSistema, 0) < 0 THEN 0
+                                ELSE ISNULL(s.total, 0) - (" + anticipoAplicable + @") - ISNULL(ps.MontoPagadoSistema, 0)
                             END
                             AS DECIMAL(18,2)) AS SaldoBase
                     FROM dbo.CobranzaDocumento d
@@ -476,7 +504,7 @@ namespace AspxMvc.Clases
                     LEFT JOIN PagosSistema ps ON ps.IdDocumentoCartera = d.IdDocumentoCartera
                     LEFT JOIN PagosCobranza pc ON pc.IdDocumentoCartera = d.IdDocumentoCartera
                     WHERE d.OrigenDocumento = 'GTCLIENTESSERVICIOS'
-                      AND d.Activo = 1
+                      AND (d.Activo = 1 OR (" + grupo2 + @"))
                 )
                 UPDATE d
                 SET

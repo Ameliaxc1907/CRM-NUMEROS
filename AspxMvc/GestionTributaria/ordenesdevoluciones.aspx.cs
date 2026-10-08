@@ -88,11 +88,17 @@ namespace AspxMvc.GestionTributaria
                 analista.SelectedValue = asignado;
 
             bool activa = Convert.ToInt32(fila["estadoProceso"]) == 2 || Convert.ToInt32(fila["estadoProceso"]) == 6;
+            bool sinGestion = string.IsNullOrWhiteSpace(Convert.ToString(fila["EtapaGestion"]));
+            estado.Enabled = sinGestion;
+            if (Convert.ToBoolean(fila["GestionDisponible"]) && Convert.ToString(fila["Estado"]) != "FINALIZADO")
+                estado.Items.Remove(estado.Items.FindByValue("FINALIZADO"));
+            ((LinkButton)e.Row.FindControl("btnGestionarOrden")).Visible = activa && sinGestion && Convert.ToString(fila["Estado"]) == "PREANALISIS";
+            ((Panel)e.Row.FindControl("pnlGestionProcesar")).Visible = activa && sinGestion && Convert.ToString(fila["Estado"]) == "PROCESAR";
             foreach (string id in new[] { "btnComercial", "btnServicioCliente", "btnCobranza" })
             {
                 LinkButton boton = (LinkButton)e.Row.FindControl(id);
                 if (boton != null)
-                    boton.Visible = activa;
+                    boton.Visible = activa && sinGestion;
             }
         }
 
@@ -134,6 +140,20 @@ namespace AspxMvc.GestionTributaria
 
         protected void gvOrdenes_RowCommand(object sender, GridViewCommandEventArgs e)
         {
+            if (e.CommandName == "GestionarOrden")
+            {
+                try
+                {
+                    int venta = Convert.ToInt32(e.CommandArgument);
+                    if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
+                        throw new InvalidOperationException("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + ".");
+                    OrdenesDevolucionesGestionService.Gestionar(venta, UsuarioActual);
+                    MostrarMensaje("Orden enviada a Órdenes en Análisis.", true);
+                    CargarOrdenes();
+                }
+                catch (Exception ex) { MostrarMensaje(ex.Message, false); }
+                return;
+            }
             if (e.CommandName != "DevolverComercial" && e.CommandName != "DevolverServicio" && e.CommandName != "DevolverCobranza")
                 return;
             try
@@ -156,6 +176,19 @@ namespace AspxMvc.GestionTributaria
                 MostrarMensaje(ex.Message, false);
             }
             CargarOrdenes();
+        }
+
+        protected void btnEnviarProcesar_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
+                    throw new InvalidOperationException("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + ".");
+                OrdenesDevolucionesGestionService.EnviarProcesarACobranza(Convert.ToInt32(((LinkButton)sender).CommandArgument), UsuarioActual);
+                MostrarMensaje("Orden enviada directamente a Cobranza.", true);
+                CargarOrdenes();
+            }
+            catch (Exception ex) { MostrarMensaje(ex.Message, false); }
         }
 
         protected string FormatearDetalle(object detalle, object desde, object hasta, object especificaciones)

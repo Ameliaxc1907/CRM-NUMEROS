@@ -1,0 +1,218 @@
+using System;
+using System.Data;
+using System.IO;
+using System.Linq;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+
+namespace AspxMvc.GestionTributaria
+{
+    public partial class OrdenesDevolucionesGestion : UserControl
+    {
+        public string Bandeja { get; set; }
+        public string Area { get; set; }
+        protected Label lblTitulo, lblMensaje, lblMensajeModal, lblCaso, lblImporteVenta, lblImporte;
+        protected TextBox txtFiltro, txtImporte, txtObservacion, txtNumero;
+        protected GridView gvOrdenes, gvHistorial;
+        protected Panel pnlContenido, pnlModal, pnlImporte, pnlPreanalisis, pnlDecision, pnlTramite, pnlDestino;
+        protected HiddenField hfVenta;
+        protected DropDownList ddlDecision, ddlDestino;
+        protected FileUpload archivo;
+        protected HyperLink lnkEvidencia, lnkHistorial, lnkCartera;
+        protected CheckBox chkEnLinea;
+        protected Button btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento;
+        private int Usuario { get { int id; return int.TryParse(Convert.ToString(Session["userId"]), out id) ? id : 0; } }
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            if (Usuario <= 0) { Visible = false; return; }
+            if (string.IsNullOrEmpty(Bandeja)) Bandeja = "DEVUELTAS";
+            if (string.IsNullOrEmpty(Area)) Area = "COMERCIAL";
+            lblTitulo.Text = Bandeja == "ANALISIS" ? "Órdenes en Análisis — Preanálisis"
+                : Bandeja == "ACEPTADAS" ? "Órdenes Aceptadas" : Bandeja == "COBRANZA" ? "Órdenes en Cobranza" : "Órdenes Devueltas";
+            var manager = ScriptManager.GetCurrent(Page);
+            if (manager != null)
+                foreach (var boton in new[] { btnGuardar, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento }) manager.RegisterPostBackControl(boton);
+            if (!Page.IsPostBack) Cargar();
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            base.OnPreRender(e);
+            if (Page.IsPostBack)
+                ScriptManager.RegisterStartupScript(this, GetType(), "ordenesGestionRespuesta",
+                    "if(window.AppGlobalLoader){window.AppGlobalLoader.hide();}", true);
+        }
+
+        protected void Buscar(object sender, EventArgs e) { gvOrdenes.PageIndex = 0; Cargar(); }
+        protected void Paginar(object sender, GridViewPageEventArgs e) { gvOrdenes.PageIndex = e.NewPageIndex; Cargar(); }
+        protected void Cerrar(object sender, EventArgs e) { pnlModal.Visible = false; Cargar(); }
+        protected void Devolver(object sender, EventArgs e) { pnlDestino.Visible = true; }
+
+        private void Cargar()
+        {
+            try
+            {
+                if (!OrdenesDevolucionesGestionService.EstructuraDisponible())
+                {
+                    pnlContenido.Visible = false;
+                    Mensaje("Ejecute manualmente " + OrdenesDevolucionesGestionService.Script + " para habilitar estas etapas.");
+                    return;
+                }
+                gvOrdenes.DataSource = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, txtFiltro.Text);
+                gvOrdenes.DataBind();
+            }
+            catch (Exception ex) { pnlContenido.Visible = false; Mensaje(ex.Message); }
+        }
+
+        protected void Gestionar(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "Gestionar") return;
+            int venta;
+            if (!int.TryParse(Convert.ToString(e.CommandArgument), out venta)) return;
+            AbrirGestion(venta);
+        }
+
+        private void AbrirGestion(int venta)
+        {
+            try
+            {
+                DataTable datos = OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta);
+                if (datos.Rows.Count != 1) throw new InvalidOperationException("La orden ya cambió de etapa o está asignada a otro usuario.");
+                DataRow fila = datos.Rows[0];
+                hfVenta.Value = venta.ToString();
+                lblImporte.Text = Bandeja == "ANALISIS" ? "Valor recuperable estimado (USD)" : "Valor a cobrar por el servicio (USD)";
+                lblCaso.Text = Server.HtmlEncode(Convert.ToString(fila["Cliente"]) + " · " + fila["Proceso"] + " · " + fila["Servicio"] + " · " + fila["Periodo"]);
+                if (Bandeja == "ANALISIS") lblCaso.Text += Server.HtmlEncode(" · Responsable: " + Convert.ToString(Session["userName"]) + " · " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+                lblImporteVenta.Text = "Total de la venta: USD " + Convert.ToDecimal(fila["TotalVenta"]).ToString("N2")
+                    + (fila["ValorRecuperable"] == DBNull.Value ? "" : " · Recuperable estimado: USD " + Convert.ToDecimal(fila["ValorRecuperable"]).ToString("N2"));
+                txtImporte.Text = Bandeja == "ANALISIS" ? (fila["ValorRecuperable"] == DBNull.Value ? "" : Convert.ToDecimal(fila["ValorRecuperable"]).ToString("0.00"))
+                    : (fila["ValorServicioPropuesto"] == DBNull.Value ? Convert.ToDecimal(fila["TotalVenta"]).ToString("0.00") : Convert.ToDecimal(fila["ValorServicioPropuesto"]).ToString("0.00"));
+                txtObservacion.Text = Convert.ToString(fila["Observaciones"]);
+                txtNumero.Text = "";
+                chkEnLinea.Checked = false;
+                ddlDecision.SelectedValue = fila["Aceptacion"] == DBNull.Value ? "" : Convert.ToString(fila["Aceptacion"]);
+                ddlDestino.SelectedIndex = 0;
+                ConfigurarAcciones(fila);
+                lnkEvidencia.NavigateUrl = Convert.ToString(fila["Evidencia"]);
+                lnkEvidencia.Visible = !string.IsNullOrWhiteSpace(lnkEvidencia.NavigateUrl);
+                lnkHistorial.NavigateUrl = "~/GestionTributaria/HistorialDevueltas.aspx?venta=" + venta;
+                gvHistorial.DataSource = OrdenesDevolucionesGestionService.Historial(venta, Area, Usuario, Bandeja);
+                gvHistorial.DataBind();
+                Mensaje("");
+                pnlModal.Visible = true;
+            }
+            catch (Exception ex) { Mensaje(ex.Message); Cargar(); }
+        }
+
+        private void ConfigurarAcciones(DataRow fila)
+        {
+            // Visible devuelve false cuando el popup padre sigue cerrado; usar la etapa directamente.
+            bool editaImporte = Bandeja == "ANALISIS" || Bandeja == "DEVUELTAS";
+            bool aceptada = Bandeja == "DEVUELTAS" && Convert.ToString(fila["Etapa"]) == "ACEPTADA";
+            pnlImporte.Visible = editaImporte;
+            pnlPreanalisis.Visible = Bandeja == "ANALISIS";
+            pnlDecision.Visible = Bandeja == "DEVUELTAS";
+            pnlTramite.Visible = Bandeja == "ACEPTADAS";
+            pnlDestino.Visible = false;
+            btnGuardar.Visible = editaImporte;
+            btnDevolver.Visible = Bandeja == "ANALISIS";
+            btnCobranza.Visible = aceptada;
+            btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
+            bool pagoPrevio = OrdenesDevolucionesGestionService.RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToInt32(fila["Grupo"]), Convert.ToString(fila["condicionesPago"]));
+            bool retornoSinPago = Bandeja == "ACEPTADAS" && Convert.ToString(fila["Etapa"]) == "ORDENES_ACEPTADAS"
+                && OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])) && Convert.ToInt32(fila["Grupo"]) == 2
+                && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
+            btnCobranza.Visible = aceptada || retornoSinPago;
+            btnAnalisis.Enabled = !pagoPrevio || (Bandeja == "COBRANZA"
+                && Convert.ToDecimal(fila["TotalVenta"]) > 0 && Convert.ToDecimal(fila["PagoRegistrado"]) >= Convert.ToDecimal(fila["TotalVenta"])
+                && fila["ValorServicioPropuesto"] != DBNull.Value && Convert.ToDecimal(fila["ValorServicioPropuesto"]) == Convert.ToDecimal(fila["TotalVenta"]));
+            btnAnalisis.ToolTip = btnAnalisis.Enabled ? "Envío manual a Órdenes Aceptadas" : "Requiere pago completo confirmado por Cobranza.";
+            btnSeguimiento.Visible = Bandeja == "ACEPTADAS";
+            btnSeguimiento.Enabled = !retornoSinPago;
+            lnkCartera.Visible = Bandeja == "COBRANZA";
+            lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/GestionCartera.aspx";
+        }
+
+        protected void Ejecutar(object sender, EventArgs e)
+        {
+            string rutaNueva = null;
+            try
+            {
+                int venta;
+                if (!int.TryParse(hfVenta.Value, out venta)) throw new InvalidOperationException("Seleccione una orden.");
+                if (OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta).Rows.Count != 1)
+                    throw new InvalidOperationException("La orden ya no está disponible en esta bandeja.");
+                var boton = (Button)sender;
+                if (boton == btnGuardar || boton == btnEnviarDestino)
+                {
+                    string evidencia = SubirEvidencia(out rutaNueva);
+                    decimal importe = OrdenesDevolucionesGestionService.Importe(txtImporte.Text, Bandeja == "ANALISIS");
+                    if (Bandeja == "ANALISIS")
+                    {
+                        if (boton == btnEnviarDestino && ddlDestino.SelectedValue == "") throw new InvalidOperationException("Seleccione el departamento manualmente.");
+                        OrdenesDevolucionesGestionService.GuardarPreanalisis(venta, importe, txtObservacion.Text, evidencia, Usuario,
+                            boton == btnEnviarDestino ? ddlDestino.SelectedValue : null);
+                    }
+                    else if (Bandeja == "DEVUELTAS")
+                        OrdenesDevolucionesGestionService.Decidir(venta, ddlDecision.SelectedValue, importe, txtObservacion.Text, evidencia, Usuario, Area);
+                    else throw new InvalidOperationException("Acción no disponible en esta etapa.");
+                }
+                else if (boton == btnCobranza) OrdenesDevolucionesGestionService.EnviarACobranza(venta, Usuario, Area);
+                else if (boton == btnAnalisis) OrdenesDevolucionesGestionService.EnviarAAnalisis(venta, Usuario, Area);
+                else if (boton == btnSeguimiento) OrdenesDevolucionesGestionService.EnviarASeguimiento(venta, txtNumero.Text, chkEnLinea.Checked, Usuario);
+                else throw new InvalidOperationException("Acción no válida.");
+                pnlModal.Visible = false;
+                Mensaje("Gestión guardada correctamente. Consulte la bandeja de destino.");
+                Cargar();
+            }
+            catch (Exception ex)
+            {
+                if (rutaNueva != null && File.Exists(rutaNueva)) File.Delete(rutaNueva);
+                Mensaje(ex.Message);
+                pnlModal.Visible = true;
+            }
+        }
+
+        private string SubirEvidencia(out string ruta)
+        {
+            ruta = null;
+            if (!archivo.HasFile) return null;
+            if (archivo.PostedFile.ContentLength > 4 * 1024 * 1024) throw new InvalidOperationException("La evidencia admite hasta 4 MB.");
+            string extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
+            byte[] bytes = archivo.FileBytes;
+            bool valido = extension == ".pdf" ? bytes.Length >= 5 && System.Text.Encoding.ASCII.GetString(bytes, 0, 5) == "%PDF-"
+                : extension == ".png" ? bytes.Length >= 8 && bytes.Take(8).SequenceEqual(new byte[] { 137,80,78,71,13,10,26,10 })
+                : (extension == ".jpg" || extension == ".jpeg") && bytes.Length >= 3 && bytes[0] == 255 && bytes[1] == 216 && bytes[2] == 255;
+            if (!valido) throw new InvalidOperationException("Adjunte un PDF, PNG o JPG válido.");
+            string carpeta = Server.MapPath("~/Documentos/OrdenesDevoluciones");
+            Directory.CreateDirectory(carpeta);
+            string nombre = Guid.NewGuid().ToString("N") + extension;
+            ruta = Path.Combine(carpeta, nombre);
+            File.WriteAllBytes(ruta, bytes);
+            return "~/Documentos/OrdenesDevoluciones/" + nombre;
+        }
+
+        private void Mensaje(string texto)
+        {
+            lblMensaje.Text = System.Web.HttpUtility.HtmlEncode(texto);
+            lblMensajeModal.Text = lblMensaje.Text;
+        }
+
+        protected string EtapaVisible(object etapa)
+        {
+            switch (Convert.ToString(etapa))
+            {
+                case "EN_ANALISIS": return "En preanálisis";
+                case "PENDIENTE_ACEPTACION": return "Pendiente de aceptación";
+                case "RECHAZADA": return "Rechazada";
+                case "ACEPTADA": return "Aceptada";
+                case "EN_COBRANZA": return "En Cobranza";
+                case "ORDENES_ACEPTADAS": return "En procesamiento";
+                case "EN_SEGUIMIENTO": return "En seguimiento";
+                case "FINALIZADA": return "Finalizada";
+                default: return Convert.ToString(etapa);
+            }
+        }
+    }
+}

@@ -1,0 +1,517 @@
+using System;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.Globalization;
+using System.Linq;
+
+namespace AspxMvc.GestionTributaria
+{
+    public static class OrdenesDevolucionesGestionService
+    {
+        internal const string Script = "db/20261008_001_flujo_ordenes_devoluciones.sql";
+        // Los consumidores usan s como alias de la venta; solo afecta órdenes del nuevo flujo.
+        internal const string Grupo2GestionadoSql = @"EXISTS(SELECT 1 FROM dbo.GTORDENESDEVOLUCIONES O2
+            JOIN dbo.GTOrdenDevolucionGestion G2 ON G2.OrdenId=O2.Id
+            LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C2 ON C2.ClienteId=s.idCliente
+            WHERE O2.VentaId=s.sec AND s.idServicio=61 AND ISNULL(C2.Grupo,2)=2)";
+        private static string Cadena { get { return ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString; } }
+
+        public static bool EstructuraDisponible()
+        {
+            using (var conexion = new SqlConnection(Cadena))
+            using (var comando = new SqlCommand(@"SELECT CASE WHEN OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NOT NULL
+                AND OBJECT_ID('dbo.GTOrdenDevolucionHistorial','U') IS NOT NULL
+                AND COL_LENGTH('dbo.GTORDENESDEVOLUCIONES','ValorRecuperable') IS NOT NULL
+                AND COL_LENGTH('dbo.GTORDENESDEVOLUCIONES','ValorServicioPropuesto') IS NOT NULL THEN 1 ELSE 0 END", conexion))
+            {
+                conexion.Open();
+                return Convert.ToInt32(comando.ExecuteScalar()) == 1;
+            }
+        }
+
+        internal static bool PerfilDelArea(int perfil, string area)
+        {
+            if (perfil == 1 || perfil == 7 || perfil == 13) return true;
+            return area == "ANALISIS" ? perfil == 4 || perfil == 10
+                : area == "COMERCIAL" ? perfil == 2 || perfil == 3
+                : area == "SERVICIO_CLIENTE" ? perfil == 5 || perfil == 8
+                : area == "COBRANZA" && perfil == 14;
+        }
+
+        internal static bool RequierePagoPrevio(bool terceraEdad, int grupo, string condiciones)
+        {
+            return terceraEdad ? grupo != 1 : string.Equals((condiciones ?? "").Trim(), "CONTADO", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static decimal AnticipoAplicable(string servicio, int grupo, decimal anticipo)
+        {
+            return OrdenesDevolucionesService.EsTerceraEdad(servicio) && grupo == 2 ? 0m : anticipo;
+        }
+
+        internal static decimal Importe(string texto, bool permiteCero)
+        {
+            decimal valor;
+            string normalizado = (texto ?? "").Trim().Replace(',', '.');
+            if (!decimal.TryParse(normalizado, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out valor)
+                || valor < 0 || (!permiteCero && valor == 0) || valor > 9999999999999999.99m || decimal.Round(valor, 2) != valor)
+                throw new InvalidOperationException("Ingrese un importe válido con hasta dos decimales.");
+            return valor;
+        }
+
+        internal static DataTable Consultar(string bandeja, string area, int usuario, string filtro, int venta = 0)
+        {
+            int perfil = Perfil(usuario);
+            if (!PerfilDelArea(perfil, area)) throw new InvalidOperationException("No tiene acceso a este departamento.");
+            string etapas = bandeja == "ANALISIS" ? "'EN_ANALISIS'"
+                : bandeja == "ACEPTADAS" ? "'ORDENES_ACEPTADAS'"
+                : bandeja == "COBRANZA" ? "'EN_COBRANZA'" : "'PENDIENTE_ACEPTACION','RECHAZADA','ACEPTADA'";
+            string sql = @"SELECT O.Id AS OrdenId,V.sec AS VentaId,V.proceso AS Proceso,C.nombreRazonSocial AS Cliente,
+                S.descripcion AS Servicio,CONVERT(varchar(10),O.FechaDesde,103)+' a '+CONVERT(varchar(10),O.FechaHasta,103) AS Periodo,
+                O.ValorRecuperable,O.ValorServicioPropuesto,G.Etapa,G.Aceptacion,G.Observaciones,G.Evidencia,G.FechaActualizacion,
+                ISNULL(U.usu_nombre,'') AS Responsable,ISNULL(V.total,0) AS TotalVenta,
+                ISNULL(V.EstadoPago,'PENDIENTE') AS EstadoPago,V.condicionesPago,ISNULL(CG.Grupo,2) AS Grupo,
+                CASE WHEN " + Grupo2GestionadoSql.Replace("s.", "V.") + @" THEN 0 ELSE ISNULL(V.anticipo,0) END
+                    +ISNULL((SELECT SUM(P.pago) FROM dbo.GTPAGOSERVICIOS P WHERE P.idServicio=V.sec AND ISNULL(P.estado,'') NOT IN ('ANULADO','ELIMINADO')),0)
+                    +ISNULL((SELECT SUM(P.MontoPagado) FROM dbo.CobranzaPago P JOIN dbo.CobranzaDocumento D ON D.IdDocumentoCartera=P.IdDocumentoCartera
+                    WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND D.IdOrigen=V.sec AND D.IdCliente=V.idCliente AND P.IdCliente=V.idCliente
+                        AND P.Estado NOT IN ('ANULADO','ELIMINADO')),0) AS PagoRegistrado
+                FROM dbo.GTOrdenDevolucionGestion G
+                JOIN dbo.GTORDENESDEVOLUCIONES O ON O.Id=G.OrdenId
+                JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
+                JOIN dbo.CLIENTES C ON C.codCliente=V.idCliente
+                JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
+                LEFT JOIN dbo.Usuario U ON U.usu_secuencial=G.UsuarioActualiza
+                LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD CG ON CG.ClienteId=V.idCliente
+                WHERE G.Departamento=@area AND G.Etapa IN (" + etapas + @") AND O.Estado NOT IN ('CANCELAR','FINALIZADO')
+                AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'')<>'ELIMINADO'
+                AND (@venta=0 OR V.sec=@venta)
+                AND (@filtro='' OR C.nombreRazonSocial LIKE @patron OR V.proceso LIKE @patron)
+                AND (@todo=1 OR (@area='ANALISIS' AND (ISNULL(V.asignacionUsuario,0)=@usuario
+                        OR (@perfil=4 AND ISNULL(V.asignacionUsuario,0)=0)))
+                    OR (@area<>'ANALISIS' AND EXISTS(SELECT 1 FROM GTFLUJOESTADO F
+                        WHERE F.idServicioFlujo=V.sec AND F.idReceptor=@usuario AND F.origen='FLUJO'
+                        AND F.estado='PENDIENTE' AND ISNULL(F.atendido,0)=0)))
+                ORDER BY G.FechaActualizacion DESC,O.Id DESC";
+            using (var conexion = new SqlConnection(Cadena))
+            using (var comando = new SqlCommand(sql, conexion))
+            using (var adaptador = new SqlDataAdapter(comando))
+            {
+                comando.Parameters.AddWithValue("@usuario", usuario);
+                comando.Parameters.AddWithValue("@perfil", perfil);
+                comando.Parameters.AddWithValue("@todo", perfil == 1 || perfil == 7 || perfil == 13);
+                comando.Parameters.AddWithValue("@area", area);
+                comando.Parameters.AddWithValue("@venta", venta);
+                comando.Parameters.AddWithValue("@filtro", (filtro ?? "").Trim());
+                comando.Parameters.AddWithValue("@patron", "%" + (filtro ?? "").Trim() + "%");
+                var tabla = new DataTable();
+                adaptador.Fill(tabla);
+                foreach (DataRow fila in tabla.Rows)
+                    if (OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])) && Convert.ToInt32(fila["Grupo"]) == 2)
+                        fila["EstadoPago"] = Convert.ToDecimal(fila["TotalVenta"]) > 0 && Convert.ToDecimal(fila["PagoRegistrado"]) >= Convert.ToDecimal(fila["TotalVenta"]) ? "PAGADA" : "PENDIENTE";
+                return tabla;
+            }
+        }
+
+        internal static int Perfil(int usuario)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                return db.Usuario.Where(u => u.usu_secuencial == usuario && u.usu_estado == "A")
+                    .Select(u => u.tipoUsuario).FirstOrDefault().GetValueOrDefault();
+        }
+
+        internal static DataTable Historial(int venta, string area, int usuario, string bandeja)
+        {
+            if (Consultar(bandeja, area, usuario, "", venta).Rows.Count != 1) throw new InvalidOperationException("La orden no está disponible en esta bandeja.");
+            using (var cn = new SqlConnection(Cadena))
+            using (var cmd = new SqlCommand(@"SELECT H.Fecha,U.usu_nombre AS Usuario,H.Etapa,H.Departamento,H.Aceptacion,H.ValorRecuperable,
+                H.ValorServicioPropuesto,H.Observaciones,H.Evidencia FROM dbo.GTOrdenDevolucionHistorial H
+                JOIN dbo.GTORDENESDEVOLUCIONES O ON O.Id=H.OrdenId LEFT JOIN dbo.Usuario U ON U.usu_secuencial=H.UsuarioId
+                WHERE O.VentaId=@venta ORDER BY H.Id DESC", cn))
+            using (var da = new SqlDataAdapter(cmd))
+            {
+                cmd.Parameters.AddWithValue("@venta", venta);
+                var datos = new DataTable();
+                da.Fill(datos);
+                return datos;
+            }
+        }
+
+        internal static void Gestionar(int ventaId, int usuario)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                Autorizar(db, venta, usuario, "ANALISIS");
+                var orden = Cargar(db, ventaId);
+                if (orden.Etapa != null) throw new InvalidOperationException("La orden ya fue gestionada. Revise su bandeja de destino.");
+                if (orden.Estado != "PREANALISIS") throw new InvalidOperationException("PROCESAR debe enviarse directamente a Cobranza desde el popup.");
+                Guardar(db, venta, orden, "EN_ANALISIS", "ANALISIS", null, null, null, "Orden enviada para preanálisis.", null, usuario);
+                tx.Commit();
+            }
+        }
+
+        internal static void EnviarProcesarACobranza(int ventaId, int usuario)
+        {
+            Transferir(ventaId, "COBRANZA", "Orden PROCESAR enviada directamente a Cobranza.", usuario, (db, venta) =>
+            {
+                var orden = Cargar(db, ventaId);
+                if (orden.Estado != "PROCESAR" || orden.Etapa != null)
+                    throw new InvalidOperationException("La orden ya cambió de estado o fue gestionada.");
+                bool grupo1 = OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio) && orden.Grupo == 1;
+                if (venta.total.GetValueOrDefault() <= 0 && !grupo1) throw new InvalidOperationException("La venta no tiene un valor a cobrar definido.");
+                Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA", null, venta.total > 0 ? venta.total : null,
+                    "PROCESAR: continuar la ruta autorizada; no requiere preanálisis adicional.", null, usuario);
+                if (!grupo1) PrepararCartera(db, venta, orden, venta.total.Value, usuario);
+            });
+        }
+
+        internal static void GuardarPreanalisis(int ventaId, decimal importe, string observacion, string evidencia, int usuario, string destino)
+        {
+            Importe(importe.ToString(CultureInfo.InvariantCulture), true);
+            if (destino != null && destino != "COMERCIAL" && destino != "SERVICIO_CLIENTE")
+                throw new InvalidOperationException("Seleccione Comercial o Servicio al Cliente.");
+            string mensaje = "Valor recuperable estimado: USD " + importe.ToString("N2", CultureInfo.GetCultureInfo("es-EC"))
+                + ". " + (observacion ?? "").Trim();
+            if (destino != null)
+            {
+                Transferir(ventaId, destino, mensaje, usuario, (db, venta) =>
+                {
+                    var orden = Cargar(db, ventaId);
+                    ExigirEtapa(orden, "EN_ANALISIS");
+                    Guardar(db, venta, orden, "PENDIENTE_ACEPTACION", destino, null, importe, null, observacion, evidencia, usuario);
+                });
+                return;
+            }
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                Autorizar(db, venta, usuario, "ANALISIS");
+                var orden = Cargar(db, ventaId);
+                ExigirEtapa(orden, "EN_ANALISIS");
+                Guardar(db, venta, orden, "EN_ANALISIS", "ANALISIS", null, importe, null, observacion, evidencia, usuario);
+                tx.Commit();
+            }
+        }
+
+        internal static void Decidir(int ventaId, string decision, decimal importe, string observacion, string evidencia, int usuario, string area)
+        {
+            if (decision != "ACEPTADA" && decision != "RECHAZADA") throw new InvalidOperationException("Respuesta del cliente no válida.");
+            if (area != "COMERCIAL" && area != "SERVICIO_CLIENTE") throw new InvalidOperationException("Esta decisión corresponde a Comercial o Servicio al Cliente.");
+            Importe(importe.ToString(CultureInfo.InvariantCulture), false);
+            bool enviarCobro;
+            using (var consulta = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                var venta = consulta.GTCLIENTESSERVICIOS.SingleOrDefault(v => v.sec == ventaId);
+                Autorizar(consulta, venta, usuario, area);
+                var orden = Cargar(consulta, ventaId);
+                enviarCobro = decision == "ACEPTADA" && importe == venta.total.GetValueOrDefault() && PagoPrevio(venta, orden);
+            }
+            Action<Datos.DB_9AE444_facturacionAvEntities, Datos.GTCLIENTESSERVICIOS> guardarDecision = (db, venta) =>
+            {
+                Autorizar(db, venta, usuario, area);
+                var orden = Cargar(db, ventaId);
+                if (orden.Departamento != area || (orden.Etapa != "PENDIENTE_ACEPTACION" && orden.Etapa != "RECHAZADA" && orden.Etapa != "ACEPTADA"))
+                    throw new InvalidOperationException("La orden ya no está disponible para registrar la respuesta del cliente.");
+                Guardar(db, venta, orden, decision, area, decision, null, importe, observacion, evidencia, usuario);
+            };
+            if (enviarCobro)
+            {
+                Transferir(ventaId, "COBRANZA", "Propuesta aceptada. Valor a cobrar: USD " + importe.ToString("N2") + ". " + observacion, usuario, (db, venta) =>
+                {
+                    guardarDecision(db, venta);
+                    var orden = Cargar(db, ventaId);
+                    if (!PagoPrevio(venta, orden)) throw new InvalidOperationException("Las condiciones de la orden cambiaron; vuelva a consultar.");
+                    PrepararCartera(db, venta, orden, importe, usuario);
+                    Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA", null, null, "Aceptación del cliente enviada a Cobranza.", null, usuario);
+                });
+                return;
+            }
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                guardarDecision(db, venta);
+                tx.Commit();
+            }
+        }
+
+        internal static void EnviarACobranza(int ventaId, int usuario, string area)
+        {
+            Transferir(ventaId, "COBRANZA", "Propuesta aceptada por el cliente. Gestión de cobro.", usuario, (db, venta) =>
+            {
+                var orden = Cargar(db, ventaId);
+                bool retornoSinPago = area == "ANALISIS" && orden.Etapa == "ORDENES_ACEPTADAS"
+                    && OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio) && orden.Grupo == 2;
+                if (!retornoSinPago) ExigirEtapa(orden, "ACEPTADA");
+                if (orden.Departamento != area || (!retornoSinPago && area != "COMERCIAL" && area != "SERVICIO_CLIENTE"))
+                    throw new InvalidOperationException("La orden corresponde a otro departamento.");
+                if (retornoSinPago && PagoConfirmado(db, venta) >= venta.total.GetValueOrDefault())
+                    throw new InvalidOperationException("La orden ya tiene su pago completo confirmado.");
+                if (!orden.ValorServicioPropuesto.HasValue || orden.ValorServicioPropuesto <= 0)
+                    throw new InvalidOperationException("Defina el valor a cobrar antes de enviarla.");
+                PrepararCartera(db, venta, orden, orden.ValorServicioPropuesto.Value, usuario);
+                if (retornoSinPago)
+                {
+                    VentasFlujoService.ActualizarEstadoPago(db, venta.sec);
+                    db.Entry(venta).Reload();
+                }
+                Guardar(db, venta, orden, "EN_COBRANZA", "COBRANZA", "ACEPTADA", null, null, "Propuesta aceptada enviada a Cobranza.", null, usuario);
+            });
+        }
+
+        internal static void EnviarAAnalisis(int ventaId, int usuario, string area)
+        {
+            Transferir(ventaId, "ANALISIS", "Envío manual de orden autorizada a Análisis.", usuario, (db, venta) =>
+            {
+                var orden = Cargar(db, ventaId);
+                bool desdeCobranza = orden.Etapa == "EN_COBRANZA" && area == "COBRANZA";
+                bool sinAnticipo = orden.Etapa == "ACEPTADA" && (area == "COMERCIAL" || area == "SERVICIO_CLIENTE") && !PagoPrevio(venta, orden);
+                if ((!desdeCobranza && !sinAnticipo) || orden.Departamento != area || orden.Aceptacion != "ACEPTADA")
+                    throw new InvalidOperationException("La orden no está aceptada o no corresponde a este departamento.");
+                if (PagoPrevio(venta, orden)) ExigirPagoConfirmado(db, venta, orden);
+                PrepararOportunidad(db, venta, usuario);
+                db.Database.ExecuteSqlCommand("UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='PROCESAR',FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden",
+                    new SqlParameter("@orden", orden.Id), new SqlParameter("@usuario", usuario));
+                venta.asignacionUsuario = orden.ResponsableAnalisisId;
+                Guardar(db, venta, orden, "ORDENES_ACEPTADAS", "ANALISIS", "ACEPTADA", null, null, "Envío manual a Órdenes Aceptadas.", null, usuario);
+            });
+        }
+
+        internal static void EnviarASeguimiento(int ventaId, string numero, bool enLinea, int usuario)
+        {
+            numero = (numero ?? "").Trim();
+            if (numero.Length == 0 || numero.Length > 100) throw new InvalidOperationException("Ingrese el número de trámite (hasta 100 caracteres).");
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                Autorizar(db, venta, usuario, "ANALISIS");
+                var orden = Cargar(db, ventaId);
+                ExigirEtapa(orden, "ORDENES_ACEPTADAS");
+                if (PagoPrevio(venta, orden)) ExigirPagoConfirmado(db, venta, orden);
+                int oportunidad = PrepararOportunidad(db, venta, usuario);
+                var cn = (SqlConnection)db.Database.Connection;
+                var sqlTx = (SqlTransaction)tx.UnderlyingTransaction;
+                int pendientes = db.Database.SqlQuery<int>("SELECT COUNT(*) FROM dbo.AnalisisOportunidadTramiteObservacion WHERE OportunidadId=@id AND Estado='PENDIENTE'", new SqlParameter("@id", oportunidad)).Single();
+                if (pendientes > 0) throw new InvalidOperationException("Resuelva las observaciones pendientes del trámite antes de enviarlo.");
+                if (!TramitesAnalisis.SincronizarSeguimiento(cn, sqlTx, oportunidad, numero, enLinea))
+                    throw new InvalidOperationException("No se pudo preparar Seguimiento de Trámites.");
+                db.Database.ExecuteSqlCommand(@"UPDATE dbo.AnalisisOportunidadTramite SET NumeroTramite=@numero,
+                    TramiteEnLinea=@linea,Estado='EN_SEGUIMIENTO',FechaActualizacion=GETDATE() WHERE Id=@id",
+                    new SqlParameter("@numero", numero), new SqlParameter("@linea", enLinea), new SqlParameter("@id", oportunidad));
+                Guardar(db, venta, orden, "EN_SEGUIMIENTO", "ANALISIS", "ACEPTADA", null, null, "Número de trámite: " + numero + ". Enviado a Seguimiento.", null, usuario);
+                tx.Commit();
+            }
+        }
+
+        public static void Finalizar(int seguimiento, int usuario)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var tx = db.Database.BeginTransaction())
+            {
+                int ventaId = db.Database.SqlQuery<int>(@"SELECT ISNULL(O.VentaId,0) FROM dbo.GTSEGUIMIENTOTRAMITES S
+                    JOIN dbo.AnalisisOportunidadTramite O ON O.Id=S.idOportunidad WHERE S.sec=@id", new SqlParameter("@id", seguimiento)).FirstOrDefault();
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                Autorizar(db, venta, usuario, "ANALISIS", true);
+                var orden = Cargar(db, ventaId);
+                ExigirEtapa(orden, "EN_SEGUIMIENTO");
+                var datos = db.Database.SqlQuery<Contestacion>(@"SELECT estadoCrm,estadoSri FROM dbo.GTSEGUIMIENTOTRAMITES WITH(UPDLOCK,HOLDLOCK) WHERE sec=@id AND activo=1", new SqlParameter("@id", seguimiento)).SingleOrDefault();
+                if (datos == null || (datos.estadoCrm != "CONTESTACION" && datos.estadoSri != "CONTESTACION"))
+                    throw new InvalidOperationException("Solo puede finalizar manualmente una orden en CONTESTACIÓN.");
+                if (PagoPrevio(venta, orden)) ExigirPagoConfirmado(db, venta, orden);
+                db.Database.ExecuteSqlCommand(@"UPDATE dbo.GTSEGUIMIENTOTRAMITES SET estadoCrm='FINALIZADO',activo=0,fechaActualizacion=GETDATE() WHERE sec=@id;
+                    INSERT dbo.GTSEGUIMIENTOTRAMITESLOG(idSeguimiento,tipo,mensaje) VALUES(@id,'MANUAL',@mensaje);
+                    UPDATE dbo.AnalisisOportunidadTramite SET Estado='GESTIONADO',FechaActualizacion=GETDATE() WHERE VentaId=@venta;
+                    UPDATE dbo.GTORDENESDEVOLUCIONES SET Estado='FINALIZADO',ActualizadoPor=@usuario,FechaActualizacion=GETDATE() WHERE VentaId=@venta;",
+                    new SqlParameter("@id", seguimiento), new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuario),
+                    new SqlParameter("@mensaje", "Finalización manual después de contestación. Usuario " + usuario));
+                venta.estadoProceso = 1;
+                venta.estado = "ORDEN_DEVOLUCION_FINALIZADA";
+                venta.FechaFinalizacionAnalisis = DateTime.Now;
+                venta.FechaLimiteCobroComercial = OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio) && orden.Grupo == 1
+                    ? (DateTime?)null : DateTime.Now.AddDays(10);
+                Guardar(db, venta, orden, "FINALIZADA", "ANALISIS", "ACEPTADA", null, null, "Finalización manual después de CONTESTACIÓN.", null, usuario);
+                tx.Commit();
+            }
+        }
+
+        public static bool EsGestionada(int ventaId)
+        {
+            using (var cn = new SqlConnection(Cadena))
+            using (var cmd = new SqlCommand(@"IF OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL SELECT 0;
+                ELSE SELECT COUNT(*) FROM dbo.GTOrdenDevolucionGestion G JOIN dbo.GTORDENESDEVOLUCIONES O ON O.Id=G.OrdenId WHERE O.VentaId=@venta", cn))
+            {
+                cmd.Parameters.AddWithValue("@venta", ventaId);
+                cn.Open();
+                return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+        }
+
+        private static void Transferir(int ventaId, string destino, string mensaje, int usuario,
+            Action<Datos.DB_9AE444_facturacionAvEntities, Datos.GTCLIENTESSERVICIOS> guardar)
+        {
+            if (!VentasFlujoService.DevolverVenta(ventaId, destino, mensaje, usuario, 0, guardar))
+                throw new InvalidOperationException("No se pudo enviar la orden. Verifique su asignación, el estado y los usuarios activos del departamento.");
+            if (destino == "COBRANZA") Clases.CobranzaDataAccess.InvalidarSincronizacionOrdenes();
+        }
+
+        private static void Autorizar(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, int usuario, string area, bool seguimiento = false)
+        {
+            if (venta == null) throw new InvalidOperationException("No existe la venta.");
+            int perfil = db.Usuario.Where(u => u.usu_secuencial == usuario && u.usu_estado == "A").Select(u => u.tipoUsuario).FirstOrDefault().GetValueOrDefault();
+            if (!PerfilDelArea(perfil, area)) throw new InvalidOperationException("Su perfil no puede gestionar esta etapa.");
+            if (perfil == 1 || perfil == 7 || perfil == 13) return;
+            if (area == "ANALISIS")
+            {
+                if (seguimiento) return; // Mismo equipo operativo que atiende Seguimiento de Trámites.
+                if (venta.asignacionUsuario == usuario || (perfil == 4 && venta.asignacionUsuario.GetValueOrDefault() == 0)) return;
+            }
+            else if (db.GTFLUJOESTADO.Any(f => f.idServicioFlujo == venta.sec && f.idReceptor == usuario && f.origen == "FLUJO" && f.estado == "PENDIENTE" && f.atendido != true)) return;
+            throw new InvalidOperationException("La orden está asignada a otro responsable.");
+        }
+
+        private static Orden Cargar(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            var orden = db.Database.SqlQuery<Orden>(@"SELECT O.Id,O.Estado,O.ValorRecuperable,O.ValorServicioPropuesto,O.FechaDesde,O.FechaHasta,
+                G.Etapa,G.Departamento,G.Aceptacion,G.Evidencia,G.ResponsableAnalisisId,ISNULL(C.Grupo,2) AS Grupo,S.descripcion AS Servicio,S.idServicio AS ServicioId
+                FROM dbo.GTORDENESDEVOLUCIONES O WITH(UPDLOCK,HOLDLOCK)
+                JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
+                JOIN dbo.GTSERVICIOS S ON S.idServicio=V.idServicio
+                LEFT JOIN dbo.GTOrdenDevolucionGestion G WITH(UPDLOCK,HOLDLOCK) ON G.OrdenId=O.Id
+                LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
+                WHERE O.VentaId=@venta
+                    AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION')",
+                new SqlParameter("@venta", ventaId)).SingleOrDefault();
+            if (orden == null || orden.Estado == "CANCELAR" || orden.Estado == "FINALIZADO" || !OrdenesDevolucionesService.EsServicioDevolucionId(orden.ServicioId))
+                throw new InvalidOperationException("La orden no está activa o no pertenece a los seis servicios de devoluciones.");
+            return orden;
+        }
+
+        private static void ExigirEtapa(Orden orden, string etapa)
+        {
+            if (orden.Etapa != etapa) throw new InvalidOperationException("La orden cambió de etapa; vuelva a consultar la bandeja.");
+        }
+
+        private static bool PagoPrevio(Datos.GTCLIENTESSERVICIOS venta, Orden orden)
+        {
+            return RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio), orden.Grupo, venta.condicionesPago);
+        }
+
+        private static decimal PagoConfirmado(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta)
+        {
+            return db.Database.SqlQuery<decimal>(@"SELECT
+                ISNULL((SELECT SUM(pago) FROM dbo.GTPAGOSERVICIOS WITH(UPDLOCK,HOLDLOCK) WHERE idServicio=@venta AND ISNULL(estado,'') NOT IN ('ELIMINADO','ANULADO')),0)
+                +ISNULL((SELECT SUM(P.MontoPagado) FROM dbo.CobranzaPago P WITH(UPDLOCK,HOLDLOCK) JOIN dbo.CobranzaDocumento D WITH(UPDLOCK,HOLDLOCK) ON D.IdDocumentoCartera=P.IdDocumentoCartera
+                    WHERE D.OrigenDocumento='GTCLIENTESSERVICIOS' AND D.IdOrigen=@venta AND D.IdCliente=@cliente AND P.IdCliente=@cliente
+                        AND P.Estado NOT IN ('ANULADO','ELIMINADO')),0)",
+                new SqlParameter("@venta", venta.sec), new SqlParameter("@cliente", venta.idCliente)).Single();
+        }
+
+        private static void ExigirPagoConfirmado(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, Orden orden)
+        {
+            decimal pagado = PagoConfirmado(db, venta);
+            decimal objetivo = venta.total.GetValueOrDefault();
+            if (objetivo <= 0 || pagado + AnticipoAplicable(orden.Servicio, orden.Grupo, venta.anticipo.GetValueOrDefault()) < objetivo
+                || (orden.ValorServicioPropuesto.HasValue && orden.ValorServicioPropuesto.Value != objetivo))
+                throw new InvalidOperationException("Debe existir pago completo confirmado, sin anulaciones y por el importe aprobado antes de procesar.");
+            if (venta.EstadoPago != "PAGADA")
+            {
+                VentasFlujoService.ActualizarEstadoPago(db, venta.sec);
+                db.Entry(venta).Reload();
+            }
+            if (venta.EstadoPago != "PAGADA")
+                throw new InvalidOperationException("No se pudo confirmar el estado de pago de la venta.");
+        }
+
+        private static void PrepararCartera(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, Orden orden, decimal importe, int usuario)
+        {
+            // No convertir una propuesta distinta en otro cargo sobre una venta ya existente.
+            if (importe != venta.total.GetValueOrDefault())
+                throw new InvalidOperationException("El valor a cobrar propuesto difiere del total de la venta. Concilie la obligación de la venta antes de remitirla a Cartera; no se generará otro cargo.");
+            if (OrdenesDevolucionesService.EsTerceraEdad(orden.Servicio) && orden.Grupo == 1) return;
+            db.Database.ExecuteSqlCommand(@"DECLARE @cantidad int=(SELECT COUNT(*) FROM dbo.CobranzaDocumento WITH(UPDLOCK,HOLDLOCK)
+                    WHERE OrigenDocumento='GTCLIENTESSERVICIOS' AND IdOrigen=@venta);
+                IF @cantidad>1 THROW 51101,'Existen cuentas duplicadas para esta venta; revise Cartera antes de continuar.',1;
+                IF EXISTS(SELECT 1 FROM dbo.CobranzaDocumento WHERE OrigenDocumento='GTCLIENTESSERVICIOS' AND IdOrigen=@venta
+                    AND (IdCliente<>@cliente OR MontoOriginal<>@importe))
+                    THROW 51101,'La cuenta existente no coincide con el cliente o importe aprobado.',1;
+                IF @cantidad=0
+                BEGIN
+                    DECLARE @pagado decimal(18,2)=ISNULL((SELECT SUM(pago) FROM dbo.GTPAGOSERVICIOS WITH(UPDLOCK,HOLDLOCK)
+                        WHERE idServicio=@venta AND ISNULL(estado,'') NOT IN ('ELIMINADO','ANULADO')),0);
+                    DECLARE @saldo decimal(18,2)=CASE WHEN @importe-@anticipo-@pagado>0 THEN @importe-@anticipo-@pagado ELSE 0 END;
+                    INSERT dbo.CobranzaDocumento(IdCliente,OrigenDocumento,IdOrigen,NumeroDocumento,FechaEmision,FechaVencimiento,
+                        MontoOriginal,MontoPagado,SaldoPendiente,EstadoCobranza,Activo,UsuarioRegistro)
+                    VALUES(@cliente,'GTCLIENTESSERVICIOS',@venta,@proceso,CAST(GETDATE() AS date),@vencimiento,@importe,@pagado,
+                        @saldo,CASE WHEN @saldo=0 THEN 'COBRADO_TOTAL' WHEN @pagado>0 THEN 'COBRADO_PARCIAL' ELSE 'PENDIENTE' END,1,@usuario);
+                END;",
+                new SqlParameter("@venta", venta.sec), new SqlParameter("@cliente", venta.idCliente), new SqlParameter("@importe", importe),
+                new SqlParameter("@proceso", venta.proceso ?? "VENTA-" + venta.sec), new SqlParameter("@vencimiento", (object)venta.FechaEntrega ?? DBNull.Value),
+                new SqlParameter("@anticipo", AnticipoAplicable(orden.Servicio, orden.Grupo, venta.anticipo.GetValueOrDefault())), new SqlParameter("@usuario", usuario));
+        }
+
+        private static int PrepararOportunidad(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, int usuario)
+        {
+            return db.Database.SqlQuery<int>(@"IF NOT EXISTS(SELECT 1 FROM dbo.AnalisisOportunidadTramite WITH(UPDLOCK,HOLDLOCK) WHERE VentaId=@venta)
+                INSERT dbo.AnalisisOportunidadTramite(VentaId,ClienteId,ClienteCreadoPorOportunidad,LineaServicioId,ServicioId,FechaIngreso,FechaEntrega,
+                    MesDesde,AnioDesde,MesHasta,AnioHasta,ValorSolicitado,Tasa,Estado,UsuarioRegistroId)
+                SELECT V.sec,V.idCliente,0,ISNULL(V.lineaServicio,''),V.idServicio,CAST(COALESCE(V.FechaVenta,V.fechaRegistro,GETDATE()) AS date),
+                    CAST(COALESCE(V.FechaEntrega,GETDATE()) AS date),MONTH(O.FechaDesde),YEAR(O.FechaDesde),MONTH(O.FechaHasta),YEAR(O.FechaHasta),
+                    ISNULL(V.valorReclamo,0),V.TasaDevolucion,'EN_ANALISIS',@usuario
+                FROM dbo.GTCLIENTESSERVICIOS V JOIN dbo.GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec WHERE V.sec=@venta;
+                IF EXISTS(SELECT 1 FROM dbo.AnalisisOportunidadTramite WHERE VentaId=@venta AND Estado NOT IN ('REPOSITORIO','EN_ANALISIS'))
+                    THROW 51101,'Este caso ya tiene un trámite en otra etapa.',1;
+                UPDATE dbo.AnalisisOportunidadTramite SET Estado='EN_ANALISIS',FechaActualizacion=GETDATE() WHERE VentaId=@venta;
+                SELECT Id FROM dbo.AnalisisOportunidadTramite WHERE VentaId=@venta;",
+                new SqlParameter("@venta", venta.sec), new SqlParameter("@usuario", usuario)).Single();
+        }
+
+        private static void Guardar(Datos.DB_9AE444_facturacionAvEntities db, Datos.GTCLIENTESSERVICIOS venta, Orden orden,
+            string etapa, string area, string aceptacion, decimal? recuperable, decimal? honorarios, string observacion, string evidencia, int usuario)
+        {
+            if ((observacion ?? "").Length > 2000) throw new InvalidOperationException("La observación admite hasta 2000 caracteres.");
+            db.Database.ExecuteSqlCommand(@"UPDATE dbo.GTORDENESDEVOLUCIONES SET ValorRecuperable=COALESCE(@valor,ValorRecuperable),
+                    ValorServicioPropuesto=COALESCE(@honorarios,ValorServicioPropuesto),FechaActualizacion=GETDATE(),ActualizadoPor=@usuario WHERE Id=@orden;
+                IF NOT EXISTS(SELECT 1 FROM dbo.GTOrdenDevolucionGestion WHERE OrdenId=@orden)
+                    INSERT dbo.GTOrdenDevolucionGestion(OrdenId,Etapa,Departamento,ResponsableAnalisisId,UsuarioActualiza)
+                    VALUES(@orden,@etapa,@area,@responsable,@usuario);
+                UPDATE dbo.GTOrdenDevolucionGestion SET Etapa=@etapa,Departamento=@area,Aceptacion=COALESCE(@aceptacion,Aceptacion),
+                    Observaciones=@observacion,Evidencia=COALESCE(@evidencia,Evidencia),UsuarioActualiza=@usuario,FechaActualizacion=GETDATE() WHERE OrdenId=@orden;
+                INSERT dbo.GTOrdenDevolucionHistorial(OrdenId,Etapa,Departamento,Aceptacion,ValorRecuperable,ValorServicioPropuesto,Observaciones,Evidencia,UsuarioId)
+                    SELECT O.Id,G.Etapa,G.Departamento,G.Aceptacion,O.ValorRecuperable,O.ValorServicioPropuesto,G.Observaciones,G.Evidencia,@usuario
+                    FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTOrdenDevolucionGestion G ON G.OrdenId=O.Id WHERE O.Id=@orden;",
+                new SqlParameter("@orden", orden.Id), new SqlParameter("@etapa", etapa), new SqlParameter("@area", area),
+                new SqlParameter("@aceptacion", (object)aceptacion ?? DBNull.Value), new SqlParameter("@valor", (object)recuperable ?? DBNull.Value),
+                new SqlParameter("@honorarios", (object)honorarios ?? DBNull.Value), new SqlParameter("@observacion", (observacion ?? "").Trim()),
+                new SqlParameter("@evidencia", string.IsNullOrWhiteSpace(evidencia) ? (object)DBNull.Value : evidencia),
+                new SqlParameter("@responsable", (object)venta.asignacionUsuario ?? DBNull.Value), new SqlParameter("@usuario", usuario));
+            db.SaveChanges();
+        }
+
+        internal sealed class Orden
+        {
+            public int Id { get; set; }
+            public string Estado { get; set; }
+            public string Etapa { get; set; }
+            public string Departamento { get; set; }
+            public string Aceptacion { get; set; }
+            public string Evidencia { get; set; }
+            public int? ResponsableAnalisisId { get; set; }
+            public decimal? ValorRecuperable { get; set; }
+            public decimal? ValorServicioPropuesto { get; set; }
+            public DateTime FechaDesde { get; set; }
+            public DateTime FechaHasta { get; set; }
+            public byte Grupo { get; set; }
+            public string Servicio { get; set; }
+            public int ServicioId { get; set; }
+        }
+        internal sealed class Contestacion
+        {
+            public string estadoCrm { get; set; }
+            public string estadoSri { get; set; }
+        }
+    }
+}
