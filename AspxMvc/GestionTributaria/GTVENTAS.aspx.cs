@@ -1826,7 +1826,7 @@ namespace AspxMvc
                 ? string.Empty
                 : ddlCotParam2.SelectedItem.Text.Trim().ToLowerInvariant();
 
-            txtDetalle.Text = "Servicio de firma electrónica con vigencia de " + duracion
+            txtDetalle.Text = "Firma electrónica con vigencia de " + duracion
                 + (string.IsNullOrEmpty(tipoDocumento) ? "." : " para " + tipoDocumento + ".");
             txtDetalle.ReadOnly = false;
         }
@@ -3756,6 +3756,20 @@ namespace AspxMvc
                         lr.Add(new requisitoLista() { Id = 2, Descripcion = "Información de pasivos" });
                         lr.Add(new requisitoLista() { Id = 3, Descripcion = "Información patrimonial anterior" });
                         lr.Add(new requisitoLista() { Id = 4, Descripcion = "Información de cónyuge" });
+                    }
+
+                    if (ServicioEs(NormalizarTextoCotizacion(srvNombre), "FIRMA", "ELECTRONICA"))
+                    {
+                        bool sociedad = tipoCliente == "2";
+                        lr.Clear();
+                        lr.Add(new requisitoLista() { Id = 1, Descripcion = sociedad
+                            ? "Cédula de la persona que va a firmar, con todos sus datos visibles (anverso y reverso)"
+                            : "Cédula de la persona con todos sus datos visibles (anverso y reverso)" });
+                        lr.Add(new requisitoLista() { Id = 2, Descripcion = sociedad ? "RUC de la empresa" : "RUC de la persona natural" });
+                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Selfie con el anverso de la cédula" });
+                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "En caso de tercera edad, video con los datos indicados por Kathy" });
+                        if (sociedad)
+                            lr.Add(new requisitoLista() { Id = 5, Descripcion = "Si quien firma no es el representante legal, adjuntar un documento que confirme su autorización para firmar" });
                     }
 
                     if (lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")

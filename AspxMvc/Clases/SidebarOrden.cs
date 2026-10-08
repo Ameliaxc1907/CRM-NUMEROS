@@ -30,6 +30,7 @@ namespace AspxMvc.Clases
 
         public static DataTable ObtenerMenus(int perfil)
         {
+            SidebarAdministrativo.RegistrarMenus();
             const string query = @";WITH Permitidos AS (
                 SELECT M.id, M.padre, M.descripcion, M.tipo, M.url FROM dbo.MENU M
                 WHERE @perfil = 1
@@ -50,6 +51,7 @@ namespace AspxMvc.Clases
                 comando.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
                 var tabla = new DataTable();
                 adaptador.Fill(tabla);
+                SidebarAdministrativo.NormalizarModulo(tabla);
                 PromoverHistorialDevueltas(tabla);
                 return tabla;
             }

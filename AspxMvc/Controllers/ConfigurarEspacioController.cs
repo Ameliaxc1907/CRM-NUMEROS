@@ -430,12 +430,9 @@ namespace AspxMvc.Controllers
                 return Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
             }
 
-            string modulo = Convert.ToString(Session["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
-            bool autorizado = modulo == "ADMINISRTADOR"
-                              || modulo == "ADMINISTRATIVO"
-                              || modulo == "RRHH"
-                              || modulo == "RECURSOS HUMANOS"
-                              || modulo == "TALENTO HUMANO";
+            int perfil;
+            bool autorizado = int.TryParse(Convert.ToString(Session["tipouser"]), out perfil)
+                && SidebarAdministrativo.ObtenerAccesos(usuarioId, perfil).Contains("configurar-espacio");
             return autorizado ? null : RedirectToAction("Index", "Home");
         }
 

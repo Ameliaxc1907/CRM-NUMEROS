@@ -15,6 +15,8 @@ namespace AspxMvc
         private string ObtenerModuloActual()
         {
             string ruta = Convert.ToString(Request.AppRelativeCurrentExecutionFilePath ?? string.Empty).ToUpperInvariant();
+            if (ruta.StartsWith("~/RRHH/", StringComparison.Ordinal))
+                return "ADMINISTRATIVO";
             if (ruta == "~/PRINCIPALCONFIGURACION.ASPX" || ruta == "~/GESTIONTRIBUTARIA/CRMCONFIGURACION.ASPX")
                 return "CONFIG";
 
@@ -108,10 +110,14 @@ namespace AspxMvc
         }
         private void cargaMenu()
         {
+            if (ObtenerModuloActual().Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase))
+                Clases.SidebarAdministrativo.RegistrarMenus();
             EnlazarMenu(ObtenerMenuUsuario());
         }
         private void cargaMenuTodos()
         {
+            if (ObtenerModuloActual().Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase))
+                Clases.SidebarAdministrativo.RegistrarMenus();
             EnlazarMenu(ObtenerMenuAdministrador());
         }
 
@@ -137,7 +143,7 @@ namespace AspxMvc
 
         private string ObtenerClaveMenu()
         {
-            return "MenuLateralV4|" + Convert.ToString(Session["tipouser"]) + "|" + Convert.ToString(Session["userId"]) + "|" + ObtenerModuloActual();
+            return "MenuLateralV5|" + Convert.ToString(Session["tipouser"]) + "|" + Convert.ToString(Session["userId"]) + "|" + ObtenerModuloActual();
         }
 
         private DataTable ObtenerMenuUsuario()
@@ -181,6 +187,8 @@ namespace AspxMvc
 
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             string modulo = ObtenerModuloActual();
+            string filtroModulo = modulo.Equals("ADMINISTRATIVO", StringComparison.OrdinalIgnoreCase)
+                ? "TIPO IN ('RRHH','ADMINISTRATIVO')" : "TIPO = '" + modulo + "'";
             string cliente360 = new[] { "ANALISIS", "EXPERTICIA", "COBRANZA" }
                 .Contains(modulo.ToUpperInvariant())
                 ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'CLIENTE 360'"
@@ -193,7 +201,7 @@ namespace AspxMvc
                 ? " OR LOWER(REPLACE(LTRIM(RTRIM(url)),'~/','')) = 'gestiontributaria/historialdevueltas.aspx'"
                 : string.Empty;
             menu = sql.EjecutarConsulta(
-                "select id,padre,descripcion,url from menu WHERE TIPO = '" + modulo + "'" + cliente360 + ventasDevueltas + historialDevueltas,
+                "select id,padre,descripcion,url from menu WHERE " + filtroModulo + cliente360 + ventasDevueltas + historialDevueltas,
                 null).Tables[0];
             Session[cacheKey] = menu.Copy();
             return menu;

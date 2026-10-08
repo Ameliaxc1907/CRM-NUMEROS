@@ -5,6 +5,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -40,6 +41,7 @@ namespace AspxMvc.GestionTributaria
 
             txtBuscar.Attributes["list"] = "feSugerenciasBusqueda";
             chkCorreoAdjuntarEvidencia.InputAttributes["class"] = "radPreventDecorate";
+            chkFacturaFinalizada.InputAttributes["class"] = "radPreventDecorate";
 
             if (!IsPostBack)
             {
@@ -49,6 +51,14 @@ namespace AspxMvc.GestionTributaria
                 if (int.TryParse(Request.QueryString["servicio"], out seleccionada) && seleccionada > 0)
                     MostrarGestion(seleccionada, false);
             }
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            bool abierta = pnlGestion.Visible && pnlNuevaFactura.Visible && hfFacturaModalAbierto.Value == "1";
+            pnlNuevaFactura.CssClass = "fe-invoice-modal" + (abierta ? " is-open" : string.Empty);
+            pnlNuevaFactura.Attributes["aria-hidden"] = abierta ? "false" : "true";
+            base.OnPreRender(e);
         }
 
         private void CargarSugerenciasBusqueda(DataTable ventas)
@@ -86,7 +96,7 @@ namespace AspxMvc.GestionTributaria
         protected void btnLimpiar_Click(object sender, EventArgs e)
         {
             txtBuscar.Text = string.Empty;
-            ddlEstado.SelectedValue = "10";
+            ddlEstado.SelectedValue = "ACTIVAS";
             txtFechaDesde.Text = string.Empty;
             txtFechaHasta.Text = string.Empty;
             gvVentas.PageIndex = 0;
@@ -561,9 +571,159 @@ namespace AspxMvc.GestionTributaria
             btnVerRespuestaGestion.Visible = !soloLectura
                 && FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
                     ventaId, UsuarioActual, "FACTURACION ELECTRONICA") != null;
+            ViewState["FacturaSoloLectura"] = soloLectura;
+            pnlNuevaFactura.Visible = !soloLectura;
+            btnNuevaFactura.Visible = !soloLectura;
+            CargarDatosOrdenFactura(ventaId);
+            LimpiarNuevaFactura();
             CargarFacturasProceso(ventaId);
             CargarContactoCliente(ventaId, evidencia);
             pnlGestion.Visible = true;
+        }
+
+        private void CargarDatosOrdenFactura(int ventaId)
+        {
+            DatosOrdenFacturaElectronica datos = FacturacionElectronicaFlujoService.ObtenerDatosOrdenFactura(ventaId);
+            txtFacturaAsesor.Text = datos == null ? string.Empty : datos.Asesor;
+            txtFacturaSistema.Text = datos == null ? string.Empty : datos.SistemaFacturacion;
+            txtFacturaClienteNumeros.Text = datos == null ? string.Empty : datos.ClienteNumeros;
+            txtFacturaRuc.Text = datos == null ? string.Empty : datos.Ruc;
+        }
+
+        private decimal LeerImporteFactura(TextBox campo, string nombre, decimal? sugerido = null)
+        {
+            if (string.IsNullOrWhiteSpace(campo.Text) && sugerido.HasValue)
+                return sugerido.Value;
+            decimal importe;
+            if (!FacturacionElectronicaFlujoService.IntentarLeerDecimalFactura(campo.Text, out importe))
+                throw new InvalidOperationException("Ingrese un valor válido para " + nombre + ", usando coma o punto decimal sin separadores de miles.");
+            return importe;
+        }
+
+        protected void btnAgregarFactura_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
+            {
+                MostrarErrorFactura("Seleccione una orden para registrar la factura.");
+                return;
+            }
+            try
+            {
+                int facturaId = 0;
+                if (!string.IsNullOrWhiteSpace(hfFacturaId.Value) && !int.TryParse(hfFacturaId.Value, out facturaId))
+                    throw new InvalidOperationException("El registro seleccionado no es válido.");
+                decimal cantidad = LeerImporteFactura(txtFacturaCantidad, "cantidad");
+                decimal unitario = LeerImporteFactura(txtFacturaUnitario, "valor unitario");
+                decimal base0 = LeerImporteFactura(txtFacturaIva0, "facturación IVA 0 %", 0m);
+                decimal base15 = LeerImporteFactura(txtFacturaIva15, "facturación IVA 15 %",
+                    Math.Max(0m, decimal.Round(cantidad * unitario, 2, MidpointRounding.AwayFromZero) - base0));
+                decimal iva = LeerImporteFactura(txtFacturaIva, "IVA 15 %",
+                    decimal.Round(base15 * 0.15m, 2, MidpointRounding.AwayFromZero));
+                decimal total = LeerImporteFactura(txtFacturaTotal, "total", base0 + base15 + iva);
+                FacturacionElectronicaFlujoService.RegistrarFactura(ventaId, UsuarioActual, new FacturaProcesoElectronico
+                {
+                    IdFactura = facturaId, FechaEmision = txtFacturaFecha.Text.Trim(),
+                    ClienteFactura = txtFacturaClienteFactura.Text.Trim(), Direccion = txtFacturaDireccion.Text.Trim(),
+                    Telefono = txtFacturaTelefono.Text.Trim(), Correo = txtFacturaCorreo.Text.Trim(),
+                    Concepto = txtFacturaConcepto.Text.Trim(), Detalle = txtFacturaDetalle.Text.Trim(),
+                    Cantidad = cantidad, ValorUnitario = unitario, FacturacionIva0 = base0,
+                    FacturacionIva15 = base15, Iva15 = iva, Total = total,
+                    Observacion = txtFacturaObservacion.Text.Trim(), Finalizada = chkFacturaFinalizada.Checked
+                });
+                LimpiarNuevaFactura();
+                CargarFacturasProceso(ventaId);
+                MostrarMensaje("Registro de facturación guardado correctamente.", true);
+            }
+            catch (InvalidOperationException ex) { MostrarErrorFactura(ex.Message); }
+            catch (Exception)
+            {
+                MostrarErrorFactura("No se pudo guardar el registro de facturación. Si el problema continúa, contacte al administrador.");
+            }
+        }
+
+        private void MostrarErrorFactura(string mensaje)
+        {
+            lblFacturaMensaje.Text = HttpUtility.HtmlEncode(mensaje);
+            lblFacturaMensaje.Visible = true;
+            hfFacturaModalAbierto.Value = "1";
+        }
+
+        protected void btnNuevaFactura_Click(object sender, EventArgs e)
+        {
+            if (Convert.ToBoolean(ViewState["FacturaSoloLectura"])) return;
+            LimpiarNuevaFactura();
+            hfFacturaModalAbierto.Value = "1";
+        }
+
+        protected void gvFacturasProceso_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "EditarFactura" && e.CommandName != "FinalizarFactura") return;
+            int ventaId, facturaId;
+            if (Convert.ToBoolean(ViewState["FacturaSoloLectura"]) || !int.TryParse(hfVentaId.Value, out ventaId)
+                || !int.TryParse(Convert.ToString(e.CommandArgument), out facturaId)) return;
+            try
+            {
+                if (e.CommandName == "FinalizarFactura")
+                {
+                    FacturacionElectronicaFlujoService.FinalizarFactura(ventaId, facturaId, UsuarioActual);
+                    if (hfFacturaId.Value == facturaId.ToString(CultureInfo.InvariantCulture)) chkFacturaFinalizada.Checked = true;
+                    CargarFacturasProceso(ventaId);
+                    MostrarMensaje("Registro marcado como finalizado.", true);
+                    return;
+                }
+                FacturaProcesoElectronico factura = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId)
+                    .FirstOrDefault(a => a.IdFactura == facturaId);
+                if (factura == null) throw new InvalidOperationException("No se encontró el registro en esta orden.");
+                hfFacturaId.Value = factura.IdFactura.ToString(CultureInfo.InvariantCulture);
+                txtFacturaAsesor.Text = factura.Asesor ?? string.Empty;
+                txtFacturaFecha.Text = factura.FechaEmision ?? string.Empty;
+                txtFacturaSistema.Text = factura.SistemaFacturacion ?? string.Empty;
+                txtFacturaClienteNumeros.Text = factura.ClienteNumeros ?? string.Empty;
+                txtFacturaClienteFactura.Text = factura.ClienteFactura ?? string.Empty;
+                txtFacturaRuc.Text = factura.Ruc ?? string.Empty;
+                txtFacturaDireccion.Text = factura.Direccion ?? string.Empty;
+                txtFacturaTelefono.Text = factura.Telefono ?? string.Empty;
+                txtFacturaCorreo.Text = factura.Correo ?? string.Empty;
+                txtFacturaConcepto.Text = factura.Concepto ?? string.Empty;
+                txtFacturaDetalle.Text = factura.Detalle ?? string.Empty;
+                txtFacturaObservacion.Text = factura.Observacion ?? string.Empty;
+                txtFacturaCantidad.Text = factura.Cantidad.ToString("0.####", CultureInfo.InvariantCulture);
+                txtFacturaUnitario.Text = factura.ValorUnitario.ToString("0.####", CultureInfo.InvariantCulture);
+                txtFacturaIva0.Text = factura.FacturacionIva0.ToString("0.00", CultureInfo.InvariantCulture);
+                txtFacturaIva15.Text = factura.FacturacionIva15.ToString("0.00", CultureInfo.InvariantCulture);
+                txtFacturaIva.Text = factura.Iva15.ToString("0.00", CultureInfo.InvariantCulture);
+                txtFacturaTotal.Text = factura.Total.ToString("0.00", CultureInfo.InvariantCulture);
+                chkFacturaFinalizada.Checked = factura.Finalizada;
+                btnAgregarFactura.Text = "Guardar cambios";
+                lblFacturaMensaje.Visible = false;
+                hfFacturaModalAbierto.Value = "1";
+            }
+            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
+            catch (Exception) { MostrarMensaje("No se pudo cargar o finalizar el registro de facturación.", false); }
+        }
+
+        private void LimpiarNuevaFactura()
+        {
+            hfFacturaModalAbierto.Value = "0";
+            lblFacturaMensaje.Visible = false;
+            hfFacturaId.Value = string.Empty;
+            txtFacturaFecha.Text = string.Empty;
+            txtFacturaClienteFactura.Text = string.Empty;
+            txtFacturaDireccion.Text = string.Empty;
+            txtFacturaTelefono.Text = string.Empty;
+            txtFacturaCorreo.Text = string.Empty;
+            txtFacturaConcepto.Text = string.Empty;
+            txtFacturaDetalle.Text = string.Empty;
+            txtFacturaObservacion.Text = string.Empty;
+            txtFacturaCantidad.Text = string.Empty;
+            txtFacturaUnitario.Text = string.Empty;
+            txtFacturaIva0.Text = string.Empty;
+            txtFacturaIva15.Text = string.Empty;
+            txtFacturaIva.Text = string.Empty;
+            txtFacturaTotal.Text = string.Empty;
+            chkFacturaFinalizada.Checked = false;
+            btnAgregarFactura.Text = "Guardar factura";
         }
 
         private void CargarFacturasProceso(int ventaId)
@@ -854,7 +1014,6 @@ namespace AspxMvc.GestionTributaria
         {
             FacturacionElectronicaFlujoService.RestaurarRetornosEnGestion();
             CargarAvisoRetornos();
-            CargarIndicadores();
             CargarVentas();
         }
 
@@ -886,34 +1045,6 @@ namespace AspxMvc.GestionTributaria
                         ddlComercialDevolucion.Items.Add(new ListItem(
                             Convert.ToString(lector["usu_nombre"]),
                             Convert.ToString(lector["usu_secuencial"])));
-                }
-            }
-        }
-
-        private void CargarIndicadores()
-        {
-            const string consulta = @"
-                SELECT
-                    SUM(CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) = 0 THEN 1 ELSE 0 END) AS Pendientes,
-                    SUM(CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0 THEN 1 ELSE 0 END) AS EnGestion,
-                    SUM(CASE WHEN V.estadoProceso = 1 THEN 1 ELSE 0 END) AS Finalizadas
-                FROM GTCLIENTESSERVICIOS V
-                INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
-                WHERE S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'PAQUETE DE FACTURACION')
-                  AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
-                  AND ISNULL(V.estadoEliminado, 'NO') <> 'SI';";
-
-            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
-            using (SqlCommand comando = new SqlCommand(consulta, conexion))
-            {
-                conexion.Open();
-                using (SqlDataReader lector = comando.ExecuteReader())
-                {
-                    if (!lector.Read())
-                        return;
-                    lblPendientes.Text = LeerEntero(lector["Pendientes"]).ToString(CultureInfo.InvariantCulture);
-                    lblEnGestion.Text = LeerEntero(lector["EnGestion"]).ToString(CultureInfo.InvariantCulture);
-                    lblFinalizadas.Text = LeerEntero(lector["Finalizadas"]).ToString(CultureInfo.InvariantCulture);
                 }
             }
         }

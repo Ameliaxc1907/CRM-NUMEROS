@@ -81,6 +81,7 @@ namespace AspxMvc.PaginasUsuarios
         }
         private void CrearDataSet()
         {
+            Clases.SidebarAdministrativo.RegistrarMenus();
             var sql = new Clases.sqlMetodos();
             string consulta;
             consulta = @"select descripcion as NombreNodo,id as IdentificadorNodo,

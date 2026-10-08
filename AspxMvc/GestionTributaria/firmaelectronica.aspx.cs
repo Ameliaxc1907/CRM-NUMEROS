@@ -103,7 +103,7 @@ namespace AspxMvc.GestionTributaria
         protected void btnLimpiar_Click(object sender, EventArgs e)
         {
             txtBuscar.Text = string.Empty;
-            ddlEstado.SelectedValue = EsSolicitudAlertas ? "ALERTAS" : "10";
+            ddlEstado.SelectedValue = EsSolicitudAlertas ? "ALERTAS" : "ACTIVAS";
             txtFechaDesde.Text = string.Empty;
             txtFechaHasta.Text = string.Empty;
             gvVentas.PageIndex = 0;
@@ -818,7 +818,6 @@ namespace AspxMvc.GestionTributaria
         {
             FacturacionElectronicaFlujoService.RestaurarRetornosEnGestion();
             CargarAvisoRetornos();
-            CargarIndicadores();
             CargarVentas();
         }
 
@@ -850,34 +849,6 @@ namespace AspxMvc.GestionTributaria
                         ddlComercialDevolucion.Items.Add(new ListItem(
                             Convert.ToString(lector["usu_nombre"]),
                             Convert.ToString(lector["usu_secuencial"])));
-                }
-            }
-        }
-
-        private void CargarIndicadores()
-        {
-            const string consulta = @"
-                SELECT
-                    SUM(CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) = 0 THEN 1 ELSE 0 END) AS Pendientes,
-                    SUM(CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0 THEN 1 ELSE 0 END) AS EnGestion,
-                    SUM(CASE WHEN V.estadoProceso = 1 THEN 1 ELSE 0 END) AS Finalizadas
-                FROM GTCLIENTESSERVICIOS V
-                INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
-                WHERE S.descripcion COLLATE Latin1_General_CI_AI = 'FIRMA ELECTRONICA'
-                  AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
-                  AND ISNULL(V.estadoEliminado, 'NO') <> 'SI';";
-
-            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
-            using (SqlCommand comando = new SqlCommand(consulta, conexion))
-            {
-                conexion.Open();
-                using (SqlDataReader lector = comando.ExecuteReader())
-                {
-                    if (!lector.Read())
-                        return;
-                    lblPendientes.Text = LeerEntero(lector["Pendientes"]).ToString(CultureInfo.InvariantCulture);
-                    lblEnGestion.Text = LeerEntero(lector["EnGestion"]).ToString(CultureInfo.InvariantCulture);
-                    lblFinalizadas.Text = LeerEntero(lector["Finalizadas"]).ToString(CultureInfo.InvariantCulture);
                 }
             }
         }

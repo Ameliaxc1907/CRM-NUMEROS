@@ -645,8 +645,8 @@
             <div class="fe-field">
                 <label for="<%= ddlEstado.ClientID %>">Estado</label>
                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="fe-select">
-                    <asp:ListItem Value="ACTIVAS">Activas</asp:ListItem>
-                    <asp:ListItem Value="10" Selected="True">Pendiente</asp:ListItem>
+                    <asp:ListItem Value="ACTIVAS" Selected="True">Activas</asp:ListItem>
+                    <asp:ListItem Value="10">Pendiente</asp:ListItem>
                     <asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
                     <asp:ListItem Value="6">Análisis</asp:ListItem>
                     <asp:ListItem Value="11">Cobranza</asp:ListItem>
@@ -668,21 +668,6 @@
                 <asp:Button ID="btnLimpiar" runat="server" Text="LIMPIAR" CssClass="fe-btn fe-btn--secondary" OnClick="btnLimpiar_Click" />
                 <asp:Button ID="btnConsultar" runat="server" Text="CONSULTAR" CssClass="fe-btn" OnClick="btnConsultar_Click" />
             </div>
-        </section>
-
-        <section class="fe-metrics" aria-label="Resumen de ventas">
-            <article class="fe-metric">
-                <span class="fe-metric-label">Pendientes</span>
-                <asp:Label ID="lblPendientes" runat="server" Text="0" CssClass="fe-metric-value"></asp:Label>
-            </article>
-            <article class="fe-metric">
-                <span class="fe-metric-label">En gestión</span>
-                <asp:Label ID="lblEnGestion" runat="server" Text="0" CssClass="fe-metric-value"></asp:Label>
-            </article>
-            <article class="fe-metric">
-                <span class="fe-metric-label">Finalizadas</span>
-                <asp:Label ID="lblFinalizadas" runat="server" Text="0" CssClass="fe-metric-value"></asp:Label>
-            </article>
         </section>
 
         <asp:Panel ID="pnlMensaje" runat="server" Visible="False">

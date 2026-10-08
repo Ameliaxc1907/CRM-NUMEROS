@@ -32,35 +32,38 @@ namespace AspxMvc.GestionTributaria
         public string Ruta { get; set; }
     }
 
-    internal sealed class FacturaProcesoElectronico
+    internal sealed class DatosOrdenFacturaElectronica
     {
-        public string FechaEmision { get; set; }
-        public string NumFactura { get; set; }
+        public string Asesor { get; set; }
+        public string SistemaFacturacion { get; set; }
+        public string ClienteNumeros { get; set; }
         public string Ruc { get; set; }
-        public string RazonSocial { get; set; }
-        public string Concepto { get; set; }
-        public decimal? Base { get; set; }
-        public int? Tarifa { get; set; }
-        public decimal? ValorAlIva { get; set; }
-        public string Casilla { get; set; }
-        public string ActividadAplicada { get; set; }
-        public string VentasACredito { get; set; }
+        public string DetalleVenta { get; set; }
     }
 
-    internal sealed class FacturaProcesoElectronicoOrigen
+    internal sealed class FacturaProcesoElectronico
     {
+        public int IdFactura { get; set; }
+        public string Asesor { get; set; }
         public string FechaEmision { get; set; }
-        public string Serie { get; set; }
-        public string NumeroFactura { get; set; }
+        public string DetalleVenta { get; set; }
+        public string SistemaFacturacion { get; set; }
+        public string ClienteNumeros { get; set; }
+        public string ClienteFactura { get; set; }
         public string Ruc { get; set; }
-        public string RazonSocial { get; set; }
+        public string Direccion { get; set; }
+        public string Telefono { get; set; }
+        public string Correo { get; set; }
         public string Concepto { get; set; }
-        public decimal? Base { get; set; }
-        public int? Tarifa { get; set; }
-        public decimal? ValorAlIva { get; set; }
-        public string Casilla { get; set; }
-        public string ActividadAplicada { get; set; }
-        public decimal? VentasCredito { get; set; }
+        public string Detalle { get; set; }
+        public decimal Cantidad { get; set; }
+        public decimal ValorUnitario { get; set; }
+        public decimal FacturacionIva0 { get; set; }
+        public decimal FacturacionIva15 { get; set; }
+        public decimal Iva15 { get; set; }
+        public decimal Total { get; set; }
+        public string Observacion { get; set; }
+        public bool Finalizada { get; set; }
     }
 
     internal static class FacturacionElectronicaFlujoService
@@ -258,64 +261,153 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private const string FiltroOrdenFacturaEditable = @"
+            V.sec = @venta AND V.estadoProceso = 10 AND V.asignacionUsuario = @usuario
+            AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
+            AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
+            AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'PAQUETE DE FACTURACION')";
+
+        internal static DatosOrdenFacturaElectronica ObtenerDatosOrdenFactura(int ventaId)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+                return ObtenerDatosOrdenFactura(db, ventaId);
+        }
+
+        private static DatosOrdenFacturaElectronica ObtenerDatosOrdenFactura(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            DatosOrdenFacturaElectronica datos = db.Database.SqlQuery<DatosOrdenFacturaElectronica>(@"
+                SELECT ISNULL(U.usu_nombre, 'Sin asesor registrado') AS Asesor, '' AS SistemaFacturacion,
+                       ISNULL(C.nombreRazonSocial, '') AS ClienteNumeros,
+                       ISNULL(C.numeroIdentificacion, '') AS Ruc, V.Detalle AS DetalleVenta
+                  FROM GTCLIENTESSERVICIOS V
+                  INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                  LEFT JOIN Usuario U ON U.usu_secuencial = V.idUser
+                 WHERE V.sec = @venta", new SqlParameter("@venta", ventaId)).FirstOrDefault();
+            if (datos != null)
+                datos.SistemaFacturacion = ObtenerProveedor(datos.DetalleVenta);
+            return datos;
+        }
+
         internal static List<FacturaProcesoElectronico> ObtenerFacturas(int ventaId)
         {
-            if (ventaId <= 0)
-                return new List<FacturaProcesoElectronico>();
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                List<FacturaProcesoElectronico> facturas = db.Database.SqlQuery<FacturaProcesoElectronico>(@"
+                    SELECT F.IdFactura, ISNULL(U.usu_nombre, 'Sin asesor registrado') AS Asesor, '' AS SistemaFacturacion,
+                           CONVERT(varchar(10), F.FechaEmision, 23) AS FechaEmision, V.Detalle AS DetalleVenta,
+                           ISNULL(C.nombreRazonSocial, '') AS ClienteNumeros, F.RazonSocial AS ClienteFactura,
+                           ISNULL(C.numeroIdentificacion, '') AS Ruc, F.Direccion, F.Telefono, F.Correo, F.Concepto,
+                           F.Detalle, F.Cantidad, F.ValorUnitario, F.FacturacionIva0, F.FacturacionIva15,
+                           F.ValorAlIva AS Iva15, F.Total, F.Observacion, F.Finalizada
+                      FROM dbo.FacturacionElectronicaFacturas F
+                      INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = F.VentaId
+                      INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                      LEFT JOIN Usuario U ON U.usu_secuencial = V.idUser
+                     WHERE F.VentaId = @venta ORDER BY F.IdFactura",
+                    new SqlParameter("@venta", ventaId)).ToList();
+                foreach (FacturaProcesoElectronico factura in facturas)
+                    factura.SistemaFacturacion = ObtenerProveedor(factura.DetalleVenta);
+                return facturas;
+            }
+        }
+
+        internal static bool IntentarLeerDecimalFactura(string texto, out decimal valor)
+        {
+            // Coma y punto se aceptan como separador decimal; no se aceptan separadores de miles.
+            return decimal.TryParse((texto ?? string.Empty).Trim().Replace(',', '.'),
+                NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out valor);
+        }
+
+        private static bool ImporteFacturaValido(decimal importe, int decimales)
+        {
+            return importe >= 0 && importe <= 999999999.99m && decimal.Round(importe, decimales) == importe;
+        }
+
+        internal static void RegistrarFactura(int ventaId, int usuarioId, FacturaProcesoElectronico factura)
+        {
+            DateTime fecha;
+            if (factura == null || !DateTime.TryParseExact(factura.FechaEmision, "yyyy-MM-dd",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
+                throw new InvalidOperationException("Ingrese una fecha de emisión válida.");
+            if (string.IsNullOrWhiteSpace(factura.ClienteFactura) || factura.ClienteFactura.Length > 300
+                || string.IsNullOrWhiteSpace(factura.Concepto) || factura.Concepto.Length > 1000)
+                throw new InvalidOperationException("Ingrese el cliente de la factura (máximo 300 caracteres) y el concepto (máximo 1000).");
+            if ((factura.Direccion ?? string.Empty).Length > 500 || (factura.Telefono ?? string.Empty).Length > 50
+                || (factura.Correo ?? string.Empty).Length > 254 || (factura.Detalle ?? string.Empty).Length > 2000
+                || (factura.Observacion ?? string.Empty).Length > 2000)
+                throw new InvalidOperationException("Revise la longitud de la dirección, el teléfono, el correo, el detalle y la observación.");
+            if (!string.IsNullOrWhiteSpace(factura.Correo))
+            {
+                try
+                {
+                    if (new System.Net.Mail.MailAddress(factura.Correo).Address != factura.Correo)
+                        throw new FormatException();
+                }
+                catch (FormatException) { throw new InvalidOperationException("Ingrese un correo válido."); }
+            }
+            if (factura.IdFactura < 0 || factura.Cantidad <= 0 || !ImporteFacturaValido(factura.Cantidad, 4)
+                || !ImporteFacturaValido(factura.ValorUnitario, 4) || !ImporteFacturaValido(factura.FacturacionIva0, 2)
+                || !ImporteFacturaValido(factura.FacturacionIva15, 2) || !ImporteFacturaValido(factura.Iva15, 2)
+                || !ImporteFacturaValido(factura.Total, 2) || !ImporteFacturaValido(factura.FacturacionIva0 + factura.FacturacionIva15, 2))
+                throw new InvalidOperationException("Ingrese cantidad mayor a cero e importes no negativos. Cantidad y valor unitario admiten hasta 4 decimales; los demás importes, hasta 2.");
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
-                List<FacturaProcesoElectronicoOrigen> facturas = db.Database.SqlQuery<FacturaProcesoElectronicoOrigen>(@"
-                    WITH FacturasRelacionadas AS
-                    (
-                        SELECT CONVERT(varchar, I.fechaEmision, 103) AS FechaEmision,
-                               I.serie AS Serie, I.numFactura AS NumeroFactura,
-                               I.ruc AS Ruc, I.razonSocial AS RazonSocial, I.concepto AS Concepto,
-                               I.[base] AS [Base], I.tarifa AS Tarifa, I.valorAlIva AS ValorAlIva,
-                               I.casilla AS Casilla, I.ventasCredIva AS VentasCredito,
-                               (SELECT TOP (1) A.descripcion
-                                  FROM GTACTIVIDADESPARAM A
-                                 WHERE A.idActividad = I.tipoFacturacion
-                                   AND (A.tipo = 'I' OR A.tipo = 'T')
-                                 ORDER BY A.sec) AS ActividadAplicada,
-                               I.numDocumento AS NumeroDocumento,
-                               CASE
-                                   WHEN I.idServicio = V.sec AND EXISTS
-                                       (SELECT 1 FROM GTINICIAL M
-                                         WHERE M.sec = I.idMovimiento
-                                           AND M.idServicio = V.sec
-                                           AND M.idCli = V.idCliente) THEN 1
-                                   WHEN I.idServicio = V.sec THEN 2
-                                   ELSE 3
-                               END AS PrioridadRelacion
-                          FROM GTCLIENTESSERVICIOS V
-                          INNER JOIN gtingresos I ON I.idCliente = V.idCliente
-                         WHERE V.sec = @venta
-                           AND I.estado = 'true'
-                           AND I.tipo = 'IVA'
-                    )
-                    SELECT FechaEmision, Serie, NumeroFactura, Ruc, RazonSocial, Concepto,
-                           [Base], Tarifa, ValorAlIva, Casilla, VentasCredito, ActividadAplicada
-                      FROM FacturasRelacionadas
-                     WHERE PrioridadRelacion =
-                           (SELECT MIN(PrioridadRelacion) FROM FacturasRelacionadas)
-                     ORDER BY NumeroDocumento",
-                    new SqlParameter("@venta", ventaId)).ToList();
+                string consulta = factura.IdFactura == 0 ? @"
+                    INSERT INTO dbo.FacturacionElectronicaFacturas
+                        (VentaId, FechaEmision, Ruc, RazonSocial, Concepto, [Base], Tarifa, ValorAlIva,
+                         VentasACredito, CreadoPorId,
+                         Direccion, Telefono, Correo, Detalle, Cantidad, ValorUnitario,
+                         FacturacionIva0, FacturacionIva15, Total, Observacion, Finalizada)
+                    SELECT V.sec, @fecha, ISNULL(C.numeroIdentificacion, ''), @clienteFactura, @concepto, @base, @tarifa, @iva,
+                           0, @usuario,
+                           @direccion, @telefono, @correo, @detalle, @cantidad, @unitario,
+                           @base0, @base15, @total, @observacion, @finalizada
+                      FROM GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK)
+                      INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                      INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                     WHERE " + FiltroOrdenFacturaEditable : @"
+                    UPDATE F SET FechaEmision = @fecha, Ruc = ISNULL(C.numeroIdentificacion, ''), RazonSocial = @clienteFactura,
+                           Concepto = @concepto, [Base] = @base, Tarifa = @tarifa, ValorAlIva = @iva,
+                           Direccion = @direccion, Telefono = @telefono, Correo = @correo, Detalle = @detalle,
+                           Cantidad = @cantidad, ValorUnitario = @unitario, FacturacionIva0 = @base0,
+                           FacturacionIva15 = @base15, Total = @total, Observacion = @observacion, Finalizada = @finalizada
+                      FROM dbo.FacturacionElectronicaFacturas F
+                      INNER JOIN GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK) ON V.sec = F.VentaId
+                      INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                      INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
+                     WHERE F.IdFactura = @id AND " + FiltroOrdenFacturaEditable;
+                int guardadas = db.Database.ExecuteSqlCommand(consulta,
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId), new SqlParameter("@id", factura.IdFactura),
+                    new SqlParameter("@fecha", fecha.Date),
+                    new SqlParameter("@clienteFactura", factura.ClienteFactura.Trim()), new SqlParameter("@concepto", factura.Concepto.Trim()),
+                    new SqlParameter("@base", factura.FacturacionIva0 + factura.FacturacionIva15),
+                    new SqlParameter("@tarifa", factura.FacturacionIva15 > 0 ? 15 : 0), new SqlParameter("@iva", factura.Iva15),
+                    new SqlParameter("@direccion", (factura.Direccion ?? string.Empty).Trim()),
+                    new SqlParameter("@telefono", (factura.Telefono ?? string.Empty).Trim()),
+                    new SqlParameter("@correo", (factura.Correo ?? string.Empty).Trim()),
+                    new SqlParameter("@detalle", (factura.Detalle ?? string.Empty).Trim()), new SqlParameter("@cantidad", factura.Cantidad),
+                    new SqlParameter("@unitario", factura.ValorUnitario), new SqlParameter("@base0", factura.FacturacionIva0),
+                    new SqlParameter("@base15", factura.FacturacionIva15), new SqlParameter("@total", factura.Total),
+                    new SqlParameter("@observacion", (factura.Observacion ?? string.Empty).Trim()), new SqlParameter("@finalizada", factura.Finalizada));
+                if (guardadas != 1)
+                    throw new InvalidOperationException("La orden ya no está asignada a usted, no está activa o el registro no pertenece a esta orden.");
+            }
+        }
 
-                return facturas.Select(factura => new FacturaProcesoElectronico
-                {
-                    FechaEmision = factura.FechaEmision,
-                    NumFactura = FormatearDocumento(factura.Serie, factura.NumeroFactura),
-                    Ruc = factura.Ruc,
-                    RazonSocial = factura.RazonSocial,
-                    Concepto = factura.Concepto,
-                    Base = factura.Base,
-                    Tarifa = factura.Tarifa,
-                    ValorAlIva = factura.ValorAlIva,
-                    Casilla = factura.Casilla,
-                    ActividadAplicada = factura.ActividadAplicada,
-                    VentasACredito = TieneValorCredito(factura.VentasCredito) ? "SI" : "NO"
-                }).ToList();
+        internal static void FinalizarFactura(int ventaId, int facturaId, int usuarioId)
+        {
+            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                int actualizadas = db.Database.ExecuteSqlCommand(@"
+                    UPDATE F SET Finalizada = 1
+                      FROM dbo.FacturacionElectronicaFacturas F
+                      INNER JOIN GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK) ON V.sec = F.VentaId
+                      INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
+                     WHERE F.IdFactura = @id AND " + FiltroOrdenFacturaEditable,
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@id", facturaId), new SqlParameter("@usuario", usuarioId));
+                if (actualizadas != 1)
+                    throw new InvalidOperationException("No puede finalizar este registro: revise la orden y su asignación.");
             }
         }
 
@@ -790,46 +882,6 @@ namespace AspxMvc.GestionTributaria
         private static string TextoOpcional(string valor)
         {
             return string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
-        }
-
-        private static bool TieneValorCredito(object valor)
-        {
-            if (valor == null || valor == DBNull.Value)
-                return false;
-
-            decimal numero;
-            return decimal.TryParse(Convert.ToString(valor), out numero) && numero > 0;
-        }
-
-        private static string FormatearDocumento(object serieObj, object numeroObj)
-        {
-            string serie = ValorTexto(serieObj).Replace("-", "").Replace(" ", "");
-            string numero = ValorTexto(numeroObj).Trim();
-
-            if (string.IsNullOrEmpty(numero))
-                return string.Empty;
-
-            if (numero.IndexOf('-') >= 0)
-                return numero;
-
-            string numeroLimpio = numero.Replace(" ", "");
-            long numeroNumerico;
-            if (long.TryParse(numeroLimpio, out numeroNumerico) && numeroLimpio.Length < 9)
-                numeroLimpio = numeroLimpio.PadLeft(9, '0');
-
-            if (string.IsNullOrEmpty(serie))
-                return numeroLimpio;
-
-            string serieFormateada = serie;
-            if (serie.Length >= 6)
-                serieFormateada = serie.Substring(0, 3) + "-" + serie.Substring(3, 3);
-
-            return serieFormateada + "-" + numeroLimpio;
-        }
-
-        private static string ValorTexto(object valor)
-        {
-            return valor == null || valor == DBNull.Value ? string.Empty : Convert.ToString(valor).Trim();
         }
 
         private static string Limitar(string valor, int maximo)
