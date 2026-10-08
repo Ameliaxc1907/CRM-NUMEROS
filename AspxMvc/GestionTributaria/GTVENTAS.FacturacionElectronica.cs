@@ -9,6 +9,8 @@ namespace AspxMvc
     public partial class GTVENTAS
     {
         protected System.Web.UI.HtmlControls.HtmlGenericControl divDetalleFacturacion;
+        protected System.Web.UI.HtmlControls.HtmlGenericControl tituloPlanesFacturacion, ayudaPlanesFacturacion,
+            proveedorPlanesFacturacion, documentosPlanesFacturacion, recargaPersonalizadaEfact, notaRecargaEfact;
 
         private bool EsServicioElectronicoRevision()
         {
@@ -135,25 +137,73 @@ namespace AspxMvc
             public int? CantidadDocumentos { get; set; }
             public string Documentos { get; set; }
             public decimal TotalConIva { get; set; }
+            public decimal? PrecioSinIva { get; set; }
+            public string TextoTarjeta { get; set; }
             public string Descripcion { get; set; }
         }
 
         private static readonly PlanFacturacionElectronica[] PlanesFacturacionElectronica =
         {
-            new PlanFacturacionElectronica { Codigo = "25", CantidadDocumentos = 25, Documentos = "25 documentos", TotalConIva = 11.50m, Descripcion = "Una recarga simple para comenzar." },
-            new PlanFacturacionElectronica { Codigo = "120", CantidadDocumentos = 120, Documentos = "120 documentos", TotalConIva = 31.74m, Descripcion = "Equilibrio ideal para la operación diaria." },
-            new PlanFacturacionElectronica { Codigo = "600", CantidadDocumentos = 600, Documentos = "600 documentos", TotalConIva = 69.00m, Descripcion = "Mayor capacidad para una operación constante." },
-            new PlanFacturacionElectronica { Codigo = "ILIMITADO", CantidadDocumentos = null, Documentos = "Documentos ilimitados durante 1 año", TotalConIva = 90.00m, Descripcion = "Emisión ilimitada durante un año." }
+            new PlanFacturacionElectronica { Codigo = "25", CantidadDocumentos = 25, Documentos = "25 documentos", TotalConIva = 11.50m, TextoTarjeta = "Recarga inicial", Descripcion = "Una recarga simple para comenzar." },
+            new PlanFacturacionElectronica { Codigo = "120", CantidadDocumentos = 120, Documentos = "120 documentos", TotalConIva = 31.74m, TextoTarjeta = "Recomendado", Descripcion = "Equilibrio ideal para la operación diaria." },
+            new PlanFacturacionElectronica { Codigo = "600", CantidadDocumentos = 600, Documentos = "600 documentos", TotalConIva = 69.00m, TextoTarjeta = "Operación constante", Descripcion = "Mayor capacidad para una operación constante." },
+            new PlanFacturacionElectronica { Codigo = "ILIMITADO", CantidadDocumentos = null, Documentos = "Documentos ilimitados durante 1 año", TotalConIva = 90.00m, TextoTarjeta = "Mayor ahorro", Descripcion = "Emisión ilimitada durante un año." }
         };
+
+        private static readonly Dictionary<string, PlanFacturacionElectronica[]> PlanesPorProveedorFacturacion =
+            new Dictionary<string, PlanFacturacionElectronica[]>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Efact", PlanesFacturacionElectronica },
+                { "Contifico", new[] { CrearPaqueteFacturacion(48, 26.65m), CrearPaqueteFacturacion(120, 53.17m), CrearPaqueteFacturacion(480, 80.47m) } },
+                { "iConta", new[] { CrearPaqueteFacturacion(25, 11.05m), CrearPaqueteFacturacion(48, 16.58m), CrearPaqueteFacturacion(120, 33.14m) } }
+            };
+
+        private static PlanFacturacionElectronica CrearPaqueteFacturacion(int documentos, decimal precioSinIva)
+        {
+            return new PlanFacturacionElectronica
+            {
+                Codigo = documentos.ToString(CultureInfo.InvariantCulture), CantidadDocumentos = documentos,
+                Documentos = documentos + " documentos", PrecioSinIva = precioSinIva,
+                TotalConIva = precioSinIva + decimal.Round(precioSinIva * 0.15m, 2, MidpointRounding.AwayFromZero),
+                TextoTarjeta = "Precio sin IVA", Descripcion = "Paquete de " + documentos + " documentos."
+            };
+        }
+
+        private PlanFacturacionElectronica[] ObtenerPlanesProveedorFacturacion()
+        {
+            PlanFacturacionElectronica[] planes;
+            return EsPaqueteFacturacionSeleccionado() && PlanesPorProveedorFacturacion.TryGetValue(
+                ddlProveedorFacturacionElectronica.SelectedValue, out planes) ? planes : new PlanFacturacionElectronica[0];
+        }
 
         private PlanFacturacionElectronica ObtenerPlanFacturacionElectronica(string codigo)
         {
-            foreach (PlanFacturacionElectronica plan in PlanesFacturacionElectronica)
+            PlanFacturacionElectronica[] planes = ObtenerPlanesProveedorFacturacion();
+            foreach (PlanFacturacionElectronica plan in planes)
             {
                 if (string.Equals(plan.Codigo, codigo, StringComparison.OrdinalIgnoreCase))
                     return plan;
             }
-            return PlanesFacturacionElectronica[0];
+            return EsProveedorEfactSeleccionado() && planes.Length > 0 ? planes[0] : null;
+        }
+
+        private string ContenidoTarjetaPlanFacturacion(PlanFacturacionElectronica plan, int indice)
+        {
+            string[] iconos =
+            {
+                "<path d=\"M7 3h10v18l-2-1.5L13 21l-2-1.5L9 21l-2-1.5V3z\"/><path d=\"M10 8h4m-4 4h4m-4 4h3\"/>",
+                "<path d=\"M5 4h14v16H5z\"/><path d=\"M8 8h8M8 12h8M8 16h5\"/>",
+                "<path d=\"M4 7l8-4 8 4-8 4-8-4z\"/><path d=\"M4 12l8 4 8-4M4 17l8 4 8-4\"/>",
+                "<path d=\"M7.5 8.5c-2.2 0-4 1.6-4 3.5s1.8 3.5 4 3.5c4 0 5-7 9-7 2.2 0 4 1.6 4 3.5s-1.8 3.5-4 3.5c-4 0-5-7-9-7z\"/>"
+            };
+            bool ilimitado = !plan.CantidadDocumentos.HasValue;
+            string cantidad = ilimitado ? "Ilimitados" : plan.CantidadDocumentos.Value.ToString(CultureInfo.InvariantCulture);
+            // LinkButton restaura Text al cargar ViewState y elimina los controles hijos; guardar la tarjeta completa en Text.
+            return "<span class=\"efact-plan-icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\">" + iconos[indice] + "</svg></span>"
+                + "<strong class=\"efact-plan-quantity" + (ilimitado ? " efact-plan-quantity--word" : string.Empty) + "\">" + cantidad + "</strong>"
+                + "<span class=\"efact-plan-unit\">" + (ilimitado ? "durante 1 a&ntilde;o" : "documentos") + "</span>"
+                + "<span class=\"efact-plan-price\">" + FormatoUsdEfact(plan.PrecioSinIva ?? plan.TotalConIva) + "</span>"
+                + "<span class=\"efact-plan-copy\">" + System.Web.HttpUtility.HtmlEncode(plan.TextoTarjeta) + "</span>";
         }
 
         private bool EsFacturacionElectronicaSeleccionada()
@@ -334,8 +384,32 @@ namespace AspxMvc
             string proveedor = GestionTributaria.FacturacionElectronicaFlujoService
                 .NormalizarProveedor(ProveedorFacturacionSeleccionado());
             bool esEfact = EsPaqueteFacturacionSeleccionado() && string.Equals(proveedor, "Efact", StringComparison.OrdinalIgnoreCase);
+            PlanFacturacionElectronica[] planes = ObtenerPlanesProveedorFacturacion();
+            bool tienePlanes = planes.Length > 0;
             pnlOtroProveedorFacturacion.Visible = ddlProveedorFacturacionElectronica.SelectedValue == GestionTributaria.FacturacionElectronicaFlujoService.OtroProveedor;
-            pnlConfiguracionEfact.Visible = esEfact;
+            pnlConfiguracionEfact.Visible = tienePlanes;
+            recargaPersonalizadaEfact.Visible = notaRecargaEfact.Visible = esEfact;
+            if (tienePlanes)
+            {
+                tituloPlanesFacturacion.InnerText = esEfact ? "Plan / Recarga e-fact" : "Planes " + proveedor;
+                ayudaPlanesFacturacion.InnerText = esEfact
+                    ? "Seleccione la cantidad de documentos. Los precios mostrados ya incluyen IVA."
+                    : "Seleccione un paquete. Los precios mostrados no incluyen IVA.";
+                proveedorPlanesFacturacion.InnerText = proveedor;
+                documentosPlanesFacturacion.InnerText = esEfact ? "Documentos de la recarga" : "Documentos del paquete";
+                LinkButton[] botones = { btnEfact25, btnEfact120, btnEfact600, btnEfactIlimitado };
+                for (int i = 0; i < botones.Length; i++)
+                {
+                    botones[i].Visible = i < planes.Length;
+                    if (!botones[i].Visible) continue;
+                    PlanFacturacionElectronica plan = planes[i];
+                    botones[i].CommandArgument = plan.Codigo;
+                    botones[i].Text = ContenidoTarjetaPlanFacturacion(plan, i);
+                    bool seleccionado = hfFacturacionElectronicaPlan.Value == plan.Codigo;
+                    botones[i].CssClass = "efact-plan-card" + (seleccionado ? " is-selected" : "");
+                    botones[i].Attributes["aria-pressed"] = seleccionado ? "true" : "false";
+                }
+            }
 
             if (string.IsNullOrEmpty(proveedor))
             {
@@ -343,14 +417,14 @@ namespace AspxMvc
                 return;
             }
 
-            txtValorSolicitar.ReadOnly = esEfact;
-            if (!esEfact)
+            txtValorSolicitar.ReadOnly = tienePlanes;
+            if (!tienePlanes)
             {
                 hfFacturacionElectronicaPlan.Value = string.Empty;
                 return;
             }
 
-            if (inicializarEfact && string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value))
+            if (esEfact && inicializarEfact && string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value))
             {
                 hfFacturacionElectronicaPlan.Value = "25";
                 AplicarPlanFacturacionElectronica(false);
@@ -373,7 +447,7 @@ namespace AspxMvc
             List<string> lineas = (txtDetalle.Text ?? string.Empty)
                 .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(a => a.Trim())
-                .Where(a => !a.StartsWith("Recarga e-fact:", StringComparison.OrdinalIgnoreCase))
+                .Where(a => !EsDetallePlanFacturacion(a))
                 .ToList();
             txtDetalle.Text = string.Join(Environment.NewLine, lineas.ToArray());
             if (limpiarPrecio)
@@ -383,6 +457,7 @@ namespace AspxMvc
         private void AplicarPlanFacturacionElectronica(bool actualizarDetalle)
         {
             PlanFacturacionElectronica plan = ObtenerPlanFacturacionElectronica(hfFacturacionElectronicaPlan.Value);
+            if (plan == null) return;
             AplicarSeleccionFacturacionElectronica(plan.Codigo, plan.CantidadDocumentos, plan.Documentos,
                 plan.TotalConIva, plan.Descripcion, actualizarDetalle);
         }
@@ -416,16 +491,15 @@ namespace AspxMvc
                 : "Plan anual ilimitado";
 
             LinkButton[] botones = { btnEfact25, btnEfact120, btnEfact600, btnEfactIlimitado };
-            string[] codigos = { "25", "120", "600", "ILIMITADO" };
             for (int i = 0; i < botones.Length; i++)
             {
-                bool seleccionado = string.Equals(codigos[i], codigo, StringComparison.OrdinalIgnoreCase);
+                bool seleccionado = string.Equals(botones[i].CommandArgument, codigo, StringComparison.OrdinalIgnoreCase);
                 botones[i].CssClass = "efact-plan-card" + (seleccionado ? " is-selected" : "");
                 botones[i].Attributes["aria-pressed"] = seleccionado ? "true" : "false";
             }
 
             if (actualizarDetalle || string.IsNullOrWhiteSpace(txtDetalle.Text) ||
-                txtDetalle.Text.IndexOf("Recarga e-fact:", StringComparison.OrdinalIgnoreCase) >= 0)
+                txtDetalle.Text.Split(new[] { '\r', '\n' }).Any(EsDetallePlanFacturacion))
             {
                 ActualizarDetalleFacturacionElectronica(documentos, totalConIva);
             }
@@ -441,17 +515,28 @@ namespace AspxMvc
 
             foreach (string linea in actuales)
             {
-                if (!linea.TrimStart().StartsWith("Recarga e-fact:", StringComparison.OrdinalIgnoreCase))
+                if (!EsDetallePlanFacturacion(linea))
                     lineas.Add(linea.Trim());
             }
 
-            lineas.Add("Recarga e-fact: " + documentos + " por " + FormatoUsdEfact(totalConIva) +
-                " (precio final con IVA incluido). La recarga no caduca.");
+            bool esEfact = EsProveedorEfactSeleccionado();
+            lineas.Add((esEfact ? "Recarga e-fact: " : "Paquete de facturación: " + ProveedorFacturacionSeleccionado() + " - ")
+                + documentos + " por " + FormatoUsdEfact(totalConIva) + " (precio final con IVA incluido)."
+                + (esEfact ? " La recarga no caduca." : string.Empty));
             txtDetalle.Text = string.Join(Environment.NewLine, lineas.ToArray());
+        }
+
+        private static bool EsDetallePlanFacturacion(string linea)
+        {
+            linea = (linea ?? string.Empty).TrimStart();
+            return linea.StartsWith("Recarga e-fact:", StringComparison.OrdinalIgnoreCase)
+                || linea.StartsWith("Paquete de facturación:", StringComparison.OrdinalIgnoreCase);
         }
 
         private bool ProveedorFacturacionElectronicaValido()
         {
+            if (ObtenerPlanesProveedorFacturacion().Length > 0 && !EsProveedorEfactSeleccionado()
+                && ObtenerPlanFacturacionElectronica(hfFacturacionElectronicaPlan.Value) == null) return false;
             return !string.IsNullOrEmpty(GestionTributaria.FacturacionElectronicaFlujoService
                 .NormalizarProveedor(ProveedorFacturacionSeleccionado()));
         }
@@ -466,7 +551,9 @@ namespace AspxMvc
         protected void ddlProveedorFacturacionElectronica_SelectedIndexChanged(object sender, EventArgs e)
         {
             bool teniaConfiguracionEfact = !string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value)
-                || (txtDetalle.Text ?? string.Empty).IndexOf("Recarga e-fact:", StringComparison.OrdinalIgnoreCase) >= 0;
+                || (txtDetalle.Text ?? string.Empty).Split(new[] { '\r', '\n' }).Any(EsDetallePlanFacturacion);
+            if (EsPaqueteFacturacionSeleccionado())
+                LimpiarConfiguracionEfact(teniaConfiguracionEfact || ObtenerPlanesProveedorFacturacion().Length > 0);
             if (EsPaqueteFacturacionSeleccionado() && EsProveedorEfactSeleccionado())
             {
                 ConfigurarVistaProveedorFacturacionElectronica(false);
@@ -478,7 +565,9 @@ namespace AspxMvc
             {
                 LimpiarConfiguracionEfact(teniaConfiguracionEfact);
                 ConfigurarVistaProveedorFacturacionElectronica(false);
-                if (ProveedorFacturacionElectronicaValido() && !EsFacturacionElectronicaSeleccionada())
+                if (ObtenerPlanesProveedorFacturacion().Length > 0)
+                    lblMensaje.Text = "Seleccione un paquete de documentos.";
+                else if (ProveedorFacturacionElectronicaValido() && !EsFacturacionElectronicaSeleccionada())
                     lblMensaje.Text = "Ingrese manualmente el precio del servicio.";
                 calculoTotal();
             }
@@ -487,11 +576,16 @@ namespace AspxMvc
 
         protected void facturacionElectronicaPlan_Command(object sender, CommandEventArgs e)
         {
-            if (!EsPaqueteFacturacionSeleccionado() || !EsProveedorEfactSeleccionado())
+            if (ObtenerPlanesProveedorFacturacion().Length == 0)
                 return;
 
             hfFacturacionElectronicaPlan.Value = Convert.ToString(e.CommandArgument, CultureInfo.InvariantCulture);
             AplicarPlanFacturacionElectronica(true);
+            if (!EsProveedorEfactSeleccionado())
+            {
+                lblMensaje.Text = string.Empty;
+                PrepararDetalleProveedorFacturacionElectronica();
+            }
             AplicarRestriccionesPagoServicio();
         }
 

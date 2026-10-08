@@ -1747,7 +1747,7 @@ namespace AspxMvc
                 precio = ValorCombo(ddlCotParam1);
             else if (nombre == "PAQUETE DE FACTURACION")
             {
-                if (EsProveedorEfactSeleccionado())
+                if (ObtenerPlanesProveedorFacturacion().Length > 0)
                     AplicarPlanFacturacionElectronica(false);
                 else
                     calculoTotal();
