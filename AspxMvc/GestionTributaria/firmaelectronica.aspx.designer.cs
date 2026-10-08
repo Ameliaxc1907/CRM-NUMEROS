@@ -186,33 +186,6 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Button btnConsultar;
 
         /// <summary>
-        /// Control lblPendientes.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblPendientes;
-
-        /// <summary>
-        /// Control lblEnGestion.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblEnGestion;
-
-        /// <summary>
-        /// Control lblFinalizadas.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Label lblFinalizadas;
-
-        /// <summary>
         /// Control pnlMensaje.
         /// </summary>
         /// <remarks>

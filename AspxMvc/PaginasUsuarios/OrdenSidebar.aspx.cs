@@ -121,6 +121,9 @@ namespace AspxMvc.PaginasUsuarios
         private bool PerteneceAlModulo(DataRow fila)
         {
             if (SidebarOrden.EsCliente360(fila)) return true;
+            if (Perfil.SelectedValue == "1" && SidebarOrden.EsHistorialDevueltas(fila)
+                && new[] { "COMERCIAL", "ANALISIS", "EXPERTICIA", "COBRANZA" }.Contains(Modulo.SelectedValue.ToUpperInvariant()))
+                return true;
             if (string.Equals(Convert.ToString(fila["tipo"]).Trim(), Modulo.SelectedValue, StringComparison.OrdinalIgnoreCase))
                 return true;
 

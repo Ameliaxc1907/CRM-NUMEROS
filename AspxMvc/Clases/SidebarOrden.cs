@@ -30,6 +30,7 @@ namespace AspxMvc.Clases
 
         public static DataTable ObtenerMenus(int perfil)
         {
+            SidebarAdministrativo.RegistrarMenus();
             const string query = @";WITH Permitidos AS (
                 SELECT M.id, M.padre, M.descripcion, M.tipo, M.url FROM dbo.MENU M
                 WHERE @perfil = 1
@@ -50,6 +51,7 @@ namespace AspxMvc.Clases
                 comando.Parameters.Add("@perfil", SqlDbType.Int).Value = perfil;
                 var tabla = new DataTable();
                 adaptador.Fill(tabla);
+                SidebarAdministrativo.NormalizarModulo(tabla);
                 PromoverHistorialDevueltas(tabla);
                 return tabla;
             }
@@ -135,6 +137,8 @@ namespace AspxMvc.Clases
             if (rutasPermitidas == null)
                 return menu;
 
+            rutasPermitidas.Add("gestiontributaria/historialdevueltas.aspx");
+
             HashSet<string> idsPermitidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (DataRow fila in menu.Rows)
             {
@@ -188,8 +192,7 @@ namespace AspxMvc.Clases
 
         public static void PromoverHistorialDevueltas(DataTable menu)
         {
-            foreach (DataRow fila in menu.AsEnumerable().Where(f =>
-                NormalizarRutaMenu(Convert.ToString(f["url"])) == "gestiontributaria/historialdevueltas.aspx").ToList())
+            foreach (DataRow fila in menu.AsEnumerable().Where(EsHistorialDevueltas).ToList())
             {
                 string padre = Convert.ToString(fila["padre"]).Trim();
                 fila["padre"] = DBNull.Value;
@@ -204,6 +207,11 @@ namespace AspxMvc.Clases
                     menu.Rows.Remove(grupo);
                 }
             }
+        }
+
+        public static bool EsHistorialDevueltas(DataRow fila)
+        {
+            return NormalizarRutaMenu(Convert.ToString(fila["url"])) == "gestiontributaria/historialdevueltas.aspx";
         }
 
         public static void AgruparServicioCliente(DataTable menu)

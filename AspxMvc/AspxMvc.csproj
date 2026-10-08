@@ -52,6 +52,9 @@
     <Content Include="GestionTributaria\RevisionVentas.ashx" />
     <Content Include="Scripts\revision-ventas.js" />
     <Content Include="db\20261005_001_revision_ventas.sql" />
+    <Content Include="db\20261008_001_facturas_manuales.sql" />
+    <Content Include="db\20261008_002_campos_facturas_manuales.sql" />
+    <Content Include="Scripts\facturacion-manual.js" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="CrystalDecisions.CrystalReports.Engine, Version=13.0.4000.0, Culture=neutral, PublicKeyToken=692fbea5521e1304, processorArchitecture=MSIL" />
@@ -724,6 +727,7 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Clases\SidebarOrden.cs" />
+    <Compile Include="Clases\SidebarAdministrativo.cs" />
     <Compile Include="GestionTributaria\HistorialDevueltasService.cs" />
     <Compile Include="GestionTributaria\HistorialDevueltas.aspx.cs">
       <DependentUpon>HistorialDevueltas.aspx</DependentUpon>

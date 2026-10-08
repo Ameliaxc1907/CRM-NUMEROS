@@ -353,7 +353,7 @@ namespace AspxMvc
         private void ConfigurarProveedoresPaqueteFacturacion()
         {
             bool paquete = EsPaqueteFacturacionSeleccionado();
-            string[] adicionales = { "Facturador SRI", "Perseo", "Fenix" };
+            string[] adicionales = { "Facturador SRI", "iConta", "Contifico", "Perseo", "Fenix" };
             if (paquete)
             {
                 foreach (string proveedor in adicionales)
@@ -366,6 +366,10 @@ namespace AspxMvc
             {
                 if (ddlProveedorFacturacionElectronica.Items.FindByValue("Facturador SRI") == null)
                     ddlProveedorFacturacionElectronica.Items.Insert(1, new ListItem("Facturador SRI"));
+                if (ddlProveedorFacturacionElectronica.Items.FindByValue("iConta") == null)
+                    ddlProveedorFacturacionElectronica.Items.Insert(3, new ListItem("iConta"));
+                if (ddlProveedorFacturacionElectronica.Items.FindByValue("Contifico") == null)
+                    ddlProveedorFacturacionElectronica.Items.Insert(4, new ListItem("Contifico"));
                 if (ddlProveedorFacturacionElectronica.Items.FindByValue("Perseo") == null)
                     ddlProveedorFacturacionElectronica.Items.Insert(5, new ListItem("Perseo"));
                 if (ddlProveedorFacturacionElectronica.Items.FindByValue("Fenix") == null)

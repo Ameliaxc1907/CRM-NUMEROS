@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Data;
 using System.Data.SqlClient;
 using System.Configuration;
@@ -18,6 +18,55 @@ namespace AspxMvc.rrhh
 {
     public partial class AsistenciaAdmin : System.Web.UI.Page
     {
+        private HashSet<string> accesosAdministrativos;
+        protected string AccesosAdministrativosJson
+        {
+            get { return new JavaScriptSerializer().Serialize(accesosAdministrativos.ToArray()); }
+        }
+
+        protected string DashboardJson(string json)
+        {
+            return (accesosAdministrativos.Contains("tab-personal") || accesosAdministrativos.Contains("tab-gerencial"))
+                && !string.IsNullOrWhiteSpace(json) ? json : "[]";
+        }
+
+        protected override void OnInit(EventArgs e)
+        {
+            int usuario, perfil;
+            if (!int.TryParse(Convert.ToString(Session["userId"]), out usuario)
+                || !int.TryParse(Convert.ToString(Session["tipouser"]), out perfil) || usuario <= 0 || perfil <= 0)
+            {
+                Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
+                return;
+            }
+            accesosAdministrativos = SidebarAdministrativo.ObtenerAccesos(usuario, perfil);
+            if (accesosAdministrativos.Count == 0)
+                throw new HttpException(403, "Su perfil no tiene secciones administrativas asignadas.");
+            var contenido = (ContentPlaceHolder)Master.FindControl("MainContent");
+            var secciones = new Dictionary<string, string>
+            {
+                { "tab-personal", "panelPersonal" }, { "tab-horarios", "panelHorarios" },
+                { "tab-vacaciones", "panelVacaciones" }, { "tab-vestimenta", "panelVestimenta" },
+                { "tab-eventos", "panelEventos" }, { "tab-multas", "panelMultas" },
+                { "tab-rol-pagos", "panelRolPagos" }, { "tab-reportes", "panelReportes" },
+                { "tab-ficha", "panelFicha" }, { "tab-parametros", "panelParametros" }, { "tab-gerencial", "panelGerencial" }
+            };
+            foreach (var seccion in secciones)
+                contenido.FindControl(seccion.Value).Visible = accesosAdministrativos.Any(a => a.Split('/')[0] == seccion.Key);
+            contenido.FindControl("panelHorarioDiario").Visible = accesosAdministrativos.Contains("tab-horarios/horarios-diario");
+            contenido.FindControl("panelHorarioConfig").Visible = accesosAdministrativos.Contains("tab-horarios/horarios-config");
+            contenido.FindControl("panelHorarioReportes").Visible = accesosAdministrativos.Contains("tab-horarios/horarios-reportes");
+            contenido.FindControl("panelHorarioAuditoria").Visible = accesosAdministrativos.Contains("tab-horarios/horarios-auditoria");
+            contenido.FindControl("panelFiltroDashboard").Visible = accesosAdministrativos.Contains("tab-personal") || accesosAdministrativos.Contains("tab-gerencial");
+            base.OnInit(e);
+        }
+
+        private void ValidarAccesoAdministrativo(string tab, string subtab = null)
+        {
+            if (!accesosAdministrativos.Contains(SidebarAdministrativo.Clave(tab, subtab)))
+                throw new HttpException(403, "No tiene permiso para esta sección administrativa.");
+        }
+
         private bool omitirRenderPagina;
         private bool esPostbackLigero;
         private bool resumenAdministrativoCargado;
@@ -121,19 +170,27 @@ namespace AspxMvc.rrhh
         public decimal RolPagosTotalIess { get; set; }
         protected void Page_Load(object sender, EventArgs e)
         {
-            string modulo = Convert.ToString(Session["modulo"] ?? string.Empty).Trim().ToUpperInvariant();
-            bool autorizado = modulo == "ADMINISRTADOR" || modulo == "ADMINISTRATIVO";
             if (Session["userId"] == null)
             {
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx", false);
                 Context.ApplicationInstance.CompleteRequest();
                 return;
             }
-            if (!autorizado)
+            if (IsPostBack)
             {
-                Response.Redirect("~/Comercial/Index", false);
-                Context.ApplicationInstance.CompleteRequest();
-                return;
+                ValidarAccesoAdministrativo(hfActiveTab.Value, hfHorariosTab.Value);
+                string evento = Request.Form["__EVENTTARGET"] ?? string.Empty;
+                System.Web.UI.Control disparador = Page.FindControl(evento);
+                if (disparador != null && !disparador.Visible)
+                    throw new HttpException(403, "No tiene permiso para modificar esta sección administrativa.");
+                if (evento == btnPostAprobarServer.UniqueID || evento == btnPostRechazarServer.UniqueID)
+                    ValidarAccesoAdministrativo("tab-horarios", "horarios-diario");
+                foreach (string nombre in Request.Form.AllKeys.Where(n => n != null))
+                {
+                    System.Web.UI.Control control = Page.FindControl(nombre);
+                    if (control != null && !control.Visible)
+                        throw new HttpException(403, "No tiene permiso para modificar esta sección administrativa.");
+                }
             }
             if (Session["UsuarioID"] == null)
                 Session["UsuarioID"] = Session["userId"];
@@ -141,12 +198,14 @@ namespace AspxMvc.rrhh
                 Session["UsuarioNombre"] = Session["userName"] ?? "Administrador";
             if (!string.IsNullOrWhiteSpace(Request.QueryString["auditExport"]))
             {
+                ValidarAccesoAdministrativo("tab-horarios", "horarios-auditoria");
                 omitirRenderPagina = true;
                 ExportarAuditoriaDesdeQuery();
                 return;
             }
             if (!string.IsNullOrWhiteSpace(Request.QueryString["reportExport"]))
             {
+                ValidarAccesoAdministrativo("tab-horarios", "horarios-reportes");
                 omitirRenderPagina = true;
                 ExportarReporteDesdeQuery();
                 return;
@@ -166,8 +225,18 @@ namespace AspxMvc.rrhh
                 txtFechaFinGerencial.Text = hoy.ToString("yyyy-MM-dd");
                 txtFechaInicioRolPagos.Text = primerDiaMes.ToString("yyyy-MM-dd");
                 txtFechaFinRolPagos.Text = ultimoDiaMes.ToString("yyyy-MM-dd");
-                hfActiveTab.Value = "tab-personal";
-                hfHorariosTab.Value = "horarios-diario";
+                string acceso = string.IsNullOrEmpty(Request.QueryString["tab"])
+                    ? SidebarAdministrativo.PrimerAcceso(accesosAdministrativos)
+                    : SidebarAdministrativo.Clave(Request.QueryString["tab"], Request.QueryString["subtab"]);
+                if (acceso == "configurar-espacio" && accesosAdministrativos.Contains(acceso))
+                {
+                    Response.Redirect("~/ConfigurarEspacio");
+                    return;
+                }
+                string[] partes = acceso.Split('/');
+                ValidarAccesoAdministrativo(partes[0], partes.Length > 1 ? partes[1] : null);
+                hfActiveTab.Value = partes[0];
+                hfHorariosTab.Value = partes.Length > 1 ? partes[1] : "horarios-diario";
                 CargarDatosDashboard();
                 AplicarHorarioPredeterminado();
             }
@@ -192,7 +261,6 @@ namespace AspxMvc.rrhh
                 if (usuariosAdministrativos == null)
                     CargarUsuariosDropDown();
                 CargarRolPagoEditor();
-                ConstruirMenusModulos();
             }
             base.OnPreRender(e);
         }
@@ -316,7 +384,6 @@ namespace AspxMvc.rrhh
             CargarSolicitudesPendientes();
             CargarIndicadoresHoy();
             CargarResumenAdministrativoGeneral();
-            ConstruirMenusModulos();
             CargarResumenPersonal();
             CargarHistorialAuditoria();
             CargarReporteActual();
@@ -1459,15 +1526,6 @@ namespace AspxMvc.rrhh
             return sb.ToString().Normalize(NormalizationForm.FormC);
         }
 
-        private void ConstruirMenusModulos()
-        {
-            List<DirectorioPersona> directorio = ObtenerDirectorioResuelto();
-            litMenuVacaciones.Text = RenderizarMenuPersonas("tab-vacaciones", directorio, false);
-            litMenuMultas.Text = RenderizarMenuPersonas("tab-multas", directorio, false);
-            litMenuFicha.Text = RenderizarMenuPersonas("tab-ficha", directorio, false);
-            litMenuHorarios.Text = RenderizarMenuHorarios();
-        }
-
         private List<DirectorioPersona> ObtenerDirectorioResuelto()
         {
             List<DirectorioPersona> resultado = new List<DirectorioPersona>();
@@ -1558,68 +1616,6 @@ namespace AspxMvc.rrhh
                     resultado.ImportRow(row);
             }
             return resultado;
-        }
-        private string RenderizarMenuPersonas(string tabId, List<DirectorioPersona> directorio, bool incluirResumen)
-        {
-            StringBuilder sb = new StringBuilder();
-            if (incluirResumen)
-            {
-                sb.Append("<div class='module-menu-group'>");
-                sb.Append("<span class='module-menu-title'>Vista general</span>");
-                sb.Append("<button type='button' class='module-menu-link' onclick=\"switchTab('tab-personal'); return false;\">Dashboard general</button>");
-                sb.Append("</div>");
-            }
-            string areaActual = string.Empty;
-            foreach (DirectorioPersona persona in directorio)
-            {
-                if (!string.Equals(areaActual, persona.Area, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (!string.IsNullOrEmpty(areaActual))
-                        sb.Append("</div>");
-                    areaActual = persona.Area;
-                    sb.Append("<div class='module-menu-group'>");
-                    sb.Append("<span class='module-menu-title'>" + HttpUtility.HtmlEncode(areaActual) + "</span>");
-                }
-                if (persona.UsuarioId > 0)
-                {
-                    sb.Append("<button type='button' class='module-menu-link' onclick=\"seleccionarModulo('" + tabId + "','" + persona.UsuarioId + "'); return false;\">");
-                    sb.Append(HttpUtility.HtmlEncode(persona.Alias));
-                    sb.Append("</button>");
-                }
-                else
-                {
-                    sb.Append("<span class='module-menu-link disabled'>");
-                    sb.Append(HttpUtility.HtmlEncode(persona.Alias));
-                    sb.Append("</span>");
-                }
-            }
-            if (!string.IsNullOrEmpty(areaActual))
-                sb.Append("</div>");
-            return sb.ToString();
-        }
-        private string RenderizarBadgePendientesHorarios()
-        {
-            int total = TotalSolicitudesEmpleadoPendientes + TotalAusenciasAutomaticasPendientes;
-            if (total <= 0)
-                return string.Empty;
-            return "<span class='nav-alert-badge' title='Solicitudes o ausencias pendientes por aprobar/rechazar'>"
-                + total.ToString(CultureInfo.InvariantCulture)
-                + "</span>";
-        }
-        private string RenderizarMenuHorarios()
-        {
-            return string.Join(string.Empty, new[]
-            {
-                "<div class='module-menu-group'>",
-                "<span class='module-menu-title'>Accesos rápidos</span>",
-                "<button type='button' class='module-menu-link module-menu-link-alert' onclick=\"seleccionarHorarioSubtab('horarios-diario'); return false;\"><span>Control diario</span>" + RenderizarBadgePendientesHorarios() + "</button>",
-                "<button type='button' class='module-menu-link' onclick=\"seleccionarHorarioSubtab('horarios-reportes'); return false;\">Reportes de horarios</button>",
-                "<button type='button' class='module-menu-link' onclick=\"seleccionarHorarioSubtab('horarios-auditoria'); return false;\">Auditoría</button>",
-                "<button type='button' class='module-menu-link' onclick=\"seleccionarHorarioSubtab('horarios-config'); return false;\">Horario regular y especial</button>",
-                "<button type='button' class='module-menu-link' onclick=\"switchTab('tab-parametros'); return false;\">Parámetros globales</button>",
-                "<button type='button' class='module-menu-link' onclick=\"switchTab('tab-gerencial'); return false;\">Dashboard gerencial</button>",
-                "</div>"
-            });
         }
         private void CargarResumenAdministrativoGeneral()
         {
@@ -3595,6 +3591,8 @@ namespace AspxMvc.rrhh
         }
         protected void btnShortcutSelect_Click(object sender, EventArgs e)
         {
+            if (!string.IsNullOrWhiteSpace(hfShortcutTab.Value))
+                ValidarAccesoAdministrativo(hfShortcutTab.Value, hfHorariosTab.Value);
             int usuarioId;
             if (int.TryParse(hfShortcutUserId.Value, out usuarioId) && usuarioId > 0)
                 SincronizarUsuarioSeleccionado(usuarioId);
@@ -3650,7 +3648,7 @@ namespace AspxMvc.rrhh
         protected void ddlDashboardUsuario_SelectedIndexChanged(object sender, EventArgs e)
         {
             resumenAdministrativoCargado = false;
-            hfActiveTab.Value = "tab-personal";
+            hfActiveTab.Value = accesosAdministrativos.Contains("tab-personal") ? "tab-personal" : "tab-gerencial";
             CargarDatosDashboard();
         }
         protected void ddlPersonalUsuario_SelectedIndexChanged(object sender, EventArgs e)

@@ -1,4 +1,4 @@
-<%@ Page Language="C#" AutoEventWireup="true" MasterPageFile="~/Site.Master" CodeBehind="AsistenciaAdmin.aspx.cs" Inherits="AspxMvc.rrhh.AsistenciaAdmin" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" MasterPageFile="~/Site.Master" CodeBehind="AsistenciaAdmin.aspx.cs" Inherits="AspxMvc.rrhh.AsistenciaAdmin" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -3534,6 +3534,15 @@
             }
         }
 
+        body.rrhh-sidebar-page .admin-shell {
+            grid-template-columns: minmax(0, 1fr);
+            min-width: 0;
+        }
+        body.rrhh-sidebar-page .admin-hero,
+        body.rrhh-sidebar-page .admin-section {
+            grid-column: 1;
+            grid-row: auto;
+        }
     </style>
 </asp:Content>
 
@@ -3543,52 +3552,15 @@
             <div>
                 <h1>Panel Administrativo y Horarios</h1>
             </div>
+            <asp:PlaceHolder ID="panelFiltroDashboard" runat="server">
             <div class="dashboard-filter" style="margin-bottom: 0;">
                 <div>
                     <label for="<%= ddlDashboardUsuario.ClientID %>">Filtrar por colaborador</label>
                     <asp:DropDownList ID="ddlDashboardUsuario" runat="server" CssClass="form-control" AutoPostBack="true" OnSelectedIndexChanged="ddlDashboardUsuario_SelectedIndexChanged"></asp:DropDownList>
                 </div>
             </div>
+            </asp:PlaceHolder>
         </section>
-
-        <div class="admin-modules admin-sidebar-v2">
-            <div class="admin-sidebar-heading">
-                <strong class="admin-sidebar-module">Administrativo</strong>
-            </div>
-            <div class="admin-menu-section">Recursos Humanos</div>
-            <div class="admin-menu-items">
-                <button type="button" class="module-direct" onclick="switchTab('tab-personal'); return false;">Dashboard</button>
-                <button type="button" class="module-direct" onclick="window.location.href='<%= ResolveUrl("~/ConfigurarEspacio") %>'; return false;">Configurar Espacio</button>
-                <div class="module-dropdown">
-                    <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuHorarios'); return false;">Horarios</button>
-                    <div id="menuHorarios" class="module-menu">
-                        <asp:Literal ID="litMenuHorarios" runat="server"></asp:Literal>
-                    </div>
-                </div>
-                <div class="module-dropdown">
-                    <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuVacaciones'); return false;">Vacaciones</button>
-                    <div id="menuVacaciones" class="module-menu">
-                        <asp:Literal ID="litMenuVacaciones" runat="server"></asp:Literal>
-                    </div>
-                </div>
-                <button type="button" class="module-direct" onclick="switchTab('tab-vestimenta'); return false;">Vestimenta</button>
-                <button type="button" class="module-direct" onclick="switchTab('tab-eventos'); return false;">Eventos</button>
-                <div class="module-dropdown">
-                    <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuMultas'); return false;">Multas</button>
-                    <div id="menuMultas" class="module-menu">
-                        <asp:Literal ID="litMenuMultas" runat="server"></asp:Literal>
-                    </div>
-                </div>
-                <button type="button" class="module-direct" onclick="switchTab('tab-rol-pagos'); return false;">Rol de pagos</button>
-                <button type="button" class="module-direct" onclick="switchTab('tab-reportes'); return false;">Reportes</button>
-                <div class="module-dropdown">
-                    <button type="button" class="module-trigger" onclick="toggleModuleMenu(this, 'menuFicha'); return false;">Ficha personal</button>
-                    <div id="menuFicha" class="module-menu">
-                        <asp:Literal ID="litMenuFicha" runat="server"></asp:Literal>
-                    </div>
-                </div>
-            </div>
-        </div>
 
         <asp:HiddenField ID="hfSelectedNovedadId" runat="server" />
         <asp:HiddenField ID="hfAprobacionComentario" runat="server" />
@@ -3602,6 +3574,7 @@
         <asp:HiddenField ID="hfFechasVacaciones" runat="server" ClientIDMode="Static" />
         <asp:Button ID="btnShortcutSelect" runat="server" Text="shortcut" OnClick="btnShortcutSelect_Click" Style="display:none;" UseSubmitBehavior="false" />
 
+        <asp:PlaceHolder ID="panelPersonal" runat="server">
         <section id="sec-personal" class="admin-section section-polished section-dashboard dashboard-compact">
             <div class="dashboard-kpi-row">
                 <div class="compact-kpi danger dashboard-nav-card" data-dashboard-tab="tab-horarios" data-dashboard-subtab="horarios-diario" role="button" tabindex="0">
@@ -3816,10 +3789,13 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelHorarios" runat="server">
         <section id="sec-horarios" class="admin-section horarios-section">
 
 
+            <asp:PlaceHolder ID="panelHorarioDiario" runat="server">
             <div id="horarios-diario" class="horarios-pane">
                 <div class="horarios-work-grid">
                     <div class="horarios-pending-stack">
@@ -3937,7 +3913,9 @@
                     </div>
                 </div>
             </div>
+            </asp:PlaceHolder>
 
+            <asp:PlaceHolder ID="panelHorarioConfig" runat="server">
             <div id="horarios-config" class="horarios-pane">
                 <div class="horarios-config-grid">
                     <div class="horarios-card horarios-card-teal">
@@ -4217,7 +4195,9 @@
 
                 </div>
             </div>
+            </asp:PlaceHolder>
 
+            <asp:PlaceHolder ID="panelHorarioReportes" runat="server">
             <div id="horarios-reportes" class="horarios-pane">
                 <div class="horarios-report-shell">
                     <div class="horarios-card horarios-card-blue">
@@ -4358,7 +4338,9 @@
                     </div>
                 </div>
             </div>
+            </asp:PlaceHolder>
 
+            <asp:PlaceHolder ID="panelHorarioAuditoria" runat="server">
             <div id="horarios-auditoria" class="horarios-pane">
                 <div class="horarios-audit-shell">
                     <div class="horarios-card horarios-card-red">
@@ -4414,8 +4396,11 @@
                     </div>
                 </div>
             </div>
+            </asp:PlaceHolder>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelVacaciones" runat="server">
         <section id="sec-vacaciones" class="admin-section section-polished section-vacaciones">
             <div class="admin-grid record-split-layout">
                 <div class="admin-card span-5">
@@ -4476,7 +4461,9 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelVestimenta" runat="server">
         <section id="sec-vestimenta" class="admin-section section-polished section-vestimenta">
             <div class="admin-grid vestimenta-layout">
                 <div class="admin-card span-12">
@@ -4541,7 +4528,9 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelEventos" runat="server">
         <section id="sec-eventos" class="admin-section section-polished section-eventos">
             <div class="admin-grid record-split-layout">
                 <div class="admin-card span-5">
@@ -4617,7 +4606,9 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelMultas" runat="server">
         <section id="sec-multas" class="admin-section section-polished section-multas">
             <div class="admin-grid record-split-layout">
                 <div class="admin-card span-5">
@@ -4680,7 +4671,9 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelRolPagos" runat="server">
         <section id="sec-rol-pagos" class="admin-section section-polished">
             <div class="kpi-grid">
                 <div class="kpi-card">
@@ -4864,7 +4857,9 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelReportes" runat="server">
         <section id="sec-reportes" class="admin-section section-polished section-reportes">
             <div class="admin-card span-12">
                 <div class="card-header">
@@ -4979,7 +4974,9 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelFicha" runat="server">
         <section id="sec-ficha" class="admin-section ficha-section">
             <div class="admin-grid ficha-layout">
                 <div class="admin-card span-12 ficha-selector-card">
@@ -5078,7 +5075,9 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelParametros" runat="server">
         <section id="sec-parametros" class="admin-section section-polished section-parametros">
             <div class="admin-grid">
                 <div class="admin-card span-12">
@@ -5102,7 +5101,9 @@
                 </div>
             </div>
         </section>
+        </asp:PlaceHolder>
 
+        <asp:PlaceHolder ID="panelGerencial" runat="server">
         <section id="sec-gerencial" class="admin-section section-polished section-gerencial">
             <div class="admin-grid">
                 <div class="admin-card span-12">
@@ -5204,6 +5205,7 @@
                 </asp:PlaceHolder>
             </div>
         </section>
+        </asp:PlaceHolder>
     </div>
 
     <div id="modalAprobar" class="rrhh-modal">
@@ -5275,42 +5277,22 @@
             if (overlay) overlay.style.display = 'flex';
         }
 
-        function closeModuleMenus() {
-            var menus = document.querySelectorAll('.admin-sidebar-v2 .module-menu');
-            var triggers = document.querySelectorAll('.admin-sidebar-v2 .module-trigger');
-            for (var i = 0; i < menus.length; i++) {
-                menus[i].classList.remove('open');
-                menus[i].setAttribute('aria-hidden', 'true');
-            }
-            for (var j = 0; j < triggers.length; j++) {
-                triggers[j].classList.remove('active');
-                triggers[j].setAttribute('aria-expanded', 'false');
-            }
-        }
+        var accesosAdministrativos = <%= AccesosAdministrativosJson %>;
 
-        function toggleModuleMenu(trigger, menuId) {
-            var menu = document.getElementById(menuId);
-            var shouldOpen = menu && !menu.classList.contains('open');
-            closeModuleMenus();
-            if (shouldOpen && menu) {
-                menu.style.left = '';
-                menu.style.top = '';
-                menu.style.width = '';
-                menu.style.maxHeight = '';
-                menu.classList.add('open');
-                menu.setAttribute('aria-hidden', 'false');
-                trigger.classList.add('active');
-                trigger.setAttribute('aria-expanded', 'true');
-            }
+        function accesoAdministrativoPermitido(tabId, subtab) {
+            var clave = tabId === 'tab-horarios' ? tabId + '/' + (subtab || 'horarios-diario') : tabId;
+            return accesosAdministrativos.indexOf(clave) >= 0;
         }
-
-        document.addEventListener('click', function (event) {
-            if (!event.target.closest('.module-dropdown')) {
-                closeModuleMenus();
-            }
-        });
 
         function switchTab(tabId) {
+            var horarioActual = document.getElementById('hfHorariosTab');
+            if (tabId === 'tab-horarios' && !accesoAdministrativoPermitido(tabId, horarioActual ? horarioActual.value : '')) {
+                var horarioPermitido = accesosAdministrativos.filter(function (a) { return a.indexOf('tab-horarios/') === 0; })[0];
+                if (!horarioPermitido) return;
+                switchHorarioTab(horarioPermitido.split('/')[1]);
+            } else if (!accesoAdministrativoPermitido(tabId, horarioActual ? horarioActual.value : '')) {
+                return;
+            }
             var sections = document.querySelectorAll('.admin-section');
             for (var i = 0; i < sections.length; i++) {
                 sections[i].style.display = 'none';
@@ -5348,39 +5330,23 @@
         }
 
         function marcarModuloAdministrativoActual(tabId) {
-            var buttons = document.querySelectorAll('.admin-sidebar-v2 .module-trigger, .admin-sidebar-v2 .module-direct');
-            for (var i = 0; i < buttons.length; i++) {
-                buttons[i].classList.remove('current');
-            }
-
-            var menuId = '';
-            if (tabId === 'tab-horarios' || tabId === 'tab-parametros' || tabId === 'tab-gerencial') menuId = 'menuHorarios';
-            else if (tabId === 'tab-vacaciones') menuId = 'menuVacaciones';
-            else if (tabId === 'tab-multas') menuId = 'menuMultas';
-            else if (tabId === 'tab-ficha') menuId = 'menuFicha';
-
-            for (var j = 0; j < buttons.length; j++) {
-                var handler = buttons[j].getAttribute('onclick') || '';
-                if ((menuId && handler.indexOf(menuId) >= 0) ||
-                    (!menuId && tabId && handler.indexOf("'" + tabId + "'") >= 0)) {
-                    buttons[j].classList.add('current');
-                    
-                    if (menuId) {
-                        var menu = document.getElementById(menuId);
-                        if (menu && !menu.classList.contains('open')) {
-                            menu.classList.add('open');
-                            menu.setAttribute('aria-hidden', 'false');
-                            buttons[j].classList.add('active');
-                            buttons[j].setAttribute('aria-expanded', 'true');
-                        }
-                    }
-                    
-                    break;
-                }
+            var links = document.querySelectorAll('.custom-side-menu a[href]');
+            var subtab = document.getElementById('hfHorariosTab').value;
+            for (var i = 0; i < links.length; i++) {
+                var url = new URL(links[i].href, window.location.href);
+                var actual = url.pathname.toLowerCase().endsWith('/rrhh/asistenciaadmin.aspx')
+                    && url.searchParams.get('tab') === tabId
+                    && (tabId !== 'tab-horarios' || (url.searchParams.get('subtab') || 'horarios-diario') === subtab);
+                links[i].classList.toggle('is-current', actual);
+                var item = links[i].closest('.rmItem');
+                if (item) item.classList.toggle('is-current', actual);
+                if (actual) links[i].setAttribute('aria-current', 'page');
+                else links[i].removeAttribute('aria-current');
             }
         }
 
         function switchHorarioTab(tabId) {
+            if (!accesoAdministrativoPermitido('tab-horarios', tabId)) return;
             var panes = document.querySelectorAll('.horarios-pane');
             var buttons = document.querySelectorAll('.horarios-subtabs button');
             for (var i = 0; i < panes.length; i++) {
@@ -5422,6 +5388,7 @@
         }
 
         function seleccionarHorarioSubtab(tabInterno) {
+            if (!accesoAdministrativoPermitido('tab-horarios', tabInterno)) return;
             document.getElementById('hfActiveTab').value = 'tab-horarios';
             document.getElementById('hfHorariosTab').value = tabInterno;
             switchTab('tab-horarios');
@@ -5802,8 +5769,8 @@
             var gridColor = 'rgba(148, 163, 184, 0.22)';
             var textColor = '#475569';
 
-            var estadoLabels = <%= ChartEstadoPersonalLabelsJson %>;
-            var estadoData = <%= ChartEstadoPersonalDataJson %>;
+            var estadoLabels = <%= DashboardJson(ChartEstadoPersonalLabelsJson) %>;
+            var estadoData = <%= DashboardJson(ChartEstadoPersonalDataJson) %>;
             renderChart('chartPersonalState', {
                 type: 'doughnut',
                 data: {
@@ -5823,8 +5790,8 @@
                 }
             });
 
-            var radarLabels = <%= ChartRadarOperativoLabelsJson %>;
-            var radarData = <%= ChartRadarOperativoDataJson %>;
+            var radarLabels = <%= DashboardJson(ChartRadarOperativoLabelsJson) %>;
+            var radarData = <%= DashboardJson(ChartRadarOperativoDataJson) %>;
             renderChart('chartRadarOperativo', {
                 type: 'radar',
                 data: {
@@ -5846,8 +5813,8 @@
                 }
             });
 
-            var solicitudesLabels = <%= ChartSolicitudesTipoLabelsJson %>;
-            var solicitudesData = <%= ChartSolicitudesTipoDataJson %>;
+            var solicitudesLabels = <%= DashboardJson(ChartSolicitudesTipoLabelsJson) %>;
+            var solicitudesData = <%= DashboardJson(ChartSolicitudesTipoDataJson) %>;
             renderChart('chartSolicitudesTipo', {
                 type: 'doughnut',
                 data: {
@@ -5857,8 +5824,8 @@
                 options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, color: textColor } } } }
             });
 
-            var incidenciasLabels = <%= ChartIncidenciasLabelsJson %>;
-            var incidenciasData = <%= ChartIncidenciasDataJson %>;
+            var incidenciasLabels = <%= DashboardJson(ChartIncidenciasLabelsJson) %>;
+            var incidenciasData = <%= DashboardJson(ChartIncidenciasDataJson) %>;
             renderChart('chartIncidencias', {
                 type: 'polarArea',
                 data: {
@@ -5868,48 +5835,48 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 10, color: textColor } } }, scales: { r: { ticks: { display: false }, grid: { color: gridColor } } } }
             });
 
-            var marcLabels = <%= ChartMarcacionesDiaLabelsJson %>;
-            var marcData = <%= ChartMarcacionesDiaDataJson %>;
+            var marcLabels = <%= DashboardJson(ChartMarcacionesDiaLabelsJson) %>;
+            var marcData = <%= DashboardJson(ChartMarcacionesDiaDataJson) %>;
             renderChart('chartMarcacionesHoy', {
                 type: 'line',
                 data: { labels: marcLabels, datasets: [{ label: 'Marcaciones', data: marcData, borderColor: '#1D4ED8', backgroundColor: 'rgba(29,78,216,.12)', tension: .35, fill: true, pointRadius: 2 }] },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: gridColor }, ticks: { color: textColor } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0, color: textColor } } } }
             });
 
-            var ausLabels = <%= ChartAusenciasLabelsJson %>;
-            var ausData = <%= ChartAusenciasDataJson %>;
+            var ausLabels = <%= DashboardJson(ChartAusenciasLabelsJson) %>;
+            var ausData = <%= DashboardJson(ChartAusenciasDataJson) %>;
             renderChart('chartAusencias', {
                 type: 'bar',
                 data: { labels: ausLabels, datasets: [{ label: 'Personas', data: ausData, backgroundColor: ['#1D4ED8', '#6366F1', '#F59E0B', '#DC2626'], borderRadius: 8 }] },
                 options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0, color: textColor }, grid: { color: gridColor } }, y: { ticks: { color: textColor }, grid: { display: false } } } }
             });
 
-            var horasLabels = <%= ChartHorasExtraLabelsJson %>;
-            var horasData = <%= ChartHorasExtraDataJson %>;
+            var horasLabels = <%= DashboardJson(ChartHorasExtraLabelsJson) %>;
+            var horasData = <%= DashboardJson(ChartHorasExtraDataJson) %>;
             renderChart('chartHorasExtra', {
                 type: 'bar',
                 data: { labels: safeChartLabels(horasLabels, horasData, 'Sin horas extra'), datasets: [{ label: 'Horas', data: safeChartValues(horasData), backgroundColor: chartHasData(horasData) ? '#1D4ED8' : '#E2E8F0', borderRadius: 8 }] },
                 options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } }, y: { ticks: { color: textColor, autoSkip: false }, grid: { display: false } } } }
             });
 
-            var atrasoLabels = <%= ChartAtrasosLabelsJson %>;
-            var atrasoData = <%= ChartAtrasosDataJson %>;
+            var atrasoLabels = <%= DashboardJson(ChartAtrasosLabelsJson) %>;
+            var atrasoData = <%= DashboardJson(ChartAtrasosDataJson) %>;
             renderChart('chartAtrasos', {
                 type: 'bar',
                 data: { labels: safeChartLabels(atrasoLabels, atrasoData, 'Sin atrasos'), datasets: [{ label: 'Minutos', data: safeChartValues(atrasoData), backgroundColor: chartHasData(atrasoData) ? '#F59E0B' : '#E2E8F0', borderRadius: 8 }] },
                 options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } }, y: { ticks: { color: textColor, autoSkip: false }, grid: { display: false } } } }
             });
 
-            var multasLabels = <%= ChartMultasLabelsJson %>;
-            var multasData = <%= ChartMultasDataJson %>;
+            var multasLabels = <%= DashboardJson(ChartMultasLabelsJson) %>;
+            var multasData = <%= DashboardJson(ChartMultasDataJson) %>;
             renderChart('chartMultas', {
                 type: 'bar',
                 data: { labels: safeChartLabels(multasLabels, multasData, 'Sin multas'), datasets: [{ label: 'USD', data: safeChartValues(multasData), backgroundColor: chartHasData(multasData) ? '#DC2626' : '#E2E8F0', borderRadius: 8 }] },
                 options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } }, y: { ticks: { color: textColor, autoSkip: false }, grid: { display: false } } } }
             });
 
-            var mensajesLabels = <%= ChartMensajesLabelsJson %>;
-            var mensajesData = <%= ChartMensajesDataJson %>;
+            var mensajesLabels = <%= DashboardJson(ChartMensajesLabelsJson) %>;
+            var mensajesData = <%= DashboardJson(ChartMensajesDataJson) %>;
             renderChart('chartMensajes', {
                 type: 'pie',
                 data: { labels: safeChartLabels(mensajesLabels, mensajesData, 'Sin mensajes'), datasets: [{ data: safeChartValues(mensajesData), backgroundColor: chartHasData(mensajesData) ? ['#1D4ED8', '#0EA5E9', '#F59E0B', '#6366F1', '#64748B'] : ['#E2E8F0'], borderColor: '#fff', borderWidth: 2 }] },
@@ -5919,8 +5886,8 @@
             renderChart('chartAreaDistribution', {
                 type: 'bar',
                 data: {
-                    labels: <%= ChartAreasLabelsJson %>,
-                    datasets: [{ label: 'Colaboradores', data: <%= ChartAreasDataJson %>, backgroundColor: '#1D4ED8', borderRadius: 8 }]
+                    labels: <%= DashboardJson(ChartAreasLabelsJson) %>,
+                    datasets: [{ label: 'Colaboradores', data: <%= DashboardJson(ChartAreasDataJson) %>, backgroundColor: '#1D4ED8', borderRadius: 8 }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: textColor }, grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0, color: textColor }, grid: { color: gridColor } } } }
             });
@@ -5928,15 +5895,31 @@
             renderChart('chartReportSummary', {
                 type: 'polarArea',
                 data: {
-                    labels: <%= ChartResumenLabelsJson %>,
-                    datasets: [{ data: <%= ChartResumenDataJson %>, backgroundColor: ['rgba(29,78,216,.78)', 'rgba(14,165,233,.78)', 'rgba(245,158,11,.78)', 'rgba(220,38,38,.76)', 'rgba(99,102,241,.74)'] }]
+                    labels: <%= DashboardJson(ChartResumenLabelsJson) %>,
+                    datasets: [{ data: <%= DashboardJson(ChartResumenDataJson) %>, backgroundColor: ['rgba(29,78,216,.78)', 'rgba(14,165,233,.78)', 'rgba(245,158,11,.78)', 'rgba(220,38,38,.76)', 'rgba(99,102,241,.74)'] }]
                 },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 10, color: textColor } } }, scales: { r: { ticks: { display: false }, grid: { color: gridColor } } } }
             });
         }
 
         document.addEventListener('DOMContentLoaded', function () {
-            document.body.classList.add('rrhh-fullwidth-page');
+            document.body.classList.add('rrhh-sidebar-page');
+            document.addEventListener('click', function (event) {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                var link = event.target.closest('.custom-side-menu a[href]');
+                if (!link) return;
+                var url = new URL(link.href, window.location.href);
+                if (url.origin !== window.location.origin || !url.pathname.toLowerCase().endsWith('/rrhh/asistenciaadmin.aspx')) return;
+                var tab = url.searchParams.get('tab') || 'tab-personal';
+                var subtab = url.searchParams.get('subtab') || 'horarios-diario';
+                if (!accesoAdministrativoPermitido(tab, subtab)) return;
+                if (new URL(window.location.href).searchParams.get('embedded') === '1') url.searchParams.set('embedded', '1');
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (tab === 'tab-horarios') switchHorarioTab(subtab);
+                switchTab(tab);
+                window.history.replaceState(null, '', url.pathname + url.search);
+            }, true);
             var activeTab = document.getElementById('hfActiveTab') ? document.getElementById('hfActiveTab').value : 'tab-personal';
             switchTab(activeTab || 'tab-personal');
             switchHorarioTab(document.getElementById('hfHorariosTab') ? document.getElementById('hfHorariosTab').value : 'horarios-diario');
