@@ -328,7 +328,7 @@ namespace AspxMvc
 
         private string ObtenerClaveMenu()
         {
-            return "MenuLateralV3|" + Convert.ToString(Session["tipouser"]) + "|" + Convert.ToString(Session["userId"]) + "|" + ObtenerModuloActual();
+            return "MenuLateralV4|" + Convert.ToString(Session["tipouser"]) + "|" + Convert.ToString(Session["userId"]) + "|" + ObtenerModuloActual();
         }
 
         private DataTable ObtenerMenuUsuario()
@@ -379,8 +379,12 @@ namespace AspxMvc
             string ventasDevueltas = modulo.Equals("COMERCIAL", StringComparison.OrdinalIgnoreCase)
                 ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'VENTAS DEVUELTAS'"
                 : string.Empty;
+            string historialDevueltas = new[] { "COMERCIAL", "ANALISIS", "EXPERTICIA", "COBRANZA" }
+                .Contains(modulo.ToUpperInvariant())
+                ? " OR LOWER(REPLACE(LTRIM(RTRIM(url)),'~/','')) = 'gestiontributaria/historialdevueltas.aspx'"
+                : string.Empty;
             menu = sql.EjecutarConsulta(
-                "select id,padre,descripcion,url from menu WHERE TIPO = '" + modulo + "'" + cliente360 + ventasDevueltas,
+                "select id,padre,descripcion,url from menu WHERE TIPO = '" + modulo + "'" + cliente360 + ventasDevueltas + historialDevueltas,
                 null).Tables[0];
             Session[cacheKey] = menu.Copy();
             return menu;
