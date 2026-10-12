@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTASEDICION.aspx.cs" Inherits="AspxMvc.GestionTributaria.GTVENTASEDICION" MaintainScrollPositionOnPostback="true" %>
+<%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
@@ -1107,6 +1108,7 @@
                                     </asp:Panel>
                                 </asp:Panel>
 
+                                <crm:PeriodicidadServicioInfo ID="infoPeriodicidadComercial" runat="server" Visible="false" OnSeleccionCambiada="PeriodicidadComercialCambio" />
                                 <asp:Panel ID="pnlDeclaracionIva" runat="server" Visible="False" CssClass="service-parameter-panel declaration-iva-config crm-section">
                                     <div class="declaration-iva-heading">
                                         <div>

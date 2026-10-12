@@ -2839,6 +2839,11 @@ namespace AspxMvc.GestionTributaria
             ImageButton4_Click(sender, null);
         }
 
+        protected void OcultarServiciosClienteEnComercial(object sender, EventArgs e)
+        {
+            ((System.Web.UI.Control)sender).Visible = !string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
+        }
+
         protected void ddlCanal_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (ddlCanal.SelectedValue == "2")

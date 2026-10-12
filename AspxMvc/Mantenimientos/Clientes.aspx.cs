@@ -510,8 +510,13 @@ namespace AspxMvc
         void AgregarClaveMemoria()
         {
             int sec = v.validaNumInt(lblIdClaves.Text);
-            if (!InstitucionCredencialCompleta() || txtUsuario.Text.Trim() == "" || (txtContrasena.Text.Trim() == "" && sec <= 0))
+            if (!InstitucionCredencialCompleta() || UsuarioCredencialActual() == "" || (txtContrasena.Text.Trim() == "" && sec <= 0))
                 return;
+            if (RegistroEfactSeleccionado() && txtContrasena.Text.Length > 50)
+            {
+                Mensaje("La contraseña de Efact no puede superar los 50 caracteres.");
+                return;
+            }
             DataTable dt = TablaPendiente(PendClavesKey);
             DataRow row = sec != 0 ? FilaPorSec(dt, sec) : null;
             if (row == null)
@@ -522,10 +527,10 @@ namespace AspxMvc
             }
 
             row["institucion"] = InstitucionSeleccionada();
-            row["nombreusuario"] = txtUsuario.Text.Trim();
+            row["nombreusuario"] = UsuarioCredencialActual();
             row["adicional"] = ddlInstitucion.SelectedValue == ValorOtraInstitucion ? "" : txtAdicional.Text.Trim();
             row["datosadicionales"] = txtDatosAdicionales.Text.Trim();
-            row["password"] = txtContrasena.Text.Trim();
+            row["password"] = RegistroEfactSeleccionado() ? txtContrasena.Text : txtContrasena.Text.Trim();
             cargarUsuarios();
             SeleccionarInstitucion("");
             txtUsuario.Text = "";
@@ -628,7 +633,7 @@ namespace AspxMvc
 
         void CapturarCamposPendientesAntesGuardar()
         {
-            if (InstitucionSeleccionada() != "" && txtUsuario.Text.Trim() != "" && txtContrasena.Text.Trim() != "")
+            if (InstitucionSeleccionada() != "" && UsuarioCredencialActual() != "" && txtContrasena.Text.Trim() != "")
                 AgregarClaveMemoria();
 
             if (txtCorreoNat.Text.Trim() != "" && EmailValido(txtCorreoNat.Text))
@@ -1254,6 +1259,21 @@ namespace AspxMvc
             return ddlInstitucion.SelectedValue != "";
         }
 
+        internal static bool EsRegistroEfact(string institucion, string sistema)
+        {
+            return institucion == ValorOtraInstitucion && string.Equals(sistema, "Efact", StringComparison.OrdinalIgnoreCase);
+        }
+
+        protected void OcultarServiciosClienteEnComercial(object sender, EventArgs e)
+        {
+            ((System.Web.UI.Control)sender).Visible = !string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
+        }
+
+        protected void MostrarGuardadoComercial(object sender, EventArgs e)
+        {
+            ((System.Web.UI.Control)sender).Visible = string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase);
+        }
+
         static bool EsSistemaFacturacion(string valor)
         {
             return new[] { "Efact", "Iconta", "Contifico", "Perseo", "Fenix" }
@@ -1508,9 +1528,10 @@ namespace AspxMvc
         {
             if (InstitucionSeleccionada() == "" && txtUsuario.Text.Trim() == "" && txtContrasena.Text.Trim() == "")
                 return true;
-            if (!InstitucionCredencialCompleta() || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
+            if (!InstitucionCredencialCompleta() || UsuarioCredencialActual() == "" || txtContrasena.Text.Trim() == "")
             {
-                Mensaje(ddlInstitucion.SelectedValue == ValorOtraInstitucion
+                Mensaje(RegistroEfactSeleccionado() ? "Complete la identificación y la contraseña obligatoria de Efact."
+                    : ddlInstitucion.SelectedValue == ValorOtraInstitucion
                     ? "Seleccione el sistema de facturación y complete usuario y contraseña"
                     : "Es necesario llenar institución, usuario y contraseña");
                 return false;
@@ -2985,9 +3006,10 @@ namespace AspxMvc
 
         protected void ImageButton3_Click(object sender, ImageClickEventArgs e)
         {
-            if (!InstitucionCredencialCompleta() || txtUsuario.Text.Trim() == "" || txtContrasena.Text.Trim() == "")
+            if (!InstitucionCredencialCompleta() || UsuarioCredencialActual() == "" || txtContrasena.Text.Trim() == "")
             {
-                string mensaje = ddlInstitucion.SelectedValue == ValorOtraInstitucion
+                string mensaje = RegistroEfactSeleccionado() ? "Complete la identificación y la contraseña obligatoria de Efact."
+                    : ddlInstitucion.SelectedValue == ValorOtraInstitucion
                     ? "Seleccione el sistema de facturación y complete usuario y contraseña."
                     : "Es necesario llenar institución, usuario y contraseña.";
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('" + mensaje + "')", true);
@@ -3001,34 +3023,36 @@ namespace AspxMvc
         }
         protected void ImageButton4_Click(object sender, ImageClickEventArgs e)
         {
-            if (grabarClienteGeneral() == true)
+            RegisterAsyncTask(new PageAsyncTask(async () =>
             {
-                CapturarCamposPendientesAntesGuardar();
-                GuardarPendientesCliente();
-                int idClienteCreado = v.validaNumInt(lblIdCliente.Text);
-                if (idClienteCreado > 0)
+                Newtonsoft.Json.Linq.JObject solicitud;
+                try { solicitud = CapturarSolicitudEfact(); }
+                catch (InvalidOperationException ex) { Mensaje(ex.Message); return; }
+                if (solicitud == null && Session[RegistroEfactKey + ".Json"] != null)
                 {
-                    if (EsClienteDesdeOportunidad())
+                    MostrarErrorRegistroEfact("El registro en Efact está pendiente. Utilice Reintentar registro en Efact.");
+                    return;
+                }
+                if (grabarClienteGeneral() == true)
+                {
+                    CapturarCamposPendientesAntesGuardar();
+                    GuardarPendientesCliente();
+                    int idClienteCreado = v.validaNumInt(lblIdCliente.Text);
+                    if (idClienteCreado > 0)
                     {
-                        VincularOportunidadYContinuar(idClienteCreado);
+                        if (solicitud != null && !await EnviarRegistroEfactAsync(idClienteCreado, solicitud)) return;
+                        CompletarGuardadoCliente(idClienteCreado);
                         return;
                     }
 
-                    string redirectUrl = "../Mantenimientos/Clientes.aspx";
-                    string redirectServicios = "../Mantenimientos/ServiciosCliente.aspx?idCli=" + idClienteCreado;
-                    
-                    ScriptManager.RegisterStartupScript(this, this.GetType(), "ShowSuccessModal", 
-                        $"mostrarModalExito('{redirectUrl}', '{redirectServicios}');", true);
-                    return;
+                    limpiar();
+                    CleanControl(this.Controls);
+                    Panel1.Visible = false;
+                    ddlPeriodicidad.SelectedIndex = 0;
+                    ddlServicio.SelectedIndex = 0;
+                    cargaServicios();
                 }
-
-                limpiar();
-                CleanControl(this.Controls);
-                Panel1.Visible = false;
-                ddlPeriodicidad.SelectedIndex = 0;
-                ddlServicio.SelectedIndex = 0;
-                cargaServicios();
-            }
+            }));
         }
 
         private void VincularOportunidadYContinuar(int clienteId)

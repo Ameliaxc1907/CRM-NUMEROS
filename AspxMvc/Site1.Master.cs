@@ -267,9 +267,18 @@ namespace AspxMvc
             // MENUACCESO puede volver a enlazar el menú después de Page_Load.
             // Se elimina al final del ciclo para que "Cierre del día" no pueda mostrarse.
             OcultarCierreDiaCobranza();
+            OcultarServiciosComercial(ObtenerModuloActual());
             MostrarTramitesDevueltos();
             MostrarAlertasFirmaElectronica();
             base.OnPreRender(e);
+        }
+
+        private void OcultarServiciosComercial(string modulo)
+        {
+            if (!string.Equals(modulo, "COMERCIAL", StringComparison.OrdinalIgnoreCase)) return;
+            EliminarItemPorTexto(RadMenu1.Items, "SERVICIOS");
+            EliminarItemPorUrl(RadMenu1.Items, "~/Mantenimientos/ServiciosCliente.aspx?op=nuevo");
+            EliminarItemPorUrl(RadMenu1.Items, "~/Mantenimientos/ServiciosCliente.aspx?op=consultas");
         }
 
         private void MostrarAlertasCRM()

@@ -9,14 +9,26 @@ $flags = [Reflection.BindingFlags]'Instance,NonPublic'
 $configurar = $controlType.GetMethod('ConfigurarAcciones',$flags)
 $checks = 0
 function Check($ok,$mensaje) { if (-not $ok) { throw $mensaje }; $script:checks++ }
+$ventasType=$assembly.GetType('AspxMvc.GTVENTAS',$true)
+$comprobanteRule=$ventasType.GetMethod('RequiereComprobanteVenta',[Reflection.BindingFlags]'Static,NonPublic')
+foreach($devoluciones in @($false,$true)) {
+    foreach($cotizacion in @($false,$true)) {
+        foreach($condicion in @('1','2','3','')) {
+            $esperado=-not $devoluciones -and -not $cotizacion -and $condicion -in @('1','2')
+            Check ([bool]$comprobanteRule.Invoke($null,@($devoluciones,$cotizacion,$condicion)) -eq $esperado) 'Banco/comprobante opcionales solo en Venta Devoluciones; otras ventas conservan su validación'
+        }
+    }
+}
 $tabla = New-Object Data.DataTable
 foreach ($col in @('Etapa','Servicio','condicionesPago','EstadoPago')) { [void]$tabla.Columns.Add($col,[string]) }
 [void]$tabla.Columns.Add('Grupo',[int])
+[void]$tabla.Columns.Add('ClienteId',[int]); [void]$tabla.Columns.Add('Proceso',[string])
 foreach ($col in @('TotalVenta','PagoRegistrado','ValorServicioPropuesto')) { [void]$tabla.Columns.Add($col,[decimal]) }
 $fila = $tabla.NewRow()
 $fila.Servicio = 'DEVOLUCION IVA TERCERA EDAD'; $fila.condicionesPago = 'SIN ANTICIPO'; $fila.TotalVenta = 57.50; $fila.ValorServicioPropuesto = 57.50
+$fila.ClienteId=5411; $fila.Proceso='PRUEBA 1 & 2'
 foreach ($caso in @(
-    @('ANALISIS','EN_ANALISIS',2,0,'PENDIENTE',$true,$true,$false,$false,$false,$false),
+    @('ANALISIS','EN_ANALISIS',2,0,'PENDIENTE',$false,$true,$false,$false,$false,$false),
     @('DEVUELTAS','PENDIENTE_ACEPTACION',2,0,'PENDIENTE',$true,$false,$false,$false,$false,$false),
     @('DEVUELTAS','ACEPTADA',2,20,'PENDIENTE',$true,$false,$true,$true,$false,$false),
     @('DEVUELTAS','ACEPTADA',1,0,'PENDIENTE',$true,$false,$true,$true,$false,$true),
@@ -33,7 +45,7 @@ foreach ($caso in @(
     $control = [Activator]::CreateInstance($controlType)
     $modal = New-Object Web.UI.WebControls.Panel
     $modal.Visible = $false; $control.Controls.Add($modal)
-    foreach ($nombre in @('pnlImporte','pnlPreanalisis','pnlDecision','pnlTramite','pnlDestino','btnGuardar','btnDevolver','btnCobranza','btnAnalisis','btnSeguimiento','lnkCartera')) {
+    foreach ($nombre in @('pnlImporte','pnlPreanalisis','pnlDecision','pnlTramite','pnlDestino','btnGuardar','btnDevolver','btnCobranza','btnAnalisis','btnSeguimiento','lnkCartera','ddlDestino')) {
         $field = $controlType.GetField($nombre,$flags)
         $hijo = [Activator]::CreateInstance($field.FieldType); $hijo.ID=$nombre
         $modal.Controls.Add($hijo); $field.SetValue($control,$hijo)
@@ -47,7 +59,27 @@ foreach ($caso in @(
     Check ($controlType.GetField('btnAnalisis',$flags).GetValue($control).Enabled -eq $caso[10]) 'Habilitación por pago confirmado/grupo'
     $seguimientoHabilitado=if($caso.Count -gt 12) { $caso[12] } else { $true }
     Check ($controlType.GetField('btnSeguimiento',$flags).GetValue($control).Enabled -eq $seguimientoHabilitado) 'Bloqueo de Seguimiento sin pago y retorno a Cobranza'
+    Check ($controlType.GetField('pnlDestino',$flags).GetValue($control).Visible -eq ($caso[0] -eq 'ANALISIS')) 'Destino disponible al abrir preanálisis'
+    if($caso[0] -eq 'ANALISIS') { $controlPreanalisis=$control }
+    $enlace=$controlType.GetField('lnkCartera',$flags).GetValue($control)
+    $esperaEnlace=$caso[0] -eq 'COBRANZA' -and $caso[2] -eq 2 -and $caso[3] -lt 57.50
+    Check ($enlace.Visible -eq $esperaEnlace) 'Registro directo únicamente cuando corresponde cobrar'
+    if($enlace.Visible) {
+        $parametros=[Web.HttpUtility]::ParseQueryString(($enlace.NavigateUrl -split '\?',2)[1])
+        Check ($enlace.NavigateUrl.StartsWith('~/GestionTributaria/Cobranza/RegistroPago.aspx?') -and $parametros['idCli'] -eq '5411' -and $parametros['proceso'] -eq $fila.Proceso) 'Cliente y proceso precargados sin perder caracteres especiales'
+    }
 }
+$page=New-Object Web.UI.Page; $page.Controls.Add($controlPreanalisis)
+$destino=$controlType.GetField('ddlDestino',$flags).GetValue($controlPreanalisis)
+$destino.Items.Add((New-Object Web.UI.WebControls.ListItem('Seleccione','')))
+$destino.Items.Add((New-Object Web.UI.WebControls.ListItem('Comercial','COMERCIAL')))
+$preRender=$controlType.GetMethod('OnPreRender',$flags)
+[void]$preRender.Invoke($controlPreanalisis,@([EventArgs]::Empty))
+$botonDestino=$controlType.GetField('btnDevolver',$flags).GetValue($controlPreanalisis)
+Check ($botonDestino.Style['display'] -eq 'none') 'Botón de envío oculto hasta seleccionar destino'
+$destino.SelectedValue='COMERCIAL'
+[void]$preRender.Invoke($controlPreanalisis,@([EventArgs]::Empty))
+Check ($botonDestino.Style['display'] -eq '' -and $destino.Attributes['onchange'].Contains($botonDestino.ClientID)) 'Botón disponible después de elegir destino'
 $avisos = $assembly.GetType('AspxMvc.GestionTributaria.AvisosRevisionService',$true)
 $ruta = $avisos.GetMethod('RutaGestion',[Reflection.BindingFlags]'Static,NonPublic')
 foreach($caso in @(

@@ -68,7 +68,7 @@ try {
 <configuration><system.web><compilation debug="true" targetFramework="4.7.2"/><httpRuntime targetFramework="4.7.2"/><pages><controls><add tagPrefix="telerik" namespace="Telerik.Web.UI" assembly="Telerik.Web.UI"/></controls></pages></system.web></configuration>
 '@
     [IO.File]::WriteAllText((Join-Path $ordenesTemp 'Web.config'), $ordenesConfig)
-    foreach ($ordenesRelative in @('GestionTributaria/ordenesdevoluciones.aspx','GestionTributaria/TramitesAnalisis.aspx','GestionTributaria/OrdenesDevueltas.aspx','GestionTributaria/OrdenesDevolucionesGestion.ascx','GestionTributaria/Seguimiento.aspx','GestionTributaria/Cobranza/GestionCartera.aspx','GestionTributaria/Cobranza/RegistroPago.aspx','Controls/AccionesCobranza.ascx')) {
+    foreach ($ordenesRelative in @('GestionTributaria/GTVENTAS.aspx','GestionTributaria/ordenesdevoluciones.aspx','GestionTributaria/TramitesAnalisis.aspx','GestionTributaria/OrdenesDevueltas.aspx','GestionTributaria/OrdenesDevolucionesGestion.ascx','GestionTributaria/Seguimiento.aspx','GestionTributaria/Cobranza/GestionCartera.aspx','GestionTributaria/Cobranza/RegistroPago.aspx','Controls/AccionesCobranza.ascx','Controls/PeriodicidadServicioInfo.ascx')) {
         $ordenesTarget = Join-Path $ordenesTemp $ordenesRelative
         [void][IO.Directory]::CreateDirectory((Split-Path $ordenesTarget -Parent))
         Copy-Item -LiteralPath (Join-Path $ordenesRoot $ordenesRelative) -Destination $ordenesTarget

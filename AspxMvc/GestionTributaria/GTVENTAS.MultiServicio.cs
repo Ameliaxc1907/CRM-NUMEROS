@@ -146,6 +146,23 @@ namespace AspxMvc
             return servicio != null && EsServicioPagoInmediato(servicio.descripcion);
         }
 
+        internal static bool RequiereComprobanteVenta(bool devoluciones, bool cotizacion, string condicion)
+        {
+            return !devoluciones && !cotizacion && (condicion == CondicionContado || condicion == CondicionCredito);
+        }
+
+        private bool AnticipoDevolucionEnCobranza()
+        {
+            if (!EsModoDevoluciones() || EsModoCotizacion() || v.validaNumInt(ddlServicios.SelectedValue) != 61
+                || txtNombreC.Entries.Count == 0) return false;
+            int cliente = v.validaNumInt(txtNombreC.Entries[0].Value);
+            if (cliente <= 0) return false;
+            string clave = "GTVENTAS.GrupoTerceraEdad." + cliente;
+            if (Context.Items[clave] == null)
+                Context.Items[clave] = GestionTributaria.OrdenesDevolucionesService.ObtenerGrupoTerceraEdad(cliente);
+            return (int)Context.Items[clave] == 2;
+        }
+
         private bool EsServicioPagoInmediato(string nombre)
         {
             string normalizado = NormalizarTextoCotizacion(nombre);
@@ -162,9 +179,10 @@ namespace AspxMvc
         private void AplicarRestriccionesPagoServicio()
         {
             bool pagoInmediato = EsServicioPagoInmediatoSeleccionado();
+            bool anticipoPosterior = AnticipoDevolucionEnCobranza();
             string seleccionAnterior = ddlCondiciones.SelectedValue;
 
-            if (!pagoInmediato && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
+            if (!pagoInmediato && !anticipoPosterior && (ddlCondiciones.Items.FindByValue(CondicionCredito) == null
                 || ddlCondiciones.Items.FindByValue(CondicionSinAnticipo) == null))
             {
                 cargaCondiciones();
@@ -175,7 +193,7 @@ namespace AspxMvc
                 }
             }
 
-            if (pagoInmediato)
+            if (pagoInmediato || anticipoPosterior)
             {
                 ListItem credito = ddlCondiciones.Items.FindByValue(CondicionCredito);
                 if (credito != null)
@@ -221,6 +239,7 @@ namespace AspxMvc
             bool preanalisisDevolucion = false)
         {
             pendiente = null;
+            if (!ValidarPeriodicidadComercial(false)) return false;
             int idServicio = v.validaNumInt(ddlServicios.SelectedValue);
             if (idServicio <= 0)
             {
@@ -260,8 +279,7 @@ namespace AspxMvc
             PrepararDetalleProveedorFacturacionElectronica();
 
             string condicion = EsServicioPagoInmediato(servicio.descripcion) ? CondicionContado : ddlCondiciones.SelectedValue;
-            if (validarFormulario && !EsModoCotizacion() && !preanalisisDevolucion &&
-                (condicion == CondicionContado || condicion == CondicionCredito) &&
+            if (validarFormulario && !preanalisisDevolucion && RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion) &&
                 (string.IsNullOrWhiteSpace(ObtenerBancoPago()) || string.IsNullOrWhiteSpace(txtNumeroComprobante.Text)))
             {
                 mostrarMensaje("INGRESE EL BANCO Y EL NÚMERO DE COMPROBANTE PARA LA VENTA");
@@ -514,6 +532,13 @@ namespace AspxMvc
                 return;
             }
 
+            if (!esCotizacion && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase)
+                && servicios.Any(item => !Clases.PeriodicidadComercialServicio.Valida(item.IdServicio, item.Periodicidad, 0, 0)))
+            {
+                mostrarMensaje("EL LOTE CONTIENE UNA PERIODICIDAD NO PERMITIDA PARA EL SERVICIO");
+                return;
+            }
+
             try
             {
                 if (EsModoDevoluciones()
@@ -533,7 +558,7 @@ namespace AspxMvc
 
             if (!esCotizacion && estadoOrdenDevolucion != GestionTributaria.OrdenesDevolucionesService.EstadoPreanalisis
                 && servicios.Any(item =>
-                (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito) &&
+                RequiereComprobanteVenta(item.EsVentaDevoluciones, esCotizacion, item.CondicionPago) &&
                 (string.IsNullOrWhiteSpace(item.BancoPago) || string.IsNullOrWhiteSpace(item.NumeroComprobante))))
             {
                 mostrarMensaje("COMPLETE BANCO Y NO. DE COMPROBANTE EN CADA SERVICIO DE LA VENTA");

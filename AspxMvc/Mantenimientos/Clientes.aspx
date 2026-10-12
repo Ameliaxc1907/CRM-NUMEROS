@@ -1,4 +1,4 @@
-<%@ Page Title="" Language="C#" LCID="1033" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Clientes.aspx.cs" Inherits="AspxMvc.Formulario_web1" %>
+<%@ Page Title="" Language="C#" LCID="1033" Async="true" AsyncTimeout="45" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="Clientes.aspx.cs" Inherits="AspxMvc.Formulario_web1" %>
 
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
@@ -40,6 +40,28 @@
             } else {
                 nombre.value = select ? select.value : "";
                 sistema.selectedIndex = 0;
+            }
+            actualizarContrasenaEfact();
+        }
+
+        function registroEfactSeleccionado() {
+            var institucion = document.getElementById("<%= ddlInstitucion.ClientID %>");
+            var sistema = document.getElementById("<%= ddlSistemaFacturacion.ClientID %>");
+            return institucion && sistema && institucion.value === "__OTROS__" && sistema.value.toLowerCase() === "efact";
+        }
+
+        function actualizarContrasenaEfact() {
+            var efact = registroEfactSeleccionado();
+            var etiqueta = document.getElementById("lblContrasenaCliente");
+            if (etiqueta) etiqueta.textContent = efact ? "Contraseña para crear usuario en Efact (obligatoria):" : "Contrasena:";
+            var usuario = document.getElementById("<%= txtUsuario.ClientID %>");
+            if (usuario) {
+                usuario.readOnly = !!efact;
+                if (efact) {
+                    var tipo = document.getElementById("<%= cbxTCliente.ClientID %>");
+                    var identificacion = document.getElementById(tipo && tipo.value === "2" ? "<%= txtNumIdSoc.ClientID %>" : "<%= txtNIdentNat.ClientID %>");
+                    usuario.value = identificacion ? identificacion.value : "";
+                }
             }
         }
 
@@ -1408,6 +1430,11 @@
             <ContentTemplate>
                 <div id="client-create-shell" class="commercial-workflow crm-reference-layout commercial-workflow--clients commercial-page commercial-page--clients commercial-client-create" style="font-size: 13px; width: 95%; margin: 0 auto">
 
+                    <asp:Panel ID="pnlRegistroEfact" runat="server" Visible="false" CssClass="alert alert-warning" role="alert">
+                        <asp:Label ID="lblRegistroEfact" runat="server" />
+                        <asp:Button ID="btnReintentarEfact" runat="server" Text="Reintentar registro en Efact" OnClick="ReintentarRegistroEfact" CausesValidation="false" CssClass="btn-modern" />
+                    </asp:Panel>
+
                     <div class="header-minimalist tw-admin-header crm-page-header">
                         <div class="header-content">
                             <nav class="commercial-breadcrumb crm-page-kicker" aria-label="Ruta de navegaci&oacute;n">
@@ -1417,7 +1444,7 @@
                             </nav>
                             <span class="header-subtitle">Administracion de Clientes</span>
                             <h1 id="client-create-title" class="main-title">Nuevo Cliente</h1>
-                            <p class="commercial-page-description crm-page-description">Registra la informaci&oacute;n general, identificaci&oacute;n, contactos y servicios del cliente.</p>
+                            <p class="commercial-page-description crm-page-description">Registra la informaci&oacute;n general, identificaci&oacute;n, contactos<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? " y credenciales" : " y servicios" %> del cliente.</p>
                             <%-- <div class="status-badge">MÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³dulo de FacturaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n</div>--%>
                         </div>
                          <div class="record-actions-top tw-record-actions commercial-action-bar commercial-action-bar--top crm-action-bar" role="group" aria-label="Acciones del cliente">
@@ -2072,7 +2099,7 @@
 
                                             <div id="grupoSistemaFacturacion" class="form-group" style="display:none;">
                                                 <label class="label-modern">Sistema de facturación</label>
-                                                <asp:DropDownList ID="ddlSistemaFacturacion" runat="server" CssClass="input-modern-full" Width="100%">
+                                                <asp:DropDownList ID="ddlSistemaFacturacion" runat="server" CssClass="input-modern-full" Width="100%" onchange="actualizarContrasenaEfact();">
                                                     <asp:ListItem Value="">Seleccione un sistema</asp:ListItem>
                                                     <asp:ListItem Value="Efact">Efact</asp:ListItem>
                                                     <asp:ListItem Value="Iconta">Iconta</asp:ListItem>
@@ -2098,7 +2125,7 @@
                                             </div>
 
                                             <div class="form-group" id="grupoContrasena">
-                                                <label class="label-modern">Contrasena:</label>
+                                                <label id="lblContrasenaCliente" class="label-modern">Contrasena:</label>
                                                 <asp:TextBox ID="txtContrasena" runat="server" CssClass="input-modern-full" Width="100%"></asp:TextBox>
                                             </div>
 
@@ -2154,13 +2181,15 @@
                                     </div>
                                     <div style="display: flex; justify-content: space-between; padding: 20px; border-top: 1px solid #e2e8f0; margin-top: 20px;">
                                         <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-informacion-general', 1)">&larr; Regresar</a>
-                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style="text-decoration: none; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-servicios', 3)">Siguiente &rarr;</a>
+                                        <a href="javascript:void(0);" class="btn-modern btn-primary" style='<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "display:none;" : "" %>text-decoration: none; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;' onclick="updateTabs('sec-servicios', 3)">Siguiente &rarr;</a>
+                                        <asp:Button ID="btnGuardarDesdeCredenciales" runat="server" Text="Guardar y continuar" CssClass="btn-modern btn-primary" OnClick="btnGuardarSuperior_Click" OnPreRender="MostrarGuardadoComercial" />
                                     </div>
                                 </div>
                             </div>
                         </asp:Panel>
-                        <div id="sec-servicios" class="main-container-modern tw-admin-shell commercial-section commercial-section--services crm-section" data-commercial-section="servicios" style="display:none;">
+                        <div id='<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "client-final-actions" : "sec-servicios" %>' class="main-container-modern tw-admin-shell commercial-section commercial-section--services crm-section" data-commercial-section='<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "" : "servicios" %>' style='<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "" : "display:none;" %>'>
                             <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
+                                <asp:PlaceHolder ID="pnlServiciosClienteEnDesuso" runat="server" OnPreRender="OcultarServiciosClienteEnComercial">
                                 <div class="section-header-modern commercial-section-header crm-section-header">
                                     <h3 class="label label-info" style="font-size: 14px; font-weight: bold">TIPO DE SERVICIO</h3>
                                 </div>
@@ -2236,6 +2265,7 @@
                                     </div>
                                 </div>
 
+                                </asp:PlaceHolder>
                                 <div class="record-actions-sticky commercial-action-bar crm-action-bar" role="group" aria-label="Acciones finales del cliente" style="text-align: center; padding: 20px;">
                                     <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; margin: 0 10px; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-credenciales', 2)">&larr; Regresar</a>
                                     
@@ -2341,13 +2371,17 @@
             <h2 style="color: #1a237e; font-size: 22px; font-weight: bold; margin-bottom: 10px;">Cliente creado exitosamente</h2>
             <p style="color: #5f6368; font-size: 15px; margin-bottom: 25px;">La información del cliente ha sido guardada correctamente.</p>
             <hr style="border-top: 1px solid #e0e0e0; margin-bottom: 25px;" />
+            <asp:PlaceHolder ID="pnlAccesoServicioModal" runat="server" OnPreRender="OcultarServiciosClienteEnComercial">
             <p style="color: #3c4043; font-size: 15px; margin-bottom: 25px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                <span style="display: inline-block; background-color: #E6F4EA; color: #137333; border-radius: 50%; width: 24px; height: 24px; text-align: center; line-height: 24px; font-weight: bold; font-size: 18px;">+</span> 
+                <span style="display: inline-block; background-color: #E6F4EA; color: #137333; border-radius: 50%; width: 24px; height: 24px; text-align: center; line-height: 24px; font-weight: bold; font-size: 18px;">+</span>
                 ¿Desea agregar un servicio para este cliente?
             </p>
+            </asp:PlaceHolder>
             <div style="display: flex; justify-content: center; gap: 15px;">
                 <button type="button" id="btnFinalizarModal" class="btn-modern btn-secondary" style="background: white; color: #1a73e8; border: 1px solid #1a73e8; padding: 10px 30px; border-radius: 5px; cursor: pointer; font-weight: 500; font-size: 14px;">Finalizar</button>
+                <asp:PlaceHolder ID="pnlBotonServicioModal" runat="server" OnPreRender="OcultarServiciosClienteEnComercial">
                 <button type="button" id="btnAgregarServicioModal" class="btn-modern btn-primary" style="background: #1a73e8; color: white; border: none; padding: 10px 30px; border-radius: 5px; cursor: pointer; font-weight: 500; font-size: 14px;">+ Agregar servicio</button>
+                </asp:PlaceHolder>
             </div>
         </div>
     </div>
@@ -2385,7 +2419,8 @@
                 document.getElementById('btnFinalizarModal').onclick = function() {
                     window.location.href = urlFinalizar;
                 };
-                document.getElementById('btnAgregarServicioModal').onclick = function() {
+                var agregarServicio = document.getElementById('btnAgregarServicioModal');
+                if (agregarServicio) agregarServicio.onclick = function() {
                     window.location.href = urlServicios;
                 };
             }

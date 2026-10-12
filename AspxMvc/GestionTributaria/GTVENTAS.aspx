@@ -1,4 +1,5 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
+<%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
@@ -1517,6 +1518,34 @@
                 grid-column: auto;
             }
         }
+        .app-content .main-card-service.sales-service-card .sales-service-config > .contabilidad-ventas-panel.contabilidad-ventas-panel--devoluciones {
+            grid-column: 1 / -1 !important;
+        }
+
+        .app-content .main-card-service.sales-service-card .sales-service-config--anexo-gastos > [id$='pnlCotizacionParametros'] {
+            grid-column: 1 / span 6 !important;
+            grid-row: 1 !important;
+        }
+
+        .app-content .main-card-service.sales-service-card .sales-service-config--anexo-gastos > .contabilidad-ventas-panel {
+            grid-column: 7 / span 6 !important;
+            grid-row: 1 / span 2 !important;
+        }
+
+        .app-content .main-card-service.sales-service-card .sales-service-config--anexo-gastos > [id$='pnlPeriodosContenedor'] {
+            grid-column: 1 / span 6 !important;
+            grid-row: 2 !important;
+            margin-top: 0 !important;
+        }
+
+        @media (max-width: 900px) {
+            .app-content .main-card-service.sales-service-card .sales-service-config--anexo-gastos > [id$='pnlCotizacionParametros'],
+            .app-content .main-card-service.sales-service-card .sales-service-config--anexo-gastos > .contabilidad-ventas-panel,
+            .app-content .main-card-service.sales-service-card .sales-service-config--anexo-gastos > [id$='pnlPeriodosContenedor'] {
+                grid-column: 1 / -1 !important;
+                grid-row: auto !important;
+            }
+        }
     </style>
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260908-modalfix" type="text/javascript"></script>
 </asp:Content>
@@ -1605,7 +1634,7 @@
                     <span>Servicios con periodicidad</span>
                 </div>--%>
 
-                    <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo">
+                    <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo" style='<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) && !(Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("COT") ? "display:none;" : "" %>'>
                         <div id="salesAssignmentHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaAsignacionTitulo">ASIGNACI&Oacute;N COMERCIAL (INFORMATIVO)</h3>
@@ -2141,6 +2170,7 @@
                                 </asp:Panel>
 
                                 <asp:Panel ID="pnlContabilidadVentasPanel" runat="server" Visible="False" CssClass="service-parameter-panel contabilidad-ventas-panel crm-section">
+                                    <asp:PlaceHolder ID="contabilidadPeriodicidadAnterior" runat="server">
                                     <div>
                                         <label class="contabilidad-ventas-heading">
                                             PERIODICIDAD DEL SERVICIO <span style="color: red;">*</span>
@@ -2160,6 +2190,8 @@
                                             </div>
                                         </label>
                                     </div>
+                                    </asp:PlaceHolder>
+                                    <crm:PeriodicidadServicioInfo ID="infoPeriodicidadComercial" runat="server" Visible="false" OnSeleccionCambiada="PeriodicidadComercialCambio" />
                                 </asp:Panel>
 
                                 <asp:Panel ID="pnlDeclaracionIva" runat="server" Visible="False" CssClass="service-parameter-panel declaration-iva-config crm-section">
@@ -3950,6 +3982,12 @@
                                 cardsContainer.appendChild(createCard('Semestral', 'fa fa-calendar-o', 'Se generará el servicio cada 6 meses.'));
                                 cardsContainer.appendChild(createCard('Ocasional', 'fa fa-calendar-check-o', 'Servicio único para un periodo específico.'));
 
+                                if (document.querySelector('.periodicidad-comercial')) {
+                                    hdrInfo.style.display = 'none';
+                                    colPer.style.display = 'none';
+                                    infoGrid.style.gridTemplateColumns = '1fr';
+                                }
+
                                 colPer.appendChild(cardsContainer);
                                 infoGrid.appendChild(colPer);
 
@@ -4486,6 +4524,29 @@
                 restaurarScroll();
             };
 
+            window.renderPosicionInformacionServicio = function () {
+                var servicio = document.querySelector("[id$='ddlServicios']");
+                var informacion = document.querySelector("[id$='pnlContabilidadVentasPanel']");
+                if (!servicio || !informacion || !informacion.querySelector('.periodicidad-comercial')) return;
+
+                if (servicio.value === '51') {
+                    var configuracion = informacion.closest('.sales-service-config');
+                    if (configuracion && configuracion.querySelector("[id$='pnlCotizacionParametros']") &&
+                        configuracion.querySelector("[id$='pnlPeriodosContenedor']")) {
+                        configuracion.classList.add('sales-service-config--anexo-gastos');
+                    }
+                }
+
+                if (<%= (Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("DEVOLUCION") ? "true" : "false" %>) {
+                    var datosPago = document.querySelector("[id$='pnlDatosComprobante']") ||
+                        document.querySelector("[id$='pnlCondicionesPago']");
+                    if (datosPago && datosPago.parentNode) {
+                        informacion.classList.add('contabilidad-ventas-panel--devoluciones');
+                        datosPago.parentNode.insertBefore(informacion, datosPago.nextSibling);
+                    }
+                }
+            };
+
             window.hideBlueBoxForPrescripcion = function () {
                 var ddlServ = document.querySelector("[id$='ddlServicios']");
                 var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
@@ -4541,6 +4602,7 @@
                 Sys.Application.add_load(window.aplicarVistaContratoLegal);
                 Sys.Application.add_load(window.actualizarOtroBancoPago);
                 Sys.Application.add_load(window.hideBlueBoxForPrescripcion);
+                Sys.Application.add_load(window.renderPosicionInformacionServicio);
             } else {
                 document.addEventListener('DOMContentLoaded', initSalesChoiceUx);
                 document.addEventListener('DOMContentLoaded', window.renderAsesoriaLayout);
@@ -4555,6 +4617,7 @@
                 document.addEventListener('DOMContentLoaded', window.aplicarVistaContratoLegal);
                 document.addEventListener('DOMContentLoaded', window.actualizarOtroBancoPago);
                 document.addEventListener('DOMContentLoaded', window.hideBlueBoxForPrescripcion);
+                document.addEventListener('DOMContentLoaded', window.renderPosicionInformacionServicio);
             }
         })();
     </script>

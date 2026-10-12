@@ -693,6 +693,7 @@
     <Content Include="Scripts\WebForms\WebUIValidation.js" />
     <Content Include="Site.Master" />
     <Content Include="Controls\AccionesCobranza.ascx" />
+    <Content Include="Controls\PeriodicidadServicioInfo.ascx" />
     <Content Include="ViewSwitcher.ascx" />
     <Content Include="Web.config" />
     <Content Include="db\20260803_linea_legal.sql" />
@@ -2144,6 +2145,20 @@
       <DependentUpon>Clientes.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="Mantenimientos\Clientes.Efact.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Clases\EfactRegistroClienteService.cs" />
+    <Compile Include="Clases\PeriodicidadComercialServicio.cs" />
+    <Compile Include="Controls\PeriodicidadServicioInfo.ascx.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTAS.PeriodicidadComercial.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\GTVENTASEDICION.PeriodicidadComercial.cs">
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="Mantenimientos\Clientes.aspx.designer.cs">
       <DependentUpon>Clientes.aspx</DependentUpon>
     </Compile>
@@ -2759,7 +2774,6 @@
     <Compile Include="GestionTributaria\ReporteIngresosRetencionesGastos.aspx.cs" DependentUpon="ReporteIngresosRetencionesGastos.aspx" SubType="ASPXCodeBehind" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="App_Data\" />
     <Folder Include="archivosXml\" />
     <Folder Include="Views\Cuenta\" />
   </ItemGroup>

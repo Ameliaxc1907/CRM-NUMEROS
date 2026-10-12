@@ -2460,7 +2460,9 @@ namespace AspxMvc
                 //}
                 txtEspecificaciones.Text = c.Especificaciones;
                 ddlEjecutivoCuenta.SelectedValue = c.idEjecutivoCuenta.ToString();
-                ddlPeriodicidad.SelectedValue = c.periodicidad.ToString();
+                RecordarPeriodicidadComercial(c);
+                if (!UsarPeriodicidadComercial() || c.periodicidad.HasValue)
+                    ddlPeriodicidad.SelectedValue = c.periodicidad.ToString();
                 txtFechaEntrega.SelectedDate = c.FechaEntrega;
                 txtNombreC.Entries[0].Value = c.idCliente.ToString();
                 txtDetalle.Text = c.Detalle;
@@ -2758,12 +2760,17 @@ namespace AspxMvc
 
         decimal AplicarCondicionPago(decimal total)
         {
+            bool anticipoPosterior = AnticipoDevolucionEnCobranza();
+            if (anticipoPosterior && ddlCondiciones.Items.FindByValue(CondicionContado) != null)
+                ddlCondiciones.SelectedValue = CondicionContado;
             string condicion = ddlCondiciones.SelectedValue;
             decimal anticipo = v.validaNum(txtAnticipo.Text);
 
             bool requiereComprobante = !EsModoCotizacion() &&
                 (condicion == CondicionContado || condicion == CondicionCredito);
             bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
+            pnlBancoPago.Controls.OfType<Label>().First().Text = EsModoDevoluciones() ? "Banco (opcional)" : "Banco *";
+            pnlNumeroComprobante.Controls.OfType<Label>().First().Text = EsModoDevoluciones() ? "No. de Comprobante (opcional)" : "No. de Comprobante *";
             pnlDatosComprobante.Visible = requiereComprobante || requiereInstitucion;
             pnlBancoPago.Visible = pnlNumeroComprobante.Visible = requiereComprobante;
             pnlInstitucionTramite.Visible = requiereInstitucion;
@@ -2771,7 +2778,16 @@ namespace AspxMvc
             ddlInstitucionTramite.Enabled = requiereInstitucion;
 
             txtAnticipo.Enabled = true;
-            if (condicion == CondicionContado)
+            if (anticipoPosterior)
+            {
+                anticipo = 0m;
+                txtAnticipo.Text = "0";
+                txtAnticipo.Enabled = false;
+                pnlAnticipo.Visible = false;
+                lblEstado.Text = "Anticipo obligatorio del 100 %: se registrará y aprobará en Cobranza después de aceptar el preanálisis.";
+                lblPagoCoord.Text = "N";
+            }
+            else if (condicion == CondicionContado)
             {
                 anticipo = total;
                 txtAnticipo.Text = decimal.Round(anticipo, 2).ToString();
@@ -2904,6 +2920,7 @@ namespace AspxMvc
 
         bool validarVenta(int idVentaActual, bool validarDuplicado, bool preanalisisDevolucion = false)
         {
+            if (!ValidarPeriodicidadComercial()) return false;
             if (!ValidarDatosLegales())
                 return false;
 
@@ -2981,15 +2998,16 @@ namespace AspxMvc
             if (idVentaActual == 0 && !EsModoCotizacion() && !preanalisisDevolucion &&
                 (ddlCondiciones.SelectedValue == CondicionContado || ddlCondiciones.SelectedValue == CondicionCredito))
             {
+                bool obligatorio = RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), ddlCondiciones.SelectedValue);
                 txtBancoPago.Text = (txtBancoPago.Text ?? "").Trim();
                 txtNumeroComprobante.Text = (txtNumeroComprobante.Text ?? "").Trim();
                 string bancoPago = ObtenerBancoPago();
-                if (bancoPago.Length == 0 || bancoPago.Length > 80)
+                if ((obligatorio && bancoPago.Length == 0) || bancoPago.Length > 80)
                 {
                     mostrarMensaje("INGRESE EL BANCO PARA LA VENTA");
                     return false;
                 }
-                if (txtNumeroComprobante.Text.Length == 0 || txtNumeroComprobante.Text.Length > 80)
+                if ((obligatorio && txtNumeroComprobante.Text.Length == 0) || txtNumeroComprobante.Text.Length > 80)
                 {
                     mostrarMensaje("INGRESE EL NÚMERO DE COMPROBANTE PARA LA VENTA");
                     return false;
@@ -3000,7 +3018,7 @@ namespace AspxMvc
                 mostrarMensaje("SELECCIONE LA INSTITUCIÓN DEL TRÁMITE");
                 return false;
             }
-            if (ddlPeriodicidad.Visible && v.validaNumInt(ddlPeriodicidad.SelectedValue) == 0)
+            if (!UsarPeriodicidadComercial() && ddlPeriodicidad.Visible && v.validaNumInt(ddlPeriodicidad.SelectedValue) == 0)
             {
                 mostrarMensaje("INGRESE PERIODICIDAD");
                 return false;
@@ -3251,9 +3269,9 @@ namespace AspxMvc
                     c.estado = "PROCESADO";
                 else
                     c.estado = "COORDINADORC";
-                c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                c.periodicidad = PeriodicidadComercialParaGuardar();
                 string servName1 = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
-                if (servName1 == "DECLARACION RENTA" || servName1 == "ANEXO GASTOS PERSONALES")
+                if (!UsarPeriodicidadComercial() && (servName1 == "DECLARACION RENTA" || servName1 == "ANEXO GASTOS PERSONALES"))
                 {
                     foreach (ListItem item in ddlPeriodicidad.Items)
                     {
@@ -3349,6 +3367,7 @@ namespace AspxMvc
         }
         protected void cbxServicios_SelectedIndexChanged(object sender, EventArgs e)
         {
+            LimpiarPeriodicidadComercialTemporal();
             if (txtNombreC.Entries.Count == 0)
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('POR FAVOR, SELECCIONE UN CLIENTE');", true);
@@ -3507,7 +3526,7 @@ namespace AspxMvc
                     ddlMesFinal.Visible = false;
                 }
                 
-                if (srvNombre == "DECLARACION RENTA" || srvNombre == "ANEXO GASTOS PERSONALES")
+                if (!UsarPeriodicidadComercial() && (srvNombre == "DECLARACION RENTA" || srvNombre == "ANEXO GASTOS PERSONALES"))
                 {
                     foreach (ListItem item in ddlPeriodicidad.Items)
                     {
@@ -4229,9 +4248,9 @@ namespace AspxMvc
                 int idUser = (int)Session["userId"];
                 c.idUser = idUser;
                 c.estado = "PROCESADO";
-                c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                c.periodicidad = PeriodicidadComercialParaGuardar();
                 string servName2 = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
-                if (servName2 == "DECLARACION RENTA" || servName2 == "ANEXO GASTOS PERSONALES")
+                if (!UsarPeriodicidadComercial() && (servName2 == "DECLARACION RENTA" || servName2 == "ANEXO GASTOS PERSONALES"))
                 {
                     foreach (ListItem item in ddlPeriodicidad.Items)
                     {
@@ -4600,9 +4619,9 @@ namespace AspxMvc
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.idServicioTipo = v.validaNumInt(ddlServicioLinea.SelectedValue);
-                c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                c.periodicidad = PeriodicidadComercialParaGuardar();
                 string servName3 = ddlServicios.SelectedItem != null ? ddlServicios.SelectedItem.Text.Trim().ToUpper() : "";
-                if (servName3 == "DECLARACION RENTA" || servName3 == "ANEXO GASTOS PERSONALES")
+                if (!UsarPeriodicidadComercial() && (servName3 == "DECLARACION RENTA" || servName3 == "ANEXO GASTOS PERSONALES"))
                 {
                     foreach (ListItem item in ddlPeriodicidad.Items)
                     {

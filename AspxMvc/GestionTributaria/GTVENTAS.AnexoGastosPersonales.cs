@@ -45,6 +45,7 @@ namespace AspxMvc
             EnlazarServiciosPendientes();
             ActualizarCamposRevision();
             ActualizarDetallePeriodoRevision();
+            PrepararPeriodicidadComercial();
             base.OnPreRender(e);
         }
 

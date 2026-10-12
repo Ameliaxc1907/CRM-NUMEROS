@@ -204,6 +204,7 @@ namespace AspxMvc.GestionTributaria
 
         private bool ValidarVentaAntesDeGuardar()
         {
+            if (!ValidarPeriodicidadComercial()) return false;
             try { LeerFacturasRevision(); LeerVencimientoRevision(); }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
             if (EsServicioFacturacionSeleccionadoEdicion() && !ProveedorFacturacionElectronicaValido())
@@ -806,6 +807,7 @@ namespace AspxMvc.GestionTributaria
 
                 try
                 {
+                    RecordarPeriodicidadComercial(c);
                     if (c.periodicidad != null && ddlPeriodicidad.Items.FindByValue(c.periodicidad.ToString()) != null)
                     {
                         ddlPeriodicidad.SelectedValue = c.periodicidad.ToString();
@@ -1210,7 +1212,7 @@ namespace AspxMvc.GestionTributaria
                 else
                     c.estado = c.condicionesPago == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO";
                 c.idUser = idUser;
-                c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                c.periodicidad = PeriodicidadComercialParaGuardar();
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);
@@ -1239,6 +1241,7 @@ namespace AspxMvc.GestionTributaria
         }
         protected void cbxServicios_SelectedIndexChanged(object sender, EventArgs e)
         {
+            LimpiarPeriodicidadComercialTemporal();
             if (txtNombreC.Entries.Count == 0)
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('POR FAVOR, SELECCIONE UN CLIENTE');", true);
@@ -1623,7 +1626,7 @@ namespace AspxMvc.GestionTributaria
                 int idUser = (int)Session["userId"];
                 c.idUser = idUser;
                 c.estado = "PROCESADO";
-                c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                c.periodicidad = PeriodicidadComercialParaGuardar();
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 if (grabar == true)
                     db.GTCLIENTESSERVICIOS.Add(c);
@@ -1978,7 +1981,7 @@ namespace AspxMvc.GestionTributaria
                 c.Detalle = txtDetalle.Text;
                 c.cargoExtra = v.validaNum(txtExtra.Text);
                 c.idServicioTipo = v.validaNumInt(ddlServicioLinea.SelectedValue);
-                c.periodicidad = v.validaNumInt(ddlPeriodicidad.SelectedValue);
+                c.periodicidad = PeriodicidadComercialParaGuardar();
                 c.idEjecutivoCuenta = v.validaNumInt(ddlEjecutivoCuenta.SelectedValue);
                 c.TasaDevolucion = v.validaNum(txtTasa.Text);
                 c.valorReclamo = v.validaNum(txtValorReclamo.Text);

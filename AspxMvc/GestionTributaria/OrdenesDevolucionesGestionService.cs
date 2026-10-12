@@ -66,7 +66,7 @@ namespace AspxMvc.GestionTributaria
             string etapas = bandeja == "ANALISIS" ? "'EN_ANALISIS'"
                 : bandeja == "ACEPTADAS" ? "'ORDENES_ACEPTADAS'"
                 : bandeja == "COBRANZA" ? "'EN_COBRANZA'" : "'PENDIENTE_ACEPTACION','RECHAZADA','ACEPTADA'";
-            string sql = @"SELECT O.Id AS OrdenId,V.sec AS VentaId,V.proceso AS Proceso,C.nombreRazonSocial AS Cliente,
+            string sql = @"SELECT O.Id AS OrdenId,V.sec AS VentaId,V.idCliente AS ClienteId,V.proceso AS Proceso,C.nombreRazonSocial AS Cliente,
                 S.descripcion AS Servicio,CONVERT(varchar(10),O.FechaDesde,103)+' a '+CONVERT(varchar(10),O.FechaHasta,103) AS Periodo,
                 O.ValorRecuperable,O.ValorServicioPropuesto,G.Etapa,G.Aceptacion,G.Observaciones,G.Evidencia,G.FechaActualizacion,
                 ISNULL(U.usu_nombre,'') AS Responsable,ISNULL(V.total,0) AS TotalVenta,

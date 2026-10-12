@@ -58,6 +58,7 @@ namespace AspxMvc.GestionTributaria
             PrepararAnexoPatrimonialEnPreRender();
             AplicarRestriccionesPagoServicio();
             ActualizarCamposRevision();
+            PrepararPeriodicidadComercial();
             base.OnPreRender(e);
         }
 

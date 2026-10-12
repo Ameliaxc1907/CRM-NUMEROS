@@ -32,13 +32,18 @@ namespace AspxMvc.GestionTributaria
                 : Bandeja == "ACEPTADAS" ? "Órdenes Aceptadas" : Bandeja == "COBRANZA" ? "Órdenes en Cobranza" : "Órdenes Devueltas";
             var manager = ScriptManager.GetCurrent(Page);
             if (manager != null)
-                foreach (var boton in new[] { btnGuardar, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento }) manager.RegisterPostBackControl(boton);
+                foreach (var boton in new[] { btnGuardar, btnDevolver, btnEnviarDestino, btnCobranza, btnAnalisis, btnSeguimiento }) manager.RegisterPostBackControl(boton);
             if (!Page.IsPostBack) Cargar();
         }
 
         protected override void OnPreRender(EventArgs e)
         {
             base.OnPreRender(e);
+            if (Bandeja == "ANALISIS")
+            {
+                btnDevolver.Style["display"] = string.IsNullOrEmpty(ddlDestino.SelectedValue) ? "none" : "";
+                ddlDestino.Attributes["onchange"] = "document.getElementById('" + btnDevolver.ClientID + "').style.display=this.value?'':'none';";
+            }
             if (Page.IsPostBack)
                 ScriptManager.RegisterStartupScript(this, GetType(), "ordenesGestionRespuesta",
                     "if(window.AppGlobalLoader){window.AppGlobalLoader.hide();}", true);
@@ -47,7 +52,7 @@ namespace AspxMvc.GestionTributaria
         protected void Buscar(object sender, EventArgs e) { gvOrdenes.PageIndex = 0; Cargar(); }
         protected void Paginar(object sender, GridViewPageEventArgs e) { gvOrdenes.PageIndex = e.NewPageIndex; Cargar(); }
         protected void Cerrar(object sender, EventArgs e) { pnlModal.Visible = false; Cargar(); }
-        protected void Devolver(object sender, EventArgs e) { pnlDestino.Visible = true; }
+        protected void Devolver(object sender, EventArgs e) { Ejecutar(sender, e); }
 
         private void Cargar()
         {
@@ -114,9 +119,10 @@ namespace AspxMvc.GestionTributaria
             pnlPreanalisis.Visible = Bandeja == "ANALISIS";
             pnlDecision.Visible = Bandeja == "DEVUELTAS";
             pnlTramite.Visible = Bandeja == "ACEPTADAS";
-            pnlDestino.Visible = false;
-            btnGuardar.Visible = editaImporte;
+            pnlDestino.Visible = Bandeja == "ANALISIS";
+            btnGuardar.Visible = Bandeja == "DEVUELTAS";
             btnDevolver.Visible = Bandeja == "ANALISIS";
+            btnDevolver.Text = "Enviar preanálisis";
             btnCobranza.Visible = aceptada;
             btnAnalisis.Visible = Bandeja == "COBRANZA" || aceptada;
             bool pagoPrevio = OrdenesDevolucionesGestionService.RequierePagoPrevio(OrdenesDevolucionesService.EsTerceraEdad(Convert.ToString(fila["Servicio"])), Convert.ToInt32(fila["Grupo"]), Convert.ToString(fila["condicionesPago"]));
@@ -130,8 +136,9 @@ namespace AspxMvc.GestionTributaria
             btnAnalisis.ToolTip = btnAnalisis.Enabled ? "Envío manual a Órdenes Aceptadas" : "Requiere pago completo confirmado por Cobranza.";
             btnSeguimiento.Visible = Bandeja == "ACEPTADAS";
             btnSeguimiento.Enabled = !retornoSinPago;
-            lnkCartera.Visible = Bandeja == "COBRANZA";
-            lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/GestionCartera.aspx";
+            lnkCartera.Visible = Bandeja == "COBRANZA" && pagoPrevio && Convert.ToDecimal(fila["PagoRegistrado"]) < Convert.ToDecimal(fila["TotalVenta"]);
+            lnkCartera.NavigateUrl = "~/GestionTributaria/Cobranza/RegistroPago.aspx?idCli=" + Convert.ToInt32(fila["ClienteId"])
+                + "&proceso=" + System.Web.HttpUtility.UrlEncode(Convert.ToString(fila["Proceso"]));
         }
 
         protected void Ejecutar(object sender, EventArgs e)
@@ -144,15 +151,15 @@ namespace AspxMvc.GestionTributaria
                 if (OrdenesDevolucionesGestionService.Consultar(Bandeja, Area, Usuario, "", venta).Rows.Count != 1)
                     throw new InvalidOperationException("La orden ya no está disponible en esta bandeja.");
                 var boton = (Button)sender;
-                if (boton == btnGuardar || boton == btnEnviarDestino)
+                if (boton == btnGuardar || boton == btnEnviarDestino || boton == btnDevolver)
                 {
                     string evidencia = SubirEvidencia(out rutaNueva);
                     decimal importe = OrdenesDevolucionesGestionService.Importe(txtImporte.Text, Bandeja == "ANALISIS");
                     if (Bandeja == "ANALISIS")
                     {
-                        if (boton == btnEnviarDestino && ddlDestino.SelectedValue == "") throw new InvalidOperationException("Seleccione el departamento manualmente.");
+                        if (boton != btnGuardar && ddlDestino.SelectedValue == "") throw new InvalidOperationException("Seleccione el departamento manualmente.");
                         OrdenesDevolucionesGestionService.GuardarPreanalisis(venta, importe, txtObservacion.Text, evidencia, Usuario,
-                            boton == btnEnviarDestino ? ddlDestino.SelectedValue : null);
+                            boton != btnGuardar ? ddlDestino.SelectedValue : null);
                     }
                     else if (Bandeja == "DEVUELTAS")
                         OrdenesDevolucionesGestionService.Decidir(venta, ddlDecision.SelectedValue, importe, txtObservacion.Text, evidencia, Usuario, Area);

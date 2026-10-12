@@ -1586,7 +1586,7 @@
                         </nav>
                         <span class="header-subtitle">Administracion de Clientes</span>
                         <h1 id="client-edit-title" class="main-title">Editar Cliente</h1>
-                        <p class="commercial-page-description crm-page-description">Busca un cliente y actualiza su informaci&oacute;n, contactos, credenciales y servicios.</p>
+                        <p class="commercial-page-description crm-page-description">Busca un cliente y actualiza su informaci&oacute;n, contactos, credenciales<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "" : " y servicios" %>.</p>
                     </div>
                     <div class="record-actions-top commercial-action-bar crm-action-bar" role="group" aria-label="Acciones del cliente seleccionado">
                         <asp:Button ID="btnGuardarSuperior" runat="server" Text="Guardar cambios" CssClass="btn btn-primary" OnClick="btnGuardarSuperior_Click" />
@@ -1598,7 +1598,7 @@
                     <div class="crm-stage-item commercial-step is-active" role="listitem" aria-current="step"><strong>1 Selecci&oacute;n</strong><span>Buscar cliente</span></div>
                     <div class="crm-stage-item commercial-step" role="listitem"><strong>2 Informaci&oacute;n</strong><span>Datos comerciales</span></div>
                     <div class="crm-stage-item commercial-step" role="listitem"><strong>3 Contacto</strong><span>Persona o sociedad</span></div>
-                    <div class="crm-stage-item commercial-step" role="listitem"><strong>4 Servicios</strong><span>Historial y contratos</span></div>
+                    <div class="crm-stage-item commercial-step" role="listitem"><strong>4 <%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "Credenciales" : "Servicios" %></strong><span><%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "Claves y contraseñas" : "Historial y contratos" %></span></div>
                 </div>
                 <div class="main-container-modern commercial-section commercial-section--selection crm-section" data-commercial-section="seleccion">
                     <div class="main-card-service commercial-section-card crm-section-body">
@@ -2300,8 +2300,9 @@
                             </div>
                         </div>
                     </asp:Panel>
-                    <div class="main-container-modern commercial-section commercial-section--services crm-section" data-commercial-section="servicios">
+                    <div class="main-container-modern commercial-section commercial-section--services crm-section" data-commercial-section='<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) ? "" : "servicios" %>'>
                         <div class="main-card-service commercial-section-card crm-section-body" style="margin-top: 20px;">
+                            <asp:PlaceHolder ID="pnlServiciosClienteEnDesuso" runat="server" OnPreRender="OcultarServiciosClienteEnComercial">
                             <div class="section-header-modern commercial-section-header crm-section-header">
                                 <h3 class="label label-info" style="font-size: 14px; font-weight: bold">TIPO DE SERVICIO</h3>
                             </div>
@@ -2377,6 +2378,7 @@
                                 </div>
                             </div>
 
+                            </asp:PlaceHolder>
                             <div class="record-actions-sticky commercial-action-bar crm-action-bar" role="group" aria-label="Acciones finales del cliente" style="text-align: center; padding: 20px;">
                                 <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" CssClass="icon-save-button" Style="margin: 0 10px;" AlternateText="Guardar cambios del cliente" ToolTip="Guardar cambios del cliente" />
 

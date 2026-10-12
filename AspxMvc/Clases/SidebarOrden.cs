@@ -96,8 +96,6 @@ namespace AspxMvc.Clases
                     "gestiontributaria/crmprospectos.aspx",
                     "gestiontributaria/oportunidades.aspx",
                     "gestiontributaria/oportunidades.aspx?vista=crear",
-                    "mantenimientos/servicioscliente.aspx?op=nuevo",
-                    "mantenimientos/servicioscliente.aspx?op=consultas",
                     "gestiontributaria/xperticia360.aspx"
                 };
             }
