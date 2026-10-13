@@ -571,12 +571,17 @@ namespace AspxMvc.GestionTributaria
             btnVerRespuestaGestion.Visible = !soloLectura
                 && FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
                     ventaId, UsuarioActual, "FACTURACION ELECTRONICA") != null;
-            ViewState["FacturaSoloLectura"] = soloLectura;
-            pnlNuevaFactura.Visible = !soloLectura;
-            btnNuevaFactura.Visible = !soloLectura;
-            CargarDatosOrdenFactura(ventaId);
+            bool permiteFacturas = esFacturacion && !FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio);
+            seccionFacturas.Visible = permiteFacturas;
+            ViewState["FacturaSoloLectura"] = soloLectura || !permiteFacturas;
+            pnlNuevaFactura.Visible = permiteFacturas && !soloLectura;
+            btnNuevaFactura.Visible = permiteFacturas && !soloLectura;
             LimpiarNuevaFactura();
-            CargarFacturasProceso(ventaId);
+            if (permiteFacturas)
+            {
+                CargarDatosOrdenFactura(ventaId);
+                CargarFacturasProceso(ventaId);
+            }
             CargarContactoCliente(ventaId, evidencia);
             pnlGestion.Visible = true;
         }

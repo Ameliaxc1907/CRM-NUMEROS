@@ -1083,7 +1083,7 @@
                         </div>
                     </div>
                 </div>
-                <section class="fe-invoice-section" aria-labelledby="feFacturasProcesoTitulo">
+                <section id="seccionFacturas" runat="server" visible="false" class="fe-invoice-section" aria-labelledby="feFacturasProcesoTitulo">
                     <div class="fe-invoice-toolbar">
                         <div>
                             <h3 id="feFacturasProcesoTitulo">Facturas registradas</h3>
