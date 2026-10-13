@@ -23,6 +23,41 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        internal static string FiltroVigente(string alias)
+        {
+            return " AND EXISTS (SELECT 1 FROM VentasDevueltasHistorial H WHERE H.VentaId=" + alias + @".sec
+                AND H.Id=(SELECT MAX(H2.Id) FROM VentasDevueltasHistorial H2 WHERE H2.VentaId=H.VentaId)
+                AND H.AreaOrigen<>H.AreaDestino AND H.AreaDestino=CASE
+                    WHEN " + alias + @".estadoProceso IN (3,10) THEN N'Servicio al Cliente'
+                    WHEN " + alias + @".estadoProceso IN (2,6) THEN N'Análisis'
+                    WHEN " + alias + @".estadoProceso=7 THEN N'Comercial'
+                    WHEN " + alias + @".estadoProceso=11 THEN N'Cobranza' END)";
+        }
+
+        internal static string DepartamentoOrigen(int ventaId)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                return db.Database.SqlQuery<string>(@"SELECT TOP(1) AreaOrigen FROM VentasDevueltasHistorial
+                    WHERE VentaId=@venta AND AreaOrigen<>AreaDestino ORDER BY Id DESC",
+                    new SqlParameter("@venta", ventaId)).FirstOrDefault() ?? string.Empty;
+        }
+
+        internal static void PrepararDestinos(System.Web.UI.WebControls.DropDownList lista, int ventaId, string areaActual)
+        {
+            string origen = DepartamentoOrigen(ventaId);
+            var destinos = new[] {
+                new { Codigo = "COMERCIAL", Nombre = "Comercial" },
+                new { Codigo = "ANALISIS", Nombre = "Análisis" },
+                new { Codigo = "COBRANZA", Nombre = "Cobranza" },
+                new { Codigo = "SERVICIO_CLIENTE", Nombre = "Servicio al Cliente" }
+            };
+            lista.Items.Clear();
+            foreach (var destino in destinos.Where(d => d.Codigo != areaActual).OrderByDescending(d => d.Nombre == origen))
+                lista.Items.Add(new System.Web.UI.WebControls.ListItem(
+                    destino.Nombre == origen ? "↩ " + destino.Nombre + " (origen)" : destino.Nombre, destino.Codigo));
+            lista.ToolTip = string.IsNullOrEmpty(origen) ? "Departamento de destino" : "La devolución llegó desde " + origen;
+        }
+
         internal static string FormatearMensaje(int estadoOrigen, string usuarioNombre, string motivo)
         {
             string area = estadoOrigen == 2 || estadoOrigen == 6 ? "ANALISIS" : AreaEstado(estadoOrigen).ToUpperInvariant();

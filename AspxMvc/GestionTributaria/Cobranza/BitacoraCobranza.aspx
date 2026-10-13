@@ -23,7 +23,7 @@
         <asp:Label ID="lblSchemaWarning" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
 
         <div class="cob-simple-card">
-            <div class="cob-form-grid">
+            <div class="cob-form-grid" data-filtros-auto="1">
                 <div>
                     <label class="cob-label" for="<%= ddlEntidad.ClientID %>">Entidad</label>
                     <asp:DropDownList ID="ddlEntidad" runat="server" CssClass="cob-input">
@@ -40,7 +40,7 @@
                     <asp:TextBox ID="txtIdEntidad" runat="server" CssClass="cob-input"></asp:TextBox>
                 </div>
                 <div style="padding-top: 18px;">
-                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click" />
+                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click"  data-consultar-auto="1" CausesValidation="false"/>
                 </div>
             </div>
         </div>

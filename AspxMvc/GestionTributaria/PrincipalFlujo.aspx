@@ -2008,7 +2008,7 @@
 
             <!-- FILTRO CARD ESTILO ANEXO PATRIMONIAL -->
             <div class="patrimonial-card" style="padding: 16px 20px; margin-bottom: 18px;">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; align-items: end;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; align-items: end;" data-filtros-auto="1">
                     
                     <div class="form-group" style="margin: 0;">
                         <label class="label-modern" style="color: #0369a1; font-weight: 700; font-size: 0.76rem; text-transform: uppercase;">Cliente / Razón Social</label>
@@ -2062,7 +2062,7 @@
 
                     <div style="grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px;">
                         <asp:Button ID="btnLimpiarFiltros" runat="server" Text="Limpiar" CssClass="btn-action-secondary" OnClick="btnLimpiarFiltros_Click" CausesValidation="False" />
-                        <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="btn-action-primary" OnClick="btnConsultar_Click" CausesValidation="False" />
+                        <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="btn-action-primary" OnClick="btnConsultar_Click" CausesValidation="False"  data-consultar-auto="1"/>
                     </div>
 
                 </div>

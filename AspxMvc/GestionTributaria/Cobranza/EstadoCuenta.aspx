@@ -82,7 +82,7 @@
 
         <div class="cob-simple-card cob-search-card no-print">
             <div class="cob-search-heading"><i class="fa fa-search"></i>Buscar cliente</div>
-            <div class="cob-form-grid">
+            <div class="cob-form-grid" data-filtros-auto="1">
                 <div class="cob-field">
                     <label class="cob-label" for="<%= txtCliente.ClientID %>">Cliente</label>
                     <asp:TextBox ID="txtCliente" runat="server" CssClass="cob-input" AutoPostBack="true" OnTextChanged="txtCliente_TextChanged" placeholder="Escriba para ver sugerencias"></asp:TextBox>
@@ -91,7 +91,7 @@
                     <div class="cob-help">Escriba una parte del nombre y seleccione una sugerencia.</div>
                 </div>
                 <div class="cob-form-action">
-                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click" />
+                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn" OnClick="btnConsultar_Click"  data-consultar-auto="1" CausesValidation="false"/>
                 </div>
                 <div class="cob-form-action">
                     <asp:Button ID="btnImprimir" runat="server" Text="Imprimir" CssClass="cob-btn cob-btn-secondary" OnClientClick="return imprimirEstadoCuenta();" UseSubmitBehavior="false" />

@@ -53,6 +53,69 @@
         return document.querySelector('#fePage .fe-invoice-modal');
     }
 
+    function seleccionarFactura(fila) {
+        var tabla = fila.closest('.fe-invoice-grid');
+        Array.prototype.forEach.call(tabla.querySelectorAll('[data-factura-registro]'), function (registro) {
+            var seleccionada = registro === fila;
+            registro.classList.toggle('fe-invoice-selected', seleccionada);
+            registro.setAttribute('aria-selected', seleccionada ? 'true' : 'false');
+        });
+        var factura = JSON.parse(fila.getAttribute('data-factura-registro'));
+        var id = document.querySelector('input[id$="hfFacturaId"]');
+        if (id) id.value = factura.IdFactura;
+        var editar = document.querySelector('input[id$="btnEditarServicio"]');
+        if (editar) editar.disabled = false;
+    }
+
+    function inicializarSeleccion() {
+        var tabla = document.querySelector('#fePage .fe-invoice-grid');
+        if (!tabla || tabla.dataset.seleccionInicializada) return;
+        tabla.dataset.seleccionInicializada = 'true';
+        tabla.addEventListener('click', function (evento) {
+            if (evento.target.closest('input, select, button, a, textarea, label')) return;
+            var fila = evento.target.closest('[data-factura-registro]');
+            if (fila) seleccionarFactura(fila);
+        });
+        tabla.addEventListener('keydown', function (evento) {
+            if (evento.key !== 'Enter' && evento.key !== ' ') return;
+            if (!evento.target.hasAttribute('data-factura-registro')) return;
+            evento.preventDefault();
+            seleccionarFactura(evento.target);
+        });
+    }
+
+    window.feEditarFactura = function () {
+        var seccion = document.querySelector('#fePage .fe-invoice-section');
+        if (!seccion) return true;
+        var modal = modalFactura();
+        var fila = seccion.querySelector('.fe-invoice-selected[data-factura-registro]');
+        if (!modal || !fila) return false;
+        var factura = JSON.parse(fila.getAttribute('data-factura-registro'));
+        var campos = {
+            txtFacturaAsesor: 'Asesor', txtFacturaSistema: 'SistemaFacturacion', txtFacturaClienteNumeros: 'ClienteNumeros',
+            txtFacturaFecha: 'FechaEmision', txtFacturaClienteFactura: 'ClienteFactura', txtFacturaRuc: 'Ruc',
+            txtFacturaDireccion: 'Direccion', txtFacturaTelefono: 'Telefono', txtFacturaCorreo: 'Correo',
+            txtFacturaConcepto: 'Concepto', txtFacturaDetalle: 'Detalle', txtFacturaObservacion: 'Observacion',
+            txtFacturaCantidad: 'Cantidad', txtFacturaUnitario: 'ValorUnitario', txtFacturaIva0: 'FacturacionIva0',
+            txtFacturaIva15: 'FacturacionIva15', txtFacturaIva: 'Iva15', txtFacturaTotal: 'Total'
+        };
+        Object.keys(campos).forEach(function (nombre) {
+            var campo = modal.querySelector('[id$="' + nombre + '"]');
+            if (campo) {
+                var valor = factura[campos[nombre]];
+                campo.value = valor === null || valor === undefined ? '' : String(valor);
+                campo.dataset.manual = 'true';
+            }
+        });
+        modal.querySelector('input[id$="hfFacturaId"]').value = factura.IdFactura;
+        modal.querySelector('input[id$="chkFacturaFinalizada"]').checked = factura.Finalizada;
+        var mensaje = modal.querySelector('[id$="lblFacturaMensaje"]');
+        if (mensaje) { mensaje.textContent = ''; mensaje.style.display = 'none'; }
+        modal.querySelector('input[id$="btnAgregarFactura"]').value = 'Guardar cambios';
+        window.feAbrirFactura();
+        return false;
+    };
+
     window.feNuevaFactura = function () {
         var modal = modalFactura();
         if (!modal) return true;
@@ -89,7 +152,7 @@
         var mensaje = modal.querySelector('[id$="lblFacturaMensaje"]');
         var primerCampo = mensaje && mensaje.offsetParent !== null ? mensaje
             : modal.querySelector('input:not([type="hidden"]):not([readonly])');
-        if (primerCampo) primerCampo.focus();
+        if (primerCampo) primerCampo.focus({ preventScroll: true });
     };
 
     window.feCerrarFactura = function () {
@@ -103,7 +166,7 @@
         if (estado) estado.value = '0';
         var volver = focoAnterior && focoAnterior !== document.body && focoAnterior.isConnected
             ? focoAnterior : document.querySelector('input[id$="btnNuevaFactura"]');
-        if (volver) volver.focus();
+        if (volver) volver.focus({ preventScroll: true });
     };
 
     function inicializarModal() {
@@ -133,6 +196,7 @@
     }
 
     function inicializar() {
+        inicializarSeleccion();
         inicializarModal();
         var campos = camposFactura();
         if (!campos) return;

@@ -69,6 +69,37 @@ namespace AspxMvc.GestionTributaria
     internal static class FacturacionElectronicaFlujoService
     {
         internal const int EstadoProceso = 10;
+
+        internal static string ValorEstado(int estado, int asignado)
+        {
+            if (estado == 2) return "6";
+            if (estado == 3 || (estado == 10 && asignado > 0)) return "10-GESTION";
+            return estado == 1 || estado == 6 || estado == 7 || estado == 11
+                ? estado.ToString(CultureInfo.InvariantCulture) : "10";
+        }
+
+        internal static bool LiberarGestion(int ventaId, int usuarioId)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
+                if (usuarioId <= 0 || !EsVentaValida(db, venta) || (venta.estadoProceso != EstadoProceso && venta.estadoProceso != 1)
+                    || venta.asignacionUsuario.GetValueOrDefault() != usuarioId) return false;
+                bool reabierta = venta.estadoProceso == 1;
+                venta.estadoProceso = EstadoProceso;
+                venta.asignacionUsuario = null;
+                db.SaveChanges();
+                db.Database.ExecuteSqlCommand(@"UPDATE dbo.FacturacionElectronicaGestion
+                    SET Estado='PENDIENTE', ResponsableId=NULL, FechaActualizacion=GETDATE() WHERE VentaId=@venta;
+                    INSERT dbo.FacturacionElectronicaGestionHistorial (VentaId,Evento,Detalle,UsuarioId)
+                    VALUES (@venta,@evento,N'Orden disponible para gestión en Servicio al Cliente.',@usuario);",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId),
+                    new SqlParameter("@evento", reabierta ? "REABIERTA" : "LIBERADA"));
+                transaccion.Commit();
+                return true;
+            }
+        }
         private const string PrefijoProveedor = "Proveedor de facturación electrónica:";
         internal const string OtroProveedor = "__OTRO_PROVEEDOR__";
         private const string PrefijoInstitucionFacturacion = "FACTURADOR | Sistema de facturacion: ";
@@ -296,7 +327,7 @@ namespace AspxMvc.GestionTributaria
                     SELECT F.IdFactura, ISNULL(U.usu_nombre, 'Sin asesor registrado') AS Asesor, '' AS SistemaFacturacion,
                            CONVERT(varchar(10), F.FechaEmision, 23) AS FechaEmision, V.Detalle AS DetalleVenta,
                            ISNULL(C.nombreRazonSocial, '') AS ClienteNumeros, F.RazonSocial AS ClienteFactura,
-                           ISNULL(C.numeroIdentificacion, '') AS Ruc, F.Direccion, F.Telefono, F.Correo, F.Concepto,
+                           F.Ruc, F.Direccion, F.Telefono, F.Correo, F.Concepto,
                            F.Detalle, F.Cantidad, F.ValorUnitario, F.FacturacionIva0, F.FacturacionIva15,
                            F.ValorAlIva AS Iva15, F.Total, F.Observacion, F.Finalizada
                       FROM dbo.FacturacionElectronicaFacturas F
@@ -359,7 +390,7 @@ namespace AspxMvc.GestionTributaria
                          VentasACredito, CreadoPorId,
                          Direccion, Telefono, Correo, Detalle, Cantidad, ValorUnitario,
                          FacturacionIva0, FacturacionIva15, Total, Observacion, Finalizada)
-                    SELECT V.sec, @fecha, ISNULL(C.numeroIdentificacion, ''), @clienteFactura, @concepto, @base, @tarifa, @iva,
+                    SELECT V.sec, @fecha, @ruc, @clienteFactura, @concepto, @base, @tarifa, @iva,
                            0, @usuario,
                            @direccion, @telefono, @correo, @detalle, @cantidad, @unitario,
                            @base0, @base15, @total, @observacion, @finalizada
@@ -367,7 +398,7 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
                      WHERE " + FiltroOrdenFacturaEditable : @"
-                    UPDATE F SET FechaEmision = @fecha, Ruc = ISNULL(C.numeroIdentificacion, ''), RazonSocial = @clienteFactura,
+                    UPDATE F SET FechaEmision = @fecha, Ruc = @ruc, RazonSocial = @clienteFactura,
                            Concepto = @concepto, [Base] = @base, Tarifa = @tarifa, ValorAlIva = @iva,
                            Direccion = @direccion, Telefono = @telefono, Correo = @correo, Detalle = @detalle,
                            Cantidad = @cantidad, ValorUnitario = @unitario, FacturacionIva0 = @base0,
@@ -380,6 +411,7 @@ namespace AspxMvc.GestionTributaria
                 int guardadas = db.Database.ExecuteSqlCommand(consulta,
                     new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId), new SqlParameter("@id", factura.IdFactura),
                     new SqlParameter("@fecha", fecha.Date),
+                    new SqlParameter("@ruc", (factura.Ruc ?? string.Empty).Trim()),
                     new SqlParameter("@clienteFactura", factura.ClienteFactura.Trim()), new SqlParameter("@concepto", factura.Concepto.Trim()),
                     new SqlParameter("@base", factura.FacturacionIva0 + factura.FacturacionIva15),
                     new SqlParameter("@tarifa", factura.FacturacionIva15 > 0 ? 15 : 0), new SqlParameter("@iva", factura.Iva15),
@@ -397,15 +429,21 @@ namespace AspxMvc.GestionTributaria
 
         internal static void FinalizarFactura(int ventaId, int facturaId, int usuarioId)
         {
+            CambiarEstadoFactura(ventaId, facturaId, usuarioId, true);
+        }
+
+        internal static void CambiarEstadoFactura(int ventaId, int facturaId, int usuarioId, bool finalizada)
+        {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
             {
                 int actualizadas = db.Database.ExecuteSqlCommand(@"
-                    UPDATE F SET Finalizada = 1
+                    UPDATE F SET Finalizada = @finalizada
                       FROM dbo.FacturacionElectronicaFacturas F
                       INNER JOIN GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK) ON V.sec = F.VentaId
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                      WHERE F.IdFactura = @id AND " + FiltroOrdenFacturaEditable,
-                    new SqlParameter("@venta", ventaId), new SqlParameter("@id", facturaId), new SqlParameter("@usuario", usuarioId));
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@id", facturaId), new SqlParameter("@usuario", usuarioId),
+                    new SqlParameter("@finalizada", finalizada));
                 if (actualizadas != 1)
                     throw new InvalidOperationException("No puede finalizar este registro: revise la orden y su asignación.");
             }

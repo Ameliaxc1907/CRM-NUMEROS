@@ -27,7 +27,7 @@
         <asp:UpdatePanel ID="updMain" runat="server">
             <ContentTemplate>
                 
-                <div class="main-container-modern tw-admin-shell commercial-section commercial-section--filters crm-section crm-filter-panel" style="margin-bottom: 25px;">
+                <div class="main-container-modern tw-admin-shell commercial-section commercial-section--filters crm-section crm-filter-panel" style="margin-bottom: 25px;" data-filtros-auto="1">
                     <div class="section-divider crm-section-header">
                         <asp:Label ID="lblTituloBusqueda" runat="server" Text="PARÁMETROS DE BÚSQUEDA"></asp:Label>
                     </div>
@@ -57,7 +57,7 @@
                         </div>
                     </div>
                     <div class="report-actions" style="display: flex; justify-content: center; margin-top: 15px;">
-                        <asp:Button ID="btnBuscarCliente" runat="server" Text="CONSULTAR" CssClass="btn-modern btn-primary tw-report-submit" Style="min-width: 250px; text-align: center; padding: 12px; font-size: 1rem;" OnClick="btnBuscarCliente_Click" />
+                        <asp:Button ID="btnBuscarCliente" runat="server" Text="CONSULTAR" CssClass="btn-modern btn-primary tw-report-submit" Style="min-width: 250px; text-align: center; padding: 12px; font-size: 1rem;" OnClick="btnBuscarCliente_Click"  data-consultar-auto="1" CausesValidation="false"/>
                     </div>
                 </div>
 
@@ -163,7 +163,7 @@
                             
                             <div style="margin-top: 20px; padding: 15px; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; justify-content: flex-end; align-items: center; gap: 15px; background-color: #ffffff;">
                                 <asp:Button ID="btnRegresar" runat="server" Text="← Regresar" CssClass="btn-modern" style="background-color: white; border: 1px solid #ccc; color: #333; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;" OnClientClick="history.back(); return false;" />
-                                <asp:ImageButton ID="btnGuardar" runat="server" ImageUrl="~/imagenes/save.png" Width="38px" AlternateText="Guardar" ToolTip="Guardar" style="border: 1px solid #a3b8cc; border-radius: 4px; padding: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background-color: #f0f8ff;" OnClick="btnGuardar_Click" />
+                                <asp:ImageButton ID="btnGuardar" runat="server" ImageUrl="~/imagenes/GRABAR.png" Width="38px" AlternateText="Guardar" ToolTip="Guardar" style="border: 1px solid #a3b8cc; border-radius: 4px; padding: 5px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); background-color: #f0f8ff;" OnClick="btnGuardar_Click" />
                             </div>
                         </div>
                     </div>

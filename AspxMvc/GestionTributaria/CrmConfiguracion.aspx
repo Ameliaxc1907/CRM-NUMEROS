@@ -34,6 +34,7 @@
                                                 <telerik:GridBoundColumn DataField="RemitenteNombre" HeaderText="Nombre Remitente" UniqueName="RemitenteNombre"></telerik:GridBoundColumn>
                         <telerik:GridBoundColumn DataField="ServidorImap" HeaderText="Servidor IMAP (Entrada)" UniqueName="ServidorImap"></telerik:GridBoundColumn>
                         <telerik:GridNumericColumn DataField="PuertoImap" HeaderText="Puerto IMAP" UniqueName="PuertoImap" DataType="System.Int32"></telerik:GridNumericColumn>
+                        <telerik:GridBoundColumn DataField="CarpetaEnviados" HeaderText="Carpeta de Enviados (opcional)" UniqueName="CarpetaEnviados" />
                         <telerik:GridCheckBoxColumn DataField="UsaSslImap" HeaderText="SSL IMAP" UniqueName="UsaSslImap"></telerik:GridCheckBoxColumn>
                         <telerik:GridCheckBoxColumn DataField="Activo" HeaderText="Activo" UniqueName="Activo"></telerik:GridCheckBoxColumn>
                         <telerik:GridButtonColumn CommandName="Delete" Text="Eliminar" UniqueName="DeleteColumn" ButtonType="ImageButton" ConfirmText="Esta seguro de eliminar esta cuenta?"></telerik:GridButtonColumn>

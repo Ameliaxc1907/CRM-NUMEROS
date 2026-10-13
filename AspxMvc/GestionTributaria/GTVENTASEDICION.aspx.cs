@@ -666,6 +666,7 @@ namespace AspxMvc.GestionTributaria
 
         void grabaRequisitos(int idServicio)
         {
+            if (ddlTipoRequisitosFirma.Visible) AspxMvc.GestionTributaria.VentaRevisionService.GuardarTipoFirma(db, idServicio, ddlTipoRequisitosFirma.SelectedValue);
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             sql.EjecutarComando("delete from GTSERVICIODEVREQ where idClientesServicios = " + idServicio + "", null);
             for (int i = 0; i < rdgRequisitos.Items.Count; i++)
@@ -978,7 +979,7 @@ namespace AspxMvc.GestionTributaria
                  + " GTSERVICIOTIPO ON GTCLIENTESSERVICIOS.IDSERVICIOTIPO = GTSERVICIOTIPO.idTipoServicio left outer JOIN "
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente left outer JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI' AND NOT (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.ESTADO,'')))) = 'COTIZACION' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'CONVERTIDA') order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI' AND NOT (UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.ESTADO,'')))) = 'COTIZACION' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estadoAprobado,'')))) = 'CONVERTIDA') order by GTCLIENTESSERVICIOS.fechaRegistro DESC,GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
             RadGrid1.DataSource = dt;
             RadGrid1.DataBind();
 
@@ -989,7 +990,7 @@ namespace AspxMvc.GestionTributaria
                  + " GTSERVICIOTIPO ON GTCLIENTESSERVICIOS.IDSERVICIOTIPO = GTSERVICIOTIPO.idTipoServicio left outer JOIN "
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente left outer JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.ESTADO,'')))) <> 'COTIZACION' AND ESTADOAPROBADO = 'APROBADO' order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ISNULL(GTCLIENTESSERVICIOS.estadoEliminado,'NO') <> 'SI' AND UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.ESTADO,'')))) <> 'COTIZACION' AND ESTADOAPROBADO = 'APROBADO' order by GTCLIENTESSERVICIOS.fechaRegistro DESC,GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
             RadGrid2.DataSource = dt;
             RadGrid2.DataBind();
         }
@@ -1305,6 +1306,36 @@ namespace AspxMvc.GestionTributaria
                 if (rdgNA != null) rdgNA.Checked = false;
             }
         }
+        protected DropDownList ddlTipoRequisitosFirma;
+        protected Button btnCambiarTipoRequisitosFirma;
+
+        private bool ConfigurarGrupoRequisitosFirma(string tipoCliente)
+        {
+            bool firma = ddlServicios.SelectedItem != null && ddlServicios.SelectedItem.Text.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0;
+            ddlTipoRequisitosFirma.Visible = btnCambiarTipoRequisitosFirma.Visible = firma;
+            if (!firma) return false;
+            string contexto = lblIdCliente.Text + ":" + ddlServicios.SelectedValue + ":" + lblIdVenta.Text;
+            if (!string.Equals(Convert.ToString(ViewState["FirmaRequisitosContexto"]), contexto, StringComparison.Ordinal))
+            {
+                ddlTipoRequisitosFirma.SelectedValue = tipoCliente == "2" ? "EMPRESA" : "NATURAL";
+                if (v.validaNumInt(lblIdVenta.Text) > 0) ddlTipoRequisitosFirma.SelectedValue = AspxMvc.GestionTributaria.VentaRevisionService.TipoRequisitosFirma(v.validaNumInt(lblIdVenta.Text));
+                ViewState["FirmaRequisitosContexto"] = contexto;
+            }
+            btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a sociedad" : "Cambiar a persona natural";
+            pnlRequisitos.Visible = true;
+            return true;
+        }
+
+        protected void TipoRequisitosFirma_Changed(object sender, EventArgs e)
+        {
+            if (sender == btnCambiarTipoRequisitosFirma)
+                ddlTipoRequisitosFirma.SelectedValue = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "EMPRESA" : "NATURAL";
+            rdgRequisitos.DataSource = AspxMvc.GestionTributaria.VentaRevisionService.RequisitosFirmaServicio(db,
+                v.validaNumInt(ddlServicios.SelectedValue), ddlTipoRequisitosFirma.SelectedValue);
+            rdgRequisitos.DataBind();
+            if (v.validaNumInt(lblIdVenta.Text) > 0) cargaRequisitos(v.validaNumInt(lblIdVenta.Text));
+            btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a sociedad" : "Cambiar a persona natural";
+        }
         void cargaCamposRequisitos()
         {
 
@@ -1371,7 +1402,9 @@ namespace AspxMvc.GestionTributaria
                 List<requisitoLista> lr = new List<requisitoLista>();
                 int idCli = v.validaNumInt(lblIdCliente.Text);
                 string tipoCliente = db.CLIENTES.Single(a => a.codCliente == idCli).tipo_cliente;
-                foreach (var a in r)
+                bool firma = ConfigurarGrupoRequisitosFirma(tipoCliente);
+                if (firma) { lr = AspxMvc.GestionTributaria.VentaRevisionService.RequisitosFirmaServicio(db, idServicio, ddlTipoRequisitosFirma.SelectedValue); }
+                foreach (var a in r.Where(item => !firma))
                 {
                     requisitoLista l = new requisitoLista();
 

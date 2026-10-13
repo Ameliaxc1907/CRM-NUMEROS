@@ -162,10 +162,10 @@ namespace AspxMvc.GestionTributaria
             }
             if (estado == 3 && estadoProceso == 10)
                 return "~/GestionTributaria/" + ((servicio ?? "").IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0
-                    ? "firmaelectronica.aspx" : "FacturacionElectronica.aspx") + "?servicio=" + venta;
+                    ? "firmaelectronica.aspx" : "FacturacionElectronica.aspx") + "?devueltos=1";
             if (estado == 6 && esOrden)
                 return "~/GestionTributaria/ordenesdevoluciones.aspx?venta=" + venta;
-            return "~/GestionTributaria/PrincipalFlujo.aspx?devueltos=1&servicio=" + venta
+            return "~/GestionTributaria/PrincipalFlujo.aspx?devueltos=1"
                 + (estado == 7 ? "&gestiones=COMERCIAL" : estado == 3 ? "&gestiones=SERVICIO_CLIENTE" : estado == 11 ? "&gestiones=COBRANZA" : "");
         }
     }

@@ -3,7 +3,19 @@
 <%@ Register Assembly="Telerik.Web.UI" Namespace="Telerik.Web.UI" TagPrefix="telerik" %>
 <asp:Content ID="Content2" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
+        var accesosFacturacion = <%= AspxMvc.Clases.AccesosFacturacion.Json %>;
+        function actualizarLinkFacturacion() {
+            var institucion = document.getElementById('<%= ddlInstitucion.ClientID %>');
+            var sistema = document.getElementById('<%= ddlSistemaFacturacion.ClientID %>');
+            var campo = document.getElementById('<%= txtDatosAdicionales.ClientID %>');
+            if (!campo || !sistema || !institucion) return;
+            var url = institucion.value === '__OTROS__' ? accesosFacturacion[sistema.value] : '';
+            campo.readOnly = !!url;
+            if (url) campo.value = url;
+        }
+
         function actualizarCampoOtroSistemaFacturacion(limpiar) {
+            actualizarLinkFacturacion();
             var sistema = document.getElementById("<%= ddlSistemaFacturacion.ClientID %>");
             var grupoOtroSistema = document.getElementById("grupoOtroSistemaFacturacion");
             var otroSistema = document.getElementById("<%= txtOtroSistemaFacturacion.ClientID %>");
@@ -58,6 +70,7 @@
         function inicializarCamposInstitucion() {
             var select = document.getElementById("<%= ddlInstitucion.ClientID %>");
             if (select) actualizarCamposInstitucion(select, false);
+            actualizarLinkFacturacion();
         }
 
         function formatearReferidos(texto) {
@@ -453,6 +466,17 @@
         }
     </style>
     <script type="text/javascript">
+        var accesosFacturacion = <%= AspxMvc.Clases.AccesosFacturacion.Json %>;
+        function actualizarLinkFacturacion() {
+            var institucion = document.getElementById('<%= ddlInstitucion.ClientID %>');
+            var sistema = document.getElementById('<%= ddlSistemaFacturacion.ClientID %>');
+            var campo = document.getElementById('<%= txtDatosAdicionales.ClientID %>');
+            if (!campo || !sistema || !institucion) return;
+            var url = institucion.value === '__OTROS__' ? accesosFacturacion[sistema.value] : '';
+            campo.readOnly = !!url;
+            if (url) campo.value = url;
+        }
+
         function gtCampoConValor(id) {
             var el = document.getElementById(id);
             if (!el) return false;
@@ -1430,6 +1454,17 @@
         }
     </style>
     <script type="text/javascript">
+        var accesosFacturacion = <%= AspxMvc.Clases.AccesosFacturacion.Json %>;
+        function actualizarLinkFacturacion() {
+            var institucion = document.getElementById('<%= ddlInstitucion.ClientID %>');
+            var sistema = document.getElementById('<%= ddlSistemaFacturacion.ClientID %>');
+            var campo = document.getElementById('<%= txtDatosAdicionales.ClientID %>');
+            if (!campo || !sistema || !institucion) return;
+            var url = institucion.value === '__OTROS__' ? accesosFacturacion[sistema.value] : '';
+            campo.readOnly = !!url;
+            if (url) campo.value = url;
+        }
+
         (function () {
             var personIcon = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">' +
                 '<circle cx="12" cy="8" r="3.5"></circle>' +
@@ -1476,6 +1511,17 @@
                             </SelectParameters>
                         </asp:SqlDataSource>--%>
     <script type="text/javascript">
+        var accesosFacturacion = <%= AspxMvc.Clases.AccesosFacturacion.Json %>;
+        function actualizarLinkFacturacion() {
+            var institucion = document.getElementById('<%= ddlInstitucion.ClientID %>');
+            var sistema = document.getElementById('<%= ddlSistemaFacturacion.ClientID %>');
+            var campo = document.getElementById('<%= txtDatosAdicionales.ClientID %>');
+            if (!campo || !sistema || !institucion) return;
+            var url = institucion.value === '__OTROS__' ? accesosFacturacion[sistema.value] : '';
+            campo.readOnly = !!url;
+            if (url) campo.value = url;
+        }
+
         function validar() {
             var number = document.getElementById('ContentPlaceHolder1_txtNIdent').value;
             var cedula = number.substring(0, 10); //form.cedula.value;
@@ -2231,6 +2277,11 @@
                                             <asp:TextBox ID="txtUsuario" runat="server" CssClass="input-modern-full" Height="20px" Width="100%"></asp:TextBox>
                                         </div>
 
+                                        <div class="form-group" id="grupoContrasena">
+                                            <label class="label-modern">Contrasena:</label>
+                                            <asp:TextBox ID="txtContrasena" runat="server" CssClass="input-modern-full" Width="100%"></asp:TextBox>
+                                        </div>
+
                                         <div class="form-group" id="grupoUsuarioAdicional">
                                             <label class="label-modern">Usuario Adicional:</label>
                                             <asp:TextBox ID="txtAdicional" runat="server" CssClass="input-modern-full" MaxLength="50" Width="100%"></asp:TextBox>
@@ -2241,10 +2292,6 @@
                                             <asp:TextBox ID="txtDatosAdicionales" runat="server" CssClass="input-modern-full" MaxLength="100" Width="100%"></asp:TextBox>
                                         </div>
 
-                                        <div class="form-group" id="grupoContrasena">
-                                            <label class="label-modern">Contrasena:</label>
-                                            <asp:TextBox ID="txtContrasena" runat="server" CssClass="input-modern-full" Width="100%"></asp:TextBox>
-                                        </div>
 
                                         <div class="credentials-add-action" id="grupoAccionCredencial">
                                             <span class="label-modern">Agregar credencial</span>

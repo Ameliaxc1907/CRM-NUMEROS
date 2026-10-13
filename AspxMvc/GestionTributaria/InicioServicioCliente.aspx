@@ -890,14 +890,14 @@
 
         <!-- BÚSQUEDA Y FILTROS AVANZADOS -->
         <section class="sc-search-panel">
-            <div class="sc-search-row">
+            <div class="sc-search-row" data-filtros-auto="1">
                 <div class="sc-search-wrap">
                     <svg class="sc-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
                     <asp:TextBox ID="txtBusqueda" runat="server" CssClass="sc-search-input" MaxLength="120" placeholder="Buscar por cliente, RUC, c&eacute;dula, proceso o servicio..."></asp:TextBox>
                 </div>
-                <asp:Button ID="btnFiltrar" runat="server" Text="Buscar" CssClass="radPreventDecorate h-btn" OnClick="btnFiltrar_Click" CausesValidation="false" />
+                <asp:Button ID="btnFiltrar" runat="server" Text="Buscar" CssClass="radPreventDecorate h-btn" OnClick="btnFiltrar_Click" CausesValidation="false"  data-consultar-auto="1"/>
             </div>
 
             <details class="sc-advanced-filters">
@@ -1302,7 +1302,7 @@
                         <asp:BoundField DataField="Cliente" HeaderText="Cliente" />
                         <asp:BoundField DataField="Servicio" HeaderText="Servicio" />
                         <asp:BoundField DataField="EstadoProceso" HeaderText="Estado" />
-                        <asp:BoundField DataField="Responsable" HeaderText="Responsable" />
+                        
                         <asp:BoundField DataField="FechaLimite" HeaderText="Entrega del servicio" DataFormatString="{0:dd/MM/yyyy}" HtmlEncode="false" />
                         <asp:TemplateField HeaderText="Estado de entrega">
                             <ItemTemplate>

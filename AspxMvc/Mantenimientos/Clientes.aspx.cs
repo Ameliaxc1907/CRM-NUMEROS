@@ -106,6 +106,7 @@ namespace AspxMvc
 
         protected override void OnPreRender(EventArgs e)
         {
+            ScriptManager.RegisterStartupScript(this, GetType(), "credencialesInstitucion", "inicializarCamposInstitucion();", true);
             base.OnPreRender(e);
             if (!string.IsNullOrWhiteSpace(urlContinuacionOportunidad))
             {
@@ -529,7 +530,9 @@ namespace AspxMvc
             row["institucion"] = InstitucionSeleccionada();
             row["nombreusuario"] = UsuarioCredencialActual();
             row["adicional"] = ddlInstitucion.SelectedValue == ValorOtraInstitucion ? "" : txtAdicional.Text.Trim();
-            row["datosadicionales"] = txtDatosAdicionales.Text.Trim();
+            row["datosadicionales"] = ddlInstitucion.SelectedValue == ValorOtraInstitucion
+                ? Clases.AccesosFacturacion.DatosAcceso(ddlSistemaFacturacion.SelectedValue, txtDatosAdicionales.Text)
+                : txtDatosAdicionales.Text.Trim();
             row["password"] = RegistroEfactSeleccionado() ? txtContrasena.Text : txtContrasena.Text.Trim();
             cargarUsuarios();
             SeleccionarInstitucion("");

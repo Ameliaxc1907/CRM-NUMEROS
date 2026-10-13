@@ -28,7 +28,7 @@
 
         <div class="cob-simple-card cob-filter-card">
             <div class="cob-filter-heading"><i class="fa fa-calendar-check-o"></i>Consulta y cierre de jornada</div>
-            <div class="cob-form-grid">
+            <div class="cob-form-grid" data-filtros-auto="1">
                 <div class="cob-field">
                     <label class="cob-label" for="<%= txtFecha.ClientID %>">Fecha</label>
                     <asp:TextBox ID="txtFecha" runat="server" TextMode="Date" CssClass="cob-input"></asp:TextBox>
@@ -38,7 +38,7 @@
                     <asp:DropDownList ID="ddlResponsable" runat="server" CssClass="cob-input"></asp:DropDownList>
                 </div>
                 <div class="cob-form-action">
-                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn cob-btn-secondary" OnClick="btnConsultar_Click" />
+                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-btn cob-btn-secondary" OnClick="btnConsultar_Click"  data-consultar-auto="1" CausesValidation="false"/>
                 </div>
                 <div class="cob-form-action">
                     <asp:Button ID="btnGuardar" runat="server" Text="Guardar cierre" CssClass="cob-btn" OnClick="btnGuardar_Click" />

@@ -90,6 +90,12 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected override void OnPreRender(EventArgs e)
+        {
+            ScriptManager.RegisterStartupScript(this, GetType(), "credencialesInstitucion", "inicializarCamposInstitucion();", true);
+            base.OnPreRender(e);
+        }
+
         void ConfiguraAutoAgregado()
         {
             ConfiguraAutoAgregado(txtCorreoNat, btnCorreo, txtCorreoNat);
@@ -711,7 +717,9 @@ namespace AspxMvc.GestionTributaria
             row["institucion"] = InstitucionSeleccionada();
             row["nombreusuario"] = txtUsuario.Text.Trim();
             row["adicional"] = ddlInstitucion.SelectedValue == ValorOtraInstitucion ? "" : txtAdicional.Text.Trim();
-            row["datosadicionales"] = txtDatosAdicionales.Text.Trim();
+            row["datosadicionales"] = ddlInstitucion.SelectedValue == ValorOtraInstitucion
+                ? Clases.AccesosFacturacion.DatosAcceso(ddlSistemaFacturacion.SelectedValue, txtDatosAdicionales.Text)
+                : txtDatosAdicionales.Text.Trim();
             if (password == "" && sec > 0)
             {
                 Datos.CLIENTEPASSWORD clave = db.CLIENTEPASSWORD.FirstOrDefault(a => a.sec == sec);
@@ -2800,7 +2808,9 @@ namespace AspxMvc.GestionTributaria
             clave.Institucion = InstitucionSeleccionada();
             clave.NombreUsuario = txtUsuario.Text.Trim();
             clave.adicional = ddlInstitucion.SelectedValue == ValorOtraInstitucion ? "" : txtAdicional.Text.Trim();
-            clave.DatosAdicionales = txtDatosAdicionales.Text.Trim();
+            clave.DatosAdicionales = ddlInstitucion.SelectedValue == ValorOtraInstitucion
+                ? Clases.AccesosFacturacion.DatosAcceso(ddlSistemaFacturacion.SelectedValue, txtDatosAdicionales.Text)
+                : txtDatosAdicionales.Text.Trim();
             clave.Password = password;
             clave.idCliente = idCliente;
             db.SaveChanges();

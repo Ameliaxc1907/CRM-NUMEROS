@@ -1291,7 +1291,7 @@
             </asp:Panel>
 
             <!-- BUSCADOR EXACTO DEL DIMM -->
-            <div class="dimm-search-bar">
+            <div class="dimm-search-bar" data-filtros-auto="1">
                 <div class="dimm-search-group">
                     <label>Identificación</label>
                     <asp:TextBox ID="txtFiltroIdentificacion" runat="server" CssClass="ctrl-input" Style="width: 150px;"></asp:TextBox>
@@ -1300,7 +1300,7 @@
                     <label>Establecimiento</label>
                     <asp:TextBox ID="txtFiltroEstablecimiento" runat="server" CssClass="ctrl-input" Style="width: 70px;" MaxLength="3"></asp:TextBox>
                 </div>
-                <asp:LinkButton ID="btnBuscarTrabajadores" runat="server" CssClass="btn-action-secondary" OnClick="btnBuscarTrabajadores_Click">
+                <asp:LinkButton ID="btnBuscarTrabajadores" runat="server" data-consultar-auto="1" CausesValidation="false" CssClass="btn-action-secondary" OnClick="btnBuscarTrabajadores_Click">
                     <i class="fa fa-search"></i> Buscar
                 </asp:LinkButton>
                 <asp:LinkButton ID="btnLimpiarFiltro" runat="server" CssClass="btn-action-secondary" OnClick="btnLimpiarFiltro_Click" Visible="false">

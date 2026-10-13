@@ -27,8 +27,10 @@ namespace AspxMvc.GestionTributaria
             connString = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
         }
 
-        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false, bool registrarInteraccion = true, string cc = null, string cco = null, bool incluirFirmaAutomatica = true, bool usarOpcionesAvanzadas = false, byte[] pieImagenBytes = null, string pieImagenNombre = null)
+        public bool EnviarCorreo(int idUsuario, int idOportunidad, string destinatario, string asunto, string mensaje, byte[] adjuntoBytes = null, string adjuntoNombre = null, bool esServicioCliente = false, bool registrarInteraccion = true, string cc = null, string cco = null, bool incluirFirmaAutomatica = true, bool usarOpcionesAvanzadas = false, byte[] pieImagenBytes = null, string pieImagenNombre = null, bool registrarCorreoCliente = false)
         {
+            string cuentaCliente = null, messageIdCliente = null;
+            bool enviadoCliente = false;
             try
             {
                 DataRow smtpConf = null;
@@ -66,7 +68,8 @@ namespace AspxMvc.GestionTributaria
                     AgregarDestinatarios(mimeMsg.Cc, cc);
                     AgregarDestinatarios(mimeMsg.Bcc, cco);
                 }
-                mimeMsg.Subject = asunto + " [CRM-" + idOportunidad + "]";
+                mimeMsg.Subject = registrarCorreoCliente ? ClienteCorreoService.AsuntoCliente(idOportunidad)
+                    : asunto + " [CRM-" + idOportunidad + "]";
 
                 var builder = new BodyBuilder();
                 builder.HtmlBody = mensaje;
@@ -86,6 +89,13 @@ namespace AspxMvc.GestionTributaria
                 
                 mimeMsg.Body = builder.ToMessageBody();
 
+                if (registrarCorreoCliente)
+                {
+                    cuentaCliente = Convert.ToString(smtpConf["Usuario"]);
+                    ClienteCorreoService.PrepararEnvio(idUsuario, idOportunidad, cuentaCliente, mimeMsg);
+                    messageIdCliente = mimeMsg.MessageId;
+                }
+
                 using (var smtp = new MailKit.Net.Smtp.SmtpClient())
                 {
                     smtp.ServerCertificateValidationCallback = (s, c, h, e) => true;
@@ -102,7 +112,14 @@ namespace AspxMvc.GestionTributaria
                     smtp.Connect(Convert.ToString(smtpConf["Servidor"]), port, secureOption);
                     smtp.Authenticate(Convert.ToString(smtpConf["Usuario"]), Convert.ToString(smtpConf["Contrasena"]));
                     smtp.Send(mimeMsg);
+                    enviadoCliente = true;
                     smtp.Disconnect(true);
+                }
+
+                if (registrarCorreoCliente)
+                {
+                    ClienteCorreoService.MarcarEnvio(cuentaCliente, messageIdCliente, "ENVIADO");
+                    ClienteCorreoService.CopiarEnEnviados(smtpConf, mimeMsg);
                 }
 
                 string adjuntoUrl = "";
@@ -122,6 +139,12 @@ namespace AspxMvc.GestionTributaria
             }
             catch (Exception ex)
             {
+                if (registrarCorreoCliente && !string.IsNullOrEmpty(messageIdCliente))
+                {
+                    try { ClienteCorreoService.MarcarEnvio(cuentaCliente, messageIdCliente, enviadoCliente ? "ENVIADO" : "ERROR"); }
+                    catch { System.Diagnostics.Trace.TraceWarning("No se pudo actualizar el estado del correo del cliente."); }
+                    if (enviadoCliente) return true;
+                }
                 if (registrarInteraccion)
                     RegistrarInteraccion(idOportunidad, idUsuario, "EMAIL", destinatario, asunto, mensaje + " | Error: " + ex.Message, "ERROR", null, esServicioCliente);
                 throw new Exception("Fallo al enviar correo: " + ex.Message, ex);

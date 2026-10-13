@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -77,7 +77,7 @@ namespace AspxMvc.GestionTributaria
                 protected void rgSmtp_InsertCommand(object sender, GridCommandEventArgs e)
         {
             var item = e.Item as GridEditableItem;
-            EjecutarComando("INSERT INTO GTCrmConfiguracionSmtp (Servidor, Puerto, Usuario, Contrasena, UsaSsl, RemitenteNombre, Activo, ServidorImap, PuertoImap, UsaSslImap) VALUES (@s, @p, @u, @c, @ssl, @rn, @a, @si, @pi, @ssli)", cmd => {
+            EjecutarComando("INSERT INTO GTCrmConfiguracionSmtp (Servidor, Puerto, Usuario, Contrasena, UsaSsl, RemitenteNombre, Activo, ServidorImap, PuertoImap, UsaSslImap, CarpetaEnviados) VALUES (@s, @p, @u, @c, @ssl, @rn, @a, @si, @pi, @ssli, @ce)", cmd => {
                 cmd.Parameters.AddWithValue("@s", (item["Servidor"].Controls[0] as System.Web.UI.WebControls.TextBox).Text);
                 cmd.Parameters.AddWithValue("@p", int.Parse((item["Puerto"].Controls[0] as RadNumericTextBox).Text));
                 cmd.Parameters.AddWithValue("@u", (item["Usuario"].Controls[0] as System.Web.UI.WebControls.TextBox).Text);
@@ -100,6 +100,8 @@ namespace AspxMvc.GestionTributaria
                 var chkSsli = item["UsaSslImap"].Controls[0] as System.Web.UI.WebControls.CheckBox;
                 if (chkSsli != null) ssli = chkSsli.Checked;
                 cmd.Parameters.AddWithValue("@ssli", ssli);
+                var carpetaEnviados = item["CarpetaEnviados"].Controls[0] as System.Web.UI.WebControls.TextBox;
+                cmd.Parameters.AddWithValue("@ce", carpetaEnviados == null || string.IsNullOrWhiteSpace(carpetaEnviados.Text) ? (object)DBNull.Value : carpetaEnviados.Text.Trim());
             });
         }
 
@@ -107,7 +109,7 @@ namespace AspxMvc.GestionTributaria
         {
             var item = e.Item as GridEditableItem;
             int id = (int)item.GetDataKeyValue("Id");
-            EjecutarComando("UPDATE GTCrmConfiguracionSmtp SET Servidor=@s, Puerto=@p, Usuario=@u, Contrasena=@c, UsaSsl=@ssl, RemitenteNombre=@rn, Activo=@a, ServidorImap=@si, PuertoImap=@pi, UsaSslImap=@ssli WHERE Id=@id", cmd => {
+            EjecutarComando("UPDATE GTCrmConfiguracionSmtp SET Servidor=@s, Puerto=@p, Usuario=@u, Contrasena=@c, UsaSsl=@ssl, RemitenteNombre=@rn, Activo=@a, ServidorImap=@si, PuertoImap=@pi, UsaSslImap=@ssli, CarpetaEnviados=@ce WHERE Id=@id", cmd => {
                 cmd.Parameters.AddWithValue("@s", (item["Servidor"].Controls[0] as System.Web.UI.WebControls.TextBox).Text);
                 cmd.Parameters.AddWithValue("@p", int.Parse((item["Puerto"].Controls[0] as RadNumericTextBox).Text));
                 cmd.Parameters.AddWithValue("@u", (item["Usuario"].Controls[0] as System.Web.UI.WebControls.TextBox).Text);
@@ -131,6 +133,8 @@ namespace AspxMvc.GestionTributaria
                 var chkSsli = item["UsaSslImap"].Controls[0] as System.Web.UI.WebControls.CheckBox;
                 if (chkSsli != null) ssli = chkSsli.Checked;
                 cmd.Parameters.AddWithValue("@ssli", ssli);
+                var carpetaEnviados = item["CarpetaEnviados"].Controls[0] as System.Web.UI.WebControls.TextBox;
+                cmd.Parameters.AddWithValue("@ce", carpetaEnviados == null || string.IsNullOrWhiteSpace(carpetaEnviados.Text) ? (object)DBNull.Value : carpetaEnviados.Text.Trim());
             });
         }
 

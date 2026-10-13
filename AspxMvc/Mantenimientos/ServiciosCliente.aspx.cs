@@ -69,7 +69,7 @@ namespace AspxMvc.Mantenimientos
             else
             {
                 string cedula = txtIdentificacion.Text.Trim();
-                string nombre = txtNombreC.Text.Trim();
+                string nombre = Clases.FiltrosAutomaticos.Texto(this, txtNombreC, txtNombreC.Text).Trim();
                 string searchTerm = !string.IsNullOrEmpty(cedula) ? cedula : nombre;
                 
                 if (!string.IsNullOrEmpty(searchTerm))

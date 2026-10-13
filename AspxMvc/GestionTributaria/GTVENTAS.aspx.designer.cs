@@ -869,8 +869,22 @@ namespace AspxMvc
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlProveedorFacturacionElectronica;
 
+        /// <summary>
+        /// Control pnlOtroProveedorFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlOtroProveedorFacturacion;
 
+        /// <summary>
+        /// Control txtOtroProveedorFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtOtroProveedorFacturacion;
 
         /// <summary>
@@ -881,6 +895,33 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlConfiguracionEfact;
+
+        /// <summary>
+        /// Control tituloPlanesFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl tituloPlanesFacturacion;
+
+        /// <summary>
+        /// Control ayudaPlanesFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl ayudaPlanesFacturacion;
+
+        /// <summary>
+        /// Control proveedorPlanesFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl proveedorPlanesFacturacion;
 
         /// <summary>
         /// Control btnEfact25.
@@ -919,6 +960,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.LinkButton btnEfactIlimitado;
 
         /// <summary>
+        /// Control recargaPersonalizadaEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl recargaPersonalizadaEfact;
+
+        /// <summary>
         /// Control txtEfactDocumentosPersonalizados.
         /// </summary>
         /// <remarks>
@@ -944,6 +994,15 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblEfactTarifa;
+
+        /// <summary>
+        /// Control documentosPlanesFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl documentosPlanesFacturacion;
 
         /// <summary>
         /// Control lblEfactDocumentos.
@@ -991,6 +1050,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Label lblEfactTotal;
 
         /// <summary>
+        /// Control notaRecargaEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl notaRecargaEfact;
+
+        /// <summary>
         /// Control pnlAsesoriaContable.
         /// </summary>
         /// <remarks>
@@ -1007,6 +1075,24 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlContabilidadVentasPanel;
+
+        /// <summary>
+        /// Control contabilidadPeriodicidadAnterior.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.PlaceHolder contabilidadPeriodicidadAnterior;
+
+        /// <summary>
+        /// Control infoPeriodicidadComercial.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::AspxMvc.Controls.PeriodicidadServicioInfo infoPeriodicidadComercial;
 
         /// <summary>
         /// Control pnlDeclaracionIva.
@@ -1493,6 +1579,15 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtVencimientoServicio;
+
+        /// <summary>
+        /// Control divDetalleFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDetalleFacturacion;
 
         /// <summary>
         /// Control lblDetalleTitle.

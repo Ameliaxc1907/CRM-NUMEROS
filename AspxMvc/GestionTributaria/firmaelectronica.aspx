@@ -1,4 +1,6 @@
-﻿<%@ Page Title="Firma electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="firmaelectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FirmaElectronica" %>
+<%@ Page Title="Firma electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="firmaelectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FirmaElectronica" %>
+
+<%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="HistorialCliente" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
     <style>
@@ -240,6 +242,13 @@
 
         #fePage .fe-panel-heading .fe-panel-title { padding: 0; border: 0; background: transparent; }
 
+        #fePage .fe-heading-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
         #fePage .fe-count {
             padding: 4px 9px;
             border-radius: 999px;
@@ -416,6 +425,7 @@
             color: #fff !important;
             box-shadow: none !important;
             font-family: inherit !important;
+            font-weight: 800 !important;
         }
         #fePage .fe-contact-actions .fe-contact-btn:hover {
             border-color: #0369a1 !important;
@@ -584,7 +594,7 @@
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
     <main id="fePage">
-        <header class="fe-header">
+        <header class="fe-header"><a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a>
             <div>
                 <div class="fe-kicker">Servicio al Cliente</div>
                 <h1>Firma electrónica</h1>
@@ -623,7 +633,7 @@
                         </div>
                     </div>
                     <p class="crm-return-modal-guidance"><asp:Label ID="lblRespuestaRetorno" runat="server"></asp:Label></p>
-                    <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfRespuestaVentaId.ClientID %>').value)">Historial</a>
+                    <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfRespuestaVentaId.ClientID %>').value)">Historial devoluciones</a>
                 </div>
                 <div class="crm-return-modal-footer">
                     <asp:LinkButton ID="btnGestionarRespuesta" runat="server" CssClass="crm-return-btn-manage" CausesValidation="False" OnClick="btnGestionarRespuesta_Click">⚡ CONTINUAR GESTIÓN</asp:LinkButton>
@@ -632,7 +642,7 @@
             </div>
         </asp:Panel>
 
-        <section class="fe-panel fe-filters" aria-label="Filtros de búsqueda">
+        <section class="fe-panel fe-filters" aria-label="Filtros de búsqueda" data-filtros-auto="1">
             <div class="fe-field">
                 <label for="<%= txtBuscar.ClientID %>">Cliente, identificación o proceso</label>
                 <asp:TextBox ID="txtBuscar" runat="server" CssClass="fe-input" placeholder="Buscar venta..." autocomplete="off"></asp:TextBox>
@@ -666,7 +676,7 @@
             </div>
             <div class="fe-actions">
                 <asp:Button ID="btnLimpiar" runat="server" Text="LIMPIAR" CssClass="fe-btn fe-btn--secondary" OnClick="btnLimpiar_Click" />
-                <asp:Button ID="btnConsultar" runat="server" Text="CONSULTAR" CssClass="fe-btn" OnClick="btnConsultar_Click" />
+                <asp:Button ID="btnConsultar" runat="server" Text="CONSULTAR" CssClass="fe-btn" OnClick="btnConsultar_Click"  data-consultar-auto="1" CausesValidation="false"/>
             </div>
         </section>
 
@@ -676,14 +686,17 @@
 
         <asp:Panel ID="pnlGestion" runat="server" CssClass="fe-panel fe-management" Visible="False">
             <div class="fe-panel-heading">
-                <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar firma electrónica" CssClass="fe-panel-title"></asp:Label>
+                <div class="fe-heading-group">
+                    <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar firma electrónica" CssClass="fe-panel-title"></asp:Label>
+                    <a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a>
+                </div>
             </div>
             <div class="fe-management-body">
                 <asp:HiddenField ID="hfVentaId" runat="server" />
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
                 <asp:HiddenField ID="hfNombreCliente" runat="server" />
-                <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial</a>
+                <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial devoluciones</a>
                 <section class="fe-requirements" aria-label="Requisitos de firma electrónica">
                     <div class="fe-requirements-head"><h3>Requisitos de firma electrónica</h3><asp:Label ID="lblRequisitosFirma" runat="server" /></div>
                     <div class="fe-requirements-scroll">
@@ -721,12 +734,14 @@
                         <div class="fe-contact-actions">
                             <button type="button" class="fe-btn fe-contact-btn" onclick="return feAbrirWhatsApp();">WHATSAPP</button>
                             <button type="button" class="fe-btn fe-contact-btn" onclick="return feAbrirCorreo();">CORREO</button>
+                            <asp:Button ID="btnHistorialCorreos" runat="server" Text="HISTORIAL DE CORREOS" CssClass="fe-btn fe-contact-btn radPreventDecorate" CausesValidation="false" OnClick="btnHistorialCorreos_Click" />
                         </div>
                     </div>
                 </div>
                 <div class="fe-management-actions">
                     <asp:Button ID="btnVerRespuestaGestion" runat="server" Text="VER RESPUESTA" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" Visible="False" OnClick="btnVerRespuestaGestion_Click" />
                     <asp:Button ID="btnAbrirDevolucion" runat="server" Text="DEVOLVER" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnAbrirDevolucion_Click" />
+                    <asp:Button ID="btnEditarServicio" runat="server" Text="EDITAR" CssClass="fe-btn fe-btn--secondary radPreventDecorate" CausesValidation="False" OnClick="btnEditarServicio_Click" />
                     <asp:Button ID="btnFinalizarGestion" runat="server" Text="FINALIZADO" CssClass="fe-btn fe-btn--success" CausesValidation="False" OnClientClick="return feAbrirVencimiento();" />
                 </div>
             </div>
@@ -755,7 +770,7 @@
                     <div class="fe-field">
                         <label for="<%= txtMotivoDevolucion.ClientID %>">Motivo u observación *</label>
                         <asp:TextBox ID="txtMotivoDevolucion" runat="server" TextMode="MultiLine" CssClass="fe-input fe-textarea" MaxLength="1000" placeholder="Explique por qué se envía la orden al departamento seleccionado."></asp:TextBox>
-                        <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial</a>
+                        <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial devoluciones</a>
                     </div>
                 </div>
                 <div class="fe-return-actions">
@@ -809,7 +824,7 @@
                     </div>
                     <div class="fe-field">
                         <label for="<%= txtCorreoAsunto.ClientID %>">Asunto</label>
-                        <asp:TextBox ID="txtCorreoAsunto" runat="server" CssClass="fe-input" MaxLength="200"></asp:TextBox>
+                        <asp:TextBox ID="txtCorreoAsunto" runat="server" CssClass="fe-input" MaxLength="500" ReadOnly="True"></asp:TextBox>
                     </div>
                     <div class="fe-field">
                         <label for="<%= txtCorreoMensaje.ClientID %>">Mensaje</label>
@@ -962,24 +977,34 @@
                         <asp:BoundField DataField="Proceso" HeaderText="N.º proceso" ItemStyle-CssClass="fe-process" />
                         <asp:BoundField DataField="Cliente" HeaderText="Cliente" ItemStyle-CssClass="fe-client" />
                         <asp:BoundField DataField="Identificacion" HeaderText="Identificación" />
-                        <asp:BoundField DataField="Servicio" HeaderText="Servicio" />
+                        <asp:TemplateField HeaderText="Servicio">
+                            <ItemTemplate>
+                                <asp:LinkButton ID="btnServicio" runat="server" CssClass="fe-row-action"
+                                    CommandName='<%# ObtenerComandoAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>'
+                                    CommandArgument='<%# Eval("sec") %>' Text='<%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>'
+                                    Visible='<%# PuedeMostrarAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>' CausesValidation="False" />
+                                <asp:Label runat="server" Text='<%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>'
+                                    Visible='<%# !PuedeMostrarAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>' />
+                            </ItemTemplate>
+                        </asp:TemplateField>
                         <asp:BoundField DataField="Detalle" HeaderText="Detalle / Plan" ItemStyle-CssClass="fe-detail" />
                         <asp:BoundField DataField="FechaIngreso" HeaderText="Ingreso" DataFormatString="{0:dd/MM/yyyy}" />
                         <asp:BoundField DataField="FechaEntrega" HeaderText="Entrega" DataFormatString="{0:dd/MM/yyyy}" />
-                        <asp:BoundField DataField="Responsable" HeaderText="Responsable" />
+                        
                         <asp:TemplateField HeaderText="Estado">
-                            <ItemTemplate><span class='<%# ObtenerClaseEstado(Eval("EstadoProceso")) %>'><%# Eval("EstadoFlujo") %></span></ItemTemplate>
-                        </asp:TemplateField>
-                        <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:C2}" ItemStyle-CssClass="fe-money" />
-                        <asp:TemplateField HeaderText="Acciones">
                             <ItemTemplate>
-                                <asp:LinkButton ID="btnAccion" runat="server" CssClass="fe-row-action"
-                                    CommandName='<%# ObtenerComandoAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>'
-                                    CommandArgument='<%# Eval("sec") %>'
-                                    Text='<%# ObtenerTextoAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>'
-                                    Visible='<%# PuedeMostrarAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>' CausesValidation="False"></asp:LinkButton>
+                                <asp:DropDownList ID="ddlEstadoGestion" runat="server" CssClass="fe-select radPreventDecorate" AutoPostBack="true"
+                                    data-venta='<%# Eval("sec") %>' data-estado='<%# Eval("EstadoProceso") %>'
+                                    SelectedValue='<%# ValorEstadoGestion(Eval("EstadoProceso"), Eval("AsignacionUsuario")) %>'
+                                    Enabled='<%# PuedeCambiarEstado(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>'
+                                    OnSelectedIndexChanged="EstadoGestion_Changed" aria-label="Estado del servicio">
+                                    <asp:ListItem Value="10">Pendiente</asp:ListItem><asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
+                                    <asp:ListItem Value="1">Finalizado</asp:ListItem><asp:ListItem Value="7">Comercial</asp:ListItem>
+                                    <asp:ListItem Value="6">Análisis</asp:ListItem><asp:ListItem Value="11">Cobranza</asp:ListItem>
+                                </asp:DropDownList>
                             </ItemTemplate>
                         </asp:TemplateField>
+                        <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:C2}" ItemStyle-CssClass="fe-money" />
                     </Columns>
                     <PagerStyle CssClass="pagination" />
                 </asp:GridView>
@@ -990,5 +1015,6 @@
                 <span>Las nuevas ventas de firma electrónica aparecerán automáticamente.</span>
             </asp:Panel>
         </section>
+        <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
 </asp:Content>

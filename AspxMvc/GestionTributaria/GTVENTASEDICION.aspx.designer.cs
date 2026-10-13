@@ -204,6 +204,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Label lblMensaje;
 
         /// <summary>
+        /// Control pnlFechaDeclaracionSRI.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlFechaDeclaracionSRI;
+
+        /// <summary>
         /// Control txtFechaDeclaracionSRI.
         /// </summary>
         /// <remarks>
@@ -211,6 +220,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtFechaDeclaracionSRI;
+
+        /// <summary>
+        /// Control pnlFechaDeclaracionMunicipio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl pnlFechaDeclaracionMunicipio;
 
         /// <summary>
         /// Control txtFechaDeclaracionMunicipio.
@@ -365,8 +383,22 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlProveedorFacturacionElectronica;
 
+        /// <summary>
+        /// Control pnlOtroProveedorFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlOtroProveedorFacturacion;
 
+        /// <summary>
+        /// Control txtOtroProveedorFacturacion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtOtroProveedorFacturacion;
 
         /// <summary>
@@ -485,6 +517,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblEfactTotal;
+
+        /// <summary>
+        /// Control infoPeriodicidadComercial.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::AspxMvc.Controls.PeriodicidadServicioInfo infoPeriodicidadComercial;
 
         /// <summary>
         /// Control pnlDeclaracionIva.
@@ -739,6 +780,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.Panel pnlPatrimonialConyugalCard;
 
         /// <summary>
+        /// Control lblTituloDetalleRevision.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl lblTituloDetalleRevision;
+
+        /// <summary>
         /// Control cbxVendedor.
         /// </summary>
         /// <remarks>
@@ -811,6 +861,42 @@ namespace AspxMvc.GestionTributaria
         protected global::Telerik.Web.UI.RadDatePicker txtFechaEntrega;
 
         /// <summary>
+        /// Control pnlVencimientoServicio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlVencimientoServicio;
+
+        /// <summary>
+        /// Control txtVencimientoServicio.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtVencimientoServicio;
+
+        /// <summary>
+        /// Control divDetalleFacturacionEdicion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divDetalleFacturacionEdicion;
+
+        /// <summary>
+        /// Control lblDetalleRevision.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl lblDetalleRevision;
+
+        /// <summary>
         /// Control txtDetalle.
         /// </summary>
         /// <remarks>
@@ -818,6 +904,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtDetalle;
+
+        /// <summary>
+        /// Control divEspecificacionesFacturacionEdicion.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlGenericControl divEspecificacionesFacturacionEdicion;
 
         /// <summary>
         /// Control txtEspecificaciones.
@@ -917,6 +1012,24 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Panel pnlRelacionDependenciaAyuda;
+
+        /// <summary>
+        /// Control pnlFacturasEmitir.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlFacturasEmitir;
+
+        /// <summary>
+        /// Control txtFacturasEmitir.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtFacturasEmitir;
 
         /// <summary>
         /// Control lblValorReclamo.

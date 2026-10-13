@@ -820,7 +820,7 @@
                     <h3><i class="fas fa-filter" aria-hidden="true"></i> Filtrar clientes</h3>
                     <span>Busque por nombre, identificación o estado de la cartera.</span>
                 </div>
-                <div class="report-filters-grid">
+                <div class="report-filters-grid" data-filtros-auto="1">
                 <div class="report-filter-field">
                     <label>Cliente</label>
                 <div class="table-search-field">
@@ -854,7 +854,7 @@
                     </asp:DropDownList>
                 </div>
                 <div class="table-search-actions">
-                    <asp:LinkButton ID="btnBuscarNombre" runat="server" CssClass="table-search-button" OnClick="btnBuscarNombre_Click" ToolTip="Buscar por nombre"><i class="fas fa-search" aria-hidden="true"></i><span class="visually-hidden-local">Buscar</span></asp:LinkButton>
+                    <asp:LinkButton ID="btnBuscarNombre" runat="server" CssClass="table-search-button" OnClick="btnBuscarNombre_Click" ToolTip="Buscar por nombre" data-consultar-auto="1" CausesValidation="false"><i class="fas fa-search" aria-hidden="true"></i><span class="visually-hidden-local">Buscar</span></asp:LinkButton>
                     <asp:LinkButton ID="btnLimpiarNombre" runat="server" CssClass="table-search-button secondary" OnClick="btnLimpiarNombre_Click" ToolTip="Limpiar búsqueda"><i class="fas fa-times" aria-hidden="true"></i><span class="visually-hidden-local">Limpiar</span></asp:LinkButton>
                 </div>
                 </div>

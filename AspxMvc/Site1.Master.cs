@@ -271,6 +271,9 @@ namespace AspxMvc
             MostrarTramitesDevueltos();
             MostrarAlertasFirmaElectronica();
             base.OnPreRender(e);
+            ScriptManager.RegisterStartupScript(Page, GetType(), "filtrosAutomaticos",
+                "window.crmFiltrosGrid=" + Clases.FiltrosAutomaticos.ReglasGrids(Page)
+                + ";if(window.crmInicializarFiltros)crmInicializarFiltros();", true);
         }
 
         private void OcultarServiciosComercial(string modulo)

@@ -19,7 +19,7 @@
         <div class="cob-report-header"><div class="cob-report-icon"><i class="fa fa-bar-chart"></i></div><div><h1>Reportes de cobranza</h1><p>Consulta y exporta la información clave de la cartera y su gestión.</p></div></div>
         <asp:Label ID="lblMensaje" runat="server" CssClass="cob-note" Visible="false"></asp:Label>
 
-        <div class="cob-report-filters">
+        <div class="cob-report-filters" data-filtros-auto="1">
             <div class="cob-report-filter-heading"><i class="fa fa-filter"></i>Filtros del reporte</div>
             <div class="cob-report-field report-type">
                 <label class="cob-report-label" for="<%= ddlTipoReporte.ClientID %>">Reporte</label>
@@ -56,7 +56,7 @@
             </div>
             <div class="cob-report-actions">
                 <span class="cob-report-actions-label">Genera el reporte o descarga la información.</span>
-                <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-report-btn primary" OnClick="btnConsultar_Click" />
+                <asp:Button ID="btnConsultar" runat="server" Text="Consultar" CssClass="cob-report-btn primary" OnClick="btnConsultar_Click"  data-consultar-auto="1" CausesValidation="false"/>
                 <asp:Button ID="btnExcel" runat="server" Text="Exportar Excel" CssClass="cob-report-btn excel" OnClick="btnExcel_Click" OnClientClick="window.setTimeout(function () { if (window.AppGlobalLoader) { window.AppGlobalLoader.hide(); } }, 1500);" />
                 <asp:Button ID="btnPdf" runat="server" Text="Exportar PDF" CssClass="cob-report-btn pdf" OnClick="btnPdf_Click" OnClientClick="window.setTimeout(function () { if (window.AppGlobalLoader) { window.AppGlobalLoader.hide(); } }, 1500);" />
             </div>

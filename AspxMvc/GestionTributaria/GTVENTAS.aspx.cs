@@ -1405,9 +1405,9 @@ namespace AspxMvc
                     ddlCotParam1.Items.Add(new ListItem("5 a\u00f1os", "56"));
 
                 PrepararComboCotizacion(ddlCotParam2, lblCotParam2, "Tipo de documento",
-                    OpcionCotizacion("CÉDULA", 0m),
-                    OpcionCotizacion("RUC", 0m),
-                    OpcionCotizacion("PASAPORTE", 0m));
+                    new ListItem("CÉDULA", "CEDULA"),
+                    new ListItem("RUC", "RUC"),
+                    new ListItem("PASAPORTE", "PASAPORTE"));
                     
                 CalcularCotizacionVariableSeleccionada();
                 return true;
@@ -2221,6 +2221,7 @@ namespace AspxMvc
 
         void grabaRequisitos(int idServicio)
         {
+            if (ddlTipoRequisitosFirma.Visible) AspxMvc.GestionTributaria.VentaRevisionService.GuardarTipoFirma(db, idServicio, ddlTipoRequisitosFirma.SelectedValue);
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             sql.EjecutarComando("delete from GTSERVICIODEVREQ where idClientesServicios = " + idServicio + "", null);
             //for (int i = 0; i < chkRequisitos.Items.Count; i++)
@@ -2769,8 +2770,9 @@ namespace AspxMvc
             bool requiereComprobante = !EsModoCotizacion() &&
                 (condicion == CondicionContado || condicion == CondicionCredito);
             bool requiereInstitucion = EsServicioConInstitucionSeleccionado();
-            pnlBancoPago.Controls.OfType<Label>().First().Text = EsModoDevoluciones() ? "Banco (opcional)" : "Banco *";
-            pnlNumeroComprobante.Controls.OfType<Label>().First().Text = EsModoDevoluciones() ? "No. de Comprobante (opcional)" : "No. de Comprobante *";
+            bool comprobanteObligatorio = RequiereComprobanteVenta(EsModoDevoluciones(), EsModoCotizacion(), condicion);
+            pnlBancoPago.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "Banco *" : "Banco (opcional)";
+            pnlNumeroComprobante.Controls.OfType<Label>().First().Text = comprobanteObligatorio ? "No. de Comprobante *" : "No. de Comprobante (opcional)";
             pnlDatosComprobante.Visible = requiereComprobante || requiereInstitucion;
             pnlBancoPago.Visible = pnlNumeroComprobante.Visible = requiereComprobante;
             pnlInstitucionTramite.Visible = requiereInstitucion;
@@ -3415,6 +3417,36 @@ namespace AspxMvc
             txtValorSolicitar.Text = FormatoCotizacion(v.validaNum(txtValorReclamo.Text) * v.validaNum(txtTasa.Text) / 100m);
             calcularValorTarifa();
         }
+        protected DropDownList ddlTipoRequisitosFirma;
+        protected Button btnCambiarTipoRequisitosFirma;
+
+        private bool ConfigurarGrupoRequisitosFirma(string tipoCliente)
+        {
+            bool firma = ddlServicios.SelectedItem != null && ddlServicios.SelectedItem.Text.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0;
+            ddlTipoRequisitosFirma.Visible = btnCambiarTipoRequisitosFirma.Visible = firma;
+            if (!firma) return false;
+            string contexto = lblIdCliente.Text + ":" + ddlServicios.SelectedValue;
+            if (!string.Equals(Convert.ToString(ViewState["FirmaRequisitosContexto"]), contexto, StringComparison.Ordinal))
+            {
+                ddlTipoRequisitosFirma.SelectedValue = tipoCliente == "2" ? "EMPRESA" : "NATURAL";
+                
+                ViewState["FirmaRequisitosContexto"] = contexto;
+            }
+            btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a sociedad" : "Cambiar a persona natural";
+            pnlRequisitos.Visible = true;
+            return true;
+        }
+
+        protected void TipoRequisitosFirma_Changed(object sender, EventArgs e)
+        {
+            if (sender == btnCambiarTipoRequisitosFirma)
+                ddlTipoRequisitosFirma.SelectedValue = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "EMPRESA" : "NATURAL";
+            rdgRequisitos.DataSource = AspxMvc.GestionTributaria.VentaRevisionService.RequisitosFirmaServicio(db,
+                v.validaNumInt(ddlServicios.SelectedValue), ddlTipoRequisitosFirma.SelectedValue);
+            rdgRequisitos.DataBind();
+            MarcarRequisitosNoAplicaPorDefecto();
+            btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a sociedad" : "Cambiar a persona natural";
+        }
         void cargaCamposRequisitos()
         {
             if (ddlMesInicio.Items.FindByValue("13") == null || ddlMesFinal.Items.FindByValue("13") == null)
@@ -3703,7 +3735,9 @@ namespace AspxMvc
                 List<requisitoLista> lr = new List<requisitoLista>();
                 int idCli = v.validaNumInt(lblIdCliente.Text);
                 string tipoCliente = db.CLIENTES.Single(a => a.codCliente == idCli).tipo_cliente;
-                foreach (var a in r)
+                bool firma = ConfigurarGrupoRequisitosFirma(tipoCliente);
+                if (firma) { lr = AspxMvc.GestionTributaria.VentaRevisionService.RequisitosFirmaServicio(db, idServicio, ddlTipoRequisitosFirma.SelectedValue); tamano = lr.Count; }
+                foreach (var a in r.Where(item => !firma))
                 {
                     requisitoLista l = new requisitoLista();
 

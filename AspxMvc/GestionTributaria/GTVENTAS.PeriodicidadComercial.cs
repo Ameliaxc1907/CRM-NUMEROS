@@ -2,14 +2,11 @@ using System;
 using System.Linq;
 using System.Web.UI.WebControls;
 using AspxMvc.Clases;
-using AspxMvc.Controls;
 
 namespace AspxMvc
 {
     public partial class GTVENTAS
     {
-        protected PeriodicidadServicioInfo infoPeriodicidadComercial;
-
         private bool UsarPeriodicidadComercial()
         {
             return string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase)

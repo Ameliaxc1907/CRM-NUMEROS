@@ -898,11 +898,11 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
         </div>
 
         <div class="st-card">
-            <div class="filters">
+            <div class="filters" data-filtros-auto="1">
                 <div class="field"><label>Buscar trámite</label><asp:TextBox ID="txtBuscar" runat="server" CssClass="input" placeholder="Cliente, número SRI, tipo o detalle" /></div>
                 <div class="field"><label>Estado CRM</label><asp:DropDownList ID="ddlEstado" runat="server" CssClass="input" /></div>
                 <div class="field"><span class="field-label">Mostrar</span><label class="active-toggle"><asp:CheckBox ID="chkSoloActivos" runat="server" Checked="true" CssClass="toggle-native" /><span class="toggle-track" aria-hidden="true"></span><span class="toggle-copy"><strong>Solo activos</strong></span></label></div>
-                <div class="filter-actions"><asp:Button ID="btnBuscar" runat="server" Text="Filtrar" CssClass="st-btn st-btn-primary" OnClick="btnBuscar_Click" /><asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="st-btn" OnClick="btnLimpiar_Click" /></div>
+                <div class="filter-actions"><asp:Button ID="btnBuscar" runat="server" data-consultar-auto="1" CausesValidation="false" Text="Filtrar" CssClass="st-btn st-btn-primary" OnClick="btnBuscar_Click" /><asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="st-btn" OnClick="btnLimpiar_Click" /></div>
             </div>
             <div class="table-meta"><span><strong><asp:Label ID="lblResultados" runat="server" /></strong></span><span>Se procesan únicamente trámites activos con número SRI.</span></div>
             <div class="grid-wrap">

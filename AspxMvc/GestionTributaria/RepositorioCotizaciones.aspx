@@ -39,13 +39,13 @@
             <asp:HyperLink ID="lnkNuevaCotizacion" runat="server" CssClass="quote-button" style="background: #0056b3 !important; background-color: #0056b3 !important; border-color: #004494 !important; color: #ffffff !important;" NavigateUrl="~/GestionTributaria/GTVENTAS.aspx?modo=COTIZACION">+ Nueva cotización</asp:HyperLink>
         </div>
         <div class="quote-card">
-            <div class="quotes-filters">
+            <div class="quotes-filters" data-filtros-auto="1">
                 <div><label for="ddlEstado">Estado</label><asp:DropDownList ID="ddlEstado" runat="server"><asp:ListItem Value="">Todos los estados</asp:ListItem><asp:ListItem Value="REGISTRADA">Registrada</asp:ListItem><asp:ListItem Value="CONVERTIDA">Convertida a venta</asp:ListItem></asp:DropDownList></div>
                 <div><label for="ddlServicio">Servicio</label><asp:DropDownList ID="ddlServicio" runat="server" /></div>
                 <div><label for="txtDesde">Desde</label><telerik:RadDatePicker ID="txtDesde" runat="server" Width="100%" RenderMode="Lightweight" /></div>
                 <div><label for="txtHasta">Hasta</label><telerik:RadDatePicker ID="txtHasta" runat="server" Width="100%" RenderMode="Lightweight" /></div>
                 <div><label for="txtBuscar">Buscar</label><asp:TextBox ID="txtBuscar" runat="server" placeholder="N.º, cliente o servicio" /></div>
-                <div class="filter-actions"><asp:LinkButton ID="btnBuscar" runat="server" CssClass="filter-search" OnClick="btnBuscar_Click">Buscar</asp:LinkButton><asp:LinkButton ID="btnLimpiar" runat="server" CssClass="filter-clear" OnClick="btnLimpiar_Click">Limpiar</asp:LinkButton></div>
+                <div class="filter-actions"><asp:LinkButton ID="btnBuscar" runat="server" data-consultar-auto="1" CausesValidation="false" CssClass="filter-search" OnClick="btnBuscar_Click">Buscar</asp:LinkButton><asp:LinkButton ID="btnLimpiar" runat="server" CssClass="filter-clear" OnClick="btnLimpiar_Click">Limpiar</asp:LinkButton></div>
             </div>
         </div>
         <div class="quotes-summary">

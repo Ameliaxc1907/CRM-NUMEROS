@@ -45,6 +45,16 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Clases\AccesosFacturacion.cs" />
+    <Compile Include="Clases\FiltrosAutomaticos.cs" />
+    <Content Include="Scripts\filtros-automaticos.js" />
+    <Compile Include="GestionTributaria\ClienteCorreoService.cs" />
+    <Compile Include="GestionTributaria\HistorialCliente.ascx.cs">
+      <DependentUpon>HistorialCliente.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Content Include="GestionTributaria\HistorialCliente.ascx" />
+    <Content Include="db\20261013_001_historial_correo_y_requisitos_firma.sql" />
     <Compile Include="GestionTributaria\VentaRevisionService.cs" />
     <Compile Include="GestionTributaria\RevisionVentas.ashx.cs">
       <DependentUpon>RevisionVentas.ashx</DependentUpon>

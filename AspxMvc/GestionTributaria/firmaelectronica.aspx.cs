@@ -13,9 +13,11 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class FirmaElectronica : Page
     {
+        protected Button btnEditarServicio;
         protected Repeater rptRequisitosFirma;
         protected Label lblRequisitosFirma;
         protected Button btnGuardarRequisitosFirma;
+        protected HistorialCliente historialCliente;
         private const int TamanoMaximoEvidencia = 8 * 1024 * 1024;
         private static readonly HashSet<string> ExtensionesEvidencia = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -280,7 +282,7 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            ddlDestinoDevolucion.SelectedValue = "COMERCIAL";
+            HistorialDevueltasService.PrepararDestinos(ddlDestinoDevolucion, ventaId, "SERVICIO_CLIENTE");
             ddlComercialDevolucion.SelectedValue = "0";
             txtMotivoDevolucion.Text = string.Empty;
             pnlDevolucion.Visible = true;
@@ -382,6 +384,11 @@ namespace AspxMvc.GestionTributaria
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
+        protected void btnHistorialCorreos_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (int.TryParse(hfVentaId.Value, out ventaId) && ventaId > 0) historialCliente.Mostrar(ventaId, false);
+        }
         protected void btnEnviarCorreo_Click(object sender, EventArgs e)
         {
             int ventaId;
@@ -454,7 +461,7 @@ namespace AspxMvc.GestionTributaria
                     mensaje += "<br/><br/>" + HttpUtility.HtmlEncode(txtCorreoPieManual.Text).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
                 bool enviado = new CrmComunicaciones().EnviarCorreo(UsuarioActual, ventaId, destinatarios,
                     txtCorreoAsunto.Text.Trim(), mensaje, adjunto, nombreAdjunto, false, false,
-                    cc, cco, false, true, pieImagen, pieImagenNombre);
+                    cc, cco, false, true, pieImagen, pieImagenNombre, true);
                 if (!enviado)
                 {
                     MostrarMensaje("El usuario no tiene una cuenta de correo activa configurada en el CRM.", false);
@@ -474,6 +481,59 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected bool PuedeCambiarEstado(object estado, object asignado, object gestion)
+        {
+            int actual = LeerEntero(estado), responsable = LeerEntero(asignado);
+            return UsuarioActual > 0 && ((actual == 10 && (responsable == 0 || responsable == UsuarioActual))
+                || (actual == 1 && responsable == UsuarioActual && LeerEntero(gestion) == 1));
+        }
+
+        protected string ValorEstadoGestion(object estado, object asignado)
+        {
+            return FacturacionElectronicaFlujoService.ValorEstado(LeerEntero(estado), LeerEntero(asignado));
+        }
+
+        protected void EstadoGestion_Changed(object sender, EventArgs e)
+        {
+            var lista = (DropDownList)sender;
+            int ventaId;
+            if (!int.TryParse(lista.Attributes["data-venta"], out ventaId)) return;
+            string seleccionado = lista.SelectedValue;
+            if (seleccionado == "10")
+            {
+                bool liberada = FacturacionElectronicaFlujoService.LiberarGestion(ventaId, UsuarioActual);
+                OcultarGestion();
+                CargarBandeja();
+                MostrarMensaje(liberada ? "Servicio pendiente de gestión." : "No puede cambiar el estado de este servicio.", liberada);
+                return;
+            }
+            if (lista.Attributes["data-estado"] == "1" && !FacturacionElectronicaFlujoService.LiberarGestion(ventaId, UsuarioActual))
+            {
+                MostrarMensaje("No puede reabrir este servicio.", false);
+                CargarBandeja();
+                return;
+            }
+            string responsable;
+            if (!FacturacionElectronicaFlujoService.TomarGestion(ventaId, UsuarioActual, out responsable))
+            {
+                MostrarMensaje("El servicio ya no está disponible para su gestión.", false);
+                CargarBandeja();
+                return;
+            }
+            MostrarGestion(ventaId, false);
+            if (seleccionado == "7" || seleccionado == "6" || seleccionado == "11")
+            {
+                btnAbrirDevolucion_Click(sender, e);
+                ddlDestinoDevolucion.SelectedValue = seleccionado == "7" ? "COMERCIAL" : seleccionado == "6" ? "ANALISIS" : "COBRANZA";
+                ScriptManager.RegisterStartupScript(this, GetType(), "estadoDevolucion", "feActualizarDestinoComercial();", true);
+            }
+            else if (seleccionado == "1")
+            {
+                MostrarMensaje("Complete los datos y la evidencia de finalización del servicio.", true);
+                ScriptManager.RegisterStartupScript(this, GetType(), "estadoFinalizar", "feAbrirVencimiento();", true);
+            }
+            CargarBandeja();
+        }
         protected string ObtenerComandoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
         {
             int estado = LeerEntero(estadoProceso);
@@ -575,12 +635,20 @@ namespace AspxMvc.GestionTributaria
             txtFechaVencimiento.ReadOnly = soloLectura;
             fuEvidencia.Enabled = !soloLectura;
             btnFinalizarGestion.Visible = !soloLectura;
+            btnEditarServicio.Visible = !soloLectura;
             btnAbrirDevolucion.Visible = !soloLectura;
             btnVerRespuestaGestion.Visible = !soloLectura
                 && FacturacionElectronicaFlujoService.ObtenerRespuestaRetorno(
                     ventaId, UsuarioActual, "FIRMA ELECTRONICA") != null;
             CargarContactoCliente(ventaId, evidencia);
             pnlGestion.Visible = true;
+        }
+
+        protected void btnEditarServicio_Click(object sender, EventArgs e)
+        {
+            txtFechaFinalizacion.ReadOnly = false;
+            txtFechaVencimiento.ReadOnly = false;
+            txtFechaFinalizacion.Focus();
         }
 
         private void CargarRequisitosFirma(int ventaId, bool soloLectura)
@@ -659,7 +727,7 @@ namespace AspxMvc.GestionTributaria
             hfCorreoCliente.Value = contacto == null ? string.Empty : (contacto.Correo ?? string.Empty).Trim();
             hfNombreCliente.Value = contacto == null ? string.Empty : (contacto.Cliente ?? string.Empty).Trim();
             txtCorreoPara.Text = hfCorreoCliente.Value;
-            txtCorreoAsunto.Text = "Confirmación del proceso " + txtReferenciaEfact.Text;
+            txtCorreoAsunto.Text = ClienteCorreoService.AsuntoCliente(ventaId);
             lblCorreoAdjunto.Text = string.IsNullOrWhiteSpace(evidencia) ? "Evidencia pendiente de seleccionar" : evidencia;
             txtCorreoCC.Text = string.Empty;
             txtCorreoCCO.Text = string.Empty;
@@ -932,6 +1000,9 @@ namespace AspxMvc.GestionTributaria
                     consulta += FacturacionElectronicaFlujoService.FiltroEstadoBandeja(ddlEstado.SelectedValue);
                 }
 
+                if (Request.QueryString["devueltos"] == "1")
+                    consulta += " AND V.estadoProceso IN (3,10)" + HistorialDevueltasService.FiltroVigente("V");
+
                 DateTime fecha;
                 if (DateTime.TryParse(txtFechaDesde.Text, out fecha))
                 {
@@ -948,10 +1019,7 @@ namespace AspxMvc.GestionTributaria
                     consulta += " ORDER BY G.FechaVencimiento, G.IdGestion;";
                 else
                     consulta += @"
-                        ORDER BY
-                            CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) = 0 THEN 0
-                                 WHEN V.estadoProceso = 10 THEN 1 WHEN V.estadoProceso = 7 THEN 2 ELSE 3 END,
-                            COALESCE(V.FechaVenta, V.fechaRegistro), V.sec;";
+                        ORDER BY V.fechaRegistro DESC, V.sec DESC;";
                 comando.CommandText = consulta;
 
                 DataTable ventas = new DataTable();

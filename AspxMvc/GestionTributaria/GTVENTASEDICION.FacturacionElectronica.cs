@@ -9,13 +9,6 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class GTVENTASEDICION
     {
-        protected System.Web.UI.HtmlControls.HtmlGenericControl lblDetalleRevision;
-        protected System.Web.UI.HtmlControls.HtmlGenericControl lblTituloDetalleRevision;
-        protected System.Web.UI.HtmlControls.HtmlGenericControl divDetalleFacturacionEdicion, divEspecificacionesFacturacionEdicion;
-        protected Panel pnlFacturasEmitir, pnlVencimientoServicio;
-        protected TextBox txtFacturasEmitir, txtVencimientoServicio;
-        protected System.Web.UI.HtmlControls.HtmlGenericControl pnlFechaDeclaracionSRI, pnlFechaDeclaracionMunicipio;
-
         private bool EsServicioElectronicoRevision()
         {
             string nombre = ddlServicios.SelectedItem == null ? "" : NormalizarNombreServicioEdicion(ddlServicios.SelectedItem.Text);
@@ -28,9 +21,9 @@ namespace AspxMvc.GestionTributaria
             ConfigurarProveedoresPaqueteFacturacionEdicion();
             pnlFechaDeclaracionSRI.Visible = pnlFechaDeclaracionMunicipio.Visible = !EsServicioFacturacionSeleccionadoEdicion();
             pnlFacturasEmitir.Visible = facturacion;
-            lblTituloDetalleRevision.InnerText = facturacion ? "Detalle" : EsServicioFacturacionSeleccionadoEdicion() ? "Emisión de factura" : "Detalle del servicio";
+            lblTituloDetalleRevision.InnerText = facturacion ? "Detalle" : EsServicioFacturacionSeleccionadoEdicion() ? "Detalle" : "Detalle del servicio";
             pnlVencimientoServicio.Visible = EsServicioElectronicoRevision();
-            lblDetalleRevision.InnerText = facturacion ? "Detalle:" : EsServicioFacturacionSeleccionadoEdicion() ? "Emisión de factura:" : "Detalle del Servicio:";
+            lblDetalleRevision.InnerText = facturacion ? "Detalle:" : EsServicioFacturacionSeleccionadoEdicion() ? "Detalle:" : "Detalle del Servicio:";
             if (facturacion)
             {
                 divEspecificacionesFacturacionEdicion.Style["order"] = "1";
@@ -272,8 +265,7 @@ namespace AspxMvc.GestionTributaria
                 hfFacturacionElectronicaPlan.Value = string.Empty;
                 return;
             }
-            bool tieneDetalleEfact = (txtDetalle.Text ?? string.Empty)
-                .IndexOf("Recarga e-fact:", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool tieneDetalleEfact = EsDetalleRecargaEfactEdicion(txtDetalle.Text);
             bool necesitaInicializar = string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value);
             if (!necesitaInicializar)
                 return;
@@ -338,7 +330,7 @@ namespace AspxMvc.GestionTributaria
             txtDetalle.Text = string.Join(Environment.NewLine, (txtDetalle.Text ?? string.Empty)
                 .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(a => a.Trim())
-                .Where(a => !a.StartsWith("Recarga e-fact:", StringComparison.OrdinalIgnoreCase))
+                .Where(a => !EsDetalleRecargaEfactEdicion(a))
                 .ToArray());
             if (limpiarPrecio)
                 txtValorSolicitar.Text = string.Empty;
@@ -355,7 +347,7 @@ namespace AspxMvc.GestionTributaria
                 return "120";
             if (detalle.IndexOf("25 documentos", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "25";
-            if (detalle.IndexOf("Recarga e-fact:", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (EsDetalleRecargaEfactEdicion(detalle))
                 return "PERSONALIZADO";
 
             decimal subtotal = v.validaNum(txtValorSolicitar.Text);
@@ -368,7 +360,7 @@ namespace AspxMvc.GestionTributaria
         private int ExtraerDocumentosFacturacionElectronicaEdicion()
         {
             Match coincidencia = Regex.Match(txtDetalle.Text ?? string.Empty,
-                @"Recarga e-fact:\s*(\d+)\s+documentos", RegexOptions.IgnoreCase);
+                @"(?:Recarga e-fact:\s*|recarga efact\s*)(\d+)\s+documentos", RegexOptions.IgnoreCase);
             int documentos;
             return coincidencia.Success && int.TryParse(coincidencia.Groups[1].Value, out documentos)
                 ? documentos
@@ -430,18 +422,23 @@ namespace AspxMvc.GestionTributaria
         private void ActualizarDetalleFacturacionElectronicaEdicion(string documentos, decimal totalConIva)
         {
             List<string> lineas = new List<string>();
-            string[] actuales = (txtDetalle.Text ?? string.Empty)
+            string[] actuales = FacturacionElectronicaFlujoService.DetalleVisible(txtDetalle.Text)
                 .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries);
 
             foreach (string linea in actuales)
             {
-                if (!linea.TrimStart().StartsWith("Recarga e-fact:", StringComparison.OrdinalIgnoreCase))
+                if (!EsDetalleRecargaEfactEdicion(linea))
                     lineas.Add(linea.Trim());
             }
 
-            lineas.Add("Recarga e-fact: " + documentos + " por " + FormatoUsdEfactEdicion(totalConIva) +
-                " (precio final con IVA incluido). La recarga no caduca.");
+            lineas.Add("recarga efact " + documentos.ToLowerInvariant());
             txtDetalle.Text = string.Join(Environment.NewLine, lineas.ToArray());
+        }
+
+        private static bool EsDetalleRecargaEfactEdicion(string detalle)
+        {
+            return (detalle ?? string.Empty).IndexOf("Recarga e-fact:", StringComparison.OrdinalIgnoreCase) >= 0
+                || (detalle ?? string.Empty).IndexOf("recarga efact ", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private bool ProveedorFacturacionElectronicaValido()
@@ -453,14 +450,16 @@ namespace AspxMvc.GestionTributaria
         private void PrepararDetalleProveedorFacturacionElectronica()
         {
             if (EsServicioFacturacionSeleccionadoEdicion() && ProveedorFacturacionElectronicaValido())
-                txtDetalle.Text = FacturacionElectronicaFlujoService.AplicarProveedor(
-                    txtDetalle.Text, ProveedorFacturacionSeleccionadoEdicion());
+                txtDetalle.Text = EsPaqueteFacturacionSeleccionadoEdicion() && EsProveedorEfactSeleccionado()
+                    ? FacturacionElectronicaFlujoService.DetalleVisible(txtDetalle.Text)
+                    : FacturacionElectronicaFlujoService.AplicarProveedor(
+                        txtDetalle.Text, ProveedorFacturacionSeleccionadoEdicion());
         }
 
         protected void ddlProveedorFacturacionElectronica_SelectedIndexChanged(object sender, EventArgs e)
         {
             bool teniaConfiguracionEfact = !string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value)
-                || (txtDetalle.Text ?? string.Empty).IndexOf("Recarga e-fact:", StringComparison.OrdinalIgnoreCase) >= 0;
+                || EsDetalleRecargaEfactEdicion(txtDetalle.Text);
             pnlOtroProveedorFacturacion.Visible = ddlProveedorFacturacionElectronica.SelectedValue == FacturacionElectronicaFlujoService.OtroProveedor;
             if (EsPaqueteFacturacionSeleccionadoEdicion() && EsProveedorEfactSeleccionado())
             {

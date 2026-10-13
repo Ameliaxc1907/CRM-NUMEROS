@@ -7,7 +7,7 @@
     <asp:Label ID="lblMensaje" runat="server" CssClass="odg-message" role="status" />
     <asp:Panel ID="pnlContenido" runat="server" CssClass="odg-card">
         <h2><asp:Label ID="lblTitulo" runat="server" /></h2>
-        <div class="odg-toolbar"><asp:TextBox ID="txtFiltro" runat="server" CssClass="odg-input" placeholder="Cliente o proceso" aria-label="Buscar cliente o proceso" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" runat="server" Text="Consultar" CssClass="odg-btn" OnClick="Buscar" /></div>
+        <div class="odg-toolbar" data-filtros-auto="1"><asp:TextBox ID="txtFiltro" runat="server" CssClass="odg-input" placeholder="Cliente o proceso" aria-label="Buscar cliente o proceso" /><asp:Button CausesValidation="false" UseSubmitBehavior="false" runat="server" Text="Consultar" CssClass="odg-btn" OnClick="Buscar"  data-consultar-auto="1"/></div>
         <div class="odg-scroll"><asp:GridView ID="gvOrdenes" runat="server" AutoGenerateColumns="false" GridLines="None" AllowPaging="true" PageSize="20" OnPageIndexChanging="Paginar" OnRowCommand="Gestionar" EmptyDataText="No hay órdenes en esta etapa.">
             <Columns>
                 <asp:BoundField DataField="Proceso" HeaderText="Proceso" /><asp:BoundField DataField="Cliente" HeaderText="Cliente" /><asp:BoundField DataField="Servicio" HeaderText="Servicio" /><asp:BoundField DataField="Periodo" HeaderText="Período" />

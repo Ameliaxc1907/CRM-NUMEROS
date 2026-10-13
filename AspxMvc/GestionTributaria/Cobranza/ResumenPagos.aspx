@@ -28,10 +28,10 @@
         </div>
         <asp:Label ID="lblMensaje" runat="server" Visible="false" CssClass="pagos-message" />
         <div class="pagos-card">
-            <div class="pagos-form">
+            <div class="pagos-form" data-filtros-auto="1">
                 <div><label class="pagos-label" for="<%= txtBuscarCliente.ClientID %>">Buscar cliente</label><asp:TextBox ID="txtBuscarCliente" runat="server" CssClass="pagos-input" placeholder="Nombre o razón social" /></div>
                 <div><label class="pagos-label" for="<%= txtMotivo.ClientID %>">Motivo de anulación</label><asp:TextBox ID="txtMotivo" runat="server" CssClass="pagos-input" MaxLength="500" placeholder="Obligatorio antes de anular" /></div>
-                <asp:Button ID="btnBuscar" runat="server" Text="Buscar" CssClass="pagos-btn" OnClick="btnBuscar_Click" />
+                <asp:Button ID="btnBuscar" runat="server" Text="Buscar" CssClass="pagos-btn" OnClick="btnBuscar_Click"  data-consultar-auto="1" CausesValidation="false"/>
             </div>
         </div>
         <div class="pagos-card">

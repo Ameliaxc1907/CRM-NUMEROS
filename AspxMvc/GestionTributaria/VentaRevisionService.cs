@@ -44,20 +44,48 @@ namespace AspxMvc.GestionTributaria
 
         private static List<RequisitoFirma> RequisitosFirma(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
         {
-            // La venta usa EMPRESA únicamente para el servicio 55; los demás usan NATURAL.
             var requisitos = db.Database.SqlQuery<RequisitoFirma>(@"SELECT R.sec AS Id,
                 R.requisito AS Descripcion, ISNULL(D.estado,0) AS Cumplido
                 FROM GTCLIENTESSERVICIOS V
                 INNER JOIN CLIENTES C ON C.codCliente=V.idCliente
+                LEFT JOIN dbo.FirmaElectronicaRequisitosTipo T ON T.VentaId=V.sec
                 INNER JOIN GTSERVICIOSAREAS A ON A.idServicio=V.idServicio AND A.tipo='requisito'
                 INNER JOIN GTSERVICIOREQUISITOS R ON R.sec=TRY_CONVERT(int,A.area)
-                    AND R.tipo=CASE WHEN V.idServicio=55 AND ISNULL(C.tipo_cliente,'')<>'1' THEN 'EMPRESA' ELSE 'NATURAL' END
+                    AND R.tipo=COALESCE(T.Tipo,CASE WHEN V.idServicio=55 AND ISNULL(C.tipo_cliente,'')<>'1' THEN 'EMPRESA' ELSE 'NATURAL' END)
                 OUTER APPLY(SELECT TOP(1) estado FROM GTSERVICIODEVREQ
                     WHERE idClientesServicios=V.sec AND idDevolucionRequisitos=R.sec ORDER BY sec DESC) D
                 WHERE V.sec=@venta ORDER BY A.sec", new SqlParameter("@venta", ventaId)).ToList();
             foreach (var requisito in requisitos)
                 requisito.Descripcion = global::requisitoLista.ConInicialMayuscula(requisito.Descripcion);
             return requisitos;
+        }
+
+        internal static List<global::requisitoLista> RequisitosFirmaServicio(Datos.DB_9AE444_facturacionAvEntities db, int servicioId, string tipo)
+        {
+            return db.Database.SqlQuery<global::requisitoLista>(@"SELECT R.sec AS Id,R.requisito AS Descripcion
+                FROM GTSERVICIOSAREAS A INNER JOIN GTSERVICIOREQUISITOS R ON R.sec=TRY_CONVERT(int,A.area)
+                WHERE A.idServicio=@servicio AND A.tipo='requisito' AND R.tipo=@tipo ORDER BY A.sec",
+                new SqlParameter("@servicio", servicioId), new SqlParameter("@tipo", tipo)).ToList();
+        }
+
+        internal static string TipoRequisitosFirma(int ventaId)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                return db.Database.SqlQuery<string>(@"SELECT COALESCE(T.Tipo,CASE WHEN V.idServicio=55 AND C.tipo_cliente<>'1'
+                    THEN 'EMPRESA' ELSE 'NATURAL' END) FROM GTCLIENTESSERVICIOS V INNER JOIN CLIENTES C ON C.codCliente=V.idCliente
+                    LEFT JOIN dbo.FirmaElectronicaRequisitosTipo T ON T.VentaId=V.sec WHERE V.sec=@venta",
+                    new SqlParameter("@venta", ventaId)).FirstOrDefault() ?? "NATURAL";
+        }
+
+        internal static void GuardarTipoFirma(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, string tipo)
+        {
+            if (tipo != "NATURAL" && tipo != "EMPRESA") throw new InvalidOperationException("Seleccione persona natural o sociedad.");
+            db.Database.ExecuteSqlCommand(@"IF EXISTS(SELECT 1 FROM GTCLIENTESSERVICIOS V INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                WHERE V.sec=@venta AND S.descripcion COLLATE Latin1_General_CI_AI='FIRMA ELECTRONICA')
+                BEGIN
+                    UPDATE dbo.FirmaElectronicaRequisitosTipo WITH(UPDLOCK,SERIALIZABLE) SET Tipo=@tipo,FechaActualizacion=GETDATE() WHERE VentaId=@venta;
+                    IF @@ROWCOUNT=0 INSERT dbo.FirmaElectronicaRequisitosTipo(VentaId,Tipo) VALUES(@venta,@tipo);
+                END", new SqlParameter("@venta", ventaId), new SqlParameter("@tipo", tipo));
         }
 
         internal static void GuardarRequisitosFirma(int ventaId, int usuarioId, IDictionary<int, bool> requisitos)

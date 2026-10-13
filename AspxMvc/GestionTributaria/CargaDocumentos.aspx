@@ -96,7 +96,8 @@
         <table style="margin: 0 auto; width: 100%">
             <tr>
                 <td style="text-align: center">
-                    <asp:Button ID="btnConsultar" runat="server" Text="Consultar" OnClick="btnConsultar_Click" />
+                    <asp:Button ID="btnConsultar" runat="server" Text="Procesar documentos" OnClick="btnConsultar_Click" />
+                    <asp:Button ID="btnBuscarDocumentos" runat="server" Text="Buscar" CausesValidation="false" OnClick="btnBuscarDocumentos_Click" Style="display:none" />
                     <br />
                     <asp:Panel ID="Panel3" runat="server" ScrollBars="Auto" Height="150" Visible="False">
                         <asp:Label ID="lblErrores" runat="server" ForeColor="Red"></asp:Label>

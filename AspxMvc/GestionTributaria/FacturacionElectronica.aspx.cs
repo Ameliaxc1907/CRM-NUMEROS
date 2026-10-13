@@ -14,6 +14,8 @@ namespace AspxMvc.GestionTributaria
 {
     public partial class FacturacionElectronica : Page
     {
+        protected Button btnEditarServicio, btnHistorialPaquetes;
+        protected HistorialCliente historialCliente;
         private const int TamanoMaximoEvidencia = 8 * 1024 * 1024;
         private static readonly HashSet<string> ExtensionesEvidencia = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -273,7 +275,7 @@ namespace AspxMvc.GestionTributaria
                 return;
             }
 
-            ddlDestinoDevolucion.SelectedValue = "COMERCIAL";
+            HistorialDevueltasService.PrepararDestinos(ddlDestinoDevolucion, ventaId, "SERVICIO_CLIENTE");
             ddlComercialDevolucion.SelectedValue = "0";
             txtMotivoDevolucion.Text = string.Empty;
             pnlDevolucion.Visible = true;
@@ -375,6 +377,16 @@ namespace AspxMvc.GestionTributaria
             HttpContext.Current.ApplicationInstance.CompleteRequest();
         }
 
+        protected void btnHistorialPaquetes_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (int.TryParse(hfVentaId.Value, out ventaId) && ventaId > 0) historialCliente.Mostrar(ventaId, true);
+        }
+        protected void btnHistorialCorreos_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (int.TryParse(hfVentaId.Value, out ventaId) && ventaId > 0) historialCliente.Mostrar(ventaId, false);
+        }
         protected void btnEnviarCorreo_Click(object sender, EventArgs e)
         {
             int ventaId;
@@ -447,7 +459,7 @@ namespace AspxMvc.GestionTributaria
                     mensaje += "<br/><br/>" + HttpUtility.HtmlEncode(txtCorreoPieManual.Text).Replace("\r\n", "<br/>").Replace("\n", "<br/>");
                 bool enviado = new CrmComunicaciones().EnviarCorreo(UsuarioActual, ventaId, destinatarios,
                     txtCorreoAsunto.Text.Trim(), mensaje, adjunto, nombreAdjunto, false, false,
-                    cc, cco, false, true, pieImagen, pieImagenNombre);
+                    cc, cco, false, true, pieImagen, pieImagenNombre, true);
                 if (!enviado)
                 {
                     MostrarMensaje("El usuario no tiene una cuenta de correo activa configurada en el CRM.", false);
@@ -467,6 +479,59 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        protected bool PuedeCambiarEstado(object estado, object asignado, object gestion)
+        {
+            int actual = LeerEntero(estado), responsable = LeerEntero(asignado);
+            return UsuarioActual > 0 && ((actual == 10 && (responsable == 0 || responsable == UsuarioActual))
+                || (actual == 1 && responsable == UsuarioActual && LeerEntero(gestion) == 1));
+        }
+
+        protected string ValorEstadoGestion(object estado, object asignado)
+        {
+            return FacturacionElectronicaFlujoService.ValorEstado(LeerEntero(estado), LeerEntero(asignado));
+        }
+
+        protected void EstadoGestion_Changed(object sender, EventArgs e)
+        {
+            var lista = (DropDownList)sender;
+            int ventaId;
+            if (!int.TryParse(lista.Attributes["data-venta"], out ventaId)) return;
+            string seleccionado = lista.SelectedValue;
+            if (seleccionado == "10")
+            {
+                bool liberada = FacturacionElectronicaFlujoService.LiberarGestion(ventaId, UsuarioActual);
+                OcultarGestion();
+                CargarBandeja();
+                MostrarMensaje(liberada ? "Servicio pendiente de gestión." : "No puede cambiar el estado de este servicio.", liberada);
+                return;
+            }
+            if (lista.Attributes["data-estado"] == "1" && !FacturacionElectronicaFlujoService.LiberarGestion(ventaId, UsuarioActual))
+            {
+                MostrarMensaje("No puede reabrir este servicio.", false);
+                CargarBandeja();
+                return;
+            }
+            string responsable;
+            if (!FacturacionElectronicaFlujoService.TomarGestion(ventaId, UsuarioActual, out responsable))
+            {
+                MostrarMensaje("El servicio ya no está disponible para su gestión.", false);
+                CargarBandeja();
+                return;
+            }
+            MostrarGestion(ventaId, false);
+            if (seleccionado == "7" || seleccionado == "6" || seleccionado == "11")
+            {
+                btnAbrirDevolucion_Click(sender, e);
+                ddlDestinoDevolucion.SelectedValue = seleccionado == "7" ? "COMERCIAL" : seleccionado == "6" ? "ANALISIS" : "COBRANZA";
+                ScriptManager.RegisterStartupScript(this, GetType(), "estadoDevolucion", "feActualizarDestinoComercial();", true);
+            }
+            else if (seleccionado == "1")
+            {
+                MostrarMensaje("Complete los datos y la evidencia de finalización del servicio.", true);
+                ScriptManager.RegisterStartupScript(this, GetType(), "estadoFinalizar", "document.querySelector('.fe-management').scrollIntoView({block:'start'});", true);
+            }
+            CargarBandeja();
+        }
         protected string ObtenerComandoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
         {
             int estado = LeerEntero(estadoProceso);
@@ -548,7 +613,8 @@ namespace AspxMvc.GestionTributaria
                 ? "Facturación Electrónica - " + proveedor
                 : "Firma Electrónica";
             lblGestionTitulo.Text = (soloLectura ? "Cierre de la Orden " : "Gestionar Orden ") + proveedor;
-            ConfigurarCredencialesProveedor(LeerEntero(fila["idCliente"]), proveedor, esFacturacion);
+            ConfigurarCredencialesProveedor(LeerEntero(fila["idCliente"]), proveedor,
+                esFacturacion && !FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio));
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
             txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value
                 ? DateTime.Today.ToString("yyyy-MM-dd") : Convert.ToDateTime(fila["FechaFinalizacion"]).ToString("yyyy-MM-dd");
@@ -573,9 +639,13 @@ namespace AspxMvc.GestionTributaria
                     ventaId, UsuarioActual, "FACTURACION ELECTRONICA") != null;
             bool permiteFacturas = esFacturacion && !FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio);
             seccionFacturas.Visible = permiteFacturas;
+            btnHistorialPaquetes.Visible = FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio);
             ViewState["FacturaSoloLectura"] = soloLectura || !permiteFacturas;
             pnlNuevaFactura.Visible = permiteFacturas && !soloLectura;
             btnNuevaFactura.Visible = permiteFacturas && !soloLectura;
+            btnEditarServicio.Visible = !soloLectura;
+            btnEditarServicio.Enabled = true;
+            btnEditarServicio.Attributes.Remove("disabled");
             LimpiarNuevaFactura();
             if (permiteFacturas)
             {
@@ -592,7 +662,7 @@ namespace AspxMvc.GestionTributaria
             txtFacturaAsesor.Text = datos == null ? string.Empty : datos.Asesor;
             txtFacturaSistema.Text = datos == null ? string.Empty : datos.SistemaFacturacion;
             txtFacturaClienteNumeros.Text = datos == null ? string.Empty : datos.ClienteNumeros;
-            txtFacturaRuc.Text = datos == null ? string.Empty : datos.Ruc;
+            txtFacturaRuc.Text = string.Empty;
         }
 
         private decimal LeerImporteFactura(TextBox campo, string nombre, decimal? sugerido = null)
@@ -629,7 +699,7 @@ namespace AspxMvc.GestionTributaria
                 FacturacionElectronicaFlujoService.RegistrarFactura(ventaId, UsuarioActual, new FacturaProcesoElectronico
                 {
                     IdFactura = facturaId, FechaEmision = txtFacturaFecha.Text.Trim(),
-                    ClienteFactura = txtFacturaClienteFactura.Text.Trim(), Direccion = txtFacturaDireccion.Text.Trim(),
+                    ClienteFactura = txtFacturaClienteFactura.Text.Trim(), Ruc = txtFacturaRuc.Text.Trim(), Direccion = txtFacturaDireccion.Text.Trim(),
                     Telefono = txtFacturaTelefono.Text.Trim(), Correo = txtFacturaCorreo.Text.Trim(),
                     Concepto = txtFacturaConcepto.Text.Trim(), Detalle = txtFacturaDetalle.Text.Trim(),
                     Cantidad = cantidad, ValorUnitario = unitario, FacturacionIva0 = base0,
@@ -708,6 +778,40 @@ namespace AspxMvc.GestionTributaria
             catch (Exception) { MostrarMensaje("No se pudo cargar o finalizar el registro de facturación.", false); }
         }
 
+        protected void btnEditarServicio_Click(object sender, EventArgs e)
+        {
+            if (Convert.ToBoolean(ViewState["FacturaSoloLectura"]) && seccionFacturas.Visible) return;
+            if (seccionFacturas.Visible)
+            {
+                int facturaId;
+                if (!int.TryParse(hfFacturaId.Value, out facturaId) || facturaId <= 0)
+                {
+                    MostrarMensaje("Seleccione una factura para editar su información.", false);
+                    return;
+                }
+                gvFacturasProceso_RowCommand(sender, new GridViewCommandEventArgs(sender,
+                    new CommandEventArgs("EditarFactura", facturaId)));
+                return;
+            }
+            txtFechaFinalizacion.ReadOnly = false;
+            txtFechaVencimiento.ReadOnly = false;
+            txtFechaFinalizacion.Focus();
+        }
+
+        protected void EstadoFactura_Changed(object sender, EventArgs e)
+        {
+            var lista = (DropDownList)sender;
+            int ventaId, facturaId;
+            if (Convert.ToBoolean(ViewState["FacturaSoloLectura"]) || !int.TryParse(hfVentaId.Value, out ventaId)
+                || !int.TryParse(lista.Attributes["data-factura"], out facturaId)) return;
+            try
+            {
+                FacturacionElectronicaFlujoService.CambiarEstadoFactura(ventaId, facturaId, UsuarioActual, lista.SelectedValue == "1");
+                CargarFacturasProceso(ventaId);
+            }
+            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
+        }
+
         private void LimpiarNuevaFactura()
         {
             hfFacturaModalAbierto.Value = "0";
@@ -731,6 +835,17 @@ namespace AspxMvc.GestionTributaria
             btnAgregarFactura.Text = "Guardar factura";
         }
 
+        protected void gvFacturasProceso_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType != DataControlRowType.DataRow || Convert.ToBoolean(ViewState["FacturaSoloLectura"])) return;
+            var factura = (FacturaProcesoElectronico)e.Row.DataItem;
+            e.Row.CssClass = "fe-invoice-selectable";
+            e.Row.Attributes["data-factura-registro"] = Newtonsoft.Json.JsonConvert.SerializeObject(factura);
+            e.Row.Attributes["tabindex"] = "0";
+            e.Row.Attributes["aria-selected"] = "false";
+            e.Row.Attributes["aria-label"] = "Seleccionar factura de " + factura.ClienteFactura;
+        }
+
         private void CargarFacturasProceso(int ventaId)
         {
             List<FacturaProcesoElectronico> facturas = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId);
@@ -738,6 +853,7 @@ namespace AspxMvc.GestionTributaria
             gvFacturasProceso.DataBind();
             gvFacturasProceso.Visible = facturas.Count > 0;
             pnlFacturasVacio.Visible = facturas.Count == 0;
+            btnEditarServicio.Attributes["disabled"] = "disabled";
         }
 
         private void OcultarGestion()
@@ -767,7 +883,7 @@ namespace AspxMvc.GestionTributaria
             hfCorreoCliente.Value = contacto == null ? string.Empty : (contacto.Correo ?? string.Empty).Trim();
             hfNombreCliente.Value = contacto == null ? string.Empty : (contacto.Cliente ?? string.Empty).Trim();
             txtCorreoPara.Text = hfCorreoCliente.Value;
-            txtCorreoAsunto.Text = "Confirmación del proceso " + txtReferenciaEfact.Text;
+            txtCorreoAsunto.Text = ClienteCorreoService.AsuntoCliente(ventaId);
             lblCorreoAdjunto.Text = string.IsNullOrWhiteSpace(evidencia) ? "Evidencia pendiente de seleccionar" : evidencia;
             txtCorreoCC.Text = string.Empty;
             txtCorreoCCO.Text = string.Empty;
@@ -895,8 +1011,9 @@ namespace AspxMvc.GestionTributaria
 
         private void ConfigurarCredencialesProveedor(int clienteId, string proveedor, bool esFacturacion)
         {
-            lnkAccesoProveedor.Visible = false;
-            lnkAccesoProveedor.NavigateUrl = string.Empty;
+            lnkAccesoProveedor.NavigateUrl = Clases.AccesosFacturacion.Url(proveedor);
+            lnkAccesoProveedor.Text = "Acceder a " + (proveedor ?? "Efact").ToLowerInvariant();
+            lnkAccesoProveedor.Visible = !string.IsNullOrEmpty(lnkAccesoProveedor.NavigateUrl);
             pnlCredencialesProveedor.Visible = false;
             pnlCredencialesVacio.Visible = false;
 
@@ -958,12 +1075,12 @@ namespace AspxMvc.GestionTributaria
                 btnToggleCredPass.InnerText = "Ver";
             }
 
-            string enlace = FacturacionElectronicaFlujoService.ExtraerUrlAcceso(
-                Convert.ToString(credencialEncontrada["DatosAdicionales"]));
+            string enlace = Clases.AccesosFacturacion.DatosAcceso(proveedor,
+                FacturacionElectronicaFlujoService.ExtraerUrlAcceso(Convert.ToString(credencialEncontrada["DatosAdicionales"])));
 
             if (!string.IsNullOrEmpty(enlace))
             {
-                string textoLink = "Acceder a " + proveedor + " ↗";
+                string textoLink = "Acceder a " + proveedor.ToLowerInvariant();
 
                 lnkAccesoProveedor.NavigateUrl = enlace;
                 lnkAccesoProveedor.Text = textoLink;
@@ -1105,6 +1222,9 @@ namespace AspxMvc.GestionTributaria
 
                 consulta += FacturacionElectronicaFlujoService.FiltroEstadoBandeja(ddlEstado.SelectedValue);
 
+                if (Request.QueryString["devueltos"] == "1")
+                    consulta += " AND V.estadoProceso IN (3,10)" + HistorialDevueltasService.FiltroVigente("V");
+
                 DateTime fecha;
                 if (DateTime.TryParse(txtFechaDesde.Text, out fecha))
                 {
@@ -1118,10 +1238,7 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 consulta += @"
-                    ORDER BY
-                        CASE WHEN V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) = 0 THEN 0
-                             WHEN V.estadoProceso = 10 THEN 1 WHEN V.estadoProceso = 7 THEN 2 ELSE 3 END,
-                        COALESCE(V.FechaVenta, V.fechaRegistro), V.sec;";
+                    ORDER BY V.fechaRegistro DESC, V.sec DESC;";
                 comando.CommandText = consulta;
 
                 DataTable ventas = new DataTable();

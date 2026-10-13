@@ -293,6 +293,13 @@ namespace AspxMvc.GestionTributaria
         //    return cond;
         //}
 
+        protected override void OnPreRender(EventArgs e)
+        {
+            Consultar.Style["display"] = "none";
+            if ((Request.Form["__EVENTTARGET"] ?? string.Empty).IndexOf("$chk", StringComparison.Ordinal) >= 0)
+                Consultar_Click(this, EventArgs.Empty);
+            base.OnPreRender(e);
+        }
         protected void Consultar_Click(object sender, EventArgs e)
         {
             if (chkTodos.Checked == false)

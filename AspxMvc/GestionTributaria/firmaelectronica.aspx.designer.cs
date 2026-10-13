@@ -312,6 +312,15 @@ namespace AspxMvc.GestionTributaria
         protected global::System.Web.UI.WebControls.LinkButton btnDescargarEvidencia;
 
         /// <summary>
+        /// Control btnHistorialCorreos.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnHistorialCorreos;
+
+        /// <summary>
         /// Control btnVerRespuestaGestion.
         /// </summary>
         /// <remarks>

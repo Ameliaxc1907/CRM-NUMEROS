@@ -337,10 +337,7 @@ namespace AspxMvc.GestionTributaria
  + " WHERE UPPER(LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.estado,'')))) = 'PROCESADO'"
   + " AND NOT EXISTS (SELECT 1 FROM GTORDENESDEVOLUCIONES OD WHERE OD.VentaId=GTCLIENTESSERVICIOS.sec)"
   + " " + cond
-  + " ORDER BY CASE WHEN ISNULL(PC.PercentilValor,0) >= 0.90 THEN 4"
-  + " WHEN ISNULL(PC.PercentilValor,0) >= 0.75 THEN 3"
-  + " WHEN ISNULL(PC.PercentilValor,0) >= 0.50 THEN 2 ELSE 1 END DESC,"
-  + " ISNULL(PC.ValorCliente,0) DESC, fechaRegistro DESC";
+  + " ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC";
 
         }
         protected void RadGrid1_NeedDataSource(object sender, GridNeedDataSourceEventArgs e)
@@ -363,6 +360,12 @@ namespace AspxMvc.GestionTributaria
             if (idCli > 0)
             {
                 cond = " and GTCLIENTESSERVICIOS.idCliente = " + idCli + "";
+            }
+            else
+            {
+                string nombreFiltro = Clases.FiltrosAutomaticos.Texto(this, txtNombreC, txtNombreC.Text).Trim().Replace("'", "''");
+                if (nombreFiltro.Length > 0)
+                    cond += " and (CLIENTES.nombreRazonSocial LIKE '%" + nombreFiltro + "%' OR CLIENTES.numeroIdentificacion LIKE '%" + nombreFiltro + "%')";
             }
 
             int idServicioDashboard = v.validaNumInt(Request.QueryString["servicio"]);
@@ -388,9 +391,9 @@ namespace AspxMvc.GestionTributaria
                 int estadoObjetivo = EsModoGestiones() ? estadoGestiones : 6;
                 if (estadoObjetivo > 0)
                 {
-                    cond += " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoObjetivo;
+                    cond += (estadoObjetivo == 3 ? " and GTCLIENTESSERVICIOS.estadoProceso IN (3,10)" : " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoObjetivo);
                     bool global = EsPerfilGlobal(tipoUsuario);
-                    cond += " and EXISTS (SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND ISNULL(F.origen, 'FLUJO') = 'FLUJO' AND F.estado = 'PENDIENTE' AND ISNULL(F.atendido, 0) = 0 "
+                    cond += HistorialDevueltasService.FiltroVigente("GTCLIENTESSERVICIOS") + " and EXISTS (SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND ISNULL(F.origen, 'FLUJO') = 'FLUJO' "
                         + (global ? "" : " AND F.idReceptor = " + idUser) + ")";
                 }
                 else
@@ -401,7 +404,7 @@ namespace AspxMvc.GestionTributaria
             else if (EsModoGestiones())
             {
                 cond += estadoGestiones > 0
-                    ? " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoGestiones
+                    ? (estadoGestiones == 3 ? " and GTCLIENTESSERVICIOS.estadoProceso IN (3,10)" : " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoGestiones)
                     : " and 1 = 0";
             }
             else

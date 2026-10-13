@@ -52,7 +52,7 @@
         </div>
     </div>
 
-    <div class="crm-filter-bar">
+    <div class="crm-filter-bar" data-filtros-auto="1">
         <div>
             <label>Estado del Prospecto:</label><br />
             <asp:DropDownList ID="ddlEstadoFiltro" runat="server" CssClass="form-control" Width="180px">
@@ -68,7 +68,7 @@
             <asp:TextBox ID="txtBusqueda" runat="server" CssClass="form-control" Width="250px" placeholder="Buscar..."></asp:TextBox>
         </div>
         <div>
-            <asp:Button ID="btnFiltrar" runat="server" Text="Buscar" CssClass="btn btn-primary" OnClick="btnFiltrar_Click"  />
+            <asp:Button ID="btnFiltrar" runat="server" Text="Buscar" CssClass="btn btn-primary" OnClick="btnFiltrar_Click"   data-consultar-auto="1" CausesValidation="false"/>
         </div>
     </div>
 

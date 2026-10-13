@@ -1838,7 +1838,7 @@
                                 </asp:Panel>
                                 <asp:Panel ID="pnlDatosComprobante" runat="server" CssClass="sales-payment-details" Visible="False">
                                     <asp:Panel ID="pnlBancoPago" runat="server" CssClass="form-item">
-                                        <asp:Label runat="server" AssociatedControlID="ddlBancoPago" CssClass="label-modern" Text="Banco *" />
+                                        <asp:Label runat="server" AssociatedControlID="ddlBancoPago" CssClass="label-modern" Text="Banco (opcional)" />
                                         <asp:DropDownList ID="ddlBancoPago" runat="server" CssClass="input-modern-full" onchange="actualizarOtroBancoPago();">
                                             <asp:ListItem Value="">Seleccione un banco</asp:ListItem>
                                             <asp:ListItem>BanEcuador</asp:ListItem>
@@ -1872,12 +1872,12 @@
                                             <asp:ListItem Value="OTRO">Agregar otro</asp:ListItem>
                                         </asp:DropDownList>
                                         <div id="otroBancoPago" style="display:none; margin-top:8px;">
-                                            <asp:Label runat="server" AssociatedControlID="txtBancoPago" CssClass="label-modern" Text="Otro banco *" />
+                                            <asp:Label runat="server" AssociatedControlID="txtBancoPago" CssClass="label-modern" Text="Otro banco (opcional)" />
                                             <asp:TextBox ID="txtBancoPago" runat="server" CssClass="input-modern-full" MaxLength="80" placeholder="Escriba el nombre del banco" />
                                         </div>
                                     </asp:Panel>
                                     <asp:Panel ID="pnlNumeroComprobante" runat="server" CssClass="form-item">
-                                        <asp:Label runat="server" AssociatedControlID="txtNumeroComprobante" CssClass="label-modern" Text="No. de Comprobante *" />
+                                        <asp:Label runat="server" AssociatedControlID="txtNumeroComprobante" CssClass="label-modern" Text="No. de Comprobante (opcional)" />
                                         <asp:TextBox ID="txtNumeroComprobante" runat="server" CssClass="input-modern-full" MaxLength="80" />
                                     </asp:Panel>
                                     <asp:Panel ID="pnlInstitucionTramite" runat="server" CssClass="form-item" Visible="False">
@@ -2491,7 +2491,12 @@
                                 <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" Style="margin-bottom: 20px;">
                                     <div class="req-title crm-section-header">REQUISITOS</div>
                                     <div class="req-content crm-section-body crm-scroll-region">
-                                        <telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
+                                                                            <div class="requirements-firma-type">
+                                        <asp:DropDownList ID="ddlTipoRequisitosFirma" runat="server" Visible="false" CssClass="input-modern" AutoPostBack="true" OnSelectedIndexChanged="TipoRequisitosFirma_Changed" aria-label="Tipo de requisitos de firma">
+                                            <asp:ListItem Value="NATURAL">Persona natural</asp:ListItem><asp:ListItem Value="EMPRESA">Sociedad</asp:ListItem>
+                                        </asp:DropDownList>
+                                        <asp:Button ID="btnCambiarTipoRequisitosFirma" runat="server" Visible="false" Text="Cambiar requisitos" CssClass="btn-modern" CausesValidation="false" OnClick="TipoRequisitosFirma_Changed" />
+                                    </div><telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
                                             <MasterTableView AutoGenerateColumns="False" DataKeyNames="Id">
                                                 <Columns>
                                                     <telerik:GridTemplateColumn HeaderText="SI" UniqueName="SI">

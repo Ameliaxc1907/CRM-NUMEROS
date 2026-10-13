@@ -488,6 +488,39 @@ namespace AspxMvc.GestionTributaria
                 ddlTipoPago.Items.Insert(0, "Seleccione forma de pago");
             }
         }
+        protected Button btnBuscarDocumentos;
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            fechaDesde.DateInput.Attributes["data-filtro-boton"] = btnBuscarDocumentos.ClientID;
+            fechaHasta.DateInput.Attributes["data-filtro-boton"] = btnBuscarDocumentos.ClientID;
+            txtClave.Attributes["data-filtro-boton"] = btnBuscarDocumentos.ClientID;
+            base.OnPreRender(e);
+        }
+
+        protected void btnBuscarDocumentos_Click(object sender, EventArgs e)
+        {
+            string consulta = @"SELECT 'Factura' AS COMPROBANTE,serie+'-'+numFactura AS SERIE_COMPROBANTE,
+                (SELECT ruc FROM proveedores WHERE idProveedor=codClientes) AS RUC_EMISOR,
+                (SELECT NOMBRE FROM proveedores WHERE idProveedor=codClientes) AS RAZON_SOCIAL_EMISOR,
+                fchAutorizacion AS FECHA_EMISION,[numAutorización] AS NUMERO_AUTORIZACION,codFactura
+                FROM comprasFactura WHERE codFactura>0 AND estado='E'
+                    AND (@desde IS NULL OR fchAutorizacion>=@desde)
+                    AND (@hasta IS NULL OR fchAutorizacion<DATEADD(day,1,@hasta))
+                    AND (@clave='' OR [numAutorización] LIKE '%'+@clave+'%') ORDER BY codFactura DESC";
+            using (var conexion = new SqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString))
+            using (var comando = new SqlCommand(consulta, conexion))
+            {
+                comando.Parameters.Add("@desde", SqlDbType.Date).Value = (object)fechaDesde.SelectedDate ?? DBNull.Value;
+                comando.Parameters.Add("@hasta", SqlDbType.Date).Value = (object)fechaHasta.SelectedDate ?? DBNull.Value;
+                comando.Parameters.Add("@clave", SqlDbType.VarChar, 49).Value = txtClave.Text.Trim();
+                var tabla = new DataTable();
+                new SqlDataAdapter(comando).Fill(tabla);
+                rdgDocumentos.DataSource = tabla;
+                rdgDocumentos.DataBind();
+                VerificarHomologarConta();
+            }
+        }
         protected void btnConsultar_Click(object sender, EventArgs e)
         {
             lblErrores.Text = "";

@@ -8,10 +8,6 @@ namespace AspxMvc
 {
     public partial class GTVENTAS
     {
-        protected System.Web.UI.HtmlControls.HtmlGenericControl divDetalleFacturacion;
-        protected System.Web.UI.HtmlControls.HtmlGenericControl tituloPlanesFacturacion, ayudaPlanesFacturacion,
-            proveedorPlanesFacturacion, documentosPlanesFacturacion, recargaPersonalizadaEfact, notaRecargaEfact;
-
         private bool EsServicioElectronicoRevision()
         {
             string nombre = ddlServicios.SelectedItem == null ? "" : NormalizarTextoCotizacion(ddlServicios.SelectedItem.Text);
@@ -24,7 +20,7 @@ namespace AspxMvc
             ConfigurarProveedoresPaqueteFacturacion();
             pnlFechaDeclaracionSRI.Visible = pnlFechaDeclaracionMunicipio.Visible = !EsServicioFacturacionSeleccionado();
             pnlFacturasEmitir.Visible = facturacion;
-            lblTituloDetalleRevision.InnerText = facturacion ? "Detalle" : EsServicioFacturacionSeleccionado() ? "Emisión de factura" : "Detalle del servicio";
+            lblTituloDetalleRevision.InnerText = facturacion ? "Detalle" : EsServicioFacturacionSeleccionado() ? "Detalle" : "Detalle del servicio";
             pnlVencimientoServicio.Visible = EsServicioElectronicoRevision();
             if (facturacion)
             {
@@ -38,7 +34,7 @@ namespace AspxMvc
             {
                 divEspecificaciones.Style.Remove("order");
                 divDetalleFacturacion.Style.Remove("order");
-                if (EsServicioFacturacionSeleccionado()) lblDetalleTitle.InnerText = "Emisión de factura:";
+                if (EsServicioFacturacionSeleccionado()) lblDetalleTitle.InnerText = "Detalle:";
                 else if (lblDetalleTitle.InnerText == "Emisión de factura:" || lblDetalleTitle.InnerText == "Detalle:") lblDetalleTitle.InnerText = "Detalle del Servicio:";
             }
             if (pnlVencimientoServicio.Visible)
@@ -514,7 +510,7 @@ namespace AspxMvc
         private void ActualizarDetalleFacturacionElectronica(string documentos, decimal totalConIva)
         {
             List<string> lineas = new List<string>();
-            string[] actuales = (txtDetalle.Text ?? string.Empty)
+            string[] actuales = GestionTributaria.FacturacionElectronicaFlujoService.DetalleVisible(txtDetalle.Text)
                 .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries);
 
             foreach (string linea in actuales)
@@ -524,9 +520,9 @@ namespace AspxMvc
             }
 
             bool esEfact = EsProveedorEfactSeleccionado();
-            lineas.Add((esEfact ? "Recarga e-fact: " : "Paquete de facturación: " + ProveedorFacturacionSeleccionado() + " - ")
-                + documentos + " por " + FormatoUsdEfact(totalConIva) + " (precio final con IVA incluido)."
-                + (esEfact ? " La recarga no caduca." : string.Empty));
+            lineas.Add(esEfact ? "recarga efact " + documentos.ToLowerInvariant()
+                : "Paquete de facturación: " + ProveedorFacturacionSeleccionado() + " - "
+                    + documentos + " por " + FormatoUsdEfact(totalConIva) + " (precio final con IVA incluido).");
             txtDetalle.Text = string.Join(Environment.NewLine, lineas.ToArray());
         }
 
@@ -534,6 +530,7 @@ namespace AspxMvc
         {
             linea = (linea ?? string.Empty).TrimStart();
             return linea.StartsWith("Recarga e-fact:", StringComparison.OrdinalIgnoreCase)
+                || linea.StartsWith("recarga efact ", StringComparison.OrdinalIgnoreCase)
                 || linea.StartsWith("Paquete de facturación:", StringComparison.OrdinalIgnoreCase);
         }
 
@@ -548,8 +545,10 @@ namespace AspxMvc
         private void PrepararDetalleProveedorFacturacionElectronica()
         {
             if (EsServicioFacturacionSeleccionado() && ProveedorFacturacionElectronicaValido())
-                txtDetalle.Text = GestionTributaria.FacturacionElectronicaFlujoService.AplicarProveedor(
-                    txtDetalle.Text, ProveedorFacturacionSeleccionado());
+                txtDetalle.Text = EsPaqueteFacturacionSeleccionado() && EsProveedorEfactSeleccionado()
+                    ? GestionTributaria.FacturacionElectronicaFlujoService.DetalleVisible(txtDetalle.Text)
+                    : GestionTributaria.FacturacionElectronicaFlujoService.AplicarProveedor(
+                        txtDetalle.Text, ProveedorFacturacionSeleccionado());
         }
 
         protected void ddlProveedorFacturacionElectronica_SelectedIndexChanged(object sender, EventArgs e)

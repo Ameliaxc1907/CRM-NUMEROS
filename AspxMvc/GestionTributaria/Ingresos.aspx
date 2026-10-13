@@ -842,7 +842,7 @@
                                 </div>
 
                                 <%-- <asp:Panel ID="PanelScrollFactura" runat="server" ScrollBars="Auto" Height="500px" Width="100%">--%>
-                                <div style="padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: flex-end;">
+                                <div style="padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: flex-end;" data-filtros-auto="1">
     <div style="margin: 0; width: 180px;">
         <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">No. Factura/Doc</label>
         <asp:TextBox ID="txtFiltroNum_Fac" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
@@ -855,7 +855,7 @@
         <asp:TextBox ID="txtFiltroConcepto_Fac" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
     </div>
     <div>
-        <asp:Button ID="btnBuscarFac" runat="server" Text="Buscar" style="background: #4B6D80; color: white; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnBuscarFac_Click" />
+        <asp:Button ID="btnBuscarFac" runat="server" Text="Buscar" style="background: #4B6D80; color: white; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnBuscarFac_Click"  data-consultar-auto="1" CausesValidation="false"/>
         <asp:Button ID="btnLimpiarFac" runat="server" Text="Limpiar" style="background: #cbd5e0; color: #2d3748; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnLimpiarFac_Click" />
     </div>
 </div>
@@ -1168,7 +1168,7 @@
                         </asp:Panel>
 
                         <div class="modern-grid-wrapper" style="padding: 15px;">
-                            <div style="padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: flex-end;">
+                            <div style="padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: flex-end;" data-filtros-auto="1">
     <div style="margin: 0; width: 180px;">
         <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">No. Factura/Doc</label>
         <asp:TextBox ID="txtFiltroNum_NC" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
@@ -1181,7 +1181,7 @@
         <asp:TextBox ID="txtFiltroConcepto_NC" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
     </div>
     <div>
-        <asp:Button ID="btnBuscarNC" runat="server" Text="Buscar" style="background: #4B6D80; color: white; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnBuscarNC_Click" />
+        <asp:Button ID="btnBuscarNC" runat="server" Text="Buscar" style="background: #4B6D80; color: white; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnBuscarNC_Click"  data-consultar-auto="1" CausesValidation="false"/>
         <asp:Button ID="btnLimpiarNC" runat="server" Text="Limpiar" style="background: #cbd5e0; color: #2d3748; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnLimpiarNC_Click" />
     </div>
 </div>
@@ -1434,7 +1434,7 @@
                         </asp:Panel>
 
                         <div style="padding: 15px;">
-                            <div style="padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: flex-end;">
+                            <div style="padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; display: flex; gap: 15px; align-items: flex-end;" data-filtros-auto="1">
     <div style="margin: 0; width: 180px;">
         <label style="display:block; font-size: .75rem; font-weight: 600; color: #475569; margin-bottom: 5px;">No. Factura/Doc</label>
         <asp:TextBox ID="txtFiltroNum_Ret" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
@@ -1444,7 +1444,7 @@
         <asp:TextBox ID="txtFiltroRazon_Ret" runat="server" style="width: 100%; border: 1px solid #e2e8f0; border-radius: 4px; padding: 6px;"></asp:TextBox>
     </div>
     <div>
-        <asp:Button ID="btnBuscarRet" runat="server" Text="Buscar" style="background: #4B6D80; color: white; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnBuscarRet_Click" />
+        <asp:Button ID="btnBuscarRet" runat="server" Text="Buscar" style="background: #4B6D80; color: white; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnBuscarRet_Click"  data-consultar-auto="1" CausesValidation="false"/>
         <asp:Button ID="btnLimpiarRet" runat="server" Text="Limpiar" style="background: #cbd5e0; color: #2d3748; border: none; border-radius: 4px; padding: 7px 15px; font-weight: 600; cursor: pointer;" OnClick="btnLimpiarRet_Click" />
     </div>
 </div>

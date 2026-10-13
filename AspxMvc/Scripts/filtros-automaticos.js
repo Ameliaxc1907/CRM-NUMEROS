@@ -1,0 +1,111 @@
+(function () {
+    'use strict';
+    var temporizador, pendiente, foco;
+    var claveFoco = 'crmFiltroFoco:' + location.pathname + location.search;
+
+    function ocupado() {
+        return window.Sys && Sys.WebForms && Sys.WebForms.PageRequestManager.getInstance().get_isInAsyncPostBack();
+    }
+
+    function guardarFoco(campo) {
+        foco = { id: campo.id, inicio: campo.selectionStart, fin: campo.selectionEnd, valor: campo.value };
+        try { sessionStorage.setItem(claveFoco, JSON.stringify(foco)); } catch (e) { }
+    }
+
+    function recordarAutocompletados(region) {
+        var textos = {};
+        Array.prototype.forEach.call(region.querySelectorAll('.RadAutoCompleteBox'), function (control) {
+            var campo = control.querySelector('.racInput');
+            if (campo) textos[control.id] = campo.value;
+        });
+        var oculto = document.getElementById('crmFiltrosTexto');
+        if (!oculto) {
+            oculto = document.createElement('input');
+            oculto.type = 'hidden'; oculto.id = oculto.name = 'crmFiltrosTexto';
+            document.forms[0].appendChild(oculto);
+        }
+        oculto.value = JSON.stringify(textos);
+    }
+
+    function consultar() {
+        clearTimeout(temporizador);
+        if (!pendiente) return;
+        if (ocupado()) { temporizador = setTimeout(consultar, 150); return; }
+        var tarea = pendiente; pendiente = null;
+        var campo = document.getElementById(tarea.id);
+        if (!campo) return;
+        campo.value = tarea.valor;
+        guardarFoco(campo);
+        tarea.ejecutar(campo);
+    }
+
+    function programar(campo, ejecutar, demora) {
+        pendiente = { id: campo.id, valor: campo.value, ejecutar: ejecutar };
+        clearTimeout(temporizador);
+        temporizador = setTimeout(consultar, demora);
+    }
+
+    function vincular(campo, ejecutar) {
+        if (campo.dataset.filtroVinculado || campo.readOnly || campo.disabled) return;
+        campo.dataset.filtroVinculado = '1';
+        campo.addEventListener('input', function (evento) {
+            if (!evento.isComposing && campo.type !== 'date' && campo.tagName !== 'SELECT') programar(campo, ejecutar, 550);
+        });
+        campo.addEventListener('compositionend', function () { programar(campo, ejecutar, 550); });
+        campo.addEventListener('change', function () {
+            if (!campo.getAttribute('onchange') || !/__doPostBack|WebForm_DoPostBack/.test(campo.getAttribute('onchange')))
+                programar(campo, ejecutar, 120);
+        });
+        campo.addEventListener('keydown', function (evento) {
+            if (evento.key === 'Enter') { evento.preventDefault(); programar(campo, ejecutar, 0); }
+        });
+    }
+
+    function inicializar() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-filtro-boton]'), function (campo) {
+            vincular(campo, function () {
+                var boton = document.getElementById(campo.getAttribute('data-filtro-boton'));
+                if (boton) boton.click();
+            });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('[data-filtros-auto]'), function (region) {
+            var boton = region.querySelector('[data-consultar-auto]');
+            if (!boton) return;
+            boton.style.display = 'none'; boton.tabIndex = -1;
+            Array.prototype.forEach.call(region.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="radio"]):not([type="file"]), select'), function (campo) {
+                vincular(campo, function () {
+                    var actual = document.getElementById(boton.id);
+                    if (actual) { recordarAutocompletados(actual.closest('[data-filtros-auto]')); actual.click(); }
+                });
+            });
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.rgFilterRow .rgFilterBox'), function (campo) {
+            var contenedor = campo.closest('.RadGrid');
+            var columna = campo.id.match(/_FilterTextBox_(.+)$/);
+            if (!contenedor || !columna) return;
+            vincular(campo, function (actual) {
+                var grid = window.$find && $find(contenedor.id);
+                var reglas = (window.crmFiltrosGrid || {})[contenedor.id] || {};
+                if (grid) grid.get_masterTableView().filter(columna[1], actual.value, actual.value ? (reglas[columna[1]] || 1) : 0, true);
+            });
+            campo.title = 'Escriba para filtrar automáticamente';
+        });
+        try {
+            var recordar = foco || JSON.parse(sessionStorage.getItem(claveFoco));
+            if (recordar) {
+                var campo = document.getElementById(recordar.id);
+                if (campo) {
+                    campo.focus();
+                    if (pendiente && pendiente.id === campo.id) campo.value = pendiente.valor;
+                    if (typeof campo.setSelectionRange === 'function' && recordar.inicio !== null)
+                        try { campo.setSelectionRange(recordar.inicio, recordar.fin); } catch (e) { }
+                }
+                sessionStorage.removeItem(claveFoco); foco = null;
+            }
+        } catch (e) { }
+    }
+
+    window.crmInicializarFiltros = inicializar;
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicializar); else inicializar();
+    if (window.Sys && Sys.Application) Sys.Application.add_load(inicializar);
+}());

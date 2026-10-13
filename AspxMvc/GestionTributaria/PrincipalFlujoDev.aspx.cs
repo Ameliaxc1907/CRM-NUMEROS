@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -58,7 +58,7 @@ namespace AspxMvc.GestionTributaria
                  + " ISNULL((SELECT TOP(1) MENSAJEEMISOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJE,ISNULL((SELECT TOP(1) MENSAJERECEPTOR FROM GTFLUJOESTADO WHERE IDSERVICIOFLUJO = GTCLIENTESSERVICIOS.SEC ORDER BY GTFLUJOESTADO.SEC DESC),'') AS MENSAJERECEPTOR,ISNULL((SELECT Usuario.usu_nombre FROM GTEJECUTIVOCUENTA INNER JOIN Usuario ON GTEJECUTIVOCUENTA.idUsuario = Usuario.usu_secuencial where GTEJECUTIVOCUENTA.idEjecutivoCuenta = CLIENTES.idEjecutivoCuenta),'') AS ejecutivoCuenta, CASE WHEN ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) = 1 THEN 'FINALIZADO' ELSE 'ACTIVO' END AS ESTADOFLUJO,total, GTSERVICIOS.idServicio, tramite.tasaExito, tramite.valorSolicitado, tramite.Institucion, CONVERT(varchar(10),tramite.fechaIngreso,103) AS fechaIngreso, tramite.tramiteNum, tramite.Providencia, tramite.fechaLimite, tramite.fechaIngresoPruebaSri, tramite.contestacionNum, tramite.fechaContestacion, tramite.valorAprobaado, tramite.valorAprobadoInt, tramite.idFormaPago, tramite.fechaAcreditacion, tramite.ventaRegistrada, tramite.ejecutivoCuenta AS tramiteEjecutivoCuenta, tramite.fechaRespuesta, tramite.fechaIngresoTramite, tramite.observaciones AS tramiteObservaciones, tramite.checkTramite, tramite.checkProvidencia, tramite.checkContestacion, tramite.checkAcreditacion, GTSERVICIOS.tipoIvaRenta FROM GTCLIENTESSERVICIOS INNER JOIN"
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio INNER JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente LEFT OUTER JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OUTER APPLY (SELECT TOP(1) * FROM GTANALISISTRAMITES WHERE GTANALISISTRAMITES.idVenta = GTCLIENTESSERVICIOS.SEC ORDER BY GTANALISISTRAMITES.sec DESC) tramite where estadoAprobado = 'APROBADO' " + cond + " order by GTCLIENTESSERVICIOS.fechaVenta desc", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec OUTER APPLY (SELECT TOP(1) * FROM GTANALISISTRAMITES WHERE GTANALISISTRAMITES.idVenta = GTCLIENTESSERVICIOS.SEC ORDER BY GTANALISISTRAMITES.sec DESC) tramite where estadoAprobado = 'APROBADO' " + cond + " order by GTCLIENTESSERVICIOS.fechaRegistro DESC,GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
                 RadGrid1.DataSource = dt;
                 RadGrid1.DataBind();
             }

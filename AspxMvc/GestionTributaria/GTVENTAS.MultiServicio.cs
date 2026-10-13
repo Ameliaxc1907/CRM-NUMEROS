@@ -26,6 +26,7 @@ namespace AspxMvc
             public string Cliente { get; set; }
             public int IdServicio { get; set; }
             public string Servicio { get; set; }
+            public string TipoRequisitosFirma { get; set; }
             public string LineaServicio { get; set; }
             public string LineaNombre { get; set; }
             public DateTime FechaVenta { get; set; }
@@ -146,9 +147,12 @@ namespace AspxMvc
             return servicio != null && EsServicioPagoInmediato(servicio.descripcion);
         }
 
+        private const bool ExigirDatosComprobanteVenta = false;
+
         internal static bool RequiereComprobanteVenta(bool devoluciones, bool cotizacion, string condicion)
         {
-            return !devoluciones && !cotizacion && (condicion == CondicionContado || condicion == CondicionCredito);
+            return ExigirDatosComprobanteVenta && !devoluciones && !cotizacion
+                && (condicion == CondicionContado || condicion == CondicionCredito);
         }
 
         private bool AnticipoDevolucionEnCobranza()
@@ -340,7 +344,8 @@ namespace AspxMvc
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
                 EstadoInterno = condicion == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
-                Requisitos = requisitos
+                Requisitos = requisitos,
+                TipoRequisitosFirma = ddlTipoRequisitosFirma.Visible ? ddlTipoRequisitosFirma.SelectedValue : null
             };
             CompletarDetalleLegal(pendiente);
             return true;
@@ -634,7 +639,7 @@ namespace AspxMvc
                             anticipo = item.Anticipo,
                             condicionesPago = item.CondicionPago,
                             acuerdoPago = !esCotizacion && (item.CondicionPago == CondicionContado || item.CondicionPago == CondicionCredito)
-                                && !string.IsNullOrWhiteSpace(item.BancoPago) && !string.IsNullOrWhiteSpace(item.NumeroComprobante)
+                                && (!string.IsNullOrWhiteSpace(item.BancoPago) || !string.IsNullOrWhiteSpace(item.NumeroComprobante))
                                 ? "Banco: " + item.BancoPago + " | No. de Comprobante: " + item.NumeroComprobante : null,
                             institucion = item.Institucion,
                             Especificaciones = item.Especificaciones,
@@ -734,6 +739,8 @@ namespace AspxMvc
                     {
                         GestionTributaria.VentaRevisionService.Guardar(contexto, guardado.Value.sec,
                             guardado.Key.CantidadFacturasEmitir, guardado.Key.FechaVencimientoServicio, guardado.Key.EsVentaDevoluciones);
+                        if (!string.IsNullOrEmpty(guardado.Key.TipoRequisitosFirma))
+                            GestionTributaria.VentaRevisionService.GuardarTipoFirma(contexto, guardado.Value.sec, guardado.Key.TipoRequisitosFirma);
                         foreach (RequisitoVentaPendiente requisito in guardado.Key.Requisitos)
                         {
                             contexto.GTSERVICIODEVREQ.Add(new Datos.GTSERVICIODEVREQ
