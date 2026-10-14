@@ -213,6 +213,7 @@ internal static class RevisionVentasChecks
             ElectronicAssignmentChecks();
             SentFolderChecks();
             AdministratorSupervisionChecks(args[1]);
+            SharedServiceManagementChecks();
             Console.WriteLine("COMPLETADO: " + checks + " comprobaciones.");
             return 0;
         }
@@ -264,8 +265,8 @@ internal static class RevisionVentasChecks
             Context("EXPERTICIA",2,5,"");
             var employeePage=Activator.CreateInstance(page.GetType());
             Check((string)CallPage(employeePage,"ObtenerComandoAccion",10,2,1)=="Gestionar"
-                && (string)CallPage(employeePage,"ObtenerComandoAccion",10,4,1)=="",
-                page.GetType().Name+": se mantiene la asignación entre empleados de Servicio al Cliente");
+                && (string)CallPage(employeePage,"ObtenerComandoAccion",10,4,1)=="Gestionar",
+                page.GetType().Name+": la asignación a otro empleado no bloquea la gestión");
         }
         string migration=File.ReadAllText(Path.Combine(projectRoot,"db/20261014_001_desbloquear_gestion_administrador.sql"));
         Sql(migration);
@@ -322,6 +323,90 @@ internal static class RevisionVentasChecks
             && Convert.ToInt32(Value("SELECT FinalizadoPorId FROM FacturacionElectronicaGestion WHERE VentaId=801"))==1,
             "Admin finaliza una firma con evidencia y queda registrado como autor del cierre");
         Check((bool)Call(service,"LiberarGestion",801,1),"Admin reabre una firma finalizada sin asignación");
+    }
+
+    private static void SharedServiceManagementChecks()
+    {
+        const string service="AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService";
+        const string revision="AspxMvc.GestionTributaria.VentaRevisionService";
+        const string flow="AspxMvc.VentasFlujoService";
+        Sql(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(910,1,54,'PROCESADO',10,'NO',1),(911,1,55,'PROCESADO',10,'NO',4),(912,1,57,'PROCESADO',3,'NO',1);
+            INSERT FacturacionElectronicaGestion(VentaId,Estado,ResponsableId,ReferenciaEfact,FechaInicio)
+            VALUES(910,'EN_GESTION',1,'Datos del admin','20260101'),(911,'EN_GESTION',4,'Datos del empleado','20260102');");
+        foreach(int actor in new[]{81,2,1})
+        {
+            object[] taking={910,actor,null};
+            Check((bool)Call(service,"TomarGestion",taking)
+                && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=910"))==1
+                && Convert.ToInt32(Value("SELECT ResponsableId FROM FacturacionElectronicaGestion WHERE VentaId=910"))==1
+                && (string)Value("SELECT ReferenciaEfact FROM FacturacionElectronicaGestion WHERE VentaId=910")=="Datos del admin",
+                "Perfil "+actor+": abre facturación asignada a Admin sin bloquear ni borrar datos");
+        }
+        foreach(var identity in new[]{new{User=2,Profile=5},new{User=81,Profile=8}})
+        {
+            Context("EXPERTICIA",identity.User,identity.Profile,"");
+            foreach(var page in new System.Web.UI.Page[]{new AspxMvc.GestionTributaria.FacturacionElectronica(),new AspxMvc.GestionTributaria.FirmaElectronica()})
+            {
+                Check((string)CallPage(page,"ObtenerComandoAccion",10,1,1)=="Gestionar"
+                    && (bool)CallPage(page,"PuedeCambiarEstado",10,1,1)
+                    && (bool)CallPage(page,"PuedeCambiarEstado",1,4,1),
+                    page.GetType().Name+": perfil "+identity.Profile+" gestiona y cambia estados con cualquier responsable");
+                foreach(int state in new[]{6,7,11})
+                    Check((string)CallPage(page,"ObtenerComandoAccion",state,1,1)==""
+                        && !(bool)CallPage(page,"PuedeCambiarEstado",state,1,1),
+                        page.GetType().Name+": bloquea gestión en departamento ajeno, estado "+state);
+            }
+        }
+        var invoice=((System.Collections.IEnumerable)Call(service,"ObtenerFacturas",800)).Cast<object>().Single();
+        invoice.GetType().GetProperty("IdFactura").SetValue(invoice,0,null);
+        invoice.GetType().GetProperty("Concepto").SetValue(invoice,"Factura compartida",null);
+        Call(service,"RegistrarFactura",910,81,invoice);
+        invoice=((System.Collections.IEnumerable)Call(service,"ObtenerFacturas",910)).Cast<object>().Single();
+        invoice.GetType().GetProperty("Concepto").SetValue(invoice,"Editada por otro empleado",null);
+        Call(service,"RegistrarFactura",910,2,invoice);
+        Call(service,"CambiarEstadoFactura",910,(int)Property(invoice,"IdFactura"),2,true);
+        Check((string)Value("SELECT Concepto FROM FacturacionElectronicaFacturas WHERE VentaId=910")=="Editada por otro empleado"
+            && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=910"))==1
+            && (bool)Value("SELECT Finalizada FROM FacturacionElectronicaFacturas WHERE VentaId=910"),
+            "Dos empleados guardan y editan la misma factura aunque la venta esté asignada a Admin");
+        foreach(int actor in new[]{3,80})
+        {
+            bool denied=false;
+            try { Call(service,"RegistrarFactura",910,actor,invoice); } catch(InvalidOperationException) { denied=true; }
+            Check(denied,"La gestión compartida no habilita otros departamentos ni usuarios inactivos: "+actor);
+        }
+        Call(service,"AgregarObservacion",910,2,"Observación del empleado");
+        Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=910")=="Observación del empleado",
+            "El empleado agrega observaciones en una venta asignada a Admin");
+        object[] take={911,81,null};
+        Check((bool)Call(service,"TomarGestion",take),"Ejecutivo de Cuenta abre firma asignada a otro empleado");
+        var requirements=((System.Collections.IEnumerable)Call(revision,"RequisitosFirma",911)).Cast<object>()
+            .ToDictionary(r=>Convert.ToInt32(Property(r,"Id")),r=>true);
+        Call(revision,"GuardarRequisitosFirma",911,81,requirements);
+        Check(Convert.ToInt32(Value("SELECT COUNT(*) FROM GTSERVICIODEVREQ WHERE idClientesServicios=911 AND estado=1"))==requirements.Count
+            && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=911"))==4,
+            "Ejecutivo de Cuenta guarda los requisitos sin quitar el responsable anterior");
+        object[] finalize={911,81,"Firma compartida",new DateTime(2026,10,14),(DateTime?)new DateTime(2027,10,14),
+            "Completada","", "prueba.pdf","/evidencia/prueba.pdf","application/pdf",100,null};
+        Check((bool)Call(service,"FinalizarGestion",finalize)
+            && Convert.ToInt32(Value("SELECT FinalizadoPorId FROM FacturacionElectronicaGestion WHERE VentaId=911"))==81,
+            "El empleado finaliza una firma asignada a otro usuario y se registra al autor real");
+        Check((bool)Call(service,"LiberarGestion",911,2),"Otro empleado reabre la firma finalizada sin bloqueo de asignación");
+        Check((bool)Call(flow,"DevolverVenta",910,"COBRANZA","Continuar la gestión",81,0),
+            "Ejecutivo de Cuenta devuelve una venta asignada a Admin al departamento solicitado");
+        take=new object[]{910,2,null};
+        Check(!(bool)Call(service,"TomarGestion",take) && !(bool)Call(service,"LiberarGestion",910,2),
+            "Una devolución a Cobranza bloquea tomar o reabrir desde Servicio al Cliente");
+        bool blocked=false;
+        try { Call(service,"RegistrarFactura",910,2,invoice); } catch(InvalidOperationException) { blocked=true; }
+        Check(blocked,"No se editan facturas mientras la venta está devuelta a otro departamento");
+        Check((bool)Call(flow,"GestionarServicioCliente",912,81,"3-GESTION")
+            && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=912"))==1,
+            "La gestión general de Servicio al Cliente tampoco bloquea por asignación a Admin");
+        Check((bool)Call(flow,"DevolverVenta",912,"ANALISIS","Revisión",2,0)
+            && !(bool)Call(flow,"GestionarServicioCliente",912,81,"3-GESTION"),
+            "La gestión general permite devolver y respeta el bloqueo mientras está en Análisis");
     }
 
     private static void SentFolderChecks()
@@ -419,7 +504,9 @@ internal static class RevisionVentasChecks
             try { Call(service,"AsignarGestion",sale,user,actor); } catch (InvalidOperationException) { rejected=true; }
             Check(rejected,name);
         };
-        denied(800,2,2,"Un empleado no reasigna la venta de otro responsable");
+        Call(service,"AsignarGestion",800,2,2);
+        Check(Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=800"))==2,
+            "Un empleado de Servicio al Cliente puede cambiar la asignación sin bloqueo por otro responsable");
         denied(800,3,1,"La asignación rechaza un destinatario de Comercial");
         denied(800,80,1,"La asignación rechaza destinatarios inactivos");
         denied(800,2,3,"Comercial no cambia la asignación de Servicio al Cliente");
@@ -475,7 +562,9 @@ internal static class RevisionVentasChecks
             Check(rejected,name);
         };
         observationDenied(800,2,"Otro texto","Agregar no sobrescribe una observación ya registrada");
-        observationDenied(804,4,"Texto","Un empleado no agrega observaciones a la venta asignada a otro");
+        Call(service,"AgregarObservacion",804,4,"Texto");
+        Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=804")=="Texto",
+            "Un empleado agrega observaciones aunque la venta tenga otro responsable");
         observationDenied(804,3,"Texto","Comercial no modifica observaciones desde Servicio al Cliente");
         observationDenied(802,2,"Texto","Agregar observación no modifica ventas en otro departamento");
         observationDenied(803,2,"Texto","Agregar observación no afecta otros tipos de servicio");
@@ -640,11 +729,12 @@ internal static class RevisionVentasChecks
         string flow = "AspxMvc.VentasFlujoService";
         Check(!(bool)Call(flow, "GestionarServicioCliente", 6, 3, "3-GESTION"), "Comercial no cambia estados de Servicio al Cliente");
         Check((bool)Call(flow, "GestionarServicioCliente", 6, 2, "3-GESTION"), "Servicio al Cliente toma una gestión pendiente");
-        Check(!(bool)Call(flow, "GestionarServicioCliente", 6, 4, "1"), "Otro empleado no finaliza una gestión ocupada");
+        Check((bool)Call(flow, "GestionarServicioCliente", 6, 4, "1"), "Otro empleado finaliza la gestión sin bloqueo por asignación");
+        Check((bool)Call(flow, "GestionarServicioCliente", 6, 2, "3-GESTION"), "Otro empleado reabre la gestión finalizada");
         Check(!(bool)Call(flow, "GestionarServicioCliente", 6, 2, "6")
             && Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec=6")) == 3, "Cambiar a departamento requiere la devolución con motivo");
         Check((bool)Call(flow, "GestionarServicioCliente", 6, 2, "1")
-            && Convert.ToInt32(Value("SELECT COUNT(*) FROM VentasDevueltasHistorial WHERE VentaId=6 AND Movimiento='FINALIZAR'")) == 1, "Finalizado guarda estado y auditoría de Servicio al Cliente");
+            && Convert.ToInt32(Value("SELECT COUNT(*) FROM VentasDevueltasHistorial WHERE VentaId=6 AND Movimiento='FINALIZAR'")) == 2, "Finalizado guarda estado y auditoría de Servicio al Cliente");
         Check((bool)Call(flow, "GestionarServicioCliente", 6, 2, "3")
             && Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=6") == DBNull.Value, "Reabrir como pendiente libera la asignación");
         Check((string)Call(history, "AreaEstado", 1) == "Finalizado", "Finalización no se presenta como devolución a otro departamento");

@@ -98,8 +98,8 @@ namespace AspxMvc.GestionTributaria
                     WHERE V.sec=@venta AND S.descripcion COLLATE Latin1_General_CI_AI='FIRMA ELECTRONICA'",
                     new SqlParameter("@venta", ventaId)).FirstOrDefault();
                 if (usuarioId <= 0 || venta == null || venta.estadoProceso != FacturacionElectronicaFlujoService.EstadoProceso
-                    || !FacturacionElectronicaFlujoService.PuedeGestionarAsignacion(db, venta.asignacionUsuario.GetValueOrDefault(), usuarioId))
-                    throw new InvalidOperationException("La orden debe estar en gestión y asignada al usuario conectado para modificar los requisitos.");
+                    || !FacturacionElectronicaFlujoService.PuedeGestionar(db, usuarioId))
+                    throw new InvalidOperationException("La orden debe estar activa en Servicio al Cliente y el usuario debe tener permisos para modificar los requisitos.");
 
                 var catalogo = new HashSet<int>(RequisitosFirma(db, ventaId).Select(r => r.Id));
                 if (requisitos == null || catalogo.Count == 0 || !catalogo.SetEquals(requisitos.Keys))

@@ -217,14 +217,14 @@ namespace AspxMvc.GestionTributaria
                 string responsable;
                 if (!FacturacionElectronicaFlujoService.TomarGestion(ventaId, UsuarioActual, out responsable))
                 {
-                    MostrarMensaje("La orden ya fue tomada por " + responsable + ".", false);
+                    MostrarMensaje("La orden ya no está disponible para gestión en Servicio al Cliente.", false);
                     CargarBandeja();
                     return;
                 }
 
                 MostrarGestion(ventaId, false);
                 CargarBandeja();
-                MostrarMensaje(EsAdministrador ? "Orden disponible para gestión." : "La orden fue asignada correctamente. Registre el resultado cuando termine el trabajo en E-fact.", true);
+                MostrarMensaje("Orden disponible para gestión.", true);
             }
             else if (e.CommandName == "Gestionar")
             {
@@ -550,9 +550,9 @@ namespace AspxMvc.GestionTributaria
 
         protected bool PuedeCambiarEstado(object estado, object asignado, object gestion)
         {
-            int actual = LeerEntero(estado), responsable = LeerEntero(asignado);
-            return !EsConsultaSupervisor && UsuarioActual > 0 && ((actual == 10 && (EsAdministrador || responsable == 0 || responsable == UsuarioActual))
-                || (actual == 1 && (EsAdministrador || responsable == UsuarioActual) && LeerEntero(gestion) == 1));
+            int actual = LeerEntero(estado);
+            return !EsConsultaSupervisor && UsuarioActual > 0
+                && (actual == 10 || (actual == 1 && LeerEntero(gestion) == 1));
         }
 
         protected string ValorEstadoGestion(object estado, object asignado)
@@ -612,7 +612,7 @@ namespace AspxMvc.GestionTributaria
                 return "VerGestion";
             if (estado != FacturacionElectronicaFlujoService.EstadoProceso)
                 return string.Empty;
-            return asignado == 0 ? "Tomar" : EsAdministrador || asignado == UsuarioActual ? "Gestionar" : string.Empty;
+            return asignado == 0 ? "Tomar" : "Gestionar";
         }
 
         protected string ObtenerTextoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
@@ -669,16 +669,15 @@ namespace AspxMvc.GestionTributaria
             }
 
             DataRow fila = datos.Rows[0];
-            int asignado = LeerEntero(fila["AsignacionUsuario"]);
             int estado = LeerEntero(fila["estadoProceso"]);
-            if (!soloLectura && (estado != FacturacionElectronicaFlujoService.EstadoProceso || (!EsAdministrador && asignado != UsuarioActual)))
+            if (!soloLectura && estado != FacturacionElectronicaFlujoService.EstadoProceso)
             {
-                MostrarMensaje("La orden no está asignada al usuario conectado.", false);
+                MostrarMensaje("La orden ya no está activa en Servicio al Cliente.", false);
                 return;
             }
 
             string responsable;
-            if (!soloLectura && EsAdministrador
+            if (!soloLectura
                 && !FacturacionElectronicaFlujoService.TomarGestion(ventaId, UsuarioActual, out responsable))
             {
                 MostrarMensaje("La orden ya no está disponible para gestión.", false);

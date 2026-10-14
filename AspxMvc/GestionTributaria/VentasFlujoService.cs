@@ -383,8 +383,7 @@ namespace AspxMvc
             if (perfil == 4 && (estado == 2 || estado == 6))
                 return venta.asignacionUsuario.GetValueOrDefault() == 0
                     || venta.asignacionUsuario == emisor.usu_secuencial;
-            if ((estado == 3 || (esVentaElectronica && estado == 10)) && (perfil == 5 || perfil == 8)
-                && venta.asignacionUsuario.GetValueOrDefault() == emisor.usu_secuencial)
+            if ((estado == 3 || (esVentaElectronica && estado == 10)) && (perfil == 5 || perfil == 8))
                 return true;
 
             bool perfilDelArea = (estado == 7 && (perfil == 2 || perfil == 3))
@@ -414,7 +413,6 @@ namespace AspxMvc
                         AND (V.estadoProceso=3 OR (V.estadoProceso=1 AND EXISTS(SELECT 1 FROM VentasDevueltasHistorial H
                             WHERE H.VentaId=V.sec AND H.Id=(SELECT MAX(H2.Id) FROM VentasDevueltasHistorial H2 WHERE H2.VentaId=V.sec)
                             AND H.Movimiento='FINALIZAR' AND H.AreaOrigen=N'Servicio al Cliente')))
-                        AND (ISNULL(V.asignacionUsuario,0)=0 OR V.asignacionUsuario=@usuario)
                         AND EXISTS(SELECT 1 FROM Usuario U WHERE U.usu_secuencial=@usuario AND U.usu_estado='A'
                             AND U.tipoUsuario IN (1,5,7,8,13))", new SqlParameter("@venta", ventaId),
                     new SqlParameter("@usuario", usuarioId)).FirstOrDefault();
@@ -434,7 +432,8 @@ namespace AspxMvc
                         throw new InvalidOperationException("Complete la validación del Anexo Patrimonial antes de finalizar.");
                 }
                 venta.estadoProceso = estado == "1" ? 1 : 3;
-                venta.asignacionUsuario = estado == "3" ? (int?)null : usuarioId;
+                venta.asignacionUsuario = estado == "3" ? (int?)null : venta.asignacionUsuario.GetValueOrDefault() > 0
+                    ? venta.asignacionUsuario : usuarioId;
                 if (anterior != venta.estadoProceso)
                     GestionTributaria.HistorialDevueltasService.Registrar(db, ventaId, anterior,
                         venta.estadoProceso.Value, estado == "1" ? "FINALIZAR" : "REABRIR",

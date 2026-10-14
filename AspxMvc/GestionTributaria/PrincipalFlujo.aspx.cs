@@ -856,7 +856,7 @@ namespace AspxMvc.GestionTributaria
                 int idAnalistaAsignado = v.validaNumInt(idAsignacion);
                 bool esAnalista = EsPerfilAnalisis(tipoUsuario);
                 bool servicioCliente = EsVistaServicioCliente();
-                bool bloqueadaPorOtro = (esAnalista || servicioCliente) && idAnalistaAsignado > 0 && idAnalistaAsignado != idUsuario;
+                bool bloqueadaPorOtro = esAnalista && idAnalistaAsignado > 0 && idAnalistaAsignado != idUsuario;
                 int estadoActual = v.validaNumInt(estadoProceso);
                 bool gestionAccesible = estadoActual == 2 || estadoActual == 6
                     || (servicioCliente && (estadoActual == 3 || estadoActual == 10));
@@ -866,7 +866,7 @@ namespace AspxMvc.GestionTributaria
                 lblBloqueoAnalista.Text = idAnalistaAsignado == idUsuario
                     ? "En gestión por ti"
                     : "En gestión por " + (string.IsNullOrWhiteSpace(nombreAnalista) ? "otro analista" : nombreAnalista);
-                btnLiberarGestion.Visible = (esAnalista || servicioCliente) && idAnalistaAsignado == idUsuario && gestionAccesible;
+                btnLiberarGestion.Visible = (servicioCliente || (esAnalista && idAnalistaAsignado == idUsuario)) && gestionAccesible;
                 lnkServicio.Enabled = !bloqueadaPorOtro && gestionAccesible;
                 lnkClaves.Enabled = !bloqueadaPorOtro;
                 string[] controlesGestion = { "txtGestionRetorno", "ddlDestinoComercial", "btnDevolverComercial", "btnDevolverAnalisis", "btnDevolverServicio", "btnDevolverCobranza" };
@@ -1819,7 +1819,7 @@ namespace AspxMvc.GestionTributaria
                 }
                 else cambiado = electronico ? FacturacionElectronicaFlujoService.LiberarGestion(ventaId, usuarioId)
                     : VentasFlujoService.GestionarServicioCliente(ventaId, usuarioId, estado);
-                if (!cambiado) throw new InvalidOperationException("El servicio ya no está disponible o está asignado a otro usuario.");
+                if (!cambiado) throw new InvalidOperationException("El servicio ya no está disponible en Servicio al Cliente o no tiene permisos para gestionarlo.");
             }
             catch (InvalidOperationException ex)
             {

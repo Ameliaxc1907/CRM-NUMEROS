@@ -76,10 +76,10 @@ namespace AspxMvc.GestionTributaria
             return perfil == 7 || perfil == 13;
         }
 
-        internal static bool PuedeGestionarAsignacion(Datos.DB_9AE444_facturacionAvEntities db, int asignado, int usuarioId)
+        internal static bool PuedeGestionar(Datos.DB_9AE444_facturacionAvEntities db, int usuarioId)
         {
-            return usuarioId > 0 && (asignado == usuarioId || db.Usuario.Any(u => u.usu_secuencial == usuarioId
-                && u.usu_estado == "A" && u.tipoUsuario == 1));
+            return usuarioId > 0 && db.Usuario.Any(u => u.usu_secuencial == usuarioId
+                && u.usu_estado == "A" && (u.tipoUsuario == 1 || u.tipoUsuario == 5 || u.tipoUsuario == 8));
         }
 
         internal static List<KeyValuePair<int, string>> UsuariosServicioCliente()
@@ -93,8 +93,7 @@ namespace AspxMvc.GestionTributaria
         internal static bool PuedeAsignarGestion(int estado, int asignado, int usuarioId, int perfil)
         {
             bool supervisor = perfil == 1 || perfil == 7 || perfil == 8 || perfil == 13;
-            return usuarioId > 0 && estado == EstadoProceso && (supervisor || perfil == 5)
-                && (supervisor || asignado == 0 || asignado == usuarioId);
+            return usuarioId > 0 && estado == EstadoProceso && (supervisor || perfil == 5);
         }
 
         internal static bool PuedeAgregarObservacion(int estado, int asignado, int usuarioId, int perfil)
@@ -117,7 +116,6 @@ namespace AspxMvc.GestionTributaria
                     INNER JOIN Usuario U ON U.usu_secuencial=@usuario AND U.usu_estado='A'
                     WHERE V.sec=@venta AND V.estadoProceso IN (1,3,10)
                         AND U.tipoUsuario IN (1,5,7,8,13)
-                        AND (U.tipoUsuario IN (1,7,8,13) OR ISNULL(V.asignacionUsuario,0) IN (0,@usuario))
                         AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA','PAQUETE DE FACTURACION','FIRMA ELECTRONICA')
                         AND UPPER(LTRIM(RTRIM(ISNULL(V.estado,'')))) NOT IN ('COTIZACION','ELIMINADO')
                         AND ISNULL(V.estadoEliminado,'NO')<>'SI'
@@ -125,7 +123,7 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId),
                     new SqlParameter("@observacion", System.Data.SqlDbType.VarChar, 500) { Value = observacion });
                 if (filas != 1)
-                    throw new InvalidOperationException("No puede agregar la observación: revise la asignación o si ya se registró una.");
+                    throw new InvalidOperationException("No puede agregar la observación: revise el estado del servicio o si ya se registró una.");
             }
         }
 
@@ -182,7 +180,7 @@ namespace AspxMvc.GestionTributaria
             {
                 var venta = HistorialDevueltasService.CargarVenta(db, ventaId);
                 if (usuarioId <= 0 || !EsVentaValida(db, venta) || (venta.estadoProceso != EstadoProceso && venta.estadoProceso != 1)
-                    || !PuedeGestionarAsignacion(db, venta.asignacionUsuario.GetValueOrDefault(), usuarioId)) return false;
+                    || !PuedeGestionar(db, usuarioId)) return false;
                 bool reabierta = venta.estadoProceso == 1;
                 venta.estadoProceso = EstadoProceso;
                 venta.asignacionUsuario = null;
@@ -391,8 +389,8 @@ namespace AspxMvc.GestionTributaria
 
         private const string FiltroOrdenFacturaEditable = @"
             V.sec = @venta AND V.estadoProceso = 10
-            AND (V.asignacionUsuario = @usuario OR EXISTS (SELECT 1 FROM Usuario A
-                WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario=1))
+            AND EXISTS (SELECT 1 FROM Usuario A
+                WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario IN (1,5,8))
             AND UPPER(LTRIM(RTRIM(ISNULL(V.estado, '')))) NOT IN ('COTIZACION', 'ELIMINADO')
             AND ISNULL(V.estadoEliminado, 'NO') <> 'SI'
             AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA', 'PAQUETE DE FACTURACION')";
@@ -524,7 +522,7 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@observacion", factura.Observacion == null && factura.IdFactura > 0
                         ? (object)DBNull.Value : (factura.Observacion ?? string.Empty).Trim()), new SqlParameter("@finalizada", factura.Finalizada));
                 if (guardadas != 1)
-                    throw new InvalidOperationException("La orden ya no está asignada a usted, no está activa o el registro no pertenece a esta orden.");
+                    throw new InvalidOperationException("La orden ya no está activa en Servicio al Cliente, no tiene permisos o el registro no pertenece a esta orden.");
             }
         }
 
@@ -546,7 +544,7 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@venta", ventaId), new SqlParameter("@id", facturaId), new SqlParameter("@usuario", usuarioId),
                     new SqlParameter("@finalizada", finalizada));
                 if (actualizadas != 1)
-                    throw new InvalidOperationException("No puede finalizar este registro: revise la orden y su asignación.");
+                    throw new InvalidOperationException("No puede finalizar este registro: revise el estado de la orden y sus permisos.");
             }
         }
 
@@ -595,9 +593,11 @@ namespace AspxMvc.GestionTributaria
 
                 int perfil = db.Usuario.Where(u => u.usu_secuencial == usuarioId && u.usu_estado == "A")
                     .Select(u => u.tipoUsuario).FirstOrDefault().GetValueOrDefault();
-                if (perfil == 1)
+                if (perfil != 1 && perfil != 5 && perfil != 8)
+                    return false;
+                if (perfil == 1 || venta.asignacionUsuario.GetValueOrDefault() > 0)
                 {
-                    // Admin gestiona sin reservar la venta ni reemplazar al empleado asignado.
+                    // La asignación identifica al responsable, pero no reserva ni bloquea la venta.
                     db.Database.ExecuteSqlCommand(@"
                         IF NOT EXISTS (SELECT 1 FROM dbo.FacturacionElectronicaGestion WITH (UPDLOCK,HOLDLOCK) WHERE VentaId=@venta)
                             INSERT dbo.FacturacionElectronicaGestion(VentaId,Estado,ResponsableId,FechaInicio,FechaActualizacion)
@@ -608,27 +608,18 @@ namespace AspxMvc.GestionTributaria
                     transaccion.Commit();
                     return true;
                 }
-                if (perfil != 5 && perfil != 8)
-                    return false;
-
                 int filas = db.Database.ExecuteSqlCommand(@"
                     UPDATE GTCLIENTESSERVICIOS WITH (UPDLOCK, ROWLOCK)
-                       SET asignacionUsuario = @usuario,
+                       SET asignacionUsuario = COALESCE(NULLIF(asignacionUsuario,0),@usuario),
                            fechaAnalisis = COALESCE(fechaAnalisis, CONVERT(date, GETDATE()))
                      WHERE sec = @venta
-                       AND estadoProceso = @estado
-                       AND (ISNULL(asignacionUsuario, 0) = 0 OR asignacionUsuario = @usuario)",
+                       AND estadoProceso = @estado",
                     new SqlParameter("@usuario", usuarioId),
                     new SqlParameter("@venta", ventaId),
                     new SqlParameter("@estado", EstadoProceso));
 
                 if (filas == 0)
                 {
-                    responsable = db.Database.SqlQuery<string>(@"
-                        SELECT ISNULL(U.usu_nombre, 'otro responsable')
-                          FROM GTCLIENTESSERVICIOS V
-                          LEFT JOIN Usuario U ON U.usu_secuencial = V.asignacionUsuario
-                         WHERE V.sec = @venta", new SqlParameter("@venta", ventaId)).FirstOrDefault() ?? "otro responsable";
                     transaccion.Rollback();
                     return false;
                 }
@@ -636,13 +627,14 @@ namespace AspxMvc.GestionTributaria
                 db.Database.ExecuteSqlCommand(@"
                     IF EXISTS (SELECT 1 FROM dbo.FacturacionElectronicaGestion WHERE VentaId = @venta)
                         UPDATE dbo.FacturacionElectronicaGestion
-                           SET Estado = 'EN_GESTION', ResponsableId = @usuario,
-                               FechaInicio = GETDATE(), FechaActualizacion = GETDATE()
+                           SET Estado = 'EN_GESTION', ResponsableId = (SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=@venta),
+                               FechaInicio = COALESCE(FechaInicio,GETDATE()), FechaActualizacion = GETDATE()
                          WHERE VentaId = @venta;
                     ELSE
                         INSERT INTO dbo.FacturacionElectronicaGestion
                             (VentaId, Estado, ResponsableId, FechaInicio, FechaActualizacion)
-                        VALUES (@venta, 'EN_GESTION', @usuario, GETDATE(), GETDATE());
+                        SELECT sec, 'EN_GESTION', asignacionUsuario, GETDATE(), GETDATE()
+                        FROM GTCLIENTESSERVICIOS WHERE sec=@venta;
 
                     INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
                     VALUES (@venta, 'TOMADA', N'Orden tomada para gestión en E-fact.', @usuario);",
@@ -675,9 +667,9 @@ namespace AspxMvc.GestionTributaria
                     error = "La orden ya no se encuentra disponible para finalizar.";
                     return false;
                 }
-                if (!PuedeGestionarAsignacion(db, venta.asignacionUsuario.GetValueOrDefault(), usuarioId))
+                if (!PuedeGestionar(db, usuarioId))
                 {
-                    error = "La orden debe estar asignada al usuario que la finaliza.";
+                    error = "No tiene permisos para finalizar la orden.";
                     return false;
                 }
 
@@ -774,9 +766,9 @@ namespace AspxMvc.GestionTributaria
             {
                 Datos.GTCLIENTESSERVICIOS venta = HistorialDevueltasService.CargarVenta(db, ventaId);
                 if (!EsVentaValida(db, venta) || venta.estadoProceso != EstadoProceso
-                    || !PuedeGestionarAsignacion(db, venta.asignacionUsuario.GetValueOrDefault(), usuarioId))
+                    || !PuedeGestionar(db, usuarioId))
                 {
-                    error = "Solo el responsable de una orden activa puede devolverla.";
+                    error = "Solo puede devolver una orden activa en Servicio al Cliente con un usuario autorizado.";
                     return false;
                 }
 
