@@ -1533,7 +1533,7 @@ namespace AspxMvc
                 return true;
             if (!InstitucionCredencialCompleta() || UsuarioCredencialActual() == "" || txtContrasena.Text.Trim() == "")
             {
-                Mensaje(RegistroEfactSeleccionado() ? "Complete la identificación y la contraseña obligatoria de Efact."
+                Mensaje(RegistroEfactSeleccionado() ? "Complete el correo del usuario y la contraseña obligatoria de Efact."
                     : ddlInstitucion.SelectedValue == ValorOtraInstitucion
                     ? "Seleccione el sistema de facturación y complete usuario y contraseña"
                     : "Es necesario llenar institución, usuario y contraseña");
@@ -1575,7 +1575,7 @@ namespace AspxMvc
             return true;
         }
 
-        Boolean grabarClienteGeneral()
+        Boolean grabarClienteGeneral(bool mostrarConfirmacion = true)
         {
             NormalizarCamposNombreCliente();
             if (!ValidaIdentificacionParaGuardar())
@@ -1624,7 +1624,8 @@ namespace AspxMvc
                 return false;
             if (GrabaCliente() == 1)
             {
-                ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Registro Actualizado Con exito');", true);
+                if (mostrarConfirmacion)
+                    ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('Registro Actualizado Con exito');", true);
                 return true;
             }
 
@@ -3011,7 +3012,7 @@ namespace AspxMvc
         {
             if (!InstitucionCredencialCompleta() || UsuarioCredencialActual() == "" || txtContrasena.Text.Trim() == "")
             {
-                string mensaje = RegistroEfactSeleccionado() ? "Complete la identificación y la contraseña obligatoria de Efact."
+                string mensaje = RegistroEfactSeleccionado() ? "Complete el correo del usuario y la contraseña obligatoria de Efact."
                     : ddlInstitucion.SelectedValue == ValorOtraInstitucion
                     ? "Seleccione el sistema de facturación y complete usuario y contraseña."
                     : "Es necesario llenar institución, usuario y contraseña.";
@@ -3026,21 +3027,31 @@ namespace AspxMvc
         }
         protected void ImageButton4_Click(object sender, ImageClickEventArgs e)
         {
+            RegistrarPasoEfact("FORMULARIO_GUARDAR_RECIBIDO", detalle: RegistroEfactSeleccionado() ? "Efact seleccionado." : "Se revisarán las credenciales agregadas o guardadas.");
             RegisterAsyncTask(new PageAsyncTask(async () =>
             {
+                RegistrarPasoEfact("TAREA_ASINCRONA_INICIO");
                 Newtonsoft.Json.Linq.JObject solicitud;
                 try { solicitud = CapturarSolicitudEfact(); }
-                catch (InvalidOperationException ex) { Mensaje(ex.Message); return; }
+                catch (InvalidOperationException ex) { RegistrarPasoEfact("VALIDACION_ERROR", detalle: ex.Message); Mensaje(ex.Message + " Referencia Efact: " + ReferenciaEfact); return; }
+                catch (Exception ex)
+                {
+                    RegistrarPasoEfact("CAPTURA_EXCEPCION", detalle: ex.GetBaseException().GetType().FullName + ": " + ex.GetBaseException().Message);
+                    Mensaje("No se pudo preparar el registro Efact. Revise el log. Referencia: " + ReferenciaEfact);
+                    return;
+                }
+                RegistrarPasoEfact(solicitud == null ? "SIN_SOLICITUD_EFACT" : "JSON_PREPARADO", solicitud);
                 if (solicitud == null && Session[RegistroEfactKey + ".Json"] != null)
                 {
                     MostrarErrorRegistroEfact("El registro en Efact está pendiente. Utilice Reintentar registro en Efact.");
                     return;
                 }
-                if (grabarClienteGeneral() == true)
+                if (grabarClienteGeneral(solicitud == null) == true)
                 {
                     CapturarCamposPendientesAntesGuardar();
                     GuardarPendientesCliente();
                     int idClienteCreado = v.validaNumInt(lblIdCliente.Text);
+                    RegistrarPasoEfact("CLIENTE_CRM_GUARDADO", solicitud);
                     if (idClienteCreado > 0)
                     {
                         if (solicitud != null && !await EnviarRegistroEfactAsync(idClienteCreado, solicitud)) return;

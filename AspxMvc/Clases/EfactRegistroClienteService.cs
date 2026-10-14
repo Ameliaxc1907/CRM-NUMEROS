@@ -1,9 +1,12 @@
 using System;
 using System.Globalization;
+using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -17,6 +20,67 @@ namespace AspxMvc.Clases
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
+        private static readonly object LogLock = new object();
+
+        internal static string RutaLog
+        {
+            get { return Path.Combine(System.Web.Hosting.HostingEnvironment.IsHosted ? HttpRuntime.AppDomainAppPath : AppDomain.CurrentDomain.BaseDirectory,
+                "App_Data", "Efact", "efact-" + DateTime.UtcNow.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ".log"); }
+        }
+
+        private static string TextoSeguroLog(string texto, JObject solicitud)
+        {
+            if (string.IsNullOrEmpty(texto)) return texto;
+            try
+            {
+                JToken contenido = JToken.Parse(texto);
+                var contenedor = contenido as JContainer;
+                if (contenedor != null)
+                    foreach (JProperty propiedad in contenedor.Descendants().OfType<JProperty>().ToArray())
+                        if (new[] { "password", "token", "accesstoken", "access_token", "refreshtoken", "refresh_token", "authorization", "secret", "clave", "contrasena", "contraseña", "api_key", "apikey" }
+                            .Contains(propiedad.Name.ToLowerInvariant())) propiedad.Value = "[oculto]";
+                texto = contenido.ToString(Formatting.None);
+            }
+            catch (JsonReaderException) { }
+            if (solicitud != null)
+                foreach (string valor in solicitud.Properties().Where(p => p.Value.Type == JTokenType.String)
+                    .SelectMany(p => new[] { (string)p.Value, ((string)p.Value).Trim() })
+                    .Where(v => !string.IsNullOrEmpty(v)).Distinct().OrderByDescending(v => v.Length))
+                    texto = texto.Replace(JsonConvert.ToString(valor), JsonConvert.ToString("[dato omitido]"))
+                        .Replace(valor, "[dato omitido]");
+            return texto.Length <= 6000 ? texto : texto.Substring(0, 6000) + " [truncado]";
+        }
+
+        internal static void RegistrarLog(string referencia, string etapa, int clienteId,
+            JObject solicitud = null, string detalle = null, int? http = null)
+        {
+            try
+            {
+                JObject resumen = null;
+                if (solicitud != null)
+                {
+                    resumen = (JObject)solicitud.DeepClone();
+                    foreach (JProperty campo in resumen.Properties())
+                        if (campo.Name != "tipoCliente" && campo.Name != "tipoDocumento" && campo.Name != "vendedorUrl")
+                            campo.Value = string.IsNullOrWhiteSpace((string)campo.Value) ? "[vacío]" : "[presente; oculto]";
+                }
+                var entrada = new JObject
+                {
+                    ["utc"] = DateTime.UtcNow.ToString("o"), ["referencia"] = referencia,
+                    ["etapa"] = etapa, ["clienteId"] = clienteId, ["metodo"] = "POST", ["url"] = Endpoint,
+                    ["http"] = http, ["solicitud"] = resumen, ["detalle"] = TextoSeguroLog(detalle, solicitud)
+                };
+                lock (LogLock)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(RutaLog));
+                    File.AppendAllText(RutaLog, entrada.ToString(Formatting.None) + Environment.NewLine, Encoding.UTF8);
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError("No se pudo escribir el log Efact {0}: {1}", referencia, ex.GetType().Name);
+            }
+        }
 
         internal static string TipoDocumento(string codigo, string descripcion)
         {
@@ -71,26 +135,79 @@ namespace AspxMvc.Clases
             return RegistrarAsync(solicitud, Cliente);
         }
 
-        internal static async Task RegistrarAsync(JObject solicitud, HttpClient cliente)
+        internal static Task RegistrarAsync(JObject solicitud, string referencia, int clienteId)
         {
+            return RegistrarAsync(solicitud, Cliente, referencia, clienteId);
+        }
+
+        private static string ObtenerMensajeError(string contenido)
+        {
+            if (string.IsNullOrWhiteSpace(contenido)) return "";
+            try
+            {
+                JToken respuesta = JToken.Parse(contenido);
+                JObject objeto = respuesta as JObject;
+                var mensajes = objeto == null ? new[] { respuesta } : new[]
+                {
+                    objeto["message"], objeto["mensaje"], objeto["error"],
+                    objeto["errors"], objeto["errores"], objeto["detail"]
+                };
+                return string.Join(" ", mensajes.Where(t => t != null)
+                    .SelectMany(t => t is JContainer ? ((JContainer)t).Descendants() : new[] { t })
+                    .Where(t => t.Type == JTokenType.String).Select(t => (string)t)
+                    .Where(t => !string.IsNullOrWhiteSpace(t)).Distinct());
+            }
+            catch (JsonReaderException)
+            {
+                return contenido.TrimStart().StartsWith("<", StringComparison.Ordinal) ? "" : contenido.Trim();
+            }
+        }
+
+        internal static Task RegistrarAsync(JObject solicitud, HttpClient cliente)
+        {
+            return RegistrarAsync(solicitud, cliente, Guid.NewGuid().ToString("N"), 0);
+        }
+
+        private static async Task RegistrarAsync(JObject solicitud, HttpClient cliente, string referencia, int clienteId)
+        {
+            RegistrarLog(referencia, "POST_INICIO", clienteId, solicitud);
             try
             {
                 using (var peticion = new HttpRequestMessage(HttpMethod.Post, Endpoint))
                 {
                     peticion.Content = new StringContent(solicitud.ToString(Formatting.None), Encoding.UTF8, "application/json");
-                    using (var respuesta = await cliente.SendAsync(peticion, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+                    peticion.Headers.Accept.ParseAdd("application/json");
+                    using (var respuesta = await cliente.SendAsync(peticion).ConfigureAwait(false))
                     {
-                        if (!respuesta.IsSuccessStatusCode)
-                            throw new InvalidOperationException("Efact no confirmó el registro (HTTP " + (int)respuesta.StatusCode + ").");
+                        string contenido = respuesta.Content == null ? "" : await respuesta.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        RegistrarLog(referencia, "POST_RESPUESTA", clienteId, solicitud, contenido, (int)respuesta.StatusCode);
+                        bool rechazo = false;
+                        try
+                        {
+                            JObject resultado = JObject.Parse(contenido);
+                            rechazo = resultado["success"] != null && resultado["success"].Type == JTokenType.Boolean
+                                && !(bool)resultado["success"];
+                        }
+                        catch (JsonReaderException) { }
+                        if (!respuesta.IsSuccessStatusCode || rechazo)
+                        {
+                            string mensaje = ObtenerMensajeError(contenido);
+                            string password = (string)solicitud["password"];
+                            if (!string.IsNullOrEmpty(password)) mensaje = mensaje.Replace(password, "[oculta]");
+                            throw new InvalidOperationException("Efact no confirmó el registro (HTTP " + (int)respuesta.StatusCode + ")."
+                                + (mensaje == "" ? "" : " " + mensaje));
+                        }
                     }
                 }
             }
             catch (TaskCanceledException)
             {
+                RegistrarLog(referencia, "POST_TIMEOUT", clienteId);
                 throw new InvalidOperationException("Efact no respondió a tiempo. Compruebe si el usuario se creó antes de reintentar.");
             }
             catch (HttpRequestException)
             {
+                RegistrarLog(referencia, "POST_CONEXION_ERROR", clienteId);
                 throw new InvalidOperationException("No fue posible conectar con Efact. Compruebe el registro antes de reintentar.");
             }
         }

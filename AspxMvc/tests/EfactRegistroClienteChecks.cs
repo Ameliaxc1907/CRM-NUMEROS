@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
@@ -24,17 +25,33 @@ internal static class EfactRegistroClienteChecks
     private sealed class ResponseHandler : HttpMessageHandler
     {
         internal int Calls;
-        internal string Url, Body, Method, MediaType;
+        internal string Url, Body, Method, MediaType, ResponseBody;
         internal HttpStatusCode Status = HttpStatusCode.Created;
-        internal bool Timeout;
+        internal bool Timeout, Disconnected;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
         {
             Calls++; Url = request.RequestUri.OriginalString; Method = request.Method.Method;
             MediaType = request.Content.Headers.ContentType.MediaType;
             Body = await request.Content.ReadAsStringAsync();
             if (Timeout) throw new TaskCanceledException();
-            return new HttpResponseMessage(Status);
+            if (Disconnected) throw new HttpRequestException();
+            return new HttpResponseMessage(Status) { Content = ResponseBody == null ? null : new StringContent(ResponseBody) };
         }
+    }
+    private static string ErrorResponse(HttpStatusCode status, string body, params string[] expected)
+    {
+        var handler = new ResponseHandler { Status = status, ResponseBody = body };
+        using (var client = new HttpClient(handler))
+        {
+            try { ((Task)Invoke("RegistrarAsync", Payload(1, "Prueba1!"), client)).GetAwaiter().GetResult(); }
+            catch (InvalidOperationException ex)
+            {
+                Check(ex.Message.Contains("HTTP " + (int)status) && expected.All(ex.Message.Contains), "Mensaje y detalles recibidos desde Efact");
+                Check(handler.Calls == 1, "Error sin reenvío automático");
+                return ex.Message;
+            }
+        }
+        throw new Exception("La respuesta de error debe mostrarse al usuario.");
     }
     private static JObject Payload(int type, string password)
     {
@@ -82,6 +99,26 @@ internal static class EfactRegistroClienteChecks
                     Check(JToken.DeepEquals(JObject.Parse(handler.Body), natural), "Cuerpo transmitido exacto");
                 }
             }
+            ErrorResponse((HttpStatusCode)422,
+                "{\"message\":\"Los datos no son válidos.\",\"errors\":{\"email\":[\"El correo ya está registrado.\"],\"password\":[\"La contraseña debe tener al menos 8 caracteres.\"]}}",
+                "Los datos no son válidos.", "El correo ya está registrado.", "La contraseña debe tener al menos 8 caracteres.");
+            ErrorResponse(HttpStatusCode.Conflict, "{\"error\":\"El usuario ya existe.\"}", "El usuario ya existe.");
+            ErrorResponse(HttpStatusCode.OK, "{\"success\":false,\"message\":\"Registro rechazado por Efact.\"}", "Registro rechazado por Efact.");
+            ErrorResponse(HttpStatusCode.BadRequest, "{\"mensaje\":\"Identificación inválida.\"}", "Identificación inválida.");
+            ErrorResponse(HttpStatusCode.BadRequest, "{\"error\":{\"message\":\"Registro rechazado.\"}}", "Registro rechazado.");
+            ErrorResponse(HttpStatusCode.InternalServerError, "Servicio temporalmente no disponible.", "Servicio temporalmente no disponible.");
+            ErrorResponse(HttpStatusCode.BadRequest, "\"No se pudo registrar el cliente.\"", "No se pudo registrar el cliente.");
+            Check(!ErrorResponse(HttpStatusCode.BadGateway, "<html>Error del servidor</html>").Contains("<html>"), "Una página HTML no se muestra como mensaje de la API");
+            Check(!ErrorResponse(HttpStatusCode.BadRequest, "{\"password\":\"Prueba1!\",\"request\":{\"email\":\"prueba@example.invalid\"}}").Contains("Prueba1!"), "No se vuelca el JSON ni las credenciales de una respuesta desconocida");
+            Check(!ErrorResponse(HttpStatusCode.BadRequest, "{\"message\":\"Contraseña rechazada: Prueba1!\"}", "[oculta]").Contains("Prueba1!"), "La contraseña nunca se expone en el error");
+            var disconnected = new ResponseHandler { Disconnected = true };
+            using (var client = new HttpClient(disconnected))
+            {
+                bool failed = false;
+                try { ((Task)Invoke("RegistrarAsync", natural, client)).GetAwaiter().GetResult(); }
+                catch (InvalidOperationException ex) { failed = ex.Message.Contains("No fue posible conectar con Efact"); }
+                Check(failed && disconnected.Calls == 1, "Error de conexión visible y sin reintentos automáticos");
+            }
             var timeout = new ResponseHandler { Timeout = true };
             using (var client = new HttpClient(timeout))
             {
@@ -101,17 +138,42 @@ internal static class EfactRegistroClienteChecks
             Text(page, "txtNIdentNat", "EXT123"); Text(page, "txtCorreoNat", "prueba@example.invalid"); Text(page, "txtMovilNat", "+593999999999"); Text(page, "txtDireccionNat", "Dirección de prueba"); Text(page, "txtContrasena", "Prueba1!");
             var captured = Capture(page);
             Check((string)captured["nombres"] == "Juan Carlos" && (string)captured["apellidos"] == "Pérez López" && (string)captured["tipoDocumento"] == "EXTERIOR", "Campos del formulario natural");
+            var username = pageType.GetMethod("UsuarioCredencialActual", Instance);
+            Check((string)username.Invoke(page, null) == "prueba@example.invalid", "El usuario Efact se propone desde el correo, no desde la identificación");
+            Text(page, "txtUsuario", "editado@example.invalid");
+            Check((string)username.Invoke(page, null) == "editado@example.invalid" && (string)Capture(page)["email"] == "editado@example.invalid", "La edición del usuario se conserva y se envía como email de Efact");
+            Text(page, "txtUsuario", "usuario-invalido");
+            Rejected(() => Capture(page), "Un usuario Efact sin formato de correo no se envía");
+            Text(page, "txtUsuario", "");
             var tableMethod = pageType.GetMethod("TablaPendiente", Instance);
             var emails = (System.Data.DataTable)tableMethod.Invoke(page, new object[] { "PendCorreos" }); emails.Rows.Add(-1, "guardado@example.invalid", "natural", 0);
             Text(page, "txtCorreoNat", ""); Check((string)Capture(page)["email"] == "guardado@example.invalid", "Correo agregado previamente");
             var credentials = (System.Data.DataTable)tableMethod.Invoke(page, new object[] { "PendClaves" }); credentials.Rows.Add(-1, "FACTURADOR | Sistema de facturacion: Efact", "EXT123", "", "", " Prueba1! ");
             Dropdown(page, "ddlInstitucion", "", "Seleccione"); Text(page, "txtContrasena", "");
             Check((string)Capture(page)["password"] == " Prueba1! ", "Credencial Efact agregada antes de guardar");
+            credentials.Rows[0]["nombreusuario"] = "efact@example.invalid";
+            Check((string)Capture(page)["email"] == "efact@example.invalid", "Se usa el correo editado de la credencial agregada, aunque el selector se haya limpiado");
             Dropdown(page, "cbxTCliente", "2", "Empresa"); Text(page, "txtRazonSocialSoc", "Empresa de prueba"); Text(page, "txtNumIdSoc", "1710034065001"); Text(page, "txtDireccionSoc", "Dirección empresa");
+            credentials.Rows[0]["nombreusuario"] = "empresa@example.invalid";
             var contacts = (System.Data.DataTable)tableMethod.Invoke(page, new object[] { "PendContactos" }); contacts.Rows.Add(-1, "Contacto", "Cargo", "empresa@example.invalid", "", "+593999999999", "Dirección");
             captured = Capture(page); Check((int)captured["tipoCliente"] == 2 && (string)captured["razonSocial"] == "Empresa de prueba" && (string)captured["email"] == "empresa@example.invalid", "Empresa y datos de contacto agregados");
+            var companyHandler = new ResponseHandler();
+            using (var client = new HttpClient(companyHandler))
+            {
+                ((Task)Invoke("RegistrarAsync", captured, client)).GetAwaiter().GetResult();
+                Check(JToken.DeepEquals(JObject.Parse(companyHandler.Body), captured), "JSON de empresa enviado con los datos capturados del formulario");
+            }
+            var logHandler = new ResponseHandler { ResponseBody = "{\"success\":true,\"token\":\"token-prueba-no-real\",\"message\":\"Registro confirmado\"}" };
+            using (var client = new HttpClient(logHandler))
+                ((Task)Invoke("RegistrarAsync", natural, client)).GetAwaiter().GetResult();
+            string logPath = (string)service.GetProperty("RutaLog", Static).GetValue(null, null);
+            string log = File.ReadAllText(logPath);
+            Check(log.Contains("POST_INICIO") && log.Contains("POST_RESPUESTA") && log.Contains("POST_TIMEOUT") && log.Contains("POST_CONEXION_ERROR"), "El log distingue petición, respuesta, timeout y conexión");
+            Check(!log.Contains("Prueba1!") && !log.Contains("Prueba2!") && !log.Contains("token-prueba-no-real"), "El log no contiene contraseñas ni tokens");
+            Check(!log.Contains("prueba@example.invalid") && !log.Contains("1710034065001"), "El JSON del log oculta los datos personales");
+            Check(log.Contains("https://efact.numericasoftware.com/api/register") && log.Contains("Registro rechazado por Efact."), "El log contiene destino y respuesta diagnóstica");
             Console.WriteLine(checks + " comprobaciones correctas. Sin peticiones externas ni SQL."); return 0;
         }
-        catch (Exception ex) { Console.Error.WriteLine("Fallaron las comprobaciones de registro Efact: " + ex.GetBaseException().Message); return 1; }
+        catch (Exception ex) { Console.Error.WriteLine("Fallaron las comprobaciones de registro Efact: " + ex.GetBaseException().Message); Console.Error.WriteLine(ex.GetBaseException().StackTrace); return 1; }
     }
 }

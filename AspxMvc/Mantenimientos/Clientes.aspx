@@ -68,11 +68,14 @@
             if (etiqueta) etiqueta.textContent = efact ? "Contraseña para crear usuario en Efact (obligatoria):" : "Contrasena:";
             var usuario = document.getElementById("<%= txtUsuario.ClientID %>");
             if (usuario) {
-                usuario.readOnly = !!efact;
+                usuario.readOnly = false;
                 if (efact) {
                     var tipo = document.getElementById("<%= cbxTCliente.ClientID %>");
                     var identificacion = document.getElementById(tipo && tipo.value === "2" ? "<%= txtNumIdSoc.ClientID %>" : "<%= txtNIdentNat.ClientID %>");
-                    usuario.value = identificacion ? identificacion.value : "";
+                    var campoCorreo = document.getElementById(tipo && tipo.value === "2" ? "<%= txtEmailSoc.ClientID %>" : "<%= txtCorreoNat.ClientID %>");
+                    var correo = campoCorreo && campoCorreo.value.trim() ? campoCorreo.value.trim()
+                        : <%= HttpUtility.JavaScriptStringEncode(CorreoFormularioEfact(RegistroEfactSeleccionado()), true) %>;
+                    if (!usuario.value.trim() || (identificacion && usuario.value === identificacion.value)) usuario.value = correo;
                 }
             }
         }
@@ -2416,7 +2419,7 @@
                 </svg>
             </div>
             <h2 style="color: #1a237e; font-size: 22px; font-weight: bold; margin-bottom: 10px;">Cliente creado exitosamente</h2>
-            <p style="color: #5f6368; font-size: 15px; margin-bottom: 25px;">La información del cliente ha sido guardada correctamente.</p>
+            <p id="mensajeExitoCliente" style="color: #5f6368; font-size: 15px; margin-bottom: 25px;">La información del cliente ha sido guardada correctamente.</p>
             <hr style="border-top: 1px solid #e0e0e0; margin-bottom: 25px;" />
             <asp:PlaceHolder ID="pnlAccesoServicioModal" runat="server" OnPreRender="OcultarServiciosClienteEnComercial">
             <p style="color: #3c4043; font-size: 15px; margin-bottom: 25px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px;">
@@ -2459,9 +2462,10 @@
     </style>
 
     <script>
-        function mostrarModalExito(urlFinalizar, urlServicios) {
+        function mostrarModalExito(urlFinalizar, urlServicios, confirmacionEfact) {
             var modal = document.getElementById('modalExito');
             if(modal) {
+                document.getElementById('mensajeExitoCliente').textContent = confirmacionEfact || 'La información del cliente ha sido guardada correctamente.';
                 modal.style.display = 'flex';
                 document.getElementById('btnFinalizarModal').onclick = function() {
                     window.location.href = urlFinalizar;
