@@ -95,7 +95,7 @@
             txtFacturaAsesor: 'Asesor', txtFacturaSistema: 'SistemaFacturacion', txtFacturaClienteNumeros: 'ClienteNumeros',
             txtFacturaFecha: 'FechaEmision', txtFacturaClienteFactura: 'ClienteFactura', txtFacturaRuc: 'Ruc',
             txtFacturaDireccion: 'Direccion', txtFacturaTelefono: 'Telefono', txtFacturaCorreo: 'Correo',
-            txtFacturaConcepto: 'Concepto', txtFacturaDetalle: 'Detalle', txtFacturaObservacion: 'Observacion',
+            txtFacturaConcepto: 'Concepto', txtFacturaDetalle: 'Detalle',
             txtFacturaCantidad: 'Cantidad', txtFacturaUnitario: 'ValorUnitario', txtFacturaIva0: 'FacturacionIva0',
             txtFacturaIva15: 'FacturacionIva15', txtFacturaIva: 'Iva15', txtFacturaTotal: 'Total'
         };
@@ -108,7 +108,6 @@
             }
         });
         modal.querySelector('input[id$="hfFacturaId"]').value = factura.IdFactura;
-        modal.querySelector('input[id$="chkFacturaFinalizada"]').checked = factura.Finalizada;
         var mensaje = modal.querySelector('[id$="lblFacturaMensaje"]');
         if (mensaje) { mensaje.textContent = ''; mensaje.style.display = 'none'; }
         modal.querySelector('input[id$="btnAgregarFactura"]').value = 'Guardar cambios';
@@ -124,10 +123,11 @@
             campo.value = '';
             campo.dataset.manual = 'false';
         });
+        var fechaOriginal = document.querySelector('input[id$="hfFechaVentaOriginal"]');
+        var fecha = modal.querySelector('input[id$="txtFacturaFecha"]');
+        if (fecha) fecha.value = fechaOriginal ? fechaOriginal.value : '';
         var id = modal.querySelector('input[id$="hfFacturaId"]');
         if (id) id.value = '';
-        var finalizada = modal.querySelector('input[id$="chkFacturaFinalizada"]');
-        if (finalizada) finalizada.checked = false;
         var mensaje = modal.querySelector('[id$="lblFacturaMensaje"]');
         if (mensaje) { mensaje.textContent = ''; mensaje.style.display = 'none'; }
         var guardar = modal.querySelector('input[id$="btnAgregarFactura"]');

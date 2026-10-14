@@ -221,6 +221,8 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblGestionTitulo;
 
+        protected global::System.Web.UI.WebControls.Label lblClienteGestion;
+
         /// <summary>
         /// Control hfVentaId.
         /// </summary>
@@ -534,6 +536,10 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtObservacionVenta;
+        protected global::System.Web.UI.WebControls.HiddenField hfObservacionVentaId;
+        protected global::System.Web.UI.WebControls.Button btnGuardarObservacionVenta;
+
         protected global::System.Web.UI.WebControls.GridView gvVentas;
 
         /// <summary>

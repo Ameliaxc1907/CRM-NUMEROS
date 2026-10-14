@@ -126,14 +126,27 @@ namespace AspxMvc.GestionTributaria
             catch { cliente.Dispose(); throw; }
         }
 
-        private static IMailFolder Enviados(ImapClient cliente, DataRow configuracion)
+        private static IMailFolder Enviados(IMailStore cliente, DataRow configuracion)
         {
-            string nombre = configuracion.Table.Columns.Contains("CarpetaEnviados") ? Convert.ToString(configuracion["CarpetaEnviados"]) : string.Empty;
-            var carpeta = string.IsNullOrWhiteSpace(nombre) ? cliente.GetFolder(SpecialFolder.Sent) : cliente.GetFolder(nombre);
-            if (carpeta == null && cliente.PersonalNamespaces.Count > 0)
-                carpeta = cliente.GetFolders(cliente.PersonalNamespaces[0]).FirstOrDefault(c =>
-                    new[] { "Sent", "Sent Items", "Sent Messages", "Enviados", "Elementos enviados" }.Contains(c.Name, StringComparer.OrdinalIgnoreCase));
+            string nombre = configuracion.Table.Columns.Contains("CarpetaEnviados") ? Convert.ToString(configuracion["CarpetaEnviados"]).Trim() : string.Empty;
+            IMailFolder carpeta = null;
+            if (nombre.Length > 0) carpeta = cliente.GetFolder(nombre);
+            else
+            {
+                try { carpeta = cliente.GetFolder(SpecialFolder.Sent); }
+                catch (NotSupportedException) { }
+                if (carpeta == null)
+                    foreach (var espacio in cliente.PersonalNamespaces)
+                    {
+                        var carpetas = cliente.GetFolders(espacio);
+                        carpeta = carpetas.FirstOrDefault(c => (c.Attributes & FolderAttributes.Sent) != 0)
+                            ?? carpetas.FirstOrDefault(c => new[] { "Sent", "Sent Items", "Sent Messages", "Enviados", "Elementos enviados" }
+                                .Contains(c.Name, StringComparer.OrdinalIgnoreCase));
+                        if (carpeta != null) break;
+                    }
+            }
             if (carpeta == null) throw new InvalidOperationException("Indique la carpeta IMAP de Enviados de su cuenta de correo.");
+            if (!carpeta.IsSubscribed) carpeta.Subscribe();
             carpeta.Open(FolderAccess.ReadWrite);
             return carpeta;
         }
@@ -159,7 +172,7 @@ namespace AspxMvc.GestionTributaria
         private static void Copiar(IMailFolder carpeta, string cuenta, MimeMessage mensaje)
         {
             if (carpeta.Search(SearchQuery.HeaderContains("Message-Id", mensaje.MessageId)).Count == 0)
-                carpeta.Append(mensaje, MessageFlags.Seen);
+                carpeta.Append(new AppendRequest(mensaje, MessageFlags.Seen, mensaje.Date));
             Ejecutar("UPDATE dbo.ClienteCorreoHistorial SET CopiadoEnEnviados=1 WHERE HashMensaje=@hash",
                 new SqlParameter("@hash", Hash(cuenta, mensaje.MessageId)));
         }

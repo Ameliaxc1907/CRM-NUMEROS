@@ -3,6 +3,7 @@
 <%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="HistorialCliente" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261014-observacion") %>" />
     <style>
         #fePage {
             width: 100%;
@@ -292,14 +293,13 @@
         #fePage .fe-grid th:nth-child(2), #fePage .fe-grid td:nth-child(2) { width: 15%; }
         #fePage .fe-grid th:nth-child(3), #fePage .fe-grid td:nth-child(3) { width: 9%; }
         #fePage .fe-grid th:nth-child(4), #fePage .fe-grid td:nth-child(4) { width: 11%; }
-        #fePage .fe-grid th:nth-child(5), #fePage .fe-grid td:nth-child(5) { width: 13%; }
-        #fePage .fe-grid th:nth-child(6), #fePage .fe-grid td:nth-child(6),
-        #fePage .fe-grid th:nth-child(7), #fePage .fe-grid td:nth-child(7) { width: 7%; }
-        #fePage .fe-grid td:nth-child(6), #fePage .fe-grid td:nth-child(7) { white-space: normal; overflow-wrap: anywhere; }
+        #fePage .fe-grid th:nth-child(5), #fePage .fe-grid td:nth-child(5) { width: 11%; }
+        #fePage .fe-grid th:nth-child(6), #fePage .fe-grid td:nth-child(6) { width: 6%; }
+        #fePage .fe-grid th:nth-child(7), #fePage .fe-grid td:nth-child(7) { width: 6%; }
         #fePage .fe-grid th:nth-child(8), #fePage .fe-grid td:nth-child(8) { width: 10%; }
-        #fePage .fe-grid th:nth-child(9), #fePage .fe-grid td:nth-child(9) { width: 8%; }
-        #fePage .fe-grid th:nth-child(10), #fePage .fe-grid td:nth-child(10) { width: 5%; }
-        #fePage .fe-grid th:nth-child(11), #fePage .fe-grid td:nth-child(11) { width: 9%; }
+        #fePage .fe-grid th:nth-child(9), #fePage .fe-grid td:nth-child(9) { width: 11%; }
+        #fePage .fe-grid th:nth-child(10), #fePage .fe-grid td:nth-child(10) { width: 7%; }
+        #fePage .fe-grid th:nth-child(11), #fePage .fe-grid td:nth-child(11) { width: 8%; }
 
         #fePage .fe-status {
             display: inline-block;
@@ -685,6 +685,7 @@
         </asp:Panel>
 
         <asp:Panel ID="pnlGestion" runat="server" CssClass="fe-panel fe-management" Visible="False">
+            <h2 class="fe-client-heading"><asp:Label ID="lblClienteGestion" runat="server" /></h2>
             <div class="fe-panel-heading">
                 <div class="fe-heading-group">
                     <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar firma electrónica" CssClass="fe-panel-title"></asp:Label>
@@ -972,7 +973,7 @@
             <div class="fe-table-wrap">
                 <asp:GridView ID="gvVentas" runat="server" AutoGenerateColumns="False" CssClass="fe-grid"
                     GridLines="None" AllowPaging="True" PageSize="25" DataKeyNames="sec"
-                    OnPageIndexChanging="gvVentas_PageIndexChanging" OnRowCommand="gvVentas_RowCommand">
+                    OnPageIndexChanging="gvVentas_PageIndexChanging" OnRowCommand="gvVentas_RowCommand" OnRowDataBound="gvVentas_RowDataBound">
                     <Columns>
                         <asp:BoundField DataField="Proceso" HeaderText="N.º proceso" ItemStyle-CssClass="fe-process" />
                         <asp:BoundField DataField="Cliente" HeaderText="Cliente" ItemStyle-CssClass="fe-client" />
@@ -1004,6 +1005,16 @@
                                 </asp:DropDownList>
                             </ItemTemplate>
                         </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Asignación"><ItemTemplate>
+                            <asp:DropDownList ID="ddlAsignacionGestion" runat="server" CssClass="fe-select fe-assignment radPreventDecorate"
+                                AutoPostBack="true" CausesValidation="False" OnSelectedIndexChanged="AsignacionGestion_Changed" aria-label="Asignación" />
+                        </ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Observación"><ItemTemplate>
+                            <button type="button" class="fe-observation-open radPreventDecorate" data-venta='<%# Eval("sec") %>'
+                                data-permite-observacion='<%# PuedeAgregarObservacionVenta(Eval("EstadoProceso"), Eval("AsignacionUsuario")) ? "1" : "0" %>'
+                                aria-label="Observación de la venta"><%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("ObservacionVenta"))) ? "Agregar" : "Ver" %></button>
+                            <span class="fe-observation-text" hidden><%# Server.HtmlEncode(Convert.ToString(Eval("ObservacionVenta"))) %></span>
+                        </ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:C2}" ItemStyle-CssClass="fe-money" />
                     </Columns>
                     <PagerStyle CssClass="pagination" />
@@ -1015,6 +1026,24 @@
                 <span>Las nuevas ventas de firma electrónica aparecerán automáticamente.</span>
             </asp:Panel>
         </section>
+        <div id="feObservacionModal" class="fe-observation-modal" hidden>
+            <div class="fe-observation-dialog" role="dialog" aria-modal="true" aria-labelledby="feObservacionTitulo">
+                <div class="fe-observation-heading">
+                    <h2 id="feObservacionTitulo">Observación de la venta</h2>
+                    <button type="button" class="fe-observation-close fe-btn fe-btn--secondary radPreventDecorate">Cerrar</button>
+                </div>
+                <p class="fe-observation-body"></p>
+                <div class="fe-observation-editor" hidden>
+                    <label for="<%= txtObservacionVenta.ClientID %>">Observación</label>
+                    <asp:TextBox ID="txtObservacionVenta" runat="server" TextMode="MultiLine" Rows="5" MaxLength="500" CssClass="fe-input radPreventDecorate" />
+                    <p class="fe-observation-help">Hasta 500 caracteres.</p>
+                    <asp:HiddenField ID="hfObservacionVentaId" runat="server" />
+                    <asp:Button ID="btnGuardarObservacionVenta" runat="server" Text="Guardar observación" CssClass="fe-btn radPreventDecorate"
+                        CausesValidation="False" OnClick="GuardarObservacionVenta_Click" />
+                </div>
+            </div>
+        </div>
         <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
+    <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261014-observacion") %>"></script>
 </asp:Content>

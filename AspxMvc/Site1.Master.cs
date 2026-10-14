@@ -572,7 +572,7 @@ namespace AspxMvc
 
             const string urlFacturacionElectronica = "~/GestionTributaria/FacturacionElectronica.aspx";
             const string urlFirmaElectronica = "~/GestionTributaria/firmaelectronica.aspx";
-            const string urlVentasDevueltas = "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=ASIGNADA";
+            const string urlVentasDevueltas = "~/GestionTributaria/PrincipalFlujo.aspx?gestiones=SERVICIO_CLIENTE";
             const string urlDashboard = "~/GestionTributaria/InicioServicioCliente.aspx";
             const string urlCliente360 = "~/GestionTributaria/Xperticia360.aspx";
             const string urlAtencionCliente = "~/GestionTributaria/ServicioClienteCRM.aspx";
@@ -586,6 +586,8 @@ namespace AspxMvc
                 ?? BuscarItemPorTexto(RadMenu1.Items, "FIRMA ELECTRONICA");
             RadMenuItem ventasDevueltas = BuscarItemPorUrl(RadMenu1.Items, urlVentasDevueltas)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "VENTAS DEVUELTAS");
+            if (ventasDevueltas != null)
+                ventasDevueltas.NavigateUrl = urlVentasDevueltas;
             RadMenuItem cliente360 = BuscarItemPorUrl(RadMenu1.Items, urlCliente360)
                 ?? BuscarItemPorTexto(RadMenu1.Items, "CLIENTE 360")
                 ?? BuscarItemPorTexto(RadMenu1.Items, "XPERTICIA 360");

@@ -34,6 +34,7 @@ namespace AspxMvc.GestionTributaria
 
     internal sealed class DatosOrdenFacturaElectronica
     {
+        public DateTime? FechaVenta { get; set; }
         public string Asesor { get; set; }
         public string SistemaFacturacion { get; set; }
         public string ClienteNumeros { get; set; }
@@ -69,6 +70,96 @@ namespace AspxMvc.GestionTributaria
     internal static class FacturacionElectronicaFlujoService
     {
         internal const int EstadoProceso = 10;
+
+        internal static bool EsPerfilConsulta(int perfil)
+        {
+            return perfil == 1 || perfil == 7 || perfil == 13;
+        }
+
+        internal static List<KeyValuePair<int, string>> UsuariosServicioCliente()
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                return db.Usuario.Where(u => u.usu_estado == "A" && (u.tipoUsuario == 5 || u.tipoUsuario == 8))
+                    .OrderBy(u => u.usu_nombre).Select(u => new { Id = u.usu_secuencial, Nombre = u.usu_nombre })
+                    .ToList().Select(u => new KeyValuePair<int, string>(u.Id, u.Nombre)).ToList();
+        }
+
+        internal static bool PuedeAsignarGestion(int estado, int asignado, int usuarioId, int perfil)
+        {
+            bool supervisor = perfil == 1 || perfil == 7 || perfil == 8 || perfil == 13;
+            return usuarioId > 0 && estado == EstadoProceso && (supervisor || perfil == 5)
+                && (supervisor || asignado == 0 || asignado == usuarioId);
+        }
+
+        internal static bool PuedeAgregarObservacion(int estado, int asignado, int usuarioId, int perfil)
+        {
+            return (estado == 1 || estado == 3 || estado == EstadoProceso)
+                && PuedeAsignarGestion(EstadoProceso, asignado, usuarioId, perfil);
+        }
+
+        internal static void AgregarObservacion(int ventaId, int usuarioId, string observacion)
+        {
+            observacion = (observacion ?? string.Empty).Trim();
+            if (observacion.Length == 0 || observacion.Length > 500)
+                throw new InvalidOperationException("Ingrese una observación de hasta 500 caracteres.");
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                int filas = db.Database.ExecuteSqlCommand(@"
+                    UPDATE V SET observacion=@observacion
+                    FROM GTCLIENTESSERVICIOS V
+                    INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                    INNER JOIN Usuario U ON U.usu_secuencial=@usuario AND U.usu_estado='A'
+                    WHERE V.sec=@venta AND V.estadoProceso IN (1,3,10)
+                        AND U.tipoUsuario IN (1,5,7,8,13)
+                        AND (U.tipoUsuario IN (1,7,8,13) OR ISNULL(V.asignacionUsuario,0) IN (0,@usuario))
+                        AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA','PAQUETE DE FACTURACION','FIRMA ELECTRONICA')
+                        AND UPPER(LTRIM(RTRIM(ISNULL(V.estado,'')))) NOT IN ('COTIZACION','ELIMINADO')
+                        AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                        AND NULLIF(LTRIM(RTRIM(V.observacion)),'') IS NULL;",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId),
+                    new SqlParameter("@observacion", System.Data.SqlDbType.VarChar, 500) { Value = observacion });
+                if (filas != 1)
+                    throw new InvalidOperationException("No puede agregar la observación: revise la asignación o si ya se registró una.");
+            }
+        }
+
+        internal static void AsignarGestion(int ventaId, int responsableId, int usuarioId)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                var usuario = db.Usuario.FirstOrDefault(u => u.usu_secuencial == usuarioId && u.usu_estado == "A");
+                var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(v => v.sec == ventaId);
+                if (usuario == null || !EsVentaValida(db, venta)
+                    || !PuedeAsignarGestion(venta.estadoProceso.GetValueOrDefault(), venta.asignacionUsuario.GetValueOrDefault(),
+                        usuarioId, usuario.tipoUsuario.GetValueOrDefault()))
+                    throw new InvalidOperationException("No tiene permiso para cambiar la asignación de esta venta.");
+                if (!db.Usuario.Any(u => u.usu_secuencial == responsableId && u.usu_estado == "A"
+                    && (u.tipoUsuario == 5 || u.tipoUsuario == 8)))
+                    throw new InvalidOperationException("Seleccione un usuario activo de Servicio al Cliente.");
+                int anterior = venta.asignacionUsuario.GetValueOrDefault();
+                if (anterior == responsableId) return;
+                int filas = db.Database.ExecuteSqlCommand(@"
+                    UPDATE GTCLIENTESSERVICIOS WITH (UPDLOCK, HOLDLOCK)
+                    SET asignacionUsuario=@responsable, fechaAnalisis=COALESCE(fechaAnalisis, CONVERT(date, GETDATE()))
+                    WHERE sec=@venta AND estadoProceso=10 AND ISNULL(asignacionUsuario,0)=@anterior;",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@responsable", responsableId),
+                    new SqlParameter("@anterior", anterior));
+                if (filas != 1) throw new InvalidOperationException("La asignación cambió. Actualice la bandeja e intente nuevamente.");
+                db.Database.ExecuteSqlCommand(@"
+                    IF EXISTS(SELECT 1 FROM dbo.FacturacionElectronicaGestion WHERE VentaId=@venta)
+                        UPDATE dbo.FacturacionElectronicaGestion SET ResponsableId=@responsable, Estado='EN_GESTION',
+                            FechaInicio=COALESCE(FechaInicio,GETDATE()), FechaActualizacion=GETDATE() WHERE VentaId=@venta;
+                    ELSE
+                        INSERT dbo.FacturacionElectronicaGestion(VentaId,Estado,ResponsableId,FechaInicio,FechaActualizacion)
+                        VALUES(@venta,'EN_GESTION',@responsable,GETDATE(),GETDATE());
+                    INSERT dbo.FacturacionElectronicaGestionHistorial(VentaId,Evento,Detalle,UsuarioId)
+                    SELECT @venta,'ASIGNADA',N'Asignada a '+usu_nombre,@usuario FROM Usuario WHERE usu_secuencial=@responsable;",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@responsable", responsableId),
+                    new SqlParameter("@usuario", usuarioId));
+                transaccion.Commit();
+            }
+        }
 
         internal static string ValorEstado(int estado, int asignado)
         {
@@ -309,7 +400,8 @@ namespace AspxMvc.GestionTributaria
             DatosOrdenFacturaElectronica datos = db.Database.SqlQuery<DatosOrdenFacturaElectronica>(@"
                 SELECT ISNULL(U.usu_nombre, 'Sin asesor registrado') AS Asesor, '' AS SistemaFacturacion,
                        ISNULL(C.nombreRazonSocial, '') AS ClienteNumeros,
-                       ISNULL(C.numeroIdentificacion, '') AS Ruc, V.Detalle AS DetalleVenta
+                       ISNULL(C.numeroIdentificacion, '') AS Ruc, V.Detalle AS DetalleVenta,
+                       COALESCE(V.FechaVenta, V.fechaRegistro) AS FechaVenta
                   FROM GTCLIENTESSERVICIOS V
                   INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
                   LEFT JOIN Usuario U ON U.usu_secuencial = V.idUser
@@ -402,7 +494,7 @@ namespace AspxMvc.GestionTributaria
                            Concepto = @concepto, [Base] = @base, Tarifa = @tarifa, ValorAlIva = @iva,
                            Direccion = @direccion, Telefono = @telefono, Correo = @correo, Detalle = @detalle,
                            Cantidad = @cantidad, ValorUnitario = @unitario, FacturacionIva0 = @base0,
-                           FacturacionIva15 = @base15, Total = @total, Observacion = @observacion, Finalizada = @finalizada
+                           FacturacionIva15 = @base15, Total = @total, Observacion = COALESCE(@observacion, F.Observacion)
                       FROM dbo.FacturacionElectronicaFacturas F
                       INNER JOIN GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK) ON V.sec = F.VentaId
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
@@ -421,7 +513,8 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@detalle", (factura.Detalle ?? string.Empty).Trim()), new SqlParameter("@cantidad", factura.Cantidad),
                     new SqlParameter("@unitario", factura.ValorUnitario), new SqlParameter("@base0", factura.FacturacionIva0),
                     new SqlParameter("@base15", factura.FacturacionIva15), new SqlParameter("@total", factura.Total),
-                    new SqlParameter("@observacion", (factura.Observacion ?? string.Empty).Trim()), new SqlParameter("@finalizada", factura.Finalizada));
+                    new SqlParameter("@observacion", factura.Observacion == null && factura.IdFactura > 0
+                        ? (object)DBNull.Value : (factura.Observacion ?? string.Empty).Trim()), new SqlParameter("@finalizada", factura.Finalizada));
                 if (guardadas != 1)
                     throw new InvalidOperationException("La orden ya no está asignada a usted, no está activa o el registro no pertenece a esta orden.");
             }
@@ -490,6 +583,10 @@ namespace AspxMvc.GestionTributaria
             {
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
                 if (!EsVentaValida(db, venta) || venta.estadoProceso != EstadoProceso)
+                    return false;
+
+                if (!db.Usuario.Any(u => u.usu_secuencial == usuarioId && u.usu_estado == "A"
+                    && (u.tipoUsuario == 5 || u.tipoUsuario == 8)))
                     return false;
 
                 int filas = db.Database.ExecuteSqlCommand(@"
@@ -718,7 +815,7 @@ namespace AspxMvc.GestionTributaria
         internal static int? ObtenerResponsableRetorno(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
         {
             return db.Database.SqlQuery<int?>(@"
-                SELECT CASE WHEN U.usu_estado = 'A' THEN G.ResponsableId ELSE 0 END
+                SELECT CASE WHEN U.usu_estado = 'A' AND U.tipoUsuario IN (5,8) THEN G.ResponsableId ELSE 0 END
                 FROM dbo.FacturacionElectronicaGestion G
                 LEFT JOIN Usuario U ON U.usu_secuencial = G.ResponsableId
                 WHERE G.VentaId = @venta", new SqlParameter("@venta", ventaId)).FirstOrDefault();
@@ -726,65 +823,7 @@ namespace AspxMvc.GestionTributaria
 
         internal static bool RetornarDesdeComercial(int ventaId, string respuesta, int usuarioId)
         {
-            if (string.IsNullOrWhiteSpace(respuesta))
-                return false;
-
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            using (var transaccion = db.Database.BeginTransaction())
-            {
-                Datos.GTCLIENTESSERVICIOS venta = HistorialDevueltasService.CargarVenta(db, ventaId);
-                if (!EsVentaValida(db, venta)
-                    || (venta.estadoProceso != 3 && venta.estadoProceso != 7 && venta.estadoProceso != 11))
-                    return false;
-
-                int responsableId = ObtenerResponsableRetorno(db, ventaId).GetValueOrDefault();
-
-                int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
-                string nombreEmisor = db.Usuario.Where(a => a.usu_secuencial == usuarioId)
-                    .Select(a => a.usu_nombre).FirstOrDefault();
-                string mensajeDevolucion = HistorialDevueltasService.FormatearMensaje(
-                    estadoOrigenHistorial, nombreEmisor, respuesta);
-                venta.estadoProceso = EstadoProceso;
-                venta.asignacionUsuario = responsableId > 0 ? (int?)responsableId : null;
-                venta.observacionAnalisis = Limitar(respuesta.Trim(), 500);
-                venta.fechaObsAnalisis = DateTime.Now;
-
-                foreach (Datos.GTFLUJOESTADO solicitud in db.GTFLUJOESTADO.Where(a => a.idServicioFlujo == ventaId
-                    && a.origen == "FLUJO" && a.estado == "PENDIENTE" && a.atendido != true
-                    && a.mensajeEmisor.StartsWith("Devuelto a ")))
-                {
-                    solicitud.estado = "PROCESADO";
-                    solicitud.atendido = true;
-                    solicitud.respuestaLeido = false;
-                    solicitud.fechaReceptor = DateTime.Now;
-                    solicitud.mensajeReceptor = mensajeDevolucion;
-                }
-
-                db.Database.ExecuteSqlCommand(@"
-                    UPDATE dbo.FacturacionElectronicaGestion
-                       SET Estado = CASE WHEN @responsable > 0 THEN 'EN_GESTION' ELSE 'PENDIENTE' END,
-                           Observacion = @respuesta, FechaActualizacion = GETDATE()
-                     WHERE VentaId = @venta;
-                    INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
-                    VALUES (@venta, 'RETORNADA_EFACT', @respuesta, @usuario);",
-                    new SqlParameter("@respuesta", respuesta.Trim()), new SqlParameter("@venta", ventaId),
-                    new SqlParameter("@usuario", usuarioId), new SqlParameter("@responsable", responsableId));
-
-                List<int> receptores = responsableId > 0
-                    ? new List<int> { responsableId }
-                    : db.Usuario.Where(a => (a.tipoUsuario == 5 || a.tipoUsuario == 8) && a.usu_estado == "A")
-                        .Select(a => a.usu_secuencial).ToList();
-                NotificacionesAutomaticasService.RegistrarConFlujo(db, venta, usuarioId, receptores,
-                    NotificacionesAutomaticasService.VentaFacturacionElectronica,
-                    mensajeDevolucion, false, true, true);
-                HistorialDevueltasService.Registrar(db, ventaId, estadoOrigenHistorial, EstadoProceso,
-                    "RETORNO", respuesta, usuarioId);
-                db.SaveChanges();
-                transaccion.Commit();
-            }
-
-            Cliente360ActividadService.RegistrarVenta(ventaId, usuarioId, "Orden atendida y retornada a la bandeja electrónica");
-            return true;
+            return EsVenta(ventaId) && VentasFlujoService.RetornarAlOrigen(ventaId, respuesta, usuarioId);
         }
 
         internal static int ContarRetornosPendientes(int usuarioId, string servicio)
@@ -874,6 +913,7 @@ namespace AspxMvc.GestionTributaria
                      WHERE V.estadoProceso = @estado
                        AND ISNULL(V.asignacionUsuario, 0) = 0
                        AND U.usu_estado = 'A'
+                       AND U.tipoUsuario IN (5,8)
                        AND EXISTS
                        (
                            SELECT 1

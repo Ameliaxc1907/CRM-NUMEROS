@@ -76,6 +76,14 @@ namespace AspxMvc.GestionTributaria
         string ObtenerBandejaSegunUsuario()
         {
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
+            if (EsPerfilGlobal(tipoUsuario))
+            {
+                string modulo = Convert.ToString(Session["modulo"]).ToUpperInvariant();
+                if (modulo.Contains("EXPERTICIA")) return "SERVICIO_CLIENTE";
+                if (modulo.Contains("ANALISIS")) return "ANALISIS";
+                if (modulo.Contains("COMERCIAL")) return "COMERCIAL";
+                if (modulo.Contains("COBRANZA")) return "COBRANZA";
+            }
             if (tipoUsuario == 1)
                 return "TODAS";
             if (EsPerfilComercial(tipoUsuario))
@@ -103,21 +111,15 @@ namespace AspxMvc.GestionTributaria
         protected bool EsVistaServicioCliente()
         {
             int perfil = v.validaNumInt(Convert.ToString(Session["tipouser"]));
-            return ObtenerEstadoBandejaGestiones(perfil) == 3;
+            return ObtenerEstadoBandejaGestiones(perfil) == 3
+                || (!EsModoGestiones() && Request.QueryString["devueltos"] != "1"
+                    && v.validaNumInt(Request.QueryString["servicio"]) > 0
+                    && (EsPerfilGlobal(perfil) || perfil == 5 || perfil == 8)
+                    && Convert.ToString(Session["modulo"]).ToUpperInvariant().Contains("EXPERTICIA"));
         }
         string CondicionTodasDevoluciones()
         {
-            // Los estados 2, 6 y 10 también contienen ventas normales; deben tener una devolución vigente.
-            return @" AND (GTCLIENTESSERVICIOS.estadoProceso IN (3,7,11)
-                OR (GTCLIENTESSERVICIOS.estadoProceso IN (2,6,10) AND (
-                    (SELECT TOP(1) H.AreaDestino FROM VentasDevueltasHistorial H
-                     WHERE H.VentaId=GTCLIENTESSERVICIOS.sec ORDER BY H.Id DESC)
-                        = CASE WHEN GTCLIENTESSERVICIOS.estadoProceso=10 THEN N'Servicio al Cliente' ELSE N'Análisis' END
-                    OR EXISTS (SELECT 1 FROM GTFLUJOESTADO F
-                        WHERE F.idServicioFlujo=GTCLIENTESSERVICIOS.sec AND F.origen='FLUJO'
-                          AND F.estado='PENDIENTE' AND ISNULL(F.atendido,0)=0
-                          AND (F.mensajeEmisor LIKE N'Devuelto a %'
-                            OR F.mensajeEmisor LIKE N'Gestión completada y devuelta a Análisis:%')))))";
+            return HistorialDevueltasService.FiltroBandeja("GTCLIENTESSERVICIOS", 0, 0, true);
         }
         int ObtenerEstadoBandejaGestiones(int tipoUsuario)
         {
@@ -159,6 +161,11 @@ namespace AspxMvc.GestionTributaria
 
             if (!modoGestiones)
             {
+                if (EsVistaServicioCliente())
+                {
+                    lblFlujoTitulo.Text = "GESTIÓN DE SERVICIO AL CLIENTE";
+                    RadGrid1.MasterTableView.GetColumn("ESTADOPROC").Display = true;
+                }
                 RadGrid1.MasterTableView.GetColumn("ASIGNACION").Display = PuedeAsignarVentasAnalisis();
                 RadGrid1.CssClass += " analysis-grid";
                 return;
@@ -219,6 +226,7 @@ namespace AspxMvc.GestionTributaria
         }
         string CondicionFlujoPorUsuario(int tipoUsuario, int idUser)
         {
+            if (EsModoGestiones()) return string.Empty;
             if (UsuarioPuedeVerTodoEnFlujo(tipoUsuario))
                 return "";
             if (EsPerfilComercial(tipoUsuario))
@@ -232,7 +240,7 @@ namespace AspxMvc.GestionTributaria
                     + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
             }
             if (tipoUsuario == 5 || tipoUsuario == 8)
-                return " and (CLIENTES.idEjecutivoCuenta = " + idUser
+                return " and (GTCLIENTESSERVICIOS.asignacionUsuario = " + idUser + " or CLIENTES.idEjecutivoCuenta = " + idUser
                     + " or EXISTS (SELECT 1 FROM GTFLUJOESTADO WHERE GTFLUJOESTADO.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND GTFLUJOESTADO.idReceptor = " + idUser + "))";
             if (tipoUsuario == 4)
                 return "";
@@ -394,35 +402,16 @@ namespace AspxMvc.GestionTributaria
             {
                 cond += CondicionTodasDevoluciones();
             }
-            else if (soloDevueltos)
+            else if (soloDevueltos || EsModoGestiones())
             {
                 int estadoObjetivo = EsModoGestiones() ? estadoGestiones : 6;
-                if (estadoObjetivo > 0)
-                {
-                    cond += (estadoObjetivo == 3 ? " and GTCLIENTESSERVICIOS.estadoProceso IN (3,10)" : " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoObjetivo);
-                    bool global = EsPerfilGlobal(tipoUsuario);
-                    cond += HistorialDevueltasService.FiltroVigente("GTCLIENTESSERVICIOS") + " and EXISTS (SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo = GTCLIENTESSERVICIOS.sec AND ISNULL(F.origen, 'FLUJO') = 'FLUJO' "
-                        + (global ? "" : " AND F.idReceptor = " + idUser) + ")";
-                }
-                else
-                {
-                    cond += " and 1 = 0";
-                }
+                cond += estadoObjetivo > 0
+                    ? HistorialDevueltasService.FiltroBandeja("GTCLIENTESSERVICIOS", estadoObjetivo, idUser, EsPerfilGlobal(tipoUsuario))
+                    : " AND 1=0";
             }
-            else if (EsModoGestiones())
+            else if (EsVistaServicioCliente())
             {
-                cond += estadoGestiones > 0
-                    ? (estadoGestiones == 3 ? @" and (GTCLIENTESSERVICIOS.estadoProceso IN (3,10) OR (GTCLIENTESSERVICIOS.estadoProceso=1 AND
-                        (EXISTS(SELECT 1 FROM VentasDevueltasHistorial H WHERE H.VentaId=GTCLIENTESSERVICIOS.sec
-                            AND H.Id=(SELECT MAX(H2.Id) FROM VentasDevueltasHistorial H2 WHERE H2.VentaId=H.VentaId)
-                            AND H.Movimiento='FINALIZAR' AND H.AreaOrigen=N'Servicio al Cliente')
-                        OR EXISTS(SELECT 1 FROM FacturacionElectronicaGestion G WHERE G.VentaId=GTCLIENTESSERVICIOS.sec AND G.Estado='FINALIZADA'))))"
-                        : " and GTCLIENTESSERVICIOS.estadoProceso = " + estadoGestiones)
-                    : " and 1 = 0";
-                if (!string.IsNullOrEmpty(ddlFiltroEstado.SelectedValue) && ddlFiltroEstado.SelectedValue != "0")
-                    cond += ddlFiltroEstado.SelectedValue == "3"
-                        ? " and GTCLIENTESSERVICIOS.estadoProceso IN (3,10)"
-                        : " and GTCLIENTESSERVICIOS.estadoProceso=" + v.validaNumInt(ddlFiltroEstado.SelectedValue);
+                cond += " AND GTCLIENTESSERVICIOS.estadoProceso IN (3,10)";
             }
             else
             {
@@ -687,6 +676,8 @@ namespace AspxMvc.GestionTributaria
 
         protected bool PuedeRetornarAAnalisis(object estadoProceso)
         {
+            if (EsVistaServicioCliente())
+                return false;
             int estado = v.validaNumInt(Convert.ToString(estadoProceso));
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
             if (UsuarioPuedeVerTodoEnFlujo(tipoUsuario))
@@ -705,10 +696,7 @@ namespace AspxMvc.GestionTributaria
 
         protected bool MostrarEnvioServicioCliente(object estadoProceso, object servicio)
         {
-            return PuedeEnviarGestionA(estadoProceso, 3)
-                && (!EsServicioElectronico(servicio)
-                    || v.validaNumInt(Convert.ToString(estadoProceso)) == 2
-                    || v.validaNumInt(Convert.ToString(estadoProceso)) == 6);
+            return PuedeEnviarGestionA(estadoProceso, 3);
         }
 
         protected string TextoRetornoGestion(object servicio)
@@ -881,7 +869,7 @@ namespace AspxMvc.GestionTributaria
                 btnLiberarGestion.Visible = (esAnalista || servicioCliente) && idAnalistaAsignado == idUsuario && gestionAccesible;
                 lnkServicio.Enabled = !bloqueadaPorOtro && gestionAccesible;
                 lnkClaves.Enabled = !bloqueadaPorOtro;
-                string[] controlesGestion = { "txtGestionRetorno", "ddlDestinoComercial", "btnDevolverComercial", "btnDevolverAnalisis", "btnDevolverServicio", "btnDevolverCobranza", "btnEditarServicioCliente" };
+                string[] controlesGestion = { "txtGestionRetorno", "ddlDestinoComercial", "btnDevolverComercial", "btnDevolverAnalisis", "btnDevolverServicio", "btnDevolverCobranza" };
                 foreach (string idControl in controlesGestion)
                 {
                     WebControl control = item.FindControl(idControl) as WebControl;
@@ -902,7 +890,7 @@ namespace AspxMvc.GestionTributaria
                     var boton = (LinkButton)item.FindControl(botonesOrigen[destino]);
                     if (string.Equals(origen, areasOrigen[destino], StringComparison.OrdinalIgnoreCase) && boton.Visible)
                     {
-                        boton.Text = "↩ " + areasOrigen[destino] + " (origen)";
+                        boton.Text = "↩ Retornar a " + areasOrigen[destino] + " (origen)";
                         boton.CssClass += " flow-return-origin";
                         boton.ToolTip = "La devolución llegó desde " + origen;
                     }

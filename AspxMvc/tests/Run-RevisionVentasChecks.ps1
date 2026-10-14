@@ -32,7 +32,7 @@ Get-ChildItem -LiteralPath (Join-Path $projectRoot 'bin') -Filter '*.dll' | Copy
 [xml]$model = Get-Content -LiteralPath (Join-Path $projectRoot 'Datos\Model1.edmx') -Raw
 $namespaces = [Xml.XmlNamespaceManager]::new($model.NameTable)
 $namespaces.AddNamespace('s', 'http://schemas.microsoft.com/ado/2009/11/edm/ssdl')
-$tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES')
+$tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES','Mensajes')
 $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) {
     if ($tables -notcontains $table.GetAttribute('Name')) { continue }
     $columns = foreach ($column in $table.SelectNodes('s:Property', $namespaces)) {
@@ -44,8 +44,8 @@ $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) 
             $type += "($length)"
         }
         if ($type -in @('decimal','numeric')) { $type += "($($column.Precision),$($column.Scale))" }
-        if ($column.GetAttribute('Name') -eq 'sec' -and $table.GetAttribute('Name') -in @('GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS')) {
-            "[sec] int IDENTITY(1,1) NOT NULL PRIMARY KEY"
+        if (($column.GetAttribute('Name') -eq 'sec' -and $table.GetAttribute('Name') -in @('GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','GTFLUJOESTADO')) -or ($table.GetAttribute('Name') -eq 'Mensajes' -and $column.GetAttribute('Name') -eq 'MensajeID')) {
+            "[$($column.GetAttribute('Name'))] int IDENTITY(1,1) NOT NULL PRIMARY KEY"
             continue
         }
         $default = '0'
@@ -73,6 +73,10 @@ if (($databaseCreated -join '').Trim().StartsWith('1')) {
 }
 & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20260923_003_gestion_facturacion_electronica.sql')
 if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de gestión electrónica para las pruebas' }
+foreach ($script in @('20261008_001_facturas_manuales.sql','20261008_002_campos_facturas_manuales.sql')) {
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot ('db\' + $script))
+    if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de facturas para las pruebas' }
+}
 & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261013_001_historial_correo_y_requisitos_firma.sql')
 if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de requisitos y correos para las pruebas' }
 & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261013_003_estados_servicio_cliente.sql')
@@ -88,7 +92,7 @@ $executable = Join-Path $testBin 'RevisionChecks.dll'
 $runtimeBindings = ([xml][IO.File]::ReadAllText((Join-Path $projectRoot 'Web.config'))).configuration.runtime.OuterXml
 $configuration = $configuration.Replace('</configuration>', $runtimeBindings + '</configuration>')
 $configuration | Set-Content -LiteralPath "$executable.config" -Encoding UTF8
-& $compiler /nologo /target:library "/out:$executable" "/r:$testBin\AspxMvc.dll" /r:System.Data.dll /r:System.Web.dll /r:System.Web.Extensions.dll "/r:$testBin\EntityFramework.dll" "/r:$testBin\Telerik.Web.UI.dll" "/r:$testBin\MimeKit.dll" (Join-Path $PSScriptRoot 'RevisionVentasChecks.cs')
+& $compiler /nologo /target:library "/out:$executable" "/r:$testBin\AspxMvc.dll" /r:System.Data.dll /r:System.Web.dll /r:System.Web.Extensions.dll "/r:$testBin\EntityFramework.dll" "/r:$testBin\Telerik.Web.UI.dll" "/r:$testBin\MimeKit.dll" "/r:$testBin\MailKit.dll" (Join-Path $PSScriptRoot 'RevisionVentasChecks.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de comprobaciones' }
 $setup = New-Object AppDomainSetup
 $setup.ApplicationBase = $testBin

@@ -1,0 +1,16 @@
+#fePage .fe-client-heading { margin: 0; padding: 18px 20px 0; color: #075985; font-size: clamp(1.35rem, 2vw, 1.85rem); font-weight: 800; overflow-wrap: anywhere; }
+#fePage .fe-grid .fe-assignment { width: 100%; min-width: 0; padding: 7px 5px; font-size: .75rem; }
+#fePage .fe-invoice-modal .fe-input { border-color: #d4deea !important; background: #fff !important; color: #1e293b !important; box-shadow: none !important; }
+#fePage .fe-invoice-modal .fe-input[readonly] { cursor: default !important; }
+#fePage .fe-observation-open { border: 1px solid #7dd3fc; border-radius: 7px; padding: 6px 9px; background: #effaff; color: #0369a1; font: inherit; font-weight: 700; cursor: pointer; }
+#fePage .fe-observation-open:hover { background: #dff3ff; }
+#fePage .fe-observation-modal { position: fixed; inset: 0; z-index: 12000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .55); }
+#fePage .fe-observation-modal[hidden], #fePage .fe-observation-modal [hidden], #fePage .fe-observation-text[hidden] { display: none !important; }
+#fePage .fe-observation-dialog { width: min(620px, 100%); max-height: 80vh; overflow: auto; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(15, 23, 42, .25); }
+#fePage .fe-observation-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px; background: #eff8ff; border-bottom: 1px solid #dbeafe; }
+#fePage .fe-observation-heading h2 { margin: 0; color: #075985; font-size: 1.2rem; }
+#fePage .fe-observation-body { margin: 0; padding: 22px; color: #334155; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+#fePage .fe-observation-editor { padding: 22px; }
+#fePage .fe-observation-editor label { display: block; margin-bottom: 8px; color: #334155; font-weight: 600; }
+#fePage .fe-observation-editor textarea { resize: vertical; }
+#fePage .fe-observation-help { margin: 8px 0 16px; color: #64748b; font-size: .8rem; }

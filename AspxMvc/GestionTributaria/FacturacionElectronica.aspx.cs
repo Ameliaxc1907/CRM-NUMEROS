@@ -43,7 +43,6 @@ namespace AspxMvc.GestionTributaria
 
             txtBuscar.Attributes["list"] = "feSugerenciasBusqueda";
             chkCorreoAdjuntarEvidencia.InputAttributes["class"] = "radPreventDecorate";
-            chkFacturaFinalizada.InputAttributes["class"] = "radPreventDecorate";
 
             if (!IsPostBack)
             {
@@ -134,6 +133,60 @@ namespace AspxMvc.GestionTributaria
                 MostrarRespuestaRetorno(ventaId);
         }
 
+        private List<KeyValuePair<int, string>> usuariosAsignacion;
+
+        protected void gvVentas_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType != DataControlRowType.DataRow) return;
+            var fila = (DataRowView)e.Row.DataItem;
+            var lista = (DropDownList)e.Row.FindControl("ddlAsignacionGestion");
+            if (usuariosAsignacion == null) usuariosAsignacion = FacturacionElectronicaFlujoService.UsuariosServicioCliente();
+            lista.DataSource = usuariosAsignacion;
+            lista.DataValueField = "Key";
+            lista.DataTextField = "Value";
+            lista.DataBind();
+            lista.Items.Insert(0, new ListItem("Sin asignar", "0"));
+            lista.Items[0].Attributes["disabled"] = "disabled";
+            int asignado = LeerEntero(fila["AsignacionUsuario"]);
+            var seleccionado = lista.Items.FindByValue(asignado.ToString(CultureInfo.InvariantCulture));
+            if (seleccionado != null) seleccionado.Selected = true;
+            lista.Enabled = FacturacionElectronicaFlujoService.PuedeAsignarGestion(
+                LeerEntero(fila["EstadoProceso"]), asignado, UsuarioActual, LeerEntero(Session["tipouser"]));
+        }
+
+        protected bool PuedeAgregarObservacionVenta(object estado, object asignado)
+        {
+            return FacturacionElectronicaFlujoService.PuedeAgregarObservacion(LeerEntero(estado),
+                LeerEntero(asignado), UsuarioActual, LeerEntero(Session["tipouser"]));
+        }
+
+        protected void GuardarObservacionVenta_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                FacturacionElectronicaFlujoService.AgregarObservacion(LeerEntero(hfObservacionVentaId.Value),
+                    UsuarioActual, txtObservacionVenta.Text);
+                MostrarMensaje("Observación guardada correctamente.", true);
+            }
+            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
+            CargarVentas();
+        }
+
+        protected void AsignacionGestion_Changed(object sender, EventArgs e)
+        {
+            var lista = (DropDownList)sender;
+            var fila = (GridViewRow)lista.NamingContainer;
+            int ventaId = LeerEntero(gvVentas.DataKeys[fila.RowIndex].Value);
+            try
+            {
+                FacturacionElectronicaFlujoService.AsignarGestion(ventaId, LeerEntero(lista.SelectedValue), UsuarioActual);
+                if (hfVentaId.Value == ventaId.ToString(CultureInfo.InvariantCulture)) OcultarGestion();
+                MostrarMensaje("Asignación guardada correctamente.", true);
+            }
+            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
+            CargarVentas();
+        }
+
         protected void gvVentas_PageIndexChanging(object sender, GridViewPageEventArgs e)
         {
             gvVentas.PageIndex = e.NewPageIndex;
@@ -146,6 +199,12 @@ namespace AspxMvc.GestionTributaria
             int ventaId;
             if (!int.TryParse(Convert.ToString(e.CommandArgument), out ventaId) || ventaId <= 0)
                 return;
+
+            if (EsConsultaSupervisor && (e.CommandName == "Tomar" || e.CommandName == "Gestionar" || e.CommandName == "VerGestion"))
+            {
+                MostrarGestion(ventaId, true);
+                return;
+            }
 
             if (e.CommandName == "Tomar")
             {
@@ -479,10 +538,15 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        private bool EsConsultaSupervisor
+        {
+            get { return FacturacionElectronicaFlujoService.EsPerfilConsulta(LeerEntero(Session["tipouser"])); }
+        }
+
         protected bool PuedeCambiarEstado(object estado, object asignado, object gestion)
         {
             int actual = LeerEntero(estado), responsable = LeerEntero(asignado);
-            return UsuarioActual > 0 && ((actual == 10 && (responsable == 0 || responsable == UsuarioActual))
+            return !EsConsultaSupervisor && UsuarioActual > 0 && ((actual == 10 && (responsable == 0 || responsable == UsuarioActual))
                 || (actual == 1 && responsable == UsuarioActual && LeerEntero(gestion) == 1));
         }
 
@@ -493,6 +557,7 @@ namespace AspxMvc.GestionTributaria
 
         protected void EstadoGestion_Changed(object sender, EventArgs e)
         {
+            if (EsConsultaSupervisor) { CargarBandeja(); return; }
             var lista = (DropDownList)sender;
             int ventaId;
             if (!int.TryParse(lista.Attributes["data-venta"], out ventaId)) return;
@@ -536,6 +601,7 @@ namespace AspxMvc.GestionTributaria
         {
             int estado = LeerEntero(estadoProceso);
             int asignado = LeerEntero(asignacionUsuario);
+            if (EsConsultaSupervisor) return "VerGestion";
             if (estado == 1 && LeerEntero(tieneGestion) == 1)
                 return "VerGestion";
             if (estado != FacturacionElectronicaFlujoService.EstadoProceso)
@@ -546,6 +612,7 @@ namespace AspxMvc.GestionTributaria
         protected string ObtenerTextoAccion(object estadoProceso, object asignacionUsuario, object tieneGestion)
         {
             string comando = ObtenerComandoAccion(estadoProceso, asignacionUsuario, tieneGestion);
+            if (EsConsultaSupervisor) return "VER VENTA";
             if (comando == "Tomar") return "GESTIONAR";
             if (comando == "Gestionar") return "EN GESTIÓN";
             if (comando == "VerGestion") return "VER CIERRE";
@@ -567,6 +634,7 @@ namespace AspxMvc.GestionTributaria
 
         private void MostrarGestion(int ventaId, bool soloLectura)
         {
+            soloLectura = soloLectura || EsConsultaSupervisor;
             DataTable datos = new DataTable();
             using (SqlConnection conexion = new SqlConnection(cadenaConexion))
             using (SqlCommand comando = new SqlCommand(@"
@@ -604,6 +672,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
+            lblClienteGestion.Text = HttpUtility.HtmlEncode(Convert.ToString(fila["Cliente"]));
             string servicio = Convert.ToString(fila["Servicio"]);
             bool esFacturacion = FacturacionElectronicaFlujoService.EsFacturacionElectronica(servicio);
             string proveedor = esFacturacion
@@ -612,7 +681,7 @@ namespace AspxMvc.GestionTributaria
             lblTituloPagina.Text = esFacturacion
                 ? "Facturación Electrónica - " + proveedor
                 : "Firma Electrónica";
-            lblGestionTitulo.Text = (soloLectura ? "Cierre de la Orden " : "Gestionar Orden ") + proveedor;
+            lblGestionTitulo.Text = (soloLectura ? (estado == 1 ? "Cierre de la Orden " : "Consultar Orden ") : "Gestionar Orden ") + proveedor;
             ConfigurarCredencialesProveedor(LeerEntero(fila["idCliente"]), proveedor,
                 esFacturacion && !FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio));
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
@@ -663,6 +732,9 @@ namespace AspxMvc.GestionTributaria
             txtFacturaSistema.Text = datos == null ? string.Empty : datos.SistemaFacturacion;
             txtFacturaClienteNumeros.Text = datos == null ? string.Empty : datos.ClienteNumeros;
             txtFacturaRuc.Text = string.Empty;
+            hfFechaVentaOriginal.Value = datos == null || !datos.FechaVenta.HasValue ? string.Empty
+                : datos.FechaVenta.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            txtFacturaFecha.Text = hfFechaVentaOriginal.Value;
         }
 
         private decimal LeerImporteFactura(TextBox campo, string nombre, decimal? sugerido = null)
@@ -703,8 +775,7 @@ namespace AspxMvc.GestionTributaria
                     Telefono = txtFacturaTelefono.Text.Trim(), Correo = txtFacturaCorreo.Text.Trim(),
                     Concepto = txtFacturaConcepto.Text.Trim(), Detalle = txtFacturaDetalle.Text.Trim(),
                     Cantidad = cantidad, ValorUnitario = unitario, FacturacionIva0 = base0,
-                    FacturacionIva15 = base15, Iva15 = iva, Total = total,
-                    Observacion = txtFacturaObservacion.Text.Trim(), Finalizada = chkFacturaFinalizada.Checked
+                    FacturacionIva15 = base15, Iva15 = iva, Total = total, Observacion = null
                 });
                 LimpiarNuevaFactura();
                 CargarFacturasProceso(ventaId);
@@ -742,7 +813,6 @@ namespace AspxMvc.GestionTributaria
                 if (e.CommandName == "FinalizarFactura")
                 {
                     FacturacionElectronicaFlujoService.FinalizarFactura(ventaId, facturaId, UsuarioActual);
-                    if (hfFacturaId.Value == facturaId.ToString(CultureInfo.InvariantCulture)) chkFacturaFinalizada.Checked = true;
                     CargarFacturasProceso(ventaId);
                     MostrarMensaje("Registro marcado como finalizado.", true);
                     return;
@@ -762,14 +832,12 @@ namespace AspxMvc.GestionTributaria
                 txtFacturaCorreo.Text = factura.Correo ?? string.Empty;
                 txtFacturaConcepto.Text = factura.Concepto ?? string.Empty;
                 txtFacturaDetalle.Text = factura.Detalle ?? string.Empty;
-                txtFacturaObservacion.Text = factura.Observacion ?? string.Empty;
                 txtFacturaCantidad.Text = factura.Cantidad.ToString("0.####", CultureInfo.InvariantCulture);
                 txtFacturaUnitario.Text = factura.ValorUnitario.ToString("0.####", CultureInfo.InvariantCulture);
                 txtFacturaIva0.Text = factura.FacturacionIva0.ToString("0.00", CultureInfo.InvariantCulture);
                 txtFacturaIva15.Text = factura.FacturacionIva15.ToString("0.00", CultureInfo.InvariantCulture);
                 txtFacturaIva.Text = factura.Iva15.ToString("0.00", CultureInfo.InvariantCulture);
                 txtFacturaTotal.Text = factura.Total.ToString("0.00", CultureInfo.InvariantCulture);
-                chkFacturaFinalizada.Checked = factura.Finalizada;
                 btnAgregarFactura.Text = "Guardar cambios";
                 lblFacturaMensaje.Visible = false;
                 hfFacturaModalAbierto.Value = "1";
@@ -798,40 +866,24 @@ namespace AspxMvc.GestionTributaria
             txtFechaFinalizacion.Focus();
         }
 
-        protected void EstadoFactura_Changed(object sender, EventArgs e)
-        {
-            var lista = (DropDownList)sender;
-            int ventaId, facturaId;
-            if (Convert.ToBoolean(ViewState["FacturaSoloLectura"]) || !int.TryParse(hfVentaId.Value, out ventaId)
-                || !int.TryParse(lista.Attributes["data-factura"], out facturaId)) return;
-            try
-            {
-                FacturacionElectronicaFlujoService.CambiarEstadoFactura(ventaId, facturaId, UsuarioActual, lista.SelectedValue == "1");
-                CargarFacturasProceso(ventaId);
-            }
-            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
-        }
-
         private void LimpiarNuevaFactura()
         {
             hfFacturaModalAbierto.Value = "0";
             lblFacturaMensaje.Visible = false;
             hfFacturaId.Value = string.Empty;
-            txtFacturaFecha.Text = string.Empty;
+            txtFacturaFecha.Text = hfFechaVentaOriginal.Value;
             txtFacturaClienteFactura.Text = string.Empty;
             txtFacturaDireccion.Text = string.Empty;
             txtFacturaTelefono.Text = string.Empty;
             txtFacturaCorreo.Text = string.Empty;
             txtFacturaConcepto.Text = string.Empty;
             txtFacturaDetalle.Text = string.Empty;
-            txtFacturaObservacion.Text = string.Empty;
             txtFacturaCantidad.Text = string.Empty;
             txtFacturaUnitario.Text = string.Empty;
             txtFacturaIva0.Text = string.Empty;
             txtFacturaIva15.Text = string.Empty;
             txtFacturaIva.Text = string.Empty;
             txtFacturaTotal.Text = string.Empty;
-            chkFacturaFinalizada.Checked = false;
             btnAgregarFactura.Text = "Guardar factura";
         }
 
@@ -1179,6 +1231,7 @@ namespace AspxMvc.GestionTributaria
                     ISNULL(C.nombreRazonSocial, '') AS Cliente,
                     ISNULL(C.numeroIdentificacion, '') AS Identificacion,
                     S.descripcion AS Servicio,
+                    ISNULL(V.Observacion, '') AS ObservacionVenta,
                     COALESCE(NULLIF(LTRIM(RTRIM(V.Detalle)), ''), NULLIF(LTRIM(RTRIM(V.Especificaciones)), ''), '-') AS Detalle,
                     COALESCE(V.FechaVenta, V.fechaRegistro) AS FechaIngreso,
                     V.FechaEntrega,
