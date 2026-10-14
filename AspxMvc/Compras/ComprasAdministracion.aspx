@@ -243,7 +243,7 @@
             </tr>
         </table>
         <asp:Panel ID="pnlOrdenes" runat="server" Visible ="false">
-            <table style="width: 100%" class="margin-bottom-10">
+            <table style="width: 100%" class="margin-bottom-10" data-filtros-auto="1">
                 <tr>
                     <td colspan="4">
                         <h2 class="bottom-border">Buscar ordenes de compra autorizadas:  </h2>
@@ -264,7 +264,7 @@
                     </td>
                     <tr>
                         <td colspan="4" style="text-align: center">
-                            <asp:Button runat="server" ID="btnConsultar" Text="Consultar" CssClass="btn btn-info" OnClick="btnConsultar_Click" />
+                            <asp:Button runat="server" ID="btnConsultar" Text="Consultar" CssClass="btn btn-info" OnClick="btnConsultar_Click" data-consultar-auto="1" CausesValidation="false" />
                         </td>
                     </tr>
                 <tr>

@@ -261,10 +261,10 @@
             </div>
         </div>
 </asp:Panel><asp:Panel ID="pnlTablero" runat="server">
-            <div class="op-filter">
+            <div class="op-filter" data-filtros-auto="1">
                 <asp:TextBox ID="txtFiltro" runat="server" CssClass="op-input" placeholder="Buscar por cliente, servicio o responsable" />
                 <asp:DropDownList ID="ddlFiltroOrigen" runat="server" CssClass="op-select" style="max-width:180px"><asp:ListItem Value="">Todos los or&iacute;genes</asp:ListItem></asp:DropDownList>
-                <asp:Button ID="btnFiltrar" runat="server" Text="Filtrar" CssClass="op-btn op-btn-light" OnClick="btnFiltrar_Click" CausesValidation="false" />
+                <asp:Button ID="btnFiltrar" runat="server" Text="Filtrar" CssClass="op-btn op-btn-light" OnClick="btnFiltrar_Click" CausesValidation="false" data-consultar-auto="1" />
             </div>
             <div class="op-metric-grid"><asp:Literal ID="litMetricas" runat="server" /></div>
             <div class="op-new-leads"><asp:Literal ID="litNuevosRegistros" runat="server" /></div>

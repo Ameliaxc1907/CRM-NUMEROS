@@ -1,11 +1,28 @@
+param([switch]$FrameworkWorker, [string]$TestId)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$testRoot = Join-Path ([IO.Path]::GetTempPath()) 'crm_revision_tests_0510'
+if (!$TestId) { $TestId = [Guid]::NewGuid().ToString('N') }
+if ($TestId -notmatch '^[0-9a-f]{32}$') { throw 'Identificador de pruebas inválido' }
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('crm_revision_tests_' + $testId)
 $testBin = Join-Path $testRoot 'site\bin'
-$database = 'CRM_Revision_20261005_Checks'
+$database = 'CRM_Revision_Checks_' + $testId
 $connection = "Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=$database;Integrated Security=True;MultipleActiveResultSets=True;Encrypt=False"
 $msbuild = 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe'
 $compiler = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+if (!$FrameworkWorker) {
+    try {
+        & 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -NoProfile -File $PSCommandPath -FrameworkWorker -TestId $TestId
+        if ($LASTEXITCODE -ne 0) { throw 'Falló una comprobación' }
+    } finally {
+        $resolvedTestRoot = [IO.Path]::GetFullPath($testRoot)
+        $resolvedTemp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\') + '\'
+        if ($resolvedTestRoot.StartsWith($resolvedTemp, [StringComparison]::OrdinalIgnoreCase) -and (Split-Path -Leaf $resolvedTestRoot) -eq ('crm_revision_tests_' + $TestId)) {
+            if (Test-Path -LiteralPath $resolvedTestRoot) { Remove-Item -LiteralPath $resolvedTestRoot -Recurse -Force }
+        }
+    }
+    return
+}
+try {
 New-Item -ItemType Directory -Path $testBin -Force | Out-Null
 & $msbuild (Join-Path $projectRoot 'AspxMvc.csproj') /t:Build /p:Configuration=Debug /p:VisualStudioVersion=18.0 /v:quiet /nologo /clp:ErrorsOnly
 if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del CRM' }
@@ -15,7 +32,7 @@ Get-ChildItem -LiteralPath (Join-Path $projectRoot 'bin') -Filter '*.dll' | Copy
 [xml]$model = Get-Content -LiteralPath (Join-Path $projectRoot 'Datos\Model1.edmx') -Raw
 $namespaces = [Xml.XmlNamespaceManager]::new($model.NameTable)
 $namespaces.AddNamespace('s', 'http://schemas.microsoft.com/ado/2009/11/edm/ssdl')
-$tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','USUARIOTIPO','MENU','MENUACCESO','PERFILES')
+$tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES')
 $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) {
     if ($tables -notcontains $table.GetAttribute('Name')) { continue }
     $columns = foreach ($column in $table.SelectNodes('s:Property', $namespaces)) {
@@ -27,6 +44,10 @@ $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) 
             $type += "($length)"
         }
         if ($type -in @('decimal','numeric')) { $type += "($($column.Precision),$($column.Scale))" }
+        if ($column.GetAttribute('Name') -eq 'sec' -and $table.GetAttribute('Name') -in @('GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS')) {
+            "[sec] int IDENTITY(1,1) NOT NULL PRIMARY KEY"
+            continue
+        }
         $default = '0'
         if ($baseType -in @('nvarchar','varchar','nchar','char','text','ntext')) { $default = "''" }
         if ($baseType -in @('datetime','date','smalldatetime','datetime2')) { $default = "'20261005'" }
@@ -52,6 +73,10 @@ if (($databaseCreated -join '').Trim().StartsWith('1')) {
 }
 & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20260923_003_gestion_facturacion_electronica.sql')
 if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de gestión electrónica para las pruebas' }
+& sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261013_001_historial_correo_y_requisitos_firma.sql')
+if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de requisitos y correos para las pruebas' }
+& sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261013_003_estados_servicio_cliente.sql')
+if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de estados de Servicio al Cliente' }
 1..2 | ForEach-Object {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261005_001_revision_ventas.sql')
     if ($LASTEXITCODE -ne 0) { throw 'Falló la migración o su segunda ejecución' }
@@ -59,9 +84,29 @@ if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de gestión electrónica par
 $configuration = @"
 <?xml version="1.0" encoding="utf-8"?><configuration><configSections><section name="entityFramework" type="System.Data.Entity.Internal.ConfigFile.EntityFrameworkSection, EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" requirePermission="false" /></configSections><connectionStrings><add name="DB_9AE444_facturacionAvConnectionString" providerName="System.Data.SqlClient" connectionString="$connection" /><add name="DB_9AE444_facturacionAvEntities" providerName="System.Data.EntityClient" connectionString="metadata=res://*/Datos.Model1.csdl|res://*/Datos.Model1.ssdl|res://*/Datos.Model1.msl;provider=System.Data.SqlClient;provider connection string=&quot;$connection&quot;" /></connectionStrings><entityFramework><providers><provider invariantName="System.Data.SqlClient" type="System.Data.Entity.SqlServer.SqlProviderServices, EntityFramework.SqlServer" /></providers></entityFramework></configuration>
 "@
-$executable = Join-Path $testBin 'RevisionChecks.exe'
+$executable = Join-Path $testBin 'RevisionChecks.dll'
+$runtimeBindings = ([xml][IO.File]::ReadAllText((Join-Path $projectRoot 'Web.config'))).configuration.runtime.OuterXml
+$configuration = $configuration.Replace('</configuration>', $runtimeBindings + '</configuration>')
 $configuration | Set-Content -LiteralPath "$executable.config" -Encoding UTF8
-& $compiler /nologo "/out:$executable" "/r:$testBin\AspxMvc.dll" /r:System.Data.dll /r:System.Web.dll /r:System.Web.Extensions.dll "/r:$testBin\EntityFramework.dll" "/r:$testBin\Telerik.Web.UI.dll" (Join-Path $PSScriptRoot 'RevisionVentasChecks.cs')
+& $compiler /nologo /target:library "/out:$executable" "/r:$testBin\AspxMvc.dll" /r:System.Data.dll /r:System.Web.dll /r:System.Web.Extensions.dll "/r:$testBin\EntityFramework.dll" "/r:$testBin\Telerik.Web.UI.dll" "/r:$testBin\MimeKit.dll" (Join-Path $PSScriptRoot 'RevisionVentasChecks.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de comprobaciones' }
-& $executable $connection
-if ($LASTEXITCODE -ne 0) { throw 'Falló una comprobación' }
+$setup = New-Object AppDomainSetup
+$setup.ApplicationBase = $testBin
+$setup.ConfigurationFile = "$executable.config"
+$runnerType = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($executable)).GetType('RevisionChecksRunner')
+$domain = [AppDomain]::CreateDomain('RevisionChecks', $null, $setup)
+try {
+    $runner = $domain.CreateInstanceFromAndUnwrap($executable, 'RevisionChecksRunner')
+    $runnerArguments = New-Object object[] 2
+    $runnerArguments[0] = [string]$connection
+    $runnerArguments[1] = [string]$projectRoot
+    if ($runnerType.GetMethod('Run').Invoke($runner, $runnerArguments) -ne 0) { throw 'Falló una comprobación' }
+} finally { [AppDomain]::Unload($domain) }
+} catch {
+    Write-Error $_ -ErrorAction Continue
+    throw
+} finally {
+    if ($database -match '^CRM_Revision_Checks_[0-9a-f]{32}$') {
+        & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -Q "IF DB_ID(N'$database') IS NOT NULL BEGIN ALTER DATABASE [$database] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$database]; END;" | Out-Null
+    }
+}

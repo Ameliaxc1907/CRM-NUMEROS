@@ -4210,7 +4210,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="toolbar">
+                        <div class="toolbar" data-filtros-auto="1">
                             <div class="toolbar-group">
                                 <div class="field">
                                     <label>Tipo de reporte</label>
@@ -4254,7 +4254,7 @@
                                 </asp:PlaceHolder>
                             </div>
                             <div class="toolbar-group">
-                                <asp:Button ID="btnFiltrar" runat="server" CssClass="btn-primary-soft" Text="Generar" OnClick="btnFiltrar_Click" />
+                                <asp:Button ID="btnFiltrar" runat="server" CssClass="btn-primary-soft" Text="Generar" OnClick="btnFiltrar_Click" data-consultar-auto="1" CausesValidation="false" />
                                 <asp:Button ID="btnExportar" runat="server" CssClass="btn-primary-soft" Text="Exportar Excel" OnClick="btnExportar_Click" OnClientClick="return exportarReporteExcel();" CausesValidation="false" UseSubmitBehavior="false" />
                             </div>
                         </div>
@@ -4353,7 +4353,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="toolbar">
+                        <div class="toolbar" data-filtros-auto="1">
                             <div class="toolbar-group">
                                 <div class="field">
                                     <label>Colaborador</label>
@@ -4369,7 +4369,7 @@
                                 </div>
                             </div>
                             <div class="toolbar-group">
-                                <asp:Button ID="btnFiltrarAuditoria" runat="server" CssClass="btn-primary-soft" Text="Filtrar" OnClick="btnFiltrarAuditoria_Click" />
+                                <asp:Button ID="btnFiltrarAuditoria" runat="server" CssClass="btn-primary-soft" Text="Filtrar" OnClick="btnFiltrarAuditoria_Click" data-consultar-auto="1" CausesValidation="false" />
                                 <asp:Button ID="btnLimpiarAuditoria" runat="server" CssClass="btn-primary-soft" Text="Limpiar" OnClick="btnLimpiarAuditoria_Click" />
                                 <button type="button" class="btn-primary-soft" onclick="return exportarAuditoria('excel');">Excel</button>
                                 <button type="button" class="btn-primary-soft" onclick="return exportarAuditoria('pdf');">PDF</button>
@@ -5113,7 +5113,7 @@
                             <p>Consolidado por colaborador con detalle diario y decision sobre dias de descanso.</p>
                         </div>
                     </div>
-                    <div class="toolbar">
+                    <div class="toolbar" data-filtros-auto="1">
                         <div class="toolbar-group">
                             <div class="field">
                                 <label>Fecha de inicio</label>
@@ -5125,7 +5125,7 @@
                             </div>
                         </div>
                         <div class="toolbar-group">
-                            <asp:Button ID="btnFiltrarGerencial" runat="server" CssClass="btn-primary-soft" Text="Generar reporte" OnClick="btnFiltrarGerencial_Click" />
+                            <asp:Button ID="btnFiltrarGerencial" runat="server" CssClass="btn-primary-soft" Text="Generar reporte" OnClick="btnFiltrarGerencial_Click" data-consultar-auto="1" CausesValidation="false" />
                         </div>
                     </div>
                     <div class="table-wrap">

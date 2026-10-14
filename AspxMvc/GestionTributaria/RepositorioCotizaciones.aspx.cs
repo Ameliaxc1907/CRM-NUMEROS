@@ -112,7 +112,7 @@ namespace AspxMvc.GestionTributaria
                             AND LTRIM(RTRIM(ISNULL(CotizacionNueva.NumCotizacion,''))) = LTRIM(RTRIM(ISNULL(GTCLIENTESSERVICIOS.NumCotizacion,'')))
                       )
                   ) " + filtros + @"
-                ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC";
+                ORDER BY GTCLIENTESSERVICIOS.sec DESC";
         }
 
         private string ExpresionEstadoCotizacion()

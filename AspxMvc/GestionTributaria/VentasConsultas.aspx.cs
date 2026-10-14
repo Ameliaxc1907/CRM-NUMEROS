@@ -116,7 +116,7 @@ namespace AspxMvc.GestionTributaria
                 "LEFT JOIN GTPUNTOVENTAPARAM ON GTPUNTOVENTAPARAM.idPuntoVenta = CLIENTES.origen " +
                 "WHERE ISNULL(GTCLIENTESSERVICIOS.ESTADO,'') <> 'COTIZACION' " +
                 filtrosConsulta +
-                " ORDER BY GTCLIENTESSERVICIOS.fechaRegistro DESC, GTCLIENTESSERVICIOS.sec DESC",
+                " ORDER BY GTCLIENTESSERVICIOS.sec DESC",
                 parametros.Count == 0 ? null : parametros.ToArray());
 
             return resultado != null && resultado.Tables.Count > 0
@@ -182,7 +182,7 @@ namespace AspxMvc.GestionTributaria
             if (txtBusquedaPrincipal.Entries.Count > 0)
                 return (txtBusquedaPrincipal.Entries[0].Text ?? string.Empty).Trim();
 
-            return (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
+            return Clases.FiltrosAutomaticos.Texto(this, txtBusquedaPrincipal, txtBusquedaPrincipal.Text).Trim();
         }
 
         private int ObtenerIdClienteSeleccionado()

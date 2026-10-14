@@ -584,7 +584,7 @@ namespace AspxMvc
                 + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                 + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente "
                 + joinVendedorNormalizado()
-                + " WHERE GTCLIENTESSERVICIOS.ESTADO = 'COORDINADORC' AND estadoAprobado IN ('PENDIENTE','Pendiente Aprobación') " + cond + " order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
+                + " WHERE GTCLIENTESSERVICIOS.ESTADO = 'COORDINADORC' AND estadoAprobado IN ('PENDIENTE','Pendiente Aprobación') " + cond + " order by GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
             RadGrid1.DataSource = dt;
             RadGrid1.DataBind();
             lblValor2.Text = dt.Rows.Count.ToString();
@@ -601,7 +601,7 @@ namespace AspxMvc
                 + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                 + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente "
                 + joinVendedorNormalizado()
-                + " WHERE GTCLIENTESSERVICIOS.ESTADO = 'PROCESADO' AND estadoAprobado IN ('PENDIENTE','Pendiente Aprobación') order by GTCLIENTESSERVICIOS.anio,GTCLIENTESSERVICIOS.mes", null).Tables[0];
+                + " WHERE GTCLIENTESSERVICIOS.ESTADO = 'PROCESADO' AND estadoAprobado IN ('PENDIENTE','Pendiente Aprobación') order by GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
             RadGrid1.DataSource = dt;
             RadGrid1.DataBind();
             lblValor2.Text = dt.Rows.Count.ToString();

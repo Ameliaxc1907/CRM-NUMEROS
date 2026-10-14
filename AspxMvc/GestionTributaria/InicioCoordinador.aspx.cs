@@ -111,7 +111,7 @@ namespace AspxMvc.GestionTributaria
                   AND UPPER(LTRIM(RTRIM(ISNULL(S.aprobacion, '')))) = 'PENDIENTE COORDINADOR COMERCIAL'
                   AND UPPER(LTRIM(RTRIM(ISNULL(S.estado, '')))) <> 'COTIZACION'
                   AND ISNULL(S.estadoEliminado, 'NO') <> 'SI'
-                ORDER BY S.fechaVenta DESC, S.sec DESC";
+                ORDER BY S.sec DESC";
 
             DataSet datos = new Clases.sqlMetodos().EjecutarConsulta(consulta, null);
             return datos != null && datos.Tables.Count > 0

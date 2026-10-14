@@ -900,7 +900,7 @@
                 <asp:Button ID="btnFiltrar" runat="server" Text="Buscar" CssClass="radPreventDecorate h-btn" OnClick="btnFiltrar_Click" CausesValidation="false"  data-consultar-auto="1"/>
             </div>
 
-            <details class="sc-advanced-filters">
+            <details class="sc-advanced-filters" data-filtros-auto="1">
                 <summary>
                     <div style="display:inline-flex;align-items:center;gap:6px;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -933,7 +933,7 @@
                     </div>
                     <div class="sc-filter-actions">
                         <asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="radPreventDecorate h-btn-secondary" OnClick="btnLimpiar_Click" CausesValidation="false" />
-                        <asp:Button ID="btnFiltrarAvanzado" runat="server" Text="Aplicar" CssClass="radPreventDecorate h-btn" OnClick="btnFiltrar_Click" CausesValidation="false" />
+                        <asp:Button ID="btnFiltrarAvanzado" runat="server" Text="Aplicar" CssClass="radPreventDecorate h-btn" OnClick="btnFiltrar_Click" CausesValidation="false" data-consultar-auto="1" />
                     </div>
                 </div>
             </details>

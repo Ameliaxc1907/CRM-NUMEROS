@@ -48,23 +48,29 @@
     function vincular(campo, ejecutar) {
         if (campo.dataset.filtroVinculado || campo.readOnly || campo.disabled) return;
         campo.dataset.filtroVinculado = '1';
+        function postbackPropio() {
+            return /__doPostBack|WebForm_DoPostBack/.test((campo.getAttribute('onchange') || '') + (campo.getAttribute('onclick') || ''));
+        }
         campo.addEventListener('input', function (evento) {
+            if (campo.type === 'checkbox' && postbackPropio()) return;
             if (!evento.isComposing && campo.type !== 'date' && campo.tagName !== 'SELECT') programar(campo, ejecutar, 550);
         });
         campo.addEventListener('compositionend', function () { programar(campo, ejecutar, 550); });
         campo.addEventListener('change', function () {
-            if (!campo.getAttribute('onchange') || !/__doPostBack|WebForm_DoPostBack/.test(campo.getAttribute('onchange')))
+            if (!postbackPropio())
                 programar(campo, ejecutar, 120);
         });
         campo.addEventListener('keydown', function (evento) {
-            if (evento.key === 'Enter') { evento.preventDefault(); programar(campo, ejecutar, 0); }
+            if (evento.key === 'Enter' && campo.type !== 'checkbox') { evento.preventDefault(); programar(campo, ejecutar, 0); }
         });
     }
 
     function inicializar() {
-        Array.prototype.forEach.call(document.querySelectorAll('[data-filtro-boton]'), function (campo) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-filtro-boton]'), function (control) {
+            var campo = control.matches('input, select, textarea') ? control : control.querySelector('input:not([type="hidden"])');
+            if (!campo) return;
             vincular(campo, function () {
-                var boton = document.getElementById(campo.getAttribute('data-filtro-boton'));
+                var boton = document.getElementById(control.getAttribute('data-filtro-boton'));
                 if (boton) boton.click();
             });
         });
@@ -95,8 +101,8 @@
             if (recordar) {
                 var campo = document.getElementById(recordar.id);
                 if (campo) {
-                    campo.focus();
-                    if (pendiente && pendiente.id === campo.id) campo.value = pendiente.valor;
+                    campo.value = pendiente && pendiente.id === campo.id ? pendiente.valor : recordar.valor;
+                    campo.focus({ preventScroll: true });
                     if (typeof campo.setSelectionRange === 'function' && recordar.inicio !== null)
                         try { campo.setSelectionRange(recordar.inicio, recordar.fin); } catch (e) { }
                 }

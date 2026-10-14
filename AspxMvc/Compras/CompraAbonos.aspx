@@ -23,6 +23,7 @@
         <asp:Label ID="lblIdAbono" runat="server" Visible="False"></asp:Label>
 
         <table class="nav-justified">
+            <tbody data-filtros-auto="1">
 
             <tr>
                 <td colspan="4" class="text-center label-info">
@@ -113,11 +114,13 @@
                         <asp:ListItem Value="N">NO AUTORIZADO</asp:ListItem>
                         <asp:ListItem Value="I">NO ENVIADO</asp:ListItem>
                     </asp:DropDownList>
-                    <asp:Button ID="Button1" runat="server" CausesValidation="False" CssClass="btn btn-primary " OnClick="Button1_Click" Text="Consultar" />
+                    <asp:Button ID="Button1" runat="server" CausesValidation="False" CssClass="btn btn-primary " OnClick="Button1_Click" Text="Consultar" data-consultar-auto="1" />
                     <CR:CrystalReportSource ID="CrystalReportSource1" runat="server">
         </CR:CrystalReportSource>
                 </td>
             </tr>
+            </tbody>
+            <tbody>
             <tr>
                 <td colspan="4" style="margin: 0 auto">
                     <asp:GridView ID="GridView1" runat="server" AllowPaging="True" AutoGenerateColumns="False" CellPadding="4" ForeColor="#333333" GridLines="None" OnPageIndexChanging="GridView1_PageIndexChanging" OnSelectedIndexChanging="GridView1_SelectedIndexChanging" Width="100%" Font-Size="Small" PageSize="5">
@@ -203,8 +206,7 @@
                     </asp:GridView>
                 </td>
             </tr>
-
-
+            </tbody>
         </table>
 
         <telerik:RadMultiPage runat="server" ID="RadMultiPage2" CssClass="innerMultiPage" SelectedIndex="0">

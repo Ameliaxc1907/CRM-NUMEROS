@@ -15,6 +15,7 @@ namespace AspxMvc.GestionTributaria
         {
             switch (estado)
             {
+                case 1: return "Finalizado";
                 case 2: case 6: return "Análisis";
                 case 7: return "Comercial";
                 case 3: case 10: return "Servicio al Cliente";
@@ -27,19 +28,28 @@ namespace AspxMvc.GestionTributaria
         {
             return " AND EXISTS (SELECT 1 FROM VentasDevueltasHistorial H WHERE H.VentaId=" + alias + @".sec
                 AND H.Id=(SELECT MAX(H2.Id) FROM VentasDevueltasHistorial H2 WHERE H2.VentaId=H.VentaId)
-                AND H.AreaOrigen<>H.AreaDestino AND H.AreaDestino=CASE
+                AND H.Movimiento IN ('DEVOLUCION','RETORNO') AND H.AreaOrigen<>H.AreaDestino AND H.AreaDestino=CASE
                     WHEN " + alias + @".estadoProceso IN (3,10) THEN N'Servicio al Cliente'
                     WHEN " + alias + @".estadoProceso IN (2,6) THEN N'Análisis'
                     WHEN " + alias + @".estadoProceso=7 THEN N'Comercial'
                     WHEN " + alias + @".estadoProceso=11 THEN N'Cobranza' END)";
         }
 
+        internal static string NombreDepartamento(string nombre)
+        {
+            var comparador = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
+            return new[] { "Comercial", "Análisis", "Cobranza", "Servicio al Cliente" }.FirstOrDefault(area =>
+                comparador.Compare(area, (nombre ?? string.Empty).Trim(),
+                    System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) == 0) ?? string.Empty;
+        }
+
         internal static string DepartamentoOrigen(int ventaId)
         {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                return db.Database.SqlQuery<string>(@"SELECT TOP(1) AreaOrigen FROM VentasDevueltasHistorial
-                    WHERE VentaId=@venta AND AreaOrigen<>AreaDestino ORDER BY Id DESC",
-                    new SqlParameter("@venta", ventaId)).FirstOrDefault() ?? string.Empty;
+                return NombreDepartamento(db.Database.SqlQuery<string>(@"SELECT TOP(1) AreaOrigen FROM VentasDevueltasHistorial
+                    WHERE VentaId=@venta AND Movimiento IN ('DEVOLUCION','RETORNO') AND AreaOrigen<>AreaDestino
+                        AND AreaDestino IN (N'Comercial',N'Análisis',N'Cobranza',N'Servicio al Cliente') ORDER BY Id DESC",
+                    new SqlParameter("@venta", ventaId)).FirstOrDefault());
         }
 
         internal static void PrepararDestinos(System.Web.UI.WebControls.DropDownList lista, int ventaId, string areaActual)
@@ -135,6 +145,7 @@ namespace AspxMvc.GestionTributaria
                     OR EXISTS(SELECT 1 FROM GTCLIENTESSERVICIOS V WHERE V.sec=H.VentaId AND V.asignacionUsuario=@usuario)
                     OR EXISTS(SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo=H.VentaId AND F.idReceptor=@usuario))
                   AND (@venta=0 OR H.VentaId=@venta)
+                  AND H.Movimiento IN ('DEVOLUCION','RETORNO')
                   AND (@busqueda='' OR H.Proceso LIKE @patron OR H.Cliente LIKE @patron OR H.Servicio LIKE @patron
                        OR CONVERT(varchar(20),H.VentaId)=@busqueda)
                   AND (@movimiento='' OR H.Movimiento=@movimiento)

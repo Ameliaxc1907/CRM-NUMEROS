@@ -319,21 +319,7 @@ namespace AspxMvc.GestionTributaria
                   AND (UPPER(ISNULL(S.estadoAprobado, '')) = 'APROBADO' OR UPPER(ISNULL(S.estadoAprobado, '')) LIKE 'PENDIENTE%')
                   AND " + ConstruirFiltroAlcance(tipoUsuario) + ConstruirFiltrosPantalla() + @"
                 ORDER BY
-                    CASE
-                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.90 THEN 4
-                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.75 THEN 3
-                        WHEN ISNULL(PC.PercentilValor, 0) >= 0.50 THEN 2
-                        ELSE 1
-                    END DESC,
-                    ISNULL(PC.ValorCliente, 0) DESC,
-                    CASE
-                        WHEN S.FechaEntrega IS NOT NULL AND CAST(S.FechaEntrega AS date) < CONVERT(date, GETDATE()) THEN 0
-                        WHEN S.FechaEntrega IS NOT NULL AND CAST(S.FechaEntrega AS date) <= DATEADD(day, 3, CONVERT(date, GETDATE())) THEN 1
-                        WHEN S.FechaEntrega IS NULL THEN 3
-                        ELSE 2
-                    END,
-                    S.FechaEntrega,
-                    COALESCE(S.fechaVenta, S.fechaRegistro) DESC";
+                    S.sec DESC";
 
             using (SqlConnection conn = new SqlConnection(connStr))
             using (SqlCommand cmd = new SqlCommand(consulta, conn))

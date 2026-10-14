@@ -594,6 +594,12 @@ namespace AspxMvc.GestionTributaria
                     l.Descripcion = db.GTSERVICIOREQUISITOS.Single(b => b.sec == l.Id).requisito;
                     lr.Add(l);
                 }
+                if (ddlServicios.SelectedItem != null && ddlServicios.SelectedItem.Text.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    int clienteId = v.validaNumInt(lblIdCliente.Text);
+                    string tipoFirma = db.CLIENTES.Where(c => c.codCliente == clienteId).Select(c => c.tipo_cliente).FirstOrDefault() == "2" ? "EMPRESA" : "NATURAL";
+                    lr = AspxMvc.GestionTributaria.VentaRevisionService.RequisitosFirmaServicio(db, idServicio, tipoFirma);
+                }
                 try
                 {
                     if (lr.Count > 0)
@@ -762,7 +768,7 @@ namespace AspxMvc.GestionTributaria
                  + " GTSERVICIOTIPO ON GTCLIENTESSERVICIOS.IDSERVICIOTIPO = GTSERVICIOTIPO.idTipoServicio left outer JOIN "
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente left outer JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ESTADOAPROBADO IN ('PENDIENTE','Pendiente Aprobación') order by GTCLIENTESSERVICIOS.fechaRegistro DESC,GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ESTADOAPROBADO IN ('PENDIENTE','Pendiente Aprobación') order by GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
             RadGrid1.DataSource = dt;
             RadGrid1.DataBind();
 
@@ -773,7 +779,7 @@ namespace AspxMvc.GestionTributaria
                  + " GTSERVICIOTIPO ON GTCLIENTESSERVICIOS.IDSERVICIOTIPO = GTSERVICIOTIPO.idTipoServicio left outer JOIN "
                  + " GTSERVICIOS ON GTCLIENTESSERVICIOS.idServicio = GTSERVICIOS.idServicio left outer JOIN "
                  + " CLIENTES ON GTCLIENTESSERVICIOS.idCliente = CLIENTES.codCliente left outer JOIN "
-                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ESTADOAPROBADO = 'APROBADO' order by GTCLIENTESSERVICIOS.fechaRegistro DESC,GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
+                 + " VENDEDOR ON GTCLIENTESSERVICIOS.idVendedor1 = VENDEDOR.sec WHERE idCliente = " + lblIdCliente.Text + " AND GTCLIENTESSERVICIOS.ESTADO <> 'ELIMINADO' AND ESTADOAPROBADO = 'APROBADO' order by GTCLIENTESSERVICIOS.sec DESC", null).Tables[0];
             RadGrid2.DataSource = dt;
             RadGrid2.DataBind();
         }

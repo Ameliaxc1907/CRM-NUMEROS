@@ -55,6 +55,8 @@
     </Compile>
     <Content Include="GestionTributaria\HistorialCliente.ascx" />
     <Content Include="db\20261013_001_historial_correo_y_requisitos_firma.sql" />
+    <Content Include="db\20261013_002_requisitos_firma_natural_sociedad.sql" />
+    <Content Include="db\20261013_003_estados_servicio_cliente.sql" />
     <Compile Include="GestionTributaria\VentaRevisionService.cs" />
     <Compile Include="GestionTributaria\RevisionVentas.ashx.cs">
       <DependentUpon>RevisionVentas.ashx</DependentUpon>

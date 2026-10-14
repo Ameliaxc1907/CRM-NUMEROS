@@ -434,6 +434,51 @@ namespace AspxMvc
             }
         }
 
+        internal static bool GestionarServicioCliente(int ventaId, int usuarioId, string estado)
+        {
+            if (estado != "3" && estado != "3-GESTION" && estado != "1") return false;
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                var venta = db.GTCLIENTESSERVICIOS.SqlQuery(@"SELECT V.* FROM GTCLIENTESSERVICIOS V WITH (UPDLOCK,HOLDLOCK)
+                    INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                    WHERE V.sec=@venta AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                        AND UPPER(ISNULL(V.estado,'')) NOT IN ('ELIMINADO','COTIZACION')
+                        AND S.descripcion COLLATE Latin1_General_CI_AI NOT IN ('FACTURACION ELECTRONICA','PAQUETE DE FACTURACION','FIRMA ELECTRONICA')
+                        AND (V.estadoProceso=3 OR (V.estadoProceso=1 AND EXISTS(SELECT 1 FROM VentasDevueltasHistorial H
+                            WHERE H.VentaId=V.sec AND H.Id=(SELECT MAX(H2.Id) FROM VentasDevueltasHistorial H2 WHERE H2.VentaId=V.sec)
+                            AND H.Movimiento='FINALIZAR' AND H.AreaOrigen=N'Servicio al Cliente')))
+                        AND (ISNULL(V.asignacionUsuario,0)=0 OR V.asignacionUsuario=@usuario)
+                        AND EXISTS(SELECT 1 FROM Usuario U WHERE U.usu_secuencial=@usuario AND U.usu_estado='A'
+                            AND U.tipoUsuario IN (1,5,7,8,13))", new SqlParameter("@venta", ventaId),
+                    new SqlParameter("@usuario", usuarioId)).FirstOrDefault();
+                if (venta == null) return false;
+                int anterior = venta.estadoProceso.GetValueOrDefault();
+                if (estado == "1")
+                {
+                    if (GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(ventaId))
+                        throw new InvalidOperationException("Esta orden debe finalizarse desde Seguimiento después de contestación.");
+                    var servicio = db.GTSERVICIOS.First(s => s.idServicio == venta.idServicio);
+                    string error;
+                    if (GestionTributaria.HerenciaStore.EsHerencia(servicio.idServicio, servicio.descripcion)
+                        && !GestionTributaria.HerenciaStore.PuedeFinalizar(ventaId, out error))
+                        throw new InvalidOperationException(error);
+                    if (GestionTributaria.AnexoPatrimonialStore.EsAnexoPatrimonial(servicio.idServicio, servicio.descripcion)
+                        && !GestionTributaria.AnexoPatrimonialStore.ObtenerEstadoAnalisis(ventaId).PuedeFinalizar)
+                        throw new InvalidOperationException("Complete la validación del Anexo Patrimonial antes de finalizar.");
+                }
+                venta.estadoProceso = estado == "1" ? 1 : 3;
+                venta.asignacionUsuario = estado == "3" ? (int?)null : usuarioId;
+                if (anterior != venta.estadoProceso)
+                    GestionTributaria.HistorialDevueltasService.Registrar(db, ventaId, anterior,
+                        venta.estadoProceso.Value, estado == "1" ? "FINALIZAR" : "REABRIR",
+                        estado == "1" ? "Servicio finalizado por Servicio al Cliente." : "Servicio reabierto en Servicio al Cliente.", usuarioId);
+                db.SaveChanges();
+                transaccion.Commit();
+                return true;
+            }
+        }
+
         public static bool FinalizarVenta(int idVenta, int emisorId)
         {
             if (GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(idVenta))
@@ -443,6 +488,9 @@ namespace AspxMvc
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
                 if (venta == null || EsCotizacion(venta))
                     return false;
+
+                if (venta.estadoProceso == 3)
+                    return GestionarServicioCliente(idVenta, emisorId, "1");
 
                 venta.estadoProceso = 1;
                 venta.asignacionUsuario = null;

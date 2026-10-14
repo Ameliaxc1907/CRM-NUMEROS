@@ -175,7 +175,7 @@ namespace AspxMvc.GestionTributaria
             if (txtBusquedaPrincipal.Entries.Count > 0)
                 return (txtBusquedaPrincipal.Entries[0].Text ?? string.Empty).Trim();
 
-            return (txtBusquedaPrincipal.Text ?? string.Empty).Trim();
+            return Clases.FiltrosAutomaticos.Texto(this, txtBusquedaPrincipal, txtBusquedaPrincipal.Text).Trim();
         }
 
         private static string CrearPatronBusqueda(string filtro)

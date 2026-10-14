@@ -101,6 +101,9 @@ namespace AspxMvc.GestionTributaria
                 CROSS APPLY (SELECT TOP(1) * FROM VentasDevueltasHistorial WHERE VentaId=V.sec ORDER BY Id DESC) H
                 WHERE (V.estadoProceso=@estado OR (@estado=3 AND V.estadoProceso=10) OR (@estado=6 AND V.estadoProceso=2))
                   AND V.estado='PROCESADO' AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                  AND H.Movimiento IN ('DEVOLUCION','RETORNO') AND H.AreaOrigen<>H.AreaDestino
+                  AND H.AreaDestino=CASE WHEN @estado=3 THEN N'Servicio al Cliente' WHEN @estado=6 THEN N'Análisis'
+                      WHEN @estado=7 THEN N'Comercial' WHEN @estado=11 THEN N'Cobranza' END
                   AND (EXISTS(SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo=V.sec
                       AND ISNULL(F.origen,'FLUJO')='FLUJO' AND F.estado='PENDIENTE' AND ISNULL(F.atendido,0)=0
                       AND (@global=1 OR F.idReceptor=@usuario))

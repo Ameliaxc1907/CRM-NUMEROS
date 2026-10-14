@@ -358,7 +358,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN GTIVAPERIODICIDAD ip ON ip.idPeriodicidad=cs.periodicidad
                 WHERE cs.idCliente=@clienteId
                   AND UPPER(LTRIM(RTRIM(ISNULL(cs.estado,''))))='COTIZACION'
-                ORDER BY COALESCE(cs.FechaVenta, cs.fechaRegistro) DESC", new SqlParameter("@clienteId", clienteId));
+                ORDER BY cs.sec DESC", new SqlParameter("@clienteId", clienteId));
 
             rptCotizacionesCliente.DataSource = cotizaciones;
             rptCotizacionesCliente.DataBind();
@@ -830,7 +830,7 @@ namespace AspxMvc.GestionTributaria
                 OUTER APPLY (SELECT SUM(ISNULL(cp.MontoPagado,0)) AS MontoPagado FROM CobranzaDocumento d INNER JOIN CobranzaPago cp ON cp.IdDocumentoCartera=d.IdDocumentoCartera WHERE d.OrigenDocumento='GTCLIENTESSERVICIOS' AND d.IdOrigen=cs.sec AND ISNULL(cp.Estado,'REGISTRADO') NOT IN ('ANULADO','ELIMINADO')) cobros
                 WHERE cs.idCliente=@clienteId AND ISNULL(cs.estado,'') <> 'ELIMINADO'
                   AND UPPER(LTRIM(RTRIM(ISNULL(cs.estado,'')))) <> 'COTIZACION'
-                ORDER BY COALESCE(cs.FechaVenta, cs.fechaRegistro) DESC",
+                ORDER BY cs.sec DESC",
                 new SqlParameter("@clienteId", ClienteActual));
         }
 

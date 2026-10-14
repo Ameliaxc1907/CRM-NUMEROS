@@ -49,7 +49,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN GTESTADOPROCESO E ON E.idEstadoProc=V.estadoProceso
                 WHERE V.idCliente=@cliente AND S.descripcion COLLATE Latin1_General_CI_AI LIKE '%PAQUETE%FACTURACION%'
                     AND V.estado NOT IN ('ELIMINADO','COTIZACION') AND ISNULL(V.estadoEliminado,'NO')<>'SI'
-                ORDER BY V.fechaRegistro DESC,V.sec DESC", new SqlParameter("@cliente", ClienteId));
+                ORDER BY V.sec DESC", new SqlParameter("@cliente", ClienteId));
             foreach (DataRow compra in compras.Rows)
                 compra["Detalle"] = FacturacionElectronicaFlujoService.DetalleVisible(Convert.ToString(compra["Detalle"]));
             gvCompras.DataSource = compras;
@@ -58,9 +58,15 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarCorreos()
         {
+            var cantidad = ClienteCorreoService.Consultar("SELECT COUNT(*) AS Total FROM dbo.ClienteCorreoHistorial WHERE ClienteId=@cliente",
+                new SqlParameter("@cliente", ClienteId));
+            gvCorreos.VirtualItemCount = Convert.ToInt32(cantidad.Rows[0]["Total"]);
+            gvCorreos.PageIndex = Math.Min(gvCorreos.PageIndex, Math.Max(0, (gvCorreos.VirtualItemCount - 1) / gvCorreos.PageSize));
             gvCorreos.DataSource = ClienteCorreoService.Consultar(@"SELECT Id,Fecha,CASE Tipo WHEN 'EMAIL_IN' THEN 'Recibido' ELSE 'Enviado' END AS Tipo,
                 Estado,Remitente,Destinatarios,Asunto,Mensaje,Adjuntos,CopiadoEnEnviados FROM dbo.ClienteCorreoHistorial
-                WHERE ClienteId=@cliente ORDER BY Fecha DESC,Id DESC", new SqlParameter("@cliente", ClienteId));
+                WHERE ClienteId=@cliente ORDER BY Fecha DESC,Id DESC OFFSET @desde ROWS FETCH NEXT @tamano ROWS ONLY",
+                new SqlParameter("@cliente", ClienteId), new SqlParameter("@desde", gvCorreos.PageIndex * gvCorreos.PageSize),
+                new SqlParameter("@tamano", gvCorreos.PageSize));
             gvCorreos.DataBind();
         }
 

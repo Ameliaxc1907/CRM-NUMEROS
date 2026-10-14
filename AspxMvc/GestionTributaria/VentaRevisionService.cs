@@ -51,7 +51,7 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN dbo.FirmaElectronicaRequisitosTipo T ON T.VentaId=V.sec
                 INNER JOIN GTSERVICIOSAREAS A ON A.idServicio=V.idServicio AND A.tipo='requisito'
                 INNER JOIN GTSERVICIOREQUISITOS R ON R.sec=TRY_CONVERT(int,A.area)
-                    AND R.tipo=COALESCE(T.Tipo,CASE WHEN V.idServicio=55 AND ISNULL(C.tipo_cliente,'')<>'1' THEN 'EMPRESA' ELSE 'NATURAL' END)
+                    AND R.tipo=COALESCE(T.Tipo,CASE WHEN C.tipo_cliente='2' THEN 'EMPRESA' ELSE 'NATURAL' END)
                 OUTER APPLY(SELECT TOP(1) estado FROM GTSERVICIODEVREQ
                     WHERE idClientesServicios=V.sec AND idDevolucionRequisitos=R.sec ORDER BY sec DESC) D
                 WHERE V.sec=@venta ORDER BY A.sec", new SqlParameter("@venta", ventaId)).ToList();
@@ -71,7 +71,7 @@ namespace AspxMvc.GestionTributaria
         internal static string TipoRequisitosFirma(int ventaId)
         {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                return db.Database.SqlQuery<string>(@"SELECT COALESCE(T.Tipo,CASE WHEN V.idServicio=55 AND C.tipo_cliente<>'1'
+                return db.Database.SqlQuery<string>(@"SELECT COALESCE(T.Tipo,CASE WHEN C.tipo_cliente='2'
                     THEN 'EMPRESA' ELSE 'NATURAL' END) FROM GTCLIENTESSERVICIOS V INNER JOIN CLIENTES C ON C.codCliente=V.idCliente
                     LEFT JOIN dbo.FirmaElectronicaRequisitosTipo T ON T.VentaId=V.sec WHERE V.sec=@venta",
                     new SqlParameter("@venta", ventaId)).FirstOrDefault() ?? "NATURAL";

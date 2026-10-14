@@ -206,7 +206,7 @@
             <div class='kpi-card kpi-blue <%= CssKpiActivo("COBRADO") %>'><asp:LinkButton ID="btnKpiCollected" runat="server" Text="Filtrar cobros pendientes de facturar" CssClass="kpi-filter-hit" CommandArgument="COBRADO" OnCommand="KpiFiltro_Command" aria-label="Filtrar cobros pendientes de facturar" /><div class="kpi-title">Cobrado pendiente de facturar</div><div class="kpi-value"><asp:Label ID="lblKpiCollected" runat="server" Text="$ 0,00" /></div><div class="kpi-count"><asp:Label ID="lblKpiCollectedClientes" runat="server" Text="0 clientes" /></div></div>
         </section>
 
-        <section class="cartera-card filter-card" aria-label="Filtros de cartera">
+        <section class="cartera-card filter-card" aria-label="Filtros de cartera" data-filtros-auto="1">
             <div class="filter-grid">
                 <div><label class="cartera-label" for="<%= txtCliente.ClientID %>">Buscar cliente</label><asp:TextBox ID="txtCliente" runat="server" CssClass="cartera-input" placeholder="Cliente, RUC o cédula" /><asp:Literal ID="litClientesDatalist" runat="server" /></div>
                 <div><label class="cartera-label" for="<%= txtIdentificacion.ClientID %>">Identificación</label><asp:TextBox ID="txtIdentificacion" runat="server" CssClass="cartera-input" /></div>
@@ -221,7 +221,7 @@
                 <div><label class="cartera-label" for="<%= txtFechaHasta.ClientID %>">Vence hasta</label><asp:TextBox ID="txtFechaHasta" runat="server" TextMode="Date" CssClass="cartera-input" /></div>
                 <div class="filter-checks"><asp:CheckBox ID="chkConPromesa" runat="server" Text="Con promesa" /><asp:CheckBox ID="chkConAcuerdo" runat="server" Text="Con acuerdo" /><asp:CheckBox ID="chkSinGestion" runat="server" Text="Sin gestión reciente" /></div>
                 <div></div>
-                <div class="filter-actions"><asp:Button ID="btnLimpiarFiltros" runat="server" Text="Limpiar" CssClass="cartera-btn secondary" OnClick="btnLimpiarFiltros_Click" /><asp:Button ID="btnFiltrar" runat="server" Text="Aplicar filtros" CssClass="cartera-btn" OnClick="btnFiltrar_Click" /></div>
+                <div class="filter-actions"><asp:Button ID="btnLimpiarFiltros" runat="server" Text="Limpiar" CssClass="cartera-btn secondary" OnClick="btnLimpiarFiltros_Click" /><asp:Button ID="btnFiltrar" runat="server" Text="Aplicar filtros" CssClass="cartera-btn" OnClick="btnFiltrar_Click" data-consultar-auto="1" CausesValidation="false" /></div>
             </div>
         </section>
 

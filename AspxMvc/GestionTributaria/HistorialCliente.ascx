@@ -22,7 +22,7 @@
                         <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:N2}" /><asp:BoundField DataField="Estado" HeaderText="Estado" />
                     </Columns>
                 </asp:GridView>
-                <asp:GridView ID="gvCorreos" runat="server" CssClass="hc-table" AutoGenerateColumns="false" GridLines="None" DataKeyNames="Id" AllowPaging="true" PageSize="10" OnPageIndexChanging="Paginar" OnRowCommand="Descargar" EmptyDataText="No hay correos registrados para este cliente.">
+                <asp:GridView ID="gvCorreos" runat="server" CssClass="hc-table" AutoGenerateColumns="false" GridLines="None" DataKeyNames="Id" AllowPaging="true" AllowCustomPaging="true" PageSize="10" OnPageIndexChanging="Paginar" OnRowCommand="Descargar" EmptyDataText="No hay correos registrados para este cliente.">
                     <Columns>
                         <asp:BoundField DataField="Fecha" HeaderText="Fecha" DataFormatString="{0:dd/MM/yyyy HH:mm}" /><asp:BoundField DataField="Tipo" HeaderText="Tipo" />
                         <asp:BoundField DataField="Estado" HeaderText="Estado" /><asp:BoundField DataField="Remitente" HeaderText="De" />

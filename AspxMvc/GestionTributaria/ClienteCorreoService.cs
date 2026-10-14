@@ -184,14 +184,22 @@ namespace AspxMvc.GestionTributaria
             int recibidos = 0;
             using (var cliente = Conectar(configuracion))
             {
-                var pendientes = Consultar(@"SELECT ContenidoMime FROM dbo.ClienteCorreoHistorial
-                    WHERE ClienteId=@cliente AND Cuenta=@cuenta AND Tipo='EMAIL' AND Estado='ENVIADO' AND CopiadoEnEnviados=0",
+                var pendientes = Consultar(@"SELECT TOP(50) ContenidoMime FROM dbo.ClienteCorreoHistorial
+                    WHERE ClienteId=@cliente AND Cuenta=@cuenta AND Tipo='EMAIL' AND Estado='ENVIADO' AND CopiadoEnEnviados=0
+                    ORDER BY Fecha,Id",
                     new SqlParameter("@cliente", clienteId), new SqlParameter("@cuenta", cuenta));
                 if (pendientes.Rows.Count > 0)
                 {
-                    var carpeta = Enviados(cliente, configuracion);
-                    foreach (DataRow pendiente in pendientes.Rows)
-                        using (var contenido = new MemoryStream((byte[])pendiente[0])) Copiar(carpeta, cuenta, MimeMessage.Load(contenido));
+                    try
+                    {
+                        var carpeta = Enviados(cliente, configuracion);
+                        foreach (DataRow pendiente in pendientes.Rows)
+                            using (var contenido = new MemoryStream((byte[])pendiente[0])) Copiar(carpeta, cuenta, MimeMessage.Load(contenido));
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Trace.TraceWarning("La copia en Enviados sigue pendiente ({0}).", ex.GetType().Name);
+                    }
                 }
                 var bandeja = cliente.Inbox;
                 bandeja.Open(FolderAccess.ReadOnly);
@@ -199,7 +207,7 @@ namespace AspxMvc.GestionTributaria
                 var uids = bandeja.Search(SearchQuery.DeliveredAfter(desde));
                 for (int inicio = 0; inicio < uids.Count; inicio += 100)
                 {
-                    var resumenes = bandeja.Fetch(uids.Skip(inicio).Take(100).ToList(), MessageSummaryItems.Envelope | MessageSummaryItems.UniqueId | MessageSummaryItems.Size);
+                    var resumenes = bandeja.Fetch(uids.Skip(inicio).Take(100).ToList(), MessageSummaryItems.Envelope | MessageSummaryItems.References | MessageSummaryItems.UniqueId | MessageSummaryItems.Size);
                     foreach (var resumen in resumenes)
                     {
                         if (resumen.Envelope == null || (resumen.Envelope.MessageId != null && mensajes.ContainsKey(resumen.Envelope.MessageId))) continue;

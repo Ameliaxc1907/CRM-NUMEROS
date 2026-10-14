@@ -1238,7 +1238,7 @@ namespace AspxMvc.GestionTributaria
                 }
 
                 consulta += @"
-                    ORDER BY V.fechaRegistro DESC, V.sec DESC;";
+                    ORDER BY V.sec DESC;";
                 comando.CommandText = consulta;
 
                 DataTable ventas = new DataTable();
