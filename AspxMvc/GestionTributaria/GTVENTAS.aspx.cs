@@ -169,6 +169,7 @@ namespace AspxMvc
                 }
 
             }
+            InicializarRenovacion();
         }
 
         bool EsModoCotizacion()
@@ -179,6 +180,7 @@ namespace AspxMvc
 
         internal bool EsModoDevoluciones()
         {
+            if (modoDevolucionRenovacion.HasValue) return modoDevolucionRenovacion.Value;
             string modo = (Request.QueryString["modo"] ?? string.Empty).ToUpperInvariant();
             return modo.Contains("DEVOLUCION");
         }
@@ -2845,6 +2847,7 @@ namespace AspxMvc
 
         void mostrarMensaje(string mensaje)
         {
+            if (procesandoLoteRenovaciones) { ultimoMensajeRenovacion = mensaje; return; }
             ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('" + mensaje.Replace("'", "\\'") + "');", true);
         }
 

@@ -268,8 +268,10 @@ namespace AspxMvc
             // Se elimina al final del ciclo para que "Cierre del día" no pueda mostrarse.
             OcultarCierreDiaCobranza();
             OcultarServiciosComercial(ObtenerModuloActual());
+            Clases.SidebarOrden.OrdenarRenovaciones(RadMenu1.Items, ObtenerModuloActual());
             MostrarTramitesDevueltos();
             MostrarAlertasFirmaElectronica();
+            MostrarRenovacionesPendientes();
             base.OnPreRender(e);
             ScriptManager.RegisterStartupScript(Page, GetType(), "filtrosAutomaticos",
                 "window.crmFiltrosGrid=" + Clases.FiltrosAutomaticos.ReglasGrids(Page)
@@ -976,7 +978,9 @@ namespace AspxMvc
                 item.ToolTip = item.Text;
                 if (item.Items.Count > 0)
                 {
-                    item.NavigateUrl = string.Empty;
+                    bool esRenovaciones = string.Equals((item.NavigateUrl ?? string.Empty).TrimStart('~', '/'), "GestionTributaria/Renovaciones.aspx", StringComparison.OrdinalIgnoreCase);
+                    if (esRenovaciones) item.CssClass = (item.CssClass + " side-renovaciones").Trim();
+                    else item.NavigateUrl = string.Empty;
                     item.CssClass = (item.CssClass + " side-menu-section").Trim();
                 }
                 else

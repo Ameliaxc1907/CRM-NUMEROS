@@ -354,6 +354,15 @@
     <Content Include="GestionTributaria\Seguimiento.aspx" />
     <Content Include="GestionTributaria\PrincipalIva.aspx" />
     <Content Include="GestionTributaria\Renovacion.aspx" />
+    <Content Include="GestionTributaria\Renovaciones.aspx" />
+    <Content Include="Scripts\renovaciones.js" />
+    <Content Include="db\20261014_001_renovaciones.sql" />
+    <Content Include="db\20261014_002_menu_renovaciones.sql" />
+    <Content Include="db\20261014_003_submenus_renovaciones.sql" />
+    <Content Include="db\20261014_004_seleccion_renovaciones.sql" />
+    <Content Include="db\20261014_005_menu_renovaciones_consulta_gestion.sql" />
+    <Content Include="db\20261014_005_menu_renovaciones_revertir.sql" />
+    <Content Include="db\20261014_renovaciones_instrucciones.md" />
     <Content Include="GestionTributaria\RENTA.html" />
     <Content Include="GestionTributaria\Renta1.aspx" />
     <Content Include="GestionTributaria\Renta2.aspx" />
@@ -2061,6 +2070,21 @@
     </Compile>
     <Compile Include="GestionTributaria\Renovacion.aspx.cs">
       <DependentUpon>Renovacion.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\Renovaciones.aspx.cs">
+      <DependentUpon>Renovaciones.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\RenovacionesReglas.cs" />
+    <Compile Include="GestionTributaria\RenovacionesService.cs" />
+    <Compile Include="GestionTributaria\RenovacionesService.Gestion.cs" />
+    <Compile Include="GestionTributaria\GTVENTAS.Renovaciones.cs">
+      <DependentUpon>GTVENTAS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Site1.Renovaciones.cs">
+      <DependentUpon>Site1.Master</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="GestionTributaria\Renovacion.aspx.designer.cs">

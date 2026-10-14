@@ -44,7 +44,7 @@ namespace AspxMvc.GestionTributaria
 
         private static List<RequisitoFirma> RequisitosFirma(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
         {
-            var requisitos = db.Database.SqlQuery<RequisitoFirma>(@"SELECT R.sec AS Id,
+                var requisitos = db.Database.SqlQuery<RequisitoFirma>(@"SELECT R.sec AS Id,
                 R.requisito AS Descripcion, ISNULL(D.estado,0) AS Cumplido
                 FROM GTCLIENTESSERVICIOS V
                 INNER JOIN CLIENTES C ON C.codCliente=V.idCliente

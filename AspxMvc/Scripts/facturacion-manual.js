@@ -124,6 +124,11 @@
             campo.value = '';
             campo.dataset.manual = 'false';
         });
+        var fecha = modal.querySelector('input[id$="txtFacturaFecha"]');
+        if (fecha) {
+            var hoy = new Date();
+            fecha.value = hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
+        }
         var id = modal.querySelector('input[id$="hfFacturaId"]');
         if (id) id.value = '';
         var finalizada = modal.querySelector('input[id$="chkFacturaFinalizada"]');
@@ -153,6 +158,8 @@
         var primerCampo = mensaje && mensaje.offsetParent !== null ? mensaje
             : modal.querySelector('input:not([type="hidden"]):not([readonly])');
         if (primerCampo) primerCampo.focus({ preventScroll: true });
+        var cuerpo = modal.querySelector('.fe-invoice-modal-body');
+        if (cuerpo) cuerpo.scrollTop = 0;
     };
 
     window.feCerrarFactura = function () {

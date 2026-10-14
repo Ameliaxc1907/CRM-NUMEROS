@@ -108,6 +108,9 @@ namespace AspxMvc.Clases
                     "gestiontributaria/firmaelectronica.aspx",
                     "gestiontributaria/principalflujo.aspx?gestiones=asignada",
                     "gestiontributaria/servicioclientecrm.aspx",
+                    "gestiontributaria/renovaciones.aspx",
+                    "gestiontributaria/renovaciones.aspx?vista=consultar",
+                    "gestiontributaria/renovaciones.aspx?vista=gestionar",
                     "gestiontributaria/historialdevueltas.aspx",
                     "gestiontributaria/xperticia360.aspx"
                 };
@@ -307,6 +310,37 @@ namespace AspxMvc.Clases
         public static void Aplicar(RadMenuItemCollection items, int perfil)
         {
             AplicarGrupo(items, ObtenerOrden(perfil));
+        }
+
+        public static void OrdenarRenovaciones(RadMenuItemCollection items, string modulo)
+        {
+            if (!string.Equals(modulo, "EXPERTICIA", StringComparison.OrdinalIgnoreCase)) return;
+            var renovaciones = items.Cast<RadMenuItem>().FirstOrDefault(item =>
+                NormalizarRutaMenu(item.NavigateUrl) == "gestiontributaria/renovaciones.aspx"
+                || string.Equals(item.Text.Trim(), "RENOVACIONES", StringComparison.OrdinalIgnoreCase));
+            if (renovaciones == null) return;
+
+            string[] rutas = {
+                "gestiontributaria/renovaciones.aspx?vista=consultar",
+                "gestiontributaria/renovaciones.aspx?vista=gestionar"
+            };
+            foreach (var anterior in renovaciones.Items.Cast<RadMenuItem>().Where(item => Array.IndexOf(rutas, NormalizarRutaMenu(item.NavigateUrl)) < 0).ToList())
+                renovaciones.Items.Remove(anterior);
+            renovaciones.NavigateUrl = string.Empty;
+            var hijos = renovaciones.Items.Cast<RadMenuItem>().OrderBy(item =>
+            {
+                int posicion = Array.IndexOf(rutas, NormalizarRutaMenu(item.NavigateUrl));
+                return posicion < 0 ? int.MaxValue : posicion;
+            }).ToList();
+            foreach (var hijo in hijos) renovaciones.Items.Remove(hijo);
+            foreach (var hijo in hijos) renovaciones.Items.Add(hijo);
+
+            var servicioCliente = items.Cast<RadMenuItem>().FirstOrDefault(item =>
+                new[] { "SERVICIO AL CLIENTE", "EXPERTICIA AL CLIENTE", "EXPERTICIA AI CLIENTE" }
+                    .Contains(item.Text.Trim(), StringComparer.OrdinalIgnoreCase));
+            if (servicioCliente == null) return;
+            items.Remove(renovaciones);
+            items.Insert(items.IndexOf(servicioCliente) + 1, renovaciones);
         }
 
         private static void AplicarGrupo(RadMenuItemCollection items, Dictionary<int, int> orden)

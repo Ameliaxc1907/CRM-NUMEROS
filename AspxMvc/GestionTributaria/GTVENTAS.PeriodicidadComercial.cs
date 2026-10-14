@@ -9,7 +9,7 @@ namespace AspxMvc
     {
         private bool UsarPeriodicidadComercial()
         {
-            return string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase)
+            return (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) || EsSolicitudRenovacion)
                 && !EsModoCotizacion() && PeriodicidadComercialServicio.Opciones(v.validaNumInt(ddlServicios.SelectedValue)) != null;
         }
 
@@ -73,7 +73,10 @@ namespace AspxMvc
             int seleccion = infoPeriodicidadComercial.Seleccion;
             if (PeriodicidadComercialServicio.Opciones(v.validaNumInt(ddlServicios.SelectedValue)).Contains(seleccion)
                 && ddlPeriodicidad.Items.FindByValue(seleccion.ToString()) != null)
+            {
                 ddlPeriodicidad.SelectedValue = seleccion.ToString();
+                if (renovacionActual != null) AplicarPeriodicidadRenovacion(renovacionActual, seleccion);
+            }
         }
 
         private bool ValidarPeriodicidadComercial(bool permitirHistorica = true)

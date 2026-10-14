@@ -67,7 +67,8 @@ foreach($typeName in @('AspxMvc.GTVENTAS','AspxMvc.GestionTributaria.GTVENTASEDI
  foreach($case in $expected){
   $service=[int]$case[0]; $allowed=[int[]]$case[1]
   $fixture=Fixture $pageType $service 1 $false
-  Check (($fixture.Radios.Items.Value -join ',') -eq ($allowed -join ',')) 'Tarjetas con las opciones solicitadas'
+  $visualOrder = @(1,2,6,7,4) | Where-Object { $allowed -contains $_ }
+  Check (($fixture.Radios.Items.Value -join ',') -eq ($visualOrder -join ',')) 'Tarjetas con las mismas opciones, en orden mensual, trimestral, semestral, anual y ocasional'
   foreach($period in $allowed){
    $fixture.Radios.SelectedValue=$period.ToString()
    [void]$pageType.GetMethod('PeriodicidadComercialCambio',$flags).Invoke($fixture.Page,@($fixture.Widget,[EventArgs]::Empty))

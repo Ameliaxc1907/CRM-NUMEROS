@@ -81,7 +81,7 @@
                 try { sessionStorage.setItem('crm_devuelto_version_' + window.location.pathname, data.Version); } catch (e) { }
                 if (data.Version === '0') changed = false;
                 version = data.Version;
-                var host = document.getElementById('crm-return-alert-host');
+                var host = document.getElementById('crm-return-current-alerts');
                 if (host) host.innerHTML = data.Html;
                 if (changed) {
                     try { sessionStorage.removeItem('crm_devuelto_dismissed_' + window.location.pathname); } catch (e) { }

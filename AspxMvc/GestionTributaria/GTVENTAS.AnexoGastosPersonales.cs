@@ -19,6 +19,7 @@ namespace AspxMvc
 
         protected override void OnInit(EventArgs e)
         {
+            InicializarProteccionRenovacion();
             base.OnInit(e);
             CargarAniosServicio();
         }

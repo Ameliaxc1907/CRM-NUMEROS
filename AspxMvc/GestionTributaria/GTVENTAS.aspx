@@ -2,6 +2,25 @@
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <asp:PlaceHolder ID="phRenovacionPopupHead" runat="server" Visible="false">
+        <style>
+            body.app-body.sidebar-v2.page-gtventas .app-sidebar,
+            body.app-body.sidebar-v2.page-gtventas .app-topbar,
+            body.page-gtventas #crm-return-alert-host { display:none!important; }
+            body.app-body.sidebar-v2.page-gtventas { padding:0!important; margin:0!important; }
+            body.app-body.sidebar-v2.page-gtventas .app-shell,
+            body.app-body.sidebar-v2.page-gtventas .app-workspace { display:block!important; margin:0!important; padding:0!important; min-height:0!important; }
+            body.app-body.sidebar-v2.page-gtventas .app-content { width:100%!important; max-width:none!important; margin:0!important; padding:16px!important; box-sizing:border-box; }
+        </style>
+        <script>
+            function crmCerrarEditorRenovacion() {
+                var editor = window.radWindow || (window.frameElement && window.frameElement.radWindow);
+                if (!editor) return true;
+                editor.close();
+                return false;
+            }
+        </script>
+    </asp:PlaceHolder>
     <script type="text/javascript">
         function permitirNumeroDecimal(e, input) {
             var key = e.key || String.fromCharCode(e.which || e.keyCode);
@@ -404,6 +423,27 @@
             color: #94a3b8;
             font-style: italic;
         }
+
+        html body .commercial-workflow--renovacion .requirements-panel .req-title,
+        html body .commercial-workflow--renovacion .requirements-panel .grid-requisitos {
+            display: block !important;
+        }
+
+        html body .commercial-workflow--renovacion .requirements-panel .requirements-confirmation-wrap {
+            display: flex !important;
+        }
+
+        .commercial-workflow--renovacion .actions-footer { display:none; }
+
+        .renovacion-confirmacion { margin-top:20px; padding:20px; border:1px solid #c9dff0; border-radius:14px; background:#f4f9ff; color:#15314f; }
+        .renovacion-confirmacion > span { display:block; margin-bottom:14px; }
+        .renovacion-confirmacion ul:empty { display:none; }
+        .renovacion-confirmacion .renovacion-acciones { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px; }
+        html body .renovacion-confirmacion .renovacion-aceptacion { display:flex; align-items:center; gap:10px; }
+        html body .renovacion-confirmacion .renovacion-aceptacion label { display:inline!important; margin:0!important; padding:0!important; height:auto!important; background:none!important; border:0!important; box-shadow:none!important; color:#15314f!important; font:600 13px/1.5 'Segoe UI',sans-serif!important; text-transform:none!important; text-decoration:none!important; cursor:pointer; }
+        html body .renovacion-confirmacion .renovacion-aceptacion label::before,
+        html body .renovacion-confirmacion .renovacion-aceptacion label::after { content:none!important; }
+        html body .renovacion-confirmacion .renovacion-aceptacion input[type=checkbox] { position:static!important; display:inline-block!important; visibility:visible!important; opacity:1!important; width:18px!important; height:18px!important; margin:0!important; clip:auto!important; clip-path:none!important; appearance:auto!important; -webkit-appearance:checkbox!important; accent-color:#075bbb; flex-shrink:0; }
 
         /* Ajuste para pantallas pequeñas */
         @media (max-width: 900px) {
@@ -1552,7 +1592,7 @@
 <asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
     <asp:UpdatePanel ID="UpdatePanel1" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
         <ContentTemplate>
-            <div class="commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar" style="margin: 0 auto; background-color: white">
+            <div class='commercial-workflow crm-reference-layout commercial-workflow--sales commercial-workflow--no-sidebar<%= EsSolicitudRenovacion ? " commercial-workflow--renovacion" : "" %>' style="margin: 0 auto; background-color: white">
                 <div class="header-minimalist crm-page-header">
                     <div class="header-content">
                         <span class="header-subtitle crm-page-kicker">Gesti&oacute;n de Operaciones</span>
@@ -1634,7 +1674,7 @@
                     <span>Servicios con periodicidad</span>
                 </div>--%>
 
-                    <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo" style='<%= string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) && !(Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("COT") ? "display:none;" : "" %>'>
+                    <section class="crm-section crm-section--assignment" aria-labelledby="crmVentaAsignacionTitulo" style='<%= EsSolicitudRenovacion || (string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase) && !(Request.QueryString["modo"] ?? "").ToUpperInvariant().Contains("COT")) ? "display:none;" : "" %>'>
                         <div id="salesAssignmentHeader" class="section-header-modern crm-section-header sales-section-heading">
                             <div>
                                 <h3 id="crmVentaAsignacionTitulo">ASIGNACI&Oacute;N COMERCIAL (INFORMATIVO)</h3>
@@ -3527,6 +3567,19 @@
             <asp:AsyncPostBackTrigger ControlID="ddlCondiciones" EventName="SelectedIndexChanged" />
         </Triggers>
     </asp:UpdatePanel>
+    <asp:Panel ID="pnlRenovacion" runat="server" Visible="false" CssClass="renovacion-confirmacion">
+        <asp:Label ID="lblRenovacion" runat="server" />
+        <ul><asp:Literal ID="litLoteRenovaciones" runat="server" /></ul>
+        <asp:CheckBox ID="chkRenovacionAceptada" runat="server" CssClass="renovacion-aceptacion" Text="He revisado los datos y el cliente aceptó esta renovación." />
+        <div class="renovacion-acciones">
+            <asp:DropDownList ID="ddlAccionRenovacion" runat="server" aria-label="Acción de la venta para confirmación por lote">
+                <asp:ListItem Value="NORMAL">Venta normal</asp:ListItem><asp:ListItem Value="PREANALISIS">PREANÁLISIS</asp:ListItem><asp:ListItem Value="PROCESAR">PROCESAR (sujeto a validaciones)</asp:ListItem>
+            </asp:DropDownList>
+            <asp:Button ID="btnGuardarBorradorRenovacion" runat="server" Text="Guardar borrador" OnClick="GuardarBorradorRenovacion_Click" CssClass="btn-modern btn-flow" />
+            <asp:Button ID="btnConfirmarLoteRenovaciones" runat="server" Visible="false" Text="Confirmar y gestionar seleccionadas" OnClick="ConfirmarLoteRenovaciones_Click" CssClass="btn-modern btn-flow" OnClientClick="return confirm('¿Confirma la gestión de las renovaciones seleccionadas que estén preparadas y aceptadas?');" />
+            <asp:HyperLink ID="lnkVolverRenovaciones" runat="server" NavigateUrl="~/GestionTributaria/Renovaciones.aspx?vista=GESTIONAR" Text="Volver a Gestionar" />
+        </div>
+    </asp:Panel>
     <asp:UpdateProgress ID="UpdateProgress1" runat="server">
         <ProgressTemplate>
             <div style="position: fixed; text-align: center; height: 100%; width: 100%; top: 0; right: 0; left: 0; z-index: 9999; background-color: rgba(0,0,0,0.5);">

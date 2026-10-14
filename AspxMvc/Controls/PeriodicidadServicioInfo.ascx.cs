@@ -20,7 +20,7 @@ namespace AspxMvc.Controls
             Visible = permitidas != null;
             if (permitidas == null) return;
             opciones.Items.Clear();
-            foreach (int id in permitidas)
+            foreach (int id in permitidas.OrderBy(id => id == 4 ? int.MaxValue : id))
             {
                 string nombre = PeriodicidadComercialServicio.Nombre(id);
                 string icono = "<svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' aria-hidden='true'><rect x='4' y='5' width='16' height='15' rx='2'/><path d='M8 3v4M16 3v4M4 10h16'/></svg>";

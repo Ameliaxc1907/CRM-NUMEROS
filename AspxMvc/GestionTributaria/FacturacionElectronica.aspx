@@ -700,13 +700,7 @@
         #fePage .fe-invoice-modal-header p { margin: 0; color: #64748b; font-size: .84rem; }
         #fePage .fe-invoice-close { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; color: #475569; font-size: 24px; cursor: pointer; }
         #fePage .fe-invoice-modal-body { overflow-y: auto; padding: 24px 28px; }
-        #fePage .fe-invoice-form-section + .fe-invoice-form-section { margin-top: 24px; }
-        #fePage .fe-invoice-form-section h3 { margin: 0 0 5px; font-size: .9rem; color: #153657; }
-        #fePage .fe-invoice-form-section p { margin: 0 0 16px; font-size: .77rem; color: #64748b; line-height: 1.5; }
         #fePage .fe-invoice-form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-        #fePage .fe-invoice-order { padding: 18px; border: 1px solid #dbe4ef; border-radius: 12px; background: #f8fafc; }
-        #fePage .fe-invoice-order .fe-invoice-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        #fePage .fe-invoice-field-wide { grid-column: span 2; }
         #fePage .fe-invoice-field-full { grid-column: 1 / -1; }
         #fePage .fe-invoice-modal .fe-field label { margin-bottom: 7px; color: #475569; font-size: .73rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
         #fePage .fe-invoice-modal .fe-input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #d4deea; border-radius: 9px; background: #fff; color: #1e293b; font: inherit; font-size: .83rem; box-sizing: border-box; box-shadow: none; }
@@ -726,8 +720,7 @@
             #fePage .fe-invoice-modal { padding: 10px; }
             #fePage .fe-invoice-dialog { max-height: calc(100vh - 20px); border-radius: 14px; }
             #fePage .fe-invoice-modal-header, #fePage .fe-invoice-modal-body { padding: 18px; }
-            #fePage .fe-invoice-form-grid, #fePage .fe-invoice-order .fe-invoice-form-grid { grid-template-columns: 1fr; }
-            #fePage .fe-invoice-field-wide { grid-column: auto; }
+            #fePage .fe-invoice-form-grid { grid-template-columns: 1fr; }
             #fePage .fe-invoice-completion, #fePage .fe-invoice-modal-footer { align-items: stretch; flex-direction: column; }
             #fePage .fe-invoice-modal-footer { padding: 14px 18px; }
             #fePage .fe-invoice-footer-actions .fe-btn { flex: 1; }
@@ -1116,11 +1109,7 @@
                             <div class="fe-invoice-modal-body">
                                 <asp:HiddenField ID="hfFacturaId" runat="server" />
                                 <asp:Label ID="lblFacturaMensaje" runat="server" CssClass="fe-invoice-error" role="alert" tabindex="-1" Visible="False" />
-                                <div id="feFacturaForm">
-                                    <section class="fe-invoice-form-section fe-invoice-order">
-                                        <h3>Datos de la orden</h3>
-                                        <p>Se completan automáticamente desde la venta.</p>
-                                        <div class="fe-invoice-form-grid">
+                                <div id="feFacturaForm" class="fe-invoice-form-grid">
                             <div class="fe-field">
                                 <label for="<%= txtFacturaAsesor.ClientID %>">Asesor</label>
                                 <asp:TextBox ID="txtFacturaAsesor" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="300" ReadOnly="True"></asp:TextBox>
@@ -1134,24 +1123,18 @@
                                 <asp:TextBox ID="txtFacturaClienteNumeros" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="300" ReadOnly="True"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= txtFacturaRuc.ClientID %>">RUC del cliente a facturar</label>
-                                <asp:TextBox ID="txtFacturaRuc" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="15"></asp:TextBox>
-                            </div>
-                                        </div>
-                                    </section>
-                                    <section class="fe-invoice-form-section ">
-                                        <h3>Datos de la factura</h3>
-                                        <p>Ingresa el destinatario y la información del servicio.</p>
-                                        <div class="fe-invoice-form-grid">
-                            <div class="fe-field">
                                 <label for="<%= txtFacturaFecha.ClientID %>">Fecha de emisión *</label>
                                 <asp:TextBox ID="txtFacturaFecha" runat="server" CssClass="fe-input radPreventDecorate" TextMode="Date"></asp:TextBox>
                             </div>
-                            <div class="fe-field fe-invoice-field-wide">
+                            <div class="fe-field">
+                                <label for="<%= txtFacturaRuc.ClientID %>">RUC del cliente a facturar</label>
+                                <asp:TextBox ID="txtFacturaRuc" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="15"></asp:TextBox>
+                            </div>
+                            <div class="fe-field">
                                 <label for="<%= txtFacturaClienteFactura.ClientID %>">Cliente factura *</label>
                                 <asp:TextBox ID="txtFacturaClienteFactura" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="300"></asp:TextBox>
                             </div>
-                            <div class="fe-field fe-invoice-field-wide">
+                            <div class="fe-field">
                                 <label for="<%= txtFacturaDireccion.ClientID %>">Dirección</label>
                                 <asp:TextBox ID="txtFacturaDireccion" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="500"></asp:TextBox>
                             </div>
@@ -1163,7 +1146,7 @@
                                 <label for="<%= txtFacturaCorreo.ClientID %>">Correo</label>
                                 <asp:TextBox ID="txtFacturaCorreo" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="254" inputmode="email"></asp:TextBox>
                             </div>
-                            <div class="fe-field fe-invoice-field-wide">
+                            <div class="fe-field">
                                 <label for="<%= txtFacturaConcepto.ClientID %>">Concepto *</label>
                                 <asp:TextBox ID="txtFacturaConcepto" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="1000"></asp:TextBox>
                             </div>
@@ -1171,12 +1154,6 @@
                                 <label for="<%= txtFacturaDetalle.ClientID %>">Detalle</label>
                                 <asp:TextBox ID="txtFacturaDetalle" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="2000" TextMode="MultiLine" Rows="2"></asp:TextBox>
                             </div>
-                                        </div>
-                                    </section>
-                                    <section class="fe-invoice-form-section ">
-                                        <h3>Importes</h3>
-                                        <p>Cantidad × valor unitario sugiere la base al 15 %. Todos los importes se pueden editar.</p>
-                                        <div class="fe-invoice-form-grid">
                             <div class="fe-field">
                                 <label for="<%= txtFacturaCantidad.ClientID %>">Cantidad *</label>
                                 <asp:TextBox ID="txtFacturaCantidad" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="15" inputmode="decimal" data-factura="cantidad"></asp:TextBox>
@@ -1201,14 +1178,10 @@
                                 <label for="<%= txtFacturaTotal.ClientID %>">Total</label>
                                 <asp:TextBox ID="txtFacturaTotal" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="12" inputmode="decimal" data-factura="total"></asp:TextBox>
                             </div>
-                                        </div>
-                                    </section>
-                                    <section class="fe-invoice-form-section">
-                            <div class="fe-field">
+                            <div class="fe-field fe-invoice-field-full">
                                 <label for="<%= txtFacturaObservacion.ClientID %>">Observación</label>
                                 <asp:TextBox ID="txtFacturaObservacion" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="2000" TextMode="MultiLine" Rows="2"></asp:TextBox>
                             </div>
-                                    </section>
                                 </div>
                                 <div class="fe-invoice-completion">
                                     <asp:CheckBox ID="chkFacturaFinalizada" runat="server" Text="Marcar como finalizado" CssClass="radPreventDecorate" />
@@ -1508,7 +1481,7 @@
         <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
 
-    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261013-seleccion") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261014-formulario") %>"></script>
     <script type="text/javascript">
         function feAbrirCredenciales() {
             var modal = document.getElementById('feCredentialsModal');

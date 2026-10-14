@@ -1,0 +1,97 @@
+(function () {
+    "use strict";
+
+    var recordatorio, focoAnterior, recordarHasta = 0;
+
+    function verificarAviso() {
+        var modal = document.getElementById("crmRenovacionesModal");
+        if (!modal) return;
+        var prioritario = ["crmReturnModal", "crmSignatureModal"].some(function (id) {
+            var otro = document.getElementById(id);
+            return otro && window.getComputedStyle(otro).display !== "none";
+        });
+        if (prioritario) {
+            if (modal.style.display !== "none") modal.style.display = "none";
+            return;
+        }
+        if (recordarHasta > Date.now()) return;
+        try {
+            var guardado = Number(sessionStorage.getItem("crm_renovaciones_recordar_" + modal.getAttribute("data-alert-key")));
+            if (guardado > Date.now()) {
+                recordarHasta = guardado;
+                clearTimeout(recordatorio);
+                recordatorio = setTimeout(verificarAviso, guardado - Date.now());
+                return;
+            }
+        } catch (ignore) { }
+        if (modal.style.display === "flex") return;
+        focoAnterior = document.activeElement;
+        modal.style.display = "flex";
+        modal.querySelector(".crm-return-close").focus();
+    }
+
+    window.crmRenovacionesAvisoCerrar = function () {
+        var modal = document.getElementById("crmRenovacionesModal");
+        if (!modal) return;
+        recordarHasta = Date.now() + 60000;
+        try {
+            sessionStorage.setItem("crm_renovaciones_recordar_" + modal.getAttribute("data-alert-key"), String(recordarHasta));
+        } catch (ignore) { }
+        modal.style.display = "none";
+        if (focoAnterior && focoAnterior.isConnected) focoAnterior.focus();
+        clearTimeout(recordatorio);
+        recordatorio = setTimeout(verificarAviso, 60000);
+    };
+
+    function iniciarAviso() {
+        var modal = document.getElementById("crmRenovacionesModal");
+        var host = document.getElementById("crm-return-alert-host");
+        if (!modal || !host) return;
+        new MutationObserver(verificarAviso).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+        modal.addEventListener("click", function (event) {
+            if (event.target === modal) window.crmRenovacionesAvisoCerrar();
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && modal.style.display === "flex") window.crmRenovacionesAvisoCerrar();
+        });
+        setTimeout(verificarAviso, 0);
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarAviso);
+    else iniciarAviso();
+
+    window.crmRenovacionesHistorialAbrir = function () {
+        var historial = document.getElementById("renHistorialDialog");
+        if (historial && !historial.open) historial.showModal();
+    };
+
+    window.crmRenovacionesAbrir = function (enlace) {
+        var pagina = document.querySelector(".sc-renovaciones");
+        var editor = pagina && window.$find ? window.$find(pagina.getAttribute("data-editor-id")) : null;
+        if (!editor) return true;
+
+        var alto = window.innerHeight;
+        var inicio = 0;
+        try {
+            if (window.frameElement) {
+                var marco = window.frameElement.getBoundingClientRect();
+                inicio = Math.max(0, -marco.top);
+                alto = Math.min(alto - inicio, window.parent.innerHeight - Math.max(0, marco.top));
+            }
+        } catch (ignore) { }
+        var ancho = Math.max(280, Math.min(1400, window.innerWidth - 32));
+        var altura = Math.max(240, Math.min(900, alto - 32));
+        editor.setUrl(enlace.href + (enlace.href.indexOf("?") < 0 ? "?" : "&") + "renovacionPopup=1");
+        editor.setSize(ancho, altura);
+        editor.show();
+        editor.moveTo(Math.max(0, (window.innerWidth - ancho) / 2), (window.pageYOffset || 0) + inicio + 16);
+        return false;
+    };
+
+    window.crmRenovacionesCerrar = function (editor) {
+        editor.setUrl("about:blank");
+        var pagina = document.querySelector(".sc-renovaciones");
+        var actualizar = pagina && document.getElementById(pagina.getAttribute("data-refresh-id"));
+        if (actualizar) actualizar.click();
+    };
+}());

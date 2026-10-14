@@ -537,6 +537,9 @@ namespace AspxMvc
                 return;
             }
 
+            try { ValidarGuardadoRenovacion(servicios, estadoAprobado); }
+            catch (InvalidOperationException ex) { ErrorRenovacion(ex); return; }
+
             if (!esCotizacion && string.Equals(Convert.ToString(Session["modulo"]), "COMERCIAL", StringComparison.OrdinalIgnoreCase)
                 && servicios.Any(item => !Clases.PeriodicidadComercialServicio.Valida(item.IdServicio, item.Periodicidad, 0, 0)))
             {
@@ -603,6 +606,8 @@ namespace AspxMvc
                 using (Datos.DB_9AE444_facturacionAvEntities contexto = new Datos.DB_9AE444_facturacionAvEntities())
                 using (var transaccion = contexto.Database.BeginTransaction(IsolationLevel.Serializable))
                 {
+                    if (EsSolicitudRenovacion)
+                        GestionTributaria.RenovacionesService.Bloquear(contexto, renovacionActual, idUsuario, servicios[0].Periodicidad);
                     // Los vínculos CRM/cotización son complementarios. Algunos respaldos locales
                     // aún no incluyen estas columnas, por lo que no deben impedir guardar la venta.
                     bool puedeVincularOrigen = TieneColumnasVinculoOrigen(contexto);
@@ -753,7 +758,10 @@ namespace AspxMvc
                     }
 
                     contexto.SaveChanges();
+                    if (EsSolicitudRenovacion)
+                        GestionTributaria.RenovacionesService.VincularVenta(contexto, renovacionActual, idUsuario, guardados.Single().Value.sec, guardados.Single().Key.Periodicidad);
                     transaccion.Commit();
+                    if (EsSolicitudRenovacion) ventaRenovacionCreada = true;
                 }
             }
             catch (VentaDuplicadaException)
