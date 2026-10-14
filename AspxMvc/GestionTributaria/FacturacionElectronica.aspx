@@ -3,6 +3,7 @@
 <%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="HistorialCliente" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261014-observacion") %>" />
     <style>
         #fePage {
             width: 100%;
@@ -541,18 +542,16 @@
         #fePage .fe-grid .fe-detail { white-space: normal; }
         #fePage .fe-grid .fe-money { white-space: normal; font-weight: 800; color: #0f766e; }
 
-        #fePage .fe-grid th:nth-child(1), #fePage .fe-grid td:nth-child(1) { width: 6%; }
-        #fePage .fe-grid th:nth-child(2), #fePage .fe-grid td:nth-child(2) { width: 15%; }
-        #fePage .fe-grid th:nth-child(3), #fePage .fe-grid td:nth-child(3) { width: 9%; }
-        #fePage .fe-grid th:nth-child(4), #fePage .fe-grid td:nth-child(4) { width: 11%; }
-        #fePage .fe-grid th:nth-child(5), #fePage .fe-grid td:nth-child(5) { width: 13%; }
-        #fePage .fe-grid th:nth-child(6), #fePage .fe-grid td:nth-child(6),
-        #fePage .fe-grid th:nth-child(7), #fePage .fe-grid td:nth-child(7) { width: 7%; }
-        #fePage .fe-grid td:nth-child(6), #fePage .fe-grid td:nth-child(7) { white-space: normal; overflow-wrap: anywhere; }
-        #fePage .fe-grid th:nth-child(8), #fePage .fe-grid td:nth-child(8) { width: 10%; }
+        #fePage .fe-grid th:nth-child(1), #fePage .fe-grid td:nth-child(1) { width: 7%; }
+        #fePage .fe-grid th:nth-child(2), #fePage .fe-grid td:nth-child(2) { width: 17%; }
+        #fePage .fe-grid th:nth-child(3), #fePage .fe-grid td:nth-child(3) { width: 10%; }
+        #fePage .fe-grid th:nth-child(4), #fePage .fe-grid td:nth-child(4) { width: 13%; }
+        #fePage .fe-grid th:nth-child(5), #fePage .fe-grid td:nth-child(5) { width: 7%; }
+        #fePage .fe-grid th:nth-child(6), #fePage .fe-grid td:nth-child(6) { width: 7%; }
+        #fePage .fe-grid th:nth-child(7), #fePage .fe-grid td:nth-child(7) { width: 10%; }
+        #fePage .fe-grid th:nth-child(8), #fePage .fe-grid td:nth-child(8) { width: 12%; }
         #fePage .fe-grid th:nth-child(9), #fePage .fe-grid td:nth-child(9) { width: 8%; }
-        #fePage .fe-grid th:nth-child(10), #fePage .fe-grid td:nth-child(10) { width: 5%; }
-        #fePage .fe-grid th:nth-child(11), #fePage .fe-grid td:nth-child(11) { width: 9%; }
+        #fePage .fe-grid th:nth-child(10), #fePage .fe-grid td:nth-child(10) { width: 9%; }
 
         #fePage .fe-status {
             display: inline-block;
@@ -674,13 +673,13 @@
         #fePage .fe-invoice-toolbar p { margin: 6px 0 0; color: #64748b; font-size: .82rem; }
         #fePage .fe-invoice-toolbar .fe-btn { flex: none; border-radius: 10px; background: #1d4ed8; border-color: #1d4ed8; padding: 11px 18px; white-space: nowrap; }
         #fePage .fe-invoice-scroll { width: 100%; max-height: 480px; overflow: auto; -webkit-overflow-scrolling: touch; }
-        #fePage .fe-invoice-grid { width: max-content; min-width: 0; table-layout: auto; border-collapse: separate; border-spacing: 0; }
+        #fePage .fe-invoice-grid { width: 100%; min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
         #fePage .fe-invoice-grid th { position: sticky; top: 0; z-index: 1; padding: 5px 6px; border-bottom: 1px solid #dbe4ef; background: #f1f5f9; color: #475569; font-size: .7rem; font-weight: 700; text-align: left; white-space: nowrap; }
         #fePage .fe-invoice-grid td { padding: 5px 6px; border-bottom: 1px solid #edf2f7; color: #334155; font-size: .75rem; line-height: 1.3; vertical-align: middle; white-space: nowrap; }
         #fePage .fe-invoice-grid tr:nth-child(even) td { background: #f8fafc; }
         #fePage .fe-invoice-grid tr:hover td { background: #eff6ff; }
-        #fePage .fe-invoice-grid .fe-invoice-number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-        #fePage .fe-invoice-grid .fe-invoice-text { min-width: 90px; max-width: 180px; white-space: pre-line; overflow-wrap: anywhere; }
+        #fePage .fe-invoice-grid .fe-invoice-number { text-align: right; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+        #fePage .fe-invoice-grid .fe-invoice-text { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
         #fePage .fe-invoice-grid .fe-select { width: auto; min-width: 96px; min-height: 30px; padding: 4px 6px; font-size: .75rem; }
         #fePage .fe-invoice-selectable { cursor: pointer; }
         #fePage .fe-invoice-selectable:focus { outline: 2px solid #0284c7; outline-offset: -2px; }
@@ -705,7 +704,6 @@
         #fePage .fe-invoice-modal .fe-field label { margin-bottom: 7px; color: #475569; font-size: .73rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
         #fePage .fe-invoice-modal .fe-input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #d4deea; border-radius: 9px; background: #fff; color: #1e293b; font: inherit; font-size: .83rem; box-sizing: border-box; box-shadow: none; }
         #fePage .fe-invoice-modal .fe-input:focus { outline: 2px solid #bfdbfe; outline-offset: 1px; border-color: #3b82f6; }
-        #fePage .fe-invoice-modal .fe-input[readonly] { background: #edf2f7; color: #475569; }
         #fePage .fe-invoice-total .fe-input { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; font-weight: 700; }
         #fePage .fe-invoice-completion { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 20px; color: #64748b; font-size: .75rem; }
         #fePage .fe-invoice-completion label { margin-left: 6px; color: #334155; font-weight: 600; }
@@ -716,11 +714,11 @@
         #fePage .fe-invoice-modal .fe-btn--secondary { background: #fff; color: #475569; border-color: #d4deea; }
         #fePage .fe-invoice-error { display: block; margin-bottom: 18px; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 9px; background: #fef2f2; color: #b91c1c; font-size: .8rem; }
         @media (max-width: 640px) {
+            #fePage .fe-invoice-form-grid { grid-template-columns: 1fr; }
             #fePage .fe-invoice-toolbar { align-items: flex-start; flex-direction: column; padding: 18px; }
             #fePage .fe-invoice-modal { padding: 10px; }
             #fePage .fe-invoice-dialog { max-height: calc(100vh - 20px); border-radius: 14px; }
             #fePage .fe-invoice-modal-header, #fePage .fe-invoice-modal-body { padding: 18px; }
-            #fePage .fe-invoice-form-grid { grid-template-columns: 1fr; }
             #fePage .fe-invoice-completion, #fePage .fe-invoice-modal-footer { align-items: stretch; flex-direction: column; }
             #fePage .fe-invoice-modal-footer { padding: 14px 18px; }
             #fePage .fe-invoice-footer-actions .fe-btn { flex: 1; }
@@ -899,7 +897,13 @@
         @media (min-width: 801px) and (max-width: 1280px) {
             #fePage .fe-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
-        #fePage .fe-invoice-toolbar [id$="btnNuevaFactura"] { order: -1; }
+        #fePage .fe-invoice-toolbar { flex-direction: column; align-items: flex-start; gap: 10px; }
+        #fePage .fe-invoice-grid th { white-space: normal; overflow-wrap: anywhere; }
+        #fePage .fe-invoice-grid th:nth-child(1) { width: 17%; }
+        #fePage .fe-invoice-grid th:nth-child(2) { width: 13%; }
+        #fePage .fe-invoice-grid th:nth-child(3) { width: 17%; }
+        #fePage .fe-invoice-grid th:nth-child(4) { width: 17%; }
+        #fePage .fe-invoice-grid th:nth-child(n+5) { width: 9%; }
     </style>
 </asp:Content>
 
@@ -995,6 +999,7 @@
         </asp:Panel>
 
         <asp:Panel ID="pnlGestion" runat="server" CssClass="fe-panel fe-management" Visible="False">
+            <h2 class="fe-client-heading"><asp:Label ID="lblClienteGestion" runat="server" /></h2>
             <div class="fe-panel-heading">
                 <div class="fe-heading-group">
                     <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar Orden" CssClass="fe-panel-title"></asp:Label>
@@ -1089,12 +1094,13 @@
                 </div>
                 <section id="seccionFacturas" runat="server" visible="false" class="fe-invoice-section" aria-labelledby="feFacturasProcesoTitulo">
                     <div class="fe-invoice-toolbar">
+                        <asp:Button ID="btnNuevaFactura" runat="server" Text="Información del cliente" CssClass="fe-btn radPreventDecorate" CausesValidation="False" OnClientClick="if (typeof feNuevaFactura === 'function') return feNuevaFactura();" OnClick="btnNuevaFactura_Click" />
                         <div>
                             <h3 id="feFacturasProcesoTitulo">Información registrada</h3>
                             <p>Consulta los registros de esta orden o agrega una nueva factura.</p>
                         </div>
-                        <asp:Button ID="btnNuevaFactura" runat="server" Text="Información del cliente" CssClass="fe-btn radPreventDecorate" CausesValidation="False" OnClientClick="if (typeof feNuevaFactura === 'function') return feNuevaFactura();" OnClick="btnNuevaFactura_Click" />
                     </div>
+                    <asp:HiddenField ID="hfFechaVentaOriginal" runat="server" />
                     <asp:HiddenField ID="hfFacturaModalAbierto" runat="server" Value="0" />
                     <asp:Panel ID="pnlNuevaFactura" runat="server" CssClass="fe-invoice-modal" role="dialog" aria-modal="true" aria-labelledby="feFacturaModalTitulo" aria-hidden="true">
                         <div class="fe-invoice-dialog">
@@ -1174,17 +1180,12 @@
                                 <label for="<%= txtFacturaIva.ClientID %>">IVA 15 %</label>
                                 <asp:TextBox ID="txtFacturaIva" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="12" inputmode="decimal" data-factura="iva"></asp:TextBox>
                             </div>
-                            <div class="fe-field fe-invoice-total">
+                            <div class="fe-field">
                                 <label for="<%= txtFacturaTotal.ClientID %>">Total</label>
                                 <asp:TextBox ID="txtFacturaTotal" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="12" inputmode="decimal" data-factura="total"></asp:TextBox>
                             </div>
-                            <div class="fe-field fe-invoice-field-full">
-                                <label for="<%= txtFacturaObservacion.ClientID %>">Observación</label>
-                                <asp:TextBox ID="txtFacturaObservacion" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="2000" TextMode="MultiLine" Rows="2"></asp:TextBox>
-                            </div>
                                 </div>
                                 <div class="fe-invoice-completion">
-                                    <asp:CheckBox ID="chkFacturaFinalizada" runat="server" Text="Marcar como finalizado" CssClass="radPreventDecorate" />
                                     <span>Usa coma o punto decimal, sin separadores de miles.</span>
                                 </div>
                             </div>
@@ -1202,31 +1203,14 @@
                             CssClass="fe-invoice-grid" GridLines="None" Visible="False" DataKeyNames="IdFactura"
                             OnRowCommand="gvFacturasProceso_RowCommand" OnRowDataBound="gvFacturasProceso_RowDataBound">
                             <Columns>
-                                <asp:BoundField DataField="Asesor" HeaderText="Asesor" ItemStyle-CssClass="fe-invoice-text" />
-                                <asp:BoundField DataField="SistemaFacturacion" HeaderText="Sistema" />
-                                <asp:BoundField DataField="ClienteNumeros" HeaderText="Cliente Números" ItemStyle-CssClass="fe-invoice-text" />
-                                <asp:BoundField DataField="FechaEmision" HeaderText="Emisión" />
-                                <asp:BoundField DataField="ClienteFactura" HeaderText="Cliente factura" ItemStyle-CssClass="fe-invoice-text" />
-                                <asp:BoundField DataField="Ruc" HeaderText="RUC" />
-                                <asp:BoundField DataField="Direccion" HeaderText="Dirección" ItemStyle-CssClass="fe-invoice-text" />
-                                <asp:BoundField DataField="Telefono" HeaderText="Teléfono" />
-                                <asp:BoundField DataField="Correo" HeaderText="Correo" ItemStyle-CssClass="fe-invoice-text" />
+                                <asp:BoundField DataField="ClienteFactura" HeaderText="Cliente" ItemStyle-CssClass="fe-invoice-text" />
+                                <asp:BoundField DataField="Ruc" HeaderText="RUC" ItemStyle-CssClass="fe-invoice-text" />
                                 <asp:BoundField DataField="Concepto" HeaderText="Concepto" ItemStyle-CssClass="fe-invoice-text" />
                                 <asp:BoundField DataField="Detalle" HeaderText="Detalle" ItemStyle-CssClass="fe-invoice-text" />
-                                <asp:BoundField DataField="Cantidad" HeaderText="Cantidad" DataFormatString="{0:0.####}" ItemStyle-CssClass="fe-invoice-number" />
-                                <asp:BoundField DataField="ValorUnitario" HeaderText="P. unit." DataFormatString="{0:0.####}" ItemStyle-CssClass="fe-invoice-number" />
-                                <asp:BoundField DataField="FacturacionIva0" HeaderText="Base IVA 0 %" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
-                                <asp:BoundField DataField="FacturacionIva15" HeaderText="Base IVA 15 %" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
-                                <asp:BoundField DataField="Iva15" HeaderText="IVA 15 %" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
+                                <asp:BoundField DataField="FacturacionIva0" HeaderText="Tarifa 0%" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
+                                <asp:BoundField DataField="FacturacionIva15" HeaderText="Tarifa 15%" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
+                                <asp:BoundField DataField="Iva15" HeaderText="IVA 15%" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
                                 <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
-                                <asp:BoundField DataField="Observacion" HeaderText="Observación" ItemStyle-CssClass="fe-invoice-text" />
-                                <asp:TemplateField HeaderText="Estado"><ItemTemplate>
-                                    <asp:DropDownList ID="ddlEstadoFactura" runat="server" CssClass="fe-select radPreventDecorate" AutoPostBack="true"
-                                        data-factura='<%# Eval("IdFactura") %>' SelectedValue='<%# Convert.ToBoolean(Eval("Finalizada")) ? "1" : "0" %>'
-                                        Enabled='<%# !Convert.ToBoolean(ViewState["FacturaSoloLectura"]) %>' OnSelectedIndexChanged="EstadoFactura_Changed" aria-label="Estado de la factura">
-                                        <asp:ListItem Value="0">Pendiente</asp:ListItem><asp:ListItem Value="1">Finalizado</asp:ListItem>
-                                    </asp:DropDownList>
-                                </ItemTemplate></asp:TemplateField>
                             </Columns>
                         </asp:GridView>
                     </div>
@@ -1436,7 +1420,7 @@
             <div class="fe-table-wrap">
                 <asp:GridView ID="gvVentas" runat="server" AutoGenerateColumns="False" CssClass="fe-grid"
                     GridLines="None" AllowPaging="True" PageSize="25" DataKeyNames="sec"
-                    OnPageIndexChanging="gvVentas_PageIndexChanging" OnRowCommand="gvVentas_RowCommand">
+                    OnPageIndexChanging="gvVentas_PageIndexChanging" OnRowCommand="gvVentas_RowCommand" OnRowDataBound="gvVentas_RowDataBound">
                     <Columns>
                         <asp:BoundField DataField="Proceso" HeaderText="N.º proceso" ItemStyle-CssClass="fe-process" />
                         <asp:BoundField DataField="Cliente" HeaderText="Cliente" ItemStyle-CssClass="fe-client" />
@@ -1467,6 +1451,16 @@
                                 </asp:DropDownList>
                             </ItemTemplate>
                         </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Asignación"><ItemTemplate>
+                            <asp:DropDownList ID="ddlAsignacionGestion" runat="server" CssClass="fe-select fe-assignment radPreventDecorate"
+                                AutoPostBack="true" CausesValidation="False" OnSelectedIndexChanged="AsignacionGestion_Changed" aria-label="Asignación" />
+                        </ItemTemplate></asp:TemplateField>
+                        <asp:TemplateField HeaderText="Observación"><ItemTemplate>
+                            <button type="button" class="fe-observation-open radPreventDecorate" data-venta='<%# Eval("sec") %>'
+                                data-permite-observacion='<%# PuedeAgregarObservacionVenta(Eval("EstadoProceso"), Eval("AsignacionUsuario")) ? "1" : "0" %>'
+                                aria-label="Observación de la venta"><%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("ObservacionVenta"))) ? "Agregar" : "Ver" %></button>
+                            <span class="fe-observation-text" hidden><%# Server.HtmlEncode(Convert.ToString(Eval("ObservacionVenta"))) %></span>
+                        </ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:C2}" ItemStyle-CssClass="fe-money" />
                     </Columns>
                     <PagerStyle CssClass="pagination" />
@@ -1478,10 +1472,28 @@
                 <span>Las nuevas ventas de facturación electrónica aparecerán automáticamente.</span>
             </asp:Panel>
         </section>
+        <div id="feObservacionModal" class="fe-observation-modal" hidden>
+            <div class="fe-observation-dialog" role="dialog" aria-modal="true" aria-labelledby="feObservacionTitulo">
+                <div class="fe-observation-heading">
+                    <h2 id="feObservacionTitulo">Observación de la venta</h2>
+                    <button type="button" class="fe-observation-close fe-btn fe-btn--secondary radPreventDecorate">Cerrar</button>
+                </div>
+                <p class="fe-observation-body"></p>
+                <div class="fe-observation-editor" hidden>
+                    <label for="<%= txtObservacionVenta.ClientID %>">Observación</label>
+                    <asp:TextBox ID="txtObservacionVenta" runat="server" TextMode="MultiLine" Rows="5" MaxLength="500" CssClass="fe-input radPreventDecorate" />
+                    <p class="fe-observation-help">Hasta 500 caracteres.</p>
+                    <asp:HiddenField ID="hfObservacionVentaId" runat="server" />
+                    <asp:Button ID="btnGuardarObservacionVenta" runat="server" Text="Guardar observación" CssClass="fe-btn radPreventDecorate"
+                        CausesValidation="False" OnClick="GuardarObservacionVenta_Click" />
+                </div>
+            </div>
+        </div>
         <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
+    <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261014-observacion") %>"></script>
 
-    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261014-formulario") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261014-combinacion") %>"></script>
     <script type="text/javascript">
         function feAbrirCredenciales() {
             var modal = document.getElementById('feCredentialsModal');

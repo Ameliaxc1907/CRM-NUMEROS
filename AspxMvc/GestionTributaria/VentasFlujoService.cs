@@ -213,6 +213,17 @@ namespace AspxMvc
         internal static bool DevolverVenta(int idVenta, string destino, string observacion, int emisorId, int receptorComercial,
             Action<Datos.DB_9AE444_facturacionAvEntities, Datos.GTCLIENTESSERVICIOS> guardarGestion)
         {
+            return TransferirVenta(idVenta, destino, observacion, emisorId, receptorComercial, guardarGestion, false);
+        }
+
+        internal static bool RetornarAlOrigen(int idVenta, string respuesta, int emisorId)
+        {
+            return TransferirVenta(idVenta, null, respuesta, emisorId, 0, null, true);
+        }
+
+        private static bool TransferirVenta(int idVenta, string destino, string observacion, int emisorId, int receptorComercial,
+            Action<Datos.DB_9AE444_facturacionAvEntities, Datos.GTCLIENTESSERVICIOS> guardarGestion, bool retornarAlOrigen)
+        {
             if (guardarGestion == null && GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(idVenta))
                 throw new InvalidOperationException("Continúe esta orden desde su bandeja de devoluciones para conservar sus controles e historial.");
             if (string.IsNullOrWhiteSpace(observacion))
@@ -226,7 +237,15 @@ namespace AspxMvc
                 if (venta == null || emisor == null || EsCotizacion(venta) || venta.estadoProceso == 1)
                     return false;
 
-                string destinoNormalizado = Normalizar(destino);
+                var devolucion = GestionTributaria.HistorialDevueltasService.UltimaDevolucion(db, idVenta);
+                int estadoActual = venta.estadoProceso.GetValueOrDefault();
+                string areaActual = GestionTributaria.HistorialDevueltasService.AreaEstado(estadoActual);
+                string origen = devolucion == null ? string.Empty : GestionTributaria.HistorialDevueltasService.NombreDepartamento(devolucion.AreaOrigen);
+                if (retornarAlOrigen && (origen.Length == 0
+                    || GestionTributaria.HistorialDevueltasService.NombreDepartamento(devolucion.AreaDestino) != areaActual)) return false;
+                string destinoNormalizado = retornarAlOrigen
+                    ? origen == "Servicio al Cliente" ? "SERVICIO_CLIENTE" : origen == "Análisis" ? "ANALISIS" : Normalizar(origen)
+                    : Normalizar(destino);
                 string descripcionServicio = db.GTSERVICIOS.Where(a => a.idServicio == venta.idServicio)
                     .Select(a => a.descripcion).FirstOrDefault();
                 bool esVentaElectronica = GestionTributaria.FacturacionElectronicaFlujoService.EsServicio(descripcionServicio);
@@ -234,16 +253,20 @@ namespace AspxMvc
                     : destinoNormalizado == "SERVICIO_CLIENTE" ? (esVentaElectronica ? 10 : 3)
                     : destinoNormalizado == "COBRANZA" ? 11
                     : destinoNormalizado == "ANALISIS" ? 6 : 0;
-                int estadoActual = venta.estadoProceso.GetValueOrDefault();
-                bool liberarEnServicioCliente = esVentaElectronica && estadoActual == 10 && estadoDestino == 10;
-                if (estadoDestino == 0 || (estadoActual == estadoDestino && !liberarEnServicioCliente)
+                string areaDestino = GestionTributaria.HistorialDevueltasService.AreaEstado(estadoDestino);
+                if (estadoDestino == 0 || (areaActual == areaDestino && (guardarGestion == null || estadoActual == estadoDestino))
                     || !PuedeTransferirGestion(db, venta, emisor, esVentaElectronica))
                     return false;
 
-                int? responsableRetorno = esVentaElectronica && estadoDestino == 10 && estadoActual != 10
-                    ? GestionTributaria.FacturacionElectronicaFlujoService.ObtenerResponsableRetorno(db, idVenta)
-                    : null;
-                bool esRetornoElectronico = responsableRetorno.HasValue;
+                bool esRetorno = devolucion != null && areaDestino == origen
+                    && GestionTributaria.HistorialDevueltasService.NombreDepartamento(devolucion.AreaDestino) == areaActual;
+                bool esRetornoElectronico = esVentaElectronica && estadoDestino == 10 && esRetorno;
+                int? responsableRetorno = null;
+                if (esRetorno && (estadoDestino == 6 || estadoDestino == 3 || estadoDestino == 10))
+                    responsableRetorno = db.Usuario.Where(u => u.usu_secuencial == devolucion.UsuarioId && u.usu_estado == "A"
+                        && (estadoDestino == 6 ? u.tipoUsuario == 4 || u.tipoUsuario == 10
+                            : u.tipoUsuario == 5 || u.tipoUsuario == 8))
+                        .Select(u => (int?)u.usu_secuencial).FirstOrDefault();
                 int responsableId = responsableRetorno.GetValueOrDefault();
 
                 List<int> receptores;
@@ -318,12 +341,15 @@ namespace AspxMvc
                 {
                     db.Database.ExecuteSqlCommand(@"
                         UPDATE dbo.FacturacionElectronicaGestion
-                           SET Estado = @estadoGestion, Observacion = @observacion, FechaActualizacion = GETDATE()
+                           SET Estado = @estadoGestion, Observacion = @observacion, FechaActualizacion = GETDATE(),
+                               ResponsableId = CASE WHEN @destino=10 THEN @responsable ELSE ResponsableId END
                          WHERE VentaId = @venta;
                         INSERT INTO dbo.FacturacionElectronicaGestionHistorial (VentaId, Evento, Detalle, UsuarioId)
                         VALUES (@venta, @eventoHistorial, @observacion, @usuario);",
                         new SqlParameter("@estadoGestion", estadoDestino == 10 ? (responsableId > 0 ? "EN_GESTION" : "PENDIENTE") : "DEVUELTA"),
                         new SqlParameter("@observacion", observacion.Trim()),
+                        new SqlParameter("@destino", estadoDestino),
+                        new SqlParameter("@responsable", (object)responsableRetorno ?? DBNull.Value),
                         new SqlParameter("@venta", idVenta),
                         new SqlParameter("@eventoHistorial", esRetornoElectronico ? "RETORNADA_EFACT" : "ENVIADA_" + destinoNormalizado),
                         new SqlParameter("@usuario", emisorId));
@@ -337,7 +363,7 @@ namespace AspxMvc
                         "Devuelto a " + nombreDestino + ": " + mensajeDevolucion, "FLUJO", evento,
                         mensajeDevolucion, false);
                 GestionTributaria.HistorialDevueltasService.Registrar(db, idVenta, estadoOrigenHistorial, estadoDestino,
-                    esRetornoElectronico || destinoNormalizado == "ANALISIS" ? "RETORNO" : "DEVOLUCION", observacion, emisorId);
+                    esRetorno ? "RETORNO" : "DEVOLUCION", observacion, emisorId);
                 db.SaveChanges();
                 transaccion.Commit();
                 Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio enviado a " + nombreDestino + " para gestión");
@@ -357,8 +383,8 @@ namespace AspxMvc
             if (perfil == 4 && (estado == 2 || estado == 6))
                 return venta.asignacionUsuario.GetValueOrDefault() == 0
                     || venta.asignacionUsuario == emisor.usu_secuencial;
-            if (esVentaElectronica && estado == 10 && (perfil == 5 || perfil == 8))
-                return venta.asignacionUsuario.GetValueOrDefault() == emisor.usu_secuencial;
+            if ((estado == 3 || (esVentaElectronica && estado == 10)) && (perfil == 5 || perfil == 8))
+                return true;
 
             bool perfilDelArea = (estado == 7 && (perfil == 2 || perfil == 3))
                 || (estado == 3 && (perfil == 5 || perfil == 8))
@@ -370,68 +396,7 @@ namespace AspxMvc
 
         internal static bool RetornarAAnalisis(int idVenta, string respuesta, int emisorId)
         {
-            if (GestionTributaria.OrdenesDevolucionesGestionService.EsGestionada(idVenta))
-                throw new InvalidOperationException("Utilice Enviar a Análisis desde la gestión de la orden de devolución.");
-            if (string.IsNullOrWhiteSpace(respuesta))
-                return false;
-
-            if (GestionTributaria.FacturacionElectronicaFlujoService.EsVenta(idVenta))
-                return GestionTributaria.FacturacionElectronicaFlujoService.RetornarDesdeComercial(idVenta, respuesta, emisorId);
-
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
-            using (var transaccion = db.Database.BeginTransaction())
-            {
-                Datos.GTCLIENTESSERVICIOS venta = GestionTributaria.HistorialDevueltasService.CargarVenta(db, idVenta);
-                if (venta == null || (venta.estadoProceso != 7 && venta.estadoProceso != 3 && venta.estadoProceso != 11))
-                    return false;
-
-                Datos.Usuario usuario = db.Usuario.FirstOrDefault(a => a.usu_secuencial == emisorId && a.usu_estado == "A");
-                bool perfilGlobal = usuario != null && (usuario.tipoUsuario == 1 || usuario.tipoUsuario == 7 || usuario.tipoUsuario == 13);
-                bool usuarioAsignado = db.GTFLUJOESTADO.Any(a => a.idServicioFlujo == idVenta
-                    && a.origen == "FLUJO"
-                    && a.idReceptor == emisorId
-                    && a.estado == "PENDIENTE"
-                    && a.atendido != true
-                    && a.mensajeEmisor.StartsWith("Devuelto a "));
-                if (!perfilGlobal && !usuarioAsignado)
-                    return false;
-
-                List<Datos.GTFLUJOESTADO> solicitudesPendientes = db.GTFLUJOESTADO
-                    .Where(a => a.idServicioFlujo == idVenta
-                        && a.origen == "FLUJO"
-                        && a.estado == "PENDIENTE"
-                        && a.atendido != true
-                        && a.mensajeEmisor.StartsWith("Devuelto a "))
-                    .ToList();
-
-                int estadoOrigenHistorial = venta.estadoProceso.GetValueOrDefault();
-                string mensajeDevolucion = GestionTributaria.HistorialDevueltasService.FormatearMensaje(
-                    estadoOrigenHistorial, usuario == null ? string.Empty : usuario.usu_nombre, respuesta);
-                venta.estadoProceso = 6;
-                venta.asignacionUsuario = null;
-                venta.observacionAnalisis = respuesta.Trim();
-                venta.fechaObsAnalisis = DateTime.Now;
-                foreach (Datos.GTFLUJOESTADO solicitud in solicitudesPendientes)
-                {
-                    solicitud.estado = "PROCESADO";
-                    solicitud.atendido = true;
-                    solicitud.respuestaLeido = false;
-                    solicitud.fechaReceptor = DateTime.Now;
-                    solicitud.mensajeReceptor = mensajeDevolucion;
-                }
-                List<int> receptores = db.Usuario.Where(a => (a.tipoUsuario == 4 || a.tipoUsuario == 10) && a.usu_estado == "A")
-                    .Select(a => a.usu_secuencial).ToList();
-                CrearNotificaciones(db, idVenta, emisorId, receptores,
-                    mensajeDevolucion, "FLUJO",
-                    NotificacionesAutomaticasService.RetornadaAnalisis,
-                    mensajeDevolucion, false);
-                GestionTributaria.HistorialDevueltasService.Registrar(db, idVenta, estadoOrigenHistorial, 6,
-                    "RETORNO", respuesta, emisorId);
-                db.SaveChanges();
-                transaccion.Commit();
-                Cliente360ActividadService.RegistrarVenta(idVenta, emisorId, "Servicio retornado a Análisis");
-                return true;
-            }
+            return RetornarAlOrigen(idVenta, respuesta, emisorId);
         }
 
         internal static bool GestionarServicioCliente(int ventaId, int usuarioId, string estado)
@@ -448,7 +413,6 @@ namespace AspxMvc
                         AND (V.estadoProceso=3 OR (V.estadoProceso=1 AND EXISTS(SELECT 1 FROM VentasDevueltasHistorial H
                             WHERE H.VentaId=V.sec AND H.Id=(SELECT MAX(H2.Id) FROM VentasDevueltasHistorial H2 WHERE H2.VentaId=V.sec)
                             AND H.Movimiento='FINALIZAR' AND H.AreaOrigen=N'Servicio al Cliente')))
-                        AND (ISNULL(V.asignacionUsuario,0)=0 OR V.asignacionUsuario=@usuario)
                         AND EXISTS(SELECT 1 FROM Usuario U WHERE U.usu_secuencial=@usuario AND U.usu_estado='A'
                             AND U.tipoUsuario IN (1,5,7,8,13))", new SqlParameter("@venta", ventaId),
                     new SqlParameter("@usuario", usuarioId)).FirstOrDefault();
@@ -468,7 +432,8 @@ namespace AspxMvc
                         throw new InvalidOperationException("Complete la validación del Anexo Patrimonial antes de finalizar.");
                 }
                 venta.estadoProceso = estado == "1" ? 1 : 3;
-                venta.asignacionUsuario = estado == "3" ? (int?)null : usuarioId;
+                venta.asignacionUsuario = estado == "3" ? (int?)null : venta.asignacionUsuario.GetValueOrDefault() > 0
+                    ? venta.asignacionUsuario : usuarioId;
                 if (anterior != venta.estadoProceso)
                     GestionTributaria.HistorialDevueltasService.Registrar(db, ventaId, anterior,
                         venta.estadoProceso.Value, estado == "1" ? "FINALIZAR" : "REABRIR",

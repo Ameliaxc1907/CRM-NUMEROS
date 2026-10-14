@@ -43,13 +43,40 @@ namespace AspxMvc.GestionTributaria
                     System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) == 0) ?? string.Empty;
         }
 
+        internal static string FiltroBandeja(string alias, int estado, int usuarioId, bool verTodo)
+        {
+            string estados = estado == 3 ? "3,10" : estado == 6 ? "2,6" : estado == 7 ? "7" : estado == 11 ? "11" : null;
+            if (estados == null && !verTodo) return " AND 1=0";
+            string filtro = FiltroVigente(alias) + (estados == null ? "" : " AND " + alias + ".estadoProceso IN (" + estados + ")");
+            if (verTodo) return filtro;
+            return filtro + " AND (EXISTS(SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo=" + alias + @".sec
+                AND ISNULL(F.origen,'FLUJO')='FLUJO' AND F.estado='PENDIENTE' AND ISNULL(F.atendido,0)=0
+                AND F.idReceptor=" + usuarioId + ")" + (estado == 3 ? " OR (" + alias + ".estadoProceso=10 AND (ISNULL(" + alias
+                + ".asignacionUsuario,0)=0 OR " + alias + ".asignacionUsuario=" + usuarioId + "))" : "") + ")";
+        }
+
+        internal sealed class DevolucionActual
+        {
+            public string AreaOrigen { get; set; }
+            public string AreaDestino { get; set; }
+            public int UsuarioId { get; set; }
+        }
+
+        internal static DevolucionActual UltimaDevolucion(Datos.DB_9AE444_facturacionAvEntities db, int ventaId)
+        {
+            return db.Database.SqlQuery<DevolucionActual>(@"SELECT TOP(1) AreaOrigen,AreaDestino,UsuarioId FROM VentasDevueltasHistorial
+                WHERE VentaId=@venta AND Movimiento IN ('DEVOLUCION','RETORNO') AND AreaOrigen<>AreaDestino
+                    AND AreaDestino IN (N'Comercial',N'Análisis',N'Cobranza',N'Servicio al Cliente') ORDER BY Id DESC",
+                new SqlParameter("@venta", ventaId)).FirstOrDefault();
+        }
+
         internal static string DepartamentoOrigen(int ventaId)
         {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                return NombreDepartamento(db.Database.SqlQuery<string>(@"SELECT TOP(1) AreaOrigen FROM VentasDevueltasHistorial
-                    WHERE VentaId=@venta AND Movimiento IN ('DEVOLUCION','RETORNO') AND AreaOrigen<>AreaDestino
-                        AND AreaDestino IN (N'Comercial',N'Análisis',N'Cobranza',N'Servicio al Cliente') ORDER BY Id DESC",
-                    new SqlParameter("@venta", ventaId)).FirstOrDefault());
+            {
+                var devolucion = UltimaDevolucion(db, ventaId);
+                return NombreDepartamento(devolucion == null ? null : devolucion.AreaOrigen);
+            }
         }
 
         internal static void PrepararDestinos(System.Web.UI.WebControls.DropDownList lista, int ventaId, string areaActual)

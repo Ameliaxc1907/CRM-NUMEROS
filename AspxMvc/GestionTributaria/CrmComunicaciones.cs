@@ -60,7 +60,7 @@ namespace AspxMvc.GestionTributaria
 
                 if (smtpConf == null) return false;
 
-                var mimeMsg = new MimeMessage();
+                var mimeMsg = new MimeMessage { MessageId = MimeKit.Utils.MimeUtils.GenerateMessageId() };
                 mimeMsg.From.Add(new MailboxAddress(Convert.ToString(smtpConf["RemitenteNombre"]), Convert.ToString(smtpConf["Usuario"])));
                 AgregarDestinatarios(mimeMsg.To, destinatario);
                 if (usarOpcionesAvanzadas)
@@ -113,13 +113,13 @@ namespace AspxMvc.GestionTributaria
                     smtp.Authenticate(Convert.ToString(smtpConf["Usuario"]), Convert.ToString(smtpConf["Contrasena"]));
                     smtp.Send(mimeMsg);
                     enviadoCliente = true;
+                    ClienteCorreoService.CopiarEnEnviados(smtpConf, mimeMsg);
                     smtp.Disconnect(true);
                 }
 
                 if (registrarCorreoCliente)
                 {
                     ClienteCorreoService.MarcarEnvio(cuentaCliente, messageIdCliente, "ENVIADO");
-                    ClienteCorreoService.CopiarEnEnviados(smtpConf, mimeMsg);
                 }
 
                 string adjuntoUrl = "";

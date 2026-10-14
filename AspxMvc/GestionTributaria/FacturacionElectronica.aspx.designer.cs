@@ -230,6 +230,10 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.Label lblGestionTitulo;
 
+        protected global::System.Web.UI.WebControls.Label lblClienteGestion;
+
+        protected global::System.Web.UI.WebControls.HiddenField hfFechaVentaOriginal;
+
         /// <summary>
         /// Control lnkAccesoProveedor.
         /// </summary>
@@ -626,23 +630,7 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtFacturaTotal;
 
-        /// <summary>
-        /// Control txtFacturaObservacion.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtFacturaObservacion;
 
-        /// <summary>
-        /// Control chkFacturaFinalizada.
-        /// </summary>
-        /// <remarks>
-        /// Campo generado automáticamente.
-        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.CheckBox chkFacturaFinalizada;
 
         /// <summary>
         /// Control btnAgregarFactura.
@@ -867,6 +855,10 @@ namespace AspxMvc.GestionTributaria
         /// Campo generado automáticamente.
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtObservacionVenta;
+        protected global::System.Web.UI.WebControls.HiddenField hfObservacionVentaId;
+        protected global::System.Web.UI.WebControls.Button btnGuardarObservacionVenta;
+
         protected global::System.Web.UI.WebControls.GridView gvVentas;
 
         /// <summary>
