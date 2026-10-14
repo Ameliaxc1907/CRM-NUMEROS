@@ -32,7 +32,7 @@ Get-ChildItem -LiteralPath (Join-Path $projectRoot 'bin') -Filter '*.dll' | Copy
 [xml]$model = Get-Content -LiteralPath (Join-Path $projectRoot 'Datos\Model1.edmx') -Raw
 $namespaces = [Xml.XmlNamespaceManager]::new($model.NameTable)
 $namespaces.AddNamespace('s', 'http://schemas.microsoft.com/ado/2009/11/edm/ssdl')
-$tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES','Mensajes')
+$tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES','Mensajes','GTPAGOSERVICIOS')
 $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) {
     if ($tables -notcontains $table.GetAttribute('Name')) { continue }
     $columns = foreach ($column in $table.SelectNodes('s:Property', $namespaces)) {
@@ -61,6 +61,8 @@ $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) 
     "CREATE TABLE dbo.[$($table.GetAttribute('Name'))] ($($columns -join ','));"
 }
 $schema += 'CREATE TABLE GTORDENESDEVOLUCIONES(Id INT IDENTITY PRIMARY KEY,VentaId INT NOT NULL UNIQUE,Estado VARCHAR(30),FechaDesde DATE,FechaHasta DATE,FechaCreacion DATETIME,CreadoPor INT,FechaActualizacion DATETIME,ActualizadoPor INT);'
+$schema += 'CREATE TABLE CobranzaDocumento(IdDocumentoCartera INT IDENTITY PRIMARY KEY,OrigenDocumento NVARCHAR(50) NOT NULL,IdOrigen INT NULL);'
+$schema += 'CREATE TABLE CobranzaPago(IdDocumentoCartera INT NOT NULL,MontoPagado DECIMAL(18,2) NOT NULL,Estado NVARCHAR(30) NOT NULL);'
 $history = Get-Content -LiteralPath (Join-Path $projectRoot 'db\20261005_002_historial_devueltas.sql') -Raw
 $schema += ($history.Split(@('DECLARE @Padre'), [StringSplitOptions]::None)[0]).Replace('BEGIN TRANSACTION;', '')
 $schema | Set-Content -LiteralPath (Join-Path $testRoot 'schema.sql') -Encoding UTF8
@@ -73,6 +75,10 @@ if (($databaseCreated -join '').Trim().StartsWith('1')) {
 }
 & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20260923_003_gestion_facturacion_electronica.sql')
 if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de gestión electrónica para las pruebas' }
+& sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -Q 'ALTER TABLE dbo.FacturacionElectronicaGestion ADD FechaAlerta DATE NULL;'
+if ($LASTEXITCODE -ne 0) { throw 'Falló la columna de alerta de firma para las pruebas' }
+& sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261001_001_alerta_vencimiento_firma_electronica.sql')
+if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de alertas de firma para las pruebas' }
 foreach ($script in @('20261008_001_facturas_manuales.sql','20261008_002_campos_facturas_manuales.sql')) {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot ('db\' + $script))
     if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de facturas para las pruebas' }

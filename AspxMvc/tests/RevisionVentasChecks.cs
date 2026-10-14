@@ -234,20 +234,33 @@ internal static class RevisionVentasChecks
                 VALUES(901,'EN_GESTION',1,'Conservar referencia','conservar.pdf'),(905,'EN_GESTION',4,'Firma','firma.pdf'),
                     (906,'EN_GESTION',1,'Sin empleado definido','');");
         object[] take={900,1,null};
-        Check(!(bool)Call(service,"TomarGestion",take) && Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=900")==DBNull.Value,
-            "El administrador no ocupa la asignación operativa al consultar una venta");
+        Check((bool)Call(service,"TomarGestion",take) && Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=900")==DBNull.Value
+            && Convert.ToInt32(Value("SELECT ResponsableId FROM FacturacionElectronicaGestion WHERE VentaId=900"))==0,
+            "Admin gestiona ventas pendientes sin reservarlas ni bloquear a Servicio al Cliente");
         take=new object[]{900,3,null};
         Check(!(bool)Call(service,"TomarGestion",take),"Un perfil de otro departamento no toma la gestión electrónica");
         take=new object[]{900,81,null};
         Check((bool)Call(service,"TomarGestion",take),"Ejecutivo de Cuenta (perfil 8) mantiene la gestión operativa");
+        Sql("UPDATE FacturacionElectronicaGestion SET ReferenciaEfact='Referencia empleado',FechaInicio='20260101' WHERE VentaId=900;");
+        take=new object[]{900,1,null};
+        Check((bool)Call(service,"TomarGestion",take) && (bool)Call(service,"TomarGestion",take)
+            && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=900"))==81
+            && Convert.ToInt32(Value("SELECT ResponsableId FROM FacturacionElectronicaGestion WHERE VentaId=900"))==81
+            && (string)Value("SELECT ReferenciaEfact FROM FacturacionElectronicaGestion WHERE VentaId=900")=="Referencia empleado"
+            && Convert.ToDateTime(Value("SELECT FechaInicio FROM FacturacionElectronicaGestion WHERE VentaId=900"))==new DateTime(2026,1,1),
+            "Admin abre y reabre la gestión del empleado conservando responsable, datos y fecha de inicio");
+        take=new object[]{900,81,null};
+        Check((bool)Call(service,"TomarGestion",take),"El empleado sigue gestionando después de que Admin abre su venta");
         foreach(var page in new System.Web.UI.Page[]{new AspxMvc.GestionTributaria.FacturacionElectronica(),new AspxMvc.GestionTributaria.FirmaElectronica()})
         {
             Context("EXPERTICIA",1,1,"");
-            Check((string)CallPage(page,"ObtenerComandoAccion",10,2,1)=="VerGestion"
-                && (string)CallPage(page,"ObtenerComandoAccion",10,0,0)=="VerGestion"
+            Check((string)CallPage(page,"ObtenerComandoAccion",10,2,1)=="Gestionar"
+                && (string)CallPage(page,"ObtenerComandoAccion",10,0,0)=="Tomar"
                 && (string)CallPage(page,"ObtenerComandoAccion",6,5,1)=="VerGestion",
-                page.GetType().Name+": administrador consulta ventas asignadas, pendientes y en otros departamentos");
-            Check(!(bool)CallPage(page,"PuedeCambiarEstado",10,0,0),page.GetType().Name+": consultar no habilita tomar la venta por el estado");
+                page.GetType().Name+": Admin gestiona ventas pendientes y asignadas y consulta las de otros departamentos");
+            Check((bool)CallPage(page,"PuedeCambiarEstado",10,0,0) && (bool)CallPage(page,"PuedeCambiarEstado",10,2,1)
+                && (bool)CallPage(page,"PuedeCambiarEstado",1,0,1),
+                page.GetType().Name+": Admin puede cambiar estados y reabrir una gestión finalizada");
             Context("EXPERTICIA",2,5,"");
             var employeePage=Activator.CreateInstance(page.GetType());
             Check((string)CallPage(employeePage,"ObtenerComandoAccion",10,2,1)=="Gestionar"
@@ -281,6 +294,34 @@ internal static class RevisionVentasChecks
         using(var db=new DB_9AE444_facturacionAvEntities())
             Check(Convert.ToInt32(Call(service,"ObtenerResponsableRetorno",db,906))==0,
                 "El responsable de retorno debe ser de Servicio al Cliente");
+
+        var invoice=((System.Collections.IEnumerable)Call(service,"ObtenerFacturas",800)).Cast<object>().Single();
+        invoice.GetType().GetProperty("Concepto").SetValue(invoice,"Editada por Admin",null);
+        Call(service,"RegistrarFactura",800,1,invoice);
+        Call(service,"CambiarEstadoFactura",800,(int)Property(invoice,"IdFactura"),1,false);
+        Check((string)Value("SELECT Concepto FROM FacturacionElectronicaFacturas WHERE VentaId=800")=="Editada por Admin"
+            && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=800"))==2
+            && !(bool)Value("SELECT Finalizada FROM FacturacionElectronicaFacturas WHERE VentaId=800"),
+            "Admin edita y cambia el estado de facturas de otro responsable sin reasignar la venta");
+        Sql(@"INSERT GTSERVICIOREQUISITOS(requisito,tipo) VALUES('Requisito prueba Admin','NATURAL');
+            INSERT GTSERVICIOSAREAS(idServicio,tipo,area) VALUES(55,'requisito',CONVERT(varchar(20),SCOPE_IDENTITY()));");
+        var requirements=((System.Collections.IEnumerable)Call("AspxMvc.GestionTributaria.VentaRevisionService","RequisitosFirma",801))
+            .Cast<object>().ToDictionary(r=>Convert.ToInt32(Property(r,"Id")),r=>true);
+        Call("AspxMvc.GestionTributaria.VentaRevisionService","GuardarRequisitosFirma",801,1,requirements);
+        Check(Convert.ToInt32(Value("SELECT COUNT(*) FROM GTSERVICIODEVREQ WHERE idClientesServicios=801 AND estado=1"))==requirements.Count
+            && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=801"))==4,
+            "Admin guarda requisitos de firma sin reemplazar al empleado asignado");
+        Check((bool)Call(service,"LiberarGestion",801,1),"Admin puede dejar pendiente una firma asignada a un empleado");
+        take=new object[]{801,1,null};
+        Check((bool)Call(service,"TomarGestion",take) && Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=801")==DBNull.Value,
+            "Admin vuelve a gestionar una firma pendiente sin apropiarse de su asignación");
+        object[] finalize={801,1,"Prueba Admin",new DateTime(2026,10,14),(DateTime?)new DateTime(2027,10,14),
+            "Prueba completada","", "prueba.pdf","/evidencia/prueba.pdf","application/pdf",100,null};
+        Check((bool)Call(service,"FinalizarGestion",finalize)
+            && Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec=801"))==1
+            && Convert.ToInt32(Value("SELECT FinalizadoPorId FROM FacturacionElectronicaGestion WHERE VentaId=801"))==1,
+            "Admin finaliza una firma con evidencia y queda registrado como autor del cierre");
+        Check((bool)Call(service,"LiberarGestion",801,1),"Admin reabre una firma finalizada sin asignación");
     }
 
     private static void SentFolderChecks()
