@@ -983,24 +983,11 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarComerciales()
         {
-            ddlComercialDevolucion.Items.Clear();
-            ddlComercialDevolucion.Items.Add(new ListItem("Todos", "0"));
-            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
-            using (SqlCommand comando = new SqlCommand(@"
-                SELECT usu_secuencial, usu_nombre
-                  FROM Usuario
-                 WHERE usu_estado = 'A' AND tipoUsuario IN (2, 3)
-                 ORDER BY usu_nombre", conexion))
-            {
-                conexion.Open();
-                using (SqlDataReader lector = comando.ExecuteReader())
-                {
-                    while (lector.Read())
-                        ddlComercialDevolucion.Items.Add(new ListItem(
-                            Convert.ToString(lector["usu_nombre"]),
-                            Convert.ToString(lector["usu_secuencial"])));
-                }
-            }
+            ddlComercialDevolucion.DataTextField = "usu_nombre";
+            ddlComercialDevolucion.DataValueField = "usu_secuencial";
+            ddlComercialDevolucion.DataSource = Clases.AccesoAdministrador.UsuariosActivos(2, 3);
+            ddlComercialDevolucion.DataBind();
+            ddlComercialDevolucion.Items.Insert(0, new ListItem("Todos", "0"));
         }
 
         private void CargarVentas()

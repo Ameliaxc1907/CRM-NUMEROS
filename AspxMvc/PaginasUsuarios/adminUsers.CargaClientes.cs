@@ -141,7 +141,8 @@ namespace AspxMvc.PaginasUsuarios
 
         bool UsuarioAdminCargaClientes()
         {
-            return string.Equals((Session["userName"] ?? "").ToString().Trim(), "ADMIN", StringComparison.OrdinalIgnoreCase);
+            return Clases.AccesoAdministrador.Actual
+                || string.Equals((Session["userName"] ?? "").ToString().Trim(), "ADMIN", StringComparison.OrdinalIgnoreCase);
         }
 
         string CortarCargaClientes(string valor, int maximo)

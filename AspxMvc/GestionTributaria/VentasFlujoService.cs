@@ -199,7 +199,9 @@ namespace AspxMvc
                        AND EXISTS (SELECT 1 FROM Usuario WHERE usu_secuencial = @coordinador
                                    AND usu_estado = 'A' AND tipoUsuario IN (1, 4))
                        AND (@analista = 0 OR EXISTS (SELECT 1 FROM Usuario WHERE usu_secuencial = @analista
-                                                    AND usu_estado = 'A' AND tipoUsuario IN (4, 10)))",
+                                                    AND usu_estado = 'A' AND (tipoUsuario IN (4, 10)
+                                                        OR EXISTS(SELECT 1 FROM Usuario A WHERE A.usu_secuencial=@coordinador
+                                                            AND A.usu_estado='A' AND A.tipoUsuario=1))))",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@analista", analistaId),
                     new SqlParameter("@coordinador", coordinadorId)) == 1;
             }
@@ -279,7 +281,7 @@ namespace AspxMvc
                     if (receptorComercial > 0)
                     {
                         if (!db.Usuario.Any(a => a.usu_secuencial == receptorComercial && a.usu_estado == "A"
-                            && (a.tipoUsuario == 2 || a.tipoUsuario == 3)))
+                            && (emisor.tipoUsuario == 1 || a.tipoUsuario == 2 || a.tipoUsuario == 3)))
                             return false;
                         receptores = new List<int> { receptorComercial };
                     }

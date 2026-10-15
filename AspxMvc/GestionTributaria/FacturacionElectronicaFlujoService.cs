@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
@@ -84,10 +85,8 @@ namespace AspxMvc.GestionTributaria
 
         internal static List<KeyValuePair<int, string>> UsuariosServicioCliente()
         {
-            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                return db.Usuario.Where(u => u.usu_estado == "A" && (u.tipoUsuario == 5 || u.tipoUsuario == 8))
-                    .OrderBy(u => u.usu_nombre).Select(u => new { Id = u.usu_secuencial, Nombre = u.usu_nombre })
-                    .ToList().Select(u => new KeyValuePair<int, string>(u.Id, u.Nombre)).ToList();
+            return Clases.AccesoAdministrador.UsuariosActivos(5, 8).AsEnumerable()
+                .Select(u => new KeyValuePair<int, string>(u.Field<int>("usu_secuencial"), u.Field<string>("usu_nombre"))).ToList();
         }
 
         internal static bool PuedeAsignarGestion(int estado, int asignado, int usuarioId, int perfil)
@@ -138,7 +137,7 @@ namespace AspxMvc.GestionTributaria
                         usuarioId, usuario.tipoUsuario.GetValueOrDefault()))
                     throw new InvalidOperationException("No tiene permiso para cambiar la asignación de esta venta.");
                 if (responsableId < 0 || (responsableId > 0 && !db.Usuario.Any(u => u.usu_secuencial == responsableId && u.usu_estado == "A"
-                    && (u.tipoUsuario == 5 || u.tipoUsuario == 8))))
+                    && (usuario.tipoUsuario == 1 || u.tipoUsuario == 5 || u.tipoUsuario == 8))))
                     throw new InvalidOperationException("Seleccione un usuario activo de Servicio al Cliente.");
                 int anterior = venta.asignacionUsuario.GetValueOrDefault();
                 if (anterior == responsableId) return;
@@ -854,7 +853,8 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
                      WHERE V.estadoProceso = @estado
-                       AND V.asignacionUsuario = @usuario
+                       AND (V.asignacionUsuario = @usuario OR EXISTS(SELECT 1 FROM Usuario A
+                           WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario=1))
                        AND G.Estado = 'EN_GESTION'
                        AND (S.descripcion COLLATE Latin1_General_CI_AI = @servicio
                             OR (@servicio = 'FACTURACION ELECTRONICA' AND S.descripcion COLLATE Latin1_General_CI_AI = 'PAQUETE DE FACTURACION'))
@@ -897,7 +897,8 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN dbo.FacturacionElectronicaGestionHistorial H ON H.VentaId = V.sec
                       LEFT JOIN Usuario U ON U.usu_secuencial = H.UsuarioId
                      WHERE V.estadoProceso = @estado
-                       AND V.asignacionUsuario = @usuario
+                       AND (V.asignacionUsuario = @usuario OR EXISTS(SELECT 1 FROM Usuario A
+                           WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario=1))
                        AND G.Estado = 'EN_GESTION'
                        AND (S.descripcion COLLATE Latin1_General_CI_AI = @servicio
                             OR (@servicio = 'FACTURACION ELECTRONICA' AND S.descripcion COLLATE Latin1_General_CI_AI = 'PAQUETE DE FACTURACION'))

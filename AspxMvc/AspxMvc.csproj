@@ -795,6 +795,7 @@
     <Compile Include="Clases\SriInterface.cs" />
     <Compile Include="Clases\valida.cs" />
     <Compile Include="Clases\validaAccesos.cs" />
+    <Compile Include="Clases\AccesoAdministrador.cs" />
     <Compile Include="Compras\ComprasAdministracion.aspx.cs">
       <DependentUpon>ComprasAdministracion.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

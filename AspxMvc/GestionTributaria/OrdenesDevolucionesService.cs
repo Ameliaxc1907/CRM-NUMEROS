@@ -288,7 +288,7 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
 
         internal static DataTable ObtenerAnalistas()
         {
-            return Consultar("SELECT usu_secuencial,usu_nombre FROM Usuario WHERE usu_estado='A' AND tipoUsuario IN (4,10) ORDER BY usu_nombre");
+            return Clases.AccesoAdministrador.UsuariosActivos(4, 10);
         }
 
         internal static void ActualizarEstado(int ordenId, string estado, int usuarioId)
@@ -346,8 +346,10 @@ WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@ord
                     if (analistaId.HasValue)
                     {
                         int existe = Convert.ToInt32(Escalar(conexion, transaccion,
-                            "SELECT COUNT(1) FROM Usuario WHERE usu_secuencial=@usuario AND usu_estado='A' AND tipoUsuario IN (4,10)",
-                            new SqlParameter("@usuario", analistaId.Value)), CultureInfo.InvariantCulture);
+                            @"SELECT COUNT(1) FROM Usuario WHERE usu_secuencial=@usuario AND usu_estado='A'
+                                AND (tipoUsuario IN (4,10) OR EXISTS(SELECT 1 FROM Usuario A
+                                    WHERE A.usu_secuencial=@actor AND A.usu_estado='A' AND A.tipoUsuario=1))",
+                            new SqlParameter("@usuario", analistaId.Value), new SqlParameter("@actor", usuarioId)), CultureInfo.InvariantCulture);
                         if (existe == 0)
                             throw new InvalidOperationException("El analista seleccionado no está disponible.");
                     }

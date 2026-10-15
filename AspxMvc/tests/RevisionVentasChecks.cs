@@ -215,6 +215,7 @@ internal static class RevisionVentasChecks
             AdministratorSupervisionChecks(args[1]);
             SharedServiceManagementChecks();
             EditableServiceFieldsChecks();
+            AdministratorGlobalAccessChecks();
             Console.WriteLine("COMPLETADO: " + checks + " comprobaciones.");
             return 0;
         }
@@ -460,6 +461,73 @@ internal static class RevisionVentasChecks
         }
     }
 
+    private static void AdministratorGlobalAccessChecks()
+    {
+        Sql(@"INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario)
+            VALUES(82,'Administrador de pruebas','A',1),(83,'Administrador inactivo','I',1);
+            INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(930,1,54,'PROCESADO',10,'NO',2),(931,1,57,'PROCESADO',6,'NO',7);");
+        Context("EXPERTICIA",82,1,"");
+        Check(AspxMvc.Clases.AccesoAdministrador.Actual,"Admin global se identifica por perfil, no por nombre de usuario");
+        var all=AspxMvc.Clases.AccesoAdministrador.UsuariosActivos(5,8).AsEnumerable()
+            .Select(r=>r.Field<int>("usu_secuencial")).ToList();
+        Check(all.Contains(1) && all.Contains(3) && all.Contains(5) && all.Contains(6) && all.Contains(82)
+            && !all.Contains(80) && !all.Contains(83),"Admin ve usuarios activos de todos los perfiles en los selectores");
+        Check(Convert.ToString(CallPage(new AspxMvc.GestionTributaria.Renovacion(),"obtenerNombreAsesorUsuario",2))=="Prueba Servicio",
+            "Admin ve en Renovaciones el asesor asignado aunque tenga otro perfil");
+        Context("COMERCIAL",3,2,"");
+        Check(Convert.ToString(CallPage(new AspxMvc.GestionTributaria.Renovacion(),"obtenerNombreAsesorUsuario",2))=="",
+            "Renovaciones conserva el filtro de asesores de los perfiles normales");
+        foreach(var identity in new[]{new{User=82,Profile=1},new{User=2,Profile=5}})
+        foreach(var type in new[]{typeof(AspxMvc.Formulario_web1),typeof(AspxMvc.GestionTributaria.GTCLIENTESEDICION),
+            typeof(AspxMvc.GTVENTAS),typeof(AspxMvc.GestionTributaria.GTVENTASEDICION)})
+        {
+            Context("COMERCIAL",identity.User,identity.Profile,"");
+            var page=Activator.CreateInstance(type);
+            foreach(string name in new[]{"ddlEjecutivoCuenta","cbxVendedor","cbxVendedor2"})
+                if(type.GetField(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!=null)
+                    Field(page,name,new System.Web.UI.WebControls.DropDownList());
+            CallPage(page,"cargaEjecutivo");
+            var executives=(System.Web.UI.WebControls.DropDownList)type.GetField("ddlEjecutivoCuenta",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(page);
+            Check((executives.Items.FindByValue("3")!=null)==(identity.Profile==1)
+                && executives.Items.FindByValue("2")!=null && executives.Items.FindByValue("80")==null,
+                type.Name+": ejecutivos de todos los perfiles sólo para Admin");
+            CallPage(page,"cargaVendedor");
+            var field=type.GetField(type==typeof(AspxMvc.GTVENTAS) || type==typeof(AspxMvc.GestionTributaria.GTVENTASEDICION)
+                ? "cbxVendedor2" : "cbxVendedor",BindingFlags.Instance|BindingFlags.NonPublic);
+            var sellers=(System.Web.UI.WebControls.DropDownList)field.GetValue(page);
+            Check((sellers.Items.FindByValue("2")!=null)==(identity.Profile==1) && sellers.Items.FindByValue("3")!=null,
+                type.Name+": vendedores amplios para Admin y filtrados para otros usuarios");
+        }
+        const string electronic="AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService";
+        Call(electronic,"AsignarGestion",930,3,82);
+        Check(Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=930"))==3,
+            "Admin guarda una asignación electrónica a un usuario activo de otro perfil");
+        bool denied=false;
+        try { Call(electronic,"AsignarGestion",930,3,2); } catch(InvalidOperationException) { denied=true; }
+        Check(denied,"El servidor mantiene los límites de asignación del usuario normal");
+        Check((bool)Call("AspxMvc.VentasFlujoService","AsignarVentaAnalisis",931,3,82)
+            && !(bool)Call("AspxMvc.VentasFlujoService","AsignarVentaAnalisis",931,3,5),
+            "Admin puede asignar cualquier perfil en Análisis y el coordinador conserva sus límites");
+        var permissions=new AspxMvc.Clases.validaAccesos();
+        Check(permissions.acceso("Factura",82) && permissions.acceso("Clientes",82)
+            && !permissions.acceso("Clientes",2) && !permissions.acceso("Clientes",83),
+            "Permisos globales de Admin sin conceder acceso a perfiles normales o administradores inactivos");
+        Context("ANALISIS",82,1,"");
+        Check((bool)CallPage(new AspxMvc.GestionTributaria.PrincipalFlujo(),"PuedeGestionarCotizacion","COTIZACION","PENDIENTE","",false),
+            "Admin puede gestionar aprobaciones de cotizaciones");
+        Context("COMERCIAL",3,2,"");
+        Check(!(bool)CallPage(new AspxMvc.GestionTributaria.PrincipalFlujo(),"PuedeGestionarCotizacion","COTIZACION","PENDIENTE","",false),
+            "La ampliación de Admin no habilita aprobaciones de cotizaciones para Comercial");
+        Sql(@"INSERT FacturacionElectronicaGestionHistorial(VentaId,Evento,Detalle,UsuarioId)
+            VALUES(920,'RETORNADA_EFACT','Respuesta para el equipo',3);");
+        Check(Call(electronic,"ObtenerRespuestaRetorno",920,82,"FACTURACION ELECTRONICA")!=null
+            && Convert.ToInt32(Call(electronic,"ContarRetornosPendientes",82,"FACTURACION ELECTRONICA"))>0,
+            "Admin consulta respuestas de ventas de otros responsables");
+        Check(Call(electronic,"ObtenerRespuestaRetorno",920,2,"FACTURACION ELECTRONICA")==null,
+            "Los filtros de respuestas de otros usuarios conservan su comportamiento");
+    }
+
     private static void SentFolderChecks()
     {
         const string service = "AspxMvc.GestionTributaria.ClienteCorreoService";
@@ -533,6 +601,7 @@ internal static class RevisionVentasChecks
     private static void ElectronicAssignmentChecks()
     {
         const string service = "AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService";
+        Context("EXPERTICIA",2,5,"");
         Sql(@"INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario) VALUES(80,'Inactivo Servicio','I',5);
             INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario,FechaVenta,fechaRegistro)
             VALUES(800,1,54,'PROCESADO',10,'NO',NULL,'20260901','20261012'),(801,1,55,'PROCESADO',10,'NO',NULL,'20260902','20261012'),
@@ -558,7 +627,7 @@ internal static class RevisionVentasChecks
         Call(service,"AsignarGestion",800,2,2);
         Check(Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=800"))==2,
             "Un empleado de Servicio al Cliente puede cambiar la asignación sin bloqueo por otro responsable");
-        denied(800,3,1,"La asignación rechaza un destinatario de Comercial");
+        denied(800,3,2,"Un empleado de Servicio al Cliente no asigna a un destinatario de Comercial");
         denied(800,80,1,"La asignación rechaza destinatarios inactivos");
         denied(800,2,3,"Comercial no cambia la asignación de Servicio al Cliente");
         denied(802,4,1,"Asignación no altera una venta devuelta a otro departamento");
