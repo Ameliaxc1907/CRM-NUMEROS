@@ -10,8 +10,8 @@
     --corp-primary: #125b7c;
     --corp-primary-dark: #0b3247;
     --corp-primary-soft: #e4f1f6;
-    --corp-accent: #217762;
-    --corp-accent-soft: #e5f2ee;
+    --corp-accent: #397bce;
+    --corp-accent-soft: #e8f2ff;
     --corp-warning: #a86513;
     --corp-warning-soft: #fff4e3;
     --corp-danger: #b42318;
@@ -2898,9 +2898,8 @@ html.login-page .login-card .btn-login:hover {
 }
 
 html.login-page .login-card .btn-login.is-loading {
-    color: rgba(255, 255, 255, 0.92) !important;
-    background:
-        linear-gradient(90deg, #0f6687 0%, #217762 45%, #0f6687 100%) !important;
+    color: #1e527a !important;
+    background: #e8f2ff !important;
     background-size: 220% 100% !important;
     animation: loginButtonFlow 0.9s linear infinite;
 }

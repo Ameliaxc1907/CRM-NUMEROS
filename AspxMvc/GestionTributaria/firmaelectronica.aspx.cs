@@ -154,7 +154,6 @@ namespace AspxMvc.GestionTributaria
             lista.DataTextField = "Value";
             lista.DataBind();
             lista.Items.Insert(0, new ListItem("Sin asignar", "0"));
-            lista.Items[0].Attributes["disabled"] = "disabled";
             int asignado = LeerEntero(fila["AsignacionUsuario"]);
             var seleccionado = lista.Items.FindByValue(asignado.ToString(CultureInfo.InvariantCulture));
             if (seleccionado != null) seleccionado.Selected = true;

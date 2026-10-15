@@ -712,8 +712,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -1071,7 +1071,7 @@
                 &nbsp;&gt;&nbsp; <span style="color: #0f172a; font-weight: 500;">Nueva declaración</span>
             </div>
             <div style="display: flex; gap: 10px;">
-                <asp:LinkButton ID="btnFinalizarInicio" runat="server" CssClass="btn-help-link" OnClick="btnFinalizarInicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio?');" style="background:#10b981; color:white; border-color:#059669; padding:10px 10px 10px 10px">Finalizar Servicio</asp:LinkButton>
+                <asp:LinkButton ID="btnFinalizarInicio" runat="server" CssClass="btn-help-link" OnClick="btnFinalizarInicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio?');" style="background: #e8f2ff; color: #1e527a; border-color: #b7d3f2; padding:10px 10px 10px 10px">Finalizar Servicio</asp:LinkButton>
                 <a href="PrincipalFlujo.aspx" target="_blank" class="btn-help-link" style="text-decoration:none; display:flex; align-items:center;">Ir a Flujo Principal</a>
             </div>
         </div>

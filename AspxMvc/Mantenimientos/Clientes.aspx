@@ -686,8 +686,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -2322,10 +2322,10 @@
                                     <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" Width="35px" Style="margin: 0 10px;" CssClass="icon-save-button" AlternateText="Guardar cliente" ToolTip="Guardar cliente" />
 
                                     <asp:Button ID="btnEliminar" runat="server" CssClass="tw-record-link" OnClick="btnEliminar_Click"
-                                        OnClientClick="if (!confirm('Esta seguro?')) return false;" Text="Eliminar" Visible="False" Style="margin: 0 10px;" />
+                                        OnClientClick="if (!confirm('Esta seguro?')) return false;" Text="Eliminar" Visible="False" style="margin: 0 10px;" />
 
                                     <asp:Button ID="btnLimpiar" runat="server" CausesValidation="False" CssClass="tw-record-link"
-                                        OnClick="btnLimpiar_Click" Text="Nuevo" Visible="False" Style="margin: 0 10px;" />
+                                        OnClick="btnLimpiar_Click" Text="Nuevo" Visible="False" style="margin: 0 10px;" />
                                 </div>
                             </div>
                         </div>

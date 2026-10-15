@@ -8,7 +8,7 @@
     <title>Ingreso | Números Asesores</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link href="../Content/corporate-ui.css?v=20260428-sidebar15" rel="stylesheet" />
-    <link href="../Content/theme-polish.css?v=20260507-telerik" rel="stylesheet" />
+    <link href="../Content/theme-polish.css?v=20261015-soft-blue-buttons" rel="stylesheet" />
     <link href="../Content/tailwind.generated.css?v=20260601" rel="stylesheet" />
     <style>
         .login-header,

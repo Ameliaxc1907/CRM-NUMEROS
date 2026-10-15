@@ -341,8 +341,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -579,7 +579,7 @@
                                 <asp:TextBox ID="txtCodigo" runat="server" CssClass="input-modern-full"></asp:TextBox>
 
                                 <asp:Button ID="btnGrabar0" runat="server" OnClick="btnGrabar0_Click" Text="💾 Grabar Vendedor"
-                                    CssClass="btn-modern btn-flow" Style="margin-top: 10px; width: 100%" />
+                                    CssClass="btn-modern btn-flow" style="margin-top: 10px; width: 100%" />
                                 <asp:Label ID="lblid" runat="server"></asp:Label>
                                 <asp:TextBox ID="txtNombre" runat="server" Visible="False"></asp:TextBox>
                                 <asp:Label ID="lblIdUser" runat="server" Visible="False"></asp:Label>

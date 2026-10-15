@@ -314,8 +314,8 @@
         }
 
         .btn-flow {
-            background: #10b981;
-            color: #fff;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -468,7 +468,7 @@
                                     </div>
                                     <div style="display: flex; gap: 10px; align-items: center;">
                                                                         <div class="flow-soft-action" style="margin-right: 10px;">
-                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #107c41; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
+                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #1e527a; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
                                 </div>
                                 <div class="flow-soft-action" style="margin-right: 10px;">
                                     <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Compras').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
@@ -761,7 +761,7 @@
                                     </div>
                                     <div style="display: flex; gap: 10px; align-items: center;">
                                                                         <div class="flow-soft-action" style="margin-right: 10px;">
-                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #107c41; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
+                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #1e527a; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
                                 </div>
                                 <div class="flow-soft-action" style="margin-right: 10px;">
                                     <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Compras').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>

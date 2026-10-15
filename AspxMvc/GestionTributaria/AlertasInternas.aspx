@@ -346,8 +346,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -504,7 +504,7 @@
                 
                 <div style="margin-top: 20px; text-align: center;">
                     <asp:Button ID="Button1" runat="server" Text="Enviar mensaje" OnClick="Button1_Click" 
-                        style="background-color: #10b981; color: white; border: none; padding: 10px 30px; border-radius: 4px; cursor: pointer; font-weight: bold;" />
+                        style="background-color: #e8f2ff; color: #1e527a; border: none; padding: 10px 30px; border-radius: 4px; cursor: pointer; font-weight: bold;" />
                     <asp:Label ID="lblIdMensaje" runat="server" Visible="False"></asp:Label>
                 </div>
             </div>

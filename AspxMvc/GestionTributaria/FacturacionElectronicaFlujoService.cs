@@ -93,7 +93,7 @@ namespace AspxMvc.GestionTributaria
         internal static bool PuedeAsignarGestion(int estado, int asignado, int usuarioId, int perfil)
         {
             bool supervisor = perfil == 1 || perfil == 7 || perfil == 8 || perfil == 13;
-            return usuarioId > 0 && estado == EstadoProceso && (supervisor || perfil == 5);
+            return usuarioId > 0 && (estado == 1 || estado == 3 || estado == EstadoProceso) && (supervisor || perfil == 5);
         }
 
         internal static bool PuedeAgregarObservacion(int estado, int asignado, int usuarioId, int perfil)
@@ -118,12 +118,11 @@ namespace AspxMvc.GestionTributaria
                         AND U.tipoUsuario IN (1,5,7,8,13)
                         AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA','PAQUETE DE FACTURACION','FIRMA ELECTRONICA')
                         AND UPPER(LTRIM(RTRIM(ISNULL(V.estado,'')))) NOT IN ('COTIZACION','ELIMINADO')
-                        AND ISNULL(V.estadoEliminado,'NO')<>'SI'
-                        AND NULLIF(LTRIM(RTRIM(V.observacion)),'') IS NULL;",
+                        AND ISNULL(V.estadoEliminado,'NO')<>'SI';",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId),
                     new SqlParameter("@observacion", System.Data.SqlDbType.VarChar, 500) { Value = observacion });
                 if (filas != 1)
-                    throw new InvalidOperationException("No puede agregar la observación: revise el estado del servicio o si ya se registró una.");
+                    throw new InvalidOperationException("No puede guardar la observación: revise el estado del servicio y sus permisos.");
             }
         }
 
@@ -138,29 +137,31 @@ namespace AspxMvc.GestionTributaria
                     || !PuedeAsignarGestion(venta.estadoProceso.GetValueOrDefault(), venta.asignacionUsuario.GetValueOrDefault(),
                         usuarioId, usuario.tipoUsuario.GetValueOrDefault()))
                     throw new InvalidOperationException("No tiene permiso para cambiar la asignación de esta venta.");
-                if (!db.Usuario.Any(u => u.usu_secuencial == responsableId && u.usu_estado == "A"
-                    && (u.tipoUsuario == 5 || u.tipoUsuario == 8)))
+                if (responsableId < 0 || (responsableId > 0 && !db.Usuario.Any(u => u.usu_secuencial == responsableId && u.usu_estado == "A"
+                    && (u.tipoUsuario == 5 || u.tipoUsuario == 8))))
                     throw new InvalidOperationException("Seleccione un usuario activo de Servicio al Cliente.");
                 int anterior = venta.asignacionUsuario.GetValueOrDefault();
                 if (anterior == responsableId) return;
                 int filas = db.Database.ExecuteSqlCommand(@"
                     UPDATE GTCLIENTESSERVICIOS WITH (UPDLOCK, HOLDLOCK)
-                    SET asignacionUsuario=@responsable, fechaAnalisis=COALESCE(fechaAnalisis, CONVERT(date, GETDATE()))
-                    WHERE sec=@venta AND estadoProceso=10 AND ISNULL(asignacionUsuario,0)=@anterior;",
+                    SET asignacionUsuario=NULLIF(@responsable,0), fechaAnalisis=COALESCE(fechaAnalisis, CONVERT(date, GETDATE()))
+                    WHERE sec=@venta AND estadoProceso=@estado AND ISNULL(asignacionUsuario,0)=@anterior;",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@responsable", responsableId),
-                    new SqlParameter("@anterior", anterior));
+                    new SqlParameter("@anterior", anterior), new SqlParameter("@estado", venta.estadoProceso.Value));
                 if (filas != 1) throw new InvalidOperationException("La asignación cambió. Actualice la bandeja e intente nuevamente.");
                 db.Database.ExecuteSqlCommand(@"
                     IF EXISTS(SELECT 1 FROM dbo.FacturacionElectronicaGestion WHERE VentaId=@venta)
-                        UPDATE dbo.FacturacionElectronicaGestion SET ResponsableId=@responsable, Estado='EN_GESTION',
+                        UPDATE dbo.FacturacionElectronicaGestion SET ResponsableId=@responsable,
+                            Estado=CASE WHEN @estado=1 THEN Estado WHEN @responsable=0 THEN 'PENDIENTE' ELSE 'EN_GESTION' END,
                             FechaInicio=COALESCE(FechaInicio,GETDATE()), FechaActualizacion=GETDATE() WHERE VentaId=@venta;
                     ELSE
                         INSERT dbo.FacturacionElectronicaGestion(VentaId,Estado,ResponsableId,FechaInicio,FechaActualizacion)
-                        VALUES(@venta,'EN_GESTION',@responsable,GETDATE(),GETDATE());
+                        VALUES(@venta,CASE WHEN @estado=1 THEN 'FINALIZADA' WHEN @responsable=0 THEN 'PENDIENTE' ELSE 'EN_GESTION' END,@responsable,GETDATE(),GETDATE());
                     INSERT dbo.FacturacionElectronicaGestionHistorial(VentaId,Evento,Detalle,UsuarioId)
-                    SELECT @venta,'ASIGNADA',N'Asignada a '+usu_nombre,@usuario FROM Usuario WHERE usu_secuencial=@responsable;",
+                    SELECT @venta,'ASIGNADA',CASE WHEN @responsable=0 THEN N'Sin asignar' ELSE
+                        N'Asignada a '+(SELECT usu_nombre FROM Usuario WHERE usu_secuencial=@responsable) END,@usuario;",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@responsable", responsableId),
-                    new SqlParameter("@usuario", usuarioId));
+                    new SqlParameter("@usuario", usuarioId), new SqlParameter("@estado", venta.estadoProceso.Value));
                 transaccion.Commit();
             }
         }

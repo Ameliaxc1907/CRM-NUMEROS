@@ -1048,7 +1048,7 @@
                                 </div>
                             </div>
                             <div class="fe-credentials-modal-footer">
-                                <button type="button" class="fe-credentials-footer-close" onclick="feCerrarCredenciales();">CERRAR</button>
+                                <button type="button" class="fe-credentials-footer-close app-dialog-close" onclick="feCerrarCredenciales();" aria-label="Cerrar" title="Cerrar">&times;</button>
                             </div>
                         </div>
                     </div>
@@ -1458,7 +1458,7 @@
                         <asp:TemplateField HeaderText="Observación"><ItemTemplate>
                             <button type="button" class="fe-observation-open radPreventDecorate" data-venta='<%# Eval("sec") %>'
                                 data-permite-observacion='<%# PuedeAgregarObservacionVenta(Eval("EstadoProceso"), Eval("AsignacionUsuario")) ? "1" : "0" %>'
-                                aria-label="Observación de la venta"><%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("ObservacionVenta"))) ? "Agregar" : "Ver" %></button>
+                                aria-label="Observación de la venta"><%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("ObservacionVenta"))) ? "Agregar" : "Editar" %></button>
                             <span class="fe-observation-text" hidden><%# Server.HtmlEncode(Convert.ToString(Eval("ObservacionVenta"))) %></span>
                         </ItemTemplate></asp:TemplateField>
                         <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:C2}" ItemStyle-CssClass="fe-money" />
@@ -1476,7 +1476,7 @@
             <div class="fe-observation-dialog" role="dialog" aria-modal="true" aria-labelledby="feObservacionTitulo">
                 <div class="fe-observation-heading">
                     <h2 id="feObservacionTitulo">Observación de la venta</h2>
-                    <button type="button" class="fe-observation-close fe-btn fe-btn--secondary radPreventDecorate">Cerrar</button>
+                    <button type="button" class="fe-observation-close fe-btn fe-btn--secondary radPreventDecorate app-dialog-close" aria-label="Cerrar" title="Cerrar">&times;</button>
                 </div>
                 <p class="fe-observation-body"></p>
                 <div class="fe-observation-editor" hidden>
@@ -1491,7 +1491,7 @@
         </div>
         <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
-    <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261014-observacion") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261015-observacion-editable") %>"></script>
 
     <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261014-combinacion") %>"></script>
     <script type="text/javascript">

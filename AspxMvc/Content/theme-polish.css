@@ -10,8 +10,8 @@
     --corp-primary: #0e6687;
     --corp-primary-dark: #0a354d;
     --corp-primary-soft: #e5f3f8;
-    --corp-accent: #247a66;
-    --corp-accent-soft: #e6f4ef;
+    --corp-accent: #397bce;
+    --corp-accent-soft: #e8f2ff;
     --corp-warning: #b46f14;
     --corp-warning-soft: #fff3dd;
     --corp-shadow: 0 18px 42px rgba(13, 37, 56, 0.11);
@@ -353,8 +353,8 @@ body.app-body {
 }
 
 .quick-action-link.primary {
-    background: linear-gradient(135deg, var(--corp-primary), var(--corp-accent)) !important;
-    color: #ffffff !important;
+    background: #e8f2ff !important;
+    color: #1e527a !important;
 }
 
 .quick-action-link:hover {
@@ -365,8 +365,8 @@ body.app-body {
 }
 
 .quick-action-link.primary:hover {
-    background: linear-gradient(135deg, #0b5875, #1f6e5d) !important;
-    color: #ffffff !important;
+    background: #e8f2ff !important;
+    color: #1e527a !important;
 }
 
 .commercial-summary-grid,
@@ -785,8 +785,8 @@ textarea,
     padding: 8px 14px !important;
     border: 1px solid rgba(14, 102, 135, 0.28) !important;
     border-radius: 8px !important;
-    background: linear-gradient(135deg, var(--corp-primary) 0%, #237a68 100%) !important;
-    color: #ffffff !important;
+    background: #e8f2ff !important;
+    color: #1e527a !important;
     font-family: var(--corp-font) !important;
     font-size: 13px !important;
     font-weight: 850 !important;
@@ -803,9 +803,10 @@ textarea,
 .RadForm_Silk.rfdButton button:hover,
 .RadButton_Silk:hover,
 .RadButton_Silk.rbHovered {
-    background: linear-gradient(135deg, #0b5875 0%, #1d6d5b 100%) !important;
+    background: #e8f2ff !important;
     box-shadow: 0 13px 24px rgba(13, 92, 119, 0.24), inset 0 1px 0 rgba(255,255,255,0.2) !important;
     transform: translateY(-1px);
+    color: #1e527a !important;
 }
 
 .RadForm_Silk .rfdInputDisabled,
@@ -1168,8 +1169,8 @@ body {
 .btn-flow,
 .quick-action-link.primary {
     border-color: transparent !important;
-    background: linear-gradient(135deg, var(--corp-primary), var(--corp-accent)) !important;
-    color: #fff !important;
+    background: #e8f2ff !important;
+    color: #1e527a !important;
     box-shadow: 0 12px 24px rgba(14, 102, 135, 0.2) !important;
 }
 
@@ -1549,8 +1550,8 @@ textarea:focus,
     min-height: 38px !important;
     border: 1px solid rgba(14, 102, 135, 0.34) !important;
     border-radius: 8px !important;
-    background: linear-gradient(135deg, var(--corp-primary) 0%, var(--corp-accent) 100%) !important;
-    color: #ffffff !important;
+    background: #e8f2ff !important;
+    color: #1e527a !important;
     font-family: var(--corp-font) !important;
     font-size: 13px !important;
     font-weight: 900 !important;
@@ -1580,8 +1581,8 @@ textarea:focus,
 .RadForm_Silk.rfdButton input[type="submit"]:hover,
 .RadForm_Silk.rfdButton button:hover {
     border-color: rgba(14, 102, 135, 0.46) !important;
-    background: linear-gradient(135deg, #0b5875 0%, #1e6e5d 100%) !important;
-    color: #ffffff !important;
+    background: #e8f2ff !important;
+    color: #1e527a !important;
     box-shadow: 0 14px 26px rgba(14, 102, 135, 0.26), inset 0 1px 0 rgba(255,255,255,0.2) !important;
     transform: translateY(-1px);
     text-decoration: none !important;
@@ -1779,13 +1780,12 @@ textarea:focus,
 .RadForm_Silk.rfdButton input[type="submit"],
 .RadForm_Silk.rfdButton button {
     border-bottom-color: rgba(6, 63, 82, 0.72) !important;
-    background:
-        linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 38%),
-        linear-gradient(135deg, #0e6687 0%, #217762 72%, #2d856e 100%) !important;
+    background: #e8f2ff !important;
     box-shadow:
         0 12px 23px rgba(14, 102, 135, 0.24),
         inset 0 1px 0 rgba(255,255,255,0.28),
         inset 0 -2px 0 rgba(4, 51, 70, 0.18) !important;
+    color: #1e527a !important;
 }
 
 .app-content .actions-footer {
@@ -2564,8 +2564,9 @@ body.app-sidebar-collapsed .custom-side-menu .rmRootGroup > .rmItem > .rmRootLin
 
 .app-content .icon-save-button,
 .app-content input[type="image"][src*="GRABAR"] {
-    background: linear-gradient(180deg, #ecfff5 0%, #d9f6e8 100%) !important;
-    border-color: #b8dcc8 !important;
+    background: #e8f2ff !important;
+    border-color: #b7d3f2 !important;
+    color: #1e527a !important;
 }
 
 .app-content input[type="image"][src*="delete"] {
@@ -3003,9 +3004,9 @@ body.app-sidebar-collapsed .custom-side-menu .rmRootGroup > .rmItem > .rmRootLin
 .app-content .commercial-page .btn-flow,
 .app-content .commercial-page .btn-success,
 .app-content .commercial-page .btn-primary {
-    background: linear-gradient(135deg, var(--corp-primary) 0%, var(--corp-accent) 100%) !important;
+    background: #e8f2ff !important;
     border-color: rgba(14, 102, 135, 0.34) !important;
-    color: #ffffff !important;
+    color: #1e527a !important;
     box-shadow: 0 10px 20px rgba(14, 102, 135, 0.2) !important;
 }
 
@@ -3492,5 +3493,45 @@ html body .app-content .patrimonial-panel button.patrimonial-secondary-button:ho
     border-color: #79a8e4 !important;
     background: #e3efff !important;
     color: #17477f !important;
+}
+
+/* Los cierres de ventanas conservan sus eventos y usan un único icono. */
+html body .app-dialog-close,
+html body .app-content .app-dialog-close,
+html body #fePage .app-dialog-close {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 32px;
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    border: 1px solid transparent !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: #476d98 !important;
+    font-size: 24px !important;
+    font-weight: 400 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transform: none !important;
+}
+
+html body .app-dialog-close:hover,
+html body .app-content .app-dialog-close:hover,
+html body #fePage .app-dialog-close:hover {
+    border-color: #c2d8f1 !important;
+    background: #e8f2ff !important;
+    color: #245d9e !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+html body .app-dialog-close:focus-visible {
+    outline: 2px solid #5b96df !important;
+    outline-offset: 2px;
 }
 

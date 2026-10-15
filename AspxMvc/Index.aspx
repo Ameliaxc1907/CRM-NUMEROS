@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>N&uacute;meros Asesores | M&oacute;dulos</title>
     <link href="Content/corporate-ui.css" rel="stylesheet" />
-    <link href="Content/theme-polish.css?v=20260507-unified" rel="stylesheet" />
+    <link href="Content/theme-polish.css?v=20261015-soft-blue-buttons" rel="stylesheet" />
     <link href="Content/tailwind.generated.css?v=20260601" rel="stylesheet" />
 </head>
 <body class="portal-body">

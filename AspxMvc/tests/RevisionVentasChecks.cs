@@ -214,6 +214,7 @@ internal static class RevisionVentasChecks
             SentFolderChecks();
             AdministratorSupervisionChecks(args[1]);
             SharedServiceManagementChecks();
+            EditableServiceFieldsChecks();
             Console.WriteLine("COMPLETADO: " + checks + " comprobaciones.");
             return 0;
         }
@@ -409,6 +410,56 @@ internal static class RevisionVentasChecks
             "La gestión general permite devolver y respeta el bloqueo mientras está en Análisis");
     }
 
+    private static void EditableServiceFieldsChecks()
+    {
+        const string service="AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService";
+        Sql(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(920,1,54,'PROCESADO',10,'NO',2),(921,1,55,'PROCESADO',10,'NO',2),
+                (922,1,54,'PROCESADO',1,'NO',2),(923,1,55,'PROCESADO',1,'NO',2);
+            INSERT FacturacionElectronicaGestion(VentaId,Estado,ResponsableId,ReferenciaEfact,EvidenciaNombre,FechaFinalizacion,FinalizadoPorId)
+            VALUES(922,'FINALIZADA',2,'Conservar referencia','conservar.pdf','20261014',1),
+                (923,'FINALIZADA',2,'Conservar referencia','conservar.pdf','20261014',1);");
+        foreach(int sale in new[]{920,921,922,923})
+        {
+            Call(service,"AgregarObservacion",sale,2,"Primera observación");
+            Call(service,"AgregarObservacion",sale,4,"Segunda observación\nCorregida");
+            Call(service,"AgregarObservacion",sale,1,"Última versión");
+            Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec="+sale)=="Última versión",
+                "Observación editable repetidamente, incluso en venta finalizada: "+sale);
+            foreach(int responsible in new[]{4,0,2,4})
+            {
+                Call(service,"AsignarGestion",sale,responsible,2);
+                Check(Convert.ToInt32(Value("SELECT ISNULL(asignacionUsuario,0) FROM GTCLIENTESSERVICIOS WHERE sec="+sale))==responsible
+                    && Convert.ToInt32(Value("SELECT ResponsableId FROM FacturacionElectronicaGestion WHERE VentaId="+sale))==responsible,
+                    "Asignación se cambia y puede volver a Sin asignar: "+sale+" → "+responsible);
+            }
+            if(sale>=922)
+                Check(Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec="+sale))==1
+                    && (string)Value("SELECT Estado FROM FacturacionElectronicaGestion WHERE VentaId="+sale)=="FINALIZADA"
+                    && (string)Value("SELECT EvidenciaNombre FROM FacturacionElectronicaGestion WHERE VentaId="+sale)=="conservar.pdf"
+                    && Convert.ToDateTime(Value("SELECT FechaFinalizacion FROM FacturacionElectronicaGestion WHERE VentaId="+sale))==new DateTime(2026,10,14),
+                    "Reasignar y editar observación conserva el cierre y su evidencia: "+sale);
+        }
+        Context("EXPERTICIA",2,5,"");
+        foreach(var type in new[]{typeof(AspxMvc.GestionTributaria.FacturacionElectronica),typeof(AspxMvc.GestionTributaria.FirmaElectronica)})
+        foreach(int state in new[]{10,1,6,7,11})
+        {
+            var data=new DataTable();
+            data.Columns.Add("EstadoProceso",typeof(int)); data.Columns.Add("AsignacionUsuario",typeof(int));
+            data.Rows.Add(state,4);
+            var row=new System.Web.UI.WebControls.GridViewRow(0,0,System.Web.UI.WebControls.DataControlRowType.DataRow,
+                System.Web.UI.WebControls.DataControlRowState.Normal){DataItem=data.DefaultView[0]};
+            var cell=new System.Web.UI.WebControls.TableCell();
+            var list=new System.Web.UI.WebControls.DropDownList{ID="ddlAsignacionGestion"};
+            cell.Controls.Add(list); row.Cells.Add(cell);
+            var page=Activator.CreateInstance(type);
+            CallPage(page,"gvVentas_RowDataBound",null,new System.Web.UI.WebControls.GridViewRowEventArgs(row));
+            Check(list.Enabled==(state==10 || state==1) && list.Items[0].Attributes["disabled"]==null
+                && list.Items[0].Value=="0" && list.SelectedValue=="4",
+                type.Name+": selector editable y Sin asignar disponible; estado "+state);
+        }
+    }
+
     private static void SentFolderChecks()
     {
         const string service = "AspxMvc.GestionTributaria.ClienteCorreoService";
@@ -561,7 +612,9 @@ internal static class RevisionVentasChecks
             try { Call(service,"AgregarObservacion",sale,user,text); } catch(InvalidOperationException) { rejected=true; }
             Check(rejected,name);
         };
-        observationDenied(800,2,"Otro texto","Agregar no sobrescribe una observación ya registrada");
+        Call(service,"AgregarObservacion",800,2,"Otro texto");
+        Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=800")=="Otro texto",
+            "Guardar permite editar una observación ya registrada");
         Call(service,"AgregarObservacion",804,4,"Texto");
         Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=804")=="Texto",
             "Un empleado agrega observaciones aunque la venta tenga otro responsable");
@@ -570,7 +623,7 @@ internal static class RevisionVentasChecks
         observationDenied(803,2,"Texto","Agregar observación no afecta otros tipos de servicio");
         observationDenied(804,2,"   ","Una observación vacía no se guarda");
         observationDenied(804,2,new string('x',501),"Se respeta el límite de 500 caracteres de la base");
-        Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=800") == "Observación de la venta\nSegunda línea",
+        Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=800") == "Otro texto",
             "Las solicitudes rechazadas conservan las observaciones existentes");
     }
 

@@ -16,17 +16,17 @@
             var observacion = texto ? texto.textContent.trim() : '';
             var cuerpo = modal.querySelector('.fe-observation-body');
             var editor = modal.querySelector('.fe-observation-editor');
-            var agregar = !observacion && boton.dataset.permiteObservacion === '1';
+            var editable = boton.dataset.permiteObservacion === '1';
             cuerpo.textContent = observacion || 'Esta venta aún no tiene una observación registrada.';
-            cuerpo.hidden = agregar;
-            editor.hidden = !agregar;
+            cuerpo.hidden = editable;
+            editor.hidden = !editable;
             var campo = editor.querySelector('textarea');
-            campo.value = '';
+            campo.value = observacion;
             campo.maxLength = 500;
             editor.querySelector('input[id$="hfObservacionVentaId"]').value = boton.dataset.venta;
             anterior = boton;
             modal.hidden = false;
-            (agregar ? campo : modal.querySelector('button')).focus({ preventScroll: true });
+            (editable ? campo : modal.querySelector('button')).focus({ preventScroll: true });
         } else if (evento.target === modal || evento.target.closest('.fe-observation-close')) cerrar();
     });
     document.addEventListener('keydown', function (evento) {

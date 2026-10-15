@@ -1163,7 +1163,7 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                     <span>Generar XML para DIMM</span>
                 </asp:LinkButton>
-                <asp:LinkButton ID="btnFinalizarTop" runat="server" CssClass="btn-action-primary" Style="background: #16a34a !important; border-color: #15803d !important; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-weight: 700;" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio de Relación de Dependencia? Esta acción registrará el cierre en el flujo de análisis.');" Visible="false">
+                <asp:LinkButton ID="btnFinalizarTop" runat="server" CssClass="btn-action-primary" style="background: #e8f2ff !important; border-color: #b7d3f2 !important; display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-weight: 700; color: #1e527a;" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio de Relación de Dependencia? Esta acción registrará el cierre en el flujo de análisis.');" Visible="false">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
                     <span>Finalizar Servicio</span>
                 </asp:LinkButton>
@@ -2132,7 +2132,7 @@
                         <asp:LinkButton ID="btnGuardarTrabajador" runat="server" CssClass="btn-action-primary" OnClick="btnGuardarTrabajador_Click">
                             <i class="fa fa-check"></i> Guardar Trabajador en Nómina
                         </asp:LinkButton>
-                        <asp:LinkButton ID="btnFinalizarDesdeTab4" runat="server" CssClass="btn-action-primary" Style="background: #16a34a !important; border-color: #15803d !important;" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio de Relación de Dependencia? Esta acción registrará el cierre en el flujo de análisis.');" Visible="false">
+                        <asp:LinkButton ID="btnFinalizarDesdeTab4" runat="server" CssClass="btn-action-primary" style="background: #e8f2ff !important; border-color: #b7d3f2 !important; color: #1e527a;" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio de Relación de Dependencia? Esta acción registrará el cierre en el flujo de análisis.');" Visible="false">
                             <i class="fa fa-flag-checkered"></i> Finalizar Servicio
                         </asp:LinkButton>
                     </div>
@@ -2159,7 +2159,7 @@
                         </div>
                     </div>
                     <div>
-                        <asp:LinkButton ID="btnFinalizarServicio" runat="server" CssClass="btn-action-primary" Style="background: #16a34a !important; border-color: #15803d !important; height: 36px !important; min-height: 36px !important; font-size: 0.88rem !important;" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio de Relación de Dependencia? Esta acción registrará el cierre en el flujo de análisis.');">
+                        <asp:LinkButton ID="btnFinalizarServicio" runat="server" CssClass="btn-action-primary" style="background: #e8f2ff !important; border-color: #b7d3f2 !important; height: 36px !important; min-height: 36px !important; font-size: 0.88rem !important; color: #1e527a;" OnClick="btnFinalizarServicio_Click" OnClientClick="return confirm('¿Está seguro de finalizar este servicio de Relación de Dependencia? Esta acción registrará el cierre en el flujo de análisis.');">
                             <i class="fa fa-check-circle"></i> Finalizar Servicio y Avanzar Proceso
                         </asp:LinkButton>
                     </div>

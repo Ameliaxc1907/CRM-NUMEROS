@@ -25,7 +25,7 @@
 </style>
 <asp:Panel ID="pnlHistorial" runat="server" Visible="false" CssClass="hc-overlay" role="dialog" aria-modal="true" aria-label="Historial del cliente">
     <section class="hc-dialog">
-        <div class="hc-heading"><h2><asp:Label ID="lblTitulo" runat="server" /></h2><asp:Button runat="server" Text="Cerrar" CssClass="hc-btn radPreventDecorate" CausesValidation="false" OnClick="Cerrar" /></div>
+        <div class="hc-heading"><h2><asp:Label ID="lblTitulo" runat="server" /></h2><asp:Button runat="server" Text="×" CssClass="hc-btn radPreventDecorate app-dialog-close" CausesValidation="false" OnClick="Cerrar" aria-label="Cerrar" ToolTip="Cerrar" /></div>
         <div class="hc-body">
             <div class="hc-context"><span class="hc-caption">Cliente</span><asp:Label ID="lblCliente" runat="server" CssClass="hc-client" /></div>
             <asp:Label ID="lblMensaje" runat="server" CssClass="hc-message" role="status" />
@@ -62,6 +62,6 @@
                 </asp:GridView>
             </div>
         </div>
-        <div class="hc-actions"><asp:Button ID="btnSincronizar" runat="server" Text="Actualizar respuestas y Enviados" CssClass="hc-btn hc-btn-primary radPreventDecorate" CausesValidation="false" OnClick="Sincronizar" /><asp:Button runat="server" Text="Cerrar" CssClass="hc-btn radPreventDecorate" CausesValidation="false" OnClick="Cerrar" /></div>
+        <div class="hc-actions"><asp:Button ID="btnSincronizar" runat="server" Text="Actualizar respuestas y Enviados" CssClass="hc-btn hc-btn-primary radPreventDecorate" CausesValidation="false" OnClick="Sincronizar" /><asp:Button runat="server" Text="×" CssClass="hc-btn radPreventDecorate app-dialog-close" CausesValidation="false" OnClick="Cerrar" aria-label="Cerrar" ToolTip="Cerrar" /></div>
     </section>
 </asp:Panel>

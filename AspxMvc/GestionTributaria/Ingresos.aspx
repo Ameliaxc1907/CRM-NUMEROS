@@ -678,7 +678,7 @@
                                                                 
                                 
                                                                 <div class="flow-soft-action" style="margin-right: 10px;">
-                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #107c41; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
+                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #1e527a; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
                                 </div>
                                 <div class="flow-soft-action" style="margin-right: 10px;">
                                     <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Ingresos').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
@@ -692,7 +692,7 @@
                                     <asp:LinkButton ID="btnConsultarSRI" runat="server" OnClick="btnConsultarSRI_Click" CssClass="flow-action-link">Consultar SRI</asp:LinkButton>
                                 </div>
                                 <asp:Button ID="btnMostrarFormulario" runat="server" Text="Registrar ingreso" OnClick="btnMostrarFormulario_Click"
-                                    Style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
+                                    style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
                                 <telerik:RadButton ID="RadButton1" runat="server" ButtonType="SkinnedButton" Skin="Silk"
                                     ConfirmSettings-ConfirmText="EstÃ¡ seguro de registrar facturas faltantes?"
                                     OnClick="RadButton1_Click" Text="Verificar Facturas Faltantes">
@@ -1079,13 +1079,13 @@
                                 
                                 
                                                                 <div class="flow-soft-action" style="margin-right: 10px;">
-                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #107c41; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
+                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #1e527a; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
                                 </div>
                                 <div class="flow-soft-action" style="margin-right: 10px;">
                                     <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Ingresos').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
                                 </div>
                                 <asp:Button ID="btnMostrarFormularioNC" runat="server" Text="Registrar nota de crédito" OnClick="btnMostrarFormularioNC_Click"
-                                    Style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
+                                    style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
                             </div>
                         </div>
 
@@ -1338,13 +1338,13 @@
                                 
                                 
                                                                 <div class="flow-soft-action" style="margin-right: 10px;">
-                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #107c41; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
+                                    <a href="javascript:void(0);" onclick="exportarExcel(); return false;" class="flow-action-link" style="color: #1e527a; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/ms-excel.png" style="vertical-align: middle; margin-right: 5px;"/> Exportar a Excel</a>
                                 </div>
                                 <div class="flow-soft-action" style="margin-right: 10px;">
                                     <a href="javascript:void(0);" onclick="document.getElementById('fileUpload_Ingresos').click(); return false;" class="flow-action-link" style="color: #2563eb; font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer;"><img src="https://img.icons8.com/color/16/000000/import.png" style="vertical-align: middle; margin-right: 5px;"/> Importar Excel</a>
                                 </div>
                                 <asp:Button ID="btnMostrarFormularioRet" runat="server" Text="Registrar Retención" OnClick="btnMostrarFormularioRet_Click"
-                                    Style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
+                                    style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; border-radius: 6px; font-weight: 600; font-size: 0.875rem; cursor: pointer;" />
                             </div>
                         </div>
 
