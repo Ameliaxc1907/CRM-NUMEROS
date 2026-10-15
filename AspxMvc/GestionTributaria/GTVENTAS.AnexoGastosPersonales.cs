@@ -47,6 +47,7 @@ namespace AspxMvc
             ActualizarCamposRevision();
             ActualizarDetallePeriodoRevision();
             PrepararPeriodicidadComercial();
+            PrepararDatosElectronicos();
             base.OnPreRender(e);
         }
 

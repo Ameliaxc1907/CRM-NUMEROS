@@ -16,11 +16,37 @@ try {
         [void][IO.Directory]::CreateDirectory((Join-Path $efactSite 'Mantenimientos'))
         Get-ChildItem -LiteralPath (Join-Path $efactRoot 'bin') -Filter *.dll | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $efactSite 'bin') }
         [IO.File]::WriteAllText((Join-Path $efactSite 'Site1.Master'), '<%@ Master Language="C#" %><html><head runat="server"><asp:ContentPlaceHolder ID="head" runat="server" /></head><body><form runat="server"><asp:ScriptManager runat="server" /><asp:ContentPlaceHolder ID="MainContent" runat="server" /></form></body></html>')
-        [IO.File]::WriteAllText((Join-Path $efactSite 'Web.config'), '<configuration><system.web><compilation debug="true" targetFramework="4.7.2"/><httpRuntime targetFramework="4.7.2"/></system.web></configuration>')
+        [IO.File]::WriteAllText((Join-Path $efactSite 'Web.config'), '<configuration><appSettings><add key="owin:AutomaticAppStartup" value="false"/></appSettings><system.web><compilation debug="true" targetFramework="4.7.2"/><httpRuntime targetFramework="4.7.2"/><pages><controls><add tagPrefix="telerik" namespace="Telerik.Web.UI" assembly="Telerik.Web.UI"/></controls></pages></system.web></configuration>')
         Copy-Item -LiteralPath (Join-Path $efactRoot 'Mantenimientos/Clientes.aspx') -Destination (Join-Path $efactSite 'Mantenimientos/Clientes.aspx')
-        & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\aspnet_compiler.exe' -nologo -v /crm_efact_checks -p $efactSite
-        if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de Clientes.aspx.' }
-        Write-Output 'Clientes.aspx compilado en entorno aislado, sin ejecutar el login ni conectar a la BD.'
+        [void][IO.Directory]::CreateDirectory((Join-Path $efactSite 'GestionTributaria'))
+        [void][IO.Directory]::CreateDirectory((Join-Path $efactSite 'Controls'))
+        foreach($page in @('GTVENTAS.aspx','FacturacionElectronica.aspx','firmaelectronica.aspx','HistorialCliente.ascx','DatosAccesoEfact.ascx','VentaElectronicaDatos.ascx')) {
+            Copy-Item -LiteralPath (Join-Path $efactRoot ('GestionTributaria/'+$page)) -Destination (Join-Path $efactSite ('GestionTributaria/'+$page))
+        }
+        Copy-Item -LiteralPath (Join-Path $efactRoot 'Controls/PeriodicidadServicioInfo.ascx') -Destination (Join-Path $efactSite 'Controls/PeriodicidadServicioInfo.ascx')
+        $probe = @'
+<%@ Page Language="C#" %>
+<%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="Datos" %>
+<%@ Register Src="~/GestionTributaria/DatosAccesoEfact.ascx" TagPrefix="crm" TagName="Acceso" %>
+<script runat="server">
+protected void Page_Load(object sender, EventArgs e) {
+    bool paquete = Request.QueryString["modo"] != "facturacion";
+    datos.Configurar(paquete, new DateTime(2026,9,1), "Asesor de prueba", "Cliente de prueba", "Efact");
+    if (Request.QueryString["modo"] == "consulta") datos.SoloConsulta();
+    contenedor.Visible = true;
+}
+</script>
+<html><body><form runat="server"><asp:Panel ID="contenedor" runat="server" Visible="false"><crm:Datos ID="datos" runat="server" /><crm:Acceso ID="acceso" runat="server" /></asp:Panel></form></body></html>
+'@
+        [IO.File]::WriteAllText((Join-Path $efactSite 'ElectronicosProbe.aspx'), $probe)
+        $efactDiagnostics = & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\aspnet_compiler.exe' -nologo -v /crm_efact_checks -p $efactSite 2>&1
+        if ($LASTEXITCODE -ne 0) { throw ('Falló la compilación de pantallas: '+($efactDiagnostics -join "`n")) }
+        Write-Output 'Clientes, Nueva venta, Facturación, Firma y sus controles compilados sin conectar a la BD.'
+        $markupExe = Join-Path $efactSite 'bin/ServiciosElectronicosMarkupChecks.exe'
+        & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /r:System.Web.dll ("/out:" + $markupExe) (Join-Path $PSScriptRoot 'ServiciosElectronicosMarkupChecks.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de pruebas de renderizado.' }
+        & $markupExe $efactSite
+        if ($LASTEXITCODE -ne 0) { throw 'Falló el renderizado real de los controles de servicios electrónicos.' }
     }
 } finally {
     $efactResolved = [IO.Path]::GetFullPath($efactTemp)

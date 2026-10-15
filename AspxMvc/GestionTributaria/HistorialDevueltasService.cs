@@ -124,8 +124,9 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("El motivo o mensaje de gestión es obligatorio.");
             if (db.Database.CurrentTransaction == null)
                 throw new InvalidOperationException("El historial debe guardarse junto con el movimiento de la venta.");
+            string tabla = movimiento == "OBSERVACION" ? "dbo.VentasObservacionesHistorial" : "dbo.VentasDevueltasHistorial";
             int registros = db.Database.ExecuteSqlCommand(@"
-                INSERT dbo.VentasDevueltasHistorial
+                INSERT " + tabla + @"
                     (VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
                 SELECT V.sec,@movimiento,@origen,@destino,@etiqueta+'('+ISNULL(U.usu_nombre,'')+'): '+@motivo,U.usu_secuencial,
                        ISNULL(U.usu_nombre,''),ISNULL(T.descripcion,''),ISNULL(V.proceso,''),
@@ -166,13 +167,15 @@ namespace AspxMvc.GestionTributaria
         internal static DataTable Consultar(int usuarioId, bool verTodo, string busqueda, string movimiento,
             DateTime? desde, DateTime? hasta, int pagina, int tamano, out int total, int ventaId = 0)
         {
-            const string filtro = @" FROM dbo.VentasDevueltasHistorial H
+            const string filtro = @" FROM (SELECT * FROM dbo.VentasDevueltasHistorial
+                    UNION ALL SELECT * FROM dbo.VentasObservacionesHistorial) H
                 WHERE (@verTodo=1 OR EXISTS (SELECT 1 FROM dbo.VentasDevueltasHistorial P
                        WHERE P.VentaId=H.VentaId AND P.UsuarioId=@usuario)
+                    OR EXISTS(SELECT 1 FROM dbo.VentasObservacionesHistorial P WHERE P.VentaId=H.VentaId AND P.UsuarioId=@usuario)
                     OR EXISTS(SELECT 1 FROM GTCLIENTESSERVICIOS V WHERE V.sec=H.VentaId AND V.asignacionUsuario=@usuario)
                     OR EXISTS(SELECT 1 FROM GTFLUJOESTADO F WHERE F.idServicioFlujo=H.VentaId AND F.idReceptor=@usuario))
                   AND (@venta=0 OR H.VentaId=@venta)
-                  AND H.Movimiento IN ('DEVOLUCION','RETORNO')
+                  AND H.Movimiento IN ('DEVOLUCION','RETORNO','OBSERVACION')
                   AND (@busqueda='' OR H.Proceso LIKE @patron OR H.Cliente LIKE @patron OR H.Servicio LIKE @patron
                        OR CONVERT(varchar(20),H.VentaId)=@busqueda)
                   AND (@movimiento='' OR H.Movimiento=@movimiento)
@@ -180,7 +183,7 @@ namespace AspxMvc.GestionTributaria
                   AND (@hasta IS NULL OR H.Fecha<DATEADD(DAY,1,@hasta))";
             using (var conexion = new SqlConnection(Cadena))
             using (var comando = new SqlCommand("SELECT COUNT(*)" + filtro + "; SELECT H.*" + filtro
-                + " ORDER BY H.Fecha DESC,H.Id DESC OFFSET @inicio ROWS FETCH NEXT @tamano ROWS ONLY;", conexion))
+                + " ORDER BY H.Fecha DESC,H.Id DESC,H.Movimiento OFFSET @inicio ROWS FETCH NEXT @tamano ROWS ONLY;", conexion))
             using (var adaptador = new SqlDataAdapter(comando))
             {
                 comando.Parameters.Add("@usuario", SqlDbType.Int).Value = usuarioId;

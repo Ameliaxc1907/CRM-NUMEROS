@@ -216,6 +216,7 @@ internal static class RevisionVentasChecks
             SharedServiceManagementChecks();
             EditableServiceFieldsChecks();
             AdministratorGlobalAccessChecks();
+            ElectronicCreationChecks();
             Console.WriteLine("COMPLETADO: " + checks + " comprobaciones.");
             return 0;
         }
@@ -259,8 +260,9 @@ internal static class RevisionVentasChecks
             Context("EXPERTICIA",1,1,"");
             Check((string)CallPage(page,"ObtenerComandoAccion",10,2,1)=="Gestionar"
                 && (string)CallPage(page,"ObtenerComandoAccion",10,0,0)=="Tomar"
-                && (string)CallPage(page,"ObtenerComandoAccion",6,5,1)=="VerGestion",
-                page.GetType().Name+": Admin gestiona ventas pendientes y asignadas y consulta las de otros departamentos");
+                && (string)CallPage(page,"ObtenerComandoAccion",3,2,1)=="VerGestion"
+                && (string)CallPage(page,"ObtenerComandoAccion",6,5,1)=="",
+                page.GetType().Name+": Admin gestiona ventas activas sin abrir desde Servicio al Cliente las que están en otro departamento");
             Check((bool)CallPage(page,"PuedeCambiarEstado",10,0,0) && (bool)CallPage(page,"PuedeCambiarEstado",10,2,1)
                 && (bool)CallPage(page,"PuedeCambiarEstado",1,0,1),
                 page.GetType().Name+": Admin puede cambiar estados y reabrir una gestión finalizada");
@@ -526,6 +528,71 @@ internal static class RevisionVentasChecks
             "Admin consulta respuestas de ventas de otros responsables");
         Check(Call(electronic,"ObtenerRespuestaRetorno",920,2,"FACTURACION ELECTRONICA")==null,
             "Los filtros de respuestas de otros usuarios conservan su comportamiento");
+    }
+
+    private static void ElectronicCreationChecks()
+    {
+        const string service="AspxMvc.GestionTributaria.VentaElectronicaDatosService";
+        Sql(@"INSERT GTSERVICIOS(idServicio,descripcion) VALUES(150,'PAQUETE DE FACTURACION');
+            INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,idUser,estado,estadoProceso,estadoEliminado)
+            VALUES(9501,1,150,3,'PROCESADO',10,'NO'),(9502,1,54,3,'PROCESADO',2,'NO');");
+        const string package="{\"Paquete\":{\"PuntoEmision\":\"001\",\"PuntoEstablecimiento\":\"002\",\"Secuencia\":\"000001\",\"FirmaElectronica\":true,\"Clave\":false}}";
+        const string invoices="{\"Facturas\":[{\"FechaEmision\":\"2026-09-01\",\"Ruc\":\"1712345678001\",\"ClienteFactura\":\"Cliente de prueba\",\"Concepto\":\"Arriendo\",\"Detalle\":\"Septiembre\",\"Cantidad\":1,\"ValorUnitario\":10,\"FacturacionIva0\":0,\"FacturacionIva15\":10,\"Iva15\":1.5,\"Total\":11.5,\"Finalizada\":true}]}";
+        using(var db=new DB_9AE444_facturacionAvEntities())
+        using(var tx=db.Database.BeginTransaction()) {
+            Call(service,"Guardar",db,9501,3,package);
+            Call(service,"Guardar",db,9502,3,invoices);
+            tx.Commit();
+        }
+        Check((string)Value("SELECT Secuencia FROM VentaPaqueteFacturacion WHERE VentaId=9501")=="000001"
+            && Convert.ToBoolean(Value("SELECT FirmaElectronica FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
+            && !Convert.ToBoolean(Value("SELECT Clave FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
+            && Value("SELECT DocumentoPdf FROM VentaPaqueteFacturacion WHERE VentaId=9501")==DBNull.Value,
+            "Paquete guarda puntos, secuencia y checks y permite el PDF y la clave pendientes");
+        Check(Convert.ToDateTime(Value("SELECT FechaEmision FROM FacturacionElectronicaFacturas WHERE VentaId=9502"))==new DateTime(2026,9,1)
+            && !(bool)Value("SELECT Finalizada FROM FacturacionElectronicaFacturas WHERE VentaId=9502"),
+            "Crear la venta conserva la fecha de emisión indicada y no permite marcar la factura finalizada");
+        bool denied=false;
+        using(var db=new DB_9AE444_facturacionAvEntities())
+            try { Call(service,"Guardar",db,9502,4,invoices); } catch(InvalidOperationException) {denied=true;}
+        Check(denied,"La carga inicial de facturas no permite modificar ventas ajenas");
+        Context("COMERCIAL",3,2,"");
+        string token=Guid.NewGuid().ToString("N");
+        var document=Activator.CreateInstance(App.GetType("AspxMvc.GestionTributaria.DocumentoPaquete",true));
+        byte[] pdf=System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\nPrueba de almacenamiento");
+        document.GetType().GetProperty("Contenido").SetValue(document,pdf,null);
+        document.GetType().GetProperty("Nombre").SetValue(document,"prueba.pdf",null);
+        HttpContext.Current.Session["PaquetePdf:"+token]=document;
+        using(var db=new DB_9AE444_facturacionAvEntities())
+            Call(service,"Guardar",db,9501,3,package.Replace("\"PuntoEmision\"","\"PdfToken\":\""+token+"\",\"PuntoEmision\""));
+        var downloaded=Call(service,"Documento",9501,2);
+        Check(downloaded!=null && ((byte[])Property(downloaded,"Contenido")).SequenceEqual(pdf)
+            && (string)Property(downloaded,"Nombre")=="prueba.pdf","El PDF del paquete conserva nombre y contenido y está disponible para Servicio al Cliente");
+        Check(Call(service,"Documento",9501,6)==null,"La descarga de PDF respeta el perfil y la relación con la venta");
+        using(var db=new DB_9AE444_facturacionAvEntities()) Call(service,"Guardar",db,9501,3,package);
+        Check(Convert.ToInt32(Value("SELECT DATALENGTH(DocumentoPdf) FROM VentaPaqueteFacturacion WHERE VentaId=9501"))==pdf.Length,
+            "Editar los datos del paquete conserva el PDF sin exigir que se suba de nuevo");
+        Sql(@"INSERT VentasDevueltasHistorial(VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
+            VALUES(9501,'DEVOLUCION',N'Análisis',N'Servicio al Cliente','Gestionar',1,'Admin','Admin','9501','Cliente','PAQUETE DE FACTURACION');");
+        Call("AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService","AgregarObservacion",9501,2,"Una observación sin devolver");
+        Check((string)Value("SELECT TOP(1) Movimiento FROM VentasObservacionesHistorial WHERE VentaId=9501 ORDER BY Id DESC")=="OBSERVACION"
+            && Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec=9501"))==10,
+            "La observación se registra en el historial sin cambiar el departamento");
+        object[] combined={2,true,"","",null,null,0,100,0,9501};
+        var movements=(DataTable)Call("AspxMvc.GestionTributaria.HistorialDevueltasService","Consultar",combined);
+        Check(movements.Rows.Count==2 && movements.AsEnumerable().Any(r=>r.Field<string>("Movimiento")=="OBSERVACION")
+            && Convert.ToInt32(Value("SELECT COUNT(*) FROM VentasDevueltasHistorial WHERE VentaId=9501"))==1,
+            "El historial combina observaciones y devoluciones sin modificar los registros que usa la versión publicada");
+        string filter=(string)Call("AspxMvc.GestionTributaria.HistorialDevueltasService","FiltroVigente","V");
+        Check(Convert.ToInt32(Value("SELECT COUNT(*) FROM GTCLIENTESSERVICIOS V WHERE V.sec=9501"+filter))==1
+            && (string)Call("AspxMvc.GestionTributaria.HistorialDevueltasService","DepartamentoOrigen",9501)=="Análisis",
+            "Agregar una observación no altera la bandeja de devueltas ni el departamento de origen");
+        foreach(int profile in new[]{1,5,8,7,13}) {
+            Context("EXPERTICIA",1,profile,"");
+            foreach(var page in new System.Web.UI.Page[]{new AspxMvc.GestionTributaria.FacturacionElectronica(),new AspxMvc.GestionTributaria.FirmaElectronica()})
+                Check(new[]{2,6,7,11}.All(state=>(string)CallPage(page,"ObtenerComandoAccion",state,1,1)==""),
+                    page.GetType().Name+": una orden en otro departamento no se abre desde Servicio al Cliente para perfil "+profile);
+        }
     }
 
     private static void SentFolderChecks()

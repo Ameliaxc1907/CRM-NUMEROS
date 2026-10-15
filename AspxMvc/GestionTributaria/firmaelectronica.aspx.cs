@@ -354,6 +354,19 @@ namespace AspxMvc.GestionTributaria
             pnlDevolucion.Visible = false;
         }
 
+        protected DatosAccesoEfact datosAccesoEfact;
+
+        protected void GuardarObservacionDevolucion(object sender, EventArgs e)
+        {
+            try
+            {
+                FacturacionElectronicaFlujoService.AgregarObservacion(LeerEntero(hfVentaId.Value), UsuarioActual, txtMotivoDevolucion.Text);
+                txtMotivoDevolucion.Text = string.Empty;
+                MostrarMensaje("Observación registrada en el historial de devoluciones.", true);
+            }
+            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
+        }
+
         protected void btnConfirmarDevolucion_Click(object sender, EventArgs e)
         {
             int ventaId;
@@ -608,6 +621,7 @@ namespace AspxMvc.GestionTributaria
         {
             int estado = LeerEntero(estadoProceso);
             int asignado = LeerEntero(asignacionUsuario);
+            if (estado == 2 || estado == 6 || estado == 7 || estado == 11) return string.Empty;
             if (EsConsultaSupervisor) return "VerGestion";
             if (EsAdministrador && estado != FacturacionElectronicaFlujoService.EstadoProceso) return "VerGestion";
             if (estado == 1 && LeerEntero(tieneGestion) == 1)
@@ -679,6 +693,12 @@ namespace AspxMvc.GestionTributaria
 
             DataRow fila = datos.Rows[0];
             int estado = LeerEntero(fila["estadoProceso"]);
+            if (estado == 2 || estado == 6 || estado == 7 || estado == 11)
+            {
+                pnlGestion.Visible = false;
+                MostrarMensaje("La orden está en otro departamento. Podrá abrirla cuando retorne a Servicio al Cliente.", false);
+                return;
+            }
             if (!soloLectura && estado != FacturacionElectronicaFlujoService.EstadoProceso)
             {
                 MostrarMensaje("La orden ya no está activa en Servicio al Cliente.", false);
@@ -696,6 +716,7 @@ namespace AspxMvc.GestionTributaria
             CargarRequisitosFirma(ventaId, soloLectura);
 
             hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
+            datosAccesoEfact.Cargar(LeerEntero(fila["idCliente"]));
             lblClienteGestion.Text = HttpUtility.HtmlEncode(Convert.ToString(fila["Cliente"]));
             lblGestionTitulo.Text = soloLectura ? (estado == 1 ? "Cierre de la firma electrónica" : "Consultar firma electrónica") : "Gestionar firma electrónica";
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);

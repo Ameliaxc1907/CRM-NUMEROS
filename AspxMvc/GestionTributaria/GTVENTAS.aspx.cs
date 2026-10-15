@@ -1140,6 +1140,7 @@ namespace AspxMvc
 
         void LimpiarRequisitosServicio()
         {
+            if (datosElectronicos != null) datosElectronicos.Limpiar();
             pnlRequisitos.Visible = false;
             pnlContratoRequerido.Visible = false;
             chkRequisitos.Items.Clear();
@@ -2223,6 +2224,17 @@ namespace AspxMvc
 
         void grabaRequisitos(int idServicio)
         {
+            if (EsServicioFacturacionSeleccionado())
+            {
+                using (var contexto = new Datos.DB_9AE444_facturacionAvEntities())
+                using (var transaccion = contexto.Database.BeginTransaction())
+                {
+                    GestionTributaria.VentaElectronicaDatosService.Guardar(contexto, idServicio, (int)Session["userId"],
+                        datosElectronicos.Exportar(EsPaqueteFacturacionSeleccionado()));
+                    transaccion.Commit();
+                }
+                if (EsPaqueteFacturacionSeleccionado()) return;
+            }
             if (ddlTipoRequisitosFirma.Visible) AspxMvc.GestionTributaria.VentaRevisionService.GuardarTipoFirma(db, idServicio, ddlTipoRequisitosFirma.SelectedValue);
             Clases.sqlMetodos sql = new Clases.sqlMetodos();
             sql.EjecutarComando("delete from GTSERVICIODEVREQ where idClientesServicios = " + idServicio + "", null);
@@ -3426,7 +3438,8 @@ namespace AspxMvc
         private bool ConfigurarGrupoRequisitosFirma(string tipoCliente)
         {
             bool firma = ddlServicios.SelectedItem != null && ddlServicios.SelectedItem.Text.IndexOf("FIRMA", StringComparison.OrdinalIgnoreCase) >= 0;
-            ddlTipoRequisitosFirma.Visible = btnCambiarTipoRequisitosFirma.Visible = firma;
+            ddlTipoRequisitosFirma.Visible = firma;
+            btnCambiarTipoRequisitosFirma.Visible = false;
             if (!firma) return false;
             string contexto = lblIdCliente.Text + ":" + ddlServicios.SelectedValue;
             if (!string.Equals(Convert.ToString(ViewState["FirmaRequisitosContexto"]), contexto, StringComparison.Ordinal))
@@ -3435,7 +3448,7 @@ namespace AspxMvc
                 
                 ViewState["FirmaRequisitosContexto"] = contexto;
             }
-            btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a sociedad" : "Cambiar a persona natural";
+            btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a persona jurídica" : "Cambiar a persona natural";
             pnlRequisitos.Visible = true;
             return true;
         }
@@ -3448,7 +3461,7 @@ namespace AspxMvc
                 v.validaNumInt(ddlServicios.SelectedValue), ddlTipoRequisitosFirma.SelectedValue);
             rdgRequisitos.DataBind();
             MarcarRequisitosNoAplicaPorDefecto();
-            btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a sociedad" : "Cambiar a persona natural";
+            btnCambiarTipoRequisitosFirma.Text = ddlTipoRequisitosFirma.SelectedValue == "NATURAL" ? "Cambiar a persona jurídica" : "Cambiar a persona natural";
         }
         void cargaCamposRequisitos()
         {
@@ -3814,19 +3827,7 @@ namespace AspxMvc
                         lr.Add(new requisitoLista() { Id = 4, Descripcion = "Información de cónyuge" });
                     }
 
-                    if (ServicioEs(NormalizarTextoCotizacion(srvNombre), "FIRMA", "ELECTRONICA"))
-                    {
-                        bool sociedad = tipoCliente == "2";
-                        lr.Clear();
-                        lr.Add(new requisitoLista() { Id = 1, Descripcion = sociedad
-                            ? "Cédula de la persona que va a firmar, con todos sus datos visibles (anverso y reverso)"
-                            : "Cédula de la persona con todos sus datos visibles (anverso y reverso)" });
-                        lr.Add(new requisitoLista() { Id = 2, Descripcion = sociedad ? "RUC de la empresa" : "RUC de la persona natural" });
-                        lr.Add(new requisitoLista() { Id = 3, Descripcion = "Selfie con el anverso de la cédula" });
-                        lr.Add(new requisitoLista() { Id = 4, Descripcion = "En caso de tercera edad, video con los datos indicados por Kathy" });
-                        if (sociedad)
-                            lr.Add(new requisitoLista() { Id = 5, Descripcion = "Si quien firma no es el representante legal, adjuntar un documento que confirme su autorización para firmar" });
-                    }
+
 
                     if (lr.Count > 0 && srvNombre != "BAJA DE OBLIGACIONES MUNICIPALES" && !srvNombre.Contains("PATENTE") && srvNombre != "LICENCIA LUAE" && srvNombre != "OBTENCION CLAVE MUNICIPIO")
                     {
@@ -4315,6 +4316,7 @@ namespace AspxMvc
         }
         void limpiar()
         {
+            if (datosElectronicos != null) datosElectronicos.Limpiar();
             lblIdOrden.Text = "";
             lblVendedor.Text = "";
             lblEstado.Text = "";

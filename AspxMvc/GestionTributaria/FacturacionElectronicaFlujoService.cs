@@ -107,6 +107,7 @@ namespace AspxMvc.GestionTributaria
             if (observacion.Length == 0 || observacion.Length > 500)
                 throw new InvalidOperationException("Ingrese una observación de hasta 500 caracteres.");
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
             {
                 int filas = db.Database.ExecuteSqlCommand(@"
                     UPDATE V SET observacion=@observacion
@@ -122,6 +123,9 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@observacion", System.Data.SqlDbType.VarChar, 500) { Value = observacion });
                 if (filas != 1)
                     throw new InvalidOperationException("No puede guardar la observación: revise el estado del servicio y sus permisos.");
+                int estado = db.GTCLIENTESSERVICIOS.Where(v => v.sec == ventaId).Select(v => v.estadoProceso).First().Value;
+                HistorialDevueltasService.Registrar(db, ventaId, estado, estado, "OBSERVACION", observacion, usuarioId);
+                transaccion.Commit();
             }
         }
 
@@ -454,6 +458,23 @@ namespace AspxMvc.GestionTributaria
 
         internal static void RegistrarFactura(int ventaId, int usuarioId, FacturaProcesoElectronico factura)
         {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                GuardarFactura(db, ventaId, usuarioId, factura, false);
+        }
+
+        internal static void RegistrarFacturasVenta(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId,
+            IEnumerable<FacturaProcesoElectronico> facturas)
+        {
+            foreach (var factura in facturas)
+            {
+                if (factura.IdFactura == 0) factura.Finalizada = false;
+                factura.Observacion = null;
+                GuardarFactura(db, ventaId, usuarioId, factura, true);
+            }
+        }
+
+        internal static void ValidarFactura(FacturaProcesoElectronico factura)
+        {
             DateTime fecha;
             if (factura == null || !DateTime.TryParseExact(factura.FechaEmision, "yyyy-MM-dd",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
@@ -480,7 +501,17 @@ namespace AspxMvc.GestionTributaria
                 || !ImporteFacturaValido(factura.Total, 2) || !ImporteFacturaValido(factura.FacturacionIva0 + factura.FacturacionIva15, 2))
                 throw new InvalidOperationException("Ingrese cantidad mayor a cero e importes no negativos. Cantidad y valor unitario admiten hasta 4 decimales; los demás importes, hasta 2.");
 
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+        }
+
+        private static void GuardarFactura(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId,
+            FacturaProcesoElectronico factura, bool desdeVenta)
+        {
+            ValidarFactura(factura);
+            DateTime fecha = DateTime.ParseExact(factura.FechaEmision, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string filtro = desdeVenta ? @"V.sec=@venta AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                AND S.descripcion COLLATE Latin1_General_CI_AI='FACTURACION ELECTRONICA'
+                AND EXISTS(SELECT 1 FROM Usuario A WHERE A.usu_secuencial=@usuario AND A.usu_estado='A'
+                    AND (V.idUser=@usuario OR A.tipoUsuario=1))" : FiltroOrdenFacturaEditable;
             {
                 string consulta = factura.IdFactura == 0 ? @"
                     INSERT INTO dbo.FacturacionElectronicaFacturas
@@ -495,7 +526,7 @@ namespace AspxMvc.GestionTributaria
                       FROM GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK)
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
-                     WHERE " + FiltroOrdenFacturaEditable : @"
+                     WHERE " + filtro : @"
                     UPDATE F SET FechaEmision = @fecha, Ruc = @ruc, RazonSocial = @clienteFactura,
                            Concepto = @concepto, [Base] = @base, Tarifa = @tarifa, ValorAlIva = @iva,
                            Direccion = @direccion, Telefono = @telefono, Correo = @correo, Detalle = @detalle,
@@ -505,7 +536,7 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK) ON V.sec = F.VentaId
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
-                     WHERE F.IdFactura = @id AND " + FiltroOrdenFacturaEditable;
+                     WHERE F.IdFactura = @id AND " + filtro;
                 int guardadas = db.Database.ExecuteSqlCommand(consulta,
                     new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId), new SqlParameter("@id", factura.IdFactura),
                     new SqlParameter("@fecha", fecha.Date),

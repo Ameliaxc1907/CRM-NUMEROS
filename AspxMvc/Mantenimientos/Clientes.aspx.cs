@@ -128,7 +128,7 @@ namespace AspxMvc
             }
 
             ScriptManager.RegisterStartupScript(this, GetType(), "restaurarPasoCliente",
-                "window.setTimeout(function(){ updateTabs('" + seccion + "'," + paso + "); },0);", true);
+                "window.setTimeout(function(){ updateTabs('" + seccion + "'," + paso + ",true); },0);", true);
         }
 
         private int OportunidadOrigenId

@@ -79,7 +79,7 @@ namespace AspxMvc.GestionTributaria
 
         internal static void GuardarTipoFirma(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, string tipo)
         {
-            if (tipo != "NATURAL" && tipo != "EMPRESA") throw new InvalidOperationException("Seleccione persona natural o sociedad.");
+            if (tipo != "NATURAL" && tipo != "EMPRESA") throw new InvalidOperationException("Seleccione persona natural o persona jurídica.");
             db.Database.ExecuteSqlCommand(@"IF EXISTS(SELECT 1 FROM GTCLIENTESSERVICIOS V INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
                 WHERE V.sec=@venta AND S.descripcion COLLATE Latin1_General_CI_AI='FIRMA ELECTRONICA')
                 BEGIN

@@ -1,9 +1,10 @@
 <%@ Page Title="Firma electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="firmaelectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FirmaElectronica" %>
 
+<%@ Register Src="~/GestionTributaria/DatosAccesoEfact.ascx" TagPrefix="crm" TagName="DatosAccesoEfact" %>
 <%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="HistorialCliente" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261014-observacion") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261015-compacto") %>" />
     <style>
         #fePage {
             width: 100%;
@@ -689,11 +690,11 @@
             <div class="fe-panel-heading">
                 <div class="fe-heading-group">
                     <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar firma electrónica" CssClass="fe-panel-title"></asp:Label>
-                    <a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a>
+
                 </div>
             </div>
             <div class="fe-management-body">
-                <asp:HiddenField ID="hfVentaId" runat="server" />
+                <asp:HiddenField ID="hfVentaId" runat="server" /><crm:DatosAccesoEfact ID="datosAccesoEfact" runat="server" />
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
                 <asp:HiddenField ID="hfNombreCliente" runat="server" />
@@ -775,6 +776,7 @@
                     </div>
                 </div>
                 <div class="fe-return-actions">
+                    <asp:Button runat="server" Text="Guardar observación" CssClass="fe-btn radPreventDecorate" CausesValidation="false" OnClick="GuardarObservacionDevolucion" />
                     <asp:Button ID="btnCancelarDevolucion" runat="server" Text="CANCELAR" CssClass="fe-btn fe-btn--secondary" CausesValidation="False" OnClick="btnCancelarDevolucion_Click" />
                     <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="ENVIAR DEVOLUCIÓN" CssClass="fe-btn fe-btn--danger" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
                 </div>
@@ -964,7 +966,6 @@
             }
         </script>
 
-
         <section class="fe-panel" aria-labelledby="feBandejaTitulo">
             <div class="fe-panel-heading">
                 <div id="feBandejaTitulo" class="fe-panel-title">Bandeja de firma electrónica</div>
@@ -984,14 +985,14 @@
                                     CommandName='<%# ObtenerComandoAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>'
                                     CommandArgument='<%# Eval("sec") %>' Text='<%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>'
                                     Visible='<%# PuedeMostrarAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>' CausesValidation="False" />
-                                <asp:Label runat="server" Text='<%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>'
+                                <asp:Label runat="server" CssClass="fe-row-unavailable" Text='<%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>'
                                     Visible='<%# !PuedeMostrarAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>' />
                             </ItemTemplate>
                         </asp:TemplateField>
                         <asp:BoundField DataField="Detalle" HeaderText="Detalle / Plan" ItemStyle-CssClass="fe-detail" />
                         <asp:BoundField DataField="FechaIngreso" HeaderText="Ingreso" DataFormatString="{0:dd/MM/yyyy}" />
                         <asp:BoundField DataField="FechaEntrega" HeaderText="Entrega" DataFormatString="{0:dd/MM/yyyy}" />
-                        
+
                         <asp:TemplateField HeaderText="Estado">
                             <ItemTemplate>
                                 <asp:DropDownList ID="ddlEstadoGestion" runat="server" CssClass="fe-select radPreventDecorate" AutoPostBack="true"
@@ -1009,13 +1010,6 @@
                             <asp:DropDownList ID="ddlAsignacionGestion" runat="server" CssClass="fe-select fe-assignment radPreventDecorate"
                                 AutoPostBack="true" CausesValidation="False" OnSelectedIndexChanged="AsignacionGestion_Changed" aria-label="Asignación" />
                         </ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Observación"><ItemTemplate>
-                            <button type="button" class="fe-observation-open radPreventDecorate" data-venta='<%# Eval("sec") %>'
-                                data-permite-observacion='<%# PuedeAgregarObservacionVenta(Eval("EstadoProceso"), Eval("AsignacionUsuario")) ? "1" : "0" %>'
-                                aria-label="Observación de la venta"><%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("ObservacionVenta"))) ? "Agregar" : "Editar" %></button>
-                            <span class="fe-observation-text" hidden><%# Server.HtmlEncode(Convert.ToString(Eval("ObservacionVenta"))) %></span>
-                        </ItemTemplate></asp:TemplateField>
-                        <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:C2}" ItemStyle-CssClass="fe-money" />
                     </Columns>
                     <PagerStyle CssClass="pagination" />
                 </asp:GridView>

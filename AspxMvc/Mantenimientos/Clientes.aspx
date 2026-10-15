@@ -851,7 +851,8 @@
                 return false;
             }
         }
-        function updateTabs(targetId, stepIndex) {
+        function updateTabs(targetId, stepIndex, conservarPosicion) {
+              if (conservarPosicion && document.querySelector('.crm-reference-tabs')) return false;
               var pasoActual = document.getElementById('<%= hdnPasoCliente.ClientID %>');
               if (pasoActual) {
                   pasoActual.value = targetId + '|' + stepIndex;
@@ -883,7 +884,7 @@
               }
               
               var target = document.getElementById(targetId);
-              if (target) {
+              if (target && !conservarPosicion) {
                   target.scrollIntoView();
                   var inputs = target.querySelectorAll('input[type="text"], select');
                   if(inputs.length > 0) inputs[0].focus();
@@ -2319,7 +2320,7 @@
                                 <div class="record-actions-sticky commercial-action-bar crm-action-bar" role="group" aria-label="Acciones finales del cliente" style="text-align: center; padding: 20px;">
                                     <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; margin: 0 10px; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-credenciales', 2)">&larr; Regresar</a>
                                     
-                                    <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" Width="35px" Style="margin: 0 10px;" CssClass="icon-save-button" AlternateText="Guardar cliente" ToolTip="Guardar cliente" />
+                                    <asp:ImageButton ID="ImageButton4" runat="server" Visible="false" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" Width="35px" CssClass="icon-save-button" AlternateText="Guardar cliente" />
 
                                     <asp:Button ID="btnEliminar" runat="server" CssClass="tw-record-link" OnClick="btnEliminar_Click"
                                         OnClientClick="if (!confirm('Esta seguro?')) return false;" Text="Eliminar" Visible="False" style="margin: 0 10px;" />
@@ -2477,5 +2478,6 @@
             }
         }
     </script>
+    <script src="<%= ResolveUrl("~/Scripts/clientes-navegacion.js?v=20261015") %>"></script>
 </asp:Content>
 

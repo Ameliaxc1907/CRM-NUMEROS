@@ -1,5 +1,6 @@
 <%@ Control Language="C#" AutoEventWireup="true" CodeBehind="HistorialCliente.ascx.cs" Inherits="AspxMvc.GestionTributaria.HistorialCliente" %>
 <style>
+    .hc-section{border:1px solid #dbe7f3;border-radius:10px;margin:12px 0;overflow:hidden}.hc-section>summary{padding:15px 18px;background:#eff6ff;color:#17477f;font-weight:700;cursor:pointer}.hc-section .hc-scroll{border:0;border-radius:0}
     .hc-overlay{position:fixed;inset:0;background:#0f172a88;z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px}
     .hc-dialog{display:flex;flex-direction:column;background:#fff;border:1px solid #dbe7f3;border-radius:16px;width:min(1240px,100%);max-height:90vh;overflow:hidden;box-shadow:0 24px 70px #0f172a40;color:#17324d}
     .hc-heading,.hc-actions{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:#f1f7fd}
@@ -29,14 +30,15 @@
         <div class="hc-body">
             <div class="hc-context"><span class="hc-caption">Cliente</span><asp:Label ID="lblCliente" runat="server" CssClass="hc-client" /></div>
             <asp:Label ID="lblMensaje" runat="server" CssClass="hc-message" role="status" />
-            <div class="hc-scroll">
+            <details id="ordenes" runat="server" class="hc-section"><summary>Historial de órdenes</summary><div class="hc-scroll">
                 <asp:GridView ID="gvCompras" runat="server" CssClass="hc-table" AutoGenerateColumns="false" GridLines="None" EmptyDataText="No hay compras de paquetes registradas.">
                     <Columns>
                         <asp:BoundField DataField="Proceso" HeaderText="Proceso" /><asp:BoundField DataField="Fecha" HeaderText="Registro" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
                         <asp:BoundField DataField="Servicio" HeaderText="Servicio" /><asp:BoundField DataField="Detalle" HeaderText="Paquete" />
                         <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:N2}" /><asp:BoundField DataField="Estado" HeaderText="Estado" />
                     </Columns>
-                </asp:GridView>
+                </asp:GridView></div></details>
+            <details class="hc-section" <%= gvCompras.Visible ? "" : "open" %>><summary style='<%= gvCompras.Visible ? "" : "display:none" %>'>Historial de correos</summary><div class="hc-scroll">
                 <asp:GridView ID="gvCorreos" runat="server" CssClass="hc-table hc-mail-table" AutoGenerateColumns="false" GridLines="None" DataKeyNames="Id" AllowPaging="true" AllowCustomPaging="true" PageSize="10" OnPageIndexChanging="Paginar" OnRowCommand="Descargar" EmptyDataText="No hay correos registrados para este cliente.">
                     <PagerStyle CssClass="hc-pager" />
                     <Columns>
@@ -60,7 +62,7 @@
                         </ItemTemplate></asp:TemplateField>
                     </Columns>
                 </asp:GridView>
-            </div>
+            </div></details>
         </div>
         <div class="hc-actions"><asp:Button ID="btnSincronizar" runat="server" Text="Actualizar respuestas y Enviados" CssClass="hc-btn hc-btn-primary radPreventDecorate" CausesValidation="false" OnClick="Sincronizar" /><asp:Button runat="server" Text="×" CssClass="hc-btn radPreventDecorate app-dialog-close" CausesValidation="false" OnClick="Cerrar" aria-label="Cerrar" ToolTip="Cerrar" /></div>
     </section>

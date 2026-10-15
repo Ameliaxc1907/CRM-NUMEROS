@@ -10,6 +10,7 @@ namespace AspxMvc.GestionTributaria
     public partial class HistorialCliente : UserControl
     {
         protected Panel pnlHistorial;
+        protected System.Web.UI.HtmlControls.HtmlGenericControl ordenes;
         protected Label lblTitulo, lblCliente, lblMensaje;
         protected GridView gvCompras, gvCorreos;
         protected Button btnSincronizar;
@@ -31,13 +32,13 @@ namespace AspxMvc.GestionTributaria
             if (datos.Rows.Count != 1) return;
             ViewState["ClienteId"] = Convert.ToInt32(datos.Rows[0]["idCliente"]);
             lblCliente.Text = HttpUtility.HtmlEncode(Convert.ToString(datos.Rows[0]["nombreRazonSocial"]).ToUpperInvariant());
-            lblTitulo.Text = compras ? "Historial de compras de paquetes" : "Historial de correos del cliente";
+            lblTitulo.Text = compras ? "Historial del cliente" : "Historial de correos del cliente";
             lblMensaje.Text = string.Empty;
             pnlHistorial.Visible = true;
-            gvCompras.Visible = compras;
-            gvCorreos.Visible = btnSincronizar.Visible = !compras;
+            ordenes.Visible = gvCompras.Visible = compras;
+            gvCorreos.Visible = btnSincronizar.Visible = true;
             gvCorreos.PageIndex = 0;
-            if (compras) CargarCompras();
+            if (compras) { CargarCompras(); CargarCorreos(); }
             else Sincronizar(this, EventArgs.Empty);
         }
 
