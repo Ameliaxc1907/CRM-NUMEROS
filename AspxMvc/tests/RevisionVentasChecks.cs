@@ -89,7 +89,9 @@ internal static class RevisionVentasChecks
         Field(page, "lblTituloDetalleRevision", heading);
         Field(page, "divEspecificaciones", new System.Web.UI.HtmlControls.HtmlGenericControl("div"));
         Field(page, "divDetalleFacturacion", new System.Web.UI.HtmlControls.HtmlGenericControl("div"));
-        Field(page, "txtDetalle", new System.Web.UI.WebControls.TextBox());
+        var detail = new System.Web.UI.WebControls.TextBox();
+        var specifications = new System.Web.UI.WebControls.TextBox();
+        Field(page, "txtDetalle", detail); Field(page, "txtEspecificaciones", specifications);
         var providers = new System.Web.UI.WebControls.DropDownList();
         foreach (string provider in new[] { "Seleccione", "Facturador SRI", "Efact", "iConta", "Contifico", "Perseo", "Fenix" }) providers.Items.Add(provider);
         Field(page, "ddlProveedorFacturacionElectronica", providers);
@@ -99,6 +101,15 @@ internal static class RevisionVentasChecks
         update.Invoke(page, null);
         Check(!sri.Visible && !municipality.Visible, "Facturación oculta ambas fechas de declaración");
         Check(invoices.Visible && title.InnerText == "Detalle:" && heading.InnerText == "Detalle", "Facturación muestra cantidad y ambos títulos Detalle");
+        Check(specifications.Text == "Emisión de factura" && detail.Text == "",
+            "Facturación propone Emisión de factura en Especificaciones del caso y deja libre Detalle");
+        specifications.Text = "Indicaciones del cliente"; detail.Text = "Emisión de factura";
+        update.Invoke(page, null);
+        Check(specifications.Text == "Indicaciones del cliente" && detail.Text == "",
+            "Actualizar el formulario retira el texto automático anterior sin sobrescribir especificaciones escritas");
+        detail.Text = "Detalle manual"; update.Invoke(page, null);
+        Check(detail.Text == "Detalle manual" && specifications.Text == "Indicaciones del cliente",
+            "Facturación conserva el detalle y las especificaciones ingresados manualmente");
         Check(date.Text == "2026-10-20", "Venta propone vencimiento automático editable");
         date.Text = "2026-11-01"; update.Invoke(page, null);
         Check(date.Text == "2026-11-01", "El formulario conserva el vencimiento manual");

@@ -61,8 +61,10 @@ namespace AspxMvc
                 divEspecificaciones.Style["order"] = "1";
                 divDetalleFacturacion.Style["order"] = "2";
                 txtDetalle.Text = GestionTributaria.FacturacionElectronicaFlujoService.DetalleVisible(txtDetalle.Text);
-                if (string.IsNullOrWhiteSpace(txtDetalle.Text) || txtDetalle.Text.Equals("Emision de Factura", StringComparison.OrdinalIgnoreCase))
-                    txtDetalle.Text = "Emisión de factura";
+                if (NormalizarTextoCotizacion(txtDetalle.Text) == "EMISION DE FACTURA")
+                    txtDetalle.Text = string.Empty;
+                if (string.IsNullOrWhiteSpace(txtEspecificaciones.Text))
+                    txtEspecificaciones.Text = "Emisión de factura";
             }
             else
             {
