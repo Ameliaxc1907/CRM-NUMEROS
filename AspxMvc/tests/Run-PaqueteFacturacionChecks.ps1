@@ -15,10 +15,11 @@ $mainSource = [IO.File]::ReadAllText((Join-Path $projectRoot 'GestionTributaria\
 $totalStart = $mainSource.IndexOf('        void calculoTotal()')
 $total = $mainSource.Substring($totalStart, $mainSource.IndexOf('        private string ObtenerBancoPago()', $totalStart) - $totalStart)
 $flow = [IO.File]::ReadAllText((Join-Path $projectRoot 'GestionTributaria\FacturacionElectronicaFlujoService.cs'))
-$flowStart = $flow.IndexOf('    internal static class FacturacionElectronicaFlujoService')
-$flowHeader = $flow.Substring($flowStart, $flow.IndexOf('        internal static bool EsProveedorPredefinido', $flowStart) - $flowStart)
+$flowStart = $flow.IndexOf('        private const string PrefijoProveedor')
+$flowHeader = "    internal static class FacturacionElectronicaFlujoService {`n" +
+    $flow.Substring($flowStart, $flow.IndexOf('        internal static bool EsProveedorPredefinido', $flowStart) - $flowStart)
 $detailStart = $flow.IndexOf('        internal static string ExtraerProveedorRegistrado')
-$detail = $flow.Substring($detailStart, $flow.IndexOf('        internal static string DetalleVisible', $detailStart) - $detailStart)
+$detail = $flow.Substring($detailStart, $flow.IndexOf('        internal static bool InstitucionCorresponde', $detailStart) - $detailStart)
 $normalizer = $flow.Substring($flow.IndexOf('        private static string Normalizar(')).Replace('private static string Normalizar(', 'internal static string Normalizar(')
 $generated = $header + $plans + "`nnamespace AspxMvc { public partial class GTVENTAS {`n" + $total + "} }`n"
 $generated += "namespace AspxMvc.GestionTributaria {`n" + $flowHeader + $detail + $normalizer

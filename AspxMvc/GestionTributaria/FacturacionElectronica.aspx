@@ -1,6 +1,7 @@
-<%@ Page Title="Facturación electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="FacturacionElectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FacturacionElectronica" %>
+<%@ Page Title="Facturación electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" Async="true" CodeBehind="FacturacionElectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FacturacionElectronica" %>
 
 <%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="HistorialCliente" %>
+<%@ Register Src="~/Controls/EfactIntegracionPanel.ascx" TagPrefix="efact" TagName="Integracion" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261014-observacion") %>" />
@@ -1007,6 +1008,7 @@
                 </div>
             </div>
             <div class="fe-management-body">
+                <efact:Integracion ID="integracionEfact" runat="server" Visible="false" />
                 <asp:HiddenField ID="hfVentaId" runat="server" />
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
@@ -1184,6 +1186,10 @@
                                 <label for="<%= txtFacturaTotal.ClientID %>">Total</label>
                                 <asp:TextBox ID="txtFacturaTotal" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="12" inputmode="decimal" data-factura="total"></asp:TextBox>
                             </div>
+                            <div class="fe-field">
+                                <label for="<%= ddlFacturaFormaPago.ClientID %>">Forma de pago (Efact)</label>
+                                <asp:DropDownList ID="ddlFacturaFormaPago" runat="server" CssClass="fe-input radPreventDecorate"></asp:DropDownList>
+                            </div>
                                 </div>
                                 <div class="fe-invoice-completion">
                                     <span>Usa coma o punto decimal, sin separadores de miles.</span>
@@ -1194,6 +1200,7 @@
                                 <div class="fe-invoice-footer-actions">
                                     <button type="button" class="fe-btn fe-btn--secondary radPreventDecorate" onclick="feCerrarFactura();">Cancelar</button>
                                     <asp:Button ID="btnAgregarFactura" runat="server" Text="Guardar factura" CssClass="fe-btn radPreventDecorate" CausesValidation="False" OnClick="btnAgregarFactura_Click" />
+                                    <asp:Button ID="btnEmitirEfact" runat="server" Text="Emitir a Efact" CssClass="fe-btn fe-btn--primary radPreventDecorate" CausesValidation="False" OnClick="btnEmitirEfact_Click" OnClientClick="return confirm('¿Confirma que desea emitir esta factura electrónicamente a través de Efact?');" />
                                 </div>
                             </div>
                         </div>

@@ -888,6 +888,60 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.TextBox txtOtroProveedorFacturacion;
 
         /// <summary>
+        /// Control pnlConsultaSaldoEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlConsultaSaldoEfact;
+
+        /// <summary>
+        /// Control txtIdUsuarioEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtIdUsuarioEfact;
+
+        /// <summary>
+        /// Control btnConsultarSaldoEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnConsultarSaldoEfact;
+
+        /// <summary>
+        /// Control lblSaldoDocumentosEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblSaldoDocumentosEfact;
+
+        /// <summary>
+        /// Control pnlAlertaSaldoEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Panel pnlAlertaSaldoEfact;
+
+        /// <summary>
+        /// Control lblAlertaSaldoEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblAlertaSaldoEfact;
+
+        /// <summary>
         /// Control pnlConfiguracionEfact.
         /// </summary>
         /// <remarks>
@@ -1714,6 +1768,15 @@ namespace AspxMvc
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtFacturasEmitir;
+
+        /// <summary>
+        /// Control lblAvisoFacturasEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Label lblAvisoFacturasEfact;
 
         /// <summary>
         /// Control lblValorReclamo.

@@ -2640,6 +2640,8 @@ namespace AspxMvc
             cargaFechaDeclaracionSRI();
             cargarPeriodicidadServ();
             ActualizarResumenCliente();
+            if (EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado())
+                CargarIdUsuarioEfactCliente(idCli);
         }
         void CargaGrid()
         {
@@ -2978,6 +2980,12 @@ namespace AspxMvc
             }
             try { LeerFacturasRevision(); LeerVencimientoRevision(); }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
+            string errorSaldoEfact;
+            if (!ValidarSaldoDocumentosEfactVenta(out errorSaldoEfact))
+            {
+                mostrarMensaje(errorSaldoEfact);
+                return false;
+            }
             if (EsFacturacionElectronicaSeleccionada())
                 calculoTotal();
             if (v.validaNumInt(ddlServicios.SelectedValue) == 97
@@ -4403,6 +4411,13 @@ namespace AspxMvc
             txtValorReclamo.Text = "";
             MostrarCamposPorcentajeCotizacion(false);
             lblMensaje.Text = "";
+            if (pnlConsultaSaldoEfact != null) pnlConsultaSaldoEfact.Visible = false;
+            if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;
+            if (txtIdUsuarioEfact != null) txtIdUsuarioEfact.Text = string.Empty;
+            if (lblSaldoDocumentosEfact != null) lblSaldoDocumentosEfact.Text = string.Empty;
+            if (lblAlertaSaldoEfact != null) lblAlertaSaldoEfact.Text = string.Empty;
+            if (lblAvisoFacturasEfact != null) lblAvisoFacturasEfact.Text = string.Empty;
+            ViewState["EfactSaldoConsultado"] = null;
             LimpiarCamposLegales();
         }
 

@@ -575,7 +575,172 @@ namespace AspxMvc.GestionTributaria
 
             if (notificar)
                 NotificacionesAutomaticasService.NotificarFacturacionElectronica(ventaId, emisorId);
+
+            // Auto-recarga automática Efact desde que se genera la venta
+            ProcesarRecargaAutomatica(ventaId);
+
             return true;
+        }
+
+        internal static Clases.EfactOperacionResultado ProcesarRecargaAutomatica(int ventaId)
+        {
+            if (ventaId <= 0) return null;
+            try
+            {
+                int clienteId = 0;
+                string detalle = null;
+                decimal totalVenta = 0m;
+                string servicioNombre = null;
+
+                using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                {
+                    var venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                    if (venta == null || !venta.idCliente.HasValue) return null;
+                    clienteId = venta.idCliente.Value;
+                    detalle = venta.Detalle ?? string.Empty;
+                    totalVenta = venta.total ?? 0m;
+                    var s = db.GTSERVICIOS.FirstOrDefault(x => x.idServicio == venta.idServicio);
+                    servicioNombre = s != null ? s.descripcion : string.Empty;
+                }
+
+                if (!EsPaqueteFacturacion(servicioNombre) && !EsFacturacionElectronica(servicioNombre))
+                    return null;
+
+                string proveedor = ObtenerProveedor(detalle);
+                if (!string.Equals(proveedor, "Efact", StringComparison.OrdinalIgnoreCase))
+                    return null;
+
+                string cadena = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                string ambiente = System.Configuration.ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
+
+                var repoVinculo = new Clases.EfactVinculoRepositorio(cadena);
+                var vinculo = repoVinculo.Consultar(clienteId, "Efact", ambiente);
+
+                // Si el cliente no tiene vínculo previo registrado, intentar resolverlo por identificación
+                if (vinculo == null || !vinculo.IdUsuario.HasValue || vinculo.IdUsuario.Value <= 0)
+                {
+                    try
+                    {
+                        using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                        {
+                            var c = db.CLIENTES.FirstOrDefault(x => x.codCliente == clienteId);
+                            if (c != null)
+                            {
+                                Clases.EfactRegistroResultado busqueda = null;
+                                if (!string.IsNullOrWhiteSpace(c.numeroIdentificacion))
+                                {
+                                    var reqBusqueda = new Newtonsoft.Json.Linq.JObject { ["identificacion"] = c.numeroIdentificacion.Trim() };
+                                    busqueda = Clases.EfactRegistroClienteService.BuscarUsuarioAsync(reqBusqueda).GetAwaiter().GetResult();
+                                }
+                                if ((busqueda == null || !busqueda.IdUsuario.HasValue || busqueda.IdUsuario.Value <= 0) && !string.IsNullOrWhiteSpace(c.correo))
+                                {
+                                    var reqBusqueda = new Newtonsoft.Json.Linq.JObject { ["correo"] = c.correo.Trim() };
+                                    busqueda = Clases.EfactRegistroClienteService.BuscarUsuarioAsync(reqBusqueda).GetAwaiter().GetResult();
+                                }
+                                if (busqueda != null && busqueda.IdUsuario.HasValue && busqueda.IdUsuario.Value > 0)
+                                {
+                                    string tipoDoc = Clases.EfactRegistroClienteService.TipoDocumento(c.tipoIdentificacion, "");
+                                    repoVinculo.AsociarUsuarioConfirmado(clienteId, "Efact", ambiente, tipoDoc, c.numeroIdentificacion ?? string.Empty, busqueda.IdUsuario.Value, 1, "AUTO-VINCULO-VENTA-" + ventaId);
+                                    vinculo = repoVinculo.Consultar(clienteId, "Efact", ambiente);
+                                }
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Trace.TraceWarning("No se pudo autodescubrir vínculo Efact para cliente {0}: {1}", clienteId, ex.Message);
+                    }
+                }
+
+                if (vinculo == null || !vinculo.IdUsuario.HasValue || vinculo.IdUsuario.Value <= 0)
+                {
+                    return null;
+                }
+
+                long idUsuarioEfact = vinculo.IdUsuario.Value;
+                var repoOperacion = new Clases.EfactOperacionRepositorio(cadena);
+                if (!repoOperacion.Disponible) return null;
+
+                // Idempotencia: Verificar si ya existe operación registrada para esta venta
+                var opExistente = repoOperacion.ListarPorCliente(clienteId, "Efact", ambiente)
+                    .FirstOrDefault(o => o.Solicitud.VentaId == ventaId && o.Solicitud.Tipo == "RECARGA_DOCUMENTOS");
+                if (opExistente != null && (opExistente.Resultado.Estado == "CONFIRMADA" || opExistente.Resultado.Estado == "PENDIENTE"))
+                {
+                    return opExistente.Resultado;
+                }
+
+                // Extraer paquete
+                int docs = 0;
+                bool esIlimitado = false;
+                if (!string.IsNullOrWhiteSpace(detalle))
+                {
+                    if (detalle.IndexOf("ilimitado", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        esIlimitado = true;
+                        docs = 1;
+                    }
+                    else
+                    {
+                        var m = Regex.Match(detalle, @"(?:Recarga e-fact:\s*|recarga efact\s*)(\d+)", RegexOptions.IgnoreCase);
+                        if (m.Success) int.TryParse(m.Groups[1].Value, out docs);
+                    }
+                }
+                if (docs <= 0 && !esIlimitado)
+                {
+                    if (Math.Abs(totalVenta - 90m) <= 0.05m) { esIlimitado = true; docs = 1; }
+                    else if (Math.Abs(totalVenta - 69m) <= 0.05m) docs = 600;
+                    else if (Math.Abs(totalVenta - 31.74m) <= 0.05m) docs = 120;
+                    else docs = 25;
+                }
+
+                decimal monto = totalVenta > 0m ? totalVenta : (esIlimitado ? 90m : docs == 600 ? 69m : docs == 120 ? 31.74m : 11.50m);
+
+                var operacion = new Clases.EfactOperacionSolicitud
+                {
+                    ClienteId = clienteId,
+                    Proveedor = "Efact",
+                    Ambiente = ambiente,
+                    Tipo = "RECARGA_DOCUMENTOS",
+                    ClaveOperacion = ventaId.ToString(CultureInfo.InvariantCulture),
+                    RequestId = string.Format(CultureInfo.InvariantCulture, "recarga-crm-{0}-{1}", ventaId, idUsuarioEfact),
+                    VentaId = ventaId,
+                    IdUsuario = idUsuarioEfact
+                };
+
+                var paquete = new Clases.EfactPaqueteSolicitud
+                {
+                    Documentos = docs > 0 ? docs : 1,
+                    MontoTotal = monto,
+                    EsIlimitado = esIlimitado,
+                    CorrespondenciaPlanConfirmada = true
+                };
+
+                var transporte = Clases.EfactApiFabrica.CrearOperativo();
+                var coordinador = new Clases.EfactOperacionCoordinador(repoOperacion);
+                var servicioDocs = new Clases.EfactDocumentosService(transporte, coordinador);
+
+                var resultado = servicioDocs.SolicitarRecargaAsync(operacion, paquete).GetAwaiter().GetResult();
+                if (resultado != null && !string.IsNullOrWhiteSpace(resultado.PurchaseId))
+                {
+                    using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                    {
+                        var v = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == ventaId);
+                        if (v != null)
+                        {
+                            string nota = "Recarga Efact enviada automáticamente. PurchaseId: " + resultado.PurchaseId;
+                            v.observacionAnalisis = string.IsNullOrWhiteSpace(v.observacionAnalisis)
+                                ? nota : v.observacionAnalisis + " | " + nota;
+                            db.SaveChanges();
+                        }
+                    }
+                }
+                return resultado;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("Error procesando recarga automática Efact para venta {0}: {1}", ventaId, ex);
+                return null;
+            }
         }
 
         internal static bool TomarGestion(int ventaId, int usuarioId, out string responsable)
@@ -980,6 +1145,63 @@ namespace AspxMvc.GestionTributaria
         {
             valor = valor ?? string.Empty;
             return valor.Length <= maximo ? valor : valor.Substring(0, maximo);
+        }
+
+        internal static Func<long, Clases.EfactSaldoDocumentosResultado> ProveedorSaldoEfactTest { get; set; }
+
+        internal static Clases.EfactSaldoDocumentosResultado ConsultarSaldoEfact(long idUsuario)
+        {
+            if (ProveedorSaldoEfactTest != null)
+                return ProveedorSaldoEfactTest(idUsuario);
+
+            if (idUsuario <= 0)
+                return new Clases.EfactSaldoDocumentosResultado { Mensaje = "ID de usuario Efact no válido." };
+
+            try
+            {
+                var transporte = Clases.EfactApiFabrica.CrearOperativo();
+                var servicioDocs = new Clases.EfactDocumentosService(transporte);
+                return servicioDocs.ConsultarSaldoAsync(idUsuario).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                return new Clases.EfactSaldoDocumentosResultado { Mensaje = "Error al consultar saldo Efact: " + ex.Message };
+            }
+        }
+
+        internal static long? ObtenerIdUsuarioEfact(int clienteId)
+        {
+            if (clienteId <= 0) return null;
+            try
+            {
+                string cadena = System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"] != null
+                    ? System.Configuration.ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString : null;
+                if (string.IsNullOrWhiteSpace(cadena)) return null;
+                string ambiente = System.Configuration.ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
+                var repo = new Clases.EfactVinculoRepositorio(cadena);
+                if (repo.Disponible)
+                {
+                    var vinculo = repo.Consultar(clienteId, "Efact", ambiente);
+                    if (vinculo != null && vinculo.IdUsuario.HasValue && vinculo.IdUsuario.Value > 0)
+                        return vinculo.IdUsuario.Value;
+                }
+                using (var con = new SqlConnection(cadena))
+                {
+                    con.Open();
+                    using (var cmd = new SqlCommand("SELECT TOP 1 IdUsuarioExterno FROM dbo.ClienteEfactVinculo WHERE ClienteId = @cliente AND Proveedor = 'Efact' AND IdUsuarioExterno IS NOT NULL ORDER BY CreadoUtc DESC", con))
+                    {
+                        cmd.Parameters.AddWithValue("@cliente", clienteId);
+                        var obj = cmd.ExecuteScalar();
+                        if (obj != null && obj != DBNull.Value)
+                        {
+                            long val;
+                            if (long.TryParse(obj.ToString(), out val) && val > 0) return val;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return null;
         }
 
         private static string Normalizar(string valor)

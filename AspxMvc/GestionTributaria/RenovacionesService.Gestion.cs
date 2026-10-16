@@ -43,6 +43,8 @@ namespace AspxMvc.GestionTributaria
             if (!Permitido(usuario, gestionar ? "GESTIONAR" : "CONSULTAR")) throw new InvalidOperationException("Sin permiso para esta vista de Renovaciones.");
             string categorias = CategoriasAutorizadas(usuario);
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                db.Database.CommandTimeout = 120;
                 return db.Database.SqlQuery<FiltroRenovacion>(@"SELECT DISTINCT E.ServicioId,S.descripcion AS Servicio,
                     ISNULL(U.usu_secuencial,0) AS ResponsableId,ISNULL(U.usu_nombre,'Sin responsable') AS Responsable
                     FROM dbo.SC_Renovacion R JOIN dbo.SC_RenovacionSerie E ON E.Id=R.SerieId
@@ -51,6 +53,7 @@ namespace AspxMvc.GestionTributaria
                     LEFT JOIN dbo.Usuario U ON U.usu_secuencial=COALESCE(V.asignacionUsuario,V.idUser)
                     WHERE (@gestionar=0 OR R.VentaNuevaId IS NULL) AND " + CategoriaSql + " IN " + categorias,
                     new SqlParameter("@gestionar", gestionar)).ToList();
+            }
         }
 
         internal static List<RenovacionPendiente> ConsultarVista(int usuario, bool gestionar, string cliente, string proceso, int servicio, DateTime? mes, int periodicidad, string estado, int responsable)
@@ -58,6 +61,8 @@ namespace AspxMvc.GestionTributaria
             if (!Permitido(usuario, gestionar ? "GESTIONAR" : "CONSULTAR")) throw new InvalidOperationException("Sin permiso para esta vista de Renovaciones.");
             string categorias = CategoriasAutorizadas(usuario);
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                db.Database.CommandTimeout = 120;
                 return db.Database.SqlQuery<RenovacionPendiente>(Consulta(false) + " WHERE " + CategoriaSql + " IN " + categorias + @"
                     AND (@cliente='' OR C.nombreRazonSocial LIKE @cliente OR C.numeroIdentificacion LIKE @cliente)
                     AND (@proceso='' OR V.proceso LIKE @proceso) AND (@servicio=0 OR E.ServicioId=@servicio)
@@ -74,16 +79,31 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@servicio", servicio), new SqlParameter("@mes", (object)mes ?? DBNull.Value),
                     new SqlParameter("@periodicidad", periodicidad), new SqlParameter("@estado", estado ?? ""),
                     new SqlParameter("@responsable", responsable), new SqlParameter("@gestionar", gestionar)).ToList();
+            }
         }
 
         internal static HashSet<int> Seleccionados(int usuario)
         {
             ExigirGestion(usuario);
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                db.Database.CommandTimeout = 120;
                 return new HashSet<int>(db.Database.SqlQuery<int>(@"SELECT X.RenovacionId FROM dbo.SC_RenovacionSeleccion X
                     JOIN dbo.SC_Renovacion R ON R.Id=X.RenovacionId JOIN dbo.SC_RenovacionSerie E ON E.Id=R.SerieId
                     WHERE UsuarioId=@usuario AND Seleccionada=1 AND E.Activa=1 AND R.Estado='CONFIRMADA'
                         AND R.Aceptada=1 AND NULLIF(R.Borrador,'') IS NOT NULL AND R.VentaNuevaId IS NULL", new SqlParameter("@usuario", usuario)));
+            }
+        }
+
+        internal static HashSet<int> Deseleccionados(int usuario)
+        {
+            ExigirGestion(usuario);
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                db.Database.CommandTimeout = 120;
+                return new HashSet<int>(db.Database.SqlQuery<int>(@"SELECT X.RenovacionId FROM dbo.SC_RenovacionSeleccion X
+                    WHERE UsuarioId=@usuario AND Seleccionada=0", new SqlParameter("@usuario", usuario)));
+            }
         }
 
         internal static void GuardarSeleccion(int usuario, IDictionary<int, bool> seleccion)
@@ -93,6 +113,7 @@ namespace AspxMvc.GestionTributaria
             string categorias = CategoriasAutorizadas(usuario);
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
             {
+                db.Database.CommandTimeout = 120;
                 // IDs enteros obtenidos de las filas del servidor; las categorías proceden de la lista cerrada.
                 string ids = string.Join(",", seleccion.Keys.OrderBy(id => id));
                 string marcados = string.Join(",", seleccion.Where(c => c.Value).Select(c => c.Key).DefaultIfEmpty(0));

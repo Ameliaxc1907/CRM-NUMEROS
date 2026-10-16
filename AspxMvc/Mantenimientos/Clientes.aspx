@@ -1479,9 +1479,22 @@
             <ContentTemplate>
                 <div id="client-create-shell" class="commercial-workflow crm-reference-layout commercial-workflow--clients commercial-page commercial-page--clients commercial-client-create" style="font-size: 13px; width: 95%; margin: 0 auto">
 
-                    <asp:Panel ID="pnlRegistroEfact" runat="server" Visible="false" CssClass="alert alert-warning" role="alert">
-                        <asp:Label ID="lblRegistroEfact" runat="server" />
-                        <asp:Button ID="btnReintentarEfact" runat="server" Text="Reintentar registro en Efact" OnClick="ReintentarRegistroEfact" CausesValidation="false" CssClass="btn-modern" />
+                    <asp:Panel ID="pnlRegistroEfact" runat="server" Visible="false" CssClass="alert alert-warning" role="alert" style="margin-bottom:16px;">
+                        <div style="margin-bottom:8px;">
+                            <asp:Label ID="lblRegistroEfact" runat="server" />
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                            <asp:TextBox ID="txtBuscarUsuarioEfact" runat="server" CssClass="input-modern" placeholder="Cédula, RUC o Correo para buscar en Efact" Width="300px" />
+                            <asp:Button ID="btnBuscarUsuarioEfact" runat="server" Text="Buscar en Efact" OnClick="BuscarUsuarioEfact_Click" CausesValidation="false" CssClass="btn-modern" />
+                            <asp:Button ID="btnReintentarEfact" runat="server" Text="Revisar registro Efact" OnClick="ReintentarRegistroEfact" CausesValidation="false" CssClass="btn-modern" />
+                        </div>
+                        <asp:Panel ID="pnlResultadoBusquedaEfact" runat="server" Visible="false" style="margin-top:10px;padding:10px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;color:#1e293b;">
+                            <asp:Literal ID="litResultadoBusquedaEfact" runat="server" Mode="PassThrough" />
+                            <asp:HiddenField ID="hfCandidatoIdUsuarioEfact" runat="server" />
+                            <div style="margin-top:8px;">
+                                <asp:Button ID="btnAsociarUsuarioEfact" runat="server" Text="Asociar cuenta externa a este cliente" OnClick="AsociarUsuarioEfact_Click" CausesValidation="false" CssClass="btn-modern" Visible="false" OnClientClick="return confirm('¿Confirma asociar este usuario de Efact al cliente local?');" />
+                            </div>
+                        </asp:Panel>
                     </asp:Panel>
 
                     <div class="header-minimalist tw-admin-header crm-page-header">

@@ -22,9 +22,8 @@
            ALERTA INVASIVA DE TRÁMITES DEVUELTOS (ANÁLISIS, SERVICIO CLIENTE, COMERCIAL)
            ===================================================================== */
         .app-content #crm-return-alert-host {
-            position: sticky;
-            top: 8px;
-            z-index: 1150;
+            position: relative;
+            z-index: 10;
         }
         .app-content .crm-return-alert {
             display: flex;

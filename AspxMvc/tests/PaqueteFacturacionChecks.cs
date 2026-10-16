@@ -16,16 +16,21 @@ namespace AspxMvc
     {
         private readonly Datos.GTSERVICIOS servicioPrueba = new Datos.GTSERVICIOS { descripcion = "PAQUETE DE FACTURACIÓN" };
         private readonly Panel pnlFacturacionElectronica = new Panel(), pnlPeriodosContenedor = new Panel(),
-            pnlCantidadServicio = new Panel(), pnlOtroProveedorFacturacion = new Panel(), pnlConfiguracionEfact = new Panel();
+            pnlCantidadServicio = new Panel(), pnlOtroProveedorFacturacion = new Panel(), pnlConfiguracionEfact = new Panel(),
+            pnlConsultaSaldoEfact = new Panel(), pnlAlertaSaldoEfact = new Panel(), pnlFacturasEmitir = new Panel();
         private readonly DropDownList ddlProveedorFacturacionElectronica = new DropDownList(), ddlIva = new DropDownList();
         private readonly TextBox txtValorSolicitar = new TextBox(), txtOtroProveedorFacturacion = new TextBox(),
             txtEfactDocumentosPersonalizados = new TextBox(), txtEfactMontoPersonalizado = new TextBox(),
-            txtDetalle = new TextBox(), txtCantidad = new TextBox();
+            txtDetalle = new TextBox(), txtCantidad = new TextBox(), txtIdUsuarioEfact = new TextBox(), txtFacturasEmitir = new TextBox();
         private readonly Label lblMensaje = new Label(), lblIdVenta = new Label(), lblEfactDocumentos = new Label(),
             lblEfactSubtotal = new Label(), lblEfactIva = new Label(), lblEfactTotal = new Label(),
             lblEfactDescripcion = new Label(), lblEfactTarifa = new Label(), lblValorIva = new Label(),
-            lblTotal = new Label(), lblSaldo = new Label();
+            lblTotal = new Label(), lblSaldo = new Label(), lblSaldoDocumentosEfact = new Label(),
+            lblAlertaSaldoEfact = new Label(), lblAvisoFacturasEfact = new Label();
+        private readonly Button btnConsultarSaldoEfact = new Button();
         private readonly HiddenField hfFacturacionElectronicaPlan = new HiddenField();
+        private readonly System.Web.UI.HtmlControls.HtmlGenericControl tituloPlanesFacturacion, ayudaPlanesFacturacion,
+            proveedorPlanesFacturacion, documentosPlanesFacturacion, recargaPersonalizadaEfact, notaRecargaEfact;
         private readonly LinkButton btnEfact25 = new TarjetaPrueba(), btnEfact120 = new TarjetaPrueba(),
             btnEfact600 = new TarjetaPrueba(), btnEfactIlimitado = new TarjetaPrueba();
         private readonly ParserPrueba v = new ParserPrueba();
@@ -134,7 +139,10 @@ namespace AspxMvc
                         pagina.PrepararDetalleProveedorFacturacionElectronica();
                         Comprobar(pagina.ProveedorFacturacionElectronicaValido(), "Selección válida para guardado");
                         Comprobar(GestionTributaria.FacturacionElectronicaFlujoService.ExtraerProveedorRegistrado(pagina.txtDetalle.Text) == proveedores[p], "Proveedor del detalle guardable");
-                        Comprobar(pagina.txtDetalle.Text.Contains(planes[i].Documentos) && pagina.txtDetalle.Text.Contains(pagina.FormatoUsdEfact(totales[p][i])), "Detalle conserva paquete y total");
+                        Comprobar(efact
+                            ? pagina.txtDetalle.Text.Split(new[] { '\r', '\n' }).Contains("recarga efact " + planes[i].Documentos.ToLowerInvariant())
+                            : pagina.txtDetalle.Text.Contains(planes[i].Documentos) && pagina.txtDetalle.Text.Contains(pagina.FormatoUsdEfact(totales[p][i])),
+                            "Detalle conserva el formato del proveedor y los documentos seleccionados");
                         Comprobar(pagina.txtDetalle.Text.Split(new[] { '\r', '\n' }).Count(EsDetallePlanFacturacion) == 1, "Un único paquete en detalle");
                         LinkButton[] botones = { pagina.btnEfact25, pagina.btnEfact120, pagina.btnEfact600, pagina.btnEfactIlimitado };
                         Comprobar(botones.Count(b => b.Visible && b.CssClass.Contains("is-selected")) == 1 && botones[i].Attributes["aria-pressed"] == "true", "Selección visual y accesible");
@@ -176,6 +184,10 @@ namespace AspxMvc
                 pagina.servicioPrueba.descripcion = "FACTURACIÓN ELECTRÓNICA";
                 pagina.CambiarProveedor("Contifico");
                 Comprobar(pagina.ObtenerPlanesProveedorFacturacion().Length == 0 && !pagina.pnlConfiguracionEfact.Visible && !pagina.txtValorSolicitar.ReadOnly, "Facturación electrónica no muestra planes");
+                pagina.CambiarProveedor("Efact");
+                Comprobar(pagina.pnlConsultaSaldoEfact.Visible, "Facturación electrónica con Efact muestra panel de consulta de saldo");
+                pagina.CambiarProveedor("Contifico");
+                Comprobar(!pagina.pnlConsultaSaldoEfact.Visible, "Otro proveedor oculta panel de consulta de saldo");
             }
             Console.WriteLine(comprobaciones + " comprobaciones sin base de datos: OK");
         }

@@ -6,7 +6,13 @@ New-Item -ItemType Directory -Path $efactTemp | Out-Null
 try {
     $efactExe = Join-Path $efactTemp 'EfactRegistroClienteChecks.exe'
     Copy-Item -LiteralPath (Join-Path $efactRoot 'bin/Newtonsoft.Json.dll') -Destination $efactTemp
-    & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /r:System.Web.dll /r:System.Data.dll /r:System.Net.Http.dll ("/r:" + (Join-Path $efactTemp 'Newtonsoft.Json.dll')) ("/out:" + $efactExe) (Join-Path $PSScriptRoot 'EfactRegistroClienteChecks.cs')
+    $efactSources = @(
+        (Join-Path $PSScriptRoot 'EfactRegistroClienteChecks.cs'),
+        (Join-Path $efactRoot 'Clases/EfactRegistroResultado.cs'),
+        (Join-Path $efactRoot 'Clases/EfactRegistroCoordinador.cs'),
+        (Join-Path $efactRoot 'Clases/EfactVinculoRepositorio.cs')
+    )
+    & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /r:System.Web.dll /r:System.Data.dll /r:System.Net.Http.dll /r:System.Configuration.dll ("/r:" + (Join-Path $efactTemp 'Newtonsoft.Json.dll')) ("/out:" + $efactExe) $efactSources
     if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de pruebas Efact.' }
     & $efactExe (Join-Path $efactRoot 'bin/AspxMvc.dll')
     if ($LASTEXITCODE -ne 0) { throw 'Fallaron las pruebas Efact.' }

@@ -26,6 +26,7 @@ namespace AspxMvc.GestionTributaria
         private int Usuario { get { return Convert.ToInt32(Session["userId"]); } }
         protected bool Gestion { get { return string.Equals(Request.QueryString["vista"], "GESTIONAR", StringComparison.OrdinalIgnoreCase); } }
         private HashSet<int> seleccionados = new HashSet<int>();
+        private HashSet<int> deseleccionados = new HashSet<int>();
 
         protected override void OnInit(EventArgs e)
         {
@@ -49,7 +50,11 @@ namespace AspxMvc.GestionTributaria
                 gridRenovaciones.MasterTableView.GetColumn("Gestion").HeaderText = Gestion ? "GESTIÓN" : "HISTORIAL";
                 if (!Gestion) pnlActividad.Visible = false;
                 RenovacionesService.Sincronizar(Usuario, DateTime.Today);
-                if (Gestion) seleccionados = RenovacionesService.Seleccionados(Usuario);
+                if (Gestion)
+                {
+                    seleccionados = RenovacionesService.Seleccionados(Usuario);
+                    deseleccionados = RenovacionesService.Deseleccionados(Usuario);
+                }
                 litTitulo.Text = Gestion ? "Gestionar renovaciones" : "Consultar renovaciones";
                 litDescripcion.Text = Gestion ? "Guarde el trabajo y seleccione las renovaciones que desea procesar. La venta se genera después de revisar la selección." : "Consulte los servicios por cliente, sus fechas y su historial. Esta vista es de solo consulta.";
                 if (!IsPostBack)
@@ -103,9 +108,9 @@ namespace AspxMvc.GestionTributaria
                 var seleccion = item.FindControl("chkSeleccion") as CheckBox;
                 if (seleccion != null)
                 {
-                    seleccion.Checked = fila.Elegible && seleccionados.Contains(fila.Id);
-                    seleccion.Enabled = Gestion && fila.Elegible;
-                    seleccion.ToolTip = fila.Elegible ? "Seleccionar renovación gestionada" : "Primero guarde la gestión con los datos revisados y la aceptación del cliente.";
+                    seleccion.Checked = !deseleccionados.Contains(fila.Id);
+                    seleccion.Enabled = Gestion && fila.Activa && fila.Estado != "INACTIVA" && !fila.VentaNuevaId.HasValue;
+                    seleccion.ToolTip = fila.Elegible ? "Seleccionar renovación gestionada" : "Aviso: esta renovación aún no está aprobada (solo se gestionan las aprobadas).";
                     seleccion.InputAttributes["aria-label"] = "Seleccionar " + fila.Cliente + ", " + fila.Servicio;
                 }
             }
@@ -163,8 +168,22 @@ namespace AspxMvc.GestionTributaria
             {
                 var check = (CheckBox)sender;
                 int id = Convert.ToInt32(((GridDataItem)check.NamingContainer).GetDataKeyValue("Id"));
-                RenovacionesService.GuardarSeleccion(Usuario, new Dictionary<int, bool> { { id, check.Checked } });
-                if (check.Checked) seleccionados.Add(id); else seleccionados.Remove(id);
+                var fila = RenovacionesService.Obtener(id, Usuario);
+                if (check.Checked)
+                {
+                    deseleccionados.Remove(id);
+                    if (fila.Elegible)
+                    {
+                        RenovacionesService.GuardarSeleccion(Usuario, new Dictionary<int, bool> { { id, true } });
+                        seleccionados.Add(id);
+                    }
+                }
+                else
+                {
+                    deseleccionados.Add(id);
+                    seleccionados.Remove(id);
+                    RenovacionesService.GuardarSeleccion(Usuario, new Dictionary<int, bool> { { id, false } });
+                }
             }
             catch (Exception ex) { MostrarError(ex); }
         }
@@ -173,15 +192,31 @@ namespace AspxMvc.GestionTributaria
         {
             var cambios = new Dictionary<int, bool>();
             foreach (GridDataItem item in gridRenovaciones.Items)
-                cambios.Add(Convert.ToInt32(item.GetDataKeyValue("Id")), ((CheckBox)item.FindControl("chkSeleccion")).Checked);
-            RenovacionesService.GuardarSeleccion(Usuario, cambios);
+            {
+                int id = Convert.ToInt32(item.GetDataKeyValue("Id"));
+                bool elegible = Convert.ToBoolean(item.GetDataKeyValue("Elegible"));
+                bool check = ((CheckBox)item.FindControl("chkSeleccion")).Checked;
+                if (!check)
+                {
+                    deseleccionados.Add(id);
+                    cambios[id] = false;
+                }
+                else
+                {
+                    deseleccionados.Remove(id);
+                    if (elegible)
+                        cambios[id] = true;
+                }
+            }
+            if (cambios.Count > 0)
+                RenovacionesService.GuardarSeleccion(Usuario, cambios);
             seleccionados = RenovacionesService.Seleccionados(Usuario);
         }
 
         protected void GuardarGestion_Click(object sender, EventArgs e)
         {
             if (!disponible || !Gestion) return;
-            try { GuardarSeleccionVisible(); lblMensaje.Text = "Borrador de gestión guardado. " + seleccionados.Count + " renovaciones seleccionadas; no se generó ninguna venta."; lblMensaje.Visible = true; }
+            try { GuardarSeleccionVisible(); lblMensaje.Text = "Borrador de gestión guardado. " + seleccionados.Count + " renovaciones aprobadas seleccionadas; no se generó ninguna venta."; lblMensaje.Visible = true; }
             catch (Exception ex) { MostrarError(ex); }
         }
 
@@ -190,12 +225,48 @@ namespace AspxMvc.GestionTributaria
             if (!disponible || !Gestion) return;
             try
             {
-                GuardarSeleccionVisible();
-                int[] ids = seleccionados.OrderBy(id => id).ToArray();
-                if (ids.Length == 0) throw new InvalidOperationException("Seleccione las renovaciones que desea gestionar.");
+                var itemsChecked = new List<int>();
+                var itemsUnchecked = new List<int>();
+                var aprobados = new List<int>();
+                var noAprobados = new List<int>();
+
+                foreach (GridDataItem item in gridRenovaciones.Items)
+                {
+                    int id = Convert.ToInt32(item.GetDataKeyValue("Id"));
+                    bool elegible = Convert.ToBoolean(item.GetDataKeyValue("Elegible"));
+                    var chk = item.FindControl("chkSeleccion") as CheckBox;
+                    if (chk != null && chk.Checked)
+                    {
+                        itemsChecked.Add(id);
+                        if (elegible) aprobados.Add(id);
+                        else noAprobados.Add(id);
+                    }
+                    else
+                    {
+                        itemsUnchecked.Add(id);
+                    }
+                }
+
+                if (itemsChecked.Count == 0)
+                    throw new InvalidOperationException("Seleccione las renovaciones que desea gestionar.");
+
+                if (aprobados.Count == 0)
+                    throw new InvalidOperationException("Solo se gestionan los que están aprobados.");
+
+                var cambios = new Dictionary<int, bool>();
+                foreach (int id in aprobados) cambios[id] = true;
+                foreach (int id in itemsUnchecked) cambios[id] = false;
+                if (cambios.Count > 0)
+                    RenovacionesService.GuardarSeleccion(Usuario, cambios);
+
+                if (noAprobados.Count > 0)
+                    Session["AlertaRenovacionesPendientes"] = "Aviso: " + noAprobados.Count + " renovación(es) no se procesaron porque aún no están aprobadas; solo se gestionan los que están aprobados.";
+                else
+                    Session.Remove("AlertaRenovacionesPendientes");
+
                 string lote = Guid.NewGuid().ToString("N");
-                Session["RenovacionesLote|" + lote] = ids;
-                Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?renovacionesLote=" + lote, false);
+                Session["RenovacionesLote|" + lote] = aprobados.ToArray();
+                Response.Redirect("~/GestionTributaria/GTVENTAS.aspx?renovacionesLote=" + lote + "&auto=1", false);
                 Context.ApplicationInstance.CompleteRequest();
             }
             catch (Exception ex) { MostrarError(ex); }

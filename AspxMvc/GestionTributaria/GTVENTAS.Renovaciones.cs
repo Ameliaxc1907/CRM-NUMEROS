@@ -84,6 +84,10 @@ namespace AspxMvc
                     UpdatePanel1.Visible = false;
                     btnConfirmarLoteRenovaciones.Visible = true;
                     chkRenovacionAceptada.Visible = btnGuardarBorradorRenovacion.Visible = ddlAccionRenovacion.Visible = false;
+                    if (Request.QueryString["auto"] == "1")
+                    {
+                        ConfirmarLoteRenovaciones_Click(this, EventArgs.Empty);
+                    }
                     return;
                 }
                 int renovacion;
@@ -354,7 +358,13 @@ namespace AspxMvc
                     finally { procesandoLoteRenovaciones = false; }
                 }
                 Session.Remove("RenovacionesLote|" + Request.QueryString["renovacionesLote"]);
-                lblRenovacion.Text = creadas + " venta(s) generada(s). " + pendientes + " renovación(es) pendiente(s). Revise el resultado de cada registro:";
+                string resumen = creadas + " venta(s) generada(s). " + pendientes + " renovación(es) pendiente(s). Revise el resultado de cada registro:";
+                if (Session["AlertaRenovacionesPendientes"] != null)
+                {
+                    resumen = "<div class='ren-message' style='margin-bottom:12px;font-weight:700;'>" + HttpUtility.HtmlEncode(Convert.ToString(Session["AlertaRenovacionesPendientes"])) + "</div>" + resumen;
+                    Session.Remove("AlertaRenovacionesPendientes");
+                }
+                lblRenovacion.Text = resumen;
             }
             catch (Exception ex) { ErrorRenovacion(ex); }
             finally { UpdatePanel1.Visible = false; btnConfirmarLoteRenovaciones.Enabled = false; }

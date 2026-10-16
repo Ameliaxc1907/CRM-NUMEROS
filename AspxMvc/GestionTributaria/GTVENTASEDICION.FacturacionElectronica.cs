@@ -24,6 +24,18 @@ namespace AspxMvc.GestionTributaria
             lblTituloDetalleRevision.InnerText = facturacion ? "Detalle" : EsServicioFacturacionSeleccionadoEdicion() ? "Detalle" : "Detalle del servicio";
             pnlVencimientoServicio.Visible = EsServicioElectronicoRevision();
             lblDetalleRevision.InnerText = facturacion ? "Detalle:" : EsServicioFacturacionSeleccionadoEdicion() ? "Detalle:" : "Detalle del Servicio:";
+            bool esEfactVenta = facturacion && EsProveedorEfactSeleccionado();
+            pnlConsultaSaldoEfact.Visible = esEfactVenta;
+            if (esEfactVenta && string.IsNullOrWhiteSpace(txtIdUsuarioEfact.Text))
+            {
+                int cliId = ObtenerClienteIdEdicion();
+                CargarIdUsuarioEfactClienteEdicion(cliId);
+            }
+            if (!esEfactVenta)
+            {
+                pnlAlertaSaldoEfact.Visible = false;
+                lblAvisoFacturasEfact.Text = string.Empty;
+            }
             if (facturacion)
             {
                 divEspecificacionesFacturacionEdicion.Style["order"] = "1";
@@ -95,6 +107,32 @@ namespace AspxMvc.GestionTributaria
         protected void txtFacturasEmitir_TextChanged(object sender, EventArgs e)
         {
             calculoTotal();
+            if (EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado())
+            {
+                int facturas;
+                if (!int.TryParse(txtFacturasEmitir.Text, out facturas) || facturas <= 0) facturas = 0;
+                if (ViewState["EfactSaldoConsultado"] != null)
+                {
+                    long saldo = Convert.ToInt64(ViewState["EfactSaldoConsultado"], CultureInfo.InvariantCulture);
+                    if (facturas > 0 && saldo < facturas)
+                    {
+                        string aviso = "Debe adquirir un paquete de facturación. El saldo en Efact (" + saldo + ") es menor a las " + facturas + " facturas por emitir.";
+                        lblAlertaSaldoEfact.Text = aviso;
+                        pnlAlertaSaldoEfact.Visible = true;
+                        lblAvisoFacturasEfact.Text = "⚠️ " + aviso;
+                        mostrarMensaje(aviso);
+                    }
+                    else
+                    {
+                        pnlAlertaSaldoEfact.Visible = false;
+                        lblAvisoFacturasEfact.Text = string.Empty;
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(txtIdUsuarioEfact.Text))
+                {
+                    ConsultarSaldoEfactEnVenta(true);
+                }
+            }
         }
 
         private void GuardarDatosRevisionVenta(int ventaId)
@@ -327,6 +365,15 @@ namespace AspxMvc.GestionTributaria
             lblEfactTotal.Text = string.Empty;
             lblEfactDescripcion.Text = string.Empty;
             lblEfactTarifa.Text = string.Empty;
+            if (pnlConsultaSaldoEfact != null) pnlConsultaSaldoEfact.Visible = EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado();
+            if (!EsProveedorEfactSeleccionado())
+            {
+                if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;
+                if (lblSaldoDocumentosEfact != null) lblSaldoDocumentosEfact.Text = string.Empty;
+                if (lblAlertaSaldoEfact != null) lblAlertaSaldoEfact.Text = string.Empty;
+                if (lblAvisoFacturasEfact != null) lblAvisoFacturasEfact.Text = string.Empty;
+                ViewState["EfactSaldoConsultado"] = null;
+            }
             txtDetalle.Text = string.Join(Environment.NewLine, (txtDetalle.Text ?? string.Empty)
                 .Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.RemoveEmptyEntries)
                 .Select(a => a.Trim())
@@ -461,6 +508,13 @@ namespace AspxMvc.GestionTributaria
             bool teniaConfiguracionEfact = !string.IsNullOrWhiteSpace(hfFacturacionElectronicaPlan.Value)
                 || EsDetalleRecargaEfactEdicion(txtDetalle.Text);
             pnlOtroProveedorFacturacion.Visible = ddlProveedorFacturacionElectronica.SelectedValue == FacturacionElectronicaFlujoService.OtroProveedor;
+            if (pnlConsultaSaldoEfact != null)
+                pnlConsultaSaldoEfact.Visible = EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado();
+            if (!EsProveedorEfactSeleccionado())
+            {
+                if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;
+                if (lblAvisoFacturasEfact != null) lblAvisoFacturasEfact.Text = string.Empty;
+            }
             if (EsPaqueteFacturacionSeleccionadoEdicion() && EsProveedorEfactSeleccionado())
             {
                 pnlConfiguracionEfact.Visible = true;
@@ -533,6 +587,167 @@ namespace AspxMvc.GestionTributaria
                 ? "Se aplicó la tarifa masiva de USD $0.06 por documento."
                 : string.Empty;
             AplicarRestriccionesPagoServicio();
+        }
+
+        private int ObtenerClienteIdEdicion()
+        {
+            if (txtNombreC != null && txtNombreC.Entries.Count > 0)
+                return v.validaNumInt(txtNombreC.Entries[0].Value);
+            return v.validaNumInt(lblIdCliente.Text);
+        }
+
+        protected void txtIdUsuarioEfact_TextChanged(object sender, EventArgs e)
+        {
+            ViewState["EfactSaldoConsultado"] = null;
+            lblSaldoDocumentosEfact.Text = string.Empty;
+            pnlAlertaSaldoEfact.Visible = false;
+            lblAvisoFacturasEfact.Text = string.Empty;
+            if (!string.IsNullOrWhiteSpace(txtIdUsuarioEfact.Text))
+                ConsultarSaldoEfactEnVenta(false);
+        }
+
+        protected void btnConsultarSaldoEfact_Click(object sender, EventArgs e)
+        {
+            ConsultarSaldoEfactEnVenta(true);
+        }
+
+        private void CargarIdUsuarioEfactClienteEdicion(int clienteId)
+        {
+            if (clienteId <= 0)
+            {
+                txtIdUsuarioEfact.Text = string.Empty;
+                lblSaldoDocumentosEfact.Text = string.Empty;
+                pnlAlertaSaldoEfact.Visible = false;
+                lblAvisoFacturasEfact.Text = string.Empty;
+                ViewState["EfactSaldoConsultado"] = null;
+                return;
+            }
+            try
+            {
+                long? idUsuario = FacturacionElectronicaFlujoService.ObtenerIdUsuarioEfact(clienteId);
+                if (idUsuario.HasValue && idUsuario.Value > 0)
+                {
+                    txtIdUsuarioEfact.Text = idUsuario.Value.ToString(CultureInfo.InvariantCulture);
+                    ConsultarSaldoEfactEnVenta(false);
+                }
+                else
+                {
+                    txtIdUsuarioEfact.Text = string.Empty;
+                    lblSaldoDocumentosEfact.Text = "Cliente sin ID de usuario Efact registrado";
+                    ViewState["EfactSaldoConsultado"] = null;
+                }
+            }
+            catch { }
+        }
+
+        private bool ConsultarSaldoEfactEnVenta(bool mostrarMensajeUI)
+        {
+            long idUsuario;
+            if (!long.TryParse((txtIdUsuarioEfact.Text ?? string.Empty).Trim(), out idUsuario) || idUsuario <= 0)
+            {
+                ViewState["EfactSaldoConsultado"] = null;
+                lblSaldoDocumentosEfact.Text = "Ingrese un ID de usuario Efact válido.";
+                string aviso = "Ingrese un ID de usuario de Efact válido para consultar el saldo de documentos.";
+                lblAlertaSaldoEfact.Text = aviso;
+                pnlAlertaSaldoEfact.Visible = true;
+                if (mostrarMensajeUI) mostrarMensaje(aviso);
+                return false;
+            }
+            try
+            {
+                var res = FacturacionElectronicaFlujoService.ConsultarSaldoEfact(idUsuario);
+                if (res != null && res.ConsultaCorrecta && res.SaldoDocumentos.HasValue)
+                {
+                    long saldo = res.SaldoDocumentos.Value;
+                    ViewState["EfactSaldoConsultado"] = saldo;
+                    lblSaldoDocumentosEfact.Text = "Saldo documental disponible: " + saldo + " documentos.";
+                    int facturas;
+                    int.TryParse(txtFacturasEmitir.Text, out facturas);
+                    if (saldo <= 0 || (facturas > 0 && saldo < facturas))
+                    {
+                        string aviso = "Debe adquirir un paquete de facturación. " + (saldo <= 0
+                            ? "El usuario no cuenta con saldo de documentos en Efact."
+                            : ("El saldo en Efact (" + saldo + ") es menor a las " + facturas + " facturas por emitir."));
+                        lblAlertaSaldoEfact.Text = aviso;
+                        pnlAlertaSaldoEfact.Visible = true;
+                        lblAvisoFacturasEfact.Text = "⚠️ " + aviso;
+                        if (mostrarMensajeUI) mostrarMensaje(aviso);
+                    }
+                    else
+                    {
+                        pnlAlertaSaldoEfact.Visible = false;
+                        lblAvisoFacturasEfact.Text = string.Empty;
+                    }
+                    return true;
+                }
+                else
+                {
+                    ViewState["EfactSaldoConsultado"] = null;
+                    string err = res != null && !string.IsNullOrWhiteSpace(res.Mensaje) ? res.Mensaje : "No fue posible consultar el saldo en Efact.";
+                    lblSaldoDocumentosEfact.Text = err;
+                    lblAlertaSaldoEfact.Text = err;
+                    pnlAlertaSaldoEfact.Visible = true;
+                    if (mostrarMensajeUI) mostrarMensaje(err);
+                    return false;
+                }
+            }
+            catch (Exception ex)
+            {
+                ViewState["EfactSaldoConsultado"] = null;
+                string err = "Error al consultar saldo en Efact: " + ex.Message;
+                lblSaldoDocumentosEfact.Text = err;
+                lblAlertaSaldoEfact.Text = err;
+                pnlAlertaSaldoEfact.Visible = true;
+                if (mostrarMensajeUI) mostrarMensaje(err);
+                return false;
+            }
+        }
+
+        private bool ValidarSaldoDocumentosEfactVentaEdicion(out string errorMensaje)
+        {
+            errorMensaje = null;
+            if (!EsFacturacionElectronicaSeleccionadaEdicion() || !EsProveedorEfactSeleccionado())
+                return true;
+
+            long idUsuario;
+            if (!long.TryParse((txtIdUsuarioEfact.Text ?? string.Empty).Trim(), out idUsuario) || idUsuario <= 0)
+            {
+                errorMensaje = "Ingrese el ID de usuario de Efact para verificar el saldo de documentos antes de vender.";
+                lblAlertaSaldoEfact.Text = errorMensaje;
+                pnlAlertaSaldoEfact.Visible = true;
+                return false;
+            }
+
+            if (ViewState["EfactSaldoConsultado"] == null)
+            {
+                ConsultarSaldoEfactEnVenta(false);
+            }
+
+            if (ViewState["EfactSaldoConsultado"] == null)
+            {
+                errorMensaje = "Debe consultar y verificar el saldo de documentos en Efact antes de realizar la venta.";
+                lblAlertaSaldoEfact.Text = errorMensaje;
+                pnlAlertaSaldoEfact.Visible = true;
+                return false;
+            }
+
+            long saldo = Convert.ToInt64(ViewState["EfactSaldoConsultado"], CultureInfo.InvariantCulture);
+            int facturas;
+            int.TryParse(txtFacturasEmitir.Text, out facturas);
+            if (saldo <= 0 || (facturas > 0 && saldo < facturas))
+            {
+                errorMensaje = "Debe adquirir un paquete de facturación. " + (saldo <= 0
+                    ? "El usuario no cuenta con saldo de documentos en Efact."
+                    : ("El saldo en Efact (" + saldo + ") es menor a las " + facturas + " facturas por emitir."));
+                lblAlertaSaldoEfact.Text = errorMensaje;
+                pnlAlertaSaldoEfact.Visible = true;
+                lblAvisoFacturasEfact.Text = "⚠️ " + errorMensaje;
+                return false;
+            }
+
+            pnlAlertaSaldoEfact.Visible = false;
+            lblAvisoFacturasEfact.Text = string.Empty;
+            return true;
         }
     }
 }

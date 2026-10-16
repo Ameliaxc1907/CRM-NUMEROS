@@ -1,6 +1,7 @@
-<%@ Page Title="Firma electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="firmaelectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FirmaElectronica" %>
+<%@ Page Title="Firma electrónica" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" Async="true" CodeBehind="firmaelectronica.aspx.cs" Inherits="AspxMvc.GestionTributaria.FirmaElectronica" %>
 
 <%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="HistorialCliente" %>
+<%@ Register Src="~/Controls/EfactIntegracionPanel.ascx" TagPrefix="efact" TagName="Integracion" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261014-observacion") %>" />
@@ -693,6 +694,7 @@
                 </div>
             </div>
             <div class="fe-management-body">
+                <efact:Integracion ID="integracionEfact" runat="server" Visible="false" />
                 <asp:HiddenField ID="hfVentaId" runat="server" />
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />

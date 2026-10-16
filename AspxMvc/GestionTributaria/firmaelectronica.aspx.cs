@@ -698,6 +698,7 @@ namespace AspxMvc.GestionTributaria
 
             hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
             lblClienteGestion.Text = HttpUtility.HtmlEncode(Convert.ToString(fila["Cliente"]));
+            ((Controls.EfactIntegracionPanel)pnlGestion.FindControl("integracionEfact")).Preparar(LeerEntero(fila["idCliente"]), "FIRMA", ventaId);
             lblGestionTitulo.Text = soloLectura ? (estado == 1 ? "Cierre de la firma electrónica" : "Consultar firma electrónica") : "Gestionar firma electrónica";
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
             txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value

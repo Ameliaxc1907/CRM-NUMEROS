@@ -1008,6 +1008,23 @@
                                         </div>
                                     </asp:Panel>
 
+                                    <asp:Panel ID="pnlConsultaSaldoEfact" runat="server" Visible="False" CssClass="service-parameter-grid">
+                                        <div class="form-item">
+                                            <label class="label-modern" for="<%= txtIdUsuarioEfact.ClientID %>">ID Usuario Efact *</label>
+                                            <div style="display:flex; gap:8px; align-items:center;">
+                                                <asp:TextBox ID="txtIdUsuarioEfact" runat="server" CssClass="input-modern-full" TextMode="Number" min="1" step="1"
+                                                    placeholder="ID usuario Efact" AutoPostBack="True" OnTextChanged="txtIdUsuarioEfact_TextChanged" />
+                                                <asp:Button ID="btnConsultarSaldoEfact" runat="server" Text="Consultar saldo" CssClass="btn-modern btn-flow"
+                                                    CausesValidation="False" OnClick="btnConsultarSaldoEfact_Click" UseSubmitBehavior="False" />
+                                            </div>
+                                            <span class="service-parameter-help">Consulte los documentos disponibles del usuario antes de vender facturaci&oacute;n electr&oacute;nica.</span>
+                                            <asp:Label ID="lblSaldoDocumentosEfact" runat="server" CssClass="text-bold-blue" style="display:block; margin-top:4px;" />
+                                            <asp:Panel ID="pnlAlertaSaldoEfact" runat="server" Visible="false" style="margin-top:6px; padding:8px 12px; background-color:#fee2e2; border:1px solid #ef4444; border-radius:6px; color:#b91c1c; font-weight:600;">
+                                                <asp:Label ID="lblAlertaSaldoEfact" runat="server" />
+                                            </asp:Panel>
+                                        </div>
+                                    </asp:Panel>
+
                                     <asp:Panel ID="pnlConfiguracionEfact" runat="server" Visible="False">
                                     <div class="efact-heading">
                                         <div>
@@ -1472,6 +1489,7 @@
                                     <asp:Panel ID="pnlFacturasEmitir" runat="server" CssClass="price-row" Visible="false">
                                         <label for="<%= txtFacturasEmitir.ClientID %>">Facturas por emitir:</label>
                                         <asp:TextBox ID="txtFacturasEmitir" runat="server" CssClass="input-price" TextMode="Number" min="1" step="1" AutoPostBack="True" OnTextChanged="txtFacturasEmitir_TextChanged" />
+                                        <asp:Label ID="lblAvisoFacturasEfact" runat="server" CssClass="msg-alert" style="display:block; grid-column:span 2; font-size:12px; margin-top:2px;" />
                                     </asp:Panel>
                                     <div class="price-row">
                                         <asp:Label ID="lblValorReclamo" runat="server" Text="Valor de Reclamo:" Visible="False"></asp:Label>

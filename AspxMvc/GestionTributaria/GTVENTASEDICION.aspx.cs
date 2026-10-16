@@ -212,6 +212,12 @@ namespace AspxMvc.GestionTributaria
                 mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
                 return false;
             }
+            string errorSaldoEfact;
+            if (!ValidarSaldoDocumentosEfactVentaEdicion(out errorSaldoEfact))
+            {
+                mostrarMensaje(errorSaldoEfact);
+                return false;
+            }
             if (EsServicioConInstitucionSeleccionado() &&
                 string.IsNullOrWhiteSpace(ddlInstitucionTramiteEdicion.SelectedValue))
             {
@@ -968,6 +974,8 @@ namespace AspxMvc.GestionTributaria
             cagarParametrosCliente(idCli);
             cargaFechaDeclaracionSRI();
             cargarPeriodicidadServ();
+            if (EsFacturacionElectronicaSeleccionadaEdicion() && EsProveedorEfactSeleccionado())
+                CargarIdUsuarioEfactClienteEdicion(idCli);
         }
         void CargaGrid()
         {
@@ -1571,6 +1579,12 @@ namespace AspxMvc.GestionTributaria
                 mostrarMensaje("SELECCIONE EL PROVEEDOR DE FACTURACIÓN ELECTRÓNICA");
                 return;
             }
+            string errorSaldoEfact;
+            if (!ValidarSaldoDocumentosEfactVentaEdicion(out errorSaldoEfact))
+            {
+                mostrarMensaje(errorSaldoEfact);
+                return;
+            }
             if (txtNombreC.Entries.Count == 0)
             {
                 ScriptManager.RegisterClientScriptBlock(this, GetType(), "msgbox", "alert('POR FAVOR, SELECCIONE UN CLIENTE');", true);
@@ -1757,6 +1771,13 @@ namespace AspxMvc.GestionTributaria
             txtBancoPagoEdicion.Text = txtNumeroComprobanteEdicion.Text = "";
             ddlInstitucionTramiteEdicion.SelectedIndex = 0;
             pnlDatosPagoEdicion.Visible = false;
+            if (pnlConsultaSaldoEfact != null) pnlConsultaSaldoEfact.Visible = false;
+            if (pnlAlertaSaldoEfact != null) pnlAlertaSaldoEfact.Visible = false;
+            if (txtIdUsuarioEfact != null) txtIdUsuarioEfact.Text = string.Empty;
+            if (lblSaldoDocumentosEfact != null) lblSaldoDocumentosEfact.Text = string.Empty;
+            if (lblAlertaSaldoEfact != null) lblAlertaSaldoEfact.Text = string.Empty;
+            if (lblAvisoFacturasEfact != null) lblAvisoFacturasEfact.Text = string.Empty;
+            ViewState["EfactSaldoConsultado"] = null;
         }
 
         protected void ddlCondiciones_SelectedIndexChanged(object sender, EventArgs e)

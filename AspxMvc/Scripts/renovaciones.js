@@ -5,7 +5,7 @@
 
     function verificarAviso() {
         var modal = document.getElementById("crmRenovacionesModal");
-        if (!modal) return;
+        if (!modal || modal.getAttribute("data-closed") === "1") return;
         var prioritario = ["crmReturnModal", "crmSignatureModal"].some(function (id) {
             var otro = document.getElementById(id);
             return otro && window.getComputedStyle(otro).display !== "none";
@@ -14,33 +14,20 @@
             if (modal.style.display !== "none") modal.style.display = "none";
             return;
         }
-        if (recordarHasta > Date.now()) return;
-        try {
-            var guardado = Number(sessionStorage.getItem("crm_renovaciones_recordar_" + modal.getAttribute("data-alert-key")));
-            if (guardado > Date.now()) {
-                recordarHasta = guardado;
-                clearTimeout(recordatorio);
-                recordatorio = setTimeout(verificarAviso, guardado - Date.now());
-                return;
-            }
-        } catch (ignore) { }
         if (modal.style.display === "flex") return;
         focoAnterior = document.activeElement;
         modal.style.display = "flex";
-        modal.querySelector(".crm-return-close").focus();
+        var btnCerrar = modal.querySelector(".crm-return-close");
+        if (btnCerrar) btnCerrar.focus();
     }
 
     window.crmRenovacionesAvisoCerrar = function () {
         var modal = document.getElementById("crmRenovacionesModal");
         if (!modal) return;
-        recordarHasta = Date.now() + 60000;
-        try {
-            sessionStorage.setItem("crm_renovaciones_recordar_" + modal.getAttribute("data-alert-key"), String(recordarHasta));
-        } catch (ignore) { }
+        modal.setAttribute("data-closed", "1");
         modal.style.display = "none";
         if (focoAnterior && focoAnterior.isConnected) focoAnterior.focus();
         clearTimeout(recordatorio);
-        recordatorio = setTimeout(verificarAviso, 60000);
     };
 
     function iniciarAviso() {

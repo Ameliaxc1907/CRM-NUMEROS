@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -105,6 +105,7 @@
     <Reference Include="System.ComponentModel.DataAnnotations" />
     <Reference Include="System" />
     <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Core" />
@@ -2188,6 +2189,24 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Clases\EfactRegistroClienteService.cs" />
+    <Compile Include="Clases\EfactRegistroResultado.cs" />
+    <Compile Include="Clases\EfactRegistroCoordinador.cs" />
+    <Compile Include="Clases\EfactVinculoRepositorio.cs" />
+    <Compile Include="Clases\EfactApiTransporte.cs" />
+    <Compile Include="Clases\EfactOperacionRepositorio.cs" />
+    <Compile Include="Clases\EfactDocumentosService.cs" />
+    <Compile Include="Clases\EfactFirmaService.cs" />
+    <Compile Include="Clases\EfactEvidenciaValidacion.cs" />
+    <Compile Include="Clases\EfactDtos.cs" />
+    <Compile Include="Controls\EfactIntegracionPanel.ascx.cs">
+      <DependentUpon>EfactIntegracionPanel.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Content Include="Controls\EfactIntegracionPanel.ascx" />
+    <Compile Include="GestionTributaria\EfactEvidencia.ashx.cs">
+      <DependentUpon>EfactEvidencia.ashx</DependentUpon>
+    </Compile>
+    <Content Include="GestionTributaria\EfactEvidencia.ashx" />
     <Compile Include="Clases\PeriodicidadComercialServicio.cs" />
     <Compile Include="Controls\PeriodicidadServicioInfo.ascx.cs">
       <SubType>ASPXCodeBehind</SubType>

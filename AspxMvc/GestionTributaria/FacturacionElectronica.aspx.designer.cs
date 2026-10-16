@@ -630,7 +630,14 @@ namespace AspxMvc.GestionTributaria
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtFacturaTotal;
 
-
+        /// <summary>
+        /// Control ddlFacturaFormaPago.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlFacturaFormaPago;
 
         /// <summary>
         /// Control btnAgregarFactura.
@@ -640,6 +647,15 @@ namespace AspxMvc.GestionTributaria
         /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnAgregarFactura;
+
+        /// <summary>
+        /// Control btnEmitirEfact.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.Button btnEmitirEfact;
 
         /// <summary>
         /// Control gvFacturasProceso.

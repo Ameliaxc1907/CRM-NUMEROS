@@ -80,7 +80,7 @@
             <div class="ren-card">
                 <div class="ren-scroll">
                     <telerik:RadGrid ID="gridRenovaciones" runat="server" RenderMode="Lightweight" AutoGenerateColumns="false" AllowPaging="true" PageSize="15" OnNeedDataSource="Grid_NeedDataSource" OnItemCommand="Grid_ItemCommand" OnItemDataBound="Grid_ItemDataBound" Skin="Bootstrap">
-                        <MasterTableView DataKeyNames="Id" NoMasterRecordsText="No hay renovaciones para estos filtros."><Columns>
+                        <MasterTableView DataKeyNames="Id,Elegible" NoMasterRecordsText="No hay renovaciones para estos filtros."><Columns>
                             <telerik:GridTemplateColumn UniqueName="Seleccion" HeaderText="SELECCIÓN" HeaderStyle-CssClass="ren-centered" ItemStyle-CssClass="ren-centered"><ItemTemplate>
                                 <asp:CheckBox ID="chkSeleccion" runat="server" CssClass="ren-select" AutoPostBack="true" OnCheckedChanged="Seleccion_Changed" ToolTip="Seleccionar renovación" />
                             </ItemTemplate></telerik:GridTemplateColumn>

@@ -1,5 +1,7 @@
 using System;
+using System.Configuration;
 using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Web.UI;
@@ -119,6 +121,7 @@ namespace AspxMvc
             var panel = (Panel)contenido.FindControl("pnlRegistroEfact");
             panel.Visible = true;
             ((Label)contenido.FindControl("lblRegistroEfact")).Text = Server.HtmlEncode("El cliente está guardado en el CRM. " + mensaje + " Referencia Efact: " + ReferenciaEfact);
+            ((Button)contenido.FindControl("btnReintentarEfact")).Text = "Revisar registro Efact";
             ScriptManager.RegisterStartupScript(this, GetType(), "MostrarErrorRegistroEfact",
                 "document.getElementById('" + panel.ClientID + "').scrollIntoView({block:'center'});", true);
         }
@@ -126,23 +129,45 @@ namespace AspxMvc
         private async Task<bool> EnviarRegistroEfactAsync(int clienteId, JObject solicitud)
         {
             string clave = RegistroEfactKey;
-            if (Convert.ToInt32(Session[clave + ".Completado"] ?? 0) == clienteId
-                && string.Equals(Session[clave + ".EmailConfirmado"] as string, (string)solicitud["email"], StringComparison.OrdinalIgnoreCase))
-            {
-                RegistrarPasoEfact("POST_OMITIDO_CONFIRMADO_EN_SESION");
-                return true;
-            }
-            // El JSON queda únicamente en la sesión del servidor para un reintento explícito.
-            Session[clave + ".Json"] = solicitud.ToString(Newtonsoft.Json.Formatting.None);
-            Session[clave + ".Cliente"] = clienteId;
+            Session.Remove(clave + ".Json");
+            Session.Remove(clave + ".Cliente");
+            Session.Remove(clave + ".Completado");
+            Session.Remove(clave + ".ConfirmadoPersistente");
+            Session.Remove(clave + ".Aviso");
             try
             {
-                await Clases.EfactRegistroClienteService.RegistrarAsync(solicitud, ReferenciaEfact, clienteId);
+                string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"];
+                bool habilitado;
+                bool.TryParse(ConfigurationManager.AppSettings["EfactRegistroLocalHabilitado"], out habilitado);
+                bool destinoConfirmado = string.Equals(ConfigurationManager.AppSettings["EfactRegistroEndpointConfirmado"],
+                    Clases.EfactRegistroClienteService.Endpoint, StringComparison.Ordinal);
+                if (!habilitado || !destinoConfirmado || string.IsNullOrWhiteSpace(ambiente))
+                {
+                    Session[clave + ".Aviso"] = "La información del cliente se guardó en el CRM. Efact está desactivado; no se envió ningún registro.";
+                    RegistrarPasoEfact("ENVIO_DESACTIVADO");
+                    // Permitir la continuación del CRM no equivale a confirmar un registro externo.
+                    return true;
+                }
+                string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                int usuarioId;
+                bool localAutorizado = int.TryParse(Convert.ToString(Session["userId"]), out usuarioId) && usuarioId > 0
+                    && Context != null && Request.IsLocal && EsBaseLocalEfact(cadena);
+                var repositorio = localAutorizado ? new Clases.EfactVinculoRepositorio(cadena, usuarioId) : null;
+                var coordinador = new Clases.EfactRegistroCoordinador(repositorio,
+                    json => Clases.EfactRegistroClienteService.RegistrarAsync(json, ReferenciaEfact, clienteId),
+                    ambiente, habilitado && localAutorizado && destinoConfirmado);
+                // Fase 1.5: revisar no autoriza un POST ni guardar una asociación externa incompleta.
+                Clases.EfactRegistroResultado resultado = await coordinador.RevisarVinculoAsync(clienteId, solicitud, ReferenciaEfact,
+                    json => Clases.EfactRegistroClienteService.BuscarUsuarioAsync(json), BusquedaEfactHabilitada() && localAutorizado);
+                RegistrarPasoEfact("RESULTADO_" + resultado.Estado, solicitud, resultado.Mensaje);
+                if (!resultado.Confirmado)
+                {
+                    MostrarErrorRegistroEfact(resultado.Mensaje);
+                    return false;
+                }
                 Session[clave + ".Completado"] = clienteId;
-                Session[clave + ".EmailConfirmado"] = (string)solicitud["email"];
-                RegistrarPasoEfact("REGISTRO_EFACT_CONFIRMADO");
-                Session.Remove(clave + ".Json");
-                Session.Remove(clave + ".Cliente");
+                Session[clave + ".ConfirmadoPersistente"] = true;
+                Session[clave + ".Resultado"] = resultado.Mensaje;
                 ((Panel)Master.FindControl("MainContent").FindControl("pnlRegistroEfact")).Visible = false;
                 return true;
             }
@@ -160,21 +185,180 @@ namespace AspxMvc
             }
         }
 
+        private static bool EsBaseLocalEfact(string cadena)
+        {
+            string servidor = new SqlConnectionStringBuilder(cadena).DataSource;
+            if (servidor.StartsWith("tcp:", StringComparison.OrdinalIgnoreCase)) servidor = servidor.Substring(4);
+            if (servidor.StartsWith("lpc:", StringComparison.OrdinalIgnoreCase)) servidor = servidor.Substring(4);
+            servidor = servidor.Split('\\', ',')[0];
+            return servidor == "." || string.Equals(servidor, "(local)", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(servidor, "(localdb)", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(servidor, "localhost", StringComparison.OrdinalIgnoreCase)
+                || servidor == "127.0.0.1" || servidor == "::1"
+                || string.Equals(servidor, Environment.MachineName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool BusquedaEfactHabilitada()
+        {
+            bool habilitada, anonimaConfirmada;
+            return Clases.EfactApiFabrica.LecturasProduccionAutorizadas(clave => ConfigurationManager.AppSettings[clave])
+                && bool.TryParse(ConfigurationManager.AppSettings["EfactBusquedaLocalHabilitada"], out habilitada) && habilitada
+                && bool.TryParse(ConfigurationManager.AppSettings["EfactBusquedaAnonimaConfirmada"], out anonimaConfirmada) && anonimaConfirmada
+                && string.Equals(ConfigurationManager.AppSettings["EfactBusquedaEndpointConfirmado"],
+                    Clases.EfactRegistroClienteService.EndpointBusqueda, StringComparison.Ordinal);
+        }
+
         protected void ReintentarRegistroEfact(object sender, EventArgs e)
         {
-            RegistrarPasoEfact("REINTENTO_SOLICITADO");
+            RegistrarPasoEfact("REVISION_REGISTRO_SOLICITADA");
+            if (!BusquedaEfactHabilitada() || string.IsNullOrWhiteSpace(ConfigurationManager.AppSettings["EfactAmbiente"]))
+            {
+                MostrarErrorRegistroEfact("La búsqueda Efact está desactivada hasta confirmar ambiente y acceso. No se repetirá el POST.");
+                return;
+            }
             RegisterAsyncTask(new PageAsyncTask(async () =>
             {
-                string clave = RegistroEfactKey;
-                string json = Session[clave + ".Json"] as string;
-                int clienteId = Convert.ToInt32(Session[clave + ".Cliente"] ?? 0);
-                if (string.IsNullOrEmpty(json) || clienteId <= 0 || clienteId != v.validaNumInt(lblIdCliente.Text))
+                try
                 {
-                    Mensaje("No hay un registro de Efact pendiente para este cliente.");
+                    string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+                    int usuarioId;
+                    if (Context == null || !Request.IsLocal || !EsBaseLocalEfact(cadena)
+                        || !int.TryParse(Convert.ToString(Session["userId"]), out usuarioId) || usuarioId <= 0)
+                    {
+                        MostrarErrorRegistroEfact("La revisión Efact requiere una sesión y conexión local autorizadas.");
+                        return;
+                    }
+                    int clienteId = v.validaNumInt(lblIdCliente.Text);
+                    var cliente = db.CLIENTES.Where(c => c.codCliente == clienteId)
+                        .Select(c => new { c.numeroIdentificacion, c.tipoIdentificacion }).SingleOrDefault();
+                    if (cliente == null) { MostrarErrorRegistroEfact("No se encontró el cliente guardado para revisar Efact."); return; }
+                    var identidad = new JObject { ["identificacion"] = cliente.numeroIdentificacion,
+                        ["tipoDocumento"] = Clases.EfactRegistroClienteService.TipoDocumento(cliente.tipoIdentificacion, "") };
+                    var coordinador = new Clases.EfactRegistroCoordinador(new Clases.EfactVinculoRepositorio(cadena, usuarioId),
+                        null, ConfigurationManager.AppSettings["EfactAmbiente"], false);
+                    var resultado = await coordinador.RevisarVinculoAsync(clienteId, identidad, ReferenciaEfact,
+                        json => Clases.EfactRegistroClienteService.BuscarUsuarioAsync(json), true);
+                    MostrarErrorRegistroEfact(resultado.Mensaje);
+                }
+                catch (Exception ex)
+                {
+                    RegistrarPasoEfact("REVISION_EFACT_ERROR", detalle: ex.GetBaseException().GetType().FullName);
+                    MostrarErrorRegistroEfact("No se pudo revisar la vinculación Efact. No se repitió el registro.");
+                }
+            }));
+        }
+
+        protected void BuscarUsuarioEfact_Click(object sender, EventArgs e)
+        {
+            var contenido = Master.FindControl("MainContent");
+            var txtBuscar = (TextBox)contenido.FindControl("txtBuscarUsuarioEfact");
+            var pnlRes = (Panel)contenido.FindControl("pnlResultadoBusquedaEfact");
+            var litRes = (Literal)contenido.FindControl("litResultadoBusquedaEfact");
+            var hfCand = (HiddenField)contenido.FindControl("hfCandidatoIdUsuarioEfact");
+            var btnAsoc = (Button)contenido.FindControl("btnAsociarUsuarioEfact");
+
+            pnlRes.Visible = true;
+            btnAsoc.Visible = false;
+            hfCand.Value = "";
+
+            string valor = (txtBuscar.Text ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(valor))
+            {
+                int tipo = v.validaNumInt(cbxTCliente.SelectedValue);
+                valor = (tipo == 2 ? txtNumIdSoc.Text : txtNIdentNat.Text).Trim();
+                if (string.IsNullOrWhiteSpace(valor)) valor = CorreoFormularioEfact(true);
+            }
+
+            if (string.IsNullOrWhiteSpace(valor))
+            {
+                litRes.Text = "<span style='color:#dc2626;'>Ingrese un número de identificación o correo para buscar en Efact.</span>";
+                return;
+            }
+
+            RegisterAsyncTask(new PageAsyncTask(async () =>
+            {
+                try
+                {
+                    var req = new JObject { ["identificacion"] = valor };
+                    var resultado = await Clases.EfactRegistroClienteService.BuscarUsuarioAsync(req);
+                    
+                    if (resultado.Estado == Clases.EfactRegistroEstado.UsuarioExistenteVerificado || (resultado.IdUsuario.HasValue && resultado.IdUsuario.Value > 0 && resultado.Estado != Clases.EfactRegistroEstado.Error))
+                    {
+                        hfCand.Value = resultado.IdUsuario.Value.ToString();
+                        litRes.Text = $"<strong style='color:#16a34a;'>Usuario encontrado en Efact:</strong><br/>"
+                            + $"• ID Usuario Externo: <strong>{resultado.IdUsuario.Value}</strong><br/>"
+                            + $"• Estado: {resultado.Estado}<br/>"
+                            + $"• Detalle: {Server.HtmlEncode(resultado.Mensaje)}";
+                        btnAsoc.Visible = true;
+                    }
+                    else if (resultado.Estado == Clases.EfactRegistroEstado.UsuarioExistentePendienteVerificacion)
+                    {
+                        litRes.Text = $"<strong style='color:#d97706;'>Revisión requerida:</strong> {Server.HtmlEncode(resultado.Mensaje)}<br/>"
+                            + $"<small>Se detectó multiplicidad o ambigüedad de cuentas. La asociación automática permanece bloqueada.</small>";
+                    }
+                    else
+                    {
+                        litRes.Text = $"<span style='color:#dc2626;'>{Server.HtmlEncode(resultado.Mensaje)}</span>";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    litRes.Text = $"<span style='color:#dc2626;'>Error al consultar Efact: {Server.HtmlEncode(ex.Message)}</span>";
+                }
+            }));
+        }
+
+        protected void AsociarUsuarioEfact_Click(object sender, EventArgs e)
+        {
+            var contenido = Master.FindControl("MainContent");
+            var hfCand = (HiddenField)contenido.FindControl("hfCandidatoIdUsuarioEfact");
+            var litRes = (Literal)contenido.FindControl("litResultadoBusquedaEfact");
+            var btnAsoc = (Button)contenido.FindControl("btnAsociarUsuarioEfact");
+
+            long idUsuario;
+            if (!long.TryParse(hfCand.Value, out idUsuario) || idUsuario <= 0)
+            {
+                litRes.Text = "<span style='color:#dc2626;'>No hay un candidato válido seleccionado para asociar.</span>";
+                return;
+            }
+
+            int clienteId = lblIdCliente == null ? 0 : v.validaNumInt(lblIdCliente.Text);
+            if (clienteId <= 0)
+            {
+                litRes.Text = "<span style='color:#dc2626;'>Primero debe guardar el cliente en el CRM antes de asociar el usuario externo.</span>";
+                return;
+            }
+
+            string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
+            int usuarioId;
+            if (!int.TryParse(Convert.ToString(Session["userId"]), out usuarioId) || usuarioId <= 0)
+            {
+                litRes.Text = "<span style='color:#dc2626;'>Sesión no autorizada para realizar la asociación.</span>";
+                return;
+            }
+
+            try
+            {
+                var cliente = db.CLIENTES.Where(c => c.codCliente == clienteId)
+                    .Select(c => new { c.numeroIdentificacion, c.tipoIdentificacion }).SingleOrDefault();
+                if (cliente == null)
+                {
+                    litRes.Text = "<span style='color:#dc2626;'>No se encontró el registro del cliente en la base local.</span>";
                     return;
                 }
-                if (await EnviarRegistroEfactAsync(clienteId, JObject.Parse(json))) CompletarGuardadoCliente(clienteId);
-            }));
+
+                string tipoDoc = Clases.EfactRegistroClienteService.TipoDocumento(cliente.tipoIdentificacion, "");
+                string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
+                var repo = new Clases.EfactVinculoRepositorio(cadena, usuarioId);
+
+                repo.AsociarUsuarioConfirmado(clienteId, "Efact", ambiente, tipoDoc, cliente.numeroIdentificacion.Trim(), idUsuario, 1, ReferenciaEfact);
+                litRes.Text = $"<strong style='color:#16a34a;'>✓ Cuenta de Efact (ID: {idUsuario}) asociada correctamente al cliente {clienteId}.</strong>";
+                btnAsoc.Visible = false;
+            }
+            catch (Exception ex)
+            {
+                litRes.Text = $"<span style='color:#dc2626;'>No se pudo asociar la cuenta: {Server.HtmlEncode(ex.Message)}</span>";
+            }
         }
 
         private void CompletarGuardadoCliente(int clienteId)
@@ -187,7 +371,9 @@ namespace AspxMvc
             string redirectUrl = "../Mantenimientos/Clientes.aspx";
             string redirectServicios = "../Mantenimientos/ServiciosCliente.aspx?idCli=" + clienteId;
             string confirmacionEfact = Convert.ToInt32(Session[RegistroEfactKey + ".Completado"] ?? 0) == clienteId
-                ? "El cliente está guardado en el CRM y Efact confirmó el registro. Referencia: " + ReferenciaEfact : "";
+                && Convert.ToBoolean(Session[RegistroEfactKey + ".ConfirmadoPersistente"] ?? false)
+                ? "El cliente está guardado en el CRM. " + Convert.ToString(Session[RegistroEfactKey + ".Resultado"])
+                    + " Referencia: " + ReferenciaEfact : Convert.ToString(Session[RegistroEfactKey + ".Aviso"]);
             ScriptManager.RegisterStartupScript(this, GetType(), "ShowSuccessModal",
                 $"mostrarModalExito('{redirectUrl}', '{redirectServicios}', {System.Web.HttpUtility.JavaScriptStringEncode(confirmacionEfact, true)});", true);
         }

@@ -9,6 +9,7 @@ using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using AspxMvc.Clases;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -697,6 +698,14 @@ namespace AspxMvc.GestionTributaria
             lblGestionTitulo.Text = (soloLectura ? (estado == 1 ? "Cierre de la Orden " : "Consultar Orden ") : "Gestionar Orden ") + proveedor;
             ConfigurarCredencialesProveedor(LeerEntero(fila["idCliente"]), proveedor,
                 esFacturacion && !FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio));
+
+            if (string.Equals(proveedor, "Efact", StringComparison.OrdinalIgnoreCase) && FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio))
+            {
+                FacturacionElectronicaFlujoService.ProcesarRecargaAutomatica(ventaId);
+            }
+
+            ((Controls.EfactIntegracionPanel)pnlGestion.FindControl("integracionEfact")).Preparar(
+                LeerEntero(fila["idCliente"]), string.Equals(proveedor, "Efact", StringComparison.OrdinalIgnoreCase) ? "DOCUMENTOS" : "", ventaId);
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
             txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value
                 ? DateTime.Today.ToString("yyyy-MM-dd") : Convert.ToDateTime(fila["FechaFinalizacion"]).ToString("yyyy-MM-dd");
@@ -748,6 +757,7 @@ namespace AspxMvc.GestionTributaria
             hfFechaVentaOriginal.Value = datos == null || !datos.FechaVenta.HasValue ? string.Empty
                 : datos.FechaVenta.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             txtFacturaFecha.Text = hfFechaVentaOriginal.Value;
+            CargarFormasPagoEfact();
         }
 
         private decimal LeerImporteFactura(TextBox campo, string nombre, decimal? sugerido = null)
@@ -798,6 +808,252 @@ namespace AspxMvc.GestionTributaria
             catch (Exception)
             {
                 MostrarErrorFactura("No se pudo guardar el registro de facturación. Si el problema continúa, contacte al administrador.");
+            }
+        }
+
+        private void CargarFormasPagoEfact()
+        {
+            if (ddlFacturaFormaPago == null || ddlFacturaFormaPago.Items.Count > 0) return;
+            try
+            {
+                var catalogo = EfactFormaPagoDto.CatalogoEstandar;
+                ddlFacturaFormaPago.DataSource = catalogo;
+                ddlFacturaFormaPago.DataTextField = "Descripcion";
+                ddlFacturaFormaPago.DataValueField = "Codigo";
+                ddlFacturaFormaPago.DataBind();
+                if (ddlFacturaFormaPago.Items.FindByValue("01") != null)
+                    ddlFacturaFormaPago.SelectedValue = "01";
+            }
+            catch
+            {
+                ddlFacturaFormaPago.Items.Clear();
+                ddlFacturaFormaPago.Items.Add(new ListItem("01 — Sin utilización del sistema financiero", "01"));
+            }
+        }
+
+        protected void btnEmitirEfact_Click(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0)
+            {
+                MostrarErrorFactura("Seleccione una orden para emitir la factura a Efact.");
+                return;
+            }
+
+            try
+            {
+                int clienteId = 0;
+                using (var conexion = new SqlConnection(cadenaConexion))
+                using (var comando = new SqlCommand("SELECT idCliente FROM GTCLIENTESSERVICIOS WHERE sec = @VentaId", conexion))
+                {
+                    comando.Parameters.Add("@VentaId", SqlDbType.Int).Value = ventaId;
+                    conexion.Open();
+                    object res = comando.ExecuteScalar();
+                    if (res != null && res != DBNull.Value) clienteId = Convert.ToInt32(res, CultureInfo.InvariantCulture);
+                }
+
+                if (clienteId <= 0)
+                {
+                    MostrarErrorFactura("No se encontró el cliente asociado a esta orden.");
+                    return;
+                }
+
+                string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
+                var repoVinculo = new EfactVinculoRepositorio(cadenaConexion, UsuarioActual);
+                var vinculo = repoVinculo.Consultar(clienteId, "Efact", ambiente);
+                if (vinculo == null || !vinculo.IdUsuario.HasValue || vinculo.IdUsuario.Value <= 0)
+                {
+                    MostrarErrorFactura("El cliente no tiene un usuario Efact vinculado. Realice la vinculación desde Clientes antes de emitir.");
+                    return;
+                }
+
+                long idUsuarioEfact = vinculo.IdUsuario.Value;
+                var transporte = EfactApiFabrica.CrearSoloLecturaLocal(HttpContext.Current);
+                if (!EfactActivacionFunciones.Permite(transporte, EfactFuncion.EmisionFactura))
+                {
+                    MostrarErrorFactura("La emisión a Efact está desactivada en este entorno (modo seguro de pruebas).");
+                    return;
+                }
+
+                decimal cantidad = LeerImporteFactura(txtFacturaCantidad, "cantidad");
+                decimal unitario = LeerImporteFactura(txtFacturaUnitario, "valor unitario");
+                decimal base0 = LeerImporteFactura(txtFacturaIva0, "facturación IVA 0 %", 0m);
+                decimal base15 = LeerImporteFactura(txtFacturaIva15, "facturación IVA 15 %",
+                    Math.Max(0m, decimal.Round(cantidad * unitario, 2, MidpointRounding.AwayFromZero) - base0));
+                decimal iva = LeerImporteFactura(txtFacturaIva, "IVA 15 %",
+                    decimal.Round(base15 * 0.15m, 2, MidpointRounding.AwayFromZero));
+                decimal total = LeerImporteFactura(txtFacturaTotal, "total", base0 + base15 + iva);
+
+                string ruc = (txtFacturaRuc.Text ?? string.Empty).Trim();
+                string razonSocial = (txtFacturaClienteFactura.Text ?? string.Empty).Trim();
+                string direccion = (txtFacturaDireccion.Text ?? string.Empty).Trim();
+                string telefono = (txtFacturaTelefono.Text ?? string.Empty).Trim();
+                string correo = (txtFacturaCorreo.Text ?? string.Empty).Trim();
+                string concepto = (txtFacturaConcepto.Text ?? string.Empty).Trim();
+                string detalle = (txtFacturaDetalle.Text ?? string.Empty).Trim();
+
+                if (string.IsNullOrWhiteSpace(ruc))
+                {
+                    MostrarErrorFactura("Ingrese el RUC o cédula del cliente a facturar.");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(razonSocial))
+                {
+                    MostrarErrorFactura("Ingrese la razón social o nombre del cliente factura.");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(direccion))
+                {
+                    MostrarErrorFactura("Ingrese la dirección del cliente a facturar.");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(correo))
+                {
+                    MostrarErrorFactura("Ingrese el correo electrónico del cliente a facturar.");
+                    return;
+                }
+                if (string.IsNullOrWhiteSpace(telefono))
+                {
+                    MostrarErrorFactura("Ingrese el teléfono del cliente a facturar.");
+                    return;
+                }
+
+                string tipoId = ruc.Length == 13 ? "04" : (ruc.Length == 10 ? "05" : "04");
+                string formaPago = ddlFacturaFormaPago != null ? ddlFacturaFormaPago.SelectedValue : "01";
+                if (string.IsNullOrWhiteSpace(formaPago) || formaPago == "01") formaPago = "efectivo";
+
+                int facturaId = 0;
+                int.TryParse(hfFacturaId.Value, out facturaId);
+
+                if (facturaId <= 0)
+                {
+                    FacturacionElectronicaFlujoService.RegistrarFactura(ventaId, UsuarioActual, new FacturaProcesoElectronico
+                    {
+                        IdFactura = 0,
+                        FechaEmision = txtFacturaFecha.Text.Trim(),
+                        ClienteFactura = razonSocial,
+                        Ruc = ruc,
+                        Direccion = direccion,
+                        Telefono = telefono,
+                        Correo = correo,
+                        Concepto = concepto,
+                        Detalle = detalle,
+                        Cantidad = cantidad,
+                        ValorUnitario = unitario,
+                        FacturacionIva0 = base0,
+                        FacturacionIva15 = base15,
+                        Iva15 = iva,
+                        Total = total,
+                        Observacion = "Borrador previo a emisión Efact"
+                    });
+                    var facturasGuardadas = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId);
+                    if (facturasGuardadas != null && facturasGuardadas.Count > 0)
+                    {
+                        facturaId = facturasGuardadas[facturasGuardadas.Count - 1].IdFactura;
+                        hfFacturaId.Value = facturaId.ToString(CultureInfo.InvariantCulture);
+                    }
+                }
+
+                if (facturaId <= 0)
+                {
+                    MostrarErrorFactura("No se pudo determinar el registro local de la factura para asociar la emisión.");
+                    return;
+                }
+
+                var repoOperacion = new EfactOperacionRepositorio(cadenaConexion);
+                var coordinador = new EfactOperacionCoordinador(repoOperacion);
+                var servicioDocs = new EfactDocumentosService(transporte, coordinador);
+
+                var solFactura = new EfactFacturaSolicitud
+                {
+                    FormaPago = formaPago,
+                    DocumentosNecesariosConfirmados = 1,
+                    ImportesCrm = new EfactFacturaImportes
+                    {
+                        Base0 = base0,
+                        Base15 = base15,
+                        Iva15 = iva,
+                        Total = total
+                    },
+                    Cliente = new EfactFacturaCliente
+                    {
+                        TipoIdentificacion = tipoId,
+                        Identificacion = ruc,
+                        RazonSocial = razonSocial,
+                        Direccion = direccion,
+                        Correo = correo,
+                        Celular = telefono
+                    },
+                    Detalles = new List<EfactFacturaDetalle>
+                    {
+                        new EfactFacturaDetalle
+                        {
+                            Descripcion = string.IsNullOrWhiteSpace(concepto) ? "Servicio" : concepto,
+                            Cantidad = cantidad,
+                            PrecioUnitario = unitario,
+                            Descuento = 0m,
+                            Iva = base15 > 0 ? 15 : 0
+                        }
+                    }
+                };
+
+                string requestId = string.Format(CultureInfo.InvariantCulture, "factura-crm-{0}-{1}",
+                    ventaId, facturaId);
+
+                var operacion = new EfactOperacionSolicitud
+                {
+                    RequestId = requestId,
+                    ClaveOperacion = facturaId.ToString(CultureInfo.InvariantCulture),
+                    VentaId = ventaId,
+                    FacturaId = facturaId,
+                    ClienteId = clienteId,
+                    IdUsuario = idUsuarioEfact,
+                    Proveedor = "Efact",
+                    Ambiente = ambiente,
+                    Tipo = EfactDocumentosService.TipoEmision
+                };
+
+                var resultado = servicioDocs.EmitirFacturaAsync(operacion, solFactura).GetAwaiter().GetResult();
+                if (resultado != null && (resultado.Estado == "CONFIRMADA" || resultado.FacturaAutorizada == true))
+                {
+                    FacturacionElectronicaFlujoService.RegistrarFactura(ventaId, UsuarioActual, new FacturaProcesoElectronico
+                    {
+                        IdFactura = facturaId,
+                        FechaEmision = txtFacturaFecha.Text.Trim(),
+                        ClienteFactura = razonSocial,
+                        Ruc = ruc,
+                        Direccion = direccion,
+                        Telefono = telefono,
+                        Correo = correo,
+                        Concepto = concepto,
+                        Detalle = detalle,
+                        Cantidad = cantidad,
+                        ValorUnitario = unitario,
+                        FacturacionIva0 = base0,
+                        FacturacionIva15 = base15,
+                        Iva15 = iva,
+                        Total = total,
+                        Observacion = "Emitida a Efact: " + resultado.NumeroComprobante
+                    });
+                    LimpiarNuevaFactura();
+                    CargarFacturasProceso(ventaId);
+                    MostrarMensaje("Factura emitida y autorizada correctamente. Comprobante: " + resultado.NumeroComprobante, true);
+                }
+                else
+                {
+                    string msg = resultado != null && !string.IsNullOrWhiteSpace(resultado.Mensaje)
+                        ? resultado.Mensaje
+                        : "No se pudo emitir la factura a Efact.";
+                    MostrarErrorFactura(msg);
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                MostrarErrorFactura(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                MostrarErrorFactura("Error al procesar emisión Efact: " + ex.Message);
             }
         }
 
@@ -898,6 +1154,7 @@ namespace AspxMvc.GestionTributaria
             txtFacturaIva.Text = string.Empty;
             txtFacturaTotal.Text = string.Empty;
             btnAgregarFactura.Text = "Guardar factura";
+            CargarFormasPagoEfact();
         }
 
         protected void gvFacturasProceso_RowDataBound(object sender, GridViewRowEventArgs e)
