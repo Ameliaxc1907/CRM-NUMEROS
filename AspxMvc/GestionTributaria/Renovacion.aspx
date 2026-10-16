@@ -341,8 +341,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -829,7 +829,7 @@
                                 <div class="crm-action-bar" role="group" aria-label="Acciones de renovación">
                                     <asp:Button ID="Button1" runat="server" OnClick="Button1_Click" Text="Enviar Orden" Visible="False" CssClass="btn btn-primary" Style="background-color: #0078D7; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer;" />
                                     <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Espera" CssClass="btn btn-warning" Style="background-color: #ffc107; color: black; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
-                                    <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al flujo" CssClass="btn btn-success" Style="background-color: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
+                                    <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Enviar al flujo" CssClass="btn btn-success" style="background-color: #e8f2ff; color: #1e527a; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
                                     <asp:Button ID="Button3" runat="server" OnClick="Button3_Click" Text="Actualizar" Visible="False" CssClass="btn btn-info" Style="background-color: #17a2b8; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
                                     <asp:Button ID="nuevo" runat="server" Text="Cancelar" OnClick="nuevo_Click1" CssClass="btn btn-danger" Style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-left: 10px;" />
                                 </div>

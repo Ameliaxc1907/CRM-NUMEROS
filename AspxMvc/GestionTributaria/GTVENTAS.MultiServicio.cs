@@ -64,6 +64,7 @@ namespace AspxMvc
             public int IdColaboradorSolicitudTasa9 { get; set; }
             public string EstadoInterno { get; set; }
             public string PayloadPatrimonial { get; set; }
+            public string DatosElectronicos { get; set; }
             public bool EsLegal { get; set; }
             public string AreaLegal { get; set; }
             public string PrioridadLegal { get; set; }
@@ -251,7 +252,12 @@ namespace AspxMvc
                 return false;
             }
 
-            try { LeerFacturasRevision(); LeerVencimientoRevision(); }
+            string datosElectronicosPendientes = null;
+            try
+            {
+                LeerFacturasRevision(); LeerVencimientoRevision();
+                if (EsServicioFacturacionSeleccionado()) datosElectronicosPendientes = datosElectronicos.Exportar(EsPaqueteFacturacionSeleccionado());
+            }
             catch (InvalidOperationException ex) { mostrarMensaje(ex.Message); return false; }
 
             if (validarFormulario && !validarVenta(0, false, preanalisisDevolucion))
@@ -344,6 +350,7 @@ namespace AspxMvc
                 IdColaboradorSolicitudTasa9 = ObtenerColaboradorSolicitudTasa9(),
                 EstadoInterno = condicion == CondicionSinAnticipo ? "COORDINADORC" : "PROCESADO",
                 PayloadPatrimonial = EsAnexoPatrimonial(servicio.descripcion) ? hfPatrimonialData.Value : "",
+                DatosElectronicos = datosElectronicosPendientes,
                 Requisitos = requisitos,
                 TipoRequisitosFirma = ddlTipoRequisitosFirma.Visible ? ddlTipoRequisitosFirma.SelectedValue : null
             };
@@ -746,6 +753,8 @@ namespace AspxMvc
                             guardado.Key.CantidadFacturasEmitir, guardado.Key.FechaVencimientoServicio, guardado.Key.EsVentaDevoluciones);
                         if (!string.IsNullOrEmpty(guardado.Key.TipoRequisitosFirma))
                             GestionTributaria.VentaRevisionService.GuardarTipoFirma(contexto, guardado.Value.sec, guardado.Key.TipoRequisitosFirma);
+                        if (!string.IsNullOrEmpty(guardado.Key.DatosElectronicos))
+                            GestionTributaria.VentaElectronicaDatosService.Guardar(contexto, guardado.Value.sec, idUsuario, guardado.Key.DatosElectronicos);
                         foreach (RequisitoVentaPendiente requisito in guardado.Key.Requisitos)
                         {
                             contexto.GTSERVICIODEVREQ.Add(new Datos.GTSERVICIODEVREQ

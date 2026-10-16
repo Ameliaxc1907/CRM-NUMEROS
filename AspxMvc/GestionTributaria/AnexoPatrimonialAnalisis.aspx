@@ -335,9 +335,9 @@
             border-color: #7dd3fc;
         }
         .btn-action-success {
-            background: #16a34a;
-            color: #ffffff !important;
-            border: 1px solid #15803d;
+            background: #e8f2ff;
+            color: #1e527a !important;
+            border: 1px solid #b7d3f2;
             border-radius: 6px;
             padding: 8px 18px;
             font-weight: 650;
@@ -350,9 +350,9 @@
             text-decoration: none !important;
         }
         .btn-action-success:hover:not(:disabled) {
-            background: #15803d;
-            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);
-        }
+            background: #e8f2ff;
+            box-shadow: 0 2px 8px rgba(55, 108, 170, 0.25);
+         color: #1e527a;}
         .btn-action-success:disabled {
             background: #94a3b8 !important;
             border-color: #94a3b8 !important;

@@ -46,7 +46,7 @@
             <div class="hist-filters" data-filtros-auto="1">
                 <div><asp:Label runat="server" AssociatedControlID="Orden" Text="Orden (número de venta)" /><asp:TextBox ID="Orden" runat="server" TextMode="Number" min="1" /></div>
                 <div class="hist-search"><asp:Label runat="server" AssociatedControlID="Busqueda" Text="Venta, proceso, cliente o servicio" /><asp:TextBox ID="Busqueda" runat="server" MaxLength="200" /></div>
-                <div><asp:Label runat="server" AssociatedControlID="Movimiento" Text="Movimiento" /><asp:DropDownList ID="Movimiento" runat="server"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="DEVOLUCION">Devolución</asp:ListItem><asp:ListItem Value="RETORNO">Retorno</asp:ListItem></asp:DropDownList></div>
+                <div><asp:Label runat="server" AssociatedControlID="Movimiento" Text="Movimiento" /><asp:DropDownList ID="Movimiento" runat="server"><asp:ListItem Value="">Todos</asp:ListItem><asp:ListItem Value="DEVOLUCION">Devolución</asp:ListItem><asp:ListItem Value="RETORNO">Retorno</asp:ListItem><asp:ListItem Value="OBSERVACION">Observación</asp:ListItem></asp:DropDownList></div>
                 <div><asp:Label runat="server" AssociatedControlID="Desde" Text="Desde" /><asp:TextBox ID="Desde" runat="server" TextMode="Date" /></div>
                 <div><asp:Label runat="server" AssociatedControlID="Hasta" Text="Hasta" /><asp:TextBox ID="Hasta" runat="server" TextMode="Date" /></div>
                 <div class="hist-filter-actions">

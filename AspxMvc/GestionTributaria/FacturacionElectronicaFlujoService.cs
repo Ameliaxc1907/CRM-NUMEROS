@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
@@ -84,16 +85,14 @@ namespace AspxMvc.GestionTributaria
 
         internal static List<KeyValuePair<int, string>> UsuariosServicioCliente()
         {
-            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                return db.Usuario.Where(u => u.usu_estado == "A" && (u.tipoUsuario == 5 || u.tipoUsuario == 8))
-                    .OrderBy(u => u.usu_nombre).Select(u => new { Id = u.usu_secuencial, Nombre = u.usu_nombre })
-                    .ToList().Select(u => new KeyValuePair<int, string>(u.Id, u.Nombre)).ToList();
+            return Clases.AccesoAdministrador.UsuariosActivos(5, 8).AsEnumerable()
+                .Select(u => new KeyValuePair<int, string>(u.Field<int>("usu_secuencial"), u.Field<string>("usu_nombre"))).ToList();
         }
 
         internal static bool PuedeAsignarGestion(int estado, int asignado, int usuarioId, int perfil)
         {
             bool supervisor = perfil == 1 || perfil == 7 || perfil == 8 || perfil == 13;
-            return usuarioId > 0 && estado == EstadoProceso && (supervisor || perfil == 5);
+            return usuarioId > 0 && (estado == 1 || estado == 3 || estado == EstadoProceso) && (supervisor || perfil == 5);
         }
 
         internal static bool PuedeAgregarObservacion(int estado, int asignado, int usuarioId, int perfil)
@@ -108,6 +107,7 @@ namespace AspxMvc.GestionTributaria
             if (observacion.Length == 0 || observacion.Length > 500)
                 throw new InvalidOperationException("Ingrese una observación de hasta 500 caracteres.");
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
             {
                 int filas = db.Database.ExecuteSqlCommand(@"
                     UPDATE V SET observacion=@observacion
@@ -118,12 +118,14 @@ namespace AspxMvc.GestionTributaria
                         AND U.tipoUsuario IN (1,5,7,8,13)
                         AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA','PAQUETE DE FACTURACION','FIRMA ELECTRONICA')
                         AND UPPER(LTRIM(RTRIM(ISNULL(V.estado,'')))) NOT IN ('COTIZACION','ELIMINADO')
-                        AND ISNULL(V.estadoEliminado,'NO')<>'SI'
-                        AND NULLIF(LTRIM(RTRIM(V.observacion)),'') IS NULL;",
+                        AND ISNULL(V.estadoEliminado,'NO')<>'SI';",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId),
                     new SqlParameter("@observacion", System.Data.SqlDbType.VarChar, 500) { Value = observacion });
                 if (filas != 1)
-                    throw new InvalidOperationException("No puede agregar la observación: revise el estado del servicio o si ya se registró una.");
+                    throw new InvalidOperationException("No puede guardar la observación: revise el estado del servicio y sus permisos.");
+                int estado = db.GTCLIENTESSERVICIOS.Where(v => v.sec == ventaId).Select(v => v.estadoProceso).First().Value;
+                HistorialDevueltasService.Registrar(db, ventaId, estado, estado, "OBSERVACION", observacion, usuarioId);
+                transaccion.Commit();
             }
         }
 
@@ -138,29 +140,31 @@ namespace AspxMvc.GestionTributaria
                     || !PuedeAsignarGestion(venta.estadoProceso.GetValueOrDefault(), venta.asignacionUsuario.GetValueOrDefault(),
                         usuarioId, usuario.tipoUsuario.GetValueOrDefault()))
                     throw new InvalidOperationException("No tiene permiso para cambiar la asignación de esta venta.");
-                if (!db.Usuario.Any(u => u.usu_secuencial == responsableId && u.usu_estado == "A"
-                    && (u.tipoUsuario == 5 || u.tipoUsuario == 8)))
+                if (responsableId < 0 || (responsableId > 0 && !db.Usuario.Any(u => u.usu_secuencial == responsableId && u.usu_estado == "A"
+                    && (usuario.tipoUsuario == 1 || u.tipoUsuario == 5 || u.tipoUsuario == 8))))
                     throw new InvalidOperationException("Seleccione un usuario activo de Servicio al Cliente.");
                 int anterior = venta.asignacionUsuario.GetValueOrDefault();
                 if (anterior == responsableId) return;
                 int filas = db.Database.ExecuteSqlCommand(@"
                     UPDATE GTCLIENTESSERVICIOS WITH (UPDLOCK, HOLDLOCK)
-                    SET asignacionUsuario=@responsable, fechaAnalisis=COALESCE(fechaAnalisis, CONVERT(date, GETDATE()))
-                    WHERE sec=@venta AND estadoProceso=10 AND ISNULL(asignacionUsuario,0)=@anterior;",
+                    SET asignacionUsuario=NULLIF(@responsable,0), fechaAnalisis=COALESCE(fechaAnalisis, CONVERT(date, GETDATE()))
+                    WHERE sec=@venta AND estadoProceso=@estado AND ISNULL(asignacionUsuario,0)=@anterior;",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@responsable", responsableId),
-                    new SqlParameter("@anterior", anterior));
+                    new SqlParameter("@anterior", anterior), new SqlParameter("@estado", venta.estadoProceso.Value));
                 if (filas != 1) throw new InvalidOperationException("La asignación cambió. Actualice la bandeja e intente nuevamente.");
                 db.Database.ExecuteSqlCommand(@"
                     IF EXISTS(SELECT 1 FROM dbo.FacturacionElectronicaGestion WHERE VentaId=@venta)
-                        UPDATE dbo.FacturacionElectronicaGestion SET ResponsableId=@responsable, Estado='EN_GESTION',
+                        UPDATE dbo.FacturacionElectronicaGestion SET ResponsableId=@responsable,
+                            Estado=CASE WHEN @estado=1 THEN Estado WHEN @responsable=0 THEN 'PENDIENTE' ELSE 'EN_GESTION' END,
                             FechaInicio=COALESCE(FechaInicio,GETDATE()), FechaActualizacion=GETDATE() WHERE VentaId=@venta;
                     ELSE
                         INSERT dbo.FacturacionElectronicaGestion(VentaId,Estado,ResponsableId,FechaInicio,FechaActualizacion)
-                        VALUES(@venta,'EN_GESTION',@responsable,GETDATE(),GETDATE());
+                        VALUES(@venta,CASE WHEN @estado=1 THEN 'FINALIZADA' WHEN @responsable=0 THEN 'PENDIENTE' ELSE 'EN_GESTION' END,@responsable,GETDATE(),GETDATE());
                     INSERT dbo.FacturacionElectronicaGestionHistorial(VentaId,Evento,Detalle,UsuarioId)
-                    SELECT @venta,'ASIGNADA',N'Asignada a '+usu_nombre,@usuario FROM Usuario WHERE usu_secuencial=@responsable;",
+                    SELECT @venta,'ASIGNADA',CASE WHEN @responsable=0 THEN N'Sin asignar' ELSE
+                        N'Asignada a '+(SELECT usu_nombre FROM Usuario WHERE usu_secuencial=@responsable) END,@usuario;",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@responsable", responsableId),
-                    new SqlParameter("@usuario", usuarioId));
+                    new SqlParameter("@usuario", usuarioId), new SqlParameter("@estado", venta.estadoProceso.Value));
                 transaccion.Commit();
             }
         }
@@ -454,6 +458,23 @@ namespace AspxMvc.GestionTributaria
 
         internal static void RegistrarFactura(int ventaId, int usuarioId, FacturaProcesoElectronico factura)
         {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+                GuardarFactura(db, ventaId, usuarioId, factura, false);
+        }
+
+        internal static void RegistrarFacturasVenta(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId,
+            IEnumerable<FacturaProcesoElectronico> facturas)
+        {
+            foreach (var factura in facturas)
+            {
+                if (factura.IdFactura == 0) factura.Finalizada = false;
+                factura.Observacion = null;
+                GuardarFactura(db, ventaId, usuarioId, factura, true);
+            }
+        }
+
+        internal static void ValidarFactura(FacturaProcesoElectronico factura)
+        {
             DateTime fecha;
             if (factura == null || !DateTime.TryParseExact(factura.FechaEmision, "yyyy-MM-dd",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
@@ -480,7 +501,17 @@ namespace AspxMvc.GestionTributaria
                 || !ImporteFacturaValido(factura.Total, 2) || !ImporteFacturaValido(factura.FacturacionIva0 + factura.FacturacionIva15, 2))
                 throw new InvalidOperationException("Ingrese cantidad mayor a cero e importes no negativos. Cantidad y valor unitario admiten hasta 4 decimales; los demás importes, hasta 2.");
 
-            using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
+        }
+
+        private static void GuardarFactura(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId,
+            FacturaProcesoElectronico factura, bool desdeVenta)
+        {
+            ValidarFactura(factura);
+            DateTime fecha = DateTime.ParseExact(factura.FechaEmision, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            string filtro = desdeVenta ? @"V.sec=@venta AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                AND S.descripcion COLLATE Latin1_General_CI_AI='FACTURACION ELECTRONICA'
+                AND EXISTS(SELECT 1 FROM Usuario A WHERE A.usu_secuencial=@usuario AND A.usu_estado='A'
+                    AND (V.idUser=@usuario OR A.tipoUsuario=1))" : FiltroOrdenFacturaEditable;
             {
                 string consulta = factura.IdFactura == 0 ? @"
                     INSERT INTO dbo.FacturacionElectronicaFacturas
@@ -495,7 +526,7 @@ namespace AspxMvc.GestionTributaria
                       FROM GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK)
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
-                     WHERE " + FiltroOrdenFacturaEditable : @"
+                     WHERE " + filtro : @"
                     UPDATE F SET FechaEmision = @fecha, Ruc = @ruc, RazonSocial = @clienteFactura,
                            Concepto = @concepto, [Base] = @base, Tarifa = @tarifa, ValorAlIva = @iva,
                            Direccion = @direccion, Telefono = @telefono, Correo = @correo, Detalle = @detalle,
@@ -505,7 +536,7 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK) ON V.sec = F.VentaId
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
-                     WHERE F.IdFactura = @id AND " + FiltroOrdenFacturaEditable;
+                     WHERE F.IdFactura = @id AND " + filtro;
                 int guardadas = db.Database.ExecuteSqlCommand(consulta,
                     new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId), new SqlParameter("@id", factura.IdFactura),
                     new SqlParameter("@fecha", fecha.Date),
@@ -1018,7 +1049,8 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN dbo.FacturacionElectronicaGestion G ON G.VentaId = V.sec
                      WHERE V.estadoProceso = @estado
-                       AND V.asignacionUsuario = @usuario
+                       AND (V.asignacionUsuario = @usuario OR EXISTS(SELECT 1 FROM Usuario A
+                           WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario=1))
                        AND G.Estado = 'EN_GESTION'
                        AND (S.descripcion COLLATE Latin1_General_CI_AI = @servicio
                             OR (@servicio = 'FACTURACION ELECTRONICA' AND S.descripcion COLLATE Latin1_General_CI_AI = 'PAQUETE DE FACTURACION'))
@@ -1061,7 +1093,8 @@ namespace AspxMvc.GestionTributaria
                       INNER JOIN dbo.FacturacionElectronicaGestionHistorial H ON H.VentaId = V.sec
                       LEFT JOIN Usuario U ON U.usu_secuencial = H.UsuarioId
                      WHERE V.estadoProceso = @estado
-                       AND V.asignacionUsuario = @usuario
+                       AND (V.asignacionUsuario = @usuario OR EXISTS(SELECT 1 FROM Usuario A
+                           WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario=1))
                        AND G.Estado = 'EN_GESTION'
                        AND (S.descripcion COLLATE Latin1_General_CI_AI = @servicio
                             OR (@servicio = 'FACTURACION ELECTRONICA' AND S.descripcion COLLATE Latin1_General_CI_AI = 'PAQUETE DE FACTURACION'))

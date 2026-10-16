@@ -2,9 +2,12 @@
 
 <%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="HistorialCliente" %>
 <%@ Register Src="~/Controls/EfactIntegracionPanel.ascx" TagPrefix="efact" TagName="Integracion" %>
+<%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
+<%@ Register Src="~/GestionTributaria/DatosAccesoEfact.ascx" TagPrefix="crm" TagName="DatosAccesoEfact" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261014-observacion") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261016-historial") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261016-paquete-checks") %>" />
     <style>
         #fePage {
             width: 100%;
@@ -257,251 +260,6 @@
             align-items: center;
             gap: 14px;
             flex-wrap: wrap;
-        }
-
-        #fePage .fe-credentials-card {
-            margin-bottom: 16px;
-            padding: 14px 18px;
-            border: 1px solid #bae6fd;
-            border-radius: 9px;
-            background: #f8fcff;
-            box-shadow: 0 1px 4px rgba(14, 165, 233, .06);
-        }
-
-        #fePage .fe-credentials-header {
-            margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid #e0f2fe;
-        }
-
-        #fePage .fe-credentials-title {
-            color: #0369a1;
-            font-size: .8rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-        }
-
-        #fePage .fe-credentials-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-            align-items: start;
-        }
-
-        @media (max-width: 768px) {
-            #fePage .fe-credentials-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        #fePage .fe-credential-col {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        #fePage .fe-credential-label {
-            color: #64748b;
-            font-size: .74rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .03em;
-        }
-
-        #fePage .fe-credential-val-row {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            min-height: 28px;
-        }
-
-        #fePage .fe-credential-value {
-            color: #0f172a;
-            font-size: .88rem;
-            font-weight: 600;
-            word-break: break-all;
-        }
-
-        #fePage .fe-btn-toggle-pass {
-            padding: 3px 9px;
-            border: 1px solid #7dd3fc !important;
-            border-radius: 5px;
-            background: #ffffff !important;
-            background-image: none !important;
-            color: #0369a1 !important;
-            box-shadow: none !important;
-            font-family: inherit !important;
-            font-size: .75rem;
-            font-weight: 700;
-            cursor: pointer;
-            line-height: 1.2;
-            transition: all .15s ease;
-        }
-
-        #fePage .fe-btn-toggle-pass:hover {
-            background: #e0f2fe !important;
-            border-color: #0284c7 !important;
-        }
-
-        #fePage .fe-credential-link {
-            display: inline-flex;
-            align-items: center;
-            color: #0284c7;
-            font-size: .88rem;
-            font-weight: 700;
-            text-decoration: underline;
-            min-height: 28px;
-        }
-
-        #fePage .fe-credential-link:hover {
-            color: #0369a1;
-        }
-
-        #fePage .fe-credentials-empty {
-            color: #64748b;
-            font-size: .85rem;
-            font-style: italic;
-            padding: 4px 0;
-        }
-
-        #fePage .fe-credentials-launch {
-            margin-bottom: 16px;
-        }
-
-        #fePage .fe-credentials-open {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            min-height: 39px;
-            padding: 8px 14px;
-            border: 1px solid #0284c7 !important;
-            border-radius: 7px;
-            background: #fff !important;
-            background-image: none !important;
-            color: #0369a1 !important;
-            box-shadow: none !important;
-            font-family: inherit !important;
-            font-size: .8rem;
-            font-weight: 800;
-            cursor: pointer;
-        }
-
-        #fePage .fe-credentials-open:hover {
-            background: #eaf6ff !important;
-            border-color: #0369a1 !important;
-        }
-
-        #fePage .fe-credentials-overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 10050;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            background: rgba(15, 23, 42, .48);
-        }
-
-        #fePage .fe-credentials-dialog {
-            width: min(820px, 100%);
-            overflow: hidden;
-            border: 1px solid #c5dceb;
-            border-radius: 12px;
-            background: #fff;
-            box-shadow: 0 22px 60px rgba(15, 23, 42, .24);
-        }
-
-        #fePage .fe-credentials-modal-header {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 16px 20px;
-            border-left: 4px solid #0ea5e9;
-            border-bottom: 1px solid #b9d9ee;
-            background: #eaf6ff;
-        }
-
-        #fePage .fe-credentials-modal-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 38px;
-            height: 38px;
-            flex: 0 0 38px;
-            border: 1px solid #bae6fd;
-            border-radius: 8px;
-            background: #fff;
-            color: #0284c7;
-            font-size: 1rem;
-        }
-
-        #fePage .fe-credentials-modal-heading {
-            display: flex;
-            min-width: 0;
-            flex: 1;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        #fePage .fe-credentials-modal-heading .fe-credentials-title {
-            color: #0b3553;
-            font-size: 1rem;
-        }
-
-        #fePage .fe-credentials-modal-subtitle {
-            color: #64748b;
-            font-size: .76rem;
-        }
-
-        #fePage .fe-credentials-close {
-            width: 32px;
-            height: 32px;
-            padding: 0;
-            border: 0 !important;
-            background: transparent !important;
-            background-image: none !important;
-            color: #64748b !important;
-            box-shadow: none !important;
-            font-family: inherit !important;
-            font-size: 1.5rem;
-            line-height: 1;
-            cursor: pointer;
-        }
-
-        #fePage .fe-credentials-modal-body {
-            padding: 20px;
-        }
-
-        #fePage .fe-credentials-modal-body .fe-credential-col {
-            min-width: 0;
-            padding: 13px 14px;
-            border: 1px solid #d7e6f0;
-            border-radius: 8px;
-            background: #f8fbfd;
-        }
-
-        #fePage .fe-credentials-modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            padding: 12px 20px;
-            border-top: 1px solid #d7e6f0;
-            background: #f8fbfd;
-        }
-
-        #fePage .fe-credentials-footer-close {
-            min-height: 36px;
-            padding: 7px 14px;
-            border: 1px solid #7dd3fc !important;
-            border-radius: 6px;
-            background: #fff !important;
-            background-image: none !important;
-            color: #0369a1 !important;
-            box-shadow: none !important;
-            font-family: inherit !important;
-            font-size: .78rem;
-            font-weight: 700;
-            cursor: pointer;
         }
 
         #fePage .fe-count {
@@ -910,10 +668,10 @@
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
     <main id="fePage">
-        <header class="fe-header"><a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a efact</a>
+        <header class="fe-header"><asp:HyperLink ID="lnkAccesoProveedor" runat="server" CssClass="fe-btn radPreventDecorate" Target="_blank" rel="noopener noreferrer" NavigateUrl="https://efact.numericasoftware.com/" Text="Acceder a efact"></asp:HyperLink>
             <div>
                 <div class="fe-kicker">Servicio al Cliente</div>
-                <h1><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label></h1>
+                <h1 class="fe-service-title"><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label><asp:Label ID="lblClienteTitulo" runat="server" CssClass="fe-title-client" Visible="false" /></h1>
                 <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación electrónica E-fact.</p>
             </div>
             <div class="fe-system"><span class="fe-system-dot"></span>FACTURADOR</div>
@@ -1004,68 +762,27 @@
             <div class="fe-panel-heading">
                 <div class="fe-heading-group">
                     <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar Orden" CssClass="fe-panel-title"></asp:Label>
-                    <asp:HyperLink ID="lnkAccesoProveedor" runat="server" CssClass="fe-btn radPreventDecorate" Target="_blank" rel="noopener noreferrer" Visible="False"></asp:HyperLink>
+
                 </div>
             </div>
             <div class="fe-management-body">
                 <efact:Integracion ID="integracionEfact" runat="server" Visible="false" />
                 <asp:HiddenField ID="hfVentaId" runat="server" />
+                <div class="fe-service-tools">
+                <crm:DatosAccesoEfact ID="datosAccesoEfact" runat="server" Visible="false" />
+                <asp:Panel ID="pnlRequisitosPaquete" runat="server" Visible="false" CssClass="paquete-requisitos-launch">
+                    <button type="button" class="ve-boton radPreventDecorate" onclick="this.nextElementSibling.showModal();">Ver requisitos</button>
+                    <dialog class="paquete-ventana" aria-label="Requisitos del paquete de facturación">
+                        <div class="ve-modal-titulo"><h3>Requisitos del paquete de facturación</h3><button type="button" class="app-dialog-close" aria-label="Cerrar" onclick="this.closest('dialog').close();">&times;</button></div>
+                        <crm:VentaElectronicaDatos ID="datosPaquete" runat="server" OnArchivoActualizado="ReabrirRequisitosPaquete" />
+                        <asp:Label ID="lblRequisitosPaqueteMensaje" runat="server" CssClass="fe-help" role="status" />
+                        <asp:Button ID="btnGuardarRequisitosPaquete" runat="server" Text="Guardar requisitos" CssClass="ve-boton radPreventDecorate" CausesValidation="false" OnClick="GuardarRequisitosPaquete" />
+                    </dialog>
+                </asp:Panel>
+                </div>
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
                 <asp:HiddenField ID="hfNombreCliente" runat="server" />
-                <asp:Panel ID="pnlCredencialesProveedor" runat="server" CssClass="fe-credentials-launch" Visible="False">
-                    <button type="button" class="fe-credentials-open" onclick="return feAbrirCredenciales();">
-                        <span aria-hidden="true">&#128274;</span>
-                        VER DATOS DE ACCESO
-                    </button>
-
-                    <div id="feCredentialsModal" class="fe-credentials-overlay" role="dialog" aria-modal="true" aria-labelledby="lblCredTitulo" onclick="feCerrarCredencialesFondo(event);">
-                        <div class="fe-credentials-dialog">
-                            <div class="fe-credentials-modal-header">
-                                <span class="fe-credentials-modal-icon" aria-hidden="true">&#128274;</span>
-                                <div class="fe-credentials-modal-heading">
-                                    <asp:Label ID="lblCredTitulo" runat="server" ClientIDMode="Static" CssClass="fe-credentials-title" Text="ACCESO AL SERVICIO"></asp:Label>
-                                    <span class="fe-credentials-modal-subtitle">Usuario, contraseña y enlace registrados para el cliente</span>
-                                </div>
-                                <button type="button" class="fe-credentials-close" aria-label="Cerrar" onclick="feCerrarCredenciales();">&times;</button>
-                            </div>
-                            <div class="fe-credentials-modal-body">
-                                <div class="fe-credentials-grid">
-                                    <div class="fe-credential-col">
-                                        <span class="fe-credential-label">Usuario</span>
-                                        <asp:Label ID="lblCredUsuario" runat="server" CssClass="fe-credential-value"></asp:Label>
-                                    </div>
-                                    <div class="fe-credential-col">
-                                        <span class="fe-credential-label">Contraseña</span>
-                                        <div class="fe-credential-val-row">
-                                            <asp:Label ID="lblCredPassDisplay" runat="server" CssClass="fe-credential-value" data-masked="1" Text="••••••••"></asp:Label>
-                                            <button type="button" id="btnToggleCredPass" runat="server" class="fe-btn-toggle-pass radPreventDecorate" onclick="toggleCredPassword(this);">VER</button>
-                                        </div>
-                                    </div>
-                                    <div class="fe-credential-col">
-                                        <span class="fe-credential-label">Link</span>
-                                        <asp:HyperLink ID="lnkCredUrl" runat="server" CssClass="fe-credential-link" Target="_blank" rel="noopener noreferrer" Visible="False"></asp:HyperLink>
-                                        <asp:Label ID="lblCredUrlNoRegistrado" runat="server" CssClass="fe-credentials-empty" Text="Link de acceso no registrado." Visible="False"></asp:Label>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="fe-credentials-modal-footer">
-                                <button type="button" class="fe-credentials-footer-close" onclick="feCerrarCredenciales();">CERRAR</button>
-                            </div>
-                        </div>
-                    </div>
-                </asp:Panel>
-
-                <asp:Panel ID="pnlCredencialesVacio" runat="server" CssClass="fe-credentials-card" Visible="False">
-                    <div class="fe-credentials-header">
-                        <asp:Label ID="lblCredVacioTitulo" runat="server" CssClass="fe-credentials-title" Text="ACCESO AL SERVICIO"></asp:Label>
-                    </div>
-                    <div class="fe-credentials-empty">
-                        No existen credenciales registradas para este servicio.
-                    </div>
-                </asp:Panel>
-
-                <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial devoluciones</a>
                 <div class="fe-management-grid">
                     <div class="fe-field">
                         <label for="<%= txtReferenciaEfact.ClientID %>">NRO PROCESO</label>
@@ -1222,7 +939,7 @@
                         </asp:GridView>
                     </div>
                     <asp:Panel ID="pnlFacturasVacio" runat="server" CssClass="fe-invoice-empty">
-                        Aún no hay facturas registradas. Usa «Información del cliente» para agregar la primera.
+                        Aún no hay facturas registradas. La información se agrega al crear la venta.
                     </asp:Panel>
                 </section>
                 <div class="fe-management-actions">
@@ -1261,6 +978,7 @@
                     </div>
                 </div>
                 <div class="fe-return-actions">
+                    <asp:Button runat="server" Text="Guardar observación" CssClass="fe-btn radPreventDecorate" CausesValidation="false" OnClick="GuardarObservacionDevolucion" />
                     <asp:Button ID="btnCancelarDevolucion" runat="server" Text="CANCELAR" CssClass="fe-btn fe-btn--secondary radPreventDecorate" CausesValidation="False" OnClick="btnCancelarDevolucion_Click" />
                     <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="ENVIAR DEVOLUCIÓN" CssClass="fe-btn fe-btn--danger radPreventDecorate" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
                 </div>
@@ -1418,7 +1136,6 @@
             }
         </script>
 
-
         <section class="fe-panel" aria-labelledby="feBandejaTitulo">
             <div class="fe-panel-heading">
                 <div id="feBandejaTitulo" class="fe-panel-title">Bandeja de facturación electrónica</div>
@@ -1438,13 +1155,13 @@
                                     CommandName='<%# ObtenerComandoAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>'
                                     CommandArgument='<%# Eval("sec") %>' Text='<%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>'
                                     Visible='<%# PuedeMostrarAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>' CausesValidation="False" />
-                                <asp:Label runat="server" Text='<%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>'
+                                <asp:Label runat="server" CssClass="fe-row-unavailable" Text='<%# Server.HtmlEncode(Convert.ToString(Eval("Servicio"))) %>'
                                     Visible='<%# !PuedeMostrarAccion(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>' />
                             </ItemTemplate>
                         </asp:TemplateField>
                         <asp:BoundField DataField="FechaIngreso" HeaderText="Ingreso" DataFormatString="{0:dd/MM/yyyy}" />
                         <asp:BoundField DataField="FechaEntrega" HeaderText="Entrega" DataFormatString="{0:dd/MM/yyyy}" />
-                        
+
                         <asp:TemplateField HeaderText="Estado">
                             <ItemTemplate>
                                 <asp:DropDownList ID="ddlEstadoGestion" runat="server" CssClass="fe-select radPreventDecorate" AutoPostBack="true"
@@ -1462,13 +1179,6 @@
                             <asp:DropDownList ID="ddlAsignacionGestion" runat="server" CssClass="fe-select fe-assignment radPreventDecorate"
                                 AutoPostBack="true" CausesValidation="False" OnSelectedIndexChanged="AsignacionGestion_Changed" aria-label="Asignación" />
                         </ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Observación"><ItemTemplate>
-                            <button type="button" class="fe-observation-open radPreventDecorate" data-venta='<%# Eval("sec") %>'
-                                data-permite-observacion='<%# PuedeAgregarObservacionVenta(Eval("EstadoProceso"), Eval("AsignacionUsuario")) ? "1" : "0" %>'
-                                aria-label="Observación de la venta"><%# string.IsNullOrWhiteSpace(Convert.ToString(Eval("ObservacionVenta"))) ? "Agregar" : "Ver" %></button>
-                            <span class="fe-observation-text" hidden><%# Server.HtmlEncode(Convert.ToString(Eval("ObservacionVenta"))) %></span>
-                        </ItemTemplate></asp:TemplateField>
-                        <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:C2}" ItemStyle-CssClass="fe-money" />
                     </Columns>
                     <PagerStyle CssClass="pagination" />
                 </asp:GridView>
@@ -1483,7 +1193,7 @@
             <div class="fe-observation-dialog" role="dialog" aria-modal="true" aria-labelledby="feObservacionTitulo">
                 <div class="fe-observation-heading">
                     <h2 id="feObservacionTitulo">Observación de la venta</h2>
-                    <button type="button" class="fe-observation-close fe-btn fe-btn--secondary radPreventDecorate">Cerrar</button>
+                    <button type="button" class="fe-observation-close fe-btn fe-btn--secondary radPreventDecorate app-dialog-close" aria-label="Cerrar" title="Cerrar">&times;</button>
                 </div>
                 <p class="fe-observation-body"></p>
                 <div class="fe-observation-editor" hidden>
@@ -1498,58 +1208,9 @@
         </div>
         <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
-    <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261014-observacion") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261015-compacto") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261015-observacion-editable") %>"></script>
 
     <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261014-combinacion") %>"></script>
-    <script type="text/javascript">
-        function feAbrirCredenciales() {
-            var modal = document.getElementById('feCredentialsModal');
-            if (!modal) return false;
-            modal.style.display = 'flex';
-            var cerrar = modal.querySelector('.fe-credentials-close');
-            if (cerrar) cerrar.focus();
-            return false;
-        }
 
-        function feCerrarCredenciales() {
-            var modal = document.getElementById('feCredentialsModal');
-            if (!modal) return;
-            modal.style.display = 'none';
-            var span = modal.querySelector('.fe-credential-value[data-pass]');
-            var boton = modal.querySelector('.fe-btn-toggle-pass');
-            if (span && span.getAttribute('data-pass')) {
-                span.textContent = '••••••••';
-                span.setAttribute('data-masked', '1');
-                if (boton) boton.textContent = 'VER';
-            }
-        }
-
-        function feCerrarCredencialesFondo(evento) {
-            if (evento && evento.target === evento.currentTarget)
-                feCerrarCredenciales();
-        }
-
-        function toggleCredPassword(btn) {
-            if (!btn) return;
-            var wrap = btn.closest('.fe-credential-val-row');
-            if (!wrap) return;
-            var span = wrap.querySelector('.fe-credential-value');
-            if (!span) return;
-            var pass = span.getAttribute('data-pass') || '';
-            var isMasked = span.getAttribute('data-masked') === '1';
-            if (isMasked) {
-                span.textContent = pass;
-                span.setAttribute('data-masked', '0');
-                btn.textContent = 'OCULTAR';
-            } else {
-                span.textContent = '••••••••';
-                span.setAttribute('data-masked', '1');
-                btn.textContent = 'VER';
-            }
-        }
-
-        document.addEventListener('keydown', function (evento) {
-            if (evento.key === 'Escape') feCerrarCredenciales();
-        });
-    </script>
 </asp:Content>

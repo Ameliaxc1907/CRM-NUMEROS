@@ -63,7 +63,7 @@ namespace AspxMvc.GestionTributaria
                         + " GTSERVICIOS ON GTCLIENTEPERIODSERV.idServicio = GTSERVICIOS.idServicio LEFT OUTER JOIN "
                         + " GTSERVICIOTIPO ON GTCLIENTEPERIODSERV.idServicioTipo = GTSERVICIOTIPO.idTipoServicio LEFT OUTER JOIN "
                         + " CLIENTES ON GTCLIENTEPERIODSERV.idCliente = CLIENTES.codCliente LEFT OUTER JOIN "
-                        + " Usuario ON CLIENTES.idVendedor = Usuario.usu_secuencial AND Usuario.tipoUsuario in (2,3) "
+                        + " Usuario ON CLIENTES.idVendedor = Usuario.usu_secuencial " + (AccesoAdministrador.Actual ? "" : " AND Usuario.tipoUsuario in (2,3) ")
                         + " where GTCLIENTEPERIODSERV.estado = 'true' and CLIENTES.estado = 'A' " + cond
                         + " order by CLIENTES.nombreRazonSocial, GTSERVICIOS.descripcion", null).Tables[0];
 
@@ -222,14 +222,15 @@ namespace AspxMvc.GestionTributaria
             if (string.IsNullOrWhiteSpace(nombre))
                 return false;
             string nombreNormalizado = nombre.Trim().ToUpper();
-            return !nombreNormalizado.Contains("OFICINA") && !nombreNormalizado.Contains("SERVICIO AL CLIENTE");
+            return AccesoAdministrador.Actual || (!nombreNormalizado.Contains("OFICINA") && !nombreNormalizado.Contains("SERVICIO AL CLIENTE"));
         }
 
         string obtenerNombreAsesorUsuario(int idUsuario)
         {
             if (idUsuario <= 0)
                 return "";
-            Datos.Usuario usuario = db.Usuario.FirstOrDefault(a => a.usu_secuencial == idUsuario && (a.tipoUsuario == 2 || a.tipoUsuario == 3));
+            bool administrador = AccesoAdministrador.Actual;
+            Datos.Usuario usuario = db.Usuario.FirstOrDefault(a => a.usu_secuencial == idUsuario && (administrador || a.tipoUsuario == 2 || a.tipoUsuario == 3));
             if (usuario == null || !asesorValido(usuario.usu_nombre))
                 return "";
             return usuario.usu_nombre;
@@ -502,7 +503,7 @@ namespace AspxMvc.GestionTributaria
         {
             sqlMetodos sql = new sqlMetodos();
             DataTable dt;
-            dt = sql.EjecutarConsulta("select usu_nombre, usu_secuencial from usuario where tipoUsuario in(2,3,6,13) and usu_estado = 'A' order by usu_nombre", null).Tables[0];
+            dt = global::AspxMvc.Clases.AccesoAdministrador.UsuariosActivos(2, 3, 6, 13);
             cbxVendedor2.DataTextField = "usu_nombre";
             cbxVendedor2.DataValueField = "usu_secuencial";
             cbxVendedor2.DataSource = dt;

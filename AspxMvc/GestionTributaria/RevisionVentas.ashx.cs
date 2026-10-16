@@ -169,7 +169,7 @@ namespace AspxMvc.GestionTributaria
             if (estado == 6 && esOrden)
                 return "~/GestionTributaria/ordenesdevoluciones.aspx?venta=" + venta;
             return "~/GestionTributaria/PrincipalFlujo.aspx?devueltos=1"
-                + (estado == 7 ? "&gestiones=COMERCIAL" : estado == 3 ? "&gestiones=SERVICIO_CLIENTE" : estado == 11 ? "&gestiones=COBRANZA" : "");
+                + (estado == 7 ? "&gestiones=COMERCIAL" : estado == 3 ? "&gestiones=SERVICIO_CLIENTE" : estado == 11 ? "&gestiones=COBRANZA" : estado == 6 ? "&gestiones=ANALISIS" : "");
         }
     }
 }

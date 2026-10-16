@@ -43,7 +43,7 @@
             font-weight: 500 !important;
             color: white !important;
         }
-        .btn-save { background-color: #28a745 !important; margin-right: 5px !important; }
+        .btn-save { background-color: #e8f2ff !important; margin-right: 5px !important;  color: #1e527a;}
         .btn-cancel { background-color: #6c757d !important; }
 
         /* Sacar el popup del flujo para que no ensanche las celdas */

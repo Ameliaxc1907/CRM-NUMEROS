@@ -8,8 +8,7 @@ if (!$SkipBuild) {
 
 # Compila los métodos reales con controles WebForms y dependencias aisladas: no carga Web.config ni ejecuta SQL.
 $source = [IO.File]::ReadAllText((Join-Path $projectRoot 'GestionTributaria\GTVENTAS.FacturacionElectronica.cs'))
-$header = $source.Substring(0, $source.IndexOf('        private bool EsServicioElectronicoRevision()'))
-$header = $header.Replace('public partial class GTVENTAS', 'public partial class GTVENTAS : System.Web.UI.Page')
+$header = "using System;`nusing System.Collections.Generic;`nusing System.Globalization;`nusing System.Linq;`nusing System.Web.UI.WebControls;`nnamespace AspxMvc { public partial class GTVENTAS : System.Web.UI.Page {`n"
 $plans = $source.Substring($source.IndexOf('        private sealed class PlanFacturacionElectronica'))
 $mainSource = [IO.File]::ReadAllText((Join-Path $projectRoot 'GestionTributaria\GTVENTAS.aspx.cs'))
 $totalStart = $mainSource.IndexOf('        void calculoTotal()')

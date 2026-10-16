@@ -1403,7 +1403,7 @@
 
                                             <asp:LinkButton ID="btnToggle" runat="server"
                                                 OnClientClick="togglePassword(this); return false;"
-                                                Style="text-decoration: none; font-size: 1.1rem;">
+                                                style="text-decoration: none; font-size: 1.1rem;">
                                         👁️
                                             </asp:LinkButton>
 
@@ -1556,7 +1556,7 @@
                     
                 </div>
                 <div style ="text-align:center; padding:20px">
-                    <asp:Button ID="btnCerrarHis" runat="server" Text="Cerrar" OnClick="btnCerrarHis_Click"/>
+                    <asp:Button ID="btnCerrarHis" runat="server" Text="×" OnClick="btnCerrarHis_Click" CssClass="app-dialog-close" aria-label="Cerrar" ToolTip="Cerrar"/>
                 </div>
             </ContentTemplate>
         </telerik:RadWindow>

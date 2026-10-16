@@ -257,7 +257,7 @@ WHERE       (RIGHT(codigo, 1) &lt;&gt; '.')"></asp:SqlDataSource>
                                     <tr>
                                         <td colspan="2" style="text-align: center">
                                             <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Agregar Banco" />
-                                            <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="Cerrar" />
+                                            <asp:Button ID="Button4" runat="server" OnClick="Button4_Click" Text="×" CssClass="app-dialog-close" aria-label="Cerrar" ToolTip="Cerrar" />
                                         </td>
                                     </tr>
                                 </table>

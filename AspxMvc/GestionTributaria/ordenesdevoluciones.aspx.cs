@@ -27,6 +27,8 @@ namespace AspxMvc.GestionTributaria
                 Response.Redirect("~/PaginasUsuarios/IngresoSistema.aspx");
                 return;
             }
+            if (Clases.AccesoAdministrador.Actual)
+                dsComercial.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
             if (!IsPostBack)
             {
                 CargarServicios();

@@ -162,7 +162,7 @@
                                     <asp:FileUpload ID="fuCrmEnviadoWA" runat="server" style="font-size:11px; max-width:130px;" />
                                     <div style="display:flex; gap:5px;">
                                         <asp:Button ID="btnRegistrarWAEnviado" runat="server" Text="?? Confirmar" CssClass="op-btn op-btn-light" style="font-size:11px; padding:3px 8px;" OnClick="btnRegistrarWAEnviado_Click" CausesValidation="false" />
-                                        <button type="button" class="op-btn op-btn-primary" onclick="sendWhatsApp()" style="background:#25D366; font-size:11px; padding:3px 8px;">?? Abrir Web</button>
+                                        <button type="button" class="op-btn op-btn-primary" onclick="sendWhatsApp()" style="background: #e8f2ff; font-size:11px; padding:3px 8px; color: #1e527a;">?? Abrir Web</button>
                                     </div>
                                 </div>
                             </div>

@@ -1106,7 +1106,7 @@ FROM            CONTPLANCUENTAS"></asp:SqlDataSource>
                 </asp:Panel>
                 <div style="text-align: center">
 
-                    <asp:Button runat="server" ID="Button7" Text="Cerrar" />
+                    <asp:Button runat="server" ID="Button7" Text="×" CssClass="app-dialog-close" aria-label="Cerrar" ToolTip="Cerrar" />
 
                 </div>
             </ContentTemplate>
@@ -1378,7 +1378,7 @@ WHERE       (RIGHT(codigo, 1) &lt;&gt; '.')"></asp:SqlDataSource>
                                     <tr>
                                         <td colspan="2" style="text-align: center">
                                             <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Agregar Banco" />
-                                            <asp:Button ID="Button4" runat="server" Text="Cerrar" OnClick="Button4_Click" />
+                                            <asp:Button ID="Button4" runat="server" Text="×" OnClick="Button4_Click" CssClass="app-dialog-close" aria-label="Cerrar" ToolTip="Cerrar" />
                                         </td>
                                     </tr>
                                 </table>

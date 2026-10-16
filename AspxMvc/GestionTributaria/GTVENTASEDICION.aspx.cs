@@ -303,7 +303,7 @@ namespace AspxMvc.GestionTributaria
         {
             sqlMetodos sql = new sqlMetodos();
             DataTable dt;
-            dt = sql.EjecutarConsulta("select usu_nombre, usu_secuencial from usuario where tipoUsuario in(5,8)", null).Tables[0];
+            dt = global::AspxMvc.Clases.AccesoAdministrador.UsuariosActivos(5, 8);
             ddlEjecutivoCuenta.DataTextField = "usu_nombre";
             ddlEjecutivoCuenta.DataValueField = "usu_secuencial";
             ddlEjecutivoCuenta.DataSource = dt;
@@ -505,7 +505,7 @@ namespace AspxMvc.GestionTributaria
         {
             sqlMetodos sql = new sqlMetodos();
             DataTable dt;
-            dt = sql.EjecutarConsulta("select usu_nombre, usu_secuencial from usuario where tipoUsuario in(2,3,6,13) and usu_estado = 'A' order by usu_nombre", null).Tables[0];
+            dt = global::AspxMvc.Clases.AccesoAdministrador.UsuariosActivos(2, 3, 6, 13);
             cbxVendedor2.DataTextField = "usu_nombre";
             cbxVendedor2.DataValueField = "usu_secuencial";
             cbxVendedor2.DataSource = dt;

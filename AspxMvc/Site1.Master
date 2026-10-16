@@ -9,7 +9,7 @@
     </asp:ContentPlaceHolder>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/Content/corporate-ui.css?v=20260827-blue-buttons" rel="stylesheet" runat="server" />
-    <link href="~/Content/theme-polish.css?v=20260907-blue-buttons5" rel="stylesheet" runat="server" />
+    <link href="~/Content/theme-polish.css?v=20261015-soft-blue-buttons" rel="stylesheet" runat="server" />
     <link href="~/Content/tailwind.generated.css?v=20260601" rel="stylesheet" runat="server" />
     <link href="~/Content/app-loader.css?v=20260518a" rel="stylesheet" runat="server" />
     <link href="~/Content/worker-finalizacion.css?v=20260915b" rel="stylesheet" runat="server" />
@@ -357,14 +357,14 @@
             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
         }
         .app-header-btn.attendance-btn {
-            background: #f0fdf4;
-            border-color: #bbf7d0;
-            color: #16a34a;
+            background: #e8f2ff;
+            border-color: #b7d3f2;
+            color: #1e527a;
         }
         .app-header-btn.attendance-btn:hover {
-            background: #dcfce7;
-            border-color: #86efac;
-        }
+            background: #e8f2ff;
+            border-color: #b7d3f2;
+         color: #1e527a;}
         .app-topbar-divider {
             width: 1px;
             height: 24px;
@@ -496,7 +496,7 @@
         }
         .btn-clock:hover:not(:disabled) { background: #f8fafc; border-color: #0e6687; }
         .btn-clock:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
-        .btn-clock.completed { border-left: 5px solid #16a34a; background: #f0fdf4; }
+        .btn-clock.completed { border-left: 5px solid #b7d3f2; background: #e8f2ff;  color: #1e527a;}
         .attendance-comment-box {
             text-align: left;
             margin: 0 0 10px 0;
@@ -835,9 +835,9 @@
                 <main class="app-content app-main-panel">
                     <div id="crm-return-alert-host">
                         <div id="crm-return-current-alerts"><asp:Literal ID="litTramitesDevueltos" runat="server" EnableViewState="false"></asp:Literal></div>
-                        <asp:Literal ID="litRenovaciones" runat="server" EnableViewState="false" />
                         <asp:Literal ID="litAlertasFirmaElectronica" runat="server" EnableViewState="false"></asp:Literal>
                     </div>
+                    <asp:Literal ID="litRenovaciones" runat="server" EnableViewState="false" />
                     <asp:Literal ID="litAlertasCRM" runat="server"></asp:Literal>
                     <asp:ContentPlaceHolder ID="MainContent" runat="server">
                     </asp:ContentPlaceHolder>
@@ -1091,7 +1091,7 @@
     <script src="<%= ResolveUrl("~/Scripts/commercial-reference-ui.js?v=20260716d") %>" defer></script>
     <script src="<%= ResolveUrl("~/Scripts/app-loader.js?v=20261006b") %>" defer></script>
     <div id="crmHistorialModal" hidden role="dialog" aria-modal="true" aria-labelledby="crmHistorialTitulo">
-        <section class="crm-history-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crmHistorialTitulo">Historial de devoluciones y retornos</h2><button id="crmHistorialCerrar" type="button" onclick="crmCerrarHistorial()" aria-label="Cerrar historial">Cerrar</button></div><div id="crmHistorialContenido" aria-live="polite"></div></section>
+        <section class="crm-history-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crmHistorialTitulo">Historial de devoluciones y retornos</h2><button id="crmHistorialCerrar" type="button" onclick="crmCerrarHistorial()" aria-label="Cerrar historial" class="app-dialog-close" title="Cerrar">&times;</button></div><div id="crmHistorialContenido" aria-live="polite"></div></section>
     </div>
     <script>window.crmRevisionVentasEndpoint = '<%= ResolveUrl("~/GestionTributaria/RevisionVentas.ashx") %>';</script>
     <script src="<%= ResolveUrl("~/Scripts/revision-ventas.js?v=20261014-renovaciones-alerta") %>"></script>

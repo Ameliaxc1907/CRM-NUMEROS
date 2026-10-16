@@ -420,8 +420,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -1526,9 +1526,9 @@
             border-color: #7dd3fc !important;
         }
         .btn-copy-cred.copied {
-            background: #dcfce7 !important;
-            border-color: #86efac !important;
-            color: #15803d !important;
+            background: #e8f2ff !important;
+            border-color: #b7d3f2 !important;
+            color: #1e527a !important;
         }
     </style>
 </asp:Content>
@@ -2552,7 +2552,7 @@
                 </div>
                 <div class="flujo-modal-footer">
                     <asp:HyperLink ID="lnkEditarDetallesCliente" runat="server" Text="Editar datos del cliente" CssClass="btn-action-primary" Target="_blank" />
-                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarClavesModal(); return false;">Cerrar</a>
+                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss app-dialog-close" onclick="cerrarClavesModal(); return false;" aria-label="Cerrar" title="Cerrar">&times;</a>
                 </div>
             </div>
         </div>
@@ -2573,7 +2573,7 @@
                     </div>
                 </div>
                 <div class="flujo-modal-footer">
-                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarModalEspecificaciones(); return false;">Cerrar</a>
+                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss app-dialog-close" onclick="cerrarModalEspecificaciones(); return false;" aria-label="Cerrar" title="Cerrar">&times;</a>
                 </div>
             </div>
         </div>
@@ -2599,7 +2599,7 @@
                     <a href="#" id="modalSolicitudHistorial" class="crm-history-link">Historial</a>
                 </div>
                 <div class="flujo-modal-footer">
-                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarModalSolicitud(); return false;">Cerrar</a>
+                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss app-dialog-close" onclick="cerrarModalSolicitud(); return false;" aria-label="Cerrar" title="Cerrar">&times;</a>
                 </div>
             </div>
         </div>
@@ -2635,7 +2635,7 @@
                     </div>
                 </div>
                 <div class="flujo-modal-footer" style="padding: 10px 18px; border-top: 1px solid #f1f5f9; text-align: right;">
-                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss" onclick="cerrarModalOpcionesCliente(); return false;">Cerrar</a>
+                    <a href="javascript:void(0);" role="button" class="btn-action-secondary btn-modal-dismiss app-dialog-close" onclick="cerrarModalOpcionesCliente(); return false;" aria-label="Cerrar" title="Cerrar">&times;</a>
                 </div>
             </div>
         </div>

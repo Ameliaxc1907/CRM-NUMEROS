@@ -18,6 +18,7 @@ namespace AspxMvc.GestionTributaria
         protected Label lblRequisitosFirma;
         protected Button btnGuardarRequisitosFirma;
         protected HistorialCliente historialCliente;
+        protected Label lblClienteTitulo;
         private const int TamanoMaximoEvidencia = 8 * 1024 * 1024;
         private static readonly HashSet<string> ExtensionesEvidencia = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -49,6 +50,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             txtBuscar.Attributes["list"] = "firmaSugerenciasBusqueda";
+            historialCliente.RegistrarApertura(btnHistorialCorreos);
             chkCorreoAdjuntarEvidencia.InputAttributes["class"] = "radPreventDecorate";
 
             if (!IsPostBack)
@@ -154,7 +156,6 @@ namespace AspxMvc.GestionTributaria
             lista.DataTextField = "Value";
             lista.DataBind();
             lista.Items.Insert(0, new ListItem("Sin asignar", "0"));
-            lista.Items[0].Attributes["disabled"] = "disabled";
             int asignado = LeerEntero(fila["AsignacionUsuario"]);
             var seleccionado = lista.Items.FindByValue(asignado.ToString(CultureInfo.InvariantCulture));
             if (seleccionado != null) seleccionado.Selected = true;
@@ -353,6 +354,19 @@ namespace AspxMvc.GestionTributaria
         protected void btnCancelarDevolucion_Click(object sender, EventArgs e)
         {
             pnlDevolucion.Visible = false;
+        }
+
+        protected DatosAccesoEfact datosAccesoEfact;
+
+        protected void GuardarObservacionDevolucion(object sender, EventArgs e)
+        {
+            try
+            {
+                FacturacionElectronicaFlujoService.AgregarObservacion(LeerEntero(hfVentaId.Value), UsuarioActual, txtMotivoDevolucion.Text);
+                txtMotivoDevolucion.Text = string.Empty;
+                MostrarMensaje("Observación registrada en el historial de devoluciones.", true);
+            }
+            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
         }
 
         protected void btnConfirmarDevolucion_Click(object sender, EventArgs e)
@@ -609,6 +623,7 @@ namespace AspxMvc.GestionTributaria
         {
             int estado = LeerEntero(estadoProceso);
             int asignado = LeerEntero(asignacionUsuario);
+            if (estado == 2 || estado == 6 || estado == 7 || estado == 11) return string.Empty;
             if (EsConsultaSupervisor) return "VerGestion";
             if (EsAdministrador && estado != FacturacionElectronicaFlujoService.EstadoProceso) return "VerGestion";
             if (estado == 1 && LeerEntero(tieneGestion) == 1)
@@ -680,6 +695,12 @@ namespace AspxMvc.GestionTributaria
 
             DataRow fila = datos.Rows[0];
             int estado = LeerEntero(fila["estadoProceso"]);
+            if (estado == 2 || estado == 6 || estado == 7 || estado == 11)
+            {
+                pnlGestion.Visible = false;
+                MostrarMensaje("La orden está en otro departamento. Podrá abrirla cuando retorne a Servicio al Cliente.", false);
+                return;
+            }
             if (!soloLectura && estado != FacturacionElectronicaFlujoService.EstadoProceso)
             {
                 MostrarMensaje("La orden ya no está activa en Servicio al Cliente.", false);
@@ -697,6 +718,7 @@ namespace AspxMvc.GestionTributaria
             CargarRequisitosFirma(ventaId, soloLectura);
 
             hfVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
+            datosAccesoEfact.Cargar(LeerEntero(fila["idCliente"]));
             lblClienteGestion.Text = HttpUtility.HtmlEncode(Convert.ToString(fila["Cliente"]));
             ((Controls.EfactIntegracionPanel)pnlGestion.FindControl("integracionEfact")).Preparar(LeerEntero(fila["idCliente"]), "FIRMA", ventaId);
             lblGestionTitulo.Text = soloLectura ? (estado == 1 ? "Cierre de la firma electrónica" : "Consultar firma electrónica") : "Gestionar firma electrónica";
@@ -801,6 +823,13 @@ namespace AspxMvc.GestionTributaria
             hfTelefonoCliente.Value = string.Empty;
             hfCorreoCliente.Value = string.Empty;
             hfNombreCliente.Value = string.Empty;
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            lblClienteTitulo.Text = pnlGestion.Visible ? lblClienteGestion.Text : string.Empty;
+            lblClienteTitulo.Visible = !string.IsNullOrEmpty(lblClienteTitulo.Text);
+            base.OnPreRender(e);
         }
 
         private void CargarContactoCliente(int ventaId, string evidencia)
@@ -985,24 +1014,11 @@ namespace AspxMvc.GestionTributaria
 
         private void CargarComerciales()
         {
-            ddlComercialDevolucion.Items.Clear();
-            ddlComercialDevolucion.Items.Add(new ListItem("Todos", "0"));
-            using (SqlConnection conexion = new SqlConnection(cadenaConexion))
-            using (SqlCommand comando = new SqlCommand(@"
-                SELECT usu_secuencial, usu_nombre
-                  FROM Usuario
-                 WHERE usu_estado = 'A' AND tipoUsuario IN (2, 3)
-                 ORDER BY usu_nombre", conexion))
-            {
-                conexion.Open();
-                using (SqlDataReader lector = comando.ExecuteReader())
-                {
-                    while (lector.Read())
-                        ddlComercialDevolucion.Items.Add(new ListItem(
-                            Convert.ToString(lector["usu_nombre"]),
-                            Convert.ToString(lector["usu_secuencial"])));
-                }
-            }
+            ddlComercialDevolucion.DataTextField = "usu_nombre";
+            ddlComercialDevolucion.DataValueField = "usu_secuencial";
+            ddlComercialDevolucion.DataSource = Clases.AccesoAdministrador.UsuariosActivos(2, 3);
+            ddlComercialDevolucion.DataBind();
+            ddlComercialDevolucion.Items.Insert(0, new ListItem("Todos", "0"));
         }
 
         private void CargarVentas()

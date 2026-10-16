@@ -32,7 +32,7 @@ Get-ChildItem -LiteralPath (Join-Path $projectRoot 'bin') -Filter '*.dll' | Copy
 [xml]$model = Get-Content -LiteralPath (Join-Path $projectRoot 'Datos\Model1.edmx') -Raw
 $namespaces = [Xml.XmlNamespaceManager]::new($model.NameTable)
 $namespaces.AddNamespace('s', 'http://schemas.microsoft.com/ado/2009/11/edm/ssdl')
-$tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES','Mensajes','GTPAGOSERVICIOS')
+$tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES','PERMISO','Mensajes','GTPAGOSERVICIOS')
 $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) {
     if ($tables -notcontains $table.GetAttribute('Name')) { continue }
     $columns = foreach ($column in $table.SelectNodes('s:Property', $namespaces)) {
@@ -90,6 +90,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de estados de Servicio al Cl
 1..2 | ForEach-Object {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261005_001_revision_ventas.sql')
     if ($LASTEXITCODE -ne 0) { throw 'Falló la migración o su segunda ejecución' }
+}
+1..2 | ForEach-Object {
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261015_001_datos_paquete_facturacion.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de datos del paquete' }
 }
 $configuration = @"
 <?xml version="1.0" encoding="utf-8"?><configuration><configSections><section name="entityFramework" type="System.Data.Entity.Internal.ConfigFile.EntityFrameworkSection, EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" requirePermission="false" /></configSections><connectionStrings><add name="DB_9AE444_facturacionAvConnectionString" providerName="System.Data.SqlClient" connectionString="$connection" /><add name="DB_9AE444_facturacionAvEntities" providerName="System.Data.EntityClient" connectionString="metadata=res://*/Datos.Model1.csdl|res://*/Datos.Model1.ssdl|res://*/Datos.Model1.msl;provider=System.Data.SqlClient;provider connection string=&quot;$connection&quot;" /></connectionStrings><entityFramework><providers><provider invariantName="System.Data.SqlClient" type="System.Data.Entity.SqlServer.SqlProviderServices, EntityFramework.SqlServer" /></providers></entityFramework></configuration>

@@ -106,7 +106,7 @@
                     </div>
                 </section>
             </div>
-            <div class="ta-modal-actions"><span class="ta-modal-actions-note">Cerrar conserva toda la gestión. Finalizar mueve el caso a Seguimiento.</span><div class="ta-modal-action-group"><asp:Button ID="btnCancelarGestion" runat="server" Text="Cerrar" CssClass="ta-btn ta-btn-secondary" CausesValidation="false" OnClick="btnCancelarGestion_Click" /><asp:Button ID="btnConfirmarGestion" runat="server" Text="Finalizar y enviar" CssClass="ta-btn ta-btn-primary" CausesValidation="false" OnClick="btnConfirmarGestion_Click" /></div></div>
+            <div class="ta-modal-actions"><span class="ta-modal-actions-note">Cerrar conserva toda la gestión. Finalizar mueve el caso a Seguimiento.</span><div class="ta-modal-action-group"><asp:Button ID="btnCancelarGestion" runat="server" Text="×" CssClass="ta-btn ta-btn-secondary app-dialog-close" CausesValidation="false" OnClick="btnCancelarGestion_Click" aria-label="Cerrar" ToolTip="Cerrar" /><asp:Button ID="btnConfirmarGestion" runat="server" Text="Finalizar y enviar" CssClass="ta-btn ta-btn-primary" CausesValidation="false" OnClick="btnConfirmarGestion_Click" /></div></div>
         </div>
     </asp:Panel>
     <script type="text/javascript">function taAlternarNumeroTramite(c){var p=document.getElementById('pnlNumeroTramite');if(!p)return;p.className='ta-modal-number'+(c.checked?'':' is-hidden');if(c.checked){var i=p.querySelector("input[type='text']");if(i)i.focus();}}</script>

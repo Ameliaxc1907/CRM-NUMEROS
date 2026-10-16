@@ -46,6 +46,21 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Clases\AccesosFacturacion.cs" />
+    <Compile Include="GestionTributaria\DatosAccesoEfact.ascx.cs">
+      <DependentUpon>DatosAccesoEfact.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Content Include="GestionTributaria\DatosAccesoEfact.ascx" />
+    <Content Include="Scripts\clientes-navegacion.js" />
+    <Compile Include="GestionTributaria\VentaElectronicaDatosService.cs" />
+    <Compile Include="GestionTributaria\VentaElectronicaDatos.ascx.cs">
+      <DependentUpon>VentaElectronicaDatos.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Content Include="GestionTributaria\VentaElectronicaDatos.ascx" />
+    <Content Include="Content\venta-electronica-datos.css" />
+    <Content Include="Scripts\venta-electronica-datos.js" />
+    <Content Include="db\20261015_001_datos_paquete_facturacion.sql" />
     <Compile Include="Clases\FiltrosAutomaticos.cs" />
     <Content Include="Scripts\filtros-automaticos.js" />
     <Compile Include="GestionTributaria\ClienteCorreoService.cs" />
@@ -796,6 +811,7 @@
     <Compile Include="Clases\SriInterface.cs" />
     <Compile Include="Clases\valida.cs" />
     <Compile Include="Clases\validaAccesos.cs" />
+    <Compile Include="Clases\AccesoAdministrador.cs" />
     <Compile Include="Compras\ComprasAdministracion.aspx.cs">
       <DependentUpon>ComprasAdministracion.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

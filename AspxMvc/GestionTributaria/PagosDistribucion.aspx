@@ -341,8 +341,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -653,7 +653,7 @@
     </div>
 
     <div class="distribution-actions">
-        <asp:Button ID="Button1" runat="server" Text="Pagar" OnClick="Button1_Click" style="background-color: #10b981; color: white; border: none; padding: 12px 45px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-right: 15px;" />
+        <asp:Button ID="Button1" runat="server" Text="Pagar" OnClick="Button1_Click" style="background-color: #e8f2ff; color: #1e527a; border: none; padding: 12px 45px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-right: 15px;" />
         <asp:Button ID="Button2" runat="server" OnClick="Button2_Click" Text="Nuevo" style="background-color: #64748b; color: white; border: none; padding: 12px 45px; border-radius: 6px; font-weight: bold; cursor: pointer;" />
     </div>
 </div>

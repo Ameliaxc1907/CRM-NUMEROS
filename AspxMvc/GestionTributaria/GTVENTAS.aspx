@@ -1,5 +1,6 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
+<%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <asp:PlaceHolder ID="phRenovacionPopupHead" runat="server" Visible="false">
@@ -21,6 +22,7 @@
             }
         </script>
     </asp:PlaceHolder>
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261016-paquete-checks") %>" />
     <script type="text/javascript">
         function permitirNumeroDecimal(e, input) {
             var key = e.key || String.fromCharCode(e.which || e.keyCode);
@@ -738,8 +740,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -2545,12 +2547,22 @@
                                     </asp:Panel>
                                 </asp:Panel>
 
+                                <crm:VentaElectronicaDatos ID="datosElectronicos" runat="server" Visible="false" />
                                 <asp:Panel ID="pnlRequisitos" runat="server" Visible="False" CssClass="requirements-panel contabilidad-requirements-panel service-requirements-panel crm-section" Style="margin-bottom: 20px;">
                                     <div class="req-title crm-section-header">REQUISITOS</div>
                                     <div class="req-content crm-section-body crm-scroll-region">
-                                                                            <div class="requirements-firma-type">
+                                                                            <div id="pnlFirmaEleccion" runat="server" visible="false" class="firma-eleccion">
+    <section class="firma-opcion" data-firma-tipo="NATURAL">
+        <a href="#" class="firma-opcion-boton" onclick="document.getElementById('<%= ddlTipoRequisitosFirma.ClientID %>').value='NATURAL'; __doPostBack('<%= ddlTipoRequisitosFirma.UniqueID %>',''); return false;">Persona natural</a>
+        <asp:Literal ID="requisitosFirmaNatural" runat="server" />
+    </section>
+    <section class="firma-opcion" data-firma-tipo="EMPRESA">
+        <a href="#" class="firma-opcion-boton" onclick="document.getElementById('<%= ddlTipoRequisitosFirma.ClientID %>').value='EMPRESA'; __doPostBack('<%= ddlTipoRequisitosFirma.UniqueID %>',''); return false;">Persona jurídica</a>
+        <asp:Literal ID="requisitosFirmaJuridica" runat="server" />
+    </section>
+</div><div class="requirements-firma-type firma-selector-oculto">
                                         <asp:DropDownList ID="ddlTipoRequisitosFirma" runat="server" Visible="false" CssClass="input-modern" AutoPostBack="true" OnSelectedIndexChanged="TipoRequisitosFirma_Changed" aria-label="Tipo de requisitos de firma">
-                                            <asp:ListItem Value="NATURAL">Persona natural</asp:ListItem><asp:ListItem Value="EMPRESA">Sociedad</asp:ListItem>
+                                            <asp:ListItem Value="NATURAL">Persona natural</asp:ListItem><asp:ListItem Value="EMPRESA">Persona jurídica</asp:ListItem>
                                         </asp:DropDownList>
                                         <asp:Button ID="btnCambiarTipoRequisitosFirma" runat="server" Visible="false" Text="Cambiar requisitos" CssClass="btn-modern" CausesValidation="false" OnClick="TipoRequisitosFirma_Changed" />
                                     </div><telerik:RadGrid ID="rdgRequisitos" runat="server" AllowPaging="True" AllowSorting="True" Culture="es-ES" PageSize="50" CssClass="grid-requisitos">
@@ -3598,6 +3610,7 @@
             <asp:HyperLink ID="lnkVolverRenovaciones" runat="server" NavigateUrl="~/GestionTributaria/Renovaciones.aspx?vista=GESTIONAR" Text="Volver a Gestionar" />
         </div>
     </asp:Panel>
+    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261015-compacto") %>"></script>
     <asp:UpdateProgress ID="UpdateProgress1" runat="server">
         <ProgressTemplate>
             <div style="position: fixed; text-align: center; height: 100%; width: 100%; top: 0; right: 0; left: 0; z-index: 9999; background-color: rgba(0,0,0,0.5);">

@@ -349,7 +349,7 @@
         .open-link { padding: 0; border: 0; color: var(--blue-700); background: transparent; font-size: 10px; font-weight: 800; text-decoration: none; cursor: pointer; }
         .content-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
         .content-actions form { margin: 0; }
-        .confirm-button { padding: 5px 8px; border: 1px solid #b9d8cb; border-radius: 8px; color: var(--green); background: #f3fbf7; font-size: 9px; font-weight: 800; cursor: pointer; }
+        .confirm-button { padding: 5px 8px; border: 1px solid #b7d3f2; border-radius: 8px; color: #1e527a; background: #e8f2ff; font-size: 9px; font-weight: 800; cursor: pointer; }
         .progress-label { color: var(--muted); font-size: 9px; font-weight: 800; text-transform: uppercase; }
         .progress-label[data-state="completado"] { color: var(--green); }
         .progress-label[data-state="pendiente_revision"], .progress-label[data-state="en_progreso"] { color: #a46809; }
@@ -1149,7 +1149,7 @@
                     }
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="secondary-button" onclick="cerrarModal('modalComunicado@comunicado.Id')">Cerrar</button>
+                    <button type="button" class="secondary-button app-dialog-close" onclick="cerrarModal('modalComunicado@comunicado.Id')" aria-label="Cerrar" title="Cerrar">&times;</button>
                     @if (comunicado.Id > 0 && (comunicado.TieneArchivo || !string.IsNullOrWhiteSpace(comunicado.Url)))
                     {
                         using (Html.BeginForm("AbrirContenido", "MiEspacio", FormMethod.Post, new { target = "_blank" }))

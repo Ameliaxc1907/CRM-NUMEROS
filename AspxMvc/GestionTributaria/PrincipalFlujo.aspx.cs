@@ -22,6 +22,11 @@ namespace AspxMvc.GestionTributaria
             }
 
             ConfigurarVistaGestiones();
+            if (Clases.AccesoAdministrador.Actual)
+            {
+                SqlAsignacion.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
+                SqlComercial.SelectCommand = Clases.AccesoAdministrador.ConsultaUsuariosActivos;
+            }
         }
         protected void txtNombreC_DataSourceSelect1(object sender, AutoCompleteBoxDataSourceSelectEventArgs e)
         {
@@ -71,6 +76,9 @@ namespace AspxMvc.GestionTributaria
         {
             string bandeja = Request.QueryString["gestiones"];
             bandeja = (bandeja ?? string.Empty).Trim().ToUpperInvariant();
+            if (bandeja.Length == 0 && Request.QueryString["devueltos"] == "1"
+                && Convert.ToString(Session["tipouser"]) != "1")
+                return ObtenerBandejaSegunUsuario();
             return bandeja == "ASIGNADA" ? ObtenerBandejaSegunUsuario() : bandeja;
         }
         string ObtenerBandejaSegunUsuario()
@@ -415,6 +423,8 @@ namespace AspxMvc.GestionTributaria
             }
             else
             {
+                // Estos servicios conservan su bandeja propia aunque una devolución los sitúe en Análisis.
+                cond += " AND LTRIM(RTRIM(ISNULL(GTSERVICIOS.descripcion,''))) COLLATE Latin1_General_CI_AI NOT IN ('FACTURACION ELECTRONICA','PAQUETE DE FACTURACION','FIRMA ELECTRONICA')";
                 if (ddlFiltroEstado.SelectedValue == "0" || string.IsNullOrEmpty(ddlFiltroEstado.SelectedValue))
                     cond += " and ISNULL(GTCLIENTESSERVICIOS.estadoProceso,0) NOT IN (1,3,7,10,11)";
                 else
@@ -483,7 +493,7 @@ namespace AspxMvc.GestionTributaria
         protected bool PuedeGestionarCotizacion(object estadoRegistro, object estadoAprobacion, object aprobacionRegistro, object vendido)
         {
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
-            return (tipoUsuario == 4 || tipoUsuario == 10) &&
+            return (tipoUsuario == 1 || tipoUsuario == 4 || tipoUsuario == 10) &&
                 EsCotizacionPendiente(
                     Convert.ToString(estadoRegistro),
                     Convert.ToString(estadoAprobacion),
@@ -785,7 +795,7 @@ namespace AspxMvc.GestionTributaria
                     ? FacturacionElectronicaFlujoService.LiberarGestion(idVenta, idUsuario)
                     : VentasFlujoService.GestionarServicioCliente(idVenta, idUsuario, "3");
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
-            if (!EsPerfilAnalisis(tipoUsuario))
+            if (tipoUsuario != 1 && !EsPerfilAnalisis(tipoUsuario))
                 return false;
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
@@ -793,7 +803,8 @@ namespace AspxMvc.GestionTributaria
                 return db.Database.ExecuteSqlCommand(@"
                     UPDATE GTCLIENTESSERVICIOS
                        SET asignacionUsuario = NULL
-                     WHERE sec = @venta AND asignacionUsuario = @usuario",
+                     WHERE sec = @venta AND (asignacionUsuario = @usuario OR EXISTS(SELECT 1 FROM Usuario A
+                         WHERE A.usu_secuencial=@usuario AND A.usu_estado='A' AND A.tipoUsuario=1))",
                     new SqlParameter("@venta", idVenta),
                     new SqlParameter("@usuario", idUsuario)) > 0;
             }
@@ -859,14 +870,14 @@ namespace AspxMvc.GestionTributaria
                 bool bloqueadaPorOtro = esAnalista && idAnalistaAsignado > 0 && idAnalistaAsignado != idUsuario;
                 int estadoActual = v.validaNumInt(estadoProceso);
                 bool gestionAccesible = estadoActual == 2 || estadoActual == 6
-                    || (servicioCliente && (estadoActual == 3 || estadoActual == 10));
+                    || (servicioCliente && (estadoActual == 3 || estadoActual == 10)) || tipoUsuario == 1;
                 string nombreAnalista = Convert.ToString(DataBinder.Eval(item.DataItem, "ANALISTAASIGNADO"));
 
                 lblBloqueoAnalista.Visible = idAnalistaAsignado > 0 && gestionAccesible;
                 lblBloqueoAnalista.Text = idAnalistaAsignado == idUsuario
                     ? "En gestión por ti"
                     : "En gestión por " + (string.IsNullOrWhiteSpace(nombreAnalista) ? "otro analista" : nombreAnalista);
-                btnLiberarGestion.Visible = (servicioCliente || (esAnalista && idAnalistaAsignado == idUsuario)) && gestionAccesible;
+                btnLiberarGestion.Visible = (tipoUsuario == 1 || servicioCliente || (esAnalista && idAnalistaAsignado == idUsuario)) && gestionAccesible;
                 lnkServicio.Enabled = !bloqueadaPorOtro && gestionAccesible;
                 lnkClaves.Enabled = !bloqueadaPorOtro;
                 string[] controlesGestion = { "txtGestionRetorno", "ddlDestinoComercial", "btnDevolverComercial", "btnDevolverAnalisis", "btnDevolverServicio", "btnDevolverCobranza" };
@@ -1403,7 +1414,7 @@ namespace AspxMvc.GestionTributaria
         private bool GestionarEstadoCotizacion(int idCotizacion, string nuevoEstado)
         {
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
-            if (tipoUsuario != 4 && tipoUsuario != 10)
+            if (tipoUsuario != 1 && tipoUsuario != 4 && tipoUsuario != 10)
                 return false;
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
@@ -1458,7 +1469,7 @@ namespace AspxMvc.GestionTributaria
         private bool GestionarEstadoVenta(int idVenta, string nuevoEstado)
         {
             int tipoUsuario = Session["tipouser"] == null ? 0 : v.validaNumInt(Session["tipouser"].ToString());
-            if (tipoUsuario != 4 && tipoUsuario != 10)
+            if (tipoUsuario != 1 && tipoUsuario != 4 && tipoUsuario != 10)
                 return false;
 
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())

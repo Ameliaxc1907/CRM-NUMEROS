@@ -89,7 +89,9 @@ internal static class RevisionVentasChecks
         Field(page, "lblTituloDetalleRevision", heading);
         Field(page, "divEspecificaciones", new System.Web.UI.HtmlControls.HtmlGenericControl("div"));
         Field(page, "divDetalleFacturacion", new System.Web.UI.HtmlControls.HtmlGenericControl("div"));
-        Field(page, "txtDetalle", new System.Web.UI.WebControls.TextBox());
+        var detail = new System.Web.UI.WebControls.TextBox();
+        var specifications = new System.Web.UI.WebControls.TextBox();
+        Field(page, "txtDetalle", detail); Field(page, "txtEspecificaciones", specifications);
         var providers = new System.Web.UI.WebControls.DropDownList();
         foreach (string provider in new[] { "Seleccione", "Facturador SRI", "Efact", "iConta", "Contifico", "Perseo", "Fenix" }) providers.Items.Add(provider);
         Field(page, "ddlProveedorFacturacionElectronica", providers);
@@ -99,6 +101,15 @@ internal static class RevisionVentasChecks
         update.Invoke(page, null);
         Check(!sri.Visible && !municipality.Visible, "Facturación oculta ambas fechas de declaración");
         Check(invoices.Visible && title.InnerText == "Detalle:" && heading.InnerText == "Detalle", "Facturación muestra cantidad y ambos títulos Detalle");
+        Check(specifications.Text == "Emisión de factura" && detail.Text == "",
+            "Facturación propone Emisión de factura en Especificaciones del caso y deja libre Detalle");
+        specifications.Text = "Indicaciones del cliente"; detail.Text = "Emisión de factura";
+        update.Invoke(page, null);
+        Check(specifications.Text == "Indicaciones del cliente" && detail.Text == "",
+            "Actualizar el formulario retira el texto automático anterior sin sobrescribir especificaciones escritas");
+        detail.Text = "Detalle manual"; update.Invoke(page, null);
+        Check(detail.Text == "Detalle manual" && specifications.Text == "Indicaciones del cliente",
+            "Facturación conserva el detalle y las especificaciones ingresados manualmente");
         Check(date.Text == "2026-10-20", "Venta propone vencimiento automático editable");
         date.Text = "2026-11-01"; update.Invoke(page, null);
         Check(date.Text == "2026-11-01", "El formulario conserva el vencimiento manual");
@@ -214,6 +225,11 @@ internal static class RevisionVentasChecks
             SentFolderChecks();
             AdministratorSupervisionChecks(args[1]);
             SharedServiceManagementChecks();
+            EditableServiceFieldsChecks();
+            AdministratorGlobalAccessChecks();
+            ElectronicCreationChecks();
+            ReturnNavigationChecks();
+            AnalysisServiceRoutingChecks();
             Console.WriteLine("COMPLETADO: " + checks + " comprobaciones.");
             return 0;
         }
@@ -257,8 +273,9 @@ internal static class RevisionVentasChecks
             Context("EXPERTICIA",1,1,"");
             Check((string)CallPage(page,"ObtenerComandoAccion",10,2,1)=="Gestionar"
                 && (string)CallPage(page,"ObtenerComandoAccion",10,0,0)=="Tomar"
-                && (string)CallPage(page,"ObtenerComandoAccion",6,5,1)=="VerGestion",
-                page.GetType().Name+": Admin gestiona ventas pendientes y asignadas y consulta las de otros departamentos");
+                && (string)CallPage(page,"ObtenerComandoAccion",3,2,1)=="VerGestion"
+                && (string)CallPage(page,"ObtenerComandoAccion",6,5,1)=="",
+                page.GetType().Name+": Admin gestiona ventas activas sin abrir desde Servicio al Cliente las que están en otro departamento");
             Check((bool)CallPage(page,"PuedeCambiarEstado",10,0,0) && (bool)CallPage(page,"PuedeCambiarEstado",10,2,1)
                 && (bool)CallPage(page,"PuedeCambiarEstado",1,0,1),
                 page.GetType().Name+": Admin puede cambiar estados y reabrir una gestión finalizada");
@@ -409,6 +426,237 @@ internal static class RevisionVentasChecks
             "La gestión general permite devolver y respeta el bloqueo mientras está en Análisis");
     }
 
+    private static void EditableServiceFieldsChecks()
+    {
+        const string service="AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService";
+        Sql(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(920,1,54,'PROCESADO',10,'NO',2),(921,1,55,'PROCESADO',10,'NO',2),
+                (922,1,54,'PROCESADO',1,'NO',2),(923,1,55,'PROCESADO',1,'NO',2);
+            INSERT FacturacionElectronicaGestion(VentaId,Estado,ResponsableId,ReferenciaEfact,EvidenciaNombre,FechaFinalizacion,FinalizadoPorId)
+            VALUES(922,'FINALIZADA',2,'Conservar referencia','conservar.pdf','20261014',1),
+                (923,'FINALIZADA',2,'Conservar referencia','conservar.pdf','20261014',1);");
+        foreach(int sale in new[]{920,921,922,923})
+        {
+            Call(service,"AgregarObservacion",sale,2,"Primera observación");
+            Call(service,"AgregarObservacion",sale,4,"Segunda observación\nCorregida");
+            Call(service,"AgregarObservacion",sale,1,"Última versión");
+            Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec="+sale)=="Última versión",
+                "Observación editable repetidamente, incluso en venta finalizada: "+sale);
+            foreach(int responsible in new[]{4,0,2,4})
+            {
+                Call(service,"AsignarGestion",sale,responsible,2);
+                Check(Convert.ToInt32(Value("SELECT ISNULL(asignacionUsuario,0) FROM GTCLIENTESSERVICIOS WHERE sec="+sale))==responsible
+                    && Convert.ToInt32(Value("SELECT ResponsableId FROM FacturacionElectronicaGestion WHERE VentaId="+sale))==responsible,
+                    "Asignación se cambia y puede volver a Sin asignar: "+sale+" → "+responsible);
+            }
+            if(sale>=922)
+                Check(Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec="+sale))==1
+                    && (string)Value("SELECT Estado FROM FacturacionElectronicaGestion WHERE VentaId="+sale)=="FINALIZADA"
+                    && (string)Value("SELECT EvidenciaNombre FROM FacturacionElectronicaGestion WHERE VentaId="+sale)=="conservar.pdf"
+                    && Convert.ToDateTime(Value("SELECT FechaFinalizacion FROM FacturacionElectronicaGestion WHERE VentaId="+sale))==new DateTime(2026,10,14),
+                    "Reasignar y editar observación conserva el cierre y su evidencia: "+sale);
+        }
+        Context("EXPERTICIA",2,5,"");
+        foreach(var type in new[]{typeof(AspxMvc.GestionTributaria.FacturacionElectronica),typeof(AspxMvc.GestionTributaria.FirmaElectronica)})
+        foreach(int state in new[]{10,1,6,7,11})
+        {
+            var data=new DataTable();
+            data.Columns.Add("EstadoProceso",typeof(int)); data.Columns.Add("AsignacionUsuario",typeof(int));
+            data.Rows.Add(state,4);
+            var row=new System.Web.UI.WebControls.GridViewRow(0,0,System.Web.UI.WebControls.DataControlRowType.DataRow,
+                System.Web.UI.WebControls.DataControlRowState.Normal){DataItem=data.DefaultView[0]};
+            var cell=new System.Web.UI.WebControls.TableCell();
+            var list=new System.Web.UI.WebControls.DropDownList{ID="ddlAsignacionGestion"};
+            cell.Controls.Add(list); row.Cells.Add(cell);
+            var page=Activator.CreateInstance(type);
+            CallPage(page,"gvVentas_RowDataBound",null,new System.Web.UI.WebControls.GridViewRowEventArgs(row));
+            Check(list.Enabled==(state==10 || state==1) && list.Items[0].Attributes["disabled"]==null
+                && list.Items[0].Value=="0" && list.SelectedValue=="4",
+                type.Name+": selector editable y Sin asignar disponible; estado "+state);
+        }
+    }
+
+    private static void AdministratorGlobalAccessChecks()
+    {
+        Sql(@"INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario)
+            VALUES(82,'Administrador de pruebas','A',1),(83,'Administrador inactivo','I',1);
+            INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(930,1,54,'PROCESADO',10,'NO',2),(931,1,57,'PROCESADO',6,'NO',7);");
+        Context("EXPERTICIA",82,1,"");
+        Check(AspxMvc.Clases.AccesoAdministrador.Actual,"Admin global se identifica por perfil, no por nombre de usuario");
+        var all=AspxMvc.Clases.AccesoAdministrador.UsuariosActivos(5,8).AsEnumerable()
+            .Select(r=>r.Field<int>("usu_secuencial")).ToList();
+        Check(all.Contains(1) && all.Contains(3) && all.Contains(5) && all.Contains(6) && all.Contains(82)
+            && !all.Contains(80) && !all.Contains(83),"Admin ve usuarios activos de todos los perfiles en los selectores");
+        Check(Convert.ToString(CallPage(new AspxMvc.GestionTributaria.Renovacion(),"obtenerNombreAsesorUsuario",2))=="Prueba Servicio",
+            "Admin ve en Renovaciones el asesor asignado aunque tenga otro perfil");
+        Context("COMERCIAL",3,2,"");
+        Check(Convert.ToString(CallPage(new AspxMvc.GestionTributaria.Renovacion(),"obtenerNombreAsesorUsuario",2))=="",
+            "Renovaciones conserva el filtro de asesores de los perfiles normales");
+        foreach(var identity in new[]{new{User=82,Profile=1},new{User=2,Profile=5}})
+        foreach(var type in new[]{typeof(AspxMvc.Formulario_web1),typeof(AspxMvc.GestionTributaria.GTCLIENTESEDICION),
+            typeof(AspxMvc.GTVENTAS),typeof(AspxMvc.GestionTributaria.GTVENTASEDICION)})
+        {
+            Context("COMERCIAL",identity.User,identity.Profile,"");
+            var page=Activator.CreateInstance(type);
+            foreach(string name in new[]{"ddlEjecutivoCuenta","cbxVendedor","cbxVendedor2"})
+                if(type.GetField(name,BindingFlags.Instance|BindingFlags.NonPublic|BindingFlags.Public)!=null)
+                    Field(page,name,new System.Web.UI.WebControls.DropDownList());
+            CallPage(page,"cargaEjecutivo");
+            var executives=(System.Web.UI.WebControls.DropDownList)type.GetField("ddlEjecutivoCuenta",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(page);
+            Check((executives.Items.FindByValue("3")!=null)==(identity.Profile==1)
+                && executives.Items.FindByValue("2")!=null && executives.Items.FindByValue("80")==null,
+                type.Name+": ejecutivos de todos los perfiles sólo para Admin");
+            CallPage(page,"cargaVendedor");
+            var field=type.GetField(type==typeof(AspxMvc.GTVENTAS) || type==typeof(AspxMvc.GestionTributaria.GTVENTASEDICION)
+                ? "cbxVendedor2" : "cbxVendedor",BindingFlags.Instance|BindingFlags.NonPublic);
+            var sellers=(System.Web.UI.WebControls.DropDownList)field.GetValue(page);
+            Check((sellers.Items.FindByValue("2")!=null)==(identity.Profile==1) && sellers.Items.FindByValue("3")!=null,
+                type.Name+": vendedores amplios para Admin y filtrados para otros usuarios");
+        }
+        const string electronic="AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService";
+        Call(electronic,"AsignarGestion",930,3,82);
+        Check(Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=930"))==3,
+            "Admin guarda una asignación electrónica a un usuario activo de otro perfil");
+        bool denied=false;
+        try { Call(electronic,"AsignarGestion",930,3,2); } catch(InvalidOperationException) { denied=true; }
+        Check(denied,"El servidor mantiene los límites de asignación del usuario normal");
+        Check((bool)Call("AspxMvc.VentasFlujoService","AsignarVentaAnalisis",931,3,82)
+            && !(bool)Call("AspxMvc.VentasFlujoService","AsignarVentaAnalisis",931,3,5),
+            "Admin puede asignar cualquier perfil en Análisis y el coordinador conserva sus límites");
+        var permissions=new AspxMvc.Clases.validaAccesos();
+        Check(permissions.acceso("Factura",82) && permissions.acceso("Clientes",82)
+            && !permissions.acceso("Clientes",2) && !permissions.acceso("Clientes",83),
+            "Permisos globales de Admin sin conceder acceso a perfiles normales o administradores inactivos");
+        Context("ANALISIS",82,1,"");
+        Check((bool)CallPage(new AspxMvc.GestionTributaria.PrincipalFlujo(),"PuedeGestionarCotizacion","COTIZACION","PENDIENTE","",false),
+            "Admin puede gestionar aprobaciones de cotizaciones");
+        Context("COMERCIAL",3,2,"");
+        Check(!(bool)CallPage(new AspxMvc.GestionTributaria.PrincipalFlujo(),"PuedeGestionarCotizacion","COTIZACION","PENDIENTE","",false),
+            "La ampliación de Admin no habilita aprobaciones de cotizaciones para Comercial");
+        Sql(@"INSERT FacturacionElectronicaGestionHistorial(VentaId,Evento,Detalle,UsuarioId)
+            VALUES(920,'RETORNADA_EFACT','Respuesta para el equipo',3);");
+        Check(Call(electronic,"ObtenerRespuestaRetorno",920,82,"FACTURACION ELECTRONICA")!=null
+            && Convert.ToInt32(Call(electronic,"ContarRetornosPendientes",82,"FACTURACION ELECTRONICA"))>0,
+            "Admin consulta respuestas de ventas de otros responsables");
+        Check(Call(electronic,"ObtenerRespuestaRetorno",920,2,"FACTURACION ELECTRONICA")==null,
+            "Los filtros de respuestas de otros usuarios conservan su comportamiento");
+    }
+
+    private static void ElectronicCreationChecks()
+    {
+        const string service="AspxMvc.GestionTributaria.VentaElectronicaDatosService";
+        Sql(@"INSERT GTSERVICIOS(idServicio,descripcion) VALUES(150,'PAQUETE DE FACTURACION');
+            INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,idUser,estado,estadoProceso,estadoEliminado)
+            VALUES(9501,1,150,3,'PROCESADO',10,'NO'),(9502,1,54,3,'PROCESADO',2,'NO');");
+        const string package="{\"Paquete\":{\"PuntoEmision\":\"001\",\"PuntoEstablecimiento\":\"002\",\"Secuencia\":\"000001\",\"FirmaElectronica\":true,\"Clave\":false}}";
+        const string invoices="{\"Facturas\":[{\"FechaEmision\":\"2026-09-01\",\"Ruc\":\"1712345678001\",\"ClienteFactura\":\"Cliente de prueba\",\"Concepto\":\"Arriendo\",\"Detalle\":\"Septiembre\",\"Cantidad\":1,\"ValorUnitario\":10,\"FacturacionIva0\":0,\"FacturacionIva15\":10,\"Iva15\":1.5,\"Total\":11.5,\"Finalizada\":true}]}";
+        using(var db=new DB_9AE444_facturacionAvEntities())
+        using(var tx=db.Database.BeginTransaction()) {
+            Call(service,"Guardar",db,9501,3,package);
+            Call(service,"Guardar",db,9502,3,invoices);
+            tx.Commit();
+        }
+        Check((string)Value("SELECT Secuencia FROM VentaPaqueteFacturacion WHERE VentaId=9501")=="000001"
+            && Convert.ToBoolean(Value("SELECT FirmaElectronica FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
+            && !Convert.ToBoolean(Value("SELECT Clave FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
+            && Value("SELECT DocumentoPdf FROM VentaPaqueteFacturacion WHERE VentaId=9501")==DBNull.Value,
+            "Paquete guarda puntos, secuencia y checks y permite el PDF y la clave pendientes");
+        Check(Convert.ToDateTime(Value("SELECT FechaEmision FROM FacturacionElectronicaFacturas WHERE VentaId=9502"))==new DateTime(2026,9,1)
+            && !(bool)Value("SELECT Finalizada FROM FacturacionElectronicaFacturas WHERE VentaId=9502"),
+            "Crear la venta conserva la fecha de emisión indicada y no permite marcar la factura finalizada");
+        bool denied=false;
+        using(var db=new DB_9AE444_facturacionAvEntities())
+            try { Call(service,"Guardar",db,9502,4,invoices); } catch(InvalidOperationException) {denied=true;}
+        Check(denied,"La carga inicial de facturas no permite modificar ventas ajenas");
+        Context("COMERCIAL",3,2,"");
+        string token=Guid.NewGuid().ToString("N");
+        var document=Activator.CreateInstance(App.GetType("AspxMvc.GestionTributaria.DocumentoPaquete",true));
+        byte[] pdf=System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\nPrueba de almacenamiento");
+        document.GetType().GetProperty("Contenido").SetValue(document,pdf,null);
+        document.GetType().GetProperty("Nombre").SetValue(document,"prueba.pdf",null);
+        HttpContext.Current.Session["PaquetePdf:"+token]=document;
+        using(var db=new DB_9AE444_facturacionAvEntities())
+            Call(service,"Guardar",db,9501,3,package.Replace("\"PuntoEmision\"","\"PdfToken\":\""+token+"\",\"PuntoEmision\""));
+        var downloaded=Call(service,"Documento",9501,2);
+        Check(downloaded!=null && ((byte[])Property(downloaded,"Contenido")).SequenceEqual(pdf)
+            && (string)Property(downloaded,"Nombre")=="prueba.pdf","El PDF del paquete conserva nombre y contenido y está disponible para Servicio al Cliente");
+        var packageControl=new AspxMvc.GestionTributaria.VentaElectronicaDatos();
+        foreach(string name in new[] {"emision","establecimiento","secuencia"})
+            Field(packageControl,name,new System.Web.UI.WebControls.TextBox());
+        foreach(string name in new[] {"archivoActual","error"})
+            Field(packageControl,name,new System.Web.UI.WebControls.Label());
+        foreach(string name in new[] {"firma","clave"})
+            Field(packageControl,name,new System.Web.UI.WebControls.CheckBox());
+        Field(packageControl,"facturasJson",new System.Web.UI.WebControls.HiddenField());
+        var downloadButton=new System.Web.UI.WebControls.Button(); Field(packageControl,"descargar",downloadButton);
+        packageControl.CargarVenta(9501,true);
+        var fileLabel=(System.Web.UI.WebControls.Label)packageControl.GetType().GetField("archivoActual",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(packageControl);
+        Check(fileLabel.Text=="prueba.pdf" && downloadButton.Visible,
+            "Servicio al Cliente carga el nombre del PDF guardado y muestra Descargar PDF en los requisitos");
+        Check(Call(service,"Documento",9501,6)==null,"La descarga de PDF respeta el perfil y la relación con la venta");
+        using(var db=new DB_9AE444_facturacionAvEntities()) Call(service,"Guardar",db,9501,3,package);
+        Check(Convert.ToInt32(Value("SELECT DATALENGTH(DocumentoPdf) FROM VentaPaqueteFacturacion WHERE VentaId=9501"))==pdf.Length,
+            "Editar los datos del paquete conserva el PDF sin exigir que se suba de nuevo");
+        Sql("UPDATE GTCLIENTESSERVICIOS SET asignacionUsuario=1 WHERE sec=9501");
+        string updatedPackage=package.Replace("000001","000002").Replace("\"Clave\":false","\"Clave\":true");
+        foreach (int actor in new[] {2,4,81,1})
+            Call(service,"ActualizarPaquete",9501,actor,updatedPackage);
+        Check((string)Value("SELECT Secuencia FROM VentaPaqueteFacturacion WHERE VentaId=9501")=="000002"
+            && Convert.ToBoolean(Value("SELECT Clave FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
+            && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=9501"))==1,
+            "Servicio al Cliente, coordinación y Admin completan requisitos sin bloqueos de asignación");
+        Check(((byte[])Property(Call(service,"Documento",9501,2),"Contenido")).SequenceEqual(pdf),
+            "Completar requisitos desde Servicio al Cliente conserva el PDF existente");
+        byte[] updatedPdf=System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\nDocumento actualizado");
+        document.GetType().GetProperty("Contenido").SetValue(document,updatedPdf,null);
+        document.GetType().GetProperty("Nombre").SetValue(document,"actualizado.pdf",null);
+        Call(service,"ActualizarPaquete",9501,2,updatedPackage.Replace("\"PuntoEmision\"","\"PdfToken\":\""+token+"\",\"PuntoEmision\""));
+        var replaced=Call(service,"Documento",9501,2);
+        Check(((byte[])Property(replaced,"Contenido")).SequenceEqual(updatedPdf) && (string)Property(replaced,"Nombre")=="actualizado.pdf",
+            "Servicio al Cliente puede sustituir el PDF y volver a completar requisitos");
+        foreach (int actor in new[] {3,80,83}) {
+            denied=false;
+            try { Call(service,"ActualizarPaquete",9501,actor,package); } catch(InvalidOperationException) {denied=true;}
+            Check(denied,"Actualizar requisitos rechaza perfiles no autorizados o inactivos: "+actor);
+        }
+        foreach (int state in new[] {1,2,3,6,7,11}) {
+            Sql("UPDATE GTCLIENTESSERVICIOS SET estadoProceso="+state+" WHERE sec=9501");
+            denied=false;
+            try { Call(service,"ActualizarPaquete",9501,1,package); } catch(InvalidOperationException) {denied=true;}
+            Check(denied,"No actualizar requisitos fuera de gestión activa de Servicio al Cliente: "+state);
+        }
+        Sql("UPDATE GTCLIENTESSERVICIOS SET estadoProceso=10,estadoEliminado='SI' WHERE sec=9501");
+        denied=false;
+        try { Call(service,"ActualizarPaquete",9501,1,package); } catch(InvalidOperationException) {denied=true;}
+        Check(denied,"No actualizar los requisitos de una venta eliminada");
+        Sql("UPDATE GTCLIENTESSERVICIOS SET estadoEliminado='NO' WHERE sec=9501");
+        denied=false;
+        try { Call(service,"ActualizarPaquete",9502,1,package); } catch(InvalidOperationException) {denied=true;}
+        Check(denied,"El guardado de requisitos del paquete no modifica otros servicios");
+        Sql(@"INSERT VentasDevueltasHistorial(VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
+            VALUES(9501,'DEVOLUCION',N'Análisis',N'Servicio al Cliente','Gestionar',1,'Admin','Admin','9501','Cliente','PAQUETE DE FACTURACION');");
+        Call("AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService","AgregarObservacion",9501,2,"Una observación sin devolver");
+        Check((string)Value("SELECT TOP(1) Movimiento FROM VentasObservacionesHistorial WHERE VentaId=9501 ORDER BY Id DESC")=="OBSERVACION"
+            && Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec=9501"))==10,
+            "La observación se registra en el historial sin cambiar el departamento");
+        object[] combined={2,true,"","",null,null,0,100,0,9501};
+        var movements=(DataTable)Call("AspxMvc.GestionTributaria.HistorialDevueltasService","Consultar",combined);
+        Check(movements.Rows.Count==2 && movements.AsEnumerable().Any(r=>r.Field<string>("Movimiento")=="OBSERVACION")
+            && Convert.ToInt32(Value("SELECT COUNT(*) FROM VentasDevueltasHistorial WHERE VentaId=9501"))==1,
+            "El historial combina observaciones y devoluciones sin modificar los registros que usa la versión publicada");
+        string filter=(string)Call("AspxMvc.GestionTributaria.HistorialDevueltasService","FiltroVigente","V");
+        Check(Convert.ToInt32(Value("SELECT COUNT(*) FROM GTCLIENTESSERVICIOS V WHERE V.sec=9501"+filter))==1
+            && (string)Call("AspxMvc.GestionTributaria.HistorialDevueltasService","DepartamentoOrigen",9501)=="Análisis",
+            "Agregar una observación no altera la bandeja de devueltas ni el departamento de origen");
+        foreach(int profile in new[]{1,5,8,7,13}) {
+            Context("EXPERTICIA",1,profile,"");
+            foreach(var page in new System.Web.UI.Page[]{new AspxMvc.GestionTributaria.FacturacionElectronica(),new AspxMvc.GestionTributaria.FirmaElectronica()})
+                Check(new[]{2,6,7,11}.All(state=>(string)CallPage(page,"ObtenerComandoAccion",state,1,1)==""),
+                    page.GetType().Name+": una orden en otro departamento no se abre desde Servicio al Cliente para perfil "+profile);
+        }
+    }
+
     private static void SentFolderChecks()
     {
         const string service = "AspxMvc.GestionTributaria.ClienteCorreoService";
@@ -482,6 +730,7 @@ internal static class RevisionVentasChecks
     private static void ElectronicAssignmentChecks()
     {
         const string service = "AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService";
+        Context("EXPERTICIA",2,5,"");
         Sql(@"INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario) VALUES(80,'Inactivo Servicio','I',5);
             INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario,FechaVenta,fechaRegistro)
             VALUES(800,1,54,'PROCESADO',10,'NO',NULL,'20260901','20261012'),(801,1,55,'PROCESADO',10,'NO',NULL,'20260902','20261012'),
@@ -507,7 +756,7 @@ internal static class RevisionVentasChecks
         Call(service,"AsignarGestion",800,2,2);
         Check(Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=800"))==2,
             "Un empleado de Servicio al Cliente puede cambiar la asignación sin bloqueo por otro responsable");
-        denied(800,3,1,"La asignación rechaza un destinatario de Comercial");
+        denied(800,3,2,"Un empleado de Servicio al Cliente no asigna a un destinatario de Comercial");
         denied(800,80,1,"La asignación rechaza destinatarios inactivos");
         denied(800,2,3,"Comercial no cambia la asignación de Servicio al Cliente");
         denied(802,4,1,"Asignación no altera una venta devuelta a otro departamento");
@@ -561,7 +810,9 @@ internal static class RevisionVentasChecks
             try { Call(service,"AgregarObservacion",sale,user,text); } catch(InvalidOperationException) { rejected=true; }
             Check(rejected,name);
         };
-        observationDenied(800,2,"Otro texto","Agregar no sobrescribe una observación ya registrada");
+        Call(service,"AgregarObservacion",800,2,"Otro texto");
+        Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=800")=="Otro texto",
+            "Guardar permite editar una observación ya registrada");
         Call(service,"AgregarObservacion",804,4,"Texto");
         Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=804")=="Texto",
             "Un empleado agrega observaciones aunque la venta tenga otro responsable");
@@ -570,7 +821,7 @@ internal static class RevisionVentasChecks
         observationDenied(803,2,"Texto","Agregar observación no afecta otros tipos de servicio");
         observationDenied(804,2,"   ","Una observación vacía no se guarda");
         observationDenied(804,2,new string('x',501),"Se respeta el límite de 500 caracteres de la base");
-        Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=800") == "Observación de la venta\nSegunda línea",
+        Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=800") == "Otro texto",
             "Las solicitudes rechazadas conservan las observaciones existentes");
     }
 
@@ -613,6 +864,119 @@ internal static class RevisionVentasChecks
             var page = new AspxMvc.GestionTributaria.PrincipalFlujo();
             Check((bool)CallPage(page, "MostrarEnvioServicioCliente", area.State, "FIRMA ELECTRONICA"),
                 area.Module + " permite devolver a Servicio al Cliente también los servicios electrónicos");
+        }
+    }
+
+    private static void ReturnNavigationChecks()
+    {
+        const string alerts="AspxMvc.GestionTributaria.AvisosRevisionService";
+        // El runner no aloja ASP.NET; el master necesita una raíz virtual para resolver el módulo.
+        var runtime=typeof(HttpRuntime).GetField("_theRuntime",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
+        var appPath=typeof(HttpRuntime).GetField("_appDomainAppVPath",BindingFlags.Instance|BindingFlags.NonPublic);
+        appPath.SetValue(runtime,appPath.FieldType.GetMethod("Create",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic,
+            null,new[] {typeof(string)},null).Invoke(null,new object[] {"/"}));
+        Sql(@"INSERT MENU(id,padre,descripcion,url,tipo) VALUES
+            (2001,NULL,'VENTAS DEVUELTAS','~/GestionTributaria/PrincipalFlujo.aspx?gestiones=ASIGNADA','EXPERTICIA'),
+            (2002,NULL,'FLUJO','~/GestionTributaria/PrincipalFlujo.aspx','ANALISIS');");
+        foreach (var area in new[] {
+            new {Module="ANALISIS",Name="ANALISIS",State=6,Profile=4},
+            new {Module="COMERCIAL",Name="COMERCIAL",State=7,Profile=2},
+            new {Module="EXPERTICIA",Name="SERVICIO_CLIENTE",State=3,Profile=5},
+            new {Module="COBRANZA",Name="COBRANZA",State=11,Profile=14}})
+        {
+            Context(area.Module,1,1,"");
+            var host=new System.Web.UI.Page();
+            typeof(System.Web.UI.Page).GetMethod("SetIntrinsics",BindingFlags.Instance|BindingFlags.NonPublic,
+                null,new[] {typeof(HttpContext)},null).Invoke(host,new object[] {HttpContext.Current});
+            var master=new AspxMvc.Site1 {Page=host};
+            var menu=(DataTable)typeof(AspxMvc.Site1).GetMethod("ObtenerMenuAdministrador",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(master,null);
+            Check(menu.AsEnumerable().Any(r=>Convert.ToInt32(r["id"])==2001),"El menú Admin incluye Ventas Devueltas en "+area.Module);
+            var filtered=AspxMvc.Clases.SidebarOrden.FiltrarPorModulo(menu,area.Module);
+            Check(filtered.AsEnumerable().Any(r=>Convert.ToInt32(r["id"])==2001),"El filtro lateral conserva Ventas Devueltas en "+area.Module);
+            string route=(string)Call(alerts,"RutaGestion",area.State,area.State,false,"","PAQUETE DE FACTURACION",9601);
+            Check(route.Contains("gestiones="+area.Name),"El aviso abre la bandeja de Ventas Devueltas de "+area.Module);
+            foreach(int profile in new[] {1,area.Profile})
+            {
+                Context(area.Module,1,profile,route.Substring(route.IndexOf('?')+1));
+                var page=new AspxMvc.GestionTributaria.PrincipalFlujo();
+                Check((bool)CallPage(page,"EsModoGestiones") && (int)CallPage(page,"ObtenerEstadoBandejaGestiones",profile)==area.State,
+                    "La alerta usa la vista de gestión de devoluciones en "+area.Module+", perfil "+profile);
+            }
+            Context(area.Module,1,area.Profile,"devueltos=1");
+            var legacy=new AspxMvc.GestionTributaria.PrincipalFlujo();
+            Check((bool)CallPage(legacy,"EsModoGestiones") && (int)CallPage(legacy,"ObtenerEstadoBandejaGestiones",area.Profile)==area.State,
+                "Los enlaces antiguos abren la bandeja del departamento para "+area.Module);
+        }
+        Context("ANALISIS",1,1,"devueltos=1");
+        Check(!(bool)CallPage(new AspxMvc.GestionTributaria.PrincipalFlujo(),"EsModoGestiones"),"Admin conserva su vista de Flujo con filtro de devueltos");
+        Context("ANALISIS",1,10,"devueltos=1");
+        Check((bool)CallPage(new AspxMvc.GestionTributaria.PrincipalFlujo(),"EsModoGestiones"),"Analista también abre la vista de Ventas Devueltas desde enlaces antiguos");
+        Check((string)Call(alerts,"RutaGestion",6,6,true,"EN_ANALISIS","DEVOLUCION IVA",9601)=="~/GestionTributaria/TramitesAnalisis.aspx"
+            && ((string)Call(alerts,"RutaGestion",6,6,true,"","DEVOLUCION IVA",9601)).Contains("ordenesdevoluciones.aspx?venta=9601"),
+            "Las órdenes tributarias conservan sus rutas de análisis específicas");
+        Check(((string)Call(alerts,"RutaGestion",3,10,false,"","FIRMA ELECTRONICA",9601)).Contains("firmaelectronica.aspx")
+            && ((string)Call(alerts,"RutaGestion",3,10,false,"","FACTURACION ELECTRONICA",9601)).Contains("FacturacionElectronica.aspx"),
+            "Los retornos electrónicos activos conservan su gestión específica en Servicio al Cliente");
+        Sql(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,proceso,estado,estadoProceso,estadoEliminado)
+            VALUES(9601,1,150,'PRUEBA-DEV-ANALISIS','PROCESADO',6,'NO');
+            INSERT GTFLUJOESTADO(idServicioFlujo,idReceptor,origen,estado,atendido) VALUES(9601,5,'FLUJO','PENDIENTE',0);
+            INSERT VentasDevueltasHistorial(VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
+            VALUES(9601,'DEVOLUCION',N'Servicio al Cliente',N'Análisis','Revisar requisitos',2,'Servicio','Servicio','PRUEBA-DEV-ANALISIS','Cliente Prueba','PAQUETE DE FACTURACION');");
+        foreach(var actor in new[] {new {Id=1,Profile=1},new {Id=5,Profile=4}})
+        {
+            var context=Context("ANALISIS",actor.Id,actor.Profile,"");
+            var alert=Call(alerts,"Consultar",context);
+            Check(((string)Property(alert,"Html")).Contains("gestiones=ANALISIS"),"El enlace real Gestionar ahora lleva a Ventas Devueltas de Análisis, perfil "+actor.Profile);
+        }
+    }
+
+    private static void AnalysisServiceRoutingChecks()
+    {
+        Sql(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,proceso,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(9701,1,54,'PRUEBA-FE-ANALISIS','PROCESADO',6,'NO',5),
+                (9702,1,55,'PRUEBA-FIRMA-ANALISIS','PROCESADO',6,'NO',5),
+                (9703,1,57,'PRUEBA-ANALISIS-NUEVA','PROCESADO',2,'NO',5),
+                (9704,1,57,'PRUEBA-ANALISIS-RETORNO','PROCESADO',6,'NO',5);
+            UPDATE GTCLIENTESSERVICIOS SET asignacionUsuario=5 WHERE sec=9601;
+            INSERT GTFLUJOESTADO(idServicioFlujo,idReceptor,origen,estado,atendido)
+                VALUES(9701,5,'FLUJO','PENDIENTE',0),(9702,5,'FLUJO','PENDIENTE',0);
+            INSERT VentasDevueltasHistorial(VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
+                VALUES(9701,'DEVOLUCION',N'Servicio al Cliente',N'Análisis','Revisar',2,'Servicio','Servicio','PRUEBA-FE-ANALISIS','Cliente Prueba','FACTURACION ELECTRONICA'),
+                    (9702,'DEVOLUCION',N'Servicio al Cliente',N'Análisis','Revisar',2,'Servicio','Servicio','PRUEBA-FIRMA-ANALISIS','Cliente Prueba','FIRMA ELECTRONICA'),
+                    (9704,'RETORNO',N'Comercial',N'Análisis','Atendido',3,'Comercial','Comercial','PRUEBA-ANALISIS-RETORNO','Cliente Prueba','SERVICIO GENERAL');");
+        Func<int,int,string,string,DataTable> load=(user,profile,query,state)=> {
+            Context("ANALISIS",user,profile,query);
+            var page=new AspxMvc.GestionTributaria.PrincipalFlujo();
+            Field(page,"txtNombreC",new Telerik.Web.UI.RadAutoCompleteBox());
+            Field(page,"txtFiltroProceso",new System.Web.UI.WebControls.TextBox());
+            foreach(string name in new[] {"ddlFiltroEstado","ddlFiltroResponsable","ddlFiltroServicio"})
+            {
+                var list=new System.Web.UI.WebControls.DropDownList();
+                list.Items.Add(new System.Web.UI.WebControls.ListItem("Todos","0"));
+                list.Items.Add(new System.Web.UI.WebControls.ListItem("Análisis","6"));
+                list.SelectedValue=name=="ddlFiltroEstado" ? state : "0";
+                Field(page,name,list);
+            }
+            Field(page,"dtpFechaDesde",new Telerik.Web.UI.RadDatePicker());
+            Field(page,"dtpFechaHasta",new Telerik.Web.UI.RadDatePicker());
+            var grid=new Telerik.Web.UI.RadGrid(); Field(page,"RadGrid1",grid);
+            CallPage(page,"RadGrid1_NeedDataSource",null,null);
+            return (DataTable)grid.DataSource;
+        };
+        foreach(var actor in new[] {new {Id=1,Profile=1},new {Id=5,Profile=4},new {Id=5,Profile=10}})
+        {
+            foreach(string state in new[] {"0","6"})
+            {
+                var rows=load(actor.Id,actor.Profile,"",state);
+                Check(!rows.AsEnumerable().Any(r=>new[] {9601,9701,9702}.Contains(Convert.ToInt32(r["COD"]))),
+                    "Flujo excluye paquete, facturación y firma devueltos desde Servicio al Cliente, perfil "+actor.Profile+", estado "+state);
+                Check(rows.AsEnumerable().Any(r=>Convert.ToInt32(r["COD"])==9704)
+                    && (state=="6" || rows.AsEnumerable().Any(r=>Convert.ToInt32(r["COD"])==9703)),
+                    "Flujo conserva ventas propias de Análisis y sus retornos, perfil "+actor.Profile+", estado "+state);
+            }
+            var returned=load(actor.Id,actor.Profile,"gestiones=ANALISIS","0");
+            Check(new[] {9601,9701,9702}.All(sale=>returned.AsEnumerable().Any(r=>Convert.ToInt32(r["COD"])==sale)),
+                "Ventas Devueltas mantiene los tres servicios recibidos desde Servicio al Cliente, perfil "+actor.Profile);
         }
     }
 

@@ -139,6 +139,9 @@ namespace AspxMvc.Clases
                 return menu;
 
             rutasPermitidas.Add("gestiontributaria/historialdevueltas.aspx");
+            rutasPermitidas.Add("gestiontributaria/principalflujo.aspx?gestiones=asignada");
+            rutasPermitidas.Add("gestiontributaria/principalflujo.aspx?gestiones="
+                + (modulo == "EXPERTICIA" ? "servicio_cliente" : modulo.ToLowerInvariant()));
 
             HashSet<string> idsPermitidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (DataRow fila in menu.Rows)

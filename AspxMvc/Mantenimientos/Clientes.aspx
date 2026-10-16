@@ -686,8 +686,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -851,7 +851,8 @@
                 return false;
             }
         }
-        function updateTabs(targetId, stepIndex) {
+        function updateTabs(targetId, stepIndex, conservarPosicion) {
+              if (conservarPosicion && document.querySelector('.crm-reference-tabs')) return false;
               var pasoActual = document.getElementById('<%= hdnPasoCliente.ClientID %>');
               if (pasoActual) {
                   pasoActual.value = targetId + '|' + stepIndex;
@@ -883,7 +884,7 @@
               }
               
               var target = document.getElementById(targetId);
-              if (target) {
+              if (target && !conservarPosicion) {
                   target.scrollIntoView();
                   var inputs = target.querySelectorAll('input[type="text"], select');
                   if(inputs.length > 0) inputs[0].focus();
@@ -2332,13 +2333,13 @@
                                 <div class="record-actions-sticky commercial-action-bar crm-action-bar" role="group" aria-label="Acciones finales del cliente" style="text-align: center; padding: 20px;">
                                     <a href="javascript:void(0);" class="btn-modern btn-secondary" style="text-decoration: none; margin: 0 10px; background: #0056b3 !important; background-image: none !important; border-color: #0056b3 !important; color: white !important;" onclick="updateTabs('sec-credenciales', 2)">&larr; Regresar</a>
                                     
-                                    <asp:ImageButton ID="ImageButton4" runat="server" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" Width="35px" Style="margin: 0 10px;" CssClass="icon-save-button" AlternateText="Guardar cliente" ToolTip="Guardar cliente" />
+                                    <asp:ImageButton ID="ImageButton4" runat="server" Visible="false" ImageUrl="~/imagenes/GRABAR.png" OnClick="ImageButton4_Click" Width="35px" CssClass="icon-save-button" AlternateText="Guardar cliente" />
 
                                     <asp:Button ID="btnEliminar" runat="server" CssClass="tw-record-link" OnClick="btnEliminar_Click"
-                                        OnClientClick="if (!confirm('Esta seguro?')) return false;" Text="Eliminar" Visible="False" Style="margin: 0 10px;" />
+                                        OnClientClick="if (!confirm('Esta seguro?')) return false;" Text="Eliminar" Visible="False" style="margin: 0 10px;" />
 
                                     <asp:Button ID="btnLimpiar" runat="server" CausesValidation="False" CssClass="tw-record-link"
-                                        OnClick="btnLimpiar_Click" Text="Nuevo" Visible="False" Style="margin: 0 10px;" />
+                                        OnClick="btnLimpiar_Click" Text="Nuevo" Visible="False" style="margin: 0 10px;" />
                                 </div>
                             </div>
                         </div>
@@ -2427,8 +2428,8 @@
         <div class="modal-exito-content">
             <div class="modal-exito-icon">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 60px; height: 60px;">
-                    <circle cx="12" cy="12" r="12" fill="#E6F4EA"/>
-                    <path d="M16 8L10.5 13.5L8 11" stroke="#137333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="12" fill="#e8f2ff"/>
+                    <path d="M16 8L10.5 13.5L8 11" stroke="#1e527a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
             <h2 style="color: #1a237e; font-size: 22px; font-weight: bold; margin-bottom: 10px;">Cliente creado exitosamente</h2>
@@ -2436,7 +2437,7 @@
             <hr style="border-top: 1px solid #e0e0e0; margin-bottom: 25px;" />
             <asp:PlaceHolder ID="pnlAccesoServicioModal" runat="server" OnPreRender="OcultarServiciosClienteEnComercial">
             <p style="color: #3c4043; font-size: 15px; margin-bottom: 25px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                <span style="display: inline-block; background-color: #E6F4EA; color: #137333; border-radius: 50%; width: 24px; height: 24px; text-align: center; line-height: 24px; font-weight: bold; font-size: 18px;">+</span>
+                <span style="display: inline-block; background-color: #e8f2ff; color: #1e527a; border-radius: 50%; width: 24px; height: 24px; text-align: center; line-height: 24px; font-weight: bold; font-size: 18px;">+</span>
                 ¿Desea agregar un servicio para este cliente?
             </p>
             </asp:PlaceHolder>
@@ -2472,6 +2473,15 @@
     .modal-exito-icon {
         margin-bottom: 20px;
     }
+    #modalExito button {
+        background: #e8f2ff !important;
+        color: #1e527a !important;
+        border: 1px solid #b8d3eb !important;
+        box-shadow: none !important;
+    }
+    #modalExito button:hover {
+        background: #d8eaff !important;
+    }
     </style>
 
     <script>
@@ -2490,5 +2500,6 @@
             }
         }
     </script>
+    <script src="<%= ResolveUrl("~/Scripts/clientes-navegacion.js?v=20261015") %>"></script>
 </asp:Content>
 

@@ -440,8 +440,8 @@
         }
 
         .btn-flow {
-            background: #38a169;
-            color: white;
+            background: #e8f2ff;
+            color: #1e527a;
         }
 
         .btn-update {
@@ -1478,7 +1478,7 @@
                     </div>
                     <div class="patrimonial-modal-form"></div>
                     <div class="patrimonial-modal-footer">
-                        <button type="button" class="patrimonial-secondary-button" data-patrimonial-close>Cerrar</button>
+                        <button type="button" class="patrimonial-secondary-button app-dialog-close" data-patrimonial-close aria-label="Cerrar" title="Cerrar">&times;</button>
                     </div>
                 </div>
             </div>

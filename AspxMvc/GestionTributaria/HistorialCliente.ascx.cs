@@ -10,16 +10,24 @@ namespace AspxMvc.GestionTributaria
     public partial class HistorialCliente : UserControl
     {
         protected Panel pnlHistorial;
+        protected System.Web.UI.HtmlControls.HtmlGenericControl ordenes, correos, tituloCorreos;
         protected Label lblTitulo, lblCliente, lblMensaje;
         protected GridView gvCompras, gvCorreos;
         protected Button btnSincronizar;
+        protected HiddenField hfHistorialAbierto;
+        protected UpdatePanel upHistorial;
         private int ClienteId { get { return Convert.ToInt32(ViewState["ClienteId"] ?? 0); } }
         private int UsuarioId { get { return Convert.ToInt32(Session["userId"] ?? 0); } }
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            pnlHistorial.Visible = hfHistorialAbierto.Value == "1";
+        }
+
+        public void RegistrarApertura(Control boton)
+        {
             var manager = ScriptManager.GetCurrent(Page);
-            if (manager != null) manager.RegisterPostBackControl(gvCorreos);
+            if (manager != null) manager.RegisterAsyncPostBackControl(boton);
         }
 
         public void Mostrar(int ventaId, bool compras)
@@ -31,14 +39,20 @@ namespace AspxMvc.GestionTributaria
             if (datos.Rows.Count != 1) return;
             ViewState["ClienteId"] = Convert.ToInt32(datos.Rows[0]["idCliente"]);
             lblCliente.Text = HttpUtility.HtmlEncode(Convert.ToString(datos.Rows[0]["nombreRazonSocial"]).ToUpperInvariant());
-            lblTitulo.Text = compras ? "Historial de compras de paquetes" : "Historial de correos del cliente";
+            lblTitulo.Text = compras ? "Historial del cliente" : "Historial de correos del cliente";
             lblMensaje.Text = string.Empty;
             pnlHistorial.Visible = true;
-            gvCompras.Visible = compras;
-            gvCorreos.Visible = btnSincronizar.Visible = !compras;
+            hfHistorialAbierto.Value = "1";
+            ordenes.Visible = gvCompras.Visible = compras;
+            ordenes.Attributes.Remove("open");
+            correos.Attributes.Remove("open");
+            tituloCorreos.Visible = compras;
+            if (!compras) correos.Attributes["open"] = "open";
+            gvCorreos.Visible = btnSincronizar.Visible = true;
             gvCorreos.PageIndex = 0;
-            if (compras) CargarCompras();
+            if (compras) { CargarCompras(); CargarCorreos(); }
             else Sincronizar(this, EventArgs.Empty);
+            upHistorial.Update();
         }
 
         private void CargarCompras()
@@ -84,21 +98,6 @@ namespace AspxMvc.GestionTributaria
             catch (SqlException) { lblMensaje.Text = "El historial de correos requiere aplicar la actualización de base de datos."; }
         }
 
-        protected void Cerrar(object sender, EventArgs e) { pnlHistorial.Visible = false; }
         protected void Paginar(object sender, GridViewPageEventArgs e) { gvCorreos.PageIndex = e.NewPageIndex; CargarCorreos(); }
-
-        protected void Descargar(object sender, GridViewCommandEventArgs e)
-        {
-            long id;
-            if (UsuarioId <= 0 || ClienteId <= 0 || e.CommandName != "Correo" || !long.TryParse(Convert.ToString(e.CommandArgument), out id)) return;
-            var correo = ClienteCorreoService.Consultar("SELECT ContenidoMime FROM dbo.ClienteCorreoHistorial WHERE Id=@id AND ClienteId=@cliente",
-                new SqlParameter("@id", id), new SqlParameter("@cliente", ClienteId));
-            if (correo.Rows.Count != 1) return;
-            Response.Clear();
-            Response.ContentType = "message/rfc822";
-            Response.AddHeader("Content-Disposition", "attachment; filename=correo-" + id + ".eml");
-            Response.BinaryWrite((byte[])correo.Rows[0][0]);
-            Response.End();
-        }
     }
 }

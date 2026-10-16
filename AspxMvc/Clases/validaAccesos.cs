@@ -8,6 +8,8 @@ namespace AspxMvc.Clases
         Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities();
         public bool acceso(string pagina, int idUsuario)
         {
+            if (AccesoAdministrador.EsAdministrador(db, idUsuario))
+                return true;
             Datos.PERMISO p = new Datos.PERMISO();
             try
             {

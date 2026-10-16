@@ -165,10 +165,10 @@
 
         /* 4. Acreditación - Verde */
         .check-acredit input:checked + label {
-            background: #10b981;
-            color: white;
-            border-color: #10b981;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+            background: #e8f2ff;
+            color: #1e527a;
+            border-color: #b7d3f2;
+            box-shadow: 0 4px 12px rgba(55, 108, 170, 0.4);
         }
 
         /* Efecto al presionar */

@@ -8,6 +8,39 @@ namespace AspxMvc
 {
     public partial class GTVENTAS
     {
+        protected GestionTributaria.VentaElectronicaDatos datosElectronicos;
+        protected System.Web.UI.HtmlControls.HtmlGenericControl pnlFirmaEleccion;
+        protected System.Web.UI.WebControls.Literal requisitosFirmaNatural, requisitosFirmaJuridica;
+
+        private void PrepararDatosElectronicos()
+        {
+            bool electronico = EsServicioFacturacionSeleccionado();
+            datosElectronicos.Visible = electronico;
+            if (electronico)
+            {
+                string nombre = txtNombreC.Entries.Count > 0 ? txtNombreC.Entries[0].Text : string.Empty;
+                int actor = v.validaNumInt(Convert.ToString(Session["userId"]));
+                string asesor = db.Usuario.Where(u => u.usu_secuencial == actor).Select(u => u.usu_nombre).FirstOrDefault();
+                datosElectronicos.Configurar(EsPaqueteFacturacionSeleccionado(), txtFechaVenta.SelectedDate ?? DateTime.Today,
+                    asesor, nombre, ProveedorFacturacionSeleccionado(), txtFechaVenta.ClientID);
+                if (EsPaqueteFacturacionSeleccionado()) pnlRequisitos.Visible = false;
+            }
+            pnlFirmaEleccion.Visible = ddlTipoRequisitosFirma.Visible;
+            if (pnlFirmaEleccion.Visible)
+            {
+                pnlFirmaEleccion.Attributes["data-tipo"] = ddlTipoRequisitosFirma.SelectedValue;
+                int id = v.validaNumInt(ddlServicios.SelectedValue);
+                requisitosFirmaNatural.Text = ListaFirma(id, "NATURAL");
+                requisitosFirmaJuridica.Text = ListaFirma(id, "EMPRESA");
+            }
+        }
+
+        private string ListaFirma(int servicio, string tipo)
+        {
+            return "<ul>" + string.Join("", GestionTributaria.VentaRevisionService.RequisitosFirmaServicio(db, servicio, tipo)
+                .Select(r => "<li>" + System.Web.HttpUtility.HtmlEncode(r.Descripcion) + "</li>")) + "</ul>";
+        }
+
         private bool EsServicioElectronicoRevision()
         {
             string nombre = ddlServicios.SelectedItem == null ? "" : NormalizarTextoCotizacion(ddlServicios.SelectedItem.Text);
@@ -40,7 +73,10 @@ namespace AspxMvc
                 divEspecificaciones.Style["order"] = "1";
                 divDetalleFacturacion.Style["order"] = "2";
                 txtDetalle.Text = GestionTributaria.FacturacionElectronicaFlujoService.DetalleVisible(txtDetalle.Text);
-                if (string.IsNullOrWhiteSpace(txtDetalle.Text)) txtDetalle.Text = "Emision de Factura";
+                if (NormalizarTextoCotizacion(txtDetalle.Text) == "EMISION DE FACTURA")
+                    txtDetalle.Text = string.Empty;
+                if (string.IsNullOrWhiteSpace(txtEspecificaciones.Text))
+                    txtEspecificaciones.Text = "Emisión de factura";
             }
             else
             {
@@ -65,6 +101,7 @@ namespace AspxMvc
 
         private void CargarDatosRevisionVenta(int ventaId)
         {
+            if (EsServicioFacturacionSeleccionado()) datosElectronicos.CargarVenta(ventaId, EsPaqueteFacturacionSeleccionado());
             var datos = GestionTributaria.VentaRevisionService.Obtener(ventaId);
             txtFacturasEmitir.Text = datos.CantidadFacturasEmitir.HasValue ? datos.CantidadFacturasEmitir.Value.ToString() : "";
             ViewState["CantidadFacturasPrecioAutomatico"] = datos.CantidadFacturasEmitir;

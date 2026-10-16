@@ -936,7 +936,7 @@ VALUES(@sec,'OBSERVACION',@mensaje);", cn))
 
         <asp:Panel ID="pnlDetalle" runat="server" Visible="false" CssClass="detail">
             <asp:HiddenField ID="hfSec" runat="server" />
-            <div class="detail-head"><h2><asp:Label ID="lblDetalleProceso" runat="server" /> · <asp:Label ID="lblDetalleCliente" runat="server" /></h2><asp:Button ID="btnCerrarDetalle" runat="server" Text="Cerrar" CssClass="st-btn" OnClick="btnCerrarDetalle_Click" /></div>
+            <div class="detail-head"><h2><asp:Label ID="lblDetalleProceso" runat="server" /> · <asp:Label ID="lblDetalleCliente" runat="server" /></h2><asp:Button ID="btnCerrarDetalle" runat="server" Text="×" CssClass="st-btn app-dialog-close" OnClick="btnCerrarDetalle_Click" aria-label="Cerrar" ToolTip="Cerrar" /></div>
             <div class="detail-body">
                 <div class="detail-grid">
                     <div class="ditem"><span>Tipo de trámite</span><strong><asp:Label ID="lblDetalleTipo" runat="server" /></strong></div>
