@@ -22,7 +22,7 @@
             }
         </script>
     </asp:PlaceHolder>
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261015-compacto") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261016-paquete-checks") %>" />
     <script type="text/javascript">
         function permitirNumeroDecimal(e, input) {
             var key = e.key || String.fromCharCode(e.which || e.keyCode);

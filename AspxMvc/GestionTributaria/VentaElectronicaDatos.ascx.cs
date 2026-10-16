@@ -22,6 +22,8 @@ namespace AspxMvc.GestionTributaria
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            // El requisito puede aparecer por AJAX después de renderizar el formulario inicial.
+            if (Page.Form != null) Page.Form.Enctype = "multipart/form-data";
             var manager=ScriptManager.GetCurrent(Page);
             if(manager!=null) { manager.RegisterPostBackControl(cargarArchivo); manager.RegisterPostBackControl(descargar); }
         }

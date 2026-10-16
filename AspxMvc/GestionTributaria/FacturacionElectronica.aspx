@@ -6,7 +6,7 @@
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261016-historial") %>" />
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261015-compacto") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261016-paquete-checks") %>" />
     <style>
         #fePage {
             width: 100%;

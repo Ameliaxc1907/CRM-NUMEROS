@@ -349,7 +349,7 @@ namespace AspxMvc
 
         private string ObtenerClaveMenu()
         {
-            return "MenuLateralV5|" + Convert.ToString(Session["tipouser"]) + "|" + Convert.ToString(Session["userId"]) + "|" + ObtenerModuloActual();
+            return "MenuLateralV6|" + Convert.ToString(Session["tipouser"]) + "|" + Convert.ToString(Session["userId"]) + "|" + ObtenerModuloActual();
         }
 
         private DataTable ObtenerMenuUsuario()
@@ -399,7 +399,8 @@ namespace AspxMvc
                 .Contains(modulo.ToUpperInvariant())
                 ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'CLIENTE 360'"
                 : string.Empty;
-            string ventasDevueltas = modulo.Equals("COMERCIAL", StringComparison.OrdinalIgnoreCase)
+            string ventasDevueltas = new[] { "COMERCIAL", "ANALISIS", "EXPERTICIA", "COBRANZA" }
+                .Contains(modulo.ToUpperInvariant())
                 ? " OR UPPER(LTRIM(RTRIM(descripcion))) = 'VENTAS DEVUELTAS'"
                 : string.Empty;
             string historialDevueltas = new[] { "COMERCIAL", "ANALISIS", "EXPERTICIA", "COBRANZA" }

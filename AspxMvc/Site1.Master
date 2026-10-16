@@ -836,9 +836,9 @@
                 <main class="app-content app-main-panel">
                     <div id="crm-return-alert-host">
                         <div id="crm-return-current-alerts"><asp:Literal ID="litTramitesDevueltos" runat="server" EnableViewState="false"></asp:Literal></div>
-                        <asp:Literal ID="litRenovaciones" runat="server" EnableViewState="false" />
                         <asp:Literal ID="litAlertasFirmaElectronica" runat="server" EnableViewState="false"></asp:Literal>
                     </div>
+                    <asp:Literal ID="litRenovaciones" runat="server" EnableViewState="false" />
                     <asp:Literal ID="litAlertasCRM" runat="server"></asp:Literal>
                     <asp:ContentPlaceHolder ID="MainContent" runat="server">
                     </asp:ContentPlaceHolder>

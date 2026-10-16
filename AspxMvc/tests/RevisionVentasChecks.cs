@@ -217,6 +217,8 @@ internal static class RevisionVentasChecks
             EditableServiceFieldsChecks();
             AdministratorGlobalAccessChecks();
             ElectronicCreationChecks();
+            ReturnNavigationChecks();
+            AnalysisServiceRoutingChecks();
             Console.WriteLine("COMPLETADO: " + checks + " comprobaciones.");
             return 0;
         }
@@ -568,6 +570,19 @@ internal static class RevisionVentasChecks
         var downloaded=Call(service,"Documento",9501,2);
         Check(downloaded!=null && ((byte[])Property(downloaded,"Contenido")).SequenceEqual(pdf)
             && (string)Property(downloaded,"Nombre")=="prueba.pdf","El PDF del paquete conserva nombre y contenido y está disponible para Servicio al Cliente");
+        var packageControl=new AspxMvc.GestionTributaria.VentaElectronicaDatos();
+        foreach(string name in new[] {"emision","establecimiento","secuencia"})
+            Field(packageControl,name,new System.Web.UI.WebControls.TextBox());
+        foreach(string name in new[] {"archivoActual","error"})
+            Field(packageControl,name,new System.Web.UI.WebControls.Label());
+        foreach(string name in new[] {"firma","clave"})
+            Field(packageControl,name,new System.Web.UI.WebControls.CheckBox());
+        Field(packageControl,"facturasJson",new System.Web.UI.WebControls.HiddenField());
+        var downloadButton=new System.Web.UI.WebControls.Button(); Field(packageControl,"descargar",downloadButton);
+        packageControl.CargarVenta(9501,true);
+        var fileLabel=(System.Web.UI.WebControls.Label)packageControl.GetType().GetField("archivoActual",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(packageControl);
+        Check(fileLabel.Text=="prueba.pdf" && downloadButton.Visible,
+            "Servicio al Cliente carga el nombre del PDF guardado y muestra Descargar PDF en los requisitos");
         Check(Call(service,"Documento",9501,6)==null,"La descarga de PDF respeta el perfil y la relación con la venta");
         using(var db=new DB_9AE444_facturacionAvEntities()) Call(service,"Guardar",db,9501,3,package);
         Check(Convert.ToInt32(Value("SELECT DATALENGTH(DocumentoPdf) FROM VentaPaqueteFacturacion WHERE VentaId=9501"))==pdf.Length,
@@ -838,6 +853,119 @@ internal static class RevisionVentasChecks
             var page = new AspxMvc.GestionTributaria.PrincipalFlujo();
             Check((bool)CallPage(page, "MostrarEnvioServicioCliente", area.State, "FIRMA ELECTRONICA"),
                 area.Module + " permite devolver a Servicio al Cliente también los servicios electrónicos");
+        }
+    }
+
+    private static void ReturnNavigationChecks()
+    {
+        const string alerts="AspxMvc.GestionTributaria.AvisosRevisionService";
+        // El runner no aloja ASP.NET; el master necesita una raíz virtual para resolver el módulo.
+        var runtime=typeof(HttpRuntime).GetField("_theRuntime",BindingFlags.Static|BindingFlags.NonPublic).GetValue(null);
+        var appPath=typeof(HttpRuntime).GetField("_appDomainAppVPath",BindingFlags.Instance|BindingFlags.NonPublic);
+        appPath.SetValue(runtime,appPath.FieldType.GetMethod("Create",BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic,
+            null,new[] {typeof(string)},null).Invoke(null,new object[] {"/"}));
+        Sql(@"INSERT MENU(id,padre,descripcion,url,tipo) VALUES
+            (2001,NULL,'VENTAS DEVUELTAS','~/GestionTributaria/PrincipalFlujo.aspx?gestiones=ASIGNADA','EXPERTICIA'),
+            (2002,NULL,'FLUJO','~/GestionTributaria/PrincipalFlujo.aspx','ANALISIS');");
+        foreach (var area in new[] {
+            new {Module="ANALISIS",Name="ANALISIS",State=6,Profile=4},
+            new {Module="COMERCIAL",Name="COMERCIAL",State=7,Profile=2},
+            new {Module="EXPERTICIA",Name="SERVICIO_CLIENTE",State=3,Profile=5},
+            new {Module="COBRANZA",Name="COBRANZA",State=11,Profile=14}})
+        {
+            Context(area.Module,1,1,"");
+            var host=new System.Web.UI.Page();
+            typeof(System.Web.UI.Page).GetMethod("SetIntrinsics",BindingFlags.Instance|BindingFlags.NonPublic,
+                null,new[] {typeof(HttpContext)},null).Invoke(host,new object[] {HttpContext.Current});
+            var master=new AspxMvc.Site1 {Page=host};
+            var menu=(DataTable)typeof(AspxMvc.Site1).GetMethod("ObtenerMenuAdministrador",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(master,null);
+            Check(menu.AsEnumerable().Any(r=>Convert.ToInt32(r["id"])==2001),"El menú Admin incluye Ventas Devueltas en "+area.Module);
+            var filtered=AspxMvc.Clases.SidebarOrden.FiltrarPorModulo(menu,area.Module);
+            Check(filtered.AsEnumerable().Any(r=>Convert.ToInt32(r["id"])==2001),"El filtro lateral conserva Ventas Devueltas en "+area.Module);
+            string route=(string)Call(alerts,"RutaGestion",area.State,area.State,false,"","PAQUETE DE FACTURACION",9601);
+            Check(route.Contains("gestiones="+area.Name),"El aviso abre la bandeja de Ventas Devueltas de "+area.Module);
+            foreach(int profile in new[] {1,area.Profile})
+            {
+                Context(area.Module,1,profile,route.Substring(route.IndexOf('?')+1));
+                var page=new AspxMvc.GestionTributaria.PrincipalFlujo();
+                Check((bool)CallPage(page,"EsModoGestiones") && (int)CallPage(page,"ObtenerEstadoBandejaGestiones",profile)==area.State,
+                    "La alerta usa la vista de gestión de devoluciones en "+area.Module+", perfil "+profile);
+            }
+            Context(area.Module,1,area.Profile,"devueltos=1");
+            var legacy=new AspxMvc.GestionTributaria.PrincipalFlujo();
+            Check((bool)CallPage(legacy,"EsModoGestiones") && (int)CallPage(legacy,"ObtenerEstadoBandejaGestiones",area.Profile)==area.State,
+                "Los enlaces antiguos abren la bandeja del departamento para "+area.Module);
+        }
+        Context("ANALISIS",1,1,"devueltos=1");
+        Check(!(bool)CallPage(new AspxMvc.GestionTributaria.PrincipalFlujo(),"EsModoGestiones"),"Admin conserva su vista de Flujo con filtro de devueltos");
+        Context("ANALISIS",1,10,"devueltos=1");
+        Check((bool)CallPage(new AspxMvc.GestionTributaria.PrincipalFlujo(),"EsModoGestiones"),"Analista también abre la vista de Ventas Devueltas desde enlaces antiguos");
+        Check((string)Call(alerts,"RutaGestion",6,6,true,"EN_ANALISIS","DEVOLUCION IVA",9601)=="~/GestionTributaria/TramitesAnalisis.aspx"
+            && ((string)Call(alerts,"RutaGestion",6,6,true,"","DEVOLUCION IVA",9601)).Contains("ordenesdevoluciones.aspx?venta=9601"),
+            "Las órdenes tributarias conservan sus rutas de análisis específicas");
+        Check(((string)Call(alerts,"RutaGestion",3,10,false,"","FIRMA ELECTRONICA",9601)).Contains("firmaelectronica.aspx")
+            && ((string)Call(alerts,"RutaGestion",3,10,false,"","FACTURACION ELECTRONICA",9601)).Contains("FacturacionElectronica.aspx"),
+            "Los retornos electrónicos activos conservan su gestión específica en Servicio al Cliente");
+        Sql(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,proceso,estado,estadoProceso,estadoEliminado)
+            VALUES(9601,1,150,'PRUEBA-DEV-ANALISIS','PROCESADO',6,'NO');
+            INSERT GTFLUJOESTADO(idServicioFlujo,idReceptor,origen,estado,atendido) VALUES(9601,5,'FLUJO','PENDIENTE',0);
+            INSERT VentasDevueltasHistorial(VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
+            VALUES(9601,'DEVOLUCION',N'Servicio al Cliente',N'Análisis','Revisar requisitos',2,'Servicio','Servicio','PRUEBA-DEV-ANALISIS','Cliente Prueba','PAQUETE DE FACTURACION');");
+        foreach(var actor in new[] {new {Id=1,Profile=1},new {Id=5,Profile=4}})
+        {
+            var context=Context("ANALISIS",actor.Id,actor.Profile,"");
+            var alert=Call(alerts,"Consultar",context);
+            Check(((string)Property(alert,"Html")).Contains("gestiones=ANALISIS"),"El enlace real Gestionar ahora lleva a Ventas Devueltas de Análisis, perfil "+actor.Profile);
+        }
+    }
+
+    private static void AnalysisServiceRoutingChecks()
+    {
+        Sql(@"INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,proceso,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(9701,1,54,'PRUEBA-FE-ANALISIS','PROCESADO',6,'NO',5),
+                (9702,1,55,'PRUEBA-FIRMA-ANALISIS','PROCESADO',6,'NO',5),
+                (9703,1,57,'PRUEBA-ANALISIS-NUEVA','PROCESADO',2,'NO',5),
+                (9704,1,57,'PRUEBA-ANALISIS-RETORNO','PROCESADO',6,'NO',5);
+            UPDATE GTCLIENTESSERVICIOS SET asignacionUsuario=5 WHERE sec=9601;
+            INSERT GTFLUJOESTADO(idServicioFlujo,idReceptor,origen,estado,atendido)
+                VALUES(9701,5,'FLUJO','PENDIENTE',0),(9702,5,'FLUJO','PENDIENTE',0);
+            INSERT VentasDevueltasHistorial(VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
+                VALUES(9701,'DEVOLUCION',N'Servicio al Cliente',N'Análisis','Revisar',2,'Servicio','Servicio','PRUEBA-FE-ANALISIS','Cliente Prueba','FACTURACION ELECTRONICA'),
+                    (9702,'DEVOLUCION',N'Servicio al Cliente',N'Análisis','Revisar',2,'Servicio','Servicio','PRUEBA-FIRMA-ANALISIS','Cliente Prueba','FIRMA ELECTRONICA'),
+                    (9704,'RETORNO',N'Comercial',N'Análisis','Atendido',3,'Comercial','Comercial','PRUEBA-ANALISIS-RETORNO','Cliente Prueba','SERVICIO GENERAL');");
+        Func<int,int,string,string,DataTable> load=(user,profile,query,state)=> {
+            Context("ANALISIS",user,profile,query);
+            var page=new AspxMvc.GestionTributaria.PrincipalFlujo();
+            Field(page,"txtNombreC",new Telerik.Web.UI.RadAutoCompleteBox());
+            Field(page,"txtFiltroProceso",new System.Web.UI.WebControls.TextBox());
+            foreach(string name in new[] {"ddlFiltroEstado","ddlFiltroResponsable","ddlFiltroServicio"})
+            {
+                var list=new System.Web.UI.WebControls.DropDownList();
+                list.Items.Add(new System.Web.UI.WebControls.ListItem("Todos","0"));
+                list.Items.Add(new System.Web.UI.WebControls.ListItem("Análisis","6"));
+                list.SelectedValue=name=="ddlFiltroEstado" ? state : "0";
+                Field(page,name,list);
+            }
+            Field(page,"dtpFechaDesde",new Telerik.Web.UI.RadDatePicker());
+            Field(page,"dtpFechaHasta",new Telerik.Web.UI.RadDatePicker());
+            var grid=new Telerik.Web.UI.RadGrid(); Field(page,"RadGrid1",grid);
+            CallPage(page,"RadGrid1_NeedDataSource",null,null);
+            return (DataTable)grid.DataSource;
+        };
+        foreach(var actor in new[] {new {Id=1,Profile=1},new {Id=5,Profile=4},new {Id=5,Profile=10}})
+        {
+            foreach(string state in new[] {"0","6"})
+            {
+                var rows=load(actor.Id,actor.Profile,"",state);
+                Check(!rows.AsEnumerable().Any(r=>new[] {9601,9701,9702}.Contains(Convert.ToInt32(r["COD"]))),
+                    "Flujo excluye paquete, facturación y firma devueltos desde Servicio al Cliente, perfil "+actor.Profile+", estado "+state);
+                Check(rows.AsEnumerable().Any(r=>Convert.ToInt32(r["COD"])==9704)
+                    && (state=="6" || rows.AsEnumerable().Any(r=>Convert.ToInt32(r["COD"])==9703)),
+                    "Flujo conserva ventas propias de Análisis y sus retornos, perfil "+actor.Profile+", estado "+state);
+            }
+            var returned=load(actor.Id,actor.Profile,"gestiones=ANALISIS","0");
+            Check(new[] {9601,9701,9702}.All(sale=>returned.AsEnumerable().Any(r=>Convert.ToInt32(r["COD"])==sale)),
+                "Ventas Devueltas mantiene los tres servicios recibidos desde Servicio al Cliente, perfil "+actor.Profile);
         }
     }
 
