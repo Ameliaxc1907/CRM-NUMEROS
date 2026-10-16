@@ -561,6 +561,8 @@ namespace AspxMvc.Controls
             }));
         }
 
+        private static string Indicador(bool? valor) { return !valor.HasValue ? "Sin confirmar" : valor.Value ? "Sí" : "No"; }
+
         private static long? ObtenerIdUsuario(int clienteId)
         {
             if (clienteId <= 0) return null;
