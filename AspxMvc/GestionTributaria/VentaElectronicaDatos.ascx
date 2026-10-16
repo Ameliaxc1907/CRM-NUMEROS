@@ -5,7 +5,7 @@
         <div class="paquete-requisitos-grid">
             <div class="paquete-requisito"><h4><span data-cumplido="pdf">N/A</span> Archivo PDF</h4>
                 <asp:FileUpload ID="archivo" runat="server" accept="application/pdf,.pdf" onchange="this.closest('.paquete-requisito').querySelector('[id$=cargarArchivo]').click();" />
-                <asp:Button ID="cargarArchivo" runat="server" Text="Subir PDF" CausesValidation="false" OnClick="SubirPdf" CssClass="ve-boton radPreventDecorate" />
+                <asp:Button ID="cargarArchivo" runat="server" Text="Subir PDF" CausesValidation="false" OnClick="SubirPdf" CssClass="ve-boton radPreventDecorate" Style="display:none!important" />
                 <asp:Label ID="archivoActual" runat="server" data-archivo="pdf" />
                 <asp:Button ID="descargar" runat="server" Text="Descargar PDF" Visible="false" OnClick="DescargarPdf" CausesValidation="false" CssClass="ve-boton radPreventDecorate" />
             </div>
