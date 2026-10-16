@@ -572,6 +572,42 @@ internal static class RevisionVentasChecks
         using(var db=new DB_9AE444_facturacionAvEntities()) Call(service,"Guardar",db,9501,3,package);
         Check(Convert.ToInt32(Value("SELECT DATALENGTH(DocumentoPdf) FROM VentaPaqueteFacturacion WHERE VentaId=9501"))==pdf.Length,
             "Editar los datos del paquete conserva el PDF sin exigir que se suba de nuevo");
+        Sql("UPDATE GTCLIENTESSERVICIOS SET asignacionUsuario=1 WHERE sec=9501");
+        string updatedPackage=package.Replace("000001","000002").Replace("\"Clave\":false","\"Clave\":true");
+        foreach (int actor in new[] {2,4,81,1})
+            Call(service,"ActualizarPaquete",9501,actor,updatedPackage);
+        Check((string)Value("SELECT Secuencia FROM VentaPaqueteFacturacion WHERE VentaId=9501")=="000002"
+            && Convert.ToBoolean(Value("SELECT Clave FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
+            && Convert.ToInt32(Value("SELECT asignacionUsuario FROM GTCLIENTESSERVICIOS WHERE sec=9501"))==1,
+            "Servicio al Cliente, coordinación y Admin completan requisitos sin bloqueos de asignación");
+        Check(((byte[])Property(Call(service,"Documento",9501,2),"Contenido")).SequenceEqual(pdf),
+            "Completar requisitos desde Servicio al Cliente conserva el PDF existente");
+        byte[] updatedPdf=System.Text.Encoding.ASCII.GetBytes("%PDF-1.4\nDocumento actualizado");
+        document.GetType().GetProperty("Contenido").SetValue(document,updatedPdf,null);
+        document.GetType().GetProperty("Nombre").SetValue(document,"actualizado.pdf",null);
+        Call(service,"ActualizarPaquete",9501,2,updatedPackage.Replace("\"PuntoEmision\"","\"PdfToken\":\""+token+"\",\"PuntoEmision\""));
+        var replaced=Call(service,"Documento",9501,2);
+        Check(((byte[])Property(replaced,"Contenido")).SequenceEqual(updatedPdf) && (string)Property(replaced,"Nombre")=="actualizado.pdf",
+            "Servicio al Cliente puede sustituir el PDF y volver a completar requisitos");
+        foreach (int actor in new[] {3,80,83}) {
+            denied=false;
+            try { Call(service,"ActualizarPaquete",9501,actor,package); } catch(InvalidOperationException) {denied=true;}
+            Check(denied,"Actualizar requisitos rechaza perfiles no autorizados o inactivos: "+actor);
+        }
+        foreach (int state in new[] {1,2,3,6,7,11}) {
+            Sql("UPDATE GTCLIENTESSERVICIOS SET estadoProceso="+state+" WHERE sec=9501");
+            denied=false;
+            try { Call(service,"ActualizarPaquete",9501,1,package); } catch(InvalidOperationException) {denied=true;}
+            Check(denied,"No actualizar requisitos fuera de gestión activa de Servicio al Cliente: "+state);
+        }
+        Sql("UPDATE GTCLIENTESSERVICIOS SET estadoProceso=10,estadoEliminado='SI' WHERE sec=9501");
+        denied=false;
+        try { Call(service,"ActualizarPaquete",9501,1,package); } catch(InvalidOperationException) {denied=true;}
+        Check(denied,"No actualizar los requisitos de una venta eliminada");
+        Sql("UPDATE GTCLIENTESSERVICIOS SET estadoEliminado='NO' WHERE sec=9501");
+        denied=false;
+        try { Call(service,"ActualizarPaquete",9502,1,package); } catch(InvalidOperationException) {denied=true;}
+        Check(denied,"El guardado de requisitos del paquete no modifica otros servicios");
         Sql(@"INSERT VentasDevueltasHistorial(VentaId,Movimiento,AreaOrigen,AreaDestino,Motivo,UsuarioId,UsuarioNombre,PerfilNombre,Proceso,Cliente,Servicio)
             VALUES(9501,'DEVOLUCION',N'Análisis',N'Servicio al Cliente','Gestionar',1,'Admin','Admin','9501','Cliente','PAQUETE DE FACTURACION');");
         Call("AspxMvc.GestionTributaria.FacturacionElectronicaFlujoService","AgregarObservacion",9501,2,"Una observación sin devolver");

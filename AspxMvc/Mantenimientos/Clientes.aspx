@@ -2415,8 +2415,8 @@
         <div class="modal-exito-content">
             <div class="modal-exito-icon">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 60px; height: 60px;">
-                    <circle cx="12" cy="12" r="12" fill="#E6F4EA"/>
-                    <path d="M16 8L10.5 13.5L8 11" stroke="#137333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="12" fill="#e8f2ff"/>
+                    <path d="M16 8L10.5 13.5L8 11" stroke="#1e527a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
             <h2 style="color: #1a237e; font-size: 22px; font-weight: bold; margin-bottom: 10px;">Cliente creado exitosamente</h2>
@@ -2424,7 +2424,7 @@
             <hr style="border-top: 1px solid #e0e0e0; margin-bottom: 25px;" />
             <asp:PlaceHolder ID="pnlAccesoServicioModal" runat="server" OnPreRender="OcultarServiciosClienteEnComercial">
             <p style="color: #3c4043; font-size: 15px; margin-bottom: 25px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px;">
-                <span style="display: inline-block; background-color: #E6F4EA; color: #137333; border-radius: 50%; width: 24px; height: 24px; text-align: center; line-height: 24px; font-weight: bold; font-size: 18px;">+</span>
+                <span style="display: inline-block; background-color: #e8f2ff; color: #1e527a; border-radius: 50%; width: 24px; height: 24px; text-align: center; line-height: 24px; font-weight: bold; font-size: 18px;">+</span>
                 ¿Desea agregar un servicio para este cliente?
             </p>
             </asp:PlaceHolder>
@@ -2459,6 +2459,15 @@
     }
     .modal-exito-icon {
         margin-bottom: 20px;
+    }
+    #modalExito button {
+        background: #e8f2ff !important;
+        color: #1e527a !important;
+        border: 1px solid #b8d3eb !important;
+        box-shadow: none !important;
+    }
+    #modalExito button:hover {
+        background: #d8eaff !important;
     }
     </style>
 

@@ -28,15 +28,22 @@ try {
 <%@ Page Language="C#" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="Datos" %>
 <%@ Register Src="~/GestionTributaria/DatosAccesoEfact.ascx" TagPrefix="crm" TagName="Acceso" %>
+<%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="Historial" %>
 <script runat="server">
 protected void Page_Load(object sender, EventArgs e) {
+    historial.RegistrarApertura(abrirHistorial);
     bool paquete = Request.QueryString["modo"] != "facturacion";
     datos.Configurar(paquete, new DateTime(2026,9,1), "Asesor de prueba", "Cliente de prueba", "Efact");
     if (Request.QueryString["modo"] == "consulta") datos.SoloConsulta();
+    if (Request.QueryString["modo"] == "editar") { datos.SoloConsulta(); datos.SoloConsulta(false); }
     contenedor.Visible = true;
+    if ((Request.QueryString["modo"] ?? "").StartsWith("historial")) {
+        ((System.Web.UI.WebControls.Panel)historial.FindControl("pnlHistorial")).Visible = true;
+        ((System.Web.UI.WebControls.HiddenField)historial.FindControl("hfHistorialAbierto")).Value = Request.QueryString["modo"] == "historial" ? "1" : "0";
+    }
 }
 </script>
-<html><body><form runat="server"><asp:Panel ID="contenedor" runat="server" Visible="false"><crm:Datos ID="datos" runat="server" /><crm:Acceso ID="acceso" runat="server" /></asp:Panel></form></body></html>
+<html><body><form runat="server"><asp:ScriptManager runat="server" /><asp:Button ID="abrirHistorial" runat="server" Text="Historial" /><asp:Panel ID="contenedor" runat="server" Visible="false"><crm:Datos ID="datos" runat="server" /><crm:Acceso ID="acceso" runat="server" /></asp:Panel><crm:Historial ID="historial" runat="server" /></form></body></html>
 '@
         [IO.File]::WriteAllText((Join-Path $efactSite 'ElectronicosProbe.aspx'), $probe)
         $efactDiagnostics = & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\aspnet_compiler.exe' -nologo -v /crm_efact_checks -p $efactSite 2>&1

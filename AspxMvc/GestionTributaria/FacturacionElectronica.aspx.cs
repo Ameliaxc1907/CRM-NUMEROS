@@ -42,6 +42,8 @@ namespace AspxMvc.GestionTributaria
             }
 
             txtBuscar.Attributes["list"] = "feSugerenciasBusqueda";
+            historialCliente.RegistrarApertura(btnHistorialPaquetes);
+            historialCliente.RegistrarApertura(btnHistorialCorreos);
             chkCorreoAdjuntarEvidencia.InputAttributes["class"] = "radPreventDecorate";
 
             if (!IsPostBack)
@@ -56,6 +58,8 @@ namespace AspxMvc.GestionTributaria
 
         protected override void OnPreRender(EventArgs e)
         {
+            lblClienteTitulo.Text = pnlGestion.Visible ? lblClienteGestion.Text : string.Empty;
+            lblClienteTitulo.Visible = !string.IsNullOrEmpty(lblClienteTitulo.Text);
             bool abierta = pnlGestion.Visible && pnlNuevaFactura.Visible && hfFacturaModalAbierto.Value == "1";
             pnlNuevaFactura.CssClass = "fe-invoice-modal" + (abierta ? " is-open" : string.Empty);
             pnlNuevaFactura.Attributes["aria-hidden"] = abierta ? "false" : "true";
@@ -360,6 +364,33 @@ namespace AspxMvc.GestionTributaria
         protected VentaElectronicaDatos datosPaquete;
         protected Panel pnlRequisitosPaquete;
         protected DatosAccesoEfact datosAccesoEfact;
+        protected Button btnGuardarRequisitosPaquete;
+        protected Label lblRequisitosPaqueteMensaje, lblClienteTitulo;
+
+        protected void ReabrirRequisitosPaquete(object sender, EventArgs e)
+        {
+            ScriptManager.RegisterStartupScript(this, GetType(), "requisitosPaquete",
+                "var p=document.getElementById('" + pnlRequisitosPaquete.ClientID + "');var d=p&&p.querySelector('.paquete-ventana');if(d&&!d.open)d.showModal();", true);
+        }
+
+        protected void GuardarRequisitosPaquete(object sender, EventArgs e)
+        {
+            int ventaId;
+            if (!int.TryParse(hfVentaId.Value, out ventaId) || ventaId <= 0) return;
+            try
+            {
+                VentaElectronicaDatosService.ActualizarPaquete(ventaId, UsuarioActual, datosPaquete.Exportar(true));
+                datosPaquete.CargarVenta(ventaId, true);
+                lblRequisitosPaqueteMensaje.Text = "Requisitos guardados correctamente.";
+            }
+            catch (InvalidOperationException ex) { lblRequisitosPaqueteMensaje.Text = HttpUtility.HtmlEncode(ex.Message); }
+            catch (SqlException ex)
+            {
+                System.Diagnostics.Trace.TraceError("Paquete de facturación: error SQL {0} al guardar requisitos.", ex.Number);
+                lblRequisitosPaqueteMensaje.Text = "No fue posible guardar los requisitos. Intente nuevamente.";
+            }
+            ReabrirRequisitosPaquete(sender, e);
+        }
 
         protected void btnConfirmarDevolucion_Click(object sender, EventArgs e)
         {
@@ -726,8 +757,10 @@ namespace AspxMvc.GestionTributaria
             {
                 datosPaquete.Configurar(true, DateTime.Today, string.Empty, string.Empty, "Efact");
                 datosPaquete.CargarVenta(ventaId, true);
-                datosPaquete.SoloConsulta();
+                datosPaquete.SoloConsulta(soloLectura);
             }
+            btnGuardarRequisitosPaquete.Visible = esPaquete && !soloLectura;
+            lblRequisitosPaqueteMensaje.Text = string.Empty;
             txtReferenciaEfact.Text = Convert.ToString(fila["Proceso"]);
             txtFechaFinalizacion.Text = fila["FechaFinalizacion"] == DBNull.Value
                 ? DateTime.Today.ToString("yyyy-MM-dd") : Convert.ToDateTime(fila["FechaFinalizacion"]).ToString("yyyy-MM-dd");
@@ -752,8 +785,8 @@ namespace AspxMvc.GestionTributaria
                     ventaId, UsuarioActual, "FACTURACION ELECTRONICA") != null;
             bool permiteFacturas = esFacturacion && !FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio);
             seccionFacturas.Visible = permiteFacturas;
-            btnHistorialPaquetes.Visible = FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio);
-            btnHistorialCorreos.Visible = !btnHistorialPaquetes.Visible;
+            btnHistorialPaquetes.Visible = esPaquete;
+            btnHistorialCorreos.Visible = !esPaquete;
             ViewState["FacturaSoloLectura"] = soloLectura || !permiteFacturas;
             pnlNuevaFactura.Visible = permiteFacturas && !soloLectura;
             btnNuevaFactura.Visible = false;

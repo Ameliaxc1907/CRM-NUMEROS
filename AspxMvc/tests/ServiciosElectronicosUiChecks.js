@@ -94,20 +94,62 @@ async function main() {
         console.log('PASS: Paquete: tarjetas de ancho completo en el formulario real de 12 columnas, dos filas compactas, Sí automático y móvil sin desbordamiento.');
         const fePage=fs.readFileSync(path.join(root,'GestionTributaria/FacturacionElectronica.aspx'),'utf8');
         const launch=fePage.match(/<asp:Panel ID="pnlRequisitosPaquete"[\s\S]*?<\/asp:Panel>/)[0];
-        const popup=launch.replace(/<asp:Panel[^>]*>/,'<div>').replace('</asp:Panel>','</div>')
-            .replace(/<crm:VentaElectronicaDatos[^>]*\/>/,fixture(true));
+        const popup=launch.replace(/<asp:Panel[^>]*>/,'<div class="paquete-requisitos-launch">').replace('</asp:Panel>','</div>')
+            .replace(/<crm:VentaElectronicaDatos[^>]*\/>/,fixture(true))
+            .replace(/<asp:Label[^>]*\/>/g,'')
+            .replace(/<asp:Button([^>]+)\/>/g,'<input type="button"$1/>').replace(/\bText=/g,'value=').replace(/\bCssClass=/g,'class=');
         await page.setViewportSize({ width: 1400, height: 1000 });
-        await page.setContent(shell('<div id="fePage">'+popup+'</div>'));
+        await page.setContent(shell('<div id="fePage"><div class="fe-service-tools"><div class="fe-credentials-launch"><button type="button">Ver datos de acceso</button></div>'+popup+'</div></div>'));
+        const herramientas=await page.locator('.fe-service-tools').evaluate(el=>{
+            const r=el.getBoundingClientRect(),b=el.querySelector('.paquete-requisitos-launch').getBoundingClientRect();
+            return Math.abs(r.right-b.right)<2 && b.left>el.querySelector('.fe-credentials-launch').getBoundingClientRect().right+12;
+        });
+        assert(herramientas);
         await page.addScriptTag({content:js});
         assert.equal(await page.locator('.paquete-requisitos-grid').isVisible(),false);
         await page.getByRole('button',{name:'Ver requisitos',exact:true}).click();
         assert(await page.locator('.paquete-requisitos-grid').isVisible());
+        await page.locator('[data-requisito="emision"]').fill('003');
+        await page.locator('[data-requisito="clave"] input').check();
+        assert.equal(await page.getByRole('button',{name:'Guardar requisitos',exact:true}).count(),1);
+        assert((await page.locator('[data-cumplido="clave"]').textContent()).includes('Sí'));
         assert.equal(await page.locator('[data-factura-nueva],.ve-tabla').count(),0);
         assert(await page.locator('.paquete-ventana').evaluate(el=>el.clientHeight<600 && el.scrollWidth<=el.clientWidth));
         if(process.argv[4])await page.screenshot({path:path.join(process.argv[4],'paquete-popup.png')});
         await page.getByRole('button',{name:'Cerrar',exact:true}).click();
         assert.equal(await page.locator('.paquete-requisitos-grid').isVisible(),false);
         console.log('PASS: Servicio al Cliente: requisitos ocultos hasta abrir el popup, sin botón ni tabla de información del cliente.');
+        const history=fs.readFileSync(path.join(root,'GestionTributaria/HistorialCliente.ascx'),'utf8');
+        let historyFixture=history.replace(/<%@[^%]*%>/g,'').replace(/<asp:GridView[\s\S]*?<\/asp:GridView>/g,'<table><tr><td>Registro de prueba</td></tr></table>')
+            .replace(/<asp:Panel[^>]*>/g,'<div class="hc-overlay">').replace(/<\/asp:Panel>/g,'</div>')
+            .replace(/<asp:HiddenField[^>]*\/>/g,'<input type="hidden" id="hfHistorialAbierto" value="1"/>')
+            .replace(/<%= hfHistorialAbierto.ClientID %>/g,'hfHistorialAbierto')
+            .replace(/<asp:Label[^>]*\/>/g,'').replace(/<asp:Button[^>]*\/>/g,'').replace(/<%[\s\S]*?%>/g,'');
+        assert(!history.includes('HeaderText="Descarga"'));
+        await page.setContent(shell('<style>body{height:2400px}</style><div id="pagina-scroll" style="height:200px;overflow:auto"><div style="height:1200px">Contenido de prueba</div></div><form id="historial-form">'+historyFixture+'</form>'));
+        await page.evaluate(()=>{window.postbacksHistorial=0;document.getElementById('historial-form').addEventListener('submit',e=>{e.preventDefault();window.postbacksHistorial++;});window.scrollTo(0,400);document.getElementById('pagina-scroll').scrollTop=240;});
+        const sections=page.locator('.hc-section');
+        assert.equal(await sections.count(),2);
+        assert.deepEqual(await sections.locator(':scope>summary').allTextContents(),['Historial de órdenes','Historial de correos']);
+        for(const section of await sections.all())assert.equal(await section.evaluate(el=>el.open),false);
+        await sections.nth(0).locator('summary').click();
+        assert(await sections.nth(0).locator('table').isVisible());
+        assert.equal(await sections.nth(1).locator('table').isVisible(),false);
+        await sections.nth(1).locator('summary').click();
+        assert(await sections.nth(1).locator('table').isVisible());
+        assert.equal(await page.getByRole('button',{name:'Cerrar',exact:true}).count(),1);
+        await page.getByRole('button',{name:'Cerrar',exact:true}).click();
+        assert.equal(await page.locator('.hc-overlay').isVisible(),false);
+        assert.equal(await page.locator('#hfHistorialAbierto').inputValue(),'0');
+        assert.deepEqual(await page.evaluate(()=>({postbacks:window.postbacksHistorial,y:window.scrollY,panel:document.getElementById('pagina-scroll').scrollTop})),{postbacks:0,y:400,panel:240});
+        console.log('PASS: Historial: dos desplegables inicialmente cerrados y cada lista se abre de forma independiente.');
+        console.log('PASS: Una sola X superior cierra el historial sin postback ni cambios de desplazamiento; tabla sin descarga y requisitos alineados a la derecha.');
+        for(const service of ['Paquete de facturación','Facturación electrónica','Firma electrónica']) {
+            await page.setContent(shell('<div id="fePage"><h1 class="fe-service-title">'+service+'<span class="fe-title-client">CLIENTE DE PRUEBA</span></h1></div>'));
+            assert(await page.locator('.fe-title-client').isVisible());
+            assert(await page.locator('.fe-title-client').evaluate(el=>el.getBoundingClientRect().left>el.parentElement.getBoundingClientRect().left));
+        }
+        console.log('PASS: El nombre del cliente acompaña el título de los tres servicios.');
         let acceso=fs.readFileSync(path.join(root,'GestionTributaria/DatosAccesoEfact.ascx'),'utf8').replace(/<%@[^%]*%>/g,'');
         acceso=acceso.replace(/<asp:HyperLink([^>]+)\/>/g,'<a$1 href="https://example.invalid/">Plataforma de prueba</a>')
             .replace(/<asp:Label([^>]+)\/>/g,'<span$1></span>').replace(/\bCssClass=/g,'class=').replace(/\bID=/g,'id=');

@@ -76,32 +76,54 @@ namespace AspxMvc.GestionTributaria
                 throw new InvalidOperationException("No puede modificar los datos iniciales de esta venta.");
             string servicio = db.GTSERVICIOS.Where(s => s.idServicio == venta.idServicio).Select(s => s.descripcion).FirstOrDefault();
             if (FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio) && datos.Paquete != null)
-            {
-                var p = datos.Paquete;
-                DocumentoPaquete documento = null;
-                if (!string.IsNullOrEmpty(p.PdfToken))
-                {
-                    Guid token;
-                    if (!Guid.TryParseExact(p.PdfToken, "N", out token)) throw new InvalidOperationException("El PDF no es válido.");
-                    documento = HttpContext.Current.Session["PaquetePdf:" + p.PdfToken] as DocumentoPaquete;
-                    if (documento == null) throw new InvalidOperationException("Vuelva a cargar el PDF del paquete: la sesión del archivo expiró.");
-                }
-                db.Database.ExecuteSqlCommand(@"UPDATE dbo.VentaPaqueteFacturacion WITH(UPDLOCK,SERIALIZABLE)
-                    SET DocumentoPdf=COALESCE(@pdf,DocumentoPdf),NombrePdf=COALESCE(@nombre,NombrePdf),
-                        PuntoEmision=@emision,PuntoEstablecimiento=@establecimiento,Secuencia=@secuencia,
-                        FirmaElectronica=@firma,Clave=@clave,ActualizadoPor=@usuario,FechaActualizacion=GETDATE() WHERE VentaId=@venta;
-                    IF @@ROWCOUNT=0 INSERT dbo.VentaPaqueteFacturacion
-                        (VentaId,DocumentoPdf,NombrePdf,PuntoEmision,PuntoEstablecimiento,Secuencia,FirmaElectronica,Clave,ActualizadoPor)
-                        VALUES(@venta,@pdf,@nombre,@emision,@establecimiento,@secuencia,@firma,@clave,@usuario);",
-                    new SqlParameter("@venta",ventaId), new SqlParameter("@usuario",usuarioId),
-                    new SqlParameter("@pdf",SqlDbType.VarBinary,-1) {Value=documento==null?(object)DBNull.Value:documento.Contenido},
-                    new SqlParameter("@nombre",SqlDbType.NVarChar,260) {Value=documento==null?(object)DBNull.Value:documento.Nombre},
-                    new SqlParameter("@emision",p.PuntoEmision ?? ""),new SqlParameter("@establecimiento",p.PuntoEstablecimiento ?? ""),
-                    new SqlParameter("@secuencia",p.Secuencia ?? ""),new SqlParameter("@firma",p.FirmaElectronica),new SqlParameter("@clave",p.Clave));
-            }
+                GuardarPaquete(db, ventaId, usuarioId, datos.Paquete);
             else if (FacturacionElectronicaFlujoService.EsFacturacionElectronica(servicio)
                 && !FacturacionElectronicaFlujoService.EsPaqueteFacturacion(servicio) && datos.Facturas != null)
                 FacturacionElectronicaFlujoService.RegistrarFacturasVenta(db,ventaId,usuarioId,datos.Facturas);
+        }
+
+        internal static void ActualizarPaquete(int ventaId, int usuarioId, string json)
+        {
+            var datos = Leer(json);
+            if (datos.Paquete == null) throw new InvalidOperationException("Revise los requisitos del paquete.");
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            using (var transaccion = db.Database.BeginTransaction())
+            {
+                var venta = db.GTCLIENTESSERVICIOS.SqlQuery(@"SELECT V.* FROM GTCLIENTESSERVICIOS V WITH(UPDLOCK,HOLDLOCK)
+                    INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                    WHERE V.sec=@venta AND S.descripcion COLLATE Latin1_General_CI_AI='PAQUETE DE FACTURACION'",
+                    new SqlParameter("@venta", ventaId)).FirstOrDefault();
+                if (venta == null || venta.estadoEliminado == "SI" || venta.estado == "ELIMINADO"
+                    || venta.estadoProceso != FacturacionElectronicaFlujoService.EstadoProceso
+                    || !FacturacionElectronicaFlujoService.PuedeGestionar(db, usuarioId))
+                    throw new InvalidOperationException("La orden debe estar activa en Servicio al Cliente y el usuario debe tener permisos para modificar los requisitos.");
+                GuardarPaquete(db, ventaId, usuarioId, datos.Paquete);
+                transaccion.Commit();
+            }
+        }
+
+        private static void GuardarPaquete(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId, DatosPaqueteVenta p)
+        {
+            DocumentoPaquete documento = null;
+            if (!string.IsNullOrEmpty(p.PdfToken))
+            {
+                Guid token;
+                if (!Guid.TryParseExact(p.PdfToken, "N", out token)) throw new InvalidOperationException("El PDF no es válido.");
+                documento = HttpContext.Current.Session["PaquetePdf:" + p.PdfToken] as DocumentoPaquete;
+                if (documento == null) throw new InvalidOperationException("Vuelva a cargar el PDF del paquete: la sesión del archivo expiró.");
+            }
+            db.Database.ExecuteSqlCommand(@"UPDATE dbo.VentaPaqueteFacturacion WITH(UPDLOCK,SERIALIZABLE)
+                SET DocumentoPdf=COALESCE(@pdf,DocumentoPdf),NombrePdf=COALESCE(@nombre,NombrePdf),
+                    PuntoEmision=@emision,PuntoEstablecimiento=@establecimiento,Secuencia=@secuencia,
+                    FirmaElectronica=@firma,Clave=@clave,ActualizadoPor=@usuario,FechaActualizacion=GETDATE() WHERE VentaId=@venta;
+                IF @@ROWCOUNT=0 INSERT dbo.VentaPaqueteFacturacion
+                    (VentaId,DocumentoPdf,NombrePdf,PuntoEmision,PuntoEstablecimiento,Secuencia,FirmaElectronica,Clave,ActualizadoPor)
+                    VALUES(@venta,@pdf,@nombre,@emision,@establecimiento,@secuencia,@firma,@clave,@usuario);",
+                new SqlParameter("@venta",ventaId), new SqlParameter("@usuario",usuarioId),
+                new SqlParameter("@pdf",SqlDbType.VarBinary,-1) {Value=documento==null?(object)DBNull.Value:documento.Contenido},
+                new SqlParameter("@nombre",SqlDbType.NVarChar,260) {Value=documento==null?(object)DBNull.Value:documento.Nombre},
+                new SqlParameter("@emision",p.PuntoEmision ?? ""),new SqlParameter("@establecimiento",p.PuntoEstablecimiento ?? ""),
+                new SqlParameter("@secuencia",p.Secuencia ?? ""),new SqlParameter("@firma",p.FirmaElectronica),new SqlParameter("@clave",p.Clave));
         }
 
         internal static DatosPaqueteVenta ObtenerPaquete(int ventaId)

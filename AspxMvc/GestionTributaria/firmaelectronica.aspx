@@ -4,7 +4,7 @@
 <%@ Register Src="~/GestionTributaria/HistorialCliente.ascx" TagPrefix="crm" TagName="HistorialCliente" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261015-compacto") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261016-historial") %>" />
     <style>
         #fePage {
             width: 100%;
@@ -598,7 +598,7 @@
         <header class="fe-header"><a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a>
             <div>
                 <div class="fe-kicker">Servicio al Cliente</div>
-                <h1>Firma electrónica</h1>
+                <h1 class="fe-service-title">Firma electrónica<asp:Label ID="lblClienteTitulo" runat="server" CssClass="fe-title-client" Visible="false" /></h1>
                 <p class="fe-subtitle">Bandeja exclusiva para ventas de firma electrónica.</p>
             </div>
             <div class="fe-system"><span class="fe-system-dot"></span>FIRMA ELECTRONICA</div>
@@ -698,7 +698,6 @@
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
                 <asp:HiddenField ID="hfNombreCliente" runat="server" />
-                <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial devoluciones</a>
                 <section class="fe-requirements" aria-label="Requisitos de firma electrónica">
                     <div class="fe-requirements-head"><h3>Requisitos de firma electrónica</h3><asp:Label ID="lblRequisitosFirma" runat="server" /></div>
                     <div class="fe-requirements-scroll">

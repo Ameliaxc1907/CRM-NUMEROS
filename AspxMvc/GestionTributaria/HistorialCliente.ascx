@@ -2,6 +2,7 @@
 <style>
     .hc-section{border:1px solid #dbe7f3;border-radius:10px;margin:12px 0;overflow:hidden}.hc-section>summary{padding:15px 18px;background:#eff6ff;color:#17477f;font-weight:700;cursor:pointer}.hc-section .hc-scroll{border:0;border-radius:0}
     .hc-overlay{position:fixed;inset:0;background:#0f172a88;z-index:999999;display:flex;align-items:center;justify-content:center;padding:20px}
+    .hc-overlay[hidden]{display:none!important}
     .hc-dialog{display:flex;flex-direction:column;background:#fff;border:1px solid #dbe7f3;border-radius:16px;width:min(1240px,100%);max-height:90vh;overflow:hidden;box-shadow:0 24px 70px #0f172a40;color:#17324d}
     .hc-heading,.hc-actions{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:#f1f7fd}
     .hc-heading{border-bottom:1px solid #dbe7f3}.hc-actions{border-top:1px solid #dbe7f3;flex-wrap:wrap}
@@ -12,7 +13,7 @@
     .hc-table{width:100%;border-collapse:collapse;font-size:12px}.hc-dialog .hc-table th,.hc-dialog .hc-table td{box-sizing:border-box;padding:14px 12px;text-align:left;border-bottom:1px solid #e4edf5;vertical-align:top;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
     .hc-dialog .hc-table th{background:#edf6fd;color:#075985;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:12px}
     .hc-table>tbody>tr:last-child>td{border-bottom:0}.hc-table>tbody>tr:nth-child(odd)>td{background:#fafcff}
-    .hc-mail-table{table-layout:fixed;min-width:1040px}.hc-date-column{width:110px}.hc-status-column{width:140px}.hc-address-column{width:200px}.hc-download-column{width:155px}
+    .hc-mail-table{table-layout:fixed;min-width:900px}.hc-date-column{width:110px}.hc-status-column{width:140px}.hc-address-column{width:200px}
     .hc-date strong,.hc-date span{display:block}.hc-date strong{font-size:12px;font-weight:700}.hc-date span{color:#64748b;font-size:11px;margin-top:3px}
     .hc-kind{display:inline-flex;align-items:center;padding:4px 9px;border-radius:6px;font-size:11px;font-weight:750;white-space:nowrap}.hc-kind-in{background:#dcfce7;color:#166534}.hc-kind-out{background:#e0f2fe;color:#075985}
     .hc-state,.hc-mailbox{display:block;font-size:11px;color:#64748b;margin-top:6px}.hc-subject{font-weight:700;color:#17324d;line-height:1.5}
@@ -21,12 +22,14 @@
     .hc-attachments{margin:10px 0 0;padding-top:9px;border-top:1px solid #dbe7f3;font-size:11px;color:#52677d;overflow-wrap:anywhere}
     .hc-dialog .hc-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;flex-shrink:0;border:1px solid #b8d3eb!important;border-radius:8px!important;background:#fff!important;color:#075985!important;padding:9px 13px;cursor:pointer;text-decoration:none!important;white-space:nowrap;font-size:12px!important;font-weight:650;line-height:1.2;box-shadow:none!important}
     .hc-dialog .hc-btn:hover{background:#edf6fd!important;border-color:#7db4d8!important}.hc-dialog .hc-btn:focus-visible{outline:2px solid #0284c7;outline-offset:3px}.hc-dialog .hc-actions .hc-btn.hc-btn-primary{background:#0284c7!important;border-color:#0284c7!important;color:#fff!important}.hc-dialog .hc-actions .hc-btn.hc-btn-primary:hover{background:#0369a1!important}
-    .hc-dialog .hc-download{padding:9px 10px;font-size:11px!important;margin:0}.hc-pager a,.hc-pager span{display:inline-flex;align-items:center;justify-content:center;min-width:30px;min-height:30px;margin:0 3px;border-radius:6px}.hc-pager a{border:1px solid #dbe7f3;color:#075985}.hc-pager span{background:#0284c7;color:#fff}
+    .hc-pager a,.hc-pager span{display:inline-flex;align-items:center;justify-content:center;min-width:30px;min-height:30px;margin:0 3px;border-radius:6px}.hc-pager a{border:1px solid #dbe7f3;color:#075985}.hc-pager span{background:#0284c7;color:#fff}
     @media(max-width:640px){.hc-overlay{padding:10px}.hc-dialog{max-height:94vh;border-radius:12px}.hc-heading,.hc-actions,.hc-body{padding:14px}.hc-dialog .hc-heading h2{font-size:17px!important}.hc-context{align-items:flex-start;flex-direction:column;gap:4px}.hc-actions .hc-btn-primary{width:100%;white-space:normal}}
 </style>
-<asp:Panel ID="pnlHistorial" runat="server" Visible="false" CssClass="hc-overlay" role="dialog" aria-modal="true" aria-label="Historial del cliente">
+<asp:UpdatePanel ID="upHistorial" runat="server" UpdateMode="Conditional"><ContentTemplate>
+<asp:HiddenField ID="hfHistorialAbierto" runat="server" Value="0" />
+<asp:Panel ID="pnlHistorial" runat="server" Visible="false" CssClass="hc-overlay" role="dialog" aria-modal="true" aria-label="Historial del cliente" onkeydown="if(event.key==='Escape'){event.preventDefault();this.querySelector('[data-hc-cerrar]').click();}">
     <section class="hc-dialog">
-        <div class="hc-heading"><h2><asp:Label ID="lblTitulo" runat="server" /></h2><asp:Button runat="server" Text="×" CssClass="hc-btn radPreventDecorate app-dialog-close" CausesValidation="false" OnClick="Cerrar" aria-label="Cerrar" ToolTip="Cerrar" /></div>
+        <div class="hc-heading"><h2><asp:Label ID="lblTitulo" runat="server" /></h2><button type="button" class="hc-btn radPreventDecorate app-dialog-close" data-hc-cerrar aria-label="Cerrar" title="Cerrar" onclick="this.closest('.hc-overlay').hidden=true;document.getElementById('<%= hfHistorialAbierto.ClientID %>').value='0';">&times;</button></div>
         <div class="hc-body">
             <div class="hc-context"><span class="hc-caption">Cliente</span><asp:Label ID="lblCliente" runat="server" CssClass="hc-client" /></div>
             <asp:Label ID="lblMensaje" runat="server" CssClass="hc-message" role="status" />
@@ -38,8 +41,8 @@
                         <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:N2}" /><asp:BoundField DataField="Estado" HeaderText="Estado" />
                     </Columns>
                 </asp:GridView></div></details>
-            <details class="hc-section" <%= gvCompras.Visible ? "" : "open" %>><summary style='<%= gvCompras.Visible ? "" : "display:none" %>'>Historial de correos</summary><div class="hc-scroll">
-                <asp:GridView ID="gvCorreos" runat="server" CssClass="hc-table hc-mail-table" AutoGenerateColumns="false" GridLines="None" DataKeyNames="Id" AllowPaging="true" AllowCustomPaging="true" PageSize="10" OnPageIndexChanging="Paginar" OnRowCommand="Descargar" EmptyDataText="No hay correos registrados para este cliente.">
+            <details id="correos" runat="server" class="hc-section"><summary id="tituloCorreos" runat="server">Historial de correos</summary><div class="hc-scroll">
+                <asp:GridView ID="gvCorreos" runat="server" CssClass="hc-table hc-mail-table" AutoGenerateColumns="false" GridLines="None" AllowPaging="true" AllowCustomPaging="true" PageSize="10" OnPageIndexChanging="Paginar" EmptyDataText="No hay correos registrados para este cliente.">
                     <PagerStyle CssClass="hc-pager" />
                     <Columns>
                         <asp:TemplateField HeaderText="Fecha" HeaderStyle-CssClass="hc-date-column" ItemStyle-CssClass="hc-date-column"><ItemTemplate>
@@ -57,13 +60,11 @@
                             <details class="hc-preview"><summary>Ver mensaje</summary><div class="hc-message-content"><p class="hc-text"><%# Server.HtmlEncode(Convert.ToString(Eval("Mensaje"))) %></p>
                                 <asp:PlaceHolder runat="server" Visible='<%# !string.IsNullOrWhiteSpace(Convert.ToString(Eval("Adjuntos"))) %>'><p class="hc-attachments"><strong>Adjuntos:</strong> <%# Server.HtmlEncode(Convert.ToString(Eval("Adjuntos"))) %></p></asp:PlaceHolder></div></details>
                         </ItemTemplate></asp:TemplateField>
-                        <asp:TemplateField HeaderText="Descarga" HeaderStyle-CssClass="hc-download-column" ItemStyle-CssClass="hc-download-column"><ItemTemplate>
-                            <asp:LinkButton runat="server" Text="Descargar correo" CommandName="Correo" CommandArgument='<%# Eval("Id") %>' CausesValidation="false" CssClass="hc-btn hc-download radPreventDecorate" />
-                        </ItemTemplate></asp:TemplateField>
                     </Columns>
                 </asp:GridView>
             </div></details>
         </div>
-        <div class="hc-actions"><asp:Button ID="btnSincronizar" runat="server" Text="Actualizar respuestas y Enviados" CssClass="hc-btn hc-btn-primary radPreventDecorate" CausesValidation="false" OnClick="Sincronizar" /><asp:Button runat="server" Text="×" CssClass="hc-btn radPreventDecorate app-dialog-close" CausesValidation="false" OnClick="Cerrar" aria-label="Cerrar" ToolTip="Cerrar" /></div>
+        <div class="hc-actions"><asp:Button ID="btnSincronizar" runat="server" Text="Actualizar respuestas y Enviados" CssClass="hc-btn hc-btn-primary radPreventDecorate" CausesValidation="false" OnClick="Sincronizar" /></div>
     </section>
 </asp:Panel>
+</ContentTemplate></asp:UpdatePanel>

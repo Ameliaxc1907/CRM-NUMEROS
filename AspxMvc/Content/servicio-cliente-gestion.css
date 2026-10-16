@@ -1,4 +1,10 @@
 #fePage .fe-client-heading { margin: 0; padding: 18px 20px 0; color: #075985; font-size: clamp(1.35rem, 2vw, 1.85rem); font-weight: 800; overflow-wrap: anywhere; }
+#fePage .fe-service-title { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 12px; }
+#fePage .fe-title-client { font-size:.95em; font-weight:700; overflow-wrap:anywhere; }
+#fePage .fe-title-client::before { content:"·"; margin-right:12px; color:#70a3c3; }
+#fePage .fe-service-tools { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:16px; }
+#fePage .fe-service-tools .fe-credentials-launch { margin-bottom:0; }
+#fePage .fe-service-tools .paquete-requisitos-launch { margin-left:auto; }
 #fePage .fe-grid .fe-assignment { width: 100%; min-width: 0; padding: 7px 5px; font-size: .75rem; }
 #fePage .fe-invoice-modal .fe-input { border-color: #d4deea !important; background: #fff !important; color: #1e293b !important; box-shadow: none !important; }
 #fePage .fe-invoice-modal .fe-input[readonly] { cursor: default !important; }

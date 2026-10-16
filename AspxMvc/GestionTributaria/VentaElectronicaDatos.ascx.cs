@@ -17,6 +17,7 @@ namespace AspxMvc.GestionTributaria
         protected TextBox emision, establecimiento, secuencia;
         protected CheckBox firma, clave;
         protected HiddenField facturasJson;
+        public event EventHandler ArchivoActualizado;
 
         protected override void OnLoad(EventArgs e)
         {
@@ -52,6 +53,7 @@ namespace AspxMvc.GestionTributaria
                 error.Text="";
             }
             catch(InvalidOperationException ex) { error.Text=HttpUtility.HtmlEncode(ex.Message); }
+            if (ArchivoActualizado != null) ArchivoActualizado(this, EventArgs.Empty);
         }
 
         public string Exportar(bool esPaquete)
@@ -95,12 +97,12 @@ namespace AspxMvc.GestionTributaria
             ViewState["VentaId"]=null; descargar.Visible=false;
         }
 
-        public void SoloConsulta()
+        public void SoloConsulta(bool soloLectura = true)
         {
-            ViewState["SoloConsulta"] = true;
-            archivo.Visible=cargarArchivo.Visible=false;
-            emision.ReadOnly=establecimiento.ReadOnly=secuencia.ReadOnly=true;
-            firma.Enabled=clave.Enabled=false;
+            ViewState["SoloConsulta"] = soloLectura;
+            archivo.Visible=cargarArchivo.Visible=!soloLectura;
+            emision.ReadOnly=establecimiento.ReadOnly=secuencia.ReadOnly=soloLectura;
+            firma.Enabled=clave.Enabled=!soloLectura;
         }
 
         protected override void OnPreRender(EventArgs e)
@@ -110,7 +112,7 @@ namespace AspxMvc.GestionTributaria
             paquete.Visible = esPaquete;
             facturacion.Visible = !esPaquete;
             contenido.Attributes["data-modo"] = esPaquete ? "paquete" : "facturacion";
-            if (Convert.ToBoolean(ViewState["SoloConsulta"])) SoloConsulta();
+            SoloConsulta(Convert.ToBoolean(ViewState["SoloConsulta"]));
             base.OnPreRender(e);
         }
 

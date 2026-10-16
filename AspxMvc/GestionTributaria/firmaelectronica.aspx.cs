@@ -18,6 +18,7 @@ namespace AspxMvc.GestionTributaria
         protected Label lblRequisitosFirma;
         protected Button btnGuardarRequisitosFirma;
         protected HistorialCliente historialCliente;
+        protected Label lblClienteTitulo;
         private const int TamanoMaximoEvidencia = 8 * 1024 * 1024;
         private static readonly HashSet<string> ExtensionesEvidencia = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -49,6 +50,7 @@ namespace AspxMvc.GestionTributaria
             }
 
             txtBuscar.Attributes["list"] = "firmaSugerenciasBusqueda";
+            historialCliente.RegistrarApertura(btnHistorialCorreos);
             chkCorreoAdjuntarEvidencia.InputAttributes["class"] = "radPreventDecorate";
 
             if (!IsPostBack)
@@ -820,6 +822,13 @@ namespace AspxMvc.GestionTributaria
             hfTelefonoCliente.Value = string.Empty;
             hfCorreoCliente.Value = string.Empty;
             hfNombreCliente.Value = string.Empty;
+        }
+
+        protected override void OnPreRender(EventArgs e)
+        {
+            lblClienteTitulo.Text = pnlGestion.Visible ? lblClienteGestion.Text : string.Empty;
+            lblClienteTitulo.Visible = !string.IsNullOrEmpty(lblClienteTitulo.Text);
+            base.OnPreRender(e);
         }
 
         private void CargarContactoCliente(int ventaId, string evidencia)
