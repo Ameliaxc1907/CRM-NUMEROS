@@ -30,7 +30,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            margin: 0 0 16px;
+            margin: 0 0 8px;
             padding: 13px 18px;
             border: 1.5px solid #fca5a5;
             border-left: 6px solid #dc2626;
@@ -39,6 +39,9 @@
             color: #7f1d1d;
             box-shadow: 0 6px 18px rgba(220, 38, 38, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
             font-size: 13.5px;
+        }
+        .app-content #crm-return-alert-host .crm-return-alert:last-of-type {
+            margin-bottom: 12px;
         }
         .crm-return-alert__content {
             display: flex;
@@ -836,9 +839,9 @@
                     <div id="crm-return-alert-host">
                         <div id="crm-return-current-alerts"><asp:Literal ID="litTramitesDevueltos" runat="server" EnableViewState="false"></asp:Literal></div>
                         <asp:Literal ID="litAlertasFirmaElectronica" runat="server" EnableViewState="false"></asp:Literal>
+                        <asp:Literal ID="litRenovaciones" runat="server" EnableViewState="false" />
+                        <asp:Literal ID="litAlertasCRM" runat="server"></asp:Literal>
                     </div>
-                    <asp:Literal ID="litRenovaciones" runat="server" EnableViewState="false" />
-                    <asp:Literal ID="litAlertasCRM" runat="server"></asp:Literal>
                     <asp:ContentPlaceHolder ID="MainContent" runat="server">
                     </asp:ContentPlaceHolder>
                 </main>

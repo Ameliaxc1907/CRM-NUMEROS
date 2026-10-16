@@ -15,10 +15,11 @@ namespace AspxMvc.Controls
         protected Button btnSaldoEfact, btnOperacionesEfact, btnConsultarEstadoEfact, btnConsultarDirecto;
         protected Button btnAbrirRecarga, btnConfirmarRecarga, btnCancelarRecarga;
         protected Button btnAbrirFirma, btnConfirmarFirma, btnCancelarFirma;
-        protected Panel pnlOperacionesEfact, pnlRecargaAccion, pnlFirmaAccion;
+        protected Panel pnlOperacionesEfact, pnlRecargaAccion, pnlFirmaAccion, pnlPaqueteHistorial, pnlFirmaGestion;
         protected DropDownList ddlOperacionEfact, ddlPaqueteRecarga;
         protected TextBox txtIdentificadorDirecto;
-        protected Label lblResumenFirma;
+        protected Label lblResumenFirma, lblHistorialMensaje;
+        protected GridView gvHistorialRecargas;
         protected Image imgEvidenciaEfact;
         protected HyperLink lnkEvidenciaEfact, lnkPagoFirma;
 
@@ -28,9 +29,12 @@ namespace AspxMvc.Controls
 
         public void Preparar(int clienteId, string modo, int ventaId)
         {
-            Visible = clienteId > 0 && ventaId > 0 && (modo == "DOCUMENTOS" || modo == "FIRMA");
+            bool habilitar = clienteId > 0 && ventaId > 0 && (modo == "DOCUMENTOS" || modo == "FIRMA");
+            Visible = habilitar;
             ViewState["ClienteEfact"] = clienteId; ViewState["ModoEfact"] = modo;
             ViewState["VentaEfact"] = ventaId;
+            if (pnlPaqueteHistorial != null) pnlPaqueteHistorial.Visible = modo == "DOCUMENTOS";
+            if (pnlFirmaGestion != null) pnlFirmaGestion.Visible = modo == "FIRMA";
             if (pnlOperacionesEfact != null) pnlOperacionesEfact.Visible = false;
             if (litDetalleEfact != null) litDetalleEfact.Text = "";
             if (pnlRecargaAccion != null) pnlRecargaAccion.Visible = false;
@@ -38,50 +42,51 @@ namespace AspxMvc.Controls
             if (imgEvidenciaEfact != null) imgEvidenciaEfact.Visible = false;
             if (lnkEvidenciaEfact != null) lnkEvidenciaEfact.Visible = false;
             if (lnkPagoFirma != null) lnkPagoFirma.Visible = false;
-            var transporte = EfactApiFabrica.CrearSoloLecturaLocal(Context);
-            bool consultaLocal = EfactApiFabrica.PuedeConsultarPersistenciaLocal(Context);
+            var transporte = EfactApiFabrica.CrearOperativo(Context);
+            bool consultaLocal = EfactApiFabrica.PuedeConsultar(Context);
             PrepararDisponibilidad(modo, consultaLocal, transporte);
 
-            if (Visible && consultaLocal)
+            if (habilitar && consultaLocal)
             {
-                try
+                if (modo == "DOCUMENTOS")
                 {
-                    string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"] != null
-                        ? ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString : null;
-                    string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
-                    if (!string.IsNullOrEmpty(cadena))
+                    CargarHistorialRecargasDocumentos(clienteId);
+                }
+                else
+                {
+                    try
                     {
-                        var vinculo = new EfactVinculoRepositorio(cadena).Consultar(clienteId, "Efact", ambiente);
-                        var repoOp = new EfactOperacionRepositorio(cadena);
-                        EfactOperacionPersistida op = null;
-                        if (repoOp.Disponible)
+                        string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"] != null
+                            ? ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString : null;
+                        string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
+                        if (!string.IsNullOrEmpty(cadena))
                         {
-                            op = repoOp.ListarPorCliente(clienteId, "Efact", ambiente)
-                                .FirstOrDefault(o => o.Solicitud.VentaId == ventaId
-                                    && (modo == "FIRMA" ? o.Solicitud.Tipo.StartsWith("FIRMA_", StringComparison.Ordinal) : !o.Solicitud.Tipo.StartsWith("FIRMA_", StringComparison.Ordinal)));
-                        }
+                            var vinculo = new EfactVinculoRepositorio(cadena).Consultar(clienteId, "Efact", ambiente);
+                            var repoOp = new EfactOperacionRepositorio(cadena);
+                            EfactOperacionPersistida op = null;
+                            if (repoOp.Disponible)
+                            {
+                                op = repoOp.ListarPorCliente(clienteId, "Efact", ambiente)
+                                    .FirstOrDefault(o => o.Solicitud.VentaId == ventaId
+                                        && (modo == "FIRMA" ? o.Solicitud.Tipo.StartsWith("FIRMA_", StringComparison.Ordinal) : !o.Solicitud.Tipo.StartsWith("FIRMA_", StringComparison.Ordinal)));
+                            }
 
-                        if (op != null && op.Resultado != null)
-                        {
-                            if (modo == "DOCUMENTOS" && !string.IsNullOrWhiteSpace(op.Resultado.PurchaseId))
+                            if (op != null && op.Resultado != null)
                             {
-                                litEstadoEfact.Text = "Recarga registrada en Efact. PurchaseId: " + op.Resultado.PurchaseId + " (" + (op.Resultado.Estado ?? "PENDIENTE") + ").";
-                                if (txtIdentificadorDirecto != null) txtIdentificadorDirecto.Text = op.Resultado.PurchaseId;
+                                if (modo == "FIRMA" && op.Resultado.SolicitudId.HasValue)
+                                {
+                                    litEstadoEfact.Text = "Solicitud de firma registrada en Efact. SolicitudId: " + op.Resultado.SolicitudId.Value + " (" + (op.Resultado.Estado ?? "PENDIENTE") + ").";
+                                    if (txtIdentificadorDirecto != null) txtIdentificadorDirecto.Text = op.Resultado.SolicitudId.Value.ToString();
+                                }
                             }
-                            else if (modo == "FIRMA" && op.Resultado.SolicitudId.HasValue)
+                            else if (vinculo != null && vinculo.IdUsuario.HasValue)
                             {
-                                litEstadoEfact.Text = "Solicitud de firma registrada en Efact. SolicitudId: " + op.Resultado.SolicitudId.Value + " (" + (op.Resultado.Estado ?? "PENDIENTE") + ").";
-                                if (txtIdentificadorDirecto != null) txtIdentificadorDirecto.Text = op.Resultado.SolicitudId.Value.ToString();
+                                litEstadoEfact.Text = "Cliente vinculado a Efact (ID: " + vinculo.IdUsuario.Value + "). Listo para gestionar firma.";
                             }
-                        }
-                        else if (vinculo != null && vinculo.IdUsuario.HasValue)
-                        {
-                            litEstadoEfact.Text = "Cliente vinculado a Efact (ID: " + vinculo.IdUsuario.Value + "). "
-                                + (modo == "DOCUMENTOS" ? "Listo para consultar saldo o seguimiento." : "Listo para gestionar firma.");
                         }
                     }
+                    catch { }
                 }
-                catch { }
             }
         }
 
@@ -101,8 +106,10 @@ namespace AspxMvc.Controls
                     ? EfactActivacionFunciones.Permite(transporte, EfactFuncion.SeguimientoRecarga)
                     : EfactActivacionFunciones.Permite(transporte, EfactFuncion.SeguimientoPago) || EfactActivacionFunciones.Permite(transporte, EfactFuncion.Uanataca));
             }
-            bool habilitado = (btnSaldoEfact != null && btnSaldoEfact.Visible && btnSaldoEfact.Enabled)
-                || (btnConsultarEstadoEfact != null && btnConsultarEstadoEfact.Enabled);
+            bool habilitado = modo == "DOCUMENTOS"
+                ? (consultaLocal && EfactActivacionFunciones.Permite(transporte, EfactFuncion.Saldo))
+                : ((btnSaldoEfact != null && btnSaldoEfact.Visible && btnSaldoEfact.Enabled)
+                    || (btnConsultarEstadoEfact != null && btnConsultarEstadoEfact.Enabled));
             if (litEstadoEfact != null)
             {
                 litEstadoEfact.Text = habilitado ? "Consulta pendiente. Se requiere un cliente vinculado a Efact."
@@ -113,7 +120,7 @@ namespace AspxMvc.Controls
 
         private EfactVinculo ExigirVinculo(IEfactApiTransporte transporte, bool soloLocal = false)
         {
-            if (!EfactApiFabrica.PuedeConsultarPersistenciaLocal(Context) || ClienteId <= 0
+            if (!EfactApiFabrica.PuedeConsultar(Context) || ClienteId <= 0
                 || (!soloLocal && (transporte == null || !transporte.PermiteLecturas)))
                 throw new InvalidOperationException("La consulta Efact está desactivada.");
             string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
@@ -131,10 +138,15 @@ namespace AspxMvc.Controls
 
         protected void ConsultarSaldo_Click(object sender, EventArgs e)
         {
+            if (Modo == "DOCUMENTOS")
+            {
+                CargarHistorialRecargasDocumentos(ClienteId);
+                return;
+            }
             EjecutarConsulta(async () =>
             {
                 if (Modo != "DOCUMENTOS") throw new InvalidOperationException("Esta consulta corresponde al servicio de facturación Efact.");
-                var transporte = EfactApiFabrica.CrearSoloLecturaLocal(Context);
+                var transporte = EfactApiFabrica.CrearOperativo(Context);
                 var vinculo = ExigirVinculo(transporte);
                 var saldo = await new EfactDocumentosService(transporte).ConsultarSaldoAsync(vinculo.IdUsuario.Value);
                 litEstadoEfact.Text = DescribirSaldo(saldo);
@@ -177,7 +189,7 @@ namespace AspxMvc.Controls
         {
             EjecutarConsulta(async () =>
             {
-                var transporte = EfactApiFabrica.CrearSoloLecturaLocal(Context);
+                var transporte = EfactApiFabrica.CrearOperativo(Context);
                 var vinculo = ExigirVinculo(transporte);
                 var repositorio = CrearRepositorio();
                 if (!repositorio.Disponible) throw new InvalidOperationException("El seguimiento Efact aún no está disponible.");
@@ -273,7 +285,7 @@ namespace AspxMvc.Controls
 
                 ValidarIdentificadorDirecto(Modo, id);
 
-                var transporte = EfactApiFabrica.CrearSoloLecturaLocal(Context);
+                var transporte = EfactApiFabrica.CrearOperativo(Context);
                 var vinculo = ExigirVinculo(transporte);
                 var repositorio = CrearRepositorio();
 
@@ -549,6 +561,239 @@ namespace AspxMvc.Controls
             }));
         }
 
-        private static string Indicador(bool? valor) { return !valor.HasValue ? "Sin confirmar" : valor.Value ? "Sí" : "No"; }
+        private static long? ObtenerIdUsuario(int clienteId)
+        {
+            if (clienteId <= 0) return null;
+            try
+            {
+                string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"] != null
+                    ? ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString : null;
+                if (string.IsNullOrWhiteSpace(cadena)) return null;
+                string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
+                var repo = new EfactVinculoRepositorio(cadena);
+                if (repo.Disponible)
+                {
+                    try
+                    {
+                        var vinculo = repo.Consultar(clienteId, "Efact", ambiente);
+                        if (vinculo != null && vinculo.IdUsuario.HasValue && vinculo.IdUsuario.Value > 0)
+                            return vinculo.IdUsuario.Value;
+                    }
+                    catch { }
+                }
+                using (var con = new System.Data.SqlClient.SqlConnection(cadena))
+                {
+                    con.Open();
+                    using (var cmd = new System.Data.SqlClient.SqlCommand("SELECT TOP 1 IdUsuarioExterno FROM dbo.ClienteEfactVinculo WHERE ClienteId = @cliente AND Proveedor = 'Efact' AND IdUsuarioExterno IS NOT NULL ORDER BY CreadoUtc DESC", con))
+                    {
+                        cmd.Parameters.AddWithValue("@cliente", clienteId);
+                        var obj = cmd.ExecuteScalar();
+                        if (obj != null && obj != DBNull.Value)
+                        {
+                            long val;
+                            if (long.TryParse(obj.ToString(), out val) && val > 0) return val;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private void CargarHistorialRecargasDocumentos(int clienteId)
+        {
+            if (pnlPaqueteHistorial != null) pnlPaqueteHistorial.Visible = true;
+            if (pnlFirmaGestion != null) pnlFirmaGestion.Visible = false;
+
+            if (clienteId <= 0)
+            {
+                if (litEstadoEfact != null) litEstadoEfact.Text = "No se ha seleccionado un cliente válido.";
+                if (lblHistorialMensaje != null) lblHistorialMensaje.Text = "Seleccione un cliente para consultar el historial de recargas.";
+                if (gvHistorialRecargas != null)
+                {
+                    gvHistorialRecargas.DataSource = new System.Collections.Generic.List<EfactHistorialFilaDto>();
+                    gvHistorialRecargas.DataBind();
+                }
+                return;
+            }
+
+            long? idUsuario = ObtenerIdUsuario(clienteId);
+
+            if (!idUsuario.HasValue || idUsuario.Value <= 0)
+            {
+                if (litEstadoEfact != null) litEstadoEfact.Text = "El cliente no tiene un vínculo de usuario registrado en Efact.";
+                if (lblHistorialMensaje != null) lblHistorialMensaje.Text = "Falta un vínculo Efact válido para el cliente seleccionado.";
+                if (gvHistorialRecargas != null)
+                {
+                    gvHistorialRecargas.DataSource = new System.Collections.Generic.List<EfactHistorialFilaDto>();
+                    gvHistorialRecargas.DataBind();
+                }
+                return;
+            }
+
+            try
+            {
+                var transporte = EfactApiFabrica.CrearOperativo(Context);
+                var servicio = new EfactDocumentosService(transporte);
+                var res = servicio.ConsultarSaldoAsync(idUsuario.Value).GetAwaiter().GetResult();
+                if (res != null && res.ConsultaCorrecta)
+                {
+                    long saldo = res.SaldoDocumentos ?? 0;
+                    if (saldo == 0)
+                    {
+                        if (litEstadoEfact != null)
+                            litEstadoEfact.Text = "No tienes documentos de facturación electrónica disponibles. Adquiere un paquete de facturación para continuar con la venta.";
+                    }
+                    else
+                    {
+                        if (litEstadoEfact != null)
+                            litEstadoEfact.Text = "Saldo documental disponible: " + saldo + " documentos (Usuario Efact: " + idUsuario.Value + ").";
+                    }
+
+                    var filas = new System.Collections.Generic.List<EfactHistorialFilaDto>();
+                    if (res.Historial != null && res.Historial.Count > 0)
+                    {
+                        foreach (var item in res.Historial)
+                        {
+                            filas.Add(MapearFilaHistorial(item));
+                        }
+                    }
+
+                    if (lblHistorialMensaje != null)
+                    {
+                        lblHistorialMensaje.Text = filas.Count > 0
+                            ? "Historial de recargas de documentos (" + filas.Count + " registro" + (filas.Count == 1 ? "" : "s") + " reportado" + (filas.Count == 1 ? "" : "s") + " por Efact):"
+                            : "No se encontraron recargas registradas para este cliente en Efact.";
+                    }
+
+                    if (gvHistorialRecargas != null)
+                    {
+                        gvHistorialRecargas.DataSource = filas;
+                        gvHistorialRecargas.DataBind();
+                    }
+                }
+                else
+                {
+                    string err = res != null && !string.IsNullOrWhiteSpace(res.Mensaje)
+                        ? res.Mensaje
+                        : "No fue posible consultar el saldo e historial en Efact.";
+                    if (litEstadoEfact != null) litEstadoEfact.Text = err;
+                    if (lblHistorialMensaje != null) lblHistorialMensaje.Text = err;
+                    if (gvHistorialRecargas != null)
+                    {
+                        gvHistorialRecargas.DataSource = new System.Collections.Generic.List<EfactHistorialFilaDto>();
+                        gvHistorialRecargas.DataBind();
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                string err = "Error al consultar historial en Efact: " + ex.Message;
+                if (litEstadoEfact != null) litEstadoEfact.Text = err;
+                if (lblHistorialMensaje != null) lblHistorialMensaje.Text = err;
+                if (gvHistorialRecargas != null)
+                {
+                    gvHistorialRecargas.DataSource = new System.Collections.Generic.List<EfactHistorialFilaDto>();
+                    gvHistorialRecargas.DataBind();
+                }
+            }
+        }
+
+        private static string FormatoGuion(string valor)
+        {
+            return string.IsNullOrWhiteSpace(valor) ? "-" : valor.Trim();
+        }
+
+        private static EfactHistorialFilaDto MapearFilaHistorial(EfactRecargaHistorialItem item)
+        {
+            if (item == null) return new EfactHistorialFilaDto
+            {
+                FechaSolicitud = "-",
+                CantidadDocumentos = "-",
+                MontoTotal = "-",
+                EstadoRecarga = "-",
+                FormaPago = "-",
+                Referencia = "-",
+                NumeroFactura = "-",
+                EstadoFactura = "-",
+                SaldoAplicado = "-"
+            };
+
+            // 1. Fecha de solicitud
+            string fecha = "-";
+            if (item.Fecha.HasValue)
+            {
+                fecha = item.Fecha.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            }
+
+            // 2. Cantidad de documentos
+            string docs = item.Documentos.HasValue ? item.Documentos.Value.ToString(CultureInfo.InvariantCulture) : "-";
+
+            // 3. Monto total
+            string monto = item.MontoTotal.HasValue ? ("$" + item.MontoTotal.Value.ToString("0.00", CultureInfo.InvariantCulture)) : "-";
+
+            // 4. Estado de la recarga
+            string estado = FormatoGuion(item.Estado);
+
+            // 5. Forma de pago
+            string formaPago = FormatoGuion(item.FormaPago);
+
+            // 6. Referencia
+            string referencia = FormatoGuion(item.Referencia ?? item.CodigoAutorizacion ?? item.Id);
+
+            // 7. Número de factura
+            string numeroFactura = FormatoGuion(item.NumeroFactura);
+
+            // 8. Estado de la factura
+            string estadoFactura;
+            if (item.FacturaAutorizada.HasValue)
+            {
+                if (item.FacturaAutorizada.Value)
+                    estadoFactura = !string.IsNullOrWhiteSpace(item.EstadoFactura) ? item.EstadoFactura : "AUTORIZADA";
+                else
+                    estadoFactura = !string.IsNullOrWhiteSpace(item.EstadoFactura) ? item.EstadoFactura : "NO AUTORIZADA";
+            }
+            else
+            {
+                estadoFactura = FormatoGuion(item.EstadoFactura);
+            }
+
+            // 9. Saldo aplicado
+            string saldoAplicado;
+            if (item.SaldoAplicado.HasValue)
+            {
+                saldoAplicado = item.SaldoAplicado.Value ? "SÍ" : "NO";
+            }
+            else
+            {
+                saldoAplicado = "-";
+            }
+
+            return new EfactHistorialFilaDto
+            {
+                FechaSolicitud = fecha,
+                CantidadDocumentos = docs,
+                MontoTotal = monto,
+                EstadoRecarga = estado,
+                FormaPago = formaPago,
+                Referencia = referencia,
+                NumeroFactura = numeroFactura,
+                EstadoFactura = estadoFactura,
+                SaldoAplicado = saldoAplicado
+            };
+        }
+    }
+
+    public sealed class EfactHistorialFilaDto
+    {
+        public string FechaSolicitud { get; set; }
+        public string CantidadDocumentos { get; set; }
+        public string MontoTotal { get; set; }
+        public string EstadoRecarga { get; set; }
+        public string FormaPago { get; set; }
+        public string Referencia { get; set; }
+        public string NumeroFactura { get; set; }
+        public string EstadoFactura { get; set; }
+        public string SaldoAplicado { get; set; }
     }
 }

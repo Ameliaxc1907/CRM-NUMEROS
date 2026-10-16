@@ -19,8 +19,27 @@ namespace AspxMvc.Clases
         internal long? SaldoDocumentos { get; set; }
         internal DateTimeOffset? FechaUltimaRecarga { get; set; }
         internal int? CantidadHistorial { get; set; }
+        internal List<EfactRecargaHistorialItem> Historial { get; set; }
         internal int? HttpStatus { get; set; }
         internal string Mensaje { get; set; }
+    }
+
+    internal sealed class EfactRecargaHistorialItem
+    {
+        internal string Id { get; set; }
+        internal DateTimeOffset? Fecha { get; set; }
+        internal long? Documentos { get; set; }
+        internal decimal? MontoTotal { get; set; }
+        internal string Estado { get; set; }
+        internal string FormaPago { get; set; }
+        internal string Referencia { get; set; }
+        internal string NumeroFactura { get; set; }
+        internal string EstadoFactura { get; set; }
+        internal bool? FacturaAutorizada { get; set; }
+        internal bool? SaldoAplicado { get; set; }
+        internal string Descripcion { get; set; }
+        internal string CodigoAutorizacion { get; set; }
+        internal long? CodFactura { get; set; }
     }
 
     internal sealed class EfactRecargaResultado
@@ -121,17 +140,54 @@ namespace AspxMvc.Clases
 
         internal async Task<EfactSaldoDocumentosResultado> ConsultarSaldoAsync(long idUsuario)
         {
-            if (idUsuario <= 0 || !EfactActivacionFunciones.Permite(transporte, EfactFuncion.Saldo))
-                return new EfactSaldoDocumentosResultado { Mensaje = "La consulta de saldo está desactivada o falta un vínculo Efact válido." };
+            if (idUsuario <= 0)
+                return new EfactSaldoDocumentosResultado { Mensaje = "Falta un vínculo Efact válido para el cliente seleccionado." };
+
+            if (transporte == null || !transporte.PermiteLecturas)
+                return new EfactSaldoDocumentosResultado { Mensaje = "La consulta de saldo no está autorizada. Verifique las credenciales y configuración de lectura para producción." };
+
+            var concreto = transporte as EfactApiTransporte;
+            if (concreto != null && !concreto.PermiteFuncion(EfactFuncion.Saldo))
+                return new EfactSaldoDocumentosResultado { Mensaje = "La integración de consulta de saldo está desactivada en la configuración del sistema." };
+
             try
             {
                 var respuesta = await transporte.EnviarAsync(HttpMethod.Get,
                     "/api/documentos/compra?idUsuario=" + idUsuario.ToString(CultureInfo.InvariantCulture), null).ConfigureAwait(false);
+                if (respuesta == null)
+                    return new EfactSaldoDocumentosResultado { Mensaje = "Error de conexión al consultar el saldo en Efact." };
+
+                if (respuesta.HttpStatus.HasValue)
+                {
+                    int status = respuesta.HttpStatus.Value;
+                    if (status == 401 || status == 403)
+                        return new EfactSaldoDocumentosResultado { HttpStatus = status, Mensaje = "Error de autenticación o autorización al consultar el saldo en Efact (HTTP " + status + ")." };
+                    if (status == 404)
+                        return new EfactSaldoDocumentosResultado { HttpStatus = status, Mensaje = "El endpoint de consulta de saldo no fue encontrado en Efact (HTTP 404)." };
+                    if (status == 408)
+                        return new EfactSaldoDocumentosResultado { HttpStatus = status, Mensaje = "Tiempo de espera agotado al consultar el saldo en Efact (HTTP 408)." };
+                    if (status >= 500)
+                        return new EfactSaldoDocumentosResultado { HttpStatus = status, Mensaje = "Error del servidor de Efact al consultar el saldo (HTTP " + status + ")." };
+                }
+
+                if (!string.IsNullOrWhiteSpace(respuesta.MensajeSeguro) && !respuesta.HttpStatus.HasValue)
+                {
+                    return new EfactSaldoDocumentosResultado { Mensaje = "Error de comunicación o timeout al conectar con Efact: " + respuesta.MensajeSeguro };
+                }
+
                 return InterpretarSaldo(respuesta, idUsuario);
             }
-            catch (Exception)
+            catch (TimeoutException)
             {
-                return new EfactSaldoDocumentosResultado { Mensaje = "No se pudo consultar el saldo; no equivale a saldo cero." };
+                return new EfactSaldoDocumentosResultado { Mensaje = "Tiempo de espera agotado al comunicarse con Efact." };
+            }
+            catch (HttpRequestException ex)
+            {
+                return new EfactSaldoDocumentosResultado { Mensaje = "Error de conexión de red al comunicarse con Efact: " + ex.Message };
+            }
+            catch (Exception ex)
+            {
+                return new EfactSaldoDocumentosResultado { Mensaje = "Error al consultar saldo en Efact: " + ex.Message };
             }
         }
 
@@ -333,14 +389,64 @@ namespace AspxMvc.Clases
         {
             var resultado = new EfactSaldoDocumentosResultado { HttpStatus = respuesta == null ? null : respuesta.HttpStatus,
                 Mensaje = "No se pudo verificar el saldo documental; no equivale a saldo cero." };
+            if (respuesta != null && respuesta.HttpStatus.HasValue && respuesta.HttpStatus.Value != 200)
+            {
+                int status = respuesta.HttpStatus.Value;
+                if (status == 401 || status == 403)
+                    resultado.Mensaje = "Error de autenticación o autorización al consultar el saldo en Efact (HTTP " + status + ").";
+                else if (status == 404)
+                    resultado.Mensaje = "El endpoint de consulta de saldo no fue encontrado en Efact (HTTP 404).";
+                else if (status == 408)
+                    resultado.Mensaje = "Tiempo de espera agotado al consultar el saldo en Efact (HTTP 408).";
+                else if (status >= 500)
+                    resultado.Mensaje = "Error del servidor de Efact al consultar el saldo (HTTP " + status + ").";
+                return resultado;
+            }
             JObject cuerpo = LeerObjeto(respuesta);
-            if (idUsuario <= 0 || cuerpo == null || Entero(cuerpo["idUsuario"], false) != idUsuario) return resultado;
-            long? saldo = Entero(cuerpo["saldoDocumentos"], true);
+            if (idUsuario <= 0 || cuerpo == null || Entero(ObtenerToken(cuerpo, "idUsuario"), false) != idUsuario) return resultado;
+            long? saldo = Entero(ObtenerToken(cuerpo, "saldoDocumentos"), true);
             if (!saldo.HasValue) return resultado;
             resultado.ConsultaCorrecta = true; resultado.IdUsuario = idUsuario; resultado.SaldoDocumentos = saldo;
-            resultado.FechaUltimaRecarga = Fecha(cuerpo["fechaUltimaRecargaDocumentos"]);
-            var historial = cuerpo["historial"] as JArray; resultado.CantidadHistorial = historial == null ? (int?)null : historial.Count;
-            resultado.Mensaje = saldo == 0 ? "Saldo documental cero. Revise PAQUETE DE FACTURACION antes de emitir." : "Saldo documental consultado en Efact.";
+            resultado.FechaUltimaRecarga = Fecha(ObtenerToken(cuerpo, "fechaUltimaRecargaDocumentos", "fechaUltimaRecarga"));
+
+            var historialArray = ObtenerToken(cuerpo, "historial") as JArray;
+            resultado.Historial = new List<EfactRecargaHistorialItem>();
+            if (historialArray != null)
+            {
+                resultado.CantidadHistorial = historialArray.Count;
+                foreach (JToken elem in historialArray)
+                {
+                    var itemObj = elem as JObject;
+                    if (itemObj == null) continue;
+                    var item = new EfactRecargaHistorialItem();
+                    item.Id = Texto(ObtenerToken(itemObj, "id", "purchaseId"));
+                    item.Fecha = Fecha(ObtenerToken(itemObj, "fecha", "date", "fechaCreacion"));
+                    item.Documentos = EnteroFlexible(ObtenerToken(itemObj, "documentos", "cantidadDocumentos", "cantidad"), true);
+                    item.MontoTotal = ImporteFlexible(ObtenerToken(itemObj, "montoTotal", "monto", "total"));
+                    item.Estado = Texto(ObtenerToken(itemObj, "estado", "status"));
+                    item.FormaPago = Texto(ObtenerToken(itemObj, "formaPago", "paymentMethod"));
+                    item.Referencia = Texto(ObtenerToken(itemObj, "reference", "referencia"));
+                    item.CodigoAutorizacion = Texto(ObtenerToken(itemObj, "authorizationCode", "codigoAutorizacion"));
+                    item.Descripcion = Texto(ObtenerToken(itemObj, "descripcion", "description"));
+                    item.SaldoAplicado = BooleanoFlexible(ObtenerToken(itemObj, "saldoAplicado"));
+
+                    JObject facturaObj = ObtenerToken(itemObj, "factura") as JObject;
+                    item.CodFactura = EnteroFlexible(ObtenerToken(facturaObj, "codFactura", "codfactura") ?? ObtenerToken(itemObj, "codFactura", "codfactura"), false);
+                    item.NumeroFactura = Texto(ObtenerToken(facturaObj, "numeroFactura", "numeroComprobante") ?? ObtenerToken(itemObj, "numeroFactura", "numeroComprobante"));
+                    item.FacturaAutorizada = BooleanoFlexible(ObtenerToken(facturaObj, "autorizada", "facturaAutorizada") ?? ObtenerToken(itemObj, "facturaAutorizada", "autorizada"));
+                    item.EstadoFactura = Texto(ObtenerToken(facturaObj, "estado", "estadoFactura") ?? ObtenerToken(itemObj, "estadoFactura", "estado"));
+
+                    resultado.Historial.Add(item);
+                }
+            }
+            else
+            {
+                resultado.CantidadHistorial = null;
+            }
+
+            resultado.Mensaje = saldo == 0
+                ? "No tienes documentos de facturación electrónica disponibles. Adquiere un paquete de facturación (PAQUETE DE FACTURACION) para continuar con la venta."
+                : "Saldo documental consultado en Efact.";
             return resultado;
         }
 
@@ -496,6 +602,63 @@ namespace AspxMvc.Clases
             DateTimeOffset fecha;
             return valor != null && (valor.Type == JTokenType.String || valor.Type == JTokenType.Date)
                 && DateTimeOffset.TryParse(valor.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out fecha) ? (DateTimeOffset?)fecha : null;
+        }
+        private static JToken ObtenerToken(JObject obj, params string[] nombres)
+        {
+            if (obj == null || nombres == null) return null;
+            foreach (string n in nombres)
+            {
+                JToken val = obj[n];
+                if (val != null) return val;
+                foreach (JProperty p in obj.Properties())
+                {
+                    if (string.Equals(p.Name, n, StringComparison.OrdinalIgnoreCase))
+                        return p.Value;
+                }
+            }
+            return null;
+        }
+        private static long? EnteroFlexible(JToken valor, bool permiteCero)
+        {
+            if (valor == null || valor.Type == JTokenType.Null) return null;
+            long numero;
+            if (valor.Type == JTokenType.Integer && long.TryParse(valor.ToString(Formatting.None), NumberStyles.None, CultureInfo.InvariantCulture, out numero))
+                return permiteCero ? (numero >= 0 ? (long?)numero : null) : (numero > 0 ? (long?)numero : null);
+            if (valor.Type == JTokenType.String && long.TryParse((string)valor, NumberStyles.Integer, CultureInfo.InvariantCulture, out numero))
+                return permiteCero ? (numero >= 0 ? (long?)numero : null) : (numero > 0 ? (long?)numero : null);
+            return null;
+        }
+        private static decimal? ImporteFlexible(JToken valor)
+        {
+            if (valor == null || valor.Type == JTokenType.Null) return null;
+            decimal numero;
+            if ((valor.Type == JTokenType.Integer || valor.Type == JTokenType.Float)
+                && decimal.TryParse(valor.ToString(Formatting.None), NumberStyles.Float, CultureInfo.InvariantCulture, out numero)
+                && numero >= 0) return numero;
+            if (valor.Type == JTokenType.String
+                && decimal.TryParse((string)valor, NumberStyles.Number, CultureInfo.InvariantCulture, out numero)
+                && numero >= 0) return numero;
+            return null;
+        }
+        private static bool? BooleanoFlexible(JToken valor)
+        {
+            if (valor == null || valor.Type == JTokenType.Null) return null;
+            if (valor.Type == JTokenType.Boolean) return (bool)valor;
+            if (valor.Type == JTokenType.String)
+            {
+                string s = ((string)valor).Trim();
+                bool b;
+                if (bool.TryParse(s, out b)) return b;
+                if (s == "1" || string.Equals(s, "si", StringComparison.OrdinalIgnoreCase) || string.Equals(s, "true", StringComparison.OrdinalIgnoreCase)) return true;
+                if (s == "0" || string.Equals(s, "no", StringComparison.OrdinalIgnoreCase) || string.Equals(s, "false", StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            if (valor.Type == JTokenType.Integer)
+            {
+                long n = (long)valor;
+                if (n == 1) return true;
+                if (n == 0) return false;
+            }
+            return null;
         }
     }
 }

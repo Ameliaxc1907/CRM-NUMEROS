@@ -645,9 +645,24 @@ namespace AspxMvc.GestionTributaria
             long idUsuario;
             if (!long.TryParse((txtIdUsuarioEfact.Text ?? string.Empty).Trim(), out idUsuario) || idUsuario <= 0)
             {
+                int cliId = ObtenerClienteIdEdicion();
+                if (cliId > 0)
+                {
+                    long? resId = FacturacionElectronicaFlujoService.ObtenerIdUsuarioEfact(cliId);
+                    if (resId.HasValue && resId.Value > 0)
+                    {
+                        idUsuario = resId.Value;
+                        txtIdUsuarioEfact.Text = idUsuario.ToString(CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+
+            if (idUsuario <= 0)
+            {
                 ViewState["EfactSaldoConsultado"] = null;
-                lblSaldoDocumentosEfact.Text = "Ingrese un ID de usuario Efact válido.";
-                string aviso = "Ingrese un ID de usuario de Efact válido para consultar el saldo de documentos.";
+                ViewState["EfactSaldoError"] = "Falta un vínculo Efact válido para el cliente seleccionado.";
+                lblSaldoDocumentosEfact.Text = "Falta un vínculo Efact válido para el cliente seleccionado.";
+                string aviso = "Falta un vínculo Efact válido para el cliente seleccionado para consultar el saldo de documentos.";
                 lblAlertaSaldoEfact.Text = aviso;
                 pnlAlertaSaldoEfact.Visible = true;
                 if (mostrarMensajeUI) mostrarMensaje(aviso);
@@ -660,14 +675,21 @@ namespace AspxMvc.GestionTributaria
                 {
                     long saldo = res.SaldoDocumentos.Value;
                     ViewState["EfactSaldoConsultado"] = saldo;
+                    ViewState["EfactSaldoError"] = null;
                     lblSaldoDocumentosEfact.Text = "Saldo documental disponible: " + saldo + " documentos.";
                     int facturas;
                     int.TryParse(txtFacturasEmitir.Text, out facturas);
-                    if (saldo <= 0 || (facturas > 0 && saldo < facturas))
+                    if (saldo <= 0)
                     {
-                        string aviso = "Debe adquirir un paquete de facturación. " + (saldo <= 0
-                            ? "El usuario no cuenta con saldo de documentos en Efact."
-                            : ("El saldo en Efact (" + saldo + ") es menor a las " + facturas + " facturas por emitir."));
+                        string aviso = "No tienes documentos de facturación electrónica disponibles. Adquiere un paquete de facturación para continuar con la venta.";
+                        lblAlertaSaldoEfact.Text = aviso;
+                        pnlAlertaSaldoEfact.Visible = true;
+                        lblAvisoFacturasEfact.Text = "⚠️ " + aviso;
+                        if (mostrarMensajeUI) mostrarMensaje(aviso);
+                    }
+                    else if (facturas > 0 && saldo < facturas)
+                    {
+                        string aviso = "Saldo insuficiente: dispone de " + saldo + " documentos y la venta requiere " + facturas + " facturas. Adquiere un paquete de facturación para continuar con la venta.";
                         lblAlertaSaldoEfact.Text = aviso;
                         pnlAlertaSaldoEfact.Visible = true;
                         lblAvisoFacturasEfact.Text = "⚠️ " + aviso;
@@ -684,6 +706,7 @@ namespace AspxMvc.GestionTributaria
                 {
                     ViewState["EfactSaldoConsultado"] = null;
                     string err = res != null && !string.IsNullOrWhiteSpace(res.Mensaje) ? res.Mensaje : "No fue posible consultar el saldo en Efact.";
+                    ViewState["EfactSaldoError"] = err;
                     lblSaldoDocumentosEfact.Text = err;
                     lblAlertaSaldoEfact.Text = err;
                     pnlAlertaSaldoEfact.Visible = true;
@@ -695,6 +718,7 @@ namespace AspxMvc.GestionTributaria
             {
                 ViewState["EfactSaldoConsultado"] = null;
                 string err = "Error al consultar saldo en Efact: " + ex.Message;
+                ViewState["EfactSaldoError"] = err;
                 lblSaldoDocumentosEfact.Text = err;
                 lblAlertaSaldoEfact.Text = err;
                 pnlAlertaSaldoEfact.Visible = true;
@@ -712,7 +736,21 @@ namespace AspxMvc.GestionTributaria
             long idUsuario;
             if (!long.TryParse((txtIdUsuarioEfact.Text ?? string.Empty).Trim(), out idUsuario) || idUsuario <= 0)
             {
-                errorMensaje = "Ingrese el ID de usuario de Efact para verificar el saldo de documentos antes de vender.";
+                int cliId = ObtenerClienteIdEdicion();
+                if (cliId > 0)
+                {
+                    long? resId = FacturacionElectronicaFlujoService.ObtenerIdUsuarioEfact(cliId);
+                    if (resId.HasValue && resId.Value > 0)
+                    {
+                        idUsuario = resId.Value;
+                        txtIdUsuarioEfact.Text = idUsuario.ToString(CultureInfo.InvariantCulture);
+                    }
+                }
+            }
+
+            if (idUsuario <= 0)
+            {
+                errorMensaje = "Falta un vínculo Efact válido para el cliente seleccionado.";
                 lblAlertaSaldoEfact.Text = errorMensaje;
                 pnlAlertaSaldoEfact.Visible = true;
                 return false;
@@ -725,7 +763,8 @@ namespace AspxMvc.GestionTributaria
 
             if (ViewState["EfactSaldoConsultado"] == null)
             {
-                errorMensaje = "Debe consultar y verificar el saldo de documentos en Efact antes de realizar la venta.";
+                string err = Convert.ToString(ViewState["EfactSaldoError"]);
+                errorMensaje = !string.IsNullOrWhiteSpace(err) ? err : "Debe consultar y verificar el saldo de documentos en Efact antes de realizar la venta.";
                 lblAlertaSaldoEfact.Text = errorMensaje;
                 pnlAlertaSaldoEfact.Visible = true;
                 return false;
@@ -734,11 +773,17 @@ namespace AspxMvc.GestionTributaria
             long saldo = Convert.ToInt64(ViewState["EfactSaldoConsultado"], CultureInfo.InvariantCulture);
             int facturas;
             int.TryParse(txtFacturasEmitir.Text, out facturas);
-            if (saldo <= 0 || (facturas > 0 && saldo < facturas))
+            if (saldo <= 0)
             {
-                errorMensaje = "Debe adquirir un paquete de facturación. " + (saldo <= 0
-                    ? "El usuario no cuenta con saldo de documentos en Efact."
-                    : ("El saldo en Efact (" + saldo + ") es menor a las " + facturas + " facturas por emitir."));
+                errorMensaje = "No tienes documentos de facturación electrónica disponibles. Adquiere un paquete de facturación para continuar con la venta.";
+                lblAlertaSaldoEfact.Text = errorMensaje;
+                pnlAlertaSaldoEfact.Visible = true;
+                lblAvisoFacturasEfact.Text = "⚠️ " + errorMensaje;
+                return false;
+            }
+            if (facturas > 0 && saldo < facturas)
+            {
+                errorMensaje = "Saldo insuficiente: dispone de " + saldo + " documentos y la venta requiere " + facturas + " facturas. Adquiere un paquete de facturación para continuar con la venta.";
                 lblAlertaSaldoEfact.Text = errorMensaje;
                 pnlAlertaSaldoEfact.Visible = true;
                 lblAvisoFacturasEfact.Text = "⚠️ " + errorMensaje;

@@ -304,10 +304,15 @@ namespace AspxMvc
                 
                 if (pendingCalls > 0)
                 {
+                    string llamadasUrl = ResolveUrl("~/GestionTributaria/CrmProspectos.aspx?filtro=reagendadas");
                     litAlertasCRM.Text = $@"
-                        <div style='background-color:#fee2e2; border-left:4px solid #ef4444; color:#b91c1c; padding:10px 15px; margin:15px; border-radius:4px; display:flex; justify-content:space-between; align-items:center;'>
-                            <div><strong>Atención!</strong> Tienes {pendingCalls} prospectos reagendados pendientes de llamar hoy.</div>
-                            <a href='/GestionTributaria/CrmProspectos.aspx?filtro=reagendadas' style='background:#ef4444; color:white; padding:5px 12px; text-decoration:none; border-radius:4px; font-size:13px; font-weight:bold;'>Ver Llamadas</a>
+                        <div class='crm-return-alert' role='alert'>
+                            <div class='crm-return-alert__content'>
+                                <span class='crm-return-beacon' aria-hidden='true'></span>
+                                <span><span class='crm-return-alert__badge'>PROSPECTOS</span>
+                                <strong>Atención:</strong> Tienes {pendingCalls} prospectos reagendados pendientes de llamar hoy.</span>
+                            </div>
+                            <a class='crm-return-alert__action' href='{HttpUtility.HtmlAttributeEncode(llamadasUrl)}'>Ver Llamadas &rarr;</a>
                         </div>";
                 }
             }

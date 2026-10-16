@@ -214,6 +214,15 @@ namespace AspxMvc.Clases
 
     internal static class EfactApiFabrica
     {
+        static EfactApiFabrica()
+        {
+            try
+            {
+                System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12 | System.Net.SecurityProtocolType.Tls11;
+            }
+            catch { }
+        }
+
         private static readonly HttpClient Cliente = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
             { Timeout = TimeSpan.FromSeconds(30) };
 
@@ -249,6 +258,16 @@ namespace AspxMvc.Clases
             return contexto != null && contexto.Request.IsLocal && contexto.Session != null
                 && int.TryParse(Convert.ToString(contexto.Session["userId"]), out usuario) && usuario > 0
                 && ConexionLocal() && !string.IsNullOrWhiteSpace(ConfigurationManager.AppSettings["EfactAmbiente"]);
+        }
+
+        internal static bool PuedeConsultar(HttpContext contexto)
+        {
+            if (contexto == null) return false;
+            int usuarioId;
+            bool sesionValida = contexto.Session != null
+                && int.TryParse(Convert.ToString(contexto.Session["userId"]), out usuarioId) && usuarioId > 0;
+            return PuedeConsultarPersistenciaLocal(contexto)
+                || (sesionValida && !string.IsNullOrWhiteSpace(ConfigurationManager.AppSettings["EfactAmbiente"]));
         }
 
         internal static bool LecturasProduccionAutorizadas(Func<string, string> leer)

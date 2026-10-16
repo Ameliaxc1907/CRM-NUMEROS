@@ -344,29 +344,51 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
-            margin-bottom: 14px;
-            padding: 12px 16px;
-            border: 1px solid #fca5a5;
+            gap: 16px;
+            margin-bottom: 12px;
+            padding: 13px 18px;
+            border: 1.5px solid #fca5a5;
             border-left: 6px solid #dc2626;
-            border-radius: 9px;
-            background: #fff7ed;
-            color: #991b1b;
-            box-shadow: 0 3px 10px rgba(220, 38, 38, .1);
-            font-size: .82rem;
-            font-weight: 700;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%);
+            color: #7f1d1d;
+            box-shadow: 0 6px 18px rgba(220, 38, 38, .12), 0 1px 3px rgba(0, 0, 0, .05);
+            font-size: 13.5px;
+            font-weight: 600;
         }
 
         #fePage .fe-return-alert strong {
-            margin-right: 6px;
-            padding: 3px 7px;
-            border-radius: 5px;
-            background: #fee2e2;
-            font-size: .68rem;
+            display: inline-block;
+            margin-right: 8px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: #dc2626;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
             text-transform: uppercase;
+            letter-spacing: .04em;
         }
 
-        #fePage .fe-return-alert .fe-row-action { white-space: nowrap; }
+        #fePage .fe-return-alert .fe-row-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 7px;
+            background: #dc2626;
+            color: #fff;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            border: none;
+        }
+
+        #fePage .fe-return-alert .fe-row-action:hover {
+            background: #b91c1c;
+            color: #fff;
+        }
 
         #fePage .fe-message {
             display: block;
@@ -596,6 +618,11 @@
 
 <asp:Content ID="ContentMain" ContentPlaceHolderID="MainContent" runat="server">
     <main id="fePage">
+        <asp:Panel ID="pnlRetornos" runat="server" CssClass="fe-return-alert" Visible="False">
+            <div><strong>Urgente</strong><asp:Label ID="lblRetornos" runat="server"></asp:Label></div>
+            <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="VER RESPUESTA →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
+        </asp:Panel>
+
         <header class="fe-header"><a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a>
             <div>
                 <div class="fe-kicker">Servicio al Cliente</div>
@@ -604,11 +631,6 @@
             </div>
             <div class="fe-system"><span class="fe-system-dot"></span>FIRMA ELECTRONICA</div>
         </header>
-
-        <asp:Panel ID="pnlRetornos" runat="server" CssClass="fe-return-alert" Visible="False">
-            <div><strong>Urgente</strong><asp:Label ID="lblRetornos" runat="server"></asp:Label></div>
-            <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="VER RESPUESTA →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
-        </asp:Panel>
 
         <asp:Panel ID="pnlRespuestaRetorno" runat="server" CssClass="crm-return-modal-overlay" Visible="False">
             <asp:HiddenField ID="hfRespuestaVentaId" runat="server" />

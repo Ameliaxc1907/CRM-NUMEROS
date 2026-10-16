@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- ========================================================================================= -->
+<!-- PLANTILLA PARA CONFIGURACIÓN LOCAL DE INTEGRACIÓN EFACT                                    -->
+<!-- Copie este archivo como 'appSettings.local.config' en la raíz del proyecto para pruebas.   -->
+<!-- 'appSettings.local.config' está excluido en .gitignore y nunca se sube a Git.              -->
+<!-- ========================================================================================= -->
+<appSettings>
+  <!-- 1. Entorno de consulta (PRODUCCION o PRUEBAS) -->
+  <add key="EfactAmbiente" value="PRODUCCION" />
+
+  <!-- 2. URL base esperada por la validación de seguridad de transporte -->
+  <add key="EfactApiBaseConfirmada" value="https://efact.numericasoftware.com/" />
+
+  <!-- 3. Banderas requeridas para lectura de saldo e historial documental -->
+  <add key="EfactSaldoLocalHabilitado" value="true" />
+  <add key="EfactApiLecturasLocalHabilitadas" value="true" />
+
+  <!-- Requieren confirmación explícita antes de habilitar lecturas productivas / acceso anónimo: -->
+  <add key="EfactApiLecturasProduccionAutorizadas" value="false" />
+  <add key="EfactApiAccesoAnonimoConfirmado" value="false" />
+
+  <!-- 4. Operaciones de escritura / compra: mantener en 'false' para prevenir compras o emisiones accidentales -->
+  <add key="EfactCompraDocumentosLocalHabilitada" value="false" />
+  <add key="EfactEmisionFacturaLocalHabilitada" value="false" />
+</appSettings>
