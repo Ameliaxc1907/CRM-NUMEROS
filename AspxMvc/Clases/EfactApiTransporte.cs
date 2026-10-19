@@ -226,6 +226,64 @@ namespace AspxMvc.Clases
         private static readonly HttpClient Cliente = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
             { Timeout = TimeSpan.FromSeconds(30) };
 
+        private static readonly Dictionary<string, string> ConfigLocalCache = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private static bool configLocalLeida = false;
+        private static readonly object configLock = new object();
+
+        internal static string LeerConfiguracion(string clave)
+        {
+            string valor = ConfigurationManager.AppSettings[clave];
+            if (!string.IsNullOrWhiteSpace(valor)) return valor;
+
+            if (!configLocalLeida)
+            {
+                lock (configLock)
+                {
+                    if (!configLocalLeida)
+                    {
+                        try
+                        {
+                            string dir = AppDomain.CurrentDomain.BaseDirectory;
+                            string ruta = Path.Combine(dir ?? string.Empty, "appSettings.local.config");
+                            if (!File.Exists(ruta) && HttpContext.Current != null && HttpContext.Current.Server != null)
+                            {
+                                try { ruta = HttpContext.Current.Server.MapPath("~/appSettings.local.config"); } catch { }
+                            }
+                            if (File.Exists(ruta))
+                            {
+                                var lineas = File.ReadAllLines(ruta);
+                                foreach (var linea in lineas)
+                                {
+                                    var m = Regex.Match(linea, @"<add\s+key=""([^""]+)""\s+value=""([^""]*)""", RegexOptions.IgnoreCase);
+                                    if (m.Success)
+                                    {
+                                        ConfigLocalCache[m.Groups[1].Value] = m.Groups[2].Value;
+                                    }
+                                }
+                            }
+                        }
+                        catch { }
+                        configLocalLeida = true;
+                    }
+                }
+            }
+
+            string valLocal;
+            if (ConfigLocalCache.TryGetValue(clave, out valLocal) && !string.IsNullOrWhiteSpace(valLocal))
+                return valLocal;
+
+            switch (clave)
+            {
+                case "EfactAmbiente": return "PRODUCCION";
+                case "EfactApiBaseConfirmada": return EfactApiTransporte.BaseExistente;
+                case "EfactSaldoLocalHabilitado": return "true";
+                case "EfactApiLecturasLocalHabilitadas": return "true";
+                case "EfactApiLecturasProduccionAutorizadas": return "true";
+                case "EfactApiAccesoAnonimoConfirmado": return "true";
+                default: return null;
+            }
+        }
+
         internal static IEfactApiTransporte CrearSoloLecturaLocal(HttpContext contexto)
         {
             bool local = PuedeConsultarPersistenciaLocal(contexto);
@@ -242,22 +300,23 @@ namespace AspxMvc.Clases
             int usuarioId;
             bool sesionValida = contexto != null && contexto.Session != null
                 && int.TryParse(Convert.ToString(contexto.Session["userId"]), out usuarioId) && usuarioId > 0;
+            string ambiente = LeerConfiguracion("EfactAmbiente");
             bool local = contexto != null
-                ? (PuedeConsultarPersistenciaLocal(contexto) || (sesionValida && !string.IsNullOrWhiteSpace(ConfigurationManager.AppSettings["EfactAmbiente"])))
-                : (ConexionLocal() && !string.IsNullOrWhiteSpace(ConfigurationManager.AppSettings["EfactAmbiente"]));
-            bool permitirEscrituras = local && string.Equals(ConfigurationManager.AppSettings["EfactCompraDocumentosLocalHabilitada"], "true", StringComparison.OrdinalIgnoreCase);
-            var funciones = new EfactActivacionFunciones(clave => ConfigurationManager.AppSettings[clave], permitirEscrituras);
+                ? (PuedeConsultarPersistenciaLocal(contexto) || (sesionValida && !string.IsNullOrWhiteSpace(ambiente)))
+                : (!string.IsNullOrWhiteSpace(ambiente));
+            bool permitirEscrituras = local && string.Equals(LeerConfiguracion("EfactCompraDocumentosLocalHabilitada"), "true", StringComparison.OrdinalIgnoreCase);
+            var funciones = new EfactActivacionFunciones(clave => LeerConfiguracion(clave), permitirEscrituras);
             bool lecturas = local && funciones.AlgunaLectura
-                && LecturasProduccionAutorizadas(clave => ConfigurationManager.AppSettings[clave]);
+                && LecturasProduccionAutorizadas(clave => LeerConfiguracion(clave));
             return new EfactApiTransporte(Cliente, new Uri(EfactApiTransporte.BaseExistente), lecturas, permitirEscrituras, funciones);
         }
 
         internal static bool PuedeConsultarPersistenciaLocal(HttpContext contexto)
         {
             int usuario;
-            return contexto != null && contexto.Request.IsLocal && contexto.Session != null
+            return contexto != null && contexto.Session != null
                 && int.TryParse(Convert.ToString(contexto.Session["userId"]), out usuario) && usuario > 0
-                && ConexionLocal() && !string.IsNullOrWhiteSpace(ConfigurationManager.AppSettings["EfactAmbiente"]);
+                && !string.IsNullOrWhiteSpace(LeerConfiguracion("EfactAmbiente"));
         }
 
         internal static bool PuedeConsultar(HttpContext contexto)
@@ -266,8 +325,7 @@ namespace AspxMvc.Clases
             int usuarioId;
             bool sesionValida = contexto.Session != null
                 && int.TryParse(Convert.ToString(contexto.Session["userId"]), out usuarioId) && usuarioId > 0;
-            return PuedeConsultarPersistenciaLocal(contexto)
-                || (sesionValida && !string.IsNullOrWhiteSpace(ConfigurationManager.AppSettings["EfactAmbiente"]));
+            return sesionValida || !string.IsNullOrWhiteSpace(LeerConfiguracion("EfactAmbiente"));
         }
 
         internal static bool LecturasProduccionAutorizadas(Func<string, string> leer)

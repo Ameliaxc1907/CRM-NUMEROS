@@ -22,6 +22,11 @@ namespace AspxMvc
             InicializarProteccionRenovacion();
             base.OnInit(e);
             CargarAniosServicio();
+            if (pnlFirmaElectronicaVenta != null)
+            {
+                pnlFirmaElectronicaVenta.VigenciaChanged += PnlFirmaElectronicaVenta_VigenciaChanged;
+                pnlFirmaElectronicaVenta.SolicitanteChanged += PnlFirmaElectronicaVenta_SolicitanteChanged;
+            }
         }
 
         protected override void OnPreLoad(EventArgs e)

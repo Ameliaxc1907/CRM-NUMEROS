@@ -1428,6 +1428,15 @@ namespace AspxMvc
         protected global::System.Web.UI.WebControls.Panel pnlRequisitos;
 
         /// <summary>
+        /// Control pnlFirmaElectronicaVenta.
+        /// </summary>
+        /// <remarks>
+        /// Campo generado automáticamente.
+        /// Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+        /// </remarks>
+        protected global::AspxMvc.Controls.FirmaElectronicaVentaPanel pnlFirmaElectronicaVenta;
+
+        /// <summary>
         /// Control rdgRequisitos.
         /// </summary>
         /// <remarks>

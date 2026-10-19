@@ -111,8 +111,66 @@
         var mensaje = modal.querySelector('[id$="lblFacturaMensaje"]');
         if (mensaje) { mensaje.textContent = ''; mensaje.style.display = 'none'; }
         modal.querySelector('input[id$="btnAgregarFactura"]').value = 'Guardar cambios';
+
+        var autorizada = factura.FacturaAutorizada === true
+            || factura.EstadoEfact === 'CONFIRMADA'
+            || factura.EstadoSRI === 'AUTORIZADO';
+        var enTramite = factura.EstadoEfact === 'PENDIENTE'
+            || factura.EstadoEfact === 'RESULTADO_DESCONOCIDO';
+        var btnEmitir = modal.querySelector('input[id$="btnEmitirEfact"]');
+        var btnGuardar = modal.querySelector('input[id$="btnAgregarFactura"]');
+        if (autorizada) {
+            if (btnEmitir) btnEmitir.style.display = 'none';
+            if (btnGuardar) btnGuardar.style.display = 'none';
+            if (mensaje) {
+                mensaje.textContent = 'Factura autorizada por el SRI. N° Comprobante: ' + (factura.NumFactura || '');
+                mensaje.className = 'fe-invoice-msg--info';
+                mensaje.style.display = 'block';
+            }
+        } else if (enTramite) {
+            if (btnEmitir) {
+                btnEmitir.style.display = '';
+                btnEmitir.disabled = true;
+                btnEmitir.value = 'Emisión en proceso';
+                btnEmitir.title = 'La solicitud está en verificación o trámite. No se permite reemitir.';
+                btnEmitir.classList.remove('fe-btn--loading');
+            }
+            if (btnGuardar) btnGuardar.style.display = 'none';
+            if (mensaje) {
+                mensaje.textContent = 'La factura está en proceso o verificación previa. No vuelva a emitir.';
+                mensaje.className = 'fe-invoice-msg--warning';
+                mensaje.style.display = 'block';
+            }
+        } else {
+            if (btnEmitir) {
+                btnEmitir.style.display = '';
+                btnEmitir.disabled = false;
+                btnEmitir.value = 'Emitir a Efact';
+                btnEmitir.title = '';
+                btnEmitir.classList.remove('fe-btn--loading');
+            }
+            if (btnGuardar) btnGuardar.style.display = '';
+        }
+
         window.feAbrirFactura();
         return false;
+    };
+
+    window.feEmisionEnCurso = false;
+    window.feConfirmarYBloquearEmision = function (btn) {
+        if (window.feEmisionEnCurso) {
+            return false;
+        }
+        if (!confirm('¿Confirma que desea emitir esta factura electrónicamente a través de Efact?')) {
+            return false;
+        }
+        window.feEmisionEnCurso = true;
+        setTimeout(function () {
+            btn.disabled = true;
+            btn.value = 'Emitiendo comprobante...';
+            btn.classList.add('fe-btn--loading');
+        }, 10);
+        return true;
     };
 
     window.feNuevaFactura = function () {
@@ -131,12 +189,24 @@
         var mensaje = modal.querySelector('[id$="lblFacturaMensaje"]');
         if (mensaje) { mensaje.textContent = ''; mensaje.style.display = 'none'; }
         var guardar = modal.querySelector('input[id$="btnAgregarFactura"]');
-        if (guardar) guardar.value = 'Guardar factura';
+        if (guardar) {
+            guardar.value = 'Guardar factura';
+            guardar.style.display = '';
+        }
+        var btnEmitir = modal.querySelector('input[id$="btnEmitirEfact"]');
+        if (btnEmitir) {
+            btnEmitir.style.display = '';
+            btnEmitir.disabled = false;
+            btnEmitir.value = 'Emitir a Efact';
+            btnEmitir.title = '';
+            btnEmitir.classList.remove('fe-btn--loading');
+        }
         window.feAbrirFactura();
         return false;
     };
 
     window.feAbrirFactura = function () {
+        window.feEmisionEnCurso = false;
         var modal = modalFactura();
         if (!modal || modal.dataset.abierto === 'true') return;
         modal.dataset.abierto = 'true';
@@ -158,6 +228,7 @@
     };
 
     window.feCerrarFactura = function () {
+        window.feEmisionEnCurso = false;
         var modal = modalFactura();
         if (!modal || !modal.classList.contains('is-open')) return;
         modal.dataset.abierto = 'false';

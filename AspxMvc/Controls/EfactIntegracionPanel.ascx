@@ -3,25 +3,74 @@
     <h3>Efact · saldo, operaciones y seguimiento</h3>
     <p role="status" aria-live="polite"><asp:Literal ID="litEstadoEfact" runat="server" Mode="Encode" /></p>
 
-    <%-- Sección de Historial de Recargas (Modo DOCUMENTOS) --%>
+    <%-- Sección de Historial de Recargas (Modo DOCUMENTOS) - Formato Efact Dashboard --%>
     <asp:Panel ID="pnlPaqueteHistorial" runat="server" Visible="false" CssClass="fe-field" style="margin-top:12px;">
         <h4 style="margin:0 0 8px 0;color:#0c4a6e;font-size:1.05rem;">Historial de recargas de documentos</h4>
         <asp:Label ID="lblHistorialMensaje" runat="server" CssClass="fe-help" style="display:block;margin-bottom:8px;" />
-        <div class="fe-invoice-scroll" style="max-height:360px;overflow-y:auto;border:1px solid #dbe4ef;border-radius:6px;margin-top:8px;">
-            <asp:GridView ID="gvHistorialRecargas" runat="server" AutoGenerateColumns="False" CssClass="fe-invoice-grid" GridLines="None" EmptyDataText="No se registraron recargas en Efact.">
+        <div class="fe-invoice-scroll" style="max-height:420px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:8px;margin-top:8px;background:#ffffff;">
+            <asp:GridView ID="gvHistorialRecargas" runat="server" AutoGenerateColumns="False" CssClass="efact-historial-table" GridLines="None" EmptyDataText="No se registraron recargas en Efact.">
+                <HeaderStyle CssClass="efact-th" />
+                <RowStyle CssClass="efact-row" />
                 <Columns>
-                    <asp:BoundField DataField="FechaSolicitud" HeaderText="Fecha de solicitud" ItemStyle-CssClass="fe-invoice-text" />
-                    <asp:BoundField DataField="CantidadDocumentos" HeaderText="Cantidad de documentos" ItemStyle-CssClass="fe-invoice-number" />
-                    <asp:BoundField DataField="MontoTotal" HeaderText="Monto total" ItemStyle-CssClass="fe-invoice-number" />
-                    <asp:BoundField DataField="EstadoRecarga" HeaderText="Estado de la recarga" ItemStyle-CssClass="fe-invoice-text" />
-                    <asp:BoundField DataField="FormaPago" HeaderText="Forma de pago" ItemStyle-CssClass="fe-invoice-text" />
-                    <asp:BoundField DataField="Referencia" HeaderText="Referencia" ItemStyle-CssClass="fe-invoice-text" />
-                    <asp:BoundField DataField="NumeroFactura" HeaderText="Número de factura" ItemStyle-CssClass="fe-invoice-text" />
-                    <asp:BoundField DataField="EstadoFactura" HeaderText="Estado de la factura" ItemStyle-CssClass="fe-invoice-text" />
-                    <asp:BoundField DataField="SaldoAplicado" HeaderText="Saldo aplicado" ItemStyle-CssClass="fe-invoice-text" />
+                    <asp:TemplateField HeaderText="CLIENTE" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <div style="font-weight:700;color:#111827;line-height:1.25;"><%# Eval("ClienteNombre") %></div>
+                            <div style="font-size:0.83rem;color:#6b7280;margin-top:2px;"><%# Eval("ClienteEmail") %></div>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="SERVICIO" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:6px;background-color:#ecfdf5;color:#059669;font-weight:700;font-size:0.8rem;border:1px solid #a7f3d0;white-space:nowrap;">
+                                &#128196; E-FACT
+                            </span>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="PAQUETE / PLAN" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <div style="font-weight:700;color:#111827;max-width:180px;line-height:1.25;"><%# Eval("PaquetePlan") %></div>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="SUBTOTAL" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <span style="font-weight:700;color:#111827;"><%# Eval("Subtotal") %></span>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="IVA" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <span style="font-weight:700;color:#111827;"><%# Eval("Iva") %></span>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="TOTAL" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <span style="font-weight:700;color:#f59e0b;font-size:1.02rem;"><%# Eval("Total") %></span>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="FECHA VENTA" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <div style="color:#4b5563;font-size:0.88rem;"><%# Eval("FechaVentaFecha") %></div>
+                            <div style="color:#4b5563;font-size:0.83rem;"><%# Eval("FechaVentaHora") %></div>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="CANAL" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <div style="color:#4b5563;font-size:0.88rem;"><%# Eval("Canal") %></div>
+                            <div style="color:#4b5563;font-size:0.83rem;"><%# Eval("CanalDetalle") %></div>
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="VENDEDOR" HeaderStyle-CssClass="efact-th" ItemStyle-CssClass="efact-td">
+                        <ItemTemplate>
+                            <div style="color:#4b5563;font-size:0.88rem;line-height:1.25;"><%# Eval("Vendedor") %></div>
+                        </ItemTemplate>
+                    </asp:TemplateField>
                 </Columns>
             </asp:GridView>
         </div>
+        <style>
+            .efact-historial-table { width: 100%; border-collapse: collapse; min-width: 900px; }
+            .efact-historial-table th.efact-th { padding: 12px 14px; background: #ffffff; color: #1e293b; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 2px solid #e2e8f0; text-align: left; white-space: nowrap; }
+            .efact-historial-table td.efact-td { padding: 14px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; background-color: #f8fafc; font-size: 0.92rem; }
+            .efact-historial-table tr:hover td.efact-td { background-color: #f1f5f9; }
+        </style>
     </asp:Panel>
 
     <%-- Panel de Gestión para Modo FIRMA / Acciones manuales --%>

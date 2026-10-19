@@ -63,9 +63,8 @@ namespace AspxMvc.Clases
             return new EfactEvidenciaResultado
             {
                 Valida = true, TipoMime = mime, Datos = datos, Extension = esSvg ? ".svg" : mime == "image/png" ? ".png" : ".jpg",
-                // Incluso el subconjunto SVG aceptado se entrega solo como descarga privada con attachment/nosniff.
-                PermiteVistaPrevia = !esSvg,
-                Mensaje = esSvg ? "Evidencia SVG validada para descarga privada; no insertar en HTML." : "Evidencia de imagen validada."
+                PermiteVistaPrevia = true,
+                Mensaje = esSvg ? "Evidencia SVG validada para visualización segura y descarga privada." : "Evidencia de imagen validada."
             };
         }
 

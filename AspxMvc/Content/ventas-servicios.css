@@ -4202,7 +4202,243 @@ html body .commercial-workflow .declaration-iva-config .iva-periodicity-options 
     #asesoria-inputs-container > * {
         grid-column: 1 / -1 !important;
     }
+
+/* Panel de Venta de Firma Electrónica */
+.app-content .main-card-service.sales-service-card .sales-service-config > .fe-venta-container,
+.app-content .main-card-service.sales-service-card .sales-service-config > [id$="pnlFirmaConfig"],
+.app-content .main-card-service.sales-service-card .sales-service-layout > .fe-venta-container,
+.app-content .main-card-service.sales-service-card .sales-service-layout > [id$="pnlFirmaConfig"],
+.sales-service-config > .fe-venta-container,
+.sales-service-layout > .fe-venta-container,
+.fe-venta-container {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
 }
 
+.fe-ocultar-panel {
+    display: none !important;
+}
 
+/* Contención estricta de iconos SVG en el panel de firma electrónica */
+.fe-venta-container svg {
+    max-width: 100%;
+}
+.fe-notice-icon,
+svg.fe-notice-icon {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    max-width: 22px !important;
+    flex-shrink: 0 !important;
+}
+.fe-notice-icon-success,
+svg.fe-notice-icon-success {
+    width: 22px !important;
+    height: 22px !important;
+    min-width: 22px !important;
+    max-width: 22px !important;
+    flex-shrink: 0 !important;
+}
+.fe-alert-icon,
+svg.fe-alert-icon {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    max-width: 20px !important;
+    flex-shrink: 0 !important;
+}
 
+/* Input con prefijo flex en campos de firma electrónica (garantiza cero sobreposición) */
+.fe-venta-container .fe-input-group,
+.fe-modal-card .fe-input-group,
+.fe-input-group {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    max-height: 38px !important;
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    box-sizing: border-box !important;
+    position: relative !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out !important;
+}
+
+.fe-venta-container .fe-input-group:focus-within,
+.fe-modal-card .fe-input-group:focus-within,
+.fe-input-group:focus-within {
+    border-color: #0284c7 !important;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
+}
+
+.fe-venta-container .fe-input-prefix,
+.fe-modal-card .fe-input-prefix,
+.fe-input-prefix {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    max-width: 36px !important;
+    height: 100% !important;
+    color: #94a3b8 !important;
+    font-size: 13.5px !important;
+    flex-shrink: 0 !important;
+    background: #ffffff !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    pointer-events: none !important;
+    user-select: none !important;
+}
+
+.fe-input-prefix svg {
+    width: 15px !important;
+    height: 15px !important;
+    min-width: 15px !important;
+    max-width: 15px !important;
+    display: block !important;
+    stroke: #94a3b8 !important;
+}
+
+.fe-venta-container input.fe-control-inner,
+.fe-venta-container input[type="text"].fe-control-inner,
+.fe-venta-container input[type="email"].fe-control-inner,
+.fe-venta-container input[type="date"].fe-control-inner,
+.fe-venta-container input[type="number"].fe-control-inner,
+.fe-venta-container select.fe-control-inner,
+.fe-modal-card input.fe-control-inner,
+.fe-modal-card select.fe-control-inner,
+.fe-control-inner {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    padding: 0 10px 0 0 !important;
+    margin: 0 !important;
+    font-size: 12.5px !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    line-height: normal !important;
+}
+
+.fe-venta-container select.fe-control-inner,
+.fe-modal-card select.fe-control-inner,
+select.fe-control-inner {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 10px center !important;
+    background-size: 12px !important;
+    padding-right: 28px !important;
+    cursor: pointer !important;
+}
+
+.fe-spacer-col {
+    visibility: hidden !important;
+}
+@media (max-width: 600px) {
+    .fe-spacer-col { display: none !important; }
+}
+
+/* Toggle switch moderno (LinkButton para 100% confiabilidad en ASP.NET AJAX) */
+.fe-toggle-btn,
+a.fe-toggle-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 38px !important;
+    height: 20px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    border-radius: 20px !important;
+    background-color: #0284c7 !important;
+    padding: 3px !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    text-decoration: none !important;
+    border: none !important;
+    outline: none !important;
+    position: relative !important;
+    transition: background-color 0.2s ease-in-out !important;
+    vertical-align: middle !important;
+}
+.fe-toggle-btn:hover,
+a.fe-toggle-btn:hover {
+    background-color: #0369a1 !important;
+    text-decoration: none !important;
+}
+.fe-toggle-track {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    position: relative !important;
+    pointer-events: none !important;
+}
+.fe-toggle-thumb {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 14px !important;
+    height: 14px !important;
+    border-radius: 50% !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+    transform: translateX(18px) !important; /* Marcado por defecto */
+    transition: transform 0.2s ease-in-out !important;
+    pointer-events: none !important;
+}
+.fe-toggle-btn.fe-toggle-off,
+a.fe-toggle-btn.fe-toggle-off {
+    background-color: #cbd5e1 !important;
+}
+.fe-toggle-btn.fe-toggle-off .fe-toggle-thumb {
+    transform: translateX(0) !important;
+}
+
+/* Resaltado de campos pendientes (al pulsar completar información) */
+.fe-venta-container .fe-field-group.fe-field-pending .fe-input-group,
+.fe-venta-container .fe-field-pending .fe-input-group,
+.fe-modal-card .fe-field-group.fe-field-pending .fe-input-group,
+.fe-field-group.fe-field-pending .fe-input-group,
+.fe-field-pending .fe-input-group {
+    border: 2px solid #f59e0b !important;
+    background-color: #fffbeb !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3) !important;
+}
+.fe-venta-container .fe-field-group.fe-field-pending .fe-field-label,
+.fe-field-pending .fe-field-label {
+    color: #b45309 !important;
+    font-weight: 700 !important;
+}
+.fe-venta-container .fe-field-group.fe-field-pending .fe-input-prefix,
+.fe-field-pending .fe-input-prefix {
+    background-color: #fffbeb !important;
+    color: #d97706 !important;
+    border-right: 1px solid #fde68a !important;
+}
+.fe-venta-container .fe-field-group.fe-field-pending .fe-input-prefix svg,
+.fe-field-pending .fe-input-prefix svg {
+    stroke: #d97706 !important;
+    color: #d97706 !important;
+}
+.fe-venta-container .fe-field-group.fe-field-pending input.fe-control-inner,
+.fe-venta-container .fe-field-group.fe-field-pending select.fe-control-inner,
+.fe-field-pending .fe-control-inner {
+    background-color: #fffbeb !important;
+    color: #92400e !important;
+}

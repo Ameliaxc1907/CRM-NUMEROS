@@ -66,6 +66,10 @@ namespace AspxMvc.GestionTributaria
         public decimal Total { get; set; }
         public string Observacion { get; set; }
         public bool Finalizada { get; set; }
+        public string NumFactura { get; set; }
+        public string EstadoEfact { get; set; }
+        public string EstadoSRI { get; set; }
+        public bool? FacturaAutorizada { get; set; }
     }
 
     internal static class FacturacionElectronicaFlujoService
@@ -421,6 +425,60 @@ namespace AspxMvc.GestionTributaria
             return datos;
         }
 
+        internal static void DeterminarEstadoPresentacion(FacturaProcesoElectronico factura, out string texto, out string claseCss)
+        {
+            if (factura == null)
+            {
+                texto = "PENDIENTE";
+                claseCss = "fe-badge fe-badge--neutral";
+                return;
+            }
+
+            if (factura.FacturaAutorizada == true
+                || string.Equals(factura.EstadoEfact, "CONFIRMADA", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(factura.EstadoSRI, "AUTORIZADO", StringComparison.OrdinalIgnoreCase))
+            {
+                texto = "AUTORIZADA";
+                claseCss = "fe-badge fe-badge--success";
+                return;
+            }
+
+            if (string.Equals(factura.EstadoEfact, "PENDIENTE", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(factura.EstadoSRI, "PROCESO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(factura.EstadoSRI, "PENDIENTE", StringComparison.OrdinalIgnoreCase))
+            {
+                texto = "EN PROCESO";
+                claseCss = "fe-badge fe-badge--warning";
+                return;
+            }
+
+            if (string.Equals(factura.EstadoEfact, "RECHAZADA", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(factura.EstadoSRI, "RECHAZADO", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(factura.EstadoSRI, "DEVUELTO", StringComparison.OrdinalIgnoreCase))
+            {
+                texto = string.Equals(factura.EstadoSRI, "DEVUELTO", StringComparison.OrdinalIgnoreCase) ? "DEVUELTA" : "RECHAZADA";
+                claseCss = "fe-badge fe-badge--danger";
+                return;
+            }
+
+            if (string.Equals(factura.EstadoEfact, "RESULTADO_DESCONOCIDO", StringComparison.OrdinalIgnoreCase))
+            {
+                texto = "RESULTADO DESCONOCIDO";
+                claseCss = "fe-badge fe-badge--warning";
+                return;
+            }
+
+            if (factura.Finalizada)
+            {
+                texto = "FINALIZADA";
+                claseCss = "fe-badge fe-badge--info";
+                return;
+            }
+
+            texto = "PENDIENTE";
+            claseCss = "fe-badge fe-badge--neutral";
+        }
+
         internal static List<FacturaProcesoElectronico> ObtenerFacturas(int ventaId)
         {
             using (Datos.DB_9AE444_facturacionAvEntities db = new Datos.DB_9AE444_facturacionAvEntities())
@@ -431,11 +489,21 @@ namespace AspxMvc.GestionTributaria
                            ISNULL(C.nombreRazonSocial, '') AS ClienteNumeros, F.RazonSocial AS ClienteFactura,
                            F.Ruc, F.Direccion, F.Telefono, F.Correo, F.Concepto,
                            F.Detalle, F.Cantidad, F.ValorUnitario, F.FacturacionIva0, F.FacturacionIva15,
-                           F.ValorAlIva AS Iva15, F.Total, F.Observacion, F.Finalizada
+                           F.ValorAlIva AS Iva15, F.Total, F.Observacion, F.Finalizada,
+                           COALESCE(NULLIF(LTRIM(RTRIM(F.NumFactura)), ''), EO.NumeroComprobante) AS NumFactura,
+                           EO.Estado AS EstadoEfact,
+                           EO.EstadoSRI AS EstadoSRI,
+                           EO.FacturaAutorizada AS FacturaAutorizada
                       FROM dbo.FacturacionElectronicaFacturas F
                       INNER JOIN GTCLIENTESSERVICIOS V ON V.sec = F.VentaId
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
                       LEFT JOIN Usuario U ON U.usu_secuencial = V.idUser
+                      LEFT JOIN (
+                          SELECT FacturaId, NumeroComprobante, Estado, EstadoSRI, FacturaAutorizada,
+                                 ROW_NUMBER() OVER (PARTITION BY FacturaId ORDER BY ActualizadoUtc DESC) AS rn
+                            FROM dbo.EfactOperacion
+                           WHERE Tipo = 'EMISION_FACTURA'
+                      ) EO ON EO.FacturaId = F.IdFactura AND EO.rn = 1
                      WHERE F.VentaId = @venta ORDER BY F.IdFactura",
                     new SqlParameter("@venta", ventaId)).ToList();
                 foreach (FacturaProcesoElectronico factura in facturas)
@@ -515,11 +583,11 @@ namespace AspxMvc.GestionTributaria
             {
                 string consulta = factura.IdFactura == 0 ? @"
                     INSERT INTO dbo.FacturacionElectronicaFacturas
-                        (VentaId, FechaEmision, Ruc, RazonSocial, Concepto, [Base], Tarifa, ValorAlIva,
+                        (VentaId, FechaEmision, NumFactura, Ruc, RazonSocial, Concepto, [Base], Tarifa, ValorAlIva,
                          VentasACredito, CreadoPorId,
                          Direccion, Telefono, Correo, Detalle, Cantidad, ValorUnitario,
                          FacturacionIva0, FacturacionIva15, Total, Observacion, Finalizada)
-                    SELECT V.sec, @fecha, @ruc, @clienteFactura, @concepto, @base, @tarifa, @iva,
+                    SELECT V.sec, @fecha, @numFactura, @ruc, @clienteFactura, @concepto, @base, @tarifa, @iva,
                            0, @usuario,
                            @direccion, @telefono, @correo, @detalle, @cantidad, @unitario,
                            @base0, @base15, @total, @observacion, @finalizada
@@ -531,7 +599,8 @@ namespace AspxMvc.GestionTributaria
                            Concepto = @concepto, [Base] = @base, Tarifa = @tarifa, ValorAlIva = @iva,
                            Direccion = @direccion, Telefono = @telefono, Correo = @correo, Detalle = @detalle,
                            Cantidad = @cantidad, ValorUnitario = @unitario, FacturacionIva0 = @base0,
-                           FacturacionIva15 = @base15, Total = @total, Observacion = COALESCE(@observacion, F.Observacion)
+                           FacturacionIva15 = @base15, Total = @total, Observacion = COALESCE(@observacion, F.Observacion),
+                           NumFactura = COALESCE(@numFactura, F.NumFactura)
                       FROM dbo.FacturacionElectronicaFacturas F
                       INNER JOIN GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK) ON V.sec = F.VentaId
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
@@ -540,6 +609,7 @@ namespace AspxMvc.GestionTributaria
                 int guardadas = db.Database.ExecuteSqlCommand(consulta,
                     new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId), new SqlParameter("@id", factura.IdFactura),
                     new SqlParameter("@fecha", fecha.Date),
+                    new SqlParameter("@numFactura", string.IsNullOrWhiteSpace(factura.NumFactura) ? (object)DBNull.Value : factura.NumFactura.Trim()),
                     new SqlParameter("@ruc", (factura.Ruc ?? string.Empty).Trim()),
                     new SqlParameter("@clienteFactura", factura.ClienteFactura.Trim()), new SqlParameter("@concepto", factura.Concepto.Trim()),
                     new SqlParameter("@base", factura.FacturacionIva0 + factura.FacturacionIva15),

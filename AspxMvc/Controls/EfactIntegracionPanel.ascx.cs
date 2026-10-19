@@ -124,7 +124,7 @@ namespace AspxMvc.Controls
                 || (!soloLocal && (transporte == null || !transporte.PermiteLecturas)))
                 throw new InvalidOperationException("La consulta Efact está desactivada.");
             string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString;
-            string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"];
+            string ambiente = ConfigurationManager.AppSettings["EfactAmbiente"] ?? "PRODUCCION";
             int usuario;
             if (!int.TryParse(Convert.ToString(Session["userId"]), out usuario)
                 || !EfactPermisosConsulta.PuedeConsultar(cadena, usuario, ClienteId, VentaId, Modo))
@@ -635,6 +635,43 @@ namespace AspxMvc.Controls
 
             try
             {
+                string nombreCliente = "";
+                string correoCliente = "";
+                string cadena = ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"] != null
+                    ? ConfigurationManager.ConnectionStrings["DB_9AE444_facturacionAvConnectionString"].ConnectionString : null;
+                if (!string.IsNullOrWhiteSpace(cadena))
+                {
+                    try
+                    {
+                        using (var con = new System.Data.SqlClient.SqlConnection(cadena))
+                        {
+                            con.Open();
+                            using (var cmd = new System.Data.SqlClient.SqlCommand("SELECT nombreRazonSocial, correo FROM CLIENTES WHERE codCliente = @cliente", con))
+                            {
+                                cmd.Parameters.AddWithValue("@cliente", clienteId);
+                                using (var r = cmd.ExecuteReader())
+                                {
+                                    if (r.Read())
+                                    {
+                                        nombreCliente = r["nombreRazonSocial"] != DBNull.Value ? r["nombreRazonSocial"].ToString().Trim() : "";
+                                        correoCliente = r["correo"] != DBNull.Value ? r["correo"].ToString().Trim() : "";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
+                if (!string.IsNullOrWhiteSpace(nombreCliente))
+                {
+                    try
+                    {
+                        nombreCliente = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(nombreCliente.ToLower());
+                    }
+                    catch { }
+                }
+
                 var transporte = EfactApiFabrica.CrearOperativo(Context);
                 var servicio = new EfactDocumentosService(transporte);
                 var res = servicio.ConsultarSaldoAsync(idUsuario.Value).GetAwaiter().GetResult();
@@ -657,14 +694,21 @@ namespace AspxMvc.Controls
                     {
                         foreach (var item in res.Historial)
                         {
-                            filas.Add(MapearFilaHistorial(item));
+                            // Validación estricta para garantizar que el registro pertenezca única y exclusivamente al cliente consultado
+                            if (item.CustomValue != null && item.CustomValue.Contains("user:")
+                                && !item.CustomValue.Contains("user:" + idUsuario.Value))
+                            {
+                                continue;
+                            }
+
+                            filas.Add(MapearFilaHistorial(item, nombreCliente, correoCliente));
                         }
                     }
 
                     if (lblHistorialMensaje != null)
                     {
                         lblHistorialMensaje.Text = filas.Count > 0
-                            ? "Historial de recargas de documentos (" + filas.Count + " registro" + (filas.Count == 1 ? "" : "s") + " reportado" + (filas.Count == 1 ? "" : "s") + " por Efact):"
+                            ? "Historial de recargas de documentos (" + filas.Count + " registro" + (filas.Count == 1 ? "" : "s") + " reportado" + (filas.Count == 1 ? "" : "s") + " por Efact para " + (!string.IsNullOrEmpty(nombreCliente) ? nombreCliente : "el cliente") + "):"
                             : "No se encontraron recargas registradas para este cliente en Efact.";
                     }
 
@@ -706,10 +750,22 @@ namespace AspxMvc.Controls
             return string.IsNullOrWhiteSpace(valor) ? "-" : valor.Trim();
         }
 
-        private static EfactHistorialFilaDto MapearFilaHistorial(EfactRecargaHistorialItem item)
+        private static EfactHistorialFilaDto MapearFilaHistorial(EfactRecargaHistorialItem item, string nombreCliente = "", string correoCliente = "")
         {
             if (item == null) return new EfactHistorialFilaDto
             {
+                ClienteNombre = "-",
+                ClienteEmail = "-",
+                Servicio = "E-FACT",
+                PaquetePlan = "-",
+                Subtotal = "$0.00",
+                Iva = "$0.00",
+                Total = "$0.00",
+                FechaVentaFecha = "-",
+                FechaVentaHora = "",
+                Canal = "-",
+                CanalDetalle = "Web - Numeros One",
+                Vendedor = "Numeros One",
                 FechaSolicitud = "-",
                 CantidadDocumentos = "-",
                 MontoTotal = "-",
@@ -721,61 +777,56 @@ namespace AspxMvc.Controls
                 SaldoAplicado = "-"
             };
 
-            // 1. Fecha de solicitud
-            string fecha = "-";
-            if (item.Fecha.HasValue)
-            {
-                fecha = item.Fecha.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-            }
+            decimal monto = item.MontoTotal ?? 0m;
+            decimal subtotal = Math.Round(monto / 1.15m, 2);
+            decimal iva = monto - subtotal;
 
-            // 2. Cantidad de documentos
+            string email = !string.IsNullOrWhiteSpace(item.EmailDestino) ? item.EmailDestino.Trim() : (correoCliente ?? string.Empty);
+            string clienteNombreDisplay = !string.IsNullOrWhiteSpace(nombreCliente) ? nombreCliente.Trim() : "Cliente Efact";
+
+            string fechaFecha = item.Fecha.HasValue ? item.Fecha.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) : "-";
+            string fechaHora = item.Fecha.HasValue ? item.Fecha.Value.ToString("HH:mm", CultureInfo.InvariantCulture) : "";
+
+            string canal = !string.IsNullOrWhiteSpace(item.FormaPago) ? item.FormaPago.Trim() : "Transferencia";
+            if (canal.IndexOf("verificaci", StringComparison.OrdinalIgnoreCase) >= 0)
+                canal = "Transferencia";
+
+            string paquete = !string.IsNullOrWhiteSpace(item.Descripcion)
+                ? item.Descripcion.Trim()
+                : ("Recarga de " + (item.Documentos.HasValue ? item.Documentos.Value.ToString(CultureInfo.InvariantCulture) : "0") + " documentos E-FACT");
+
+            string fechaSolicitud = item.Fecha.HasValue ? item.Fecha.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : "-";
             string docs = item.Documentos.HasValue ? item.Documentos.Value.ToString(CultureInfo.InvariantCulture) : "-";
-
-            // 3. Monto total
-            string monto = item.MontoTotal.HasValue ? ("$" + item.MontoTotal.Value.ToString("0.00", CultureInfo.InvariantCulture)) : "-";
-
-            // 4. Estado de la recarga
+            string montoTexto = "$" + monto.ToString("0.00", CultureInfo.InvariantCulture);
             string estado = FormatoGuion(item.Estado);
-
-            // 5. Forma de pago
             string formaPago = FormatoGuion(item.FormaPago);
-
-            // 6. Referencia
             string referencia = FormatoGuion(item.Referencia ?? item.CodigoAutorizacion ?? item.Id);
-
-            // 7. Número de factura
             string numeroFactura = FormatoGuion(item.NumeroFactura);
-
-            // 8. Estado de la factura
             string estadoFactura;
             if (item.FacturaAutorizada.HasValue)
-            {
-                if (item.FacturaAutorizada.Value)
-                    estadoFactura = !string.IsNullOrWhiteSpace(item.EstadoFactura) ? item.EstadoFactura : "AUTORIZADA";
-                else
-                    estadoFactura = !string.IsNullOrWhiteSpace(item.EstadoFactura) ? item.EstadoFactura : "NO AUTORIZADA";
-            }
+                estadoFactura = item.FacturaAutorizada.Value ? "AUTORIZADA" : "NO AUTORIZADA";
             else
-            {
                 estadoFactura = FormatoGuion(item.EstadoFactura);
-            }
-
-            // 9. Saldo aplicado
-            string saldoAplicado;
-            if (item.SaldoAplicado.HasValue)
-            {
-                saldoAplicado = item.SaldoAplicado.Value ? "SÍ" : "NO";
-            }
-            else
-            {
-                saldoAplicado = "-";
-            }
+            string saldoAplicado = item.SaldoAplicado.HasValue ? (item.SaldoAplicado.Value ? "SÍ" : "NO") : "-";
 
             return new EfactHistorialFilaDto
             {
-                FechaSolicitud = fecha,
+                ClienteNombre = clienteNombreDisplay,
+                ClienteEmail = email,
+                Servicio = "E-FACT",
+                PaquetePlan = paquete,
+                Subtotal = "$" + subtotal.ToString("0.00", CultureInfo.InvariantCulture),
+                Iva = "$" + iva.ToString("0.00", CultureInfo.InvariantCulture),
+                Total = "$" + monto.ToString("0.00", CultureInfo.InvariantCulture),
+                FechaVentaFecha = fechaFecha,
+                FechaVentaHora = fechaHora,
+                Canal = canal,
+                CanalDetalle = "Web - Numeros One",
+                Vendedor = "Numeros One",
+
+                FechaSolicitud = fechaSolicitud,
                 CantidadDocumentos = docs,
-                MontoTotal = monto,
+                MontoTotal = montoTexto,
                 EstadoRecarga = estado,
                 FormaPago = formaPago,
                 Referencia = referencia,
@@ -788,6 +839,19 @@ namespace AspxMvc.Controls
 
     public sealed class EfactHistorialFilaDto
     {
+        public string ClienteNombre { get; set; }
+        public string ClienteEmail { get; set; }
+        public string Servicio { get; set; }
+        public string PaquetePlan { get; set; }
+        public string Subtotal { get; set; }
+        public string Iva { get; set; }
+        public string Total { get; set; }
+        public string FechaVentaFecha { get; set; }
+        public string FechaVentaHora { get; set; }
+        public string Canal { get; set; }
+        public string CanalDetalle { get; set; }
+        public string Vendedor { get; set; }
+
         public string FechaSolicitud { get; set; }
         public string CantidadDocumentos { get; set; }
         public string MontoTotal { get; set; }

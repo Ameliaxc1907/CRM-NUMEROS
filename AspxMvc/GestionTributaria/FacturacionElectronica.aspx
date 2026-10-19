@@ -330,6 +330,70 @@
         #fePage .fe-status--done { border-color: #bbf7d0; background: #f0fdf4; color: #15803d; }
         #fePage .fe-status--returned { border-color: #fed7aa; background: #fff7ed; color: #c2410c; }
 
+        #fePage .fe-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: .68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+            white-space: nowrap;
+        }
+        #fePage .fe-badge--success { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+        #fePage .fe-badge--warning { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        #fePage .fe-badge--danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+        #fePage .fe-badge--info { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        #fePage .fe-badge--neutral { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
+        #fePage .fe-invoice-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: .8rem;
+            font-weight: 600;
+            color: #0c4a6e;
+            letter-spacing: .02em;
+        }
+        #fePage .fe-invoice-saldo-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid #bae6fd;
+            background: #f0f9ff;
+            color: #0369a1;
+            font-size: .75rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+        #fePage .fe-invoice-saldo-badge--warning { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+        #fePage .fe-invoice-saldo-badge--danger { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+        #fePage .fe-invoice-msg--warning {
+            display: block;
+            margin-bottom: 18px;
+            padding: 12px 14px;
+            border: 1px solid #fde68a;
+            border-radius: 9px;
+            background: #fffbeb;
+            color: #92400e;
+            font-size: .8rem;
+        }
+        #fePage .fe-invoice-msg--info {
+            display: block;
+            margin-bottom: 18px;
+            padding: 12px 14px;
+            border: 1px solid #bae6fd;
+            border-radius: 9px;
+            background: #f0f9ff;
+            color: #0369a1;
+            font-size: .8rem;
+        }
+        #fePage .fe-btn--loading {
+            opacity: .75;
+            cursor: wait !important;
+            pointer-events: none;
+        }
+
         #fePage .fe-row-action {
             display: inline-block;
             max-width: 100%;
@@ -850,6 +914,7 @@
                                     <span class="fe-invoice-eyebrow">FACTURACIÓN ELECTRÓNICA</span>
                                     <h2 id="feFacturaModalTitulo">Información del cliente</h2>
                                     <p>Completa los datos de la factura y revisa sus importes.</p>
+                                    <asp:Label ID="lblSaldoDocumentalModal" runat="server" CssClass="fe-invoice-saldo-badge" Text="Saldo disponible: Consultando..."></asp:Label>
                                 </div>
                                 <button type="button" class="fe-invoice-close radPreventDecorate" onclick="feCerrarFactura();" aria-label="Cerrar formulario">&#215;</button>
                             </div>
@@ -939,7 +1004,7 @@
                                 <div class="fe-invoice-footer-actions">
                                     <button type="button" class="fe-btn fe-btn--secondary radPreventDecorate" onclick="feCerrarFactura();">Cancelar</button>
                                     <asp:Button ID="btnAgregarFactura" runat="server" Text="Guardar factura" CssClass="fe-btn radPreventDecorate" CausesValidation="False" OnClick="btnAgregarFactura_Click" />
-                                    <asp:Button ID="btnEmitirEfact" runat="server" Text="Emitir a Efact" CssClass="fe-btn fe-btn--primary radPreventDecorate" CausesValidation="False" OnClick="btnEmitirEfact_Click" OnClientClick="return confirm('¿Confirma que desea emitir esta factura electrónicamente a través de Efact?');" />
+                                    <asp:Button ID="btnEmitirEfact" runat="server" Text="Emitir a Efact" CssClass="fe-btn fe-btn--primary radPreventDecorate" CausesValidation="False" OnClick="btnEmitirEfact_Click" OnClientClick="return feConfirmarYBloquearEmision(this);" />
                                 </div>
                             </div>
                         </div>
@@ -949,6 +1014,18 @@
                             CssClass="fe-invoice-grid" GridLines="None" Visible="False" DataKeyNames="IdFactura"
                             OnRowCommand="gvFacturasProceso_RowCommand" OnRowDataBound="gvFacturasProceso_RowDataBound">
                             <Columns>
+                                <asp:TemplateField HeaderText="N° Comprobante" ItemStyle-CssClass="fe-invoice-mono">
+                                    <ItemTemplate>
+                                        <%# FormatearNumeroComprobante(Eval("NumFactura")) %>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+                                <asp:TemplateField HeaderText="Estado" ItemStyle-CssClass="fe-invoice-text">
+                                    <ItemTemplate>
+                                        <span class='<%# ObtenerClaseEstadoFactura(Container.DataItem) %>'>
+                                            <%# ObtenerTextoEstadoFactura(Container.DataItem) %>
+                                        </span>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
                                 <asp:BoundField DataField="ClienteFactura" HeaderText="Cliente" ItemStyle-CssClass="fe-invoice-text" />
                                 <asp:BoundField DataField="Ruc" HeaderText="RUC" ItemStyle-CssClass="fe-invoice-text" />
                                 <asp:BoundField DataField="Concepto" HeaderText="Concepto" ItemStyle-CssClass="fe-invoice-text" />

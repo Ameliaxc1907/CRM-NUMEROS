@@ -40,6 +40,8 @@ namespace AspxMvc.Clases
         internal string Descripcion { get; set; }
         internal string CodigoAutorizacion { get; set; }
         internal long? CodFactura { get; set; }
+        internal string CustomValue { get; set; }
+        internal string EmailDestino { get; set; }
     }
 
     internal sealed class EfactRecargaResultado
@@ -318,9 +320,14 @@ namespace AspxMvc.Clases
         {
             if (idUsuario <= 0 || string.IsNullOrWhiteSpace(requestId) || requestId.Length > 64 || requestId.Any(char.IsControl))
                 throw new InvalidOperationException("Faltan el usuario Efact y requestId estable de la emisión.");
-            if (factura != null && factura.FormaPago == "01") factura.FormaPago = "efectivo";
-            if (factura == null || factura.FormaPago != "efectivo")
-                throw new InvalidOperationException("Solo está confirmado el valor de formaPago efectivo; los demás requieren el contrato externo.");
+            if (factura == null || string.IsNullOrWhiteSpace(factura.FormaPago))
+                throw new InvalidOperationException("Debe seleccionar una forma de pago válida.");
+            string fp = factura.FormaPago.Trim();
+            bool esValida = fp == "efectivo" || EfactFormaPagoDto.CatalogoEstandar.Any(c => c.Codigo == fp)
+                || Regex.IsMatch(fp, @"^[0-9]{2}$");
+            if (!esValida)
+                throw new InvalidOperationException("Forma de pago no válida o no reconocida en el catálogo.");
+            factura.FormaPago = fp;
             EfactFacturaCliente cliente = factura.Cliente;
             if (cliente == null || !new[] { "04", "05", "06", "07", "08", "09" }.Contains(cliente.TipoIdentificacion)
                 || !TextoCompleto(cliente.Identificacion) || !TextoCompleto(cliente.RazonSocial) || !TextoCompleto(cliente.Direccion)
@@ -435,6 +442,8 @@ namespace AspxMvc.Clases
                     item.NumeroFactura = Texto(ObtenerToken(facturaObj, "numeroFactura", "numeroComprobante") ?? ObtenerToken(itemObj, "numeroFactura", "numeroComprobante"));
                     item.FacturaAutorizada = BooleanoFlexible(ObtenerToken(facturaObj, "autorizada", "facturaAutorizada") ?? ObtenerToken(itemObj, "facturaAutorizada", "autorizada"));
                     item.EstadoFactura = Texto(ObtenerToken(facturaObj, "estado", "estadoFactura") ?? ObtenerToken(itemObj, "estadoFactura", "estado"));
+                    item.CustomValue = Texto(ObtenerToken(itemObj, "customValue", "customvalue"));
+                    item.EmailDestino = Texto(ObtenerToken(itemObj, "emailDestino", "email", "correo"));
 
                     resultado.Historial.Add(item);
                 }

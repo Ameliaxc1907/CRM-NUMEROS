@@ -243,6 +243,9 @@ internal static class EfactDocumentosChecks
             new[] { "cliente", "detalles", "formaPago", "idUsuario", "requestId" }), "La factura usa únicamente las claves del contrato proporcionado");
         Check((string)body["requestId"] == "factura-api-000001" && (string)body["formaPago"] == "efectivo"
             && (decimal)body["detalles"][0]["precioUnitario"] == 100, "RequestId, forma de pago y precio se conservan sin transformaciones inventadas");
+        invoice = Factura(); invoice.FormaPago = "01";
+        JObject body01 = EfactDocumentosService.CrearFactura(123, "factura-api-01", invoice);
+        Check((string)body01["formaPago"] == "01", "El código '01' se conserva como cadena sin alteraciones");
         invoice.FormaPago = "tarjeta"; Rejected(() => EfactDocumentosService.CrearFactura(123, "request-1", invoice), "No se inventa el valor de tarjeta de crédito");
         invoice = Factura(); invoice.Cliente.Identificacion = "1712";
         Rejected(() => EfactDocumentosService.CrearFactura(123, "request-1", invoice), "Tipo de identificación exige el formato local correspondiente");

@@ -1,6 +1,7 @@
 <%@ Page Title="" Language="C#" MasterPageFile="~/Site1.Master" AutoEventWireup="true" CodeBehind="GTVENTAS.aspx.cs" Inherits="AspxMvc.GTVENTAS" Culture="es-EC" UICulture="es-EC" ResponseEncoding="utf-8" MaintainScrollPositionOnPostback="true" %>
 <%@ Register Src="~/Controls/PeriodicidadServicioInfo.ascx" TagPrefix="crm" TagName="PeriodicidadServicioInfo" %>
 <%@ Register Src="~/GestionTributaria/VentaElectronicaDatos.ascx" TagPrefix="crm" TagName="VentaElectronicaDatos" %>
+<%@ Register Src="~/Controls/FirmaElectronicaVentaPanel.ascx" TagPrefix="crm" TagName="FirmaElectronicaVentaPanel" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <asp:PlaceHolder ID="phRenovacionPopupHead" runat="server" Visible="false">
@@ -45,6 +46,24 @@
         }
     </script>
     <style>
+        .app-content .main-card-service.sales-service-card .sales-service-config > .fe-venta-container,
+        .app-content .main-card-service.sales-service-card .sales-service-config > [id$="pnlFirmaConfig"],
+        .app-content .main-card-service.sales-service-card .sales-service-layout > .fe-venta-container,
+        .app-content .main-card-service.sales-service-card .sales-service-layout > [id$="pnlFirmaConfig"],
+        .sales-service-config > .fe-venta-container,
+        .sales-service-layout > .fe-venta-container,
+        .fe-venta-container {
+            grid-column: 1 / -1 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
+
+        .fe-ocultar-panel {
+            display: none !important;
+        }
+
         .service-selection-grid {
             grid-column: 1 / -1;
             display: grid;
@@ -2610,6 +2629,7 @@
                                         <asp:CheckBoxList ID="chkRequisitos" runat="server" RepeatColumns="2" CssClass="modern-chk-list"></asp:CheckBoxList>
                                     </div>
                                 </asp:Panel>
+                                <crm:FirmaElectronicaVentaPanel ID="pnlFirmaElectronicaVenta" runat="server" Visible="false" />
 
 
 
@@ -4348,19 +4368,31 @@
             };
 
             window.renderFirmaElectronicaLayout = function () {
+                var ddlServ = document.querySelector("[id$='ddlServicios']");
+                var srv = ddlServ && ddlServ.selectedIndex >= 0 ? ddlServ.options[ddlServ.selectedIndex].text.trim().toUpperCase() : '';
                 var pnlMsg = document.querySelector("[id$='pnlFirmaElectronicaMensaje']");
-                var isFirma = (pnlMsg && pnlMsg.style.display !== 'none' && pnlMsg.style.visibility !== 'hidden');
+                var isFirma = (srv.indexOf('FIRMA') >= 0) || (pnlMsg && pnlMsg.style.display !== 'none' && pnlMsg.style.visibility !== 'hidden');
 
                 if (!isFirma) return;
 
                 var layout = document.querySelector('.sales-service-layout');
                 var reqPanel = document.querySelector("[id$='pnlRequisitos']");
+                var fePanel = document.querySelector(".fe-venta-container, [id$='pnlFirmaConfig']");
 
                 if (layout && reqPanel) {
                     layout.appendChild(reqPanel);
                     reqPanel.style.setProperty('grid-column', '1 / -1', 'important');
-                    reqPanel.style.width = "95%";
-                    reqPanel.style.margin = "30px auto 0 auto";
+                    reqPanel.style.setProperty('width', '100%', 'important');
+                    reqPanel.style.setProperty('margin', '20px auto 0 auto', 'important');
+                    reqPanel.style.setProperty('box-sizing', 'border-box', 'important');
+
+                    if (fePanel) {
+                        layout.appendChild(fePanel);
+                        fePanel.style.setProperty('grid-column', '1 / -1', 'important');
+                        fePanel.style.setProperty('width', '100%', 'important');
+                        fePanel.style.setProperty('margin', '15px auto 25px auto', 'important');
+                        fePanel.style.setProperty('box-sizing', 'border-box', 'important');
+                    }
                 }
             };
 

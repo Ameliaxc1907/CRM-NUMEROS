@@ -144,6 +144,66 @@ namespace AspxMvc
         protected Button btnPreanalisisDevolucion, btnProcesarDevolucion;
         private static bool? _gtClientesServiciosTieneCantidad;
         int contProceso = 0;
+
+
+
+        private void PnlFirmaElectronicaVenta_VigenciaChanged(string duracionValor)
+        {
+            if (ddlCotParam1 != null && ddlCotParam1.Items.FindByValue(duracionValor) != null)
+            {
+                ddlCotParam1.SelectedValue = duracionValor;
+                cotizacionParametro_Changed(ddlCotParam1, EventArgs.Empty);
+            }
+            else
+            {
+                decimal precio = 0m;
+                if (decimal.TryParse(duracionValor, NumberStyles.Any, CultureInfo.InvariantCulture, out precio) && precio > 0m)
+                {
+                    txtValorSolicitar.Text = FormatoCotizacion(precio);
+                    calculoTotal();
+                    ActualizarDetalleServicioElectronicoSeleccionado();
+                }
+            }
+
+            if (pnlFirmaElectronicaVenta != null)
+            {
+                pnlFirmaElectronicaVenta.VigenciaSeleccionada = duracionValor;
+            }
+
+            if (UpdatePanel1 != null)
+            {
+                UpdatePanel1.Update();
+            }
+        }
+
+        private void PnlFirmaElectronicaVenta_SolicitanteChanged(string tipoDocValor, string tipoReqValor)
+        {
+            if (ddlCotParam2 != null && ddlCotParam2.Items.FindByValue(tipoDocValor) != null)
+            {
+                ddlCotParam2.SelectedValue = tipoDocValor;
+                cotizacionParametro_Changed(ddlCotParam2, EventArgs.Empty);
+            }
+
+            if (ddlTipoRequisitosFirma != null && ddlTipoRequisitosFirma.Items.FindByValue(tipoReqValor) != null)
+            {
+                ddlTipoRequisitosFirma.SelectedValue = tipoReqValor;
+                TipoRequisitosFirma_Changed(ddlTipoRequisitosFirma, EventArgs.Empty);
+            }
+
+            if (pnlFirmaElectronicaVenta != null)
+            {
+                int idCli = v.validaNumInt(lblIdCliente.Text);
+                if (idCli <= 0 && txtNombreC.Entries.Count > 0)
+                    idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+                pnlFirmaElectronicaVenta.CargarCliente(idCli);
+            }
+
+            if (UpdatePanel1 != null)
+            {
+                UpdatePanel1.Update();
+            }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
             if (Session["userName"] == null)
@@ -244,6 +304,8 @@ namespace AspxMvc
                 cargaFechaDeclaracionSRI();
                 cargarPeriodicidadServ();
                 ActualizarResumenCliente();
+                if (pnlFirmaElectronicaVenta != null && pnlFirmaElectronicaVenta.Visible)
+                    pnlFirmaElectronicaVenta.CargarCliente(idCli);
             }
             catch
             {
@@ -1326,6 +1388,7 @@ namespace AspxMvc
             if (pnlContabilidadVentasPanel != null) pnlContabilidadVentasPanel.Visible = false;
             if (pnlInfoImportante != null) pnlInfoImportante.Visible = false;
             if (pnlFirmaElectronicaMensaje != null) pnlFirmaElectronicaMensaje.Visible = false;
+            if (pnlFirmaElectronicaVenta != null) pnlFirmaElectronicaVenta.Visible = false;
             OcultarFacturacionElectronica();
             Label[] labels = { lblCotParam1, lblCotParam2, lblCotParam3, lblCotParam4, lblCotParam5, lblCotParam6, lblCotParam7, lblCotParam8, lblCotParam9, lblCotParam10 };
             DropDownList[] combos = { ddlCotParam1, ddlCotParam2, ddlCotParam3, ddlCotParam4 };
@@ -1391,7 +1454,8 @@ namespace AspxMvc
             if (ServicioEs(nombre, "FIRMA", "ELECTRONICA"))
             {
                 pnlCotizacionParametros.Visible = true;
-                if (pnlFirmaElectronicaMensaje != null) pnlFirmaElectronicaMensaje.Visible = true;
+                pnlCotizacionParametros.CssClass = "service-parameter-panel crm-section fe-ocultar-panel";
+                if (pnlFirmaElectronicaMensaje != null) pnlFirmaElectronicaMensaje.Visible = false;
                 PrepararComboCotizacion(ddlCotParam1, lblCotParam1, "Duración",
                     OpcionCotizacion("30 días", 12.29m),
                     OpcionCotizacion("1 año", 21.91m),
@@ -1413,6 +1477,20 @@ namespace AspxMvc
                     new ListItem("PASAPORTE", "PASAPORTE"));
                     
                 CalcularCotizacionVariableSeleccionada();
+
+                if (pnlFirmaElectronicaVenta != null)
+                {
+                    pnlFirmaElectronicaVenta.Visible = true;
+                    int idCli = v.validaNumInt(lblIdCliente.Text);
+                    if (idCli <= 0 && txtNombreC.Entries.Count > 0)
+                        idCli = v.validaNumInt(txtNombreC.Entries[0].Value);
+
+                    pnlFirmaElectronicaVenta.Inicializar(
+                        idCli,
+                        ddlCotParam1.SelectedValue,
+                        ddlCotParam2.SelectedValue,
+                        ddlTipoRequisitosFirma != null ? ddlTipoRequisitosFirma.SelectedValue : "NATURAL");
+                }
                 return true;
             }
 
@@ -2654,6 +2732,8 @@ namespace AspxMvc
             ActualizarResumenCliente();
             if (EsFacturacionElectronicaSeleccionada() && EsProveedorEfactSeleccionado())
                 CargarIdUsuarioEfactCliente(idCli);
+            if (pnlFirmaElectronicaVenta != null && pnlFirmaElectronicaVenta.Visible)
+                pnlFirmaElectronicaVenta.CargarCliente(idCli);
         }
         void CargaGrid()
         {

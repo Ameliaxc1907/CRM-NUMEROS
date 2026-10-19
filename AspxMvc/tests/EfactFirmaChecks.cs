@@ -260,7 +260,7 @@ public static class EfactFirmaChecks
     private static void Evidence()
     {
         var safe = EfactEvidenciaValidacion.ValidarImagen(Svg("<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'><rect width='1' height='1' fill='#000'/></svg>"));
-        Check(safe.Valida && !safe.PermiteVistaPrevia && safe.Extension == ".svg", "SVG permitido solo como descarga, nunca HTML inline");
+        Check(safe.Valida && safe.PermiteVistaPrevia && safe.Extension == ".svg", "SVG validado permite vista previa segura");
         foreach (string xml in new[] { "<!DOCTYPE svg [<!ENTITY x SYSTEM 'file:///x'>]><svg xmlns='http://www.w3.org/2000/svg'>&x;</svg>",
             "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>",
             "<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>",

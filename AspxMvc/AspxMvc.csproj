@@ -2219,6 +2219,14 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Content Include="Controls\EfactIntegracionPanel.ascx" />
+    <Compile Include="Controls\FirmaElectronicaVentaPanel.ascx.cs">
+      <DependentUpon>FirmaElectronicaVentaPanel.ascx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Controls\FirmaElectronicaVentaPanel.ascx.designer.cs">
+      <DependentUpon>FirmaElectronicaVentaPanel.ascx</DependentUpon>
+    </Compile>
+    <Content Include="Controls\FirmaElectronicaVentaPanel.ascx" />
     <Compile Include="GestionTributaria\EfactEvidencia.ashx.cs">
       <DependentUpon>EfactEvidencia.ashx</DependentUpon>
     </Compile>
@@ -2844,8 +2852,14 @@
     <Compile Include="GestionTributaria\ExportIngresosExcel.ashx.cs">
       <DependentUpon>ExportIngresosExcel.ashx</DependentUpon>
     </Compile>
-    <Compile Include="GestionTributaria\ResumenDeclaracionIva.aspx.cs" DependentUpon="ResumenDeclaracionIva.aspx" SubType="ASPXCodeBehind" />
-    <Compile Include="GestionTributaria\ReporteIngresosRetencionesGastos.aspx.cs" DependentUpon="ReporteIngresosRetencionesGastos.aspx" SubType="ASPXCodeBehind" />
+    <Compile Include="GestionTributaria\ResumenDeclaracionIva.aspx.cs">
+      <DependentUpon>ResumenDeclaracionIva.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GestionTributaria\ReporteIngresosRetencionesGastos.aspx.cs">
+      <DependentUpon>ReporteIngresosRetencionesGastos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Folder Include="archivosXml\" />
