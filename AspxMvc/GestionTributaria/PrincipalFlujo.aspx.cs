@@ -874,9 +874,10 @@ namespace AspxMvc.GestionTributaria
                 string nombreAnalista = Convert.ToString(DataBinder.Eval(item.DataItem, "ANALISTAASIGNADO"));
 
                 lblBloqueoAnalista.Visible = idAnalistaAsignado > 0 && gestionAccesible;
+                string estadoAsignacion = servicioCliente ? "Pendiente" : "En gestión";
                 lblBloqueoAnalista.Text = idAnalistaAsignado == idUsuario
-                    ? "En gestión por ti"
-                    : "En gestión por " + (string.IsNullOrWhiteSpace(nombreAnalista) ? "otro analista" : nombreAnalista);
+                    ? estadoAsignacion + " por ti"
+                    : estadoAsignacion + " por " + (string.IsNullOrWhiteSpace(nombreAnalista) ? "otro analista" : nombreAnalista);
                 btnLiberarGestion.Visible = (tipoUsuario == 1 || servicioCliente || (esAnalista && idAnalistaAsignado == idUsuario)) && gestionAccesible;
                 lnkServicio.Enabled = !bloqueadaPorOtro && gestionAccesible;
                 lnkClaves.Enabled = !bloqueadaPorOtro;
@@ -920,8 +921,8 @@ namespace AspxMvc.GestionTributaria
                     {
                         ddlEstadoProc.DataSourceID = string.Empty;
                         ddlEstadoProc.Items.Clear();
-                        ddlEstadoProc.Items.Add(new ListItem("Pendiente", "3"));
-                        ddlEstadoProc.Items.Add(new ListItem("En gestión", "3-GESTION"));
+                        ddlEstadoProc.Items.Add(new ListItem("En gestión", "3"));
+                        ddlEstadoProc.Items.Add(new ListItem("Pendiente", "3-GESTION"));
                         ddlEstadoProc.Items.Add(new ListItem("Finalizado", "1"));
                         ddlEstadoProc.Items.Add(new ListItem("Comercial", "7"));
                         ddlEstadoProc.Items.Add(new ListItem("Análisis", "6"));

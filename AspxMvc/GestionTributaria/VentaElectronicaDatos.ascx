@@ -12,8 +12,22 @@
             <div class="paquete-requisito"><h4><span data-cumplido="emision">N/A</span> Punto de Emisión</h4><asp:TextBox ID="emision" runat="server" MaxLength="30" data-requisito="emision" /></div>
             <div class="paquete-requisito"><h4><span data-cumplido="establecimiento">N/A</span> Punto de Establecimiento</h4><asp:TextBox ID="establecimiento" runat="server" MaxLength="30" data-requisito="establecimiento" /></div>
             <div class="paquete-requisito"><h4><span data-cumplido="secuencia">N/A</span> Secuencia</h4><asp:TextBox ID="secuencia" runat="server" MaxLength="50" data-requisito="secuencia" /></div>
-            <div class="paquete-requisito"><h4><span data-cumplido="firma">N/A</span> Firma Electrónica</h4><asp:CheckBox ID="firma" runat="server" Text="Recibida" data-requisito="firma" /></div>
-            <div class="paquete-requisito"><h4><span data-cumplido="clave">N/A</span> Clave</h4><asp:CheckBox ID="clave" runat="server" Text="Recibida" data-requisito="clave" /></div>
+            <div class="paquete-requisito"><h4><span data-cumplido="firma">N/A</span> Firma Electrónica</h4>
+                <asp:CheckBox ID="firma" runat="server" Text="Recibida" data-requisito="firma" />
+                <p>Marque la casilla o cargue la firma.</p>
+                <asp:FileUpload ID="archivoFirma" runat="server" accept=".p12,.pfx" aria-label="Archivo de firma electrónica" onchange="this.closest('.paquete-requisito').querySelector('[id$=cargarFirma]').click();" />
+                <asp:Button ID="cargarFirma" runat="server" Text="Subir firma" CausesValidation="false" OnClick="SubirFirma" CssClass="ve-boton radPreventDecorate" Style="display:none!important" />
+                <asp:Label ID="firmaActual" runat="server" data-archivo="firma" />
+                <asp:Button ID="descargarFirma" runat="server" Text="Descargar firma" Visible="false" OnClick="DescargarFirma" CausesValidation="false" CssClass="ve-boton radPreventDecorate" />
+            </div>
+            <div class="paquete-requisito"><h4><span data-cumplido="clave">N/A</span> Clave</h4>
+                <asp:CheckBox ID="clave" runat="server" Text="Recibida" data-requisito="clave" />
+                <p>Marque la casilla o cargue el archivo de la clave.</p>
+                <asp:FileUpload ID="archivoClave" runat="server" accept=".txt,.pdf,.jpg,.jpeg,.png" aria-label="Archivo de clave" onchange="this.closest('.paquete-requisito').querySelector('[id$=cargarClave]').click();" />
+                <asp:Button ID="cargarClave" runat="server" Text="Subir clave" CausesValidation="false" OnClick="SubirClave" CssClass="ve-boton radPreventDecorate" Style="display:none!important" />
+                <asp:Label ID="claveActual" runat="server" data-archivo="clave" />
+                <asp:Button ID="descargarClave" runat="server" Text="Descargar clave" Visible="false" OnClick="DescargarClave" CausesValidation="false" CssClass="ve-boton radPreventDecorate" />
+            </div>
         </div>
     </asp:Panel>
     <asp:Panel ID="facturacion" runat="server" CssClass="venta-facturas">
@@ -42,6 +56,7 @@
                 <label>Tarifa 15%<input data-campo="FacturacionIva15" inputmode="decimal" /></label>
                 <label>IVA 15%<input data-campo="Iva15" inputmode="decimal" /></label>
                 <label>Total<input data-campo="Total" inputmode="decimal" /></label>
+                <label>Forma de pago<select data-campo="FormaPago" disabled><option value="">Listado pendiente</option></select></label>
             </div>
             <p data-factura-error role="alert"></p><button type="button" class="ve-boton" data-factura-guardar>Guardar información</button>
         </dialog>

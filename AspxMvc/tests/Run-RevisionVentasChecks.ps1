@@ -1,4 +1,4 @@
-param([switch]$FrameworkWorker, [string]$TestId)
+param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if (!$TestId) { $TestId = [Guid]::NewGuid().ToString('N') }
@@ -11,7 +11,9 @@ $msbuild = 'C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Curren
 $compiler = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (!$FrameworkWorker) {
     try {
-        & 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' -NoProfile -File $PSCommandPath -FrameworkWorker -TestId $TestId
+        $workerArguments = @('-NoProfile','-File',$PSCommandPath,'-FrameworkWorker','-TestId',$TestId)
+        if ($SoloCoordinador) { $workerArguments += '-SoloCoordinador' }
+        & 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' @workerArguments
         if ($LASTEXITCODE -ne 0) { throw 'Falló una comprobación' }
     } finally {
         $resolvedTestRoot = [IO.Path]::GetFullPath($testRoot)
@@ -94,6 +96,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de estados de Servicio al Cl
 1..2 | ForEach-Object {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261015_001_datos_paquete_facturacion.sql')
     if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de datos del paquete' }
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261019_001_archivos_requisitos_paquete.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de archivos de requisitos' }
 }
 $configuration = @"
 <?xml version="1.0" encoding="utf-8"?><configuration><configSections><section name="entityFramework" type="System.Data.Entity.Internal.ConfigFile.EntityFrameworkSection, EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" requirePermission="false" /></configSections><connectionStrings><add name="DB_9AE444_facturacionAvConnectionString" providerName="System.Data.SqlClient" connectionString="$connection" /><add name="DB_9AE444_facturacionAvEntities" providerName="System.Data.EntityClient" connectionString="metadata=res://*/Datos.Model1.csdl|res://*/Datos.Model1.ssdl|res://*/Datos.Model1.msl;provider=System.Data.SqlClient;provider connection string=&quot;$connection&quot;" /></connectionStrings><entityFramework><providers><provider invariantName="System.Data.SqlClient" type="System.Data.Entity.SqlServer.SqlProviderServices, EntityFramework.SqlServer" /></providers></entityFramework></configuration>
@@ -114,7 +118,8 @@ try {
     $runnerArguments = New-Object object[] 2
     $runnerArguments[0] = [string]$connection
     $runnerArguments[1] = [string]$projectRoot
-    if ($runnerType.GetMethod('Run').Invoke($runner, $runnerArguments) -ne 0) { throw 'Falló una comprobación' }
+    $runnerMethod = if ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
+    if ($runnerType.GetMethod($runnerMethod).Invoke($runner, $runnerArguments) -ne 0) { throw 'Falló una comprobación' }
 } finally { [AppDomain]::Unload($domain) }
 } catch {
     Write-Error $_ -ErrorAction Continue

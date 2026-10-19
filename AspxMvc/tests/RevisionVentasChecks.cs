@@ -30,6 +30,7 @@ internal sealed class MailInterfaceProxy<T> : RealProxy where T : class
 public sealed class RevisionChecksRunner : MarshalByRefObject
 {
     public int Run(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot }); }
+    public int RunCoordinador(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "COORDINADOR" }); }
 }
 
 internal static class RevisionVentasChecks
@@ -113,11 +114,34 @@ internal static class RevisionVentasChecks
         Check(date.Text == "2026-10-20", "Venta propone vencimiento automático editable");
         date.Text = "2026-11-01"; update.Invoke(page, null);
         Check(date.Text == "2026-11-01", "El formulario conserva el vencimiento manual");
+        var datosElectronicos = new AspxMvc.GestionTributaria.VentaElectronicaDatos();
+        Field(datosElectronicos,"facturasJson",new System.Web.UI.WebControls.HiddenField { Value="[{},{},{},{},{}]" });
+        Field(page,"datosElectronicos",datosElectronicos);
+        Check(Convert.ToInt32(page.GetType().GetMethod("LeerFacturasRevision",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(page,null))==5 && count.Text=="5",
+            "El servidor cuenta cinco registros y sustituye la cantidad manual por cinco facturas");
         services.SelectedValue = "55"; date.Text = ""; update.Invoke(page, null);
         Check(!invoices.Visible && sri.Visible && municipality.Visible && expiry.Visible, "Cantidad exclusiva de facturación; firma conserva sus campos");
         Check(date.Text == "2026-10-12", "Formulario de firma utiliza la duración seleccionada");
         services.SelectedValue = "0"; update.Invoke(page, null);
         Check(!invoices.Visible && !expiry.Visible && title.InnerText == "Detalle del Servicio:", "Otros servicios conservan su presentación");
+        Sql("INSERT GTSERVICIOS(idServicio,descripcion) VALUES(151,'PAQUETE DE FACTURACION');");
+        services.Items.Add(new System.Web.UI.WebControls.ListItem("PAQUETE DE FACTURACION","151"));
+        services.SelectedValue="151";
+        Field(page,"txtValorSolicitar",new System.Web.UI.WebControls.TextBox { Text="10" });
+        Field(page,"txtExtra",new System.Web.UI.WebControls.TextBox { Text="2" });
+        Field(page,"txtDescuento",new System.Web.UI.WebControls.TextBox { Text="10" });
+        decimal basePaquete=(decimal)page.GetType().GetMethod("ObtenerBaseImponibleConDescuento",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(page,null);
+        Check(basePaquete==10.80m,"La recarga aplica cargo extra y descuento con el cálculo existente");
+        Field(page,"pnlConfiguracionEfact",new System.Web.UI.WebControls.Panel());
+        Field(page,"lblTotal",new System.Web.UI.WebControls.Label { Text="12.42" });
+        Field(page,"lblValorIva",new System.Web.UI.WebControls.Label { Text="1.62" });
+        var subtotalRecarga=new System.Web.UI.WebControls.Label();
+        var ivaRecarga=new System.Web.UI.WebControls.Label();
+        var totalRecarga=new System.Web.UI.WebControls.Label();
+        Field(page,"lblEfactSubtotal",subtotalRecarga);Field(page,"lblEfactIva",ivaRecarga);Field(page,"lblEfactTotal",totalRecarga);
+        update.Invoke(page,null);
+        Check(subtotalRecarga.Text=="USD $10.80" && ivaRecarga.Text=="USD $1.62" && totalRecarga.Text=="USD $12.42",
+            "Documentos de la recarga muestra subtotal, IVA y total finales con descuento y cargo extra");
     }
     private static HttpContext Context(string module, int user, int profile, string query)
     {
@@ -169,11 +193,60 @@ internal static class RevisionVentasChecks
                 && signatureData.Columns.Contains("FechaVenta") && signatureData.Columns.Contains("Detalle"), "Gestionar firma incluye todos los campos de vencimiento en la consulta real");
             Check(Convert.ToDateTime(signatureData.Rows[0]["FechaVencimientoServicio"]) == sale.AddDays(24), "Gestionar firma carga el vencimiento guardado sin excepción");
             string orders = "AspxMvc.GestionTributaria.OrdenesDevolucionesService";
-            for (int i = 1; i <= 3; i++)
+            for (int i = 1; i <= 2; i++)
             {
                 Call("AspxMvc.VentasFlujoService", "PrepararVentaNueva", i, 1);
                 Check(Convert.ToInt32(Value("SELECT COUNT(*) FROM GTORDENESDEVOLUCIONES WHERE VentaId=" + i)) == 1, "Orden creada con condición de pago " + i);
                 Check(Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec=" + i)) == 6, "Venta disponible en Análisis con condición " + i);
+            }
+            Sql(@"INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario) VALUES(20001,'Coordinador Prueba','A',2);
+                INSERT GTSERVICIOS(idServicio,descripcion) VALUES(61,'DEVOLUCION IVA TERCERA EDAD'),(66,'RECLAMO DE IVA EMPRESAS'),
+                    (67,'RECLAMO DE IVA NATURALES'),(68,'RECLAMO DE RENTA EMPRESAS'),(69,'RECLAMO DE RENTA NATURALES');
+                CREATE TABLE GTCLIENTEGRUPOTERCERAEDAD(ClienteId INT PRIMARY KEY,Grupo INT NOT NULL);
+                INSERT GTCLIENTEGRUPOTERCERAEDAD(ClienteId,Grupo) VALUES(1,1);");
+            foreach (int servicio in new[] {60,61,66,67,68,69})
+            foreach (string ruta in new[] {"PREANALISIS","PROCESAR"})
+            {
+                int venta = 98000 + servicio * 2 + (ruta == "PROCESAR" ? 1 : 0);
+                Sql("INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,proceso,estado,estadoProceso,total,condicionesPago,estadoEliminado,EsVentaDevoluciones) VALUES("
+                    + venta + ",1," + servicio + ",'COORD-" + venta + "','COORDINADORC',2,100,'3','NO',1)");
+                Call("AspxMvc.VentasFlujoService", "PrepararVentaNueva", venta, 1, ruta);
+                Check((string)Value("SELECT estado FROM GTCLIENTESSERVICIOS WHERE sec=" + venta) == "COORDINADORC"
+                    && (string)Value("SELECT aprobacion FROM GTCLIENTESSERVICIOS WHERE sec=" + venta) == "PENDIENTE COORDINADOR COMERCIAL",
+                    servicio + " / " + ruta + ": sin anticipo queda pendiente de Coordinador");
+                Check(Convert.ToInt32(Value("SELECT COUNT(*) FROM GTFLUJOESTADO WHERE idServicioFlujo=" + venta + " AND idReceptor=20001 AND origen='VENTAS' AND estado='PENDIENTE'")) == 1,
+                    "El coordinador recibe la notificación de la venta sin anticipo");
+                Check(!(bool)Call("AspxMvc.VentasFlujoService", "EnrutarVentaSiLista", venta, 1), "Reenrutar no omite la aprobación");
+                Call(orders, "CrearOrdenDesdeVentaRegistrada", venta, 1);
+                foreach (string filtroEstado in new[] {"",ruta})
+                    Check(((DataTable)Call(orders,"ConsultarOrdenes","","COORD-" + venta,filtroEstado,0,null,null,0)).Rows.Count == 0,
+                        "La orden pendiente no aparece en Análisis, tampoco filtrando por estado");
+                int orden = Convert.ToInt32(Value("SELECT Id FROM GTORDENESDEVOLUCIONES WHERE VentaId=" + venta));
+                bool bloqueada = false;
+                try { Call(orders,"ActualizarEstado",orden,"PROCESAR",1); }
+                catch (InvalidOperationException ex) { bloqueada = ex.Message.Contains("coordinador"); }
+                Check(bloqueada, "Cambiar el estado no permite saltar Coordinador");
+                Check((bool)Call("AspxMvc.VentasFlujoService","ResolverVentaSinAnticipo",venta,false,"Revisar condiciones",20001,2), "El coordinador puede rechazar la venta");
+                Check(!(bool)Call("AspxMvc.VentasFlujoService","EnrutarVentaSiLista",venta,1), "Una venta rechazada no avanza a Análisis");
+                Check((bool)Call("AspxMvc.VentasFlujoService","ResolverVentaSinAnticipo",venta,true,"Autorizada",20001,2), "El coordinador puede autorizar la venta");
+                Check(Convert.ToInt32(Value("SELECT estadoProceso FROM GTCLIENTESSERVICIOS WHERE sec=" + venta)) == 6
+                    && (string)Value("SELECT estado FROM GTCLIENTESSERVICIOS WHERE sec=" + venta) == "PROCESADO"
+                    && (string)Value("SELECT estadoAprobado FROM GTCLIENTESSERVICIOS WHERE sec=" + venta) == "PENDIENTE",
+                    "Solo la aprobación envía la venta a Análisis");
+                Check((string)Value("SELECT Estado FROM GTORDENESDEVOLUCIONES WHERE VentaId=" + venta) == ruta
+                    && Convert.ToInt32(Value("SELECT COUNT(*) FROM GTORDENESDEVOLUCIONES WHERE VentaId=" + venta)) == 1,
+                    "La aprobación conserva " + ruta + " sin duplicar la orden");
+                Check(((DataTable)Call(orders,"ConsultarOrdenes","","COORD-" + venta,"",0,null,null,0)).Rows.Count == 1,
+                    "La orden aprobada ya aparece en Órdenes Devoluciones");
+                Sql("DELETE GTFLUJOESTADO WHERE idServicioFlujo=" + venta
+                    + "; DELETE GTORDENESDEVOLUCIONES WHERE VentaId=" + venta
+                    + "; DELETE GTCLIENTESSERVICIOS WHERE sec=" + venta);
+            }
+            Sql("DELETE Usuario WHERE usu_secuencial=20001; DELETE GTSERVICIOS WHERE idServicio IN(61,66,67,68,69); DROP TABLE GTCLIENTEGRUPOTERCERAEDAD;");
+            if (args.Length > 2 && args[2] == "COORDINADOR")
+            {
+                Console.WriteLine("COMPLETADO: " + checks + " comprobaciones de ventas y Coordinador en LocalDB aislada.");
+                return 0;
             }
             Check((bool)Call(orders, "CrearOrdenDesdeVentaRegistrada", 1, 1), "Reintento de enrutamiento aceptado");
             Check(Convert.ToInt32(Value("SELECT COUNT(*) FROM GTORDENESDEVOLUCIONES WHERE VentaId=1")) == 1, "Reintento no duplica la orden");
@@ -546,6 +619,7 @@ internal static class RevisionVentasChecks
     private static void ElectronicCreationChecks()
     {
         const string service="AspxMvc.GestionTributaria.VentaElectronicaDatosService";
+        Sql("ALTER TABLE dbo.VentaPaqueteFacturacion DROP COLUMN NombreFirma,DocumentoFirma,NombreClave,DocumentoClave;");
         Sql(@"INSERT GTSERVICIOS(idServicio,descripcion) VALUES(150,'PAQUETE DE FACTURACION');
             INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,idUser,estado,estadoProceso,estadoEliminado)
             VALUES(9501,1,150,3,'PROCESADO',10,'NO'),(9502,1,54,3,'PROCESADO',2,'NO');");
@@ -562,6 +636,11 @@ internal static class RevisionVentasChecks
             && !Convert.ToBoolean(Value("SELECT Clave FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
             && Value("SELECT DocumentoPdf FROM VentaPaqueteFacturacion WHERE VentaId=9501")==DBNull.Value,
             "Paquete guarda puntos, secuencia y checks y permite el PDF y la clave pendientes");
+        var paqueteAnterior = Call(service,"ObtenerPaquete",9501);
+        Check((string)Property(paqueteAnterior,"PuntoEmision")=="001" && Property(paqueteAnterior,"NombreFirma")==null
+            && Property(paqueteAnterior,"NombreClave")==null,
+            "El paquete abre con el esquema anterior sin exigir las columnas nuevas de adjuntos");
+        Check(Call(service,"ObtenerPaquete",-1)==null,"Una venta sin paquete también abre sin las columnas nuevas");
         Check(Convert.ToDateTime(Value("SELECT FechaEmision FROM FacturacionElectronicaFacturas WHERE VentaId=9502"))==new DateTime(2026,9,1)
             && !(bool)Value("SELECT Finalizada FROM FacturacionElectronicaFacturas WHERE VentaId=9502"),
             "Crear la venta conserva la fecha de emisión indicada y no permite marcar la factura finalizada");
@@ -584,12 +663,14 @@ internal static class RevisionVentasChecks
         var packageControl=new AspxMvc.GestionTributaria.VentaElectronicaDatos();
         foreach(string name in new[] {"emision","establecimiento","secuencia"})
             Field(packageControl,name,new System.Web.UI.WebControls.TextBox());
-        foreach(string name in new[] {"archivoActual","error"})
+        foreach(string name in new[] {"archivoActual","firmaActual","claveActual","error"})
             Field(packageControl,name,new System.Web.UI.WebControls.Label());
         foreach(string name in new[] {"firma","clave"})
             Field(packageControl,name,new System.Web.UI.WebControls.CheckBox());
         Field(packageControl,"facturasJson",new System.Web.UI.WebControls.HiddenField());
         var downloadButton=new System.Web.UI.WebControls.Button(); Field(packageControl,"descargar",downloadButton);
+        Field(packageControl,"descargarFirma",new System.Web.UI.WebControls.Button());
+        Field(packageControl,"descargarClave",new System.Web.UI.WebControls.Button());
         packageControl.CargarVenta(9501,true);
         var fileLabel=(System.Web.UI.WebControls.Label)packageControl.GetType().GetField("archivoActual",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(packageControl);
         Check(fileLabel.Text=="prueba.pdf" && downloadButton.Visible,
@@ -598,6 +679,35 @@ internal static class RevisionVentasChecks
         using(var db=new DB_9AE444_facturacionAvEntities()) Call(service,"Guardar",db,9501,3,package);
         Check(Convert.ToInt32(Value("SELECT DATALENGTH(DocumentoPdf) FROM VentaPaqueteFacturacion WHERE VentaId=9501"))==pdf.Length,
             "Editar los datos del paquete conserva el PDF sin exigir que se suba de nuevo");
+        string firmaToken=Guid.NewGuid().ToString("N"),claveToken=Guid.NewGuid().ToString("N");
+        HttpContext.Current.Session["PaqueteFirma:"+firmaToken]=document;
+        HttpContext.Current.Session["PaqueteClave:"+claveToken]=document;
+        string conArchivos=package.Replace("\"PuntoEmision\"","\"FirmaToken\":\""+firmaToken+"\",\"ClaveToken\":\""+claveToken+"\",\"PuntoEmision\"")
+            .Replace("\"FirmaElectronica\":true","\"FirmaElectronica\":false");
+        denied=false;
+        using(var db=new DB_9AE444_facturacionAvEntities())
+            try { Call(service,"Guardar",db,9501,3,conArchivos); }
+            catch(InvalidOperationException ex) { denied=ex.Message.Contains("actualización"); }
+        Check(denied,"Sin migración, los adjuntos solicitan actualizar la base y no se descartan silenciosamente");
+        Check(Call(service,"DocumentoRequisito",9501,2,"Firma")==null && Call(service,"DocumentoRequisito",9501,2,"Clave")==null,
+            "Las descargas de adjuntos ausentes no provocan errores de columnas");
+        Sql(@"ALTER TABLE dbo.VentaPaqueteFacturacion ADD NombreFirma NVARCHAR(260) NULL,DocumentoFirma VARBINARY(MAX) NULL,
+            NombreClave NVARCHAR(260) NULL,DocumentoClave VARBINARY(MAX) NULL;");
+        using(var db=new DB_9AE444_facturacionAvEntities()) Call(service,"Guardar",db,9501,3,conArchivos);
+        Check(Convert.ToBoolean(Value("SELECT FirmaElectronica FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
+            && Convert.ToBoolean(Value("SELECT Clave FROM VentaPaqueteFacturacion WHERE VentaId=9501")),
+            "Los archivos de firma y clave cumplen ambos requisitos con sus casillas desmarcadas");
+        foreach(string tipo in new[] {"Firma","Clave"}) {
+            Check(((byte[])Property(Call(service,"DocumentoRequisito",9501,2,tipo),"Contenido")).SequenceEqual(pdf),
+                "El adjunto de "+tipo+" se conserva y puede descargarse con autorización");
+            Check(Call(service,"DocumentoRequisito",9501,6,tipo)==null,"El adjunto de "+tipo+" rechaza descargas sin autorización");
+        }
+        using(var db=new DB_9AE444_facturacionAvEntities()) Call(service,"Guardar",db,9501,3,package.Replace("\"FirmaElectronica\":true","\"FirmaElectronica\":false"));
+        Check(Convert.ToBoolean(Value("SELECT FirmaElectronica FROM VentaPaqueteFacturacion WHERE VentaId=9501"))
+            && Convert.ToBoolean(Value("SELECT Clave FROM VentaPaqueteFacturacion WHERE VentaId=9501")),
+            "Guardar sin reenviar los adjuntos conserva los archivos y los requisitos cumplidos");
+        Check((string)Value("SELECT RazonSocial FROM FacturacionElectronicaFacturas WHERE VentaId=9502")=="CLIENTE DE PRUEBA",
+            "Las facturas se guardan en mayúsculas también desde el servidor");
         Sql("UPDATE GTCLIENTESSERVICIOS SET asignacionUsuario=1 WHERE sec=9501");
         string updatedPackage=package.Replace("000001","000002").Replace("\"Clave\":false","\"Clave\":true");
         foreach (int actor in new[] {2,4,81,1})

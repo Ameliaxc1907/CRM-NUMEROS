@@ -281,7 +281,9 @@ OUTER APPLY (SELECT TOP (1) VE.nombre FROM VENDEDOR VE
              ORDER BY CASE WHEN VE.idUsuario=V.idVendedor1 THEN 0 ELSE 1 END) Vendedor
 LEFT JOIN Usuario Ejecutivo ON Ejecutivo.usu_secuencial=V.idEjecutivoCuenta
 LEFT JOIN Usuario Analista ON Analista.usu_secuencial=V.asignacionUsuario
-WHERE ISNULL(V.estadoEliminado,'NO')<>'SI'" + filtro + @"
+WHERE ISNULL(V.estadoEliminado,'NO')<>'SI'
+  AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
+       OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')" + filtro + @"
 ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CANCELAR' THEN 3 ELSE 4 END,
          O.FechaCreacion DESC;", parametros.ToArray());
         }
@@ -301,6 +303,13 @@ ORDER BY CASE O.Estado WHEN 'PROCESAR' THEN 1 WHEN 'PREANALISIS' THEN 2 WHEN 'CA
                 conexion.Open();
                 using (SqlTransaction transaccion = conexion.BeginTransaction())
                 {
+                    object pendienteCoordinador = Escalar(conexion, transaccion, @"SELECT COUNT(*)
+                        FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
+                        WHERE O.Id=@orden AND LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))='3'
+                            AND UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) NOT LIKE 'AUTORIZADO%'",
+                        new SqlParameter("@orden", ordenId));
+                    if (Convert.ToInt32(pendienteCoordinador) > 0)
+                        throw new InvalidOperationException("La venta sin anticipo requiere aprobación del coordinador comercial antes de gestionar la orden.");
                     object gestion = Escalar(conexion, transaccion, @"IF OBJECT_ID('dbo.GTOrdenDevolucionGestion','U') IS NULL SELECT 0;
                         ELSE SELECT COUNT(*) FROM dbo.GTORDENESDEVOLUCIONES O JOIN dbo.GTCLIENTESSERVICIOS V ON V.sec=O.VentaId
                         WHERE O.Id=@orden AND (EXISTS(SELECT 1 FROM dbo.GTOrdenDevolucionGestion G WHERE G.OrdenId=O.Id)
@@ -415,7 +424,8 @@ END;",
                     {
                         DataTable venta = Consultar(conexion, transaccion, @"
 SELECT TOP (1) sec, idCliente, idServicio, NumCotizacion, anio, mes, anioHasta, mesHasta,
-       valorReclamo, TasaDevolucion, valor, iva, total, estado, estadoProceso,ISNULL(EsVentaDevoluciones,0) AS EsVentaDevoluciones
+       valorReclamo, TasaDevolucion, valor, iva, total, estado, estadoProceso,condicionesPago,aprobacion,
+       ISNULL(EsVentaDevoluciones,0) AS EsVentaDevoluciones
 FROM GTCLIENTESSERVICIOS WITH (UPDLOCK, HOLDLOCK)
 WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                             new SqlParameter("@venta", ventaId));
@@ -427,6 +437,13 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                         if (!EsServicioDevolucionId(idServicio) || !Convert.ToBoolean(venta.Rows[0]["EsVentaDevoluciones"]))
                             return false;
 
+                        bool pendienteCoordinador = Convert.ToString(venta.Rows[0]["condicionesPago"]).Trim() == "3"
+                            && !Convert.ToString(venta.Rows[0]["aprobacion"]).Trim().StartsWith("AUTORIZADO", StringComparison.OrdinalIgnoreCase);
+                        const string activarVentaSql = @"UPDATE GTCLIENTESSERVICIOS
+                            SET estadoProceso=6,estado='PROCESADO',
+                                estadoAprobado=CASE WHEN estado='COORDINADORC' THEN 'PENDIENTE' ELSE estadoAprobado END
+                            WHERE sec=@venta;";
+
                         if (estadoOrden == EstadoProcesar)
                             ExigirPagoTerceraEdadGrupo2(conexion, transaccion, ventaId);
 
@@ -435,7 +452,12 @@ WHERE sec = @venta AND ISNULL(estadoEliminado, 'NO') <> 'SI';",
                             new SqlParameter("@venta", ventaId)), CultureInfo.InvariantCulture);
 
                         if (yaExiste > 0)
+                        {
+                            if (!pendienteCoordinador && string.Equals(Convert.ToString(venta.Rows[0]["estado"]), "COORDINADORC", StringComparison.OrdinalIgnoreCase))
+                                Ejecutar(conexion, transaccion, activarVentaSql, new SqlParameter("@venta", ventaId));
+                            transaccion.Commit();
                             return true;
+                        }
 
                         DateTime hoy = DateTime.Today;
                         DateTime fechaDesde = new DateTime(hoy.Year, 1, 1);
@@ -492,11 +514,9 @@ VALUES (@venta, @estado, @desde, @hasta, GETDATE(), @usuario, GETDATE(), @usuari
                             new SqlParameter("@hasta", fechaHasta.Date),
                             new SqlParameter("@usuario", usuarioId));
 
-                        Ejecutar(conexion, transaccion, @"
-UPDATE GTCLIENTESSERVICIOS
-SET estadoProceso = 6, estado = 'PROCESADO'
-WHERE sec = @venta;",
-                            new SqlParameter("@venta", ventaId));
+                        // Conserva PREANALISIS/PROCESAR mientras Coordinador decide; aún no entra a Análisis.
+                        if (!pendienteCoordinador)
+                            Ejecutar(conexion, transaccion, activarVentaSql, new SqlParameter("@venta", ventaId));
 
                         transaccion.Commit();
                         return true;

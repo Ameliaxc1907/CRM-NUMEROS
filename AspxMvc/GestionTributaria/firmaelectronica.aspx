@@ -5,7 +5,7 @@
 <%@ Register Src="~/Controls/EfactIntegracionPanel.ascx" TagPrefix="efact" TagName="Integracion" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261016-historial") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261019-orden") %>" />
     <style>
         #fePage {
             width: 100%;
@@ -623,15 +623,6 @@
             <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="VER RESPUESTA →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
         </asp:Panel>
 
-        <header class="fe-header"><a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a>
-            <div>
-                <div class="fe-kicker">Servicio al Cliente</div>
-                <h1 class="fe-service-title">Firma electrónica<asp:Label ID="lblClienteTitulo" runat="server" CssClass="fe-title-client" Visible="false" /></h1>
-                <p class="fe-subtitle">Bandeja exclusiva para ventas de firma electrónica.</p>
-            </div>
-            <div class="fe-system"><span class="fe-system-dot"></span>FIRMA ELECTRONICA</div>
-        </header>
-
         <asp:Panel ID="pnlRespuestaRetorno" runat="server" CssClass="crm-return-modal-overlay" Visible="False">
             <asp:HiddenField ID="hfRespuestaVentaId" runat="server" />
             <div class="crm-return-modal-card" role="dialog" aria-modal="true" aria-labelledby="feResponseTitle">
@@ -680,8 +671,8 @@
                 <label for="<%= ddlEstado.ClientID %>">Estado</label>
                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="fe-select">
                     <asp:ListItem Value="ACTIVAS" Selected="True">Activas</asp:ListItem>
-                    <asp:ListItem Value="10">Pendiente</asp:ListItem>
-                    <asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
+                    <asp:ListItem Value="10">En gestión</asp:ListItem>
+                    <asp:ListItem Value="10-GESTION">Pendiente</asp:ListItem>
                     <asp:ListItem Value="6">Análisis</asp:ListItem>
                     <asp:ListItem Value="11">Cobranza</asp:ListItem>
                     <asp:ListItem Value="1">Finalizado</asp:ListItem>
@@ -708,8 +699,21 @@
             <asp:Label ID="lblMensaje" runat="server"></asp:Label>
         </asp:Panel>
 
+        <header class="fe-header"><a href="https://efact.numericasoftware.com/" target="_blank" rel="noopener noreferrer" class="fe-btn radPreventDecorate">Acceder a E-rubrica</a>
+            <div>
+                <div class="fe-kicker">Servicio al Cliente</div>
+                <h1 class="fe-service-title">Firma electrónica<asp:Label ID="lblClienteTitulo" runat="server" CssClass="fe-title-client" Visible="false" /></h1>
+                <p class="fe-subtitle">Bandeja exclusiva para ventas de firma electrónica.</p>
+            </div>
+            <div class="fe-system"><span class="fe-system-dot"></span>FIRMA ELECTRONICA</div>
+        </header>
+
+        <asp:Panel ID="pnlHerramientasOrden" runat="server" CssClass="fe-service-tools" Visible="false">
+            <crm:DatosAccesoEfact ID="datosAccesoEfact" runat="server" />
+        </asp:Panel>
+
         <asp:Panel ID="pnlGestion" runat="server" CssClass="fe-panel fe-management" Visible="False">
-            <h2 class="fe-client-heading"><asp:Label ID="lblClienteGestion" runat="server" /></h2>
+            <asp:Label ID="lblClienteGestion" runat="server" Visible="false" />
             <div class="fe-panel-heading">
                 <div class="fe-heading-group">
                     <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar firma electrónica" CssClass="fe-panel-title"></asp:Label>
@@ -718,7 +722,6 @@
             </div>
             <div class="fe-management-body">
                 <efact:Integracion ID="integracionEfact" runat="server" Visible="false" />
-                <crm:DatosAccesoEfact ID="datosAccesoEfact" runat="server" />
                 <asp:HiddenField ID="hfVentaId" runat="server" />
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
@@ -1024,7 +1027,7 @@
                                     SelectedValue='<%# ValorEstadoGestion(Eval("EstadoProceso"), Eval("AsignacionUsuario")) %>'
                                     Enabled='<%# PuedeCambiarEstado(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>'
                                     OnSelectedIndexChanged="EstadoGestion_Changed" aria-label="Estado del servicio">
-                                    <asp:ListItem Value="10">Pendiente</asp:ListItem><asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
+                                    <asp:ListItem Value="10">En gestión</asp:ListItem><asp:ListItem Value="10-GESTION">Pendiente</asp:ListItem>
                                     <asp:ListItem Value="1">Finalizado</asp:ListItem><asp:ListItem Value="7">Comercial</asp:ListItem>
                                     <asp:ListItem Value="6">Análisis</asp:ListItem><asp:ListItem Value="11">Cobranza</asp:ListItem>
                                 </asp:DropDownList>

@@ -22,7 +22,7 @@
             }
         </script>
     </asp:PlaceHolder>
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261016-paquete-checks") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261019-requisitos") %>" />
     <script type="text/javascript">
         function permitirNumeroDecimal(e, input) {
             var key = e.key || String.fromCharCode(e.which || e.keyCode);
@@ -867,7 +867,7 @@
             vertical-align: middle !important;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260914-pat2" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20261019-resumen-unificado" />
     <style>
         #salesClientHeader,
         #salesAssignmentHeader,
@@ -3610,7 +3610,7 @@
             <asp:HyperLink ID="lnkVolverRenovaciones" runat="server" NavigateUrl="~/GestionTributaria/Renovaciones.aspx?vista=GESTIONAR" Text="Volver a Gestionar" />
         </div>
     </asp:Panel>
-    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261015-compacto") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-resumen-unificado") %>"></script>
     <asp:UpdateProgress ID="UpdateProgress1" runat="server">
         <ProgressTemplate>
             <div style="position: fixed; text-align: center; height: 100%; width: 100%; top: 0; right: 0; left: 0; z-index: 9999; background-color: rgba(0,0,0,0.5);">

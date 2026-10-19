@@ -85,6 +85,8 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD CG ON CG.ClienteId=V.idCliente
                 WHERE G.Departamento=@area AND G.Etapa IN (" + etapas + @") AND O.Estado NOT IN ('CANCELAR','FINALIZADO')
                 AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'')<>'ELIMINADO'
+                AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
+                    OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')
                 AND (@venta=0 OR V.sec=@venta)
                 AND (@filtro='' OR C.nombreRazonSocial LIKE @patron OR V.proceso LIKE @patron)
                 AND (@todo=1 OR (@area='ANALISIS' AND (ISNULL(V.asignacionUsuario,0)=@usuario
@@ -383,6 +385,8 @@ namespace AspxMvc.GestionTributaria
                 LEFT JOIN dbo.GTOrdenDevolucionGestion G WITH(UPDLOCK,HOLDLOCK) ON G.OrdenId=O.Id
                 LEFT JOIN dbo.GTCLIENTEGRUPOTERCERAEDAD C ON C.ClienteId=V.idCliente
                 WHERE O.VentaId=@venta
+                    AND (LTRIM(RTRIM(ISNULL(V.condicionesPago,'')))<>'3'
+                        OR UPPER(LTRIM(RTRIM(ISNULL(V.aprobacion,'')))) LIKE 'AUTORIZADO%')
                     AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'') NOT IN ('ELIMINADO','COTIZACION')",
                 new SqlParameter("@venta", ventaId)).SingleOrDefault();
             if (orden == null || orden.Estado == "CANCELAR" || orden.Estado == "FINALIZADO" || !OrdenesDevolucionesService.EsServicioDevolucionId(orden.ServicioId))

@@ -32,24 +32,103 @@ async function main() {
         const ventasCss = fs.readFileSync(path.join(root, 'Content/ventas-servicios.css'), 'utf8');
         const accesoCss = fs.readFileSync(path.join(root, 'Content/servicio-cliente-gestion.css'), 'utf8');
         const shell = content => '<style>body{font-family:Arial;padding:20px;max-width:1250px;margin:auto}*{box-sizing:border-box}' + ventasCss + css + accesoCss + '</style>' + content;
-        await page.setContent(shell(fixture(false) + '<section id="test_pnlRequisitos"><h3>Requisitos</h3><p>Documentación de respaldo del servicio</p></section>'));
+        for(const name of ['GTVENTAS.aspx','GTVENTASEDICION.aspx']) {
+            const venta=fs.readFileSync(path.join(root,'GestionTributaria',name),'utf8');
+            const resumen=venta.match(/<div class="efact-selection-summary"[\s\S]*?(?=\s*<div (?:id="notaRecargaEfact"[^>]*|class="efact-note"))/)[0];
+            const inicio=venta.indexOf('<div class="price-summary-card service-values-panel');
+            let controles=(resumen+'<div id="origen-valores">'+venta.slice(inicio,venta.indexOf('<asp:Panel ID="pnlAnexoPatrimonial"',inicio))+'</div>')
+                .replace(/<asp:Panel([^>]*)>/g,'<div$1>').replace(/<\/asp:Panel>/g,'</div>')
+                .replace(/<asp:TextBox([^>]*?)(?:\/>|><\/asp:TextBox>)/g,'<input type="text"$1/>')
+                .replace(/<asp:Label([^>]*?)(?:\/>|><\/asp:Label>)/g,'<span$1></span>')
+                .replace(/<asp:DropDownList([^>]*)><\/asp:DropDownList>/g,'<select$1><option value="15">15</option></select>')
+                .replace(/<%[\s\S]*?%>/g,'').replace(/\bCssClass=/g,'class=').replace(/\bID=/g,'id=')
+                .replace(/\bText="([^"]*)"/g,'value="$1"').replace(/\soninput="[^"]*"|\sonkeypress="[^"]*"/g,'');
+            await page.goto('about:blank');
+            await page.setContent(shell('<main class="app-content"><section class="main-card-service sales-service-card"><div class="sales-service-config">'+controles+'</div></section></main>'));
+            await page.evaluate(()=>{
+                window.cargasPaquete=[];window.Sys={Application:{add_load:fn=>cargasPaquete.push(fn)}};
+                window.descuentoOriginal=document.querySelector('[id$="txtDescuento"]');
+                window.cambiosPaquete=0;descuentoOriginal.addEventListener('change',()=>cambiosPaquete++);
+                document.querySelector('[id$="lblSaldo"]').textContent='0.00';
+            });
+            await page.addScriptTag({content:js});
+            assert.equal(await page.locator('.efact-selection-summary .service-values-panel').count(),1);
+            for(const id of ['txtDescuento','txtExtra','lblSaldo']) {
+                assert.equal(await page.locator('[id$="'+id+'"]').count(),1);
+                assert(await page.locator('.efact-selection-summary [id$="'+id+'"]').isVisible());
+            }
+            assert.equal(await page.locator('[id$="txtValorSolicitar"]').isVisible(),false);
+            assert.equal(await page.locator('[id$="lblTotal"]').isVisible(),false);
+            await page.locator('[id$="txtDescuento"]').fill('10');
+            await page.locator('[id$="txtDescuento"]').dispatchEvent('change');
+            assert(await page.evaluate(()=>descuentoOriginal===document.querySelector('[id$="txtDescuento"]') && cambiosPaquete===1));
+            await page.locator('[id$="txtExtra"]').fill('2');
+            assert.equal(await page.locator('.efact-values-inline .efact-adjustment-row:visible').count(),3);
+            assert.equal(await page.locator('[id$="lblSaldo"]').textContent(),'USD $0.00');
+            const medidas=await page.evaluate(()=>{
+                const arriba=document.querySelector('.efact-amount-cell').getBoundingClientRect();
+                return {arriba:{width:arriba.width,height:arriba.height},abajo:Array.from(document.querySelectorAll('.efact-adjustment-row')).map(el=>{
+                    const r=el.getBoundingClientRect();return {width:r.width,height:r.height};
+                })};
+            });
+            assert(medidas.abajo.every(r=>Math.abs(r.width-medidas.arriba.width)<2 && Math.abs(r.height-medidas.arriba.height)<2),
+                'Los ajustes deben medir lo mismo que los importes del resumen: '+JSON.stringify(medidas));
+            const enUnaFila=()=>{
+                const importes=Array.from(document.querySelectorAll('.efact-values-inline > .efact-amount-cell')).map(el=>el.getBoundingClientRect());
+                return importes.length===6 && importes.every((r,i)=>Math.abs(r.top-importes[0].top)<2 && (i===0 || r.left>=importes[i-1].right));
+            };
+            assert.equal(await page.locator('.efact-amounts').isVisible(),false);
+            assert.deepEqual(await page.locator('.efact-values-inline > .efact-amount-cell').evaluateAll(celdas=>celdas.map(c=>c.querySelector('[id]').id)),
+                ['txtDescuento','txtExtra','lblEfactSubtotal','lblEfactIva','lblEfactTotal','lblSaldo']);
+            assert(await page.evaluate(enUnaFila),'Los seis importes deben aparecer en una sola fila');
+            await page.setViewportSize({width:430,height:900});
+            assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+            assert(await page.evaluate(enUnaFila),'En móvil se conserva la fila con desplazamiento dentro del resumen');
+            await page.evaluate(()=>{document.querySelector('.efact-selection-summary').classList.remove('efact-selection-summary');cargasPaquete.forEach(fn=>fn());});
+            assert.equal(await page.locator('.efact-values-inline').count(),0);
+            assert.equal(await page.locator('.efact-amount-cell').count(),0);
+            assert(await page.locator('[id$="txtValorSolicitar"]').isVisible());
+            await page.evaluate(()=>delete window.Sys);
+            await page.setViewportSize({width:1400,height:1000});
+        }
+        console.log('PASS: Paquetes en venta y edición: descuento y cargo extra editables y saldo automático dentro de la recarga, sin duplicados, eventos conservados y vista móvil.');
+        await page.setContent(shell('<input id="test_cantidad" value="0"/>'+fixture(false).replace('data-modo="facturacion"','data-modo="facturacion" data-cantidad-control="test_cantidad"') + '<section id="test_pnlRequisitos"><h3>Requisitos</h3><p>Documentación de respaldo del servicio</p></section>'));
+        await page.locator('#test_cantidad').evaluate(el=>el.addEventListener('change',()=>window.cambiosCantidad=(window.cambiosCantidad||0)+1));
         await page.addScriptTag({ content: js });
         await page.locator('[data-factura-nueva]').click();
         assert.equal(await page.locator('[data-campo="FechaEmision"]').inputValue(), '2026-09-01');
         assert(await page.locator('[data-campo="Ruc"]').evaluate(el => !!(el.compareDocumentPosition(document.querySelector('[data-campo="ClienteFactura"]')) & Node.DOCUMENT_POSITION_FOLLOWING)));
         await page.locator('[data-campo="Ruc"]').fill('1712345678001');
         await page.locator('[data-campo="ClienteFactura"]').fill('Cliente de la factura');
+        assert.equal(await page.locator('[data-campo="ClienteFactura"]').inputValue(),'CLIENTE DE LA FACTURA');
+        await page.locator('[data-campo="Direccion"]').fill('av. bolívar y río coca');
+        assert.equal(await page.locator('[data-campo="Direccion"]').inputValue(),'AV. BOLÍVAR Y RÍO COCA');
+        assert.equal(await page.locator('[data-campo="Asesor"]').inputValue(),'ASESOR DE PRUEBA');
+        assert(await page.locator('[data-campo="FormaPago"]').isDisabled());
+        assert.equal(await page.locator('[data-campo="FormaPago"] option').textContent(),'Listado pendiente');
         await page.locator('[data-campo="Concepto"]').fill('Arriendo');
         await page.locator('[data-campo="Cantidad"]').fill('2');
         await page.locator('[data-campo="ValorUnitario"]').fill('10');
         assert.equal(await page.locator('[data-campo="Total"]').inputValue(), '23.00');
         await page.locator('[data-factura-guardar]').click();
         assert.equal(await page.locator('[data-facturas-filas] tr').count(), 1);
+        assert.equal(await page.locator('#test_cantidad').inputValue(),'1');
         assert.equal(await page.locator('.ve-tabla th').count(), 8);
         await page.locator('[data-facturas-filas] tr').click();
         await page.locator('[data-campo="Concepto"]').fill('Arriendo editado');
         await page.locator('[data-factura-guardar]').click();
-        assert((await page.locator('[data-facturas-filas]').textContent()).includes('Arriendo editado'));
+        assert((await page.locator('[data-facturas-filas]').textContent()).includes('ARRIENDO EDITADO'));
+        assert.equal(await page.evaluate(()=>window.cambiosCantidad),1);
+        for(let i=2;i<=5;i++) {
+            await page.locator('[data-factura-nueva]').click();
+            await page.locator('[data-campo="ClienteFactura"]').fill('Cliente '+i);
+            await page.locator('[data-campo="Concepto"]').fill('Servicio '+i);
+            await page.locator('[data-factura-guardar]').click();
+        }
+        assert.equal(await page.locator('#test_cantidad').inputValue(),'5');
+        assert.equal(await page.locator('[data-facturas-filas] tr').count(),5);
+        assert.equal(await page.evaluate(()=>window.cambiosCantidad),5);
+        assert(JSON.parse(await page.locator('[id$="facturasJson"]').inputValue()).every(f=>f.ClienteFactura===f.ClienteFactura.toUpperCase()));
         await page.evaluate(()=>{document.querySelector('.venta-electronica-datos').dataset.fechaVentaControl='fechaVenta';window.$find=()=>({get_selectedDate:()=>new Date(2026,7,15)});});
         await page.locator('[data-factura-nueva]').click();
         assert.equal(await page.locator('[data-campo="FechaEmision"]').inputValue(),'2026-08-15');
@@ -75,7 +154,7 @@ async function main() {
             const wrapper=document.createElement('span');el.parentNode.insertBefore(wrapper,el);wrapper.appendChild(el);
             el.addEventListener('click',()=>{window.solicitudesPdf=(window.solicitudesPdf||0)+1;});
         });
-        await page.locator('input[type="file"]').setInputFiles({name:'prueba.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nPrueba')});
+        await page.locator('input[type="file"][id$="_archivo"]').setInputFiles({name:'prueba.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\nPrueba')});
         assert.equal(await page.evaluate(()=>window.solicitudesPdf),1);
         await page.locator('[data-requisito="emision"]').fill('001');
         await page.locator('[data-requisito="establecimiento"]').fill('002');
@@ -88,6 +167,12 @@ async function main() {
         assert.equal(await page.locator('[data-cumplido="emision"]').textContent(), 'N/A');
         await page.locator('[data-requisito="clave"] input').uncheck();
         assert.equal(await page.locator('[data-cumplido="clave"]').textContent(), 'N/A');
+        await page.locator('[data-requisito="firma"] input').uncheck();
+        for(const tipo of ['firma','clave']) {
+            await page.locator('[data-archivo="'+tipo+'"]').evaluate((el,nombre)=>{el.textContent=nombre;el.dispatchEvent(new Event('change',{bubbles:true}));},tipo==='firma'?'firma.p12':'clave.txt');
+            assert((await page.locator('[data-cumplido="'+tipo+'"]').textContent()).includes('Sí'));
+            assert.equal(await page.locator('[data-requisito="'+tipo+'"] input').isChecked(),false);
+        }
         if (process.argv[4]) await page.screenshot({ path: path.join(process.argv[4], 'paquete.png'), fullPage: true });
         await page.setViewportSize({ width: 430, height: 900 });
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -148,6 +233,15 @@ async function main() {
             await page.setContent(shell('<div id="fePage"><h1 class="fe-service-title">'+service+'<span class="fe-title-client">CLIENTE DE PRUEBA</span></h1></div>'));
             assert(await page.locator('.fe-title-client').isVisible());
             assert(await page.locator('.fe-title-client').evaluate(el=>el.getBoundingClientRect().left>el.parentElement.getBoundingClientRect().left));
+        }
+        for(const name of ['FacturacionElectronica.aspx','firmaelectronica.aspx']) {
+            const servicePage=fs.readFileSync(path.join(root,'GestionTributaria',name),'utf8');
+            assert(servicePage.includes('ID="lblClienteGestion" runat="server" Visible="false"'));
+            assert(servicePage.indexOf('ID="pnlRetornos"')<servicePage.indexOf('<section class="fe-panel fe-filters"'));
+            assert(servicePage.indexOf('<section class="fe-panel fe-filters"')<servicePage.indexOf('<header class="fe-header"'));
+            assert(servicePage.indexOf('<header class="fe-header"')<servicePage.indexOf('<crm:DatosAccesoEfact'));
+            assert(servicePage.indexOf('<crm:DatosAccesoEfact')<servicePage.indexOf('ID="pnlGestion"'));
+            assert(servicePage.includes('Value="10">En gestión</asp:ListItem>') && servicePage.includes('Value="10-GESTION">Pendiente</asp:ListItem>'));
         }
         console.log('PASS: El nombre del cliente acompaña el título de los tres servicios.');
         let acceso=fs.readFileSync(path.join(root,'GestionTributaria/DatosAccesoEfact.ascx'),'utf8').replace(/<%@[^%]*%>/g,'');

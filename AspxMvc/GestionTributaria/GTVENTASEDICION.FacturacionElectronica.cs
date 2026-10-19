@@ -59,6 +59,13 @@ namespace AspxMvc.GestionTributaria
                     txtVencimientoServicio.Text = fecha;
                 ViewState["VencimientoAutomatico"] = fecha;
             }
+            if (EsPaqueteFacturacionSeleccionadoEdicion() && pnlConfiguracionEfact.Visible)
+            {
+                decimal total = v.validaNum(lblTotal.Text), iva = v.validaNum(lblValorIva.Text);
+                lblEfactSubtotal.Text = FormatoUsdEfactEdicion(Math.Max(0m, total - iva));
+                lblEfactIva.Text = FormatoUsdEfactEdicion(iva);
+                lblEfactTotal.Text = FormatoUsdEfactEdicion(total);
+            }
         }
 
         private void CargarDatosRevisionVenta(int ventaId)

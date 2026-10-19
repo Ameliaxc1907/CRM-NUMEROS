@@ -588,7 +588,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20260914-pat2" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20261019-resumen-unificado" />
 
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260908-modalfix" type="text/javascript"></script>
 </asp:Content>
@@ -2271,6 +2271,7 @@
             <asp:PostBackTrigger ControlID="Button4" />
         </Triggers>
     </asp:UpdatePanel>
+    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-resumen-unificado") %>"></script>
     <asp:UpdateProgress ID="UpdateProgress1" runat="server">
         <ProgressTemplate>
             <div style="position: fixed; text-align: center; height: 100%; width: 100%; top: 0; right: 0; left: 0; z-index: 9999; background-color: rgba(0,0,0,0.5);">

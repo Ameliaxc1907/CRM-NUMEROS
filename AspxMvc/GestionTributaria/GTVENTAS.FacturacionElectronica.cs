@@ -23,6 +23,7 @@ namespace AspxMvc
                 string asesor = db.Usuario.Where(u => u.usu_secuencial == actor).Select(u => u.usu_nombre).FirstOrDefault();
                 datosElectronicos.Configurar(EsPaqueteFacturacionSeleccionado(), txtFechaVenta.SelectedDate ?? DateTime.Today,
                     asesor, nombre, ProveedorFacturacionSeleccionado(), txtFechaVenta.ClientID);
+                datosElectronicos.ControlCantidadFacturas = txtFacturasEmitir.ClientID;
                 if (EsPaqueteFacturacionSeleccionado()) pnlRequisitos.Visible = false;
             }
             pnlFirmaEleccion.Visible = ddlTipoRequisitosFirma.Visible;
@@ -97,6 +98,13 @@ namespace AspxMvc
                     txtVencimientoServicio.Text = fecha;
                 ViewState["VencimientoAutomatico"] = fecha;
             }
+            if (EsPaqueteFacturacionSeleccionado() && pnlConfiguracionEfact.Visible)
+            {
+                decimal total = v.validaNum(lblTotal.Text), iva = v.validaNum(lblValorIva.Text);
+                lblEfactSubtotal.Text = FormatoUsdEfact(Math.Max(0m, total - iva));
+                lblEfactIva.Text = FormatoUsdEfact(iva);
+                lblEfactTotal.Text = FormatoUsdEfact(total);
+            }
         }
 
         private void CargarDatosRevisionVenta(int ventaId)
@@ -123,8 +131,9 @@ namespace AspxMvc
         private int? LeerFacturasRevision()
         {
             if (!EsFacturacionElectronicaSeleccionada()) return null;
-            int cantidad;
-            if (!int.TryParse(txtFacturasEmitir.Text, out cantidad) || cantidad <= 0)
+            int cantidad = datosElectronicos.CantidadFacturas;
+            txtFacturasEmitir.Text = cantidad.ToString(CultureInfo.InvariantCulture);
+            if (cantidad <= 0)
                 throw new InvalidOperationException("Ingrese la cantidad de facturas por emitir, mayor a cero.");
             return cantidad;
         }
@@ -132,8 +141,8 @@ namespace AspxMvc
         private void ActualizarPrecioFacturasElectronicas()
         {
             if (!EsFacturacionElectronicaSeleccionada()) return;
-            int cantidad;
-            if (!int.TryParse(txtFacturasEmitir.Text, out cantidad) || cantidad <= 0) cantidad = 0;
+            int cantidad = datosElectronicos.CantidadFacturas;
+            txtFacturasEmitir.Text = cantidad.ToString(CultureInfo.InvariantCulture);
             int anterior = ViewState["CantidadFacturasPrecioAutomatico"] == null
                 ? 0 : Convert.ToInt32(ViewState["CantidadFacturasPrecioAutomatico"], CultureInfo.InvariantCulture);
             if (cantidad == anterior) return;
@@ -601,12 +610,13 @@ namespace AspxMvc
 
             if (limpiarValores)
             {
-                ddlProveedorFacturacionElectronica.SelectedIndex = 0;
+                ddlProveedorFacturacionElectronica.SelectedValue = EsPaqueteFacturacionSeleccionado() ? "Efact" : "";
                 txtOtroProveedorFacturacion.Text = string.Empty;
                 pnlOtroProveedorFacturacion.Visible = false;
                 LimpiarConfiguracionEfact(true);
                 ViewState["CantidadFacturasPrecioAutomatico"] = null;
                 txtValorSolicitar.ReadOnly = !EsFacturacionElectronicaSeleccionada();
+                if (EsPaqueteFacturacionSeleccionado()) ConfigurarVistaProveedorFacturacionElectronica(true);
                 return;
             }
             else if (string.IsNullOrWhiteSpace(ddlProveedorFacturacionElectronica.SelectedValue)
