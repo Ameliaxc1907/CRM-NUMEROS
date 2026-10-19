@@ -5,7 +5,13 @@
 
     function verificarAviso() {
         var modal = document.getElementById("crmRenovacionesModal");
-        if (!modal || modal.getAttribute("data-closed") === "1") return;
+        if (!modal) return;
+        clearTimeout(recordatorio);
+        if (recordarHasta > Date.now()) {
+            if (modal.style.display !== "none") modal.style.display = "none";
+            recordatorio = setTimeout(verificarAviso, recordarHasta - Date.now());
+            return;
+        }
         var prioritario = ["crmReturnModal", "crmSignatureModal"].some(function (id) {
             var otro = document.getElementById(id);
             return otro && window.getComputedStyle(otro).display !== "none";
@@ -24,16 +30,23 @@
     window.crmRenovacionesAvisoCerrar = function () {
         var modal = document.getElementById("crmRenovacionesModal");
         if (!modal) return;
-        modal.setAttribute("data-closed", "1");
+        recordarHasta = Date.now() + 60000;
+        try {
+            sessionStorage.setItem("crm_renovaciones_recordar_hasta_" + modal.getAttribute("data-alert-key"), String(recordarHasta));
+        } catch (ignore) { }
         modal.style.display = "none";
         if (focoAnterior && focoAnterior.isConnected) focoAnterior.focus();
         clearTimeout(recordatorio);
+        recordatorio = setTimeout(verificarAviso, 60000);
     };
 
     function iniciarAviso() {
         var modal = document.getElementById("crmRenovacionesModal");
         var host = document.getElementById("crm-return-alert-host");
         if (!modal || !host) return;
+        try {
+            recordarHasta = Number(sessionStorage.getItem("crm_renovaciones_recordar_hasta_" + modal.getAttribute("data-alert-key"))) || 0;
+        } catch (ignore) { }
         new MutationObserver(verificarAviso).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
         modal.addEventListener("click", function (event) {
             if (event.target === modal) window.crmRenovacionesAvisoCerrar();
