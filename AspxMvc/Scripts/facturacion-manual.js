@@ -112,7 +112,8 @@
             txtFacturaDireccion: 'Direccion', txtFacturaTelefono: 'Telefono', txtFacturaCorreo: 'Correo',
             txtFacturaConcepto: 'Concepto', txtFacturaDetalle: 'Detalle',
             txtFacturaCantidad: 'Cantidad', txtFacturaUnitario: 'ValorUnitario', txtFacturaIva0: 'FacturacionIva0',
-            txtFacturaIva15: 'FacturacionIva15', txtFacturaIva: 'Iva15', txtFacturaTotal: 'Total'
+            txtFacturaIva15: 'FacturacionIva15', txtFacturaIva: 'Iva15', txtFacturaTotal: 'Total',
+            ddlFacturaFormaPago: 'FormaPago'
         };
         Object.keys(campos).forEach(function (nombre) {
             var campo = modal.querySelector('[id$="' + nombre + '"]');

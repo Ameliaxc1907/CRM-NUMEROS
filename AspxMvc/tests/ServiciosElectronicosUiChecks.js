@@ -104,8 +104,12 @@ async function main() {
         await page.locator('[data-campo="Direccion"]').fill('av. bolívar y río coca');
         assert.equal(await page.locator('[data-campo="Direccion"]').inputValue(),'AV. BOLÍVAR Y RÍO COCA');
         assert.equal(await page.locator('[data-campo="Asesor"]').inputValue(),'ASESOR DE PRUEBA');
-        assert(await page.locator('[data-campo="FormaPago"]').isDisabled());
-        assert.equal(await page.locator('[data-campo="FormaPago"] option').textContent(),'Listado pendiente');
+        assert(await page.locator('[data-campo="FormaPago"]').isEnabled());
+        assert.deepEqual(await page.locator('[data-campo="FormaPago"] option').evaluateAll(opciones=>opciones.map(o=>[o.value,o.textContent])),[
+            ['','-- Seleccione --'],['16','TARJETA DE DÉBITO'],['19','TARJETA DE CRÉDITO'],
+            ['20','OTROS CON UTILIZACIÓN DEL SISTEMA FINANCIERO'],['01','SIN UTILIZACIÓN DEL SISTEMA FINANCIERO (EFECTIVO)']
+        ]);
+        await page.locator('[data-campo="FormaPago"]').selectOption('19');
         await page.locator('[data-campo="Concepto"]').fill('Arriendo');
         await page.locator('[data-campo="Cantidad"]').fill('2');
         await page.locator('[data-campo="ValorUnitario"]').fill('10');
@@ -113,20 +117,31 @@ async function main() {
         await page.locator('[data-factura-guardar]').click();
         assert.equal(await page.locator('[data-facturas-filas] tr').count(), 1);
         assert.equal(await page.locator('#test_cantidad').inputValue(),'1');
-        assert.equal(await page.locator('.ve-tabla th').count(), 8);
+        assert.equal(await page.locator('.ve-tabla th').count(), 10);
+        assert.equal(await page.locator('[data-facturas-filas] tr td').nth(8).textContent(),'TARJETA DE CRÉDITO');
+        assert.equal(await page.locator('[data-facturas-filas] tr td').nth(9).textContent(),'—');
         await page.locator('[data-facturas-filas] tr').click();
+        assert.equal(await page.locator('[data-campo="FormaPago"]').inputValue(),'19');
+        await page.locator('[data-campo="FormaPago"]').selectOption('20');
         await page.locator('[data-campo="Concepto"]').fill('Arriendo editado');
         await page.locator('[data-factura-guardar]').click();
         assert((await page.locator('[data-facturas-filas]').textContent()).includes('ARRIENDO EDITADO'));
+        assert.equal(JSON.parse(await page.locator('[id$="facturasJson"]').inputValue())[0].FormaPago,'20');
+        assert.equal(await page.locator('[data-facturas-filas] tr td').nth(8).textContent(),'OTROS CON UTILIZACIÓN DEL SISTEMA FINANCIERO');
         assert.equal(await page.evaluate(()=>window.cambiosCantidad),1);
         for(let i=2;i<=5;i++) {
             await page.locator('[data-factura-nueva]').click();
+            assert.equal(await page.locator('[data-campo="FormaPago"]').inputValue(),'01');
             await page.locator('[data-campo="ClienteFactura"]').fill('Cliente '+i);
             await page.locator('[data-campo="Concepto"]').fill('Servicio '+i);
+            if(i===2)await page.locator('[data-campo="FormaPago"]').selectOption('01');
+            if(i===3)await page.locator('[data-campo="FormaPago"]').selectOption('');
             await page.locator('[data-factura-guardar]').click();
         }
         assert.equal(await page.locator('#test_cantidad').inputValue(),'5');
         assert.equal(await page.locator('[data-facturas-filas] tr').count(),5);
+        assert.equal(await page.locator('[data-facturas-filas] tr').nth(1).locator('td').nth(8).textContent(),'SIN UTILIZACIÓN DEL SISTEMA FINANCIERO (EFECTIVO)');
+        assert.equal(await page.locator('[data-facturas-filas] tr').nth(2).locator('td').nth(8).textContent(),'—');
         assert.equal(await page.evaluate(()=>window.cambiosCantidad),5);
         assert(JSON.parse(await page.locator('[id$="facturasJson"]').inputValue()).every(f=>f.ClienteFactura===f.ClienteFactura.toUpperCase()));
         await page.evaluate(()=>{document.querySelector('.venta-electronica-datos').dataset.fechaVentaControl='fechaVenta';window.$find=()=>({get_selectedDate:()=>new Date(2026,7,15)});});

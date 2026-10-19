@@ -79,6 +79,10 @@
                 datos.forEach(function(f,i){
                     var tr=document.createElement('tr'); tr.tabIndex=0; tr.setAttribute('role','button'); tr.setAttribute('aria-label','Editar factura de '+f.ClienteFactura);
                     ['ClienteFactura','Ruc','Concepto','Detalle','FacturacionIva0','FacturacionIva15','Iva15','Total'].forEach(function(k){var td=document.createElement('td');td.textContent=f[k]==null?'':f[k];tr.appendChild(td);});
+                    var formaPago=document.createElement('td'), estado=document.createElement('td');
+                    var opcion=Array.prototype.find.call(modal.querySelector('[data-campo="FormaPago"]').options,function(o){return o.value===f.FormaPago;});
+                    formaPago.textContent=opcion && opcion.value?opcion.textContent:'—';estado.textContent='—';
+                    tr.appendChild(formaPago);tr.appendChild(estado);
                     tr.addEventListener('click',function(){abrir(i);});tr.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir(i);}});tbody.appendChild(tr);
                 });
                 if(cantidad && cantidad.value!==String(datos.length)) {

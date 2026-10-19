@@ -3676,6 +3676,37 @@ html body .commercial-workflow .declaration-iva-config .iva-periodicity-options 
     box-sizing: border-box;
 }
 
+.efact-config > .efact-heading {
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.efact-config > .efact-heading .service-parameter-heading {
+    margin: 0;
+}
+
+.efact-provider-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    align-items: start;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+}
+
+.efact-provider-fields .form-item {
+    min-width: 0;
+    margin: 0;
+}
+
+.efact-provider-fields .label-modern {
+    margin-bottom: 4px;
+}
+
+.efact-provider-fields .input-modern-full {
+    min-width: 0;
+}
+
 .efact-heading {
     display: flex;
     align-items: flex-start;
@@ -4317,6 +4348,7 @@ html body .commercial-workflow .declaration-iva-config .iva-periodicity-options 
     #asesoria-inputs-container > * {
         grid-column: 1 / -1 !important;
     }
+}
 
 /* Panel de Venta de Firma Electrónica */
 .app-content .main-card-service.sales-service-card .sales-service-config > .fe-venta-container,

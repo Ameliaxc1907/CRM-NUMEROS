@@ -869,7 +869,8 @@ namespace AspxMvc.GestionTributaria
                     Telefono = txtFacturaTelefono.Text.Trim(), Correo = txtFacturaCorreo.Text.Trim(),
                     Concepto = txtFacturaConcepto.Text.Trim(), Detalle = txtFacturaDetalle.Text.Trim(),
                     Cantidad = cantidad, ValorUnitario = unitario, FacturacionIva0 = base0,
-                    FacturacionIva15 = base15, Iva15 = iva, Total = total, Observacion = null
+                    FacturacionIva15 = base15, Iva15 = iva, Total = total,
+                    FormaPago = ddlFacturaFormaPago.SelectedValue, Observacion = null
                 });
                 LimpiarNuevaFactura();
                 CargarFacturasProceso(ventaId);
@@ -895,17 +896,15 @@ namespace AspxMvc.GestionTributaria
                 ddlFacturaFormaPago.DataTextField = "Descripcion";
                 ddlFacturaFormaPago.DataValueField = "Codigo";
                 ddlFacturaFormaPago.DataBind();
-                if (ddlFacturaFormaPago.Items.FindByValue("01") != null)
-                    ddlFacturaFormaPago.SelectedValue = "01";
             }
             catch
             {
                 ddlFacturaFormaPago.Items.Clear();
                 foreach (var item in EfactFormaPagoDto.CatalogoEstandar)
                     ddlFacturaFormaPago.Items.Add(new ListItem(item.Descripcion, item.Codigo));
-                if (ddlFacturaFormaPago.Items.FindByValue("01") != null)
-                    ddlFacturaFormaPago.SelectedValue = "01";
             }
+            ddlFacturaFormaPago.Items.Insert(0, new ListItem("-- Seleccione --", ""));
+            ddlFacturaFormaPago.ClearSelection();
         }
 
         protected void btnEmitirEfact_Click(object sender, EventArgs e)
@@ -1049,6 +1048,7 @@ namespace AspxMvc.GestionTributaria
                         FacturacionIva15 = base15,
                         Iva15 = iva,
                         Total = total,
+                        FormaPago = ddlFacturaFormaPago.SelectedValue,
                         Observacion = "Borrador previo a emisión Efact"
                     });
                     var facturasGuardadas = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId);
@@ -1157,6 +1157,7 @@ namespace AspxMvc.GestionTributaria
                         FacturacionIva15 = base15,
                         Iva15 = iva,
                         Total = total,
+                        FormaPago = ddlFacturaFormaPago.SelectedValue,
                         Observacion = "Emitida y autorizada en Efact: " + resultado.NumeroComprobante
                     });
                     LimpiarNuevaFactura();
@@ -1183,6 +1184,7 @@ namespace AspxMvc.GestionTributaria
                         FacturacionIva15 = base15,
                         Iva15 = iva,
                         Total = total,
+                        FormaPago = ddlFacturaFormaPago.SelectedValue,
                         Observacion = "En proceso de autorización SRI: " + (resultado.NumeroComprobante ?? string.Empty)
                     });
                     LimpiarNuevaFactura();
@@ -1515,6 +1517,8 @@ namespace AspxMvc.GestionTributaria
             txtFacturaIva15.Text = factura.FacturacionIva15.ToString("0.00", CultureInfo.InvariantCulture);
             txtFacturaIva.Text = factura.Iva15.ToString("0.00", CultureInfo.InvariantCulture);
             txtFacturaTotal.Text = factura.Total.ToString("0.00", CultureInfo.InvariantCulture);
+            CargarFormasPagoEfact();
+            ddlFacturaFormaPago.SelectedValue = factura.FormaPago ?? string.Empty;
             btnAgregarFactura.Text = "Guardar cambios";
             lblFacturaMensaje.Visible = false;
             ConfigurarModalSegunEstado(factura);
@@ -1606,6 +1610,7 @@ namespace AspxMvc.GestionTributaria
             btnAgregarFactura.Text = "Guardar factura";
             EstablecerCamposFacturaSoloLectura(false);
             CargarFormasPagoEfact();
+            if (ddlFacturaFormaPago != null) ddlFacturaFormaPago.ClearSelection();
         }
 
         protected void gvFacturasProceso_RowDataBound(object sender, GridViewRowEventArgs e)

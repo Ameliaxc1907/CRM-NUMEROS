@@ -62,6 +62,7 @@
     <Content Include="Scripts\venta-electronica-datos.js" />
     <Content Include="db\20261015_001_datos_paquete_facturacion.sql" />
     <Content Include="db\20261019_001_archivos_requisitos_paquete.sql" />
+    <Content Include="db\20261019_002_forma_pago_facturas.sql" />
     <Compile Include="Clases\FiltrosAutomaticos.cs" />
     <Content Include="Scripts\filtros-automaticos.js" />
     <Compile Include="GestionTributaria\ClienteCorreoService.cs" />

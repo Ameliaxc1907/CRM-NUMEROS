@@ -588,7 +588,7 @@
             display: none;
         }
     </style>
-    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20261019-resumen-unificado" />
+    <link rel="stylesheet" href="../Content/ventas-servicios.css?v=20261019-proveedor-compacto" />
 
     <script src="../Scripts/ventas-anexo-patrimonial.js?v=20260908-modalfix" type="text/javascript"></script>
 </asp:Content>
@@ -978,11 +978,11 @@
                                     <div class="efact-heading">
                                         <div>
                                             <span class="service-parameter-heading">Proveedor de facturaci&oacute;n electr&oacute;nica</span>
-                                            <span class="service-parameter-help">Seleccione primero la plataforma solicitada por el cliente.</span>
                                         </div>
                                         <span class="efact-badge">Facturaci&oacute;n electr&oacute;nica</span>
                                     </div>
 
+                                    <div class="efact-provider-fields">
                                     <div class="service-parameter-grid">
                                         <div class="form-item">
                                             <label class="label-modern" for="<%= ddlProveedorFacturacionElectronica.ClientID %>">Proveedor de facturaci&oacute;n electr&oacute;nica *</label>
@@ -997,7 +997,6 @@
                                                 <asp:ListItem Value="Fenix">Fenix</asp:ListItem>
                                                 <asp:ListItem Value="__OTRO_PROVEEDOR__">AGREGAR OTRO PROVEEDOR</asp:ListItem>
                                             </asp:DropDownList>
-                                            <span class="service-parameter-help">Seleccione la plataforma solicitada por el cliente.</span>
                                         </div>
                                     </div>
 
@@ -1017,13 +1016,14 @@
                                                 <asp:Button ID="btnConsultarSaldoEfact" runat="server" Text="Consultar saldo" CssClass="btn-modern btn-flow"
                                                     CausesValidation="False" OnClick="btnConsultarSaldoEfact_Click" UseSubmitBehavior="False" />
                                             </div>
-                                            <span class="service-parameter-help">Consulte los documentos disponibles del usuario antes de vender facturaci&oacute;n electr&oacute;nica.</span>
                                             <asp:Label ID="lblSaldoDocumentosEfact" runat="server" CssClass="text-bold-blue" style="display:block; margin-top:4px;" />
                                             <asp:Panel ID="pnlAlertaSaldoEfact" runat="server" Visible="false" style="margin-top:6px; padding:8px 12px; background-color:#fee2e2; border:1px solid #ef4444; border-radius:6px; color:#b91c1c; font-weight:600;">
                                                 <asp:Label ID="lblAlertaSaldoEfact" runat="server" />
                                             </asp:Panel>
                                         </div>
                                     </asp:Panel>
+
+                                    </div>
 
                                     <asp:Panel ID="pnlConfiguracionEfact" runat="server" Visible="False">
                                     <div class="efact-heading">
@@ -2271,7 +2271,7 @@
             <asp:PostBackTrigger ControlID="Button4" />
         </Triggers>
     </asp:UpdatePanel>
-    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-resumen-unificado") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-forma-pago") %>"></script>
     <asp:UpdateProgress ID="UpdateProgress1" runat="server">
         <ProgressTemplate>
             <div style="position: fixed; text-align: center; height: 100%; width: 100%; top: 0; right: 0; left: 0; z-index: 9999; background-color: rgba(0,0,0,0.5);">

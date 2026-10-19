@@ -996,7 +996,7 @@
                                 <asp:TextBox ID="txtFacturaTotal" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="12" inputmode="decimal" data-factura="total"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= ddlFacturaFormaPago.ClientID %>">Forma de pago (Efact)</label>
+                                <label for="<%= ddlFacturaFormaPago.ClientID %>">Forma de pago (SRI)</label>
                                 <asp:DropDownList ID="ddlFacturaFormaPago" runat="server" CssClass="fe-input radPreventDecorate"></asp:DropDownList>
                             </div>
                                 </div>
@@ -1040,6 +1040,7 @@
                                 <asp:BoundField DataField="FacturacionIva15" HeaderText="Tarifa 15%" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
                                 <asp:BoundField DataField="Iva15" HeaderText="IVA 15%" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
                                 <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
+                                <asp:BoundField DataField="FormaPagoDescripcion" HeaderText="Forma de pago" ItemStyle-CssClass="fe-invoice-text" />
                             </Columns>
                         </asp:GridView>
                     </div>
@@ -1313,9 +1314,9 @@
         </div>
         <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
-    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-clientes") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-forma-pago") %>"></script>
     <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261015-observacion-editable") %>"></script>
 
-    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261014-combinacion") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261019-forma-pago") %>"></script>
 
 </asp:Content>
