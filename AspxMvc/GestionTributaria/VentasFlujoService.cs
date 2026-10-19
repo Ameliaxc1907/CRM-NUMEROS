@@ -50,13 +50,7 @@ namespace AspxMvc
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
                 if (venta == null || EsCotizacion(venta))
                     return;
-                if (GestionTributaria.VentaRevisionService.Obtener(idVenta).EsVentaDevoluciones)
-                {
-                    GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
-                        idVenta, idEmisor, estadoOrdenDevolucion);
-                    return;
-                }
-
+                bool esDevolucion = GestionTributaria.VentaRevisionService.Obtener(idVenta).EsVentaDevoluciones;
                 bool requiereAprobacionCoordinador = EsCondicionSinAnticipo(venta);
                 if (requiereAprobacionCoordinador)
                 {
@@ -70,6 +64,16 @@ namespace AspxMvc
                         "Venta sin anticipo pendiente de aprobación, cliente: " + cliente,
                         "VENTAS", null, null);
                     db.SaveChanges();
+                    if (esDevolucion)
+                        GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
+                            idVenta, idEmisor, estadoOrdenDevolucion);
+                    return;
+                }
+
+                if (esDevolucion)
+                {
+                    GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(
+                        idVenta, idEmisor, estadoOrdenDevolucion);
                     return;
                 }
 
@@ -97,13 +101,13 @@ namespace AspxMvc
                 Datos.GTCLIENTESSERVICIOS venta = db.GTCLIENTESSERVICIOS.FirstOrDefault(a => a.sec == idVenta);
                 if (venta == null || EsCotizacion(venta) || string.Equals(venta.estado, "ELIMINADO", StringComparison.OrdinalIgnoreCase))
                     return false;
-                if (GestionTributaria.VentaRevisionService.Obtener(idVenta).EsVentaDevoluciones)
-                    return GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(idVenta, idEmisor);
-
                 bool sinAnticipo = venta.anticipo.GetValueOrDefault() <= 0m;
                 bool requiereAprobacionCoordinador = EsCondicionSinAnticipo(venta);
                 if (requiereAprobacionCoordinador && !Normalizar(venta.aprobacion).StartsWith("AUTORIZADO"))
                     return false;
+
+                if (GestionTributaria.VentaRevisionService.Obtener(idVenta).EsVentaDevoluciones)
+                    return GestionTributaria.OrdenesDevolucionesService.CrearOrdenDesdeVentaRegistrada(idVenta, idEmisor);
 
                 bool yaEnAnalisis = string.Equals(venta.estado, "PROCESADO", StringComparison.OrdinalIgnoreCase)
                     && (venta.estadoProceso == 2 || venta.estadoProceso == 6);

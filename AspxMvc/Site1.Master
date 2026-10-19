@@ -805,7 +805,7 @@
         }
     </style>
     <telerik:RadCodeBlock ID="renovacionesScriptBlock" runat="server">
-        <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261014-alerta-gestion") %>"></script>
+        <script src="<%= ResolveUrl("~/Scripts/renovaciones.js?v=20261019-recordatorio") %>"></script>
     </telerik:RadCodeBlock>
 </head>
 <body class="app-body sidebar-v2 module-<%= GetModuleDisplayName().Trim().ToLowerInvariant().Replace(" ", "-") %> page-<%= System.IO.Path.GetFileNameWithoutExtension(Request.AppRelativeCurrentExecutionFilePath).ToLowerInvariant() %><%= Request.QueryString["embedded"] == "1" ? " embedded-shell" : string.Empty %>">
@@ -934,14 +934,7 @@
     </script>
     <script type="text/javascript">
         window.crmTomarCasoDevuelto = function (urlDestino) {
-            try {
-                sessionStorage.setItem('crm_devuelto_dismissed_' + window.location.pathname, '1');
-            } catch (e) { }
-
-            var modal = document.getElementById('crmReturnModal');
-            if (modal) {
-                modal.style.display = 'none';
-            }
+            window.crmCerrarAvisoDevuelto();
 
             var loader = document.getElementById('crmReturnLoadingOverlay');
             if (!loader) {
@@ -970,7 +963,8 @@
             if (modal) {
                 modal.style.display = 'none';
                 try {
-                    sessionStorage.setItem('crm_devuelto_dismissed_' + window.location.pathname, '1');
+                    sessionStorage.setItem('crm_devuelto_dismissed_until', String(Date.now() + 60000));
+                    sessionStorage.setItem('crm_devuelto_version', modal.getAttribute('data-alert-key'));
                 } catch (e) { }
             }
         };
@@ -1022,7 +1016,7 @@
             }
 
             try {
-                if (sessionStorage.getItem('crm_devuelto_dismissed_' + window.location.pathname) === '1') {
+                if (Number(sessionStorage.getItem('crm_devuelto_dismissed_until')) > Date.now()) {
                     modal.style.display = 'none';
                     return;
                 }
@@ -1097,6 +1091,6 @@
         <section class="crm-history-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="crmHistorialTitulo">Historial de devoluciones y retornos</h2><button id="crmHistorialCerrar" type="button" onclick="crmCerrarHistorial()" aria-label="Cerrar historial" class="app-dialog-close" title="Cerrar">&times;</button></div><div id="crmHistorialContenido" aria-live="polite"></div></section>
     </div>
     <script>window.crmRevisionVentasEndpoint = '<%= ResolveUrl("~/GestionTributaria/RevisionVentas.ashx") %>';</script>
-    <script src="<%= ResolveUrl("~/Scripts/revision-ventas.js?v=20261014-renovaciones-alerta") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/revision-ventas.js?v=20261019-recordatorio") %>"></script>
 </body>
 </html>

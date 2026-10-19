@@ -3926,6 +3926,121 @@ html body .commercial-workflow .declaration-iva-config .iva-periodicity-options 
     background: #eaf3ff;
 }
 
+.app-content .main-card-service.sales-service-card .efact-selection-summary > .service-values-panel.efact-values-inline {
+    display: grid !important;
+    grid-column: 2 !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    align-self: stretch;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    border: 1px solid #dae6f5 !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+}
+
+.app-content .main-card-service.sales-service-card .efact-selection-summary > .efact-values-inline > .price-row:not(.efact-adjustment-row) {
+    display: none !important;
+}
+
+.app-content .main-card-service.sales-service-card .efact-selection-summary > .efact-values-inline > .efact-amount-cell {
+    display: grid !important;
+    min-height: 54px !important;
+    align-content: center !important;
+    justify-content: stretch !important;
+    gap: 3px !important;
+    grid-column: auto !important;
+    margin: 0 !important;
+    padding: 9px 11px !important;
+    border: 0 !important;
+    border-right: 1px solid #dae6f5 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+}
+
+.app-content .main-card-service.sales-service-card .efact-values-inline > .efact-amount-cell:last-child {
+    border-right: 0 !important;
+}
+
+.app-content .main-card-service.sales-service-card .efact-values-inline > .efact-amount-total,
+.app-content .main-card-service.sales-service-card .efact-values-inline > .efact-amount-cell:last-child {
+    background: #eaf3ff !important;
+}
+
+.app-content .main-card-service.sales-service-card .efact-values-inline > .efact-amount-cell label,
+.app-content .main-card-service.sales-service-card .efact-values-inline > .efact-amount-cell > span:first-child {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #6b7f98 !important;
+    font-size: 11px !important;
+    line-height: 13px !important;
+    font-weight: 700 !important;
+    letter-spacing: .04em !important;
+    text-transform: uppercase;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    white-space: nowrap;
+}
+
+.app-content .main-card-service.sales-service-card .efact-values-inline > .efact-amount-cell .input-price,
+.app-content .main-card-service.sales-service-card .efact-values-inline > .efact-amount-cell .text-bold-blue,
+.app-content .main-card-service.sales-service-card .efact-values-inline > .efact-amount-cell > span + span {
+    height: 18px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #153d6b !important;
+    font-size: 14px !important;
+    line-height: 18px !important;
+    font-weight: 900 !important;
+    text-align: left !important;
+}
+
+.app-content .main-card-service.sales-service-card .efact-values-inline .input-price:focus {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+}
+
+.efact-selection-summary:has(> .efact-values-inline) {
+    grid-template-columns: minmax(200px, .8fr) minmax(780px, 2fr);
+    grid-template-rows: minmax(54px, auto);
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.efact-amounts[hidden] {
+    display: none !important;
+}
+
+.efact-selection-summary:has(> .efact-values-inline) > .efact-selection-main {
+    grid-row: auto;
+}
+
+@media (max-width: 1100px) {
+    .efact-selection-summary:has(> .efact-values-inline) {
+        grid-template-columns: minmax(780px, 1fr);
+        grid-template-rows: auto minmax(54px, 1fr);
+    }
+    .app-content .main-card-service.sales-service-card .efact-selection-summary > .service-values-panel.efact-values-inline {
+        grid-column: 1 !important;
+    }
+    .efact-selection-summary:has(> .efact-values-inline) > .efact-selection-main {
+        grid-column: 1 / -1;
+    }
+}
+
 .efact-note {
     display: flex;
     margin-top: 12px;

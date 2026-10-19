@@ -34,6 +34,11 @@ public sealed class ElectronicosMarkupRunner : MarshalByRefObject
 
     public string SubirPdf()
     {
+        return SubirArchivo("archivo", "cargarArchivo", "prueba.pdf", "application/pdf", "%PDF-1.4\nPrueba de subida");
+    }
+
+    public string SubirArchivo(string control, string boton, string nombre, string contenidoTipo, string contenido)
+    {
         string html = Render("paquete");
         var body = new System.Text.StringBuilder();
         foreach (System.Text.RegularExpressions.Match input in System.Text.RegularExpressions.Regex.Matches(html, "<input[^>]*type=\"hidden\"[^>]*>"))
@@ -42,11 +47,11 @@ public sealed class ElectronicosMarkupRunner : MarshalByRefObject
             string value = HttpUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(input.Value, "value=\"([^\"]*)\"").Groups[1].Value);
             body.Append("--crmPaquetePdfCheck\r\nContent-Disposition: form-data; name=\"").Append(name).Append("\"\r\n\r\n").Append(value).Append("\r\n");
         }
-        string button = System.Text.RegularExpressions.Regex.Match(html, "name=\"([^\"]*cargarArchivo)\"").Groups[1].Value;
-        string file = System.Text.RegularExpressions.Regex.Match(html, "name=\"([^\"]*\\$archivo)\"").Groups[1].Value;
+        string button = System.Text.RegularExpressions.Regex.Match(html, "name=\"([^\"]*"+boton+")\"").Groups[1].Value;
+        string file = System.Text.RegularExpressions.Regex.Match(html, "name=\"([^\"]*\\$"+control+")\"").Groups[1].Value;
         body.Append("--crmPaquetePdfCheck\r\nContent-Disposition: form-data; name=\"").Append(button).Append("\"\r\n\r\nSubir PDF\r\n");
         body.Append("--crmPaquetePdfCheck\r\nContent-Disposition: form-data; name=\"").Append(file)
-            .Append("\"; filename=\"prueba.pdf\"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\nPrueba de subida\r\n--crmPaquetePdfCheck--\r\n");
+            .Append("\"; filename=\"").Append(nombre).Append("\"\r\nContent-Type: ").Append(contenidoTipo).Append("\r\n\r\n").Append(contenido).Append("\r\n--crmPaquetePdfCheck--\r\n");
         using (var writer = new StringWriter())
         {
             HttpRuntime.ProcessRequest(new BrowserRequest("paquete", writer, System.Text.Encoding.UTF8.GetBytes(body.ToString())));
@@ -79,6 +84,17 @@ internal static class ServiciosElectronicosMarkupChecks
             Check(uploaded.Contains("\"NombrePdf\":\"prueba.pdf\"")
                 && System.Text.RegularExpressions.Regex.IsMatch(uploaded, "\"PdfToken\":\"[0-9a-f]{32}\""),
                 "Un envío multipart real recibe el PDF y exporta su nombre y referencia para guardarlo con la venta.");
+            foreach (string tipo in new[] { "Firma", "Clave" }) {
+                string nombre = tipo == "Firma" ? "firma.p12" : "clave.txt";
+                string adjunto = host.SubirArchivo("archivo"+tipo, "cargar"+tipo, nombre, "application/octet-stream", "Adjunto de prueba");
+                Check(adjunto.Contains("\"Nombre"+tipo+"\":\""+nombre+"\"")
+                    && adjunto.Contains("\""+(tipo=="Firma"?"FirmaElectronica":"Clave")+"\":true")
+                    && System.Text.RegularExpressions.Regex.IsMatch(adjunto, "\""+tipo+"Token\":\"[0-9a-f]{32}\""),
+                    "La carga real de "+tipo+" cumple el requisito con la casilla desmarcada.");
+                string invalido = host.SubirArchivo("archivo"+tipo, "cargar"+tipo, "invalido.exe", "application/octet-stream", "Prueba");
+                Check(!invalido.Contains("\"Nombre"+tipo+"\":\"invalido.exe\"") && invalido.Contains("Seleccione un archivo"),
+                    "La carga de "+tipo+" rechaza extensiones no admitidas.");
+            }
             Check(factura.Contains("data-modo=\"facturacion\"") && factura.Contains("venta-facturas") && !factura.Contains("paquete-requisitos-grid"), "Facturación renderiza únicamente su información de facturas.");
             Check(consulta.Contains("paquete-requisitos-grid") && !consulta.Contains("type=\"file\"") && consulta.Contains("readonly=\"readonly\"") && !consulta.Contains("venta-facturas"), "La consulta del paquete conserva su modo al abrir un panel inicialmente oculto.");
             string editable = host.Render("editar");
@@ -93,7 +109,9 @@ internal static class ServiciosElectronicosMarkupChecks
                 "Abrir el historial usa una actualización AJAX del modal sin recargar el formulario.");
             var uploads = System.Text.RegularExpressions.Regex.Match(paquete, @"PageRequestManager\._initialize\([^\r\n]+?\[[^\]]*\],\s*\[[^\]]*\],\s*\[(?<postbacks>[^\]]*)\]");
             var downloads = System.Text.RegularExpressions.Regex.Match(host.Render("descarga"), @"PageRequestManager\._initialize\([^\r\n]+?\[[^\]]*\],\s*\[[^\]]*\],\s*\[(?<postbacks>[^\]]*)\]");
-            Check(uploads.Success && uploads.Groups["postbacks"].Value.Contains("cargarArchivo") && downloads.Success && downloads.Groups["postbacks"].Value.Contains("descargar"),
+            Check(uploads.Success && uploads.Groups["postbacks"].Value.Contains("cargarArchivo")
+                && uploads.Groups["postbacks"].Value.Contains("cargarFirma") && uploads.Groups["postbacks"].Value.Contains("cargarClave")
+                && downloads.Success && downloads.Groups["postbacks"].Value.Contains("descargar"),
                 "La subida y descarga del PDF mantienen sus envíos completos dentro del formulario con AJAX.");
             if (args.Length > 1)
             {

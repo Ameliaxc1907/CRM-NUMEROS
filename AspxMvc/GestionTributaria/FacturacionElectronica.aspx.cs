@@ -59,6 +59,7 @@ namespace AspxMvc.GestionTributaria
 
         protected override void OnPreRender(EventArgs e)
         {
+            pnlHerramientasOrden.Visible = pnlGestion.Visible;
             lblClienteTitulo.Text = pnlGestion.Visible ? lblClienteGestion.Text : string.Empty;
             lblClienteTitulo.Visible = !string.IsNullOrEmpty(lblClienteTitulo.Text);
             bool abierta = pnlGestion.Visible && pnlNuevaFactura.Visible && hfFacturaModalAbierto.Value == "1";
@@ -365,6 +366,7 @@ namespace AspxMvc.GestionTributaria
         protected VentaElectronicaDatos datosPaquete;
         protected Panel pnlRequisitosPaquete;
         protected DatosAccesoEfact datosAccesoEfact;
+        protected Panel pnlHerramientasOrden;
         protected Button btnGuardarRequisitosPaquete;
         protected Label lblRequisitosPaqueteMensaje, lblClienteTitulo;
 
@@ -618,7 +620,7 @@ namespace AspxMvc.GestionTributaria
                 bool liberada = FacturacionElectronicaFlujoService.LiberarGestion(ventaId, UsuarioActual);
                 OcultarGestion();
                 CargarBandeja();
-                MostrarMensaje(liberada ? "Servicio pendiente de gestión." : "No puede cambiar el estado de este servicio.", liberada);
+                MostrarMensaje(liberada ? "Servicio en gestión." : "No puede cambiar el estado de este servicio.", liberada);
                 return;
             }
             if (lista.Attributes["data-estado"] == "1" && !FacturacionElectronicaFlujoService.LiberarGestion(ventaId, UsuarioActual))
@@ -667,7 +669,7 @@ namespace AspxMvc.GestionTributaria
             string comando = ObtenerComandoAccion(estadoProceso, asignacionUsuario, tieneGestion);
             if (EsConsultaSupervisor) return "VER VENTA";
             if (comando == "Tomar") return "GESTIONAR";
-            if (comando == "Gestionar") return "EN GESTIÓN";
+            if (comando == "Gestionar") return "PENDIENTE";
             if (comando == "VerGestion") return "VER CIERRE";
             return string.Empty;
         }
@@ -1810,8 +1812,8 @@ namespace AspxMvc.GestionTributaria
                         WHEN V.estadoProceso = 7 THEN 'COMERCIAL'
                         WHEN V.estadoProceso IN (2,6) THEN 'ANÁLISIS'
                         WHEN V.estadoProceso = 11 THEN 'COBRANZA'
-                        WHEN V.estadoProceso = 3 OR (V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0) THEN 'EN GESTIÓN'
-                        ELSE 'PENDIENTE'
+                        WHEN V.estadoProceso = 3 OR (V.estadoProceso = 10 AND ISNULL(V.asignacionUsuario, 0) > 0) THEN 'PENDIENTE'
+                        ELSE 'EN GESTIÓN'
                     END AS EstadoFlujo,
                     ISNULL(V.total, 0) AS Total
                 FROM GTCLIENTESSERVICIOS V

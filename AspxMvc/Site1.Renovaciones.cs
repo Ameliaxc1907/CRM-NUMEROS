@@ -34,7 +34,7 @@ namespace AspxMvc
             string mensaje = "Existen " + cantidad + " renovaciones que requieren confirmación o gestión durante este mes.";
             return "<div class='crm-return-alert' role='status'><div class='crm-return-alert__content'>"
                 + "<span><strong>RENOVACIONES PENDIENTES</strong><br/>" + mensaje
-                + "</span></div><a class='crm-return-alert__action' href='" + url + "'>GESTIONAR AHORA</a></div>"
+                + "</span></div><a class='crm-return-alert__action' href='" + url + "' onclick='crmRenovacionesAvisoCerrar()'>GESTIONAR AHORA</a></div>"
                 + "<div id='crmRenovacionesModal' class='crm-return-modal-overlay' role='dialog' aria-modal='true' aria-labelledby='crmRenovacionesModalTitle' data-alert-key='"
                 + HttpUtility.HtmlAttributeEncode(clave) + "' style='display:none'><div class='crm-return-modal-card'>"
                 + "<div class='crm-return-modal-header'><span class='crm-return-heading-icon' aria-hidden='true'><svg viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10 3L2 18a2 2 0 0 0 2 3h16a2 2 0 0 0 2-3L14 3a2 2 0 0 0-4 0z'/><path d='M12 9v4m0 4h.01'/></svg></span>"

@@ -6,8 +6,8 @@
 <%@ Register Src="~/GestionTributaria/DatosAccesoEfact.ascx" TagPrefix="crm" TagName="DatosAccesoEfact" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261016-historial") %>" />
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261016-paquete-checks") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261019-orden") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261019-requisitos") %>" />
     <style>
         #fePage {
             width: 100%;
@@ -759,15 +759,6 @@
             <asp:LinkButton ID="btnVerRetornos" runat="server" CssClass="fe-row-action" Text="VER RESPUESTA →" OnClick="btnVerRetornos_Click" CausesValidation="False"></asp:LinkButton>
         </asp:Panel>
 
-        <header class="fe-header"><asp:HyperLink ID="lnkAccesoProveedor" runat="server" CssClass="fe-btn radPreventDecorate" Target="_blank" rel="noopener noreferrer" NavigateUrl="https://efact.numericasoftware.com/" Text="Acceder a efact"></asp:HyperLink>
-            <div>
-                <div class="fe-kicker">Servicio al Cliente</div>
-                <h1 class="fe-service-title"><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label><asp:Label ID="lblClienteTitulo" runat="server" CssClass="fe-title-client" Visible="false" /></h1>
-                <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación electrónica E-fact.</p>
-            </div>
-            <div class="fe-system"><span class="fe-system-dot"></span>FACTURADOR</div>
-        </header>
-
         <asp:Panel ID="pnlRespuestaRetorno" runat="server" CssClass="crm-return-modal-overlay" Visible="False">
             <asp:HiddenField ID="hfRespuestaVentaId" runat="server" />
             <div class="crm-return-modal-card" role="dialog" aria-modal="true" aria-labelledby="feResponseTitle">
@@ -816,8 +807,8 @@
                 <label for="<%= ddlEstado.ClientID %>">Estado</label>
                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="fe-select">
                     <asp:ListItem Value="ACTIVAS" Selected="True">Activas</asp:ListItem>
-                    <asp:ListItem Value="10">Pendiente</asp:ListItem>
-                    <asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
+                    <asp:ListItem Value="10">En gestión</asp:ListItem>
+                    <asp:ListItem Value="10-GESTION">Pendiente</asp:ListItem>
                     <asp:ListItem Value="6">Análisis</asp:ListItem>
                     <asp:ListItem Value="11">Cobranza</asp:ListItem>
                     <asp:ListItem Value="1">Finalizado</asp:ListItem>
@@ -843,8 +834,30 @@
             <asp:Label ID="lblMensaje" runat="server"></asp:Label>
         </asp:Panel>
 
+        <header class="fe-header"><asp:HyperLink ID="lnkAccesoProveedor" runat="server" CssClass="fe-btn radPreventDecorate" Target="_blank" rel="noopener noreferrer" NavigateUrl="https://efact.numericasoftware.com/" Text="Acceder a efact"></asp:HyperLink>
+            <div>
+                <div class="fe-kicker">Servicio al Cliente</div>
+                <h1 class="fe-service-title"><asp:Label ID="lblTituloPagina" runat="server" Text="Facturación electrónica"></asp:Label><asp:Label ID="lblClienteTitulo" runat="server" CssClass="fe-title-client" Visible="false" /></h1>
+                <p class="fe-subtitle">Bandeja exclusiva para ventas de facturación electrónica E-fact.</p>
+            </div>
+            <div class="fe-system"><span class="fe-system-dot"></span>FACTURADOR</div>
+        </header>
+
+        <asp:Panel ID="pnlHerramientasOrden" runat="server" CssClass="fe-service-tools" Visible="false">
+            <crm:DatosAccesoEfact ID="datosAccesoEfact" runat="server" Visible="false" />
+            <asp:Panel ID="pnlRequisitosPaquete" runat="server" Visible="false" CssClass="paquete-requisitos-launch">
+                <button type="button" class="ve-boton radPreventDecorate" onclick="this.nextElementSibling.showModal();">Ver requisitos</button>
+                <dialog class="paquete-ventana" aria-label="Requisitos del paquete de facturación">
+                    <div class="ve-modal-titulo"><h3>Requisitos del paquete de facturación</h3><button type="button" class="app-dialog-close" aria-label="Cerrar" onclick="this.closest('dialog').close();">&times;</button></div>
+                    <crm:VentaElectronicaDatos ID="datosPaquete" runat="server" OnArchivoActualizado="ReabrirRequisitosPaquete" />
+                    <asp:Label ID="lblRequisitosPaqueteMensaje" runat="server" CssClass="fe-help" role="status" />
+                    <asp:Button ID="btnGuardarRequisitosPaquete" runat="server" Text="Guardar requisitos" CssClass="ve-boton radPreventDecorate" CausesValidation="false" OnClick="GuardarRequisitosPaquete" />
+                </dialog>
+            </asp:Panel>
+        </asp:Panel>
+
         <asp:Panel ID="pnlGestion" runat="server" CssClass="fe-panel fe-management" Visible="False">
-            <h2 class="fe-client-heading"><asp:Label ID="lblClienteGestion" runat="server" /></h2>
+            <asp:Label ID="lblClienteGestion" runat="server" Visible="false" />
             <div class="fe-panel-heading">
                 <div class="fe-heading-group">
                     <asp:Label ID="lblGestionTitulo" runat="server" Text="Gestionar Orden" CssClass="fe-panel-title"></asp:Label>
@@ -854,18 +867,6 @@
             <div class="fe-management-body">
                 <efact:Integracion ID="integracionEfact" runat="server" Visible="false" />
                 <asp:HiddenField ID="hfVentaId" runat="server" />
-                <div class="fe-service-tools">
-                <crm:DatosAccesoEfact ID="datosAccesoEfact" runat="server" Visible="false" />
-                <asp:Panel ID="pnlRequisitosPaquete" runat="server" Visible="false" CssClass="paquete-requisitos-launch">
-                    <button type="button" class="ve-boton radPreventDecorate" onclick="this.nextElementSibling.showModal();">Ver requisitos</button>
-                    <dialog class="paquete-ventana" aria-label="Requisitos del paquete de facturación">
-                        <div class="ve-modal-titulo"><h3>Requisitos del paquete de facturación</h3><button type="button" class="app-dialog-close" aria-label="Cerrar" onclick="this.closest('dialog').close();">&times;</button></div>
-                        <crm:VentaElectronicaDatos ID="datosPaquete" runat="server" OnArchivoActualizado="ReabrirRequisitosPaquete" />
-                        <asp:Label ID="lblRequisitosPaqueteMensaje" runat="server" CssClass="fe-help" role="status" />
-                        <asp:Button ID="btnGuardarRequisitosPaquete" runat="server" Text="Guardar requisitos" CssClass="ve-boton radPreventDecorate" CausesValidation="false" OnClick="GuardarRequisitosPaquete" />
-                    </dialog>
-                </asp:Panel>
-                </div>
                 <asp:HiddenField ID="hfTelefonoCliente" runat="server" />
                 <asp:HiddenField ID="hfCorreoCliente" runat="server" />
                 <asp:HiddenField ID="hfNombreCliente" runat="server" />
@@ -1268,7 +1269,7 @@
                                     SelectedValue='<%# ValorEstadoGestion(Eval("EstadoProceso"), Eval("AsignacionUsuario")) %>'
                                     Enabled='<%# PuedeCambiarEstado(Eval("EstadoProceso"), Eval("AsignacionUsuario"), Eval("TieneGestion")) %>'
                                     OnSelectedIndexChanged="EstadoGestion_Changed" aria-label="Estado del servicio">
-                                    <asp:ListItem Value="10">Pendiente</asp:ListItem><asp:ListItem Value="10-GESTION">En gestión</asp:ListItem>
+                                    <asp:ListItem Value="10">En gestión</asp:ListItem><asp:ListItem Value="10-GESTION">Pendiente</asp:ListItem>
                                     <asp:ListItem Value="1">Finalizado</asp:ListItem><asp:ListItem Value="7">Comercial</asp:ListItem>
                                     <asp:ListItem Value="6">Análisis</asp:ListItem><asp:ListItem Value="11">Cobranza</asp:ListItem>
                                 </asp:DropDownList>
@@ -1307,7 +1308,7 @@
         </div>
         <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
-    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261015-compacto") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-clientes") %>"></script>
     <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261015-observacion-editable") %>"></script>
 
     <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261014-combinacion") %>"></script>

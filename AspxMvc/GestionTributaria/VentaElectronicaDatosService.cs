@@ -13,6 +13,10 @@ namespace AspxMvc.GestionTributaria
     {
         public string NombrePdf { get; set; }
         public string PdfToken { get; set; }
+        public string NombreFirma { get; set; }
+        public string FirmaToken { get; set; }
+        public string NombreClave { get; set; }
+        public string ClaveToken { get; set; }
         public string PuntoEmision { get; set; }
         public string PuntoEstablecimiento { get; set; }
         public string Secuencia { get; set; }
@@ -38,6 +42,16 @@ namespace AspxMvc.GestionTributaria
     {
         internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 1000000 };
 
+        private static bool TieneArchivosRequisitos(Datos.DB_9AE444_facturacionAvEntities db)
+        {
+            return db.Database.SqlQuery<bool>(@"SELECT CAST(CASE WHEN
+                COL_LENGTH('dbo.VentaPaqueteFacturacion','NombreFirma') IS NOT NULL
+                AND COL_LENGTH('dbo.VentaPaqueteFacturacion','DocumentoFirma') IS NOT NULL
+                AND COL_LENGTH('dbo.VentaPaqueteFacturacion','NombreClave') IS NOT NULL
+                AND COL_LENGTH('dbo.VentaPaqueteFacturacion','DocumentoClave') IS NOT NULL
+                THEN 1 ELSE 0 END AS bit)").Single();
+        }
+
         internal static DatosElectronicosVenta Leer(string json)
         {
             DatosElectronicosVenta datos;
@@ -47,7 +61,20 @@ namespace AspxMvc.GestionTributaria
             if (datos.Facturas != null && datos.Facturas.Count > 200)
                 throw new InvalidOperationException("Puede registrar hasta 200 facturas por venta.");
             if (datos.Facturas != null)
-                foreach (var factura in datos.Facturas) FacturacionElectronicaFlujoService.ValidarFactura(factura);
+                foreach (var factura in datos.Facturas)
+                {
+                    FacturacionElectronicaFlujoService.ValidarFactura(factura);
+                    factura.Asesor = (factura.Asesor ?? "").ToUpperInvariant();
+                    factura.SistemaFacturacion = (factura.SistemaFacturacion ?? "").ToUpperInvariant();
+                    factura.ClienteNumeros = (factura.ClienteNumeros ?? "").ToUpperInvariant();
+                    factura.ClienteFactura = (factura.ClienteFactura ?? "").ToUpperInvariant();
+                    factura.Ruc = (factura.Ruc ?? "").ToUpperInvariant();
+                    factura.Direccion = (factura.Direccion ?? "").ToUpperInvariant();
+                    factura.Telefono = (factura.Telefono ?? "").ToUpperInvariant();
+                    factura.Correo = (factura.Correo ?? "").ToUpperInvariant();
+                    factura.Concepto = (factura.Concepto ?? "").ToUpperInvariant();
+                    factura.Detalle = (factura.Detalle ?? "").ToUpperInvariant();
+                }
             if (datos.Paquete != null && ((datos.Paquete.PuntoEmision ?? "").Length > 30
                 || (datos.Paquete.PuntoEstablecimiento ?? "").Length > 30 || (datos.Paquete.Secuencia ?? "").Length > 50))
                 throw new InvalidOperationException("Revise la longitud de los puntos de emisión, establecimiento y secuencia.");
@@ -56,14 +83,23 @@ namespace AspxMvc.GestionTributaria
 
         internal static DocumentoPaquete Documento(int ventaId, int usuarioId)
         {
+            return DocumentoRequisito(ventaId, usuarioId, "Pdf");
+        }
+
+        internal static DocumentoPaquete DocumentoRequisito(int ventaId, int usuarioId, string tipo)
+        {
+            if (tipo != "Pdf" && tipo != "Firma" && tipo != "Clave") throw new InvalidOperationException("Tipo de archivo inválido.");
             using(var db=new Datos.DB_9AE444_facturacionAvEntities())
-                return db.Database.SqlQuery<DocumentoPaquete>(@"SELECT P.DocumentoPdf AS Contenido,P.NombrePdf AS Nombre
+            {
+                if (tipo != "Pdf" && !TieneArchivosRequisitos(db)) return null;
+                return db.Database.SqlQuery<DocumentoPaquete>(@"SELECT P.Documento" + tipo + " AS Contenido,P.Nombre" + tipo + @" AS Nombre
                     FROM dbo.VentaPaqueteFacturacion P INNER JOIN GTCLIENTESSERVICIOS V ON V.sec=P.VentaId
                     INNER JOIN Usuario U ON U.usu_secuencial=@usuario AND U.usu_estado='A'
                     WHERE P.VentaId=@venta AND ISNULL(V.estadoEliminado,'NO')<>'SI' AND ISNULL(V.estado,'')<>'ELIMINADO'
                         AND (U.tipoUsuario IN (1,7,13) OR V.idUser=@usuario
                         OR (U.tipoUsuario IN (5,8) AND V.estadoProceso IN (1,3,10)))",
                     new SqlParameter("@venta",ventaId),new SqlParameter("@usuario",usuarioId)).FirstOrDefault();
+            }
         }
 
         internal static void Guardar(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId, string json)
@@ -104,33 +140,62 @@ namespace AspxMvc.GestionTributaria
 
         private static void GuardarPaquete(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, int usuarioId, DatosPaqueteVenta p)
         {
-            DocumentoPaquete documento = null;
-            if (!string.IsNullOrEmpty(p.PdfToken))
-            {
-                Guid token;
-                if (!Guid.TryParseExact(p.PdfToken, "N", out token)) throw new InvalidOperationException("El PDF no es válido.");
-                documento = HttpContext.Current.Session["PaquetePdf:" + p.PdfToken] as DocumentoPaquete;
-                if (documento == null) throw new InvalidOperationException("Vuelva a cargar el PDF del paquete: la sesión del archivo expiró.");
-            }
-            db.Database.ExecuteSqlCommand(@"UPDATE dbo.VentaPaqueteFacturacion WITH(UPDLOCK,SERIALIZABLE)
+            bool tieneArchivos = TieneArchivosRequisitos(db);
+            if (!tieneArchivos && (!string.IsNullOrEmpty(p.FirmaToken) || !string.IsNullOrEmpty(p.ClaveToken)))
+                throw new InvalidOperationException("La carga de archivos de firma y clave requiere una actualización de la base de datos. Contacte al administrador.");
+            DocumentoPaquete documento = DocumentoPendiente(p.PdfToken, "Pdf");
+            DocumentoPaquete firma = DocumentoPendiente(p.FirmaToken, "Firma");
+            DocumentoPaquete clave = DocumentoPendiente(p.ClaveToken, "Clave");
+            string consulta = tieneArchivos ? @"UPDATE dbo.VentaPaqueteFacturacion WITH(UPDLOCK,SERIALIZABLE)
                 SET DocumentoPdf=COALESCE(@pdf,DocumentoPdf),NombrePdf=COALESCE(@nombre,NombrePdf),
+                    DocumentoFirma=COALESCE(@archivoFirma,DocumentoFirma),NombreFirma=COALESCE(@nombreFirma,NombreFirma),
+                    DocumentoClave=COALESCE(@archivoClave,DocumentoClave),NombreClave=COALESCE(@nombreClave,NombreClave),
                     PuntoEmision=@emision,PuntoEstablecimiento=@establecimiento,Secuencia=@secuencia,
-                    FirmaElectronica=@firma,Clave=@clave,ActualizadoPor=@usuario,FechaActualizacion=GETDATE() WHERE VentaId=@venta;
+                    FirmaElectronica=CASE WHEN COALESCE(@archivoFirma,DocumentoFirma) IS NOT NULL THEN 1 ELSE @firma END,
+                    Clave=CASE WHEN COALESCE(@archivoClave,DocumentoClave) IS NOT NULL THEN 1 ELSE @clave END,
+                    ActualizadoPor=@usuario,FechaActualizacion=GETDATE() WHERE VentaId=@venta;
                 IF @@ROWCOUNT=0 INSERT dbo.VentaPaqueteFacturacion
-                    (VentaId,DocumentoPdf,NombrePdf,PuntoEmision,PuntoEstablecimiento,Secuencia,FirmaElectronica,Clave,ActualizadoPor)
-                    VALUES(@venta,@pdf,@nombre,@emision,@establecimiento,@secuencia,@firma,@clave,@usuario);",
+                    (VentaId,DocumentoPdf,NombrePdf,DocumentoFirma,NombreFirma,DocumentoClave,NombreClave,PuntoEmision,PuntoEstablecimiento,Secuencia,FirmaElectronica,Clave,ActualizadoPor)
+                    VALUES(@venta,@pdf,@nombre,@archivoFirma,@nombreFirma,@archivoClave,@nombreClave,@emision,@establecimiento,@secuencia,
+                        CASE WHEN @archivoFirma IS NOT NULL THEN 1 ELSE @firma END,CASE WHEN @archivoClave IS NOT NULL THEN 1 ELSE @clave END,@usuario);"
+                : @"UPDATE dbo.VentaPaqueteFacturacion WITH(UPDLOCK,SERIALIZABLE)
+                    SET DocumentoPdf=COALESCE(@pdf,DocumentoPdf),NombrePdf=COALESCE(@nombre,NombrePdf),
+                        PuntoEmision=@emision,PuntoEstablecimiento=@establecimiento,Secuencia=@secuencia,
+                        FirmaElectronica=@firma,Clave=@clave,ActualizadoPor=@usuario,FechaActualizacion=GETDATE() WHERE VentaId=@venta;
+                    IF @@ROWCOUNT=0 INSERT dbo.VentaPaqueteFacturacion
+                        (VentaId,DocumentoPdf,NombrePdf,PuntoEmision,PuntoEstablecimiento,Secuencia,FirmaElectronica,Clave,ActualizadoPor)
+                        VALUES(@venta,@pdf,@nombre,@emision,@establecimiento,@secuencia,@firma,@clave,@usuario);";
+            db.Database.ExecuteSqlCommand(consulta,
                 new SqlParameter("@venta",ventaId), new SqlParameter("@usuario",usuarioId),
                 new SqlParameter("@pdf",SqlDbType.VarBinary,-1) {Value=documento==null?(object)DBNull.Value:documento.Contenido},
                 new SqlParameter("@nombre",SqlDbType.NVarChar,260) {Value=documento==null?(object)DBNull.Value:documento.Nombre},
+                new SqlParameter("@archivoFirma",SqlDbType.VarBinary,-1) {Value=firma==null?(object)DBNull.Value:firma.Contenido},
+                new SqlParameter("@nombreFirma",SqlDbType.NVarChar,260) {Value=firma==null?(object)DBNull.Value:firma.Nombre},
+                new SqlParameter("@archivoClave",SqlDbType.VarBinary,-1) {Value=clave==null?(object)DBNull.Value:clave.Contenido},
+                new SqlParameter("@nombreClave",SqlDbType.NVarChar,260) {Value=clave==null?(object)DBNull.Value:clave.Nombre},
                 new SqlParameter("@emision",p.PuntoEmision ?? ""),new SqlParameter("@establecimiento",p.PuntoEstablecimiento ?? ""),
                 new SqlParameter("@secuencia",p.Secuencia ?? ""),new SqlParameter("@firma",p.FirmaElectronica),new SqlParameter("@clave",p.Clave));
+        }
+
+        private static DocumentoPaquete DocumentoPendiente(string referencia, string tipo)
+        {
+            if (string.IsNullOrEmpty(referencia)) return null;
+            Guid token;
+            if (!Guid.TryParseExact(referencia, "N", out token)) throw new InvalidOperationException("El archivo no es válido.");
+            var documento = HttpContext.Current.Session["Paquete" + tipo + ":" + referencia] as DocumentoPaquete;
+            if (documento == null) throw new InvalidOperationException("Vuelva a cargar el archivo de " + tipo.ToLowerInvariant() + ": la sesión del archivo expiró.");
+            return documento;
         }
 
         internal static DatosPaqueteVenta ObtenerPaquete(int ventaId)
         {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
-                return db.Database.SqlQuery<DatosPaqueteVenta>(@"SELECT NombrePdf,PuntoEmision,PuntoEstablecimiento,Secuencia,FirmaElectronica,Clave
+            {
+                string archivos = TieneArchivosRequisitos(db) ? "NombreFirma,NombreClave,"
+                    : "CAST(NULL AS nvarchar(260)) AS NombreFirma,CAST(NULL AS nvarchar(260)) AS NombreClave,";
+                return db.Database.SqlQuery<DatosPaqueteVenta>(@"SELECT NombrePdf," + archivos + @"PuntoEmision,PuntoEstablecimiento,Secuencia,FirmaElectronica,Clave
                     FROM dbo.VentaPaqueteFacturacion WHERE VentaId=@venta",new SqlParameter("@venta",ventaId)).FirstOrDefault();
+            }
         }
     }
 }

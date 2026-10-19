@@ -3,17 +3,26 @@
     var version = '', pending = false, timer, previousFocus, reminder;
     var endpoint = window.crmRevisionVentasEndpoint;
     if (!endpoint) return;
+
+    function programarRecordatorio(hasta) {
+        clearTimeout(reminder);
+        if (!hasta || hasta <= Date.now()) return;
+        reminder = setTimeout(function () {
+            if (version !== '0') {
+                try { sessionStorage.removeItem('crm_devuelto_dismissed_until'); } catch (e) { }
+                var modal = document.getElementById('crmReturnModal');
+                if (modal) modal.removeAttribute('data-shown');
+                if (window.crmVerificarAvisoDevuelto) window.crmVerificarAvisoDevuelto();
+            }
+        }, hasta - Date.now());
+    }
+
     var dismissReturn = window.crmCerrarAvisoDevuelto;
     window.crmCerrarAvisoDevuelto = function () {
         if (dismissReturn) dismissReturn();
-        clearTimeout(reminder);
-        reminder = setTimeout(function () {
-            if (version && version !== '0') {
-                try { sessionStorage.removeItem('crm_devuelto_dismissed_' + window.location.pathname); } catch (e) { }
-                if (window.crmVerificarAvisoDevuelto) window.crmVerificarAvisoDevuelto();
-            }
-        }, 60000);
+        programarRecordatorio(Date.now() + 60000);
     };
+    try { programarRecordatorio(Number(sessionStorage.getItem('crm_devuelto_dismissed_until'))); } catch (e) { }
 
     window.crmAbrirHistorial = function (venta) {
         venta = Number(venta);
@@ -76,15 +85,16 @@
                 document.querySelectorAll('.crm-history-link').forEach(function (link) { link.hidden = !data.PuedeHistorial; });
                 if (data.Version === version) return;
                 var savedVersion;
-                try { savedVersion = sessionStorage.getItem('crm_devuelto_version_' + window.location.pathname); } catch (e) { }
+                try { savedVersion = sessionStorage.getItem('crm_devuelto_version'); } catch (e) { }
                 var changed = version !== '' || (savedVersion && savedVersion !== data.Version);
-                try { sessionStorage.setItem('crm_devuelto_version_' + window.location.pathname, data.Version); } catch (e) { }
+                try { sessionStorage.setItem('crm_devuelto_version', data.Version); } catch (e) { }
                 if (data.Version === '0') changed = false;
                 version = data.Version;
                 var host = document.getElementById('crm-return-current-alerts');
                 if (host) host.innerHTML = data.Html;
+                if (changed || data.Version === '0') clearTimeout(reminder);
                 if (changed) {
-                    try { sessionStorage.removeItem('crm_devuelto_dismissed_' + window.location.pathname); } catch (e) { }
+                    try { sessionStorage.removeItem('crm_devuelto_dismissed_until'); } catch (e) { }
                 }
                 if (window.crmVerificarAvisoDevuelto) window.crmVerificarAvisoDevuelto();
             }).catch(function () { /* Retry without interrupting the current form. */ pending = false; timer = setTimeout(poll, 3000); })
