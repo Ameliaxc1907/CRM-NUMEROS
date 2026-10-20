@@ -350,7 +350,10 @@ ELSE BEGIN
 END;", sql, transaction))
             {
                 Parameters(command, request); command.Parameters.Add("@usuario", SqlDbType.Int).Value = (object)userId ?? DBNull.Value;
-                bool started = Convert.ToInt32(command.ExecuteScalar()) == 1; transaction.Commit(); return started;
+                bool started = Convert.ToInt32(command.ExecuteScalar()) == 1;
+                if (started) Cliente360ActividadService.Registrar(sql, transaction, request.ClienteId, userId ?? Cliente360ActividadService.UsuarioActual(),
+                    "Efact: operación iniciada", request.Tipo + ". Referencia: " + request.RequestId + ".", true);
+                transaction.Commit(); return started;
             }
         }
 
@@ -380,6 +383,8 @@ WHERE " + Key + @" AND Estado='ENVIANDO' AND RequestId=@requestId AND HuellaSoli
                 Add(command, "@http", SqlDbType.Int, 0, result.HttpStatus);
                 Add(command, "@mensaje", SqlDbType.NVarChar, 500, "Resultado de operación Efact: " + result.Estado + ". Consultar su estado antes de repetir.");
                 if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("No se pudo conservar el resultado en la reserva correspondiente.");
+                Cliente360ActividadService.Registrar(sql, null, request.ClienteId, userId ?? Cliente360ActividadService.UsuarioActual(),
+                    "Efact: resultado de operación", request.Tipo + ". Referencia: " + request.RequestId + ". Estado: " + result.Estado + ".", true);
             }
         }
 
@@ -411,7 +416,11 @@ WHERE " + Key + @" AND RequestId=@requestId AND HuellaSolicitud=@huella AND IdUs
                 Add(command, "@firma", SqlDbType.NVarChar, 64, result.EstadoFirma); Add(command, "@sri", SqlDbType.NVarChar, 64, result.EstadoSRI); Add(command, "@externo", SqlDbType.NVarChar, 64, result.EstadoExterno);
                 Add(command, "@aprobada", SqlDbType.Bit, 0, result.Aprobada); Add(command, "@saldo", SqlDbType.Bit, 0, result.SaldoAplicado);
                 Add(command, "@autorizada", SqlDbType.Bit, 0, result.FacturaAutorizada); Add(command, "@pagoAprobado", SqlDbType.Bit, 0, result.PagoAprobado);
-                return command.ExecuteNonQuery() == 1;
+                bool actualizado = command.ExecuteNonQuery() == 1;
+                if (actualizado) Cliente360ActividadService.Registrar(sql, null, request.ClienteId, userId ?? Cliente360ActividadService.UsuarioActual(),
+                    "Efact: seguimiento actualizado", request.Tipo + ". Referencia: " + request.RequestId + ". Estado: " + result.Estado
+                    + ". SRI: " + result.EstadoSRI + ". Firma: " + result.EstadoFirma + ".", true);
+                return actualizado;
             }
         }
 

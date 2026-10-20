@@ -838,9 +838,6 @@ namespace AspxMvc
                 VentaServicioPendiente item = guardado.Key;
                 int idRegistro = guardado.Value.sec;
 
-                Cliente360ActividadService.RegistrarVenta(idRegistro, idUsuario,
-                    esCotizacion ? "Cotización creada" : "Venta creada");
-
                 try
                 {
                     GuardarCantidadVenta(idRegistro, item.Cantidad);

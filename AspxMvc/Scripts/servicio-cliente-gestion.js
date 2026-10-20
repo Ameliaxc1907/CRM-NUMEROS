@@ -1,6 +1,13 @@
 (function () {
     'use strict';
-    var anterior;
+    var anterior, anteriorDevolucion;
+    function cerrarDevolucion() {
+        var modal = document.querySelector('[id$="pnlDevolucion"]');
+        if (!modal || modal.style.display === 'none') return;
+        modal.style.display = 'none';
+        document.querySelector('[id$="hfDevolucionAbierta"]').value = '0';
+        if (anteriorDevolucion && anteriorDevolucion.isConnected) anteriorDevolucion.focus({ preventScroll: true });
+    }
     function cerrar() {
         var modal = document.getElementById('feObservacionModal');
         if (!modal || modal.hidden) return;
@@ -8,22 +15,37 @@
         if (anterior && anterior.isConnected) anterior.focus({ preventScroll: true });
     }
     document.addEventListener('click', function (evento) {
+        var devolver = evento.target.closest('[id$="btnAbrirDevolucion"]');
+        var cancelar = evento.target.closest('[id$="btnCancelarDevolucion"]');
+        var devolucion = document.querySelector('[id$="pnlDevolucion"]');
+        if (devolver && devolucion) {
+            evento.preventDefault();
+            anteriorDevolucion = devolver;
+            var destino = devolucion.querySelector('[id$="ddlDestinoDevolucion"]');
+            destino.selectedIndex = 0;
+            devolucion.querySelector('[id$="ddlComercialDevolucion"]').value = '0';
+            devolucion.querySelector('[id$="txtMotivoDevolucion"]').value = '';
+            document.querySelector('[id$="hfDevolucionAbierta"]').value = '1';
+            devolucion.style.display = 'flex';
+            if (typeof window.feActualizarDestinoComercial === 'function') window.feActualizarDestinoComercial();
+            destino.focus({ preventScroll: true });
+            return;
+        }
+        if (cancelar || (devolucion && evento.target === devolucion)) {
+            evento.preventDefault();
+            cerrarDevolucion();
+            return;
+        }
         var boton = evento.target.closest('.fe-observation-open');
         var modal = document.getElementById('feObservacionModal');
         if (!modal) return;
         if (boton) {
-            var texto = boton.parentNode.querySelector('.fe-observation-text');
-            var observacion = texto ? texto.textContent.trim() : '';
-            var cuerpo = modal.querySelector('.fe-observation-body');
+            evento.preventDefault();
             var editor = modal.querySelector('.fe-observation-editor');
             var editable = boton.dataset.permiteObservacion === '1';
-            cuerpo.textContent = observacion || 'Esta venta aún no tiene una observación registrada.';
-            cuerpo.hidden = editable;
             editor.hidden = !editable;
             var campo = editor.querySelector('textarea');
-            campo.value = observacion;
             campo.maxLength = 500;
-            editor.querySelector('input[id$="hfObservacionVentaId"]').value = boton.dataset.venta;
             anterior = boton;
             modal.hidden = false;
             (editable ? campo : modal.querySelector('button')).focus({ preventScroll: true });
@@ -31,10 +53,14 @@
     });
     document.addEventListener('keydown', function (evento) {
         var modal = document.getElementById('feObservacionModal');
-        if (!modal || modal.hidden) return;
-        if (evento.key === 'Escape') { evento.preventDefault(); cerrar(); }
+        var observaciones = modal && !modal.hidden;
+        if (!observaciones) {
+            modal = document.querySelector('[id$="pnlDevolucion"]');
+            if (!modal || modal.style.display === 'none') return;
+        }
+        if (evento.key === 'Escape') { evento.preventDefault(); if (observaciones) cerrar(); else cerrarDevolucion(); }
         else if (evento.key === 'Tab') {
-            var controles = Array.prototype.filter.call(modal.querySelectorAll('button, textarea, input:not([type="hidden"])'),
+            var controles = Array.prototype.filter.call(modal.querySelectorAll('button, textarea, select, a[href], input:not([type="hidden"])'),
                 function (campo) { return !campo.disabled && campo.offsetParent !== null; });
             var primero = controles[0], ultimo = controles[controles.length - 1];
             if (evento.shiftKey && document.activeElement === primero) { evento.preventDefault(); ultimo.focus(); }

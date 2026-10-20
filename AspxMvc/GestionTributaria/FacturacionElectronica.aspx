@@ -6,7 +6,7 @@
 <%@ Register Src="~/GestionTributaria/DatosAccesoEfact.ascx" TagPrefix="crm" TagName="DatosAccesoEfact" %>
 
 <asp:Content ID="ContentHead" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261019-orden") %>" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/servicio-cliente-gestion.css?v=20261020-botones") %>" />
     <link rel="stylesheet" href="<%= ResolveUrl("~/Content/venta-electronica-datos.css?v=20261019-requisitos") %>" />
     <style>
         #fePage {
@@ -996,7 +996,7 @@
                                 <asp:TextBox ID="txtFacturaTotal" runat="server" CssClass="fe-input radPreventDecorate" MaxLength="12" inputmode="decimal" data-factura="total"></asp:TextBox>
                             </div>
                             <div class="fe-field">
-                                <label for="<%= ddlFacturaFormaPago.ClientID %>">Forma de pago (Efact)</label>
+                                <label for="<%= ddlFacturaFormaPago.ClientID %>">Forma de pago (SRI)</label>
                                 <asp:DropDownList ID="ddlFacturaFormaPago" runat="server" CssClass="fe-input radPreventDecorate"></asp:DropDownList>
                             </div>
                                 </div>
@@ -1040,6 +1040,7 @@
                                 <asp:BoundField DataField="FacturacionIva15" HeaderText="Tarifa 15%" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
                                 <asp:BoundField DataField="Iva15" HeaderText="IVA 15%" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
                                 <asp:BoundField DataField="Total" HeaderText="Total" DataFormatString="{0:N2}" ItemStyle-CssClass="fe-invoice-number" />
+                                <asp:BoundField DataField="FormaPagoDescripcion" HeaderText="Forma de pago" ItemStyle-CssClass="fe-invoice-text" />
                             </Columns>
                         </asp:GridView>
                     </div>
@@ -1049,14 +1050,16 @@
                 </section>
                 <div class="fe-management-actions">
                     <asp:Button ID="btnVerRespuestaGestion" runat="server" Text="VER RESPUESTA" CssClass="fe-btn fe-btn--secondary radPreventDecorate" CausesValidation="False" Visible="False" OnClick="btnVerRespuestaGestion_Click" />
-                    <asp:Button ID="btnAbrirDevolucion" runat="server" Text="DEVOLVER" CssClass="fe-btn fe-btn--danger radPreventDecorate" CausesValidation="False" OnClick="btnAbrirDevolucion_Click" />
+                    <button ID="btnObservaciones" runat="server" type="button" class="fe-btn fe-btn--secondary fe-observation-open radPreventDecorate">Observaciones</button>
+                    <asp:Button ID="btnAbrirDevolucion" runat="server" Text="DEVOLVER" CssClass="fe-btn fe-btn--danger radPreventDecorate" CausesValidation="False" OnClientClick="return false;" />
                     <asp:Button ID="btnEditarServicio" runat="server" Text="EDITAR" CssClass="fe-btn fe-btn--secondary radPreventDecorate" CausesValidation="False" OnClientClick="if (typeof feEditarFactura === 'function') return feEditarFactura();" OnClick="btnEditarServicio_Click" />
                     <asp:Button ID="btnFinalizarGestion" runat="server" Text="FINALIZADO" CssClass="fe-btn fe-btn--success radPreventDecorate" CausesValidation="False" OnClick="btnFinalizarGestion_Click" OnClientClick="return confirm('¿Confirma que el trabajo fue completado?');" />
                 </div>
             </div>
         </asp:Panel>
 
-        <asp:Panel ID="pnlDevolucion" runat="server" CssClass="fe-return-overlay" Visible="False">
+        <asp:HiddenField ID="hfDevolucionAbierta" runat="server" Value="0" />
+        <asp:Panel ID="pnlDevolucion" runat="server" CssClass="fe-return-overlay" Visible="False" Style="display:none;">
             <div class="fe-return-dialog" role="dialog" aria-modal="true" aria-labelledby="feReturnTitle">
                 <div class="fe-return-header">
                     <strong id="feReturnTitle">Devolver orden</strong>
@@ -1077,14 +1080,13 @@
                         <span class="fe-help">Seleccione una persona o deje “Todos” para enviarla a Comercial en general.</span>
                     </div>
                     <div class="fe-field">
-                        <label for="<%= txtMotivoDevolucion.ClientID %>">Motivo u observación *</label>
+                        <label for="<%= txtMotivoDevolucion.ClientID %>">Motivo de devolución *</label>
                         <asp:TextBox ID="txtMotivoDevolucion" runat="server" TextMode="MultiLine" CssClass="fe-input fe-textarea" MaxLength="1000" placeholder="Explique por qué se envía la orden al departamento seleccionado."></asp:TextBox>
                         <a href="#" class="crm-history-link" onclick="return crmAbrirHistorial(document.getElementById('<%= hfVentaId.ClientID %>').value)">Historial devoluciones</a>
                     </div>
                 </div>
                 <div class="fe-return-actions">
-                    <asp:Button runat="server" Text="Guardar observación" CssClass="fe-btn radPreventDecorate" CausesValidation="false" OnClick="GuardarObservacionDevolucion" />
-                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="CANCELAR" CssClass="fe-btn fe-btn--secondary radPreventDecorate" CausesValidation="False" OnClick="btnCancelarDevolucion_Click" />
+                    <asp:Button ID="btnCancelarDevolucion" runat="server" Text="CANCELAR" CssClass="fe-btn fe-btn--secondary radPreventDecorate" CausesValidation="False" OnClientClick="return false;" />
                     <asp:Button ID="btnConfirmarDevolucion" runat="server" Text="ENVIAR DEVOLUCIÓN" CssClass="fe-btn fe-btn--danger radPreventDecorate" CausesValidation="False" OnClick="btnConfirmarDevolucion_Click" />
                 </div>
             </div>
@@ -1297,25 +1299,41 @@
         <div id="feObservacionModal" class="fe-observation-modal" hidden>
             <div class="fe-observation-dialog" role="dialog" aria-modal="true" aria-labelledby="feObservacionTitulo">
                 <div class="fe-observation-heading">
-                    <h2 id="feObservacionTitulo">Observación de la venta</h2>
+                    <h2 id="feObservacionTitulo">Observaciones</h2>
                     <button type="button" class="fe-observation-close fe-btn fe-btn--secondary radPreventDecorate app-dialog-close" aria-label="Cerrar" title="Cerrar">&times;</button>
                 </div>
-                <p class="fe-observation-body"></p>
-                <div class="fe-observation-editor" hidden>
-                    <label for="<%= txtObservacionVenta.ClientID %>">Observación</label>
+                <asp:UpdatePanel ID="upObservacionesVenta" runat="server" UpdateMode="Conditional">
+                    <ContentTemplate>
+                <div class="fe-observation-editor">
+                    <asp:Label runat="server" AssociatedControlID="txtObservacionVenta" Text="Nueva observación" />
                     <asp:TextBox ID="txtObservacionVenta" runat="server" TextMode="MultiLine" Rows="5" MaxLength="500" CssClass="fe-input radPreventDecorate" />
                     <p class="fe-observation-help">Hasta 500 caracteres.</p>
                     <asp:HiddenField ID="hfObservacionVentaId" runat="server" />
-                    <asp:Button ID="btnGuardarObservacionVenta" runat="server" Text="Guardar observación" CssClass="fe-btn radPreventDecorate"
+                    <asp:Button ID="btnGuardarObservacionVenta" runat="server" Text="Guardar observación" CssClass="fe-btn radPreventDecorate" UseSubmitBehavior="False"
                         CausesValidation="False" OnClick="GuardarObservacionVenta_Click" />
                 </div>
+                <div class="fe-observation-history" aria-live="polite">
+                    <asp:Label ID="lblObservacionVentaMensaje" runat="server" CssClass="fe-observation-status" role="status" />
+                    <h3>Registro de observaciones</h3>
+                    <asp:Label ID="lblObservacionesVacias" runat="server" Text="Aún no hay observaciones registradas." />
+                    <asp:Repeater ID="rptObservacionesVenta" runat="server">
+                        <ItemTemplate>
+                            <article class="fe-observation-entry">
+                                <div><time><%# Eval("Fecha", "{0:dd/MM/yyyy HH:mm}") %></time> · <%# Server.HtmlEncode(Convert.ToString(Eval("UsuarioNombre"))) %></div>
+                                <p><%# Server.HtmlEncode(Convert.ToString(Eval("Motivo"))) %></p>
+                            </article>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                </div>
+                    </ContentTemplate>
+                </asp:UpdatePanel>
             </div>
         </div>
         <crm:HistorialCliente ID="historialCliente" runat="server" />
     </main>
-    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-clientes") %>"></script>
-    <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261015-observacion-editable") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/venta-electronica-datos.js?v=20261019-forma-pago") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/servicio-cliente-gestion.js?v=20261020-observaciones") %>"></script>
 
-    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261014-combinacion") %>"></script>
+    <script src="<%= ResolveUrl("~/Scripts/facturacion-manual.js?v=20261019-forma-pago") %>"></script>
 
 </asp:Content>

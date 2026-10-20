@@ -31,6 +31,8 @@ public sealed class RevisionChecksRunner : MarshalByRefObject
 {
     public int Run(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot }); }
     public int RunCoordinador(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "COORDINADOR" }); }
+    public int RunFormasPago(string connection, string projectRoot) { return RevisionVentasChecks.Main(new[] { connection, projectRoot, "FORMAS_PAGO" }); }
+    public int RunCliente360(string connection, string projectRoot) { return Cliente360Checks.Run(connection, projectRoot); }
 }
 
 internal static class RevisionVentasChecks
@@ -180,6 +182,13 @@ internal static class RevisionVentasChecks
                       (3,1,60,'PRUEBA-3','COORDINADORC',2,2000,'2024','9','2025','9','3','NO',1,'20261005',NULL),
                       (4,1,60,'PRUEBA-4','PROCESADO',2,900,'2024','9','2025','9','1','NO',0,'20261005',NULL),
                       (5,1,55,'PRUEBA-5','PROCESADO',10,0,'','','','','1','NO',0,'20261005',2);");
+            if (args.Length > 2 && args[2] == "FORMAS_PAGO")
+            {
+                Sql("INSERT Usuario(usu_secuencial,usu_nombre,usu_estado,tipoUsuario) VALUES(3,'Prueba Comercial','A',2),(4,'Prueba Servicio Dos','A',5);");
+                ElectronicAssignmentChecks();
+                Console.WriteLine("COMPLETADO: " + checks + " comprobaciones de facturas y formas de pago en LocalDB aislada.");
+                return 0;
+            }
             BillingControls();
             using (var db = new DB_9AE444_facturacionAvEntities())
                 Call(revision, "Guardar", db, 5, 37, sale.AddDays(24), false);
@@ -898,7 +907,37 @@ internal static class RevisionVentasChecks
         Call(service,"RegistrarFactura",800,2,invoice);
         var stored=((System.Collections.IEnumerable)Call(service,"ObtenerFacturas",800)).Cast<object>().Single();
         set("IdFactura",Property(stored,"IdFactura")); set("FechaEmision","2026-09-03"); set("Observacion",null);
+        Check(Property(stored,"FormaPago")==null && (string)Property(stored,"FormaPagoDescripcion")=="—",
+            "Las facturas anteriores sin forma de pago se consultan sin inventar un valor");
+        foreach (string formaPago in new[] { "16", "19", "20", "01" })
+        {
+            set("FormaPago",formaPago);
+            Call(service,"RegistrarFactura",800,2,invoice);
+            var pagada=((System.Collections.IEnumerable)Call(service,"ObtenerFacturas",800)).Cast<object>().Single();
+            Check((string)Property(pagada,"FormaPago")==formaPago && (string)Property(pagada,"FormaPagoDescripcion")!="—",
+                "La forma de pago "+formaPago+" persiste y se recupera al editar la factura");
+        }
+        set("FormaPago","99");
+        bool formaPagoInvalida=false;
+        try { Call(service,"RegistrarFactura",800,2,invoice); } catch(InvalidOperationException) { formaPagoInvalida=true; }
+        Check(formaPagoInvalida && (string)Value("SELECT FormaPago FROM FacturacionElectronicaFacturas WHERE VentaId=800")=="01",
+            "Una forma de pago inválida se rechaza y conserva el valor guardado");
+        set("FormaPago","01");
         Call(service,"RegistrarFactura",800,2,invoice);
+        Sql("INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,idUser,estado,estadoProceso,estadoEliminado,asignacionUsuario) VALUES(805,1,54,1,'PROCESADO',10,'NO',2);");
+        object facturaOriginal=Property(stored,"IdFactura");
+        set("IdFactura",0); set("FormaPago","19"); set("Finalizada",true);
+        string datosVenta=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(new { Facturas=new[] { invoice } });
+        using (var db=new DB_9AE444_facturacionAvEntities())
+        using (var tx=db.Database.BeginTransaction())
+        {
+            Call("AspxMvc.GestionTributaria.VentaElectronicaDatosService","Guardar",db,805,1,datosVenta);
+            tx.Commit();
+        }
+        Check((string)Value("SELECT FormaPago FROM FacturacionElectronicaFacturas WHERE VentaId=805")=="19"
+            && !(bool)Value("SELECT Finalizada FROM FacturacionElectronicaFacturas WHERE VentaId=805"),
+            "La información inicial de la venta persiste la forma de pago e ignora la finalización enviada por el cliente");
+        set("IdFactura",facturaOriginal); set("FormaPago","01"); set("Finalizada",false);
         stored=((System.Collections.IEnumerable)Call(service,"ObtenerFacturas",800)).Cast<object>().Single();
         Check((string)Property(stored,"FechaEmision") == "2026-09-03" && (string)Property(stored,"Observacion") == "Observación anterior",
             "La fecha se puede editar y retirar el campo de observación no borra datos anteriores");
@@ -933,6 +972,39 @@ internal static class RevisionVentasChecks
         observationDenied(804,2,new string('x',501),"Se respeta el límite de 500 caracteres de la base");
         Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=800") == "Otro texto",
             "Las solicitudes rechazadas conservan las observaciones existentes");
+        var history=((System.Collections.IEnumerable)Call(service,"ObtenerObservaciones",800,2)).Cast<object>().ToList();
+        Check(history.Count==2 && ((string)Property(history[0],"Motivo")).EndsWith("Otro texto")
+            && ((string)Property(history[1],"Motivo")).EndsWith("Observación de la venta\nSegunda línea"),
+            "El registro conserva todas las observaciones de la orden y presenta primero la más reciente");
+        var signatureHistory=((System.Collections.IEnumerable)Call(service,"ObtenerObservaciones",801,2)).Cast<object>().ToList();
+        Check(signatureHistory.Count==1 && ((string)Property(signatureHistory[0],"Motivo")).EndsWith("Observación de firma")
+            && !string.IsNullOrWhiteSpace((string)Property(signatureHistory[0],"UsuarioNombre")),
+            "Firma consulta sus propias observaciones con fecha y autor, sin mezclar otras ventas");
+        Check(!((System.Collections.IEnumerable)Call(service,"ObtenerObservaciones",800,3)).Cast<object>().Any(),
+            "Comercial no consulta observaciones desde la gestión electrónica");
+        Sql(@"INSERT GTSERVICIOS(idServicio,descripcion) VALUES(806,'PAQUETE DE FACTURACION');
+            INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(806,1,806,'PROCESADO',10,'NO',2);");
+        Call(service,"AgregarObservacion",806,2,"Primera observación del paquete");
+        Call(service,"AgregarObservacion",806,4,"Segunda observación del paquete");
+        Check(((System.Collections.IEnumerable)Call(service,"ObtenerObservaciones",806,2)).Cast<object>().Count()==2,
+            "Paquetes conserva varias observaciones sin devolver ni cambiar el estado de la orden");
+        Context("EXPERTICIA",2,5,"");
+        int totalObservaciones=2;
+        foreach(var pageType in new[]{typeof(AspxMvc.GestionTributaria.FacturacionElectronica),typeof(AspxMvc.GestionTributaria.FirmaElectronica)})
+        {
+            var observationPage=Activator.CreateInstance(pageType);
+            var input=new System.Web.UI.WebControls.TextBox { Text="Nueva nota desde el modal" };
+            var result=new System.Web.UI.WebControls.Label();
+            var entries=new System.Web.UI.WebControls.Repeater();
+            Field(observationPage,"hfVentaId",new System.Web.UI.WebControls.HiddenField { Value="806" });
+            Field(observationPage,"hfObservacionVentaId",new System.Web.UI.WebControls.HiddenField { Value="806" });
+            Field(observationPage,"txtObservacionVenta",input); Field(observationPage,"lblObservacionVentaMensaje",result);
+            Field(observationPage,"rptObservacionesVenta",entries); Field(observationPage,"lblObservacionesVacias",new System.Web.UI.WebControls.Label());
+            CallPage(observationPage,"GuardarObservacionVenta_Click",null,EventArgs.Empty);
+            Check(input.Text=="" && entries.Items.Count==++totalObservaciones && result.Text.Contains("correctamente"),
+                "Guardar actualiza el registro del modal sin recargar la bandeja: "+pageType.Name);
+        }
     }
 
     private static void ReturnDestinationsChecks()

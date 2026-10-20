@@ -175,6 +175,7 @@ namespace AspxMvc.GestionTributaria
                 new SqlParameter("@nombreClave",SqlDbType.NVarChar,260) {Value=clave==null?(object)DBNull.Value:clave.Nombre},
                 new SqlParameter("@emision",p.PuntoEmision ?? ""),new SqlParameter("@establecimiento",p.PuntoEstablecimiento ?? ""),
                 new SqlParameter("@secuencia",p.Secuencia ?? ""),new SqlParameter("@firma",p.FirmaElectronica),new SqlParameter("@clave",p.Clave));
+            Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, "Información y requisitos del paquete actualizados");
         }
 
         private static DocumentoPaquete DocumentoPendiente(string referencia, string tipo)

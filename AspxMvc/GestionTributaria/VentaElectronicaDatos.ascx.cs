@@ -31,6 +31,7 @@ namespace AspxMvc.GestionTributaria
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            contenido.Attributes["data-consulta-identificacion"] = ResolveUrl("~/GestionTributaria/ConsultaIdentificacion.ashx");
             // El requisito puede aparecer por AJAX después de renderizar el formulario inicial.
             if (Page.Form != null) Page.Form.Enctype = "multipart/form-data";
             var manager=ScriptManager.GetCurrent(Page);

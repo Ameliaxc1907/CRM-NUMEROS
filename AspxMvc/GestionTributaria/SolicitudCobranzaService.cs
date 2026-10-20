@@ -84,6 +84,7 @@ namespace AspxMvc
                             foreach (int receptor in comerciales)
                                 InsertarMensaje(conexion, transaccion, ventaId, receptor, "SOLICITUD_COBRANZA_GENERADA",
                                     "Se generó la solicitud automática para enviar la venta a Cobranza. Agregue un comentario y envíela. " + contexto);
+                            Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, 0, "Solicitud de cobranza generada automáticamente");
                         }
                         transaccion.Commit();
                     }
@@ -204,6 +205,7 @@ namespace AspxMvc
                     foreach (int receptor in ObtenerUsuariosPorTipo(conexion, transaccion, 14))
                         InsertarMensaje(conexion, transaccion, ventaId, receptor, "SOLICITUD_COBRANZA_ENVIADA",
                             "Comercial envió una solicitud de traspaso a Cobranza. Comentario: " + comentario.Trim() + ". Venta #" + ventaId + ".", false);
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Solicitud enviada a Cobranza");
                     transaccion.Commit();
                     return true;
                 }
@@ -244,6 +246,8 @@ namespace AspxMvc
                                 aceptar ? "Cobranza aceptó la solicitud y asumió la gestión de la venta #" + ventaId + "."
                                     : "Cobranza devolvió la solicitud de la venta #" + ventaId + ". Comentario: " + comentario.Trim() + ".", false);
                     }
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId,
+                        aceptar ? "Solicitud aceptada por Cobranza" : "Solicitud devuelta por Cobranza");
                     transaccion.Commit();
                 }
                 catch { transaccion.Rollback(); throw; }

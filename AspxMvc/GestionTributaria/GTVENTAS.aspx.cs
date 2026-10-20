@@ -3395,8 +3395,6 @@ namespace AspxMvc
                 c.vendido = false;
                 db.GTCLIENTESSERVICIOS.Add(c);
                 db.SaveChanges();
-                AspxMvc.Cliente360ActividadService.RegistrarVenta(c.sec, idUser,
-                    EsModoCotizacion() ? "Cotización creada" : "Venta creada");
                 GuardarCantidadVenta(c.sec, ObtenerCantidadVenta());
                 GuardarDatosRevisionVenta(c.sec);
                 //if (v.validaNum(txtAnticipo.Text) > 0)

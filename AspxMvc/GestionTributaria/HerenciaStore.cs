@@ -663,7 +663,7 @@ IF @@ROWCOUNT=0
                         }
                         cmd.Parameters.Add("@fecha", SqlDbType.Date).Value = sqlFecha;
                         cmd.Parameters.Add("@comprobante", SqlDbType.NVarChar, 500).Value = doc.ComprobanteSri ?? "";
-                        cmd.ExecuteNonQuery(); tx.Commit(); return true;
+                        cmd.ExecuteNonQuery(); Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, idClienteServicio, idUsuario, "Declaración de herencia guardada"); tx.Commit(); return true;
                     }
                 }
             }

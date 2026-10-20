@@ -1,4 +1,4 @@
-param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador)
+param([switch]$FrameworkWorker, [string]$TestId, [switch]$SoloCoordinador, [switch]$SoloFormasPago, [switch]$SoloCliente360)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if (!$TestId) { $TestId = [Guid]::NewGuid().ToString('N') }
@@ -13,6 +13,8 @@ if (!$FrameworkWorker) {
     try {
         $workerArguments = @('-NoProfile','-File',$PSCommandPath,'-FrameworkWorker','-TestId',$TestId)
         if ($SoloCoordinador) { $workerArguments += '-SoloCoordinador' }
+        if ($SoloFormasPago) { $workerArguments += '-SoloFormasPago' }
+        if ($SoloCliente360) { $workerArguments += '-SoloCliente360' }
         & 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' @workerArguments
         if ($LASTEXITCODE -ne 0) { throw 'Falló una comprobación' }
     } finally {
@@ -35,10 +37,15 @@ Get-ChildItem -LiteralPath (Join-Path $projectRoot 'bin') -Filter '*.dll' | Copy
 $namespaces = [Xml.XmlNamespaceManager]::new($model.NameTable)
 $namespaces.AddNamespace('s', 'http://schemas.microsoft.com/ado/2009/11/edm/ssdl')
 $tables = @('GTCLIENTESSERVICIOS','CLIENTES','GTSERVICIOS','Usuario','VENDEDOR','GTFLUJOESTADO','GTSERVICIODEVREQ','GTSERVICIOREQUISITOS','GTSERVICIOSAREAS','USUARIOTIPO','MENU','MENUACCESO','PERFILES','PERMISO','Mensajes','GTPAGOSERVICIOS')
+if ($SoloCliente360) { $tables += @('CLIENTEPASSWORD','GTCONTACTOS','GTEMAILPARAM','GTTELEFONOSPARAM','GTCLIENTEPERIODSERV','GTINICIAL','GTANALISISTRAMITES','GTINGRESOS','GTINGRESODETALLE') }
 $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) {
     if ($tables -notcontains $table.GetAttribute('Name')) { continue }
     $columns = foreach ($column in $table.SelectNodes('s:Property', $namespaces)) {
         $type = [string]$column.Type
+        if ($SoloCliente360 -and $type -eq 'int' -and (($column.GetAttribute('Name') -eq 'codCliente' -and $table.GetAttribute('Name') -eq 'CLIENTES') -or $column.GetAttribute('Name') -eq 'sec')) {
+            "[$($column.GetAttribute('Name'))] int IDENTITY(1,1) NOT NULL PRIMARY KEY"
+            continue
+        }
         $baseType = $type
         if ($type -in @('nvarchar','varchar','varbinary','nchar','char')) {
             $length = [string]$column.MaxLength
@@ -65,6 +72,7 @@ $schema = foreach ($table in $model.SelectNodes('//s:EntityType', $namespaces)) 
 $schema += 'CREATE TABLE GTORDENESDEVOLUCIONES(Id INT IDENTITY PRIMARY KEY,VentaId INT NOT NULL UNIQUE,Estado VARCHAR(30),FechaDesde DATE,FechaHasta DATE,FechaCreacion DATETIME,CreadoPor INT,FechaActualizacion DATETIME,ActualizadoPor INT);'
 $schema += 'CREATE TABLE CobranzaDocumento(IdDocumentoCartera INT IDENTITY PRIMARY KEY,OrigenDocumento NVARCHAR(50) NOT NULL,IdOrigen INT NULL);'
 $schema += 'CREATE TABLE CobranzaPago(IdDocumentoCartera INT NOT NULL,MontoPagado DECIMAL(18,2) NOT NULL,Estado NVARCHAR(30) NOT NULL);'
+$schema += 'CREATE TABLE EfactOperacion(FacturaId INT NULL,NumeroComprobante NVARCHAR(100) NULL,Estado NVARCHAR(40) NULL,EstadoSRI NVARCHAR(40) NULL,FacturaAutorizada BIT NULL,Mensaje NVARCHAR(1000) NULL,ActualizadoUtc DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),Tipo NVARCHAR(40) NOT NULL);'
 $history = Get-Content -LiteralPath (Join-Path $projectRoot 'db\20261005_002_historial_devueltas.sql') -Raw
 $schema += ($history.Split(@('DECLARE @Padre'), [StringSplitOptions]::None)[0]).Replace('BEGIN TRANSACTION;', '')
 $schema | Set-Content -LiteralPath (Join-Path $testRoot 'schema.sql') -Encoding UTF8
@@ -74,6 +82,10 @@ if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar LocalDB' }
 if (($databaseCreated -join '').Trim().StartsWith('1')) {
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $testRoot 'schema.sql')
     if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de pruebas' }
+}
+if ($SoloCliente360) {
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20260805_001_xperticia360_atenciones.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de Cliente 360 para las pruebas' }
 }
 & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20260923_003_gestion_facturacion_electronica.sql')
 if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de gestión electrónica para las pruebas' }
@@ -98,6 +110,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Falló el esquema de estados de Servicio al Cl
     if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de datos del paquete' }
     & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261019_001_archivos_requisitos_paquete.sql')
     if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de archivos de requisitos' }
+    & sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -d $database -i (Join-Path $projectRoot 'db\20261019_002_forma_pago_facturas.sql')
+    if ($LASTEXITCODE -ne 0) { throw 'Falló la migración de formas de pago' }
 }
 $configuration = @"
 <?xml version="1.0" encoding="utf-8"?><configuration><configSections><section name="entityFramework" type="System.Data.Entity.Internal.ConfigFile.EntityFrameworkSection, EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" requirePermission="false" /></configSections><connectionStrings><add name="DB_9AE444_facturacionAvConnectionString" providerName="System.Data.SqlClient" connectionString="$connection" /><add name="DB_9AE444_facturacionAvEntities" providerName="System.Data.EntityClient" connectionString="metadata=res://*/Datos.Model1.csdl|res://*/Datos.Model1.ssdl|res://*/Datos.Model1.msl;provider=System.Data.SqlClient;provider connection string=&quot;$connection&quot;" /></connectionStrings><entityFramework><providers><provider invariantName="System.Data.SqlClient" type="System.Data.Entity.SqlServer.SqlProviderServices, EntityFramework.SqlServer" /></providers></entityFramework></configuration>
@@ -106,7 +120,7 @@ $executable = Join-Path $testBin 'RevisionChecks.dll'
 $runtimeBindings = ([xml][IO.File]::ReadAllText((Join-Path $projectRoot 'Web.config'))).configuration.runtime.OuterXml
 $configuration = $configuration.Replace('</configuration>', $runtimeBindings + '</configuration>')
 $configuration | Set-Content -LiteralPath "$executable.config" -Encoding UTF8
-& $compiler /nologo /target:library "/out:$executable" "/r:$testBin\AspxMvc.dll" /r:System.Data.dll /r:System.Web.dll /r:System.Web.Extensions.dll "/r:$testBin\EntityFramework.dll" "/r:$testBin\Telerik.Web.UI.dll" "/r:$testBin\MimeKit.dll" "/r:$testBin\MailKit.dll" (Join-Path $PSScriptRoot 'RevisionVentasChecks.cs')
+& $compiler /nologo /target:library "/out:$executable" "/r:$testBin\AspxMvc.dll" /r:System.Data.dll /r:System.Web.dll /r:System.Web.Extensions.dll "/r:$testBin\EntityFramework.dll" "/r:$testBin\Telerik.Web.UI.dll" "/r:$testBin\MimeKit.dll" "/r:$testBin\MailKit.dll" (Join-Path $PSScriptRoot 'RevisionVentasChecks.cs') (Join-Path $PSScriptRoot 'Cliente360Checks.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de comprobaciones' }
 $setup = New-Object AppDomainSetup
 $setup.ApplicationBase = $testBin
@@ -118,7 +132,7 @@ try {
     $runnerArguments = New-Object object[] 2
     $runnerArguments[0] = [string]$connection
     $runnerArguments[1] = [string]$projectRoot
-    $runnerMethod = if ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
+    $runnerMethod = if ($SoloCliente360) { 'RunCliente360' } elseif ($SoloFormasPago) { 'RunFormasPago' } elseif ($SoloCoordinador) { 'RunCoordinador' } else { 'Run' }
     if ($runnerType.GetMethod($runnerMethod).Invoke($runner, $runnerArguments) -ne 0) { throw 'Falló una comprobación' }
 } finally { [AppDomain]::Unload($domain) }
 } catch {

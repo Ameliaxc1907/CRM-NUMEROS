@@ -48,6 +48,14 @@ namespace AspxMvc.GestionTributaria
                     CargarListado();
                     return;
                 }
+                using (var consultarCliente = new SqlCommand("SELECT ClienteId FROM dbo.AnalisisOportunidadTramite WHERE Id=@id", conexion))
+                {
+                    consultarCliente.Parameters.AddWithValue("@id", id);
+                    object cliente = consultarCliente.ExecuteScalar();
+                    if (cliente != null && cliente != DBNull.Value)
+                        Cliente360ActividadService.Registrar(conexion, null, Convert.ToInt32(cliente), Cliente360ActividadService.UsuarioActual(),
+                            "Trámite tomado para análisis", "Trámite #" + id + ".");
+                }
             }
             Response.Redirect("TramitesAnalisis.aspx");
         }

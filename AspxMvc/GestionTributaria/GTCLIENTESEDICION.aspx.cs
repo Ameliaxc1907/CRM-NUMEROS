@@ -908,13 +908,6 @@ namespace AspxMvc.GestionTributaria
                 c.idCliente = idCliente;
             }
             db.SaveChanges();
-            try
-            {
-                int userId = v.validaNumInt(Convert.ToString(Session["userId"]));
-                Cliente360ActividadService.Registrar(idCliente, userId, "Actualización de credenciales",
-                    "Se actualizaron las credenciales / contraseñas de acceso del cliente.");
-            }
-            catch { }
         }
 
         void GuardarServiciosPendientes(int idCliente)
@@ -2819,7 +2812,7 @@ namespace AspxMvc.GestionTributaria
             {
                 int userId = v.validaNumInt(Convert.ToString(Session["userId"]));
                 Cliente360ActividadService.Registrar(idCliente, userId, "Actualización de credenciales",
-                    "Se actualizó la credencial de acceso de " + (clave.Institucion ?? "institución") + " (Usuario: " + (clave.NombreUsuario ?? "") + ").");
+                    "Se actualizó la credencial de acceso de " + (clave.Institucion ?? "institución") + ".");
             }
             catch { }
 

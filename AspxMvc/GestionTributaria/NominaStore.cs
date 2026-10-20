@@ -375,7 +375,7 @@ namespace AspxMvc.GestionTributaria
             {
                 AsegurarPeriodo(c, tx, v);
                 Evento(c, tx, v.Id, usuario, "GUARDADO", Revision(c, tx, v.Id), "Borrador de nómina guardado.");
-                tx.Commit();
+                Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, v.Id, usuario, "Borrador de nómina guardado"); tx.Commit();
             }
         }
 
@@ -461,7 +461,7 @@ namespace AspxMvc.GestionTributaria
                 { P(q, "@e", empleadoId); P(q, "@c", v.ClienteId); P(q, "@v", v.Id);
                     P(q, "@desde", config.Desde); P(q, "@hasta", (object)config.Hasta ?? DBNull.Value); q.ExecuteNonQuery(); }
                 Evento(c, tx, v.Id, usuario, "GUARDADO", Revision(c, tx, v.Id), "Configuración de trabajador guardada.");
-                tx.Commit(); return empleadoId;
+                Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, v.Id, usuario, "Empleado de nómina guardado"); tx.Commit(); return empleadoId;
             }
         }
 
@@ -674,7 +674,7 @@ namespace AspxMvc.GestionTributaria
 
                 Invalidar(c, tx, v.Id);
                 Evento(c, tx, v.Id, usuario, "GUARDADO", Revision(c, tx, v.Id), "Días trabajados guardados desde Lista Mensual; cálculo pendiente de recálculo.");
-                tx.Commit();
+                Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, v.Id, usuario, "Días de nómina actualizados"); tx.Commit();
             }
         }
 
@@ -754,7 +754,7 @@ namespace AspxMvc.GestionTributaria
                 }
                 Invalidar(c, tx, v.Id);
                 Evento(c, tx, v.Id, usuario, "GUARDADO", Revision(c, tx, v.Id), "Novedad registrada; cálculo pendiente de recálculo.");
-                tx.Commit();
+                Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, v.Id, usuario, "Novedades de nómina guardadas"); tx.Commit();
             }
         }
 
@@ -826,7 +826,7 @@ namespace AspxMvc.GestionTributaria
                 }
                 Invalidar(c, tx, v.Id);
                 Evento(c, tx, v.Id, usuario, "GUARDADO", Revision(c, tx, v.Id), "Novedad actualizada; cálculo pendiente de recálculo.");
-                tx.Commit();
+                Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, v.Id, usuario, "Novedad de nómina actualizada"); tx.Commit();
             }
         }
 
@@ -842,7 +842,7 @@ namespace AspxMvc.GestionTributaria
                     if (q.ExecuteNonQuery() != 1) throw new InvalidOperationException("No se encontró la novedad en esta venta."); }
                 Invalidar(c, tx, v.Id);
                 Evento(c, tx, v.Id, usuario, "GUARDADO", Revision(c, tx, v.Id), "Novedad eliminada; cálculo pendiente de recálculo.");
-                tx.Commit();
+                Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, v.Id, usuario, "Novedad de nómina eliminada"); tx.Commit();
             }
         }
 
@@ -1001,7 +1001,7 @@ namespace AspxMvc.GestionTributaria
                     "ActualizadoEn=SYSUTCDATETIME() WHERE IdClienteServicio=@v"))
                 { P(q, "@v", v.Id); P(q, "@motor", NominaMotor.Version); q.ExecuteNonQuery(); }
                 Evento(c, tx, v.Id, usuario, "RECALCULO", Revision(c, tx, v.Id), "Cálculo server-side de todos los trabajadores.");
-                tx.Commit();
+                Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, v.Id, usuario, "Nómina calculada"); tx.Commit();
             }
         }
 
@@ -1140,7 +1140,7 @@ namespace AspxMvc.GestionTributaria
                 Evento(c, tx, v.Id, usuario, "CIERRE", Revision(c, tx, v.Id),
                     string.Format(CultureInfo.InvariantCulture, "Trabajadores={0}; Ingresos={1:F2}; Egresos={2:F2}; Líquido={3:F2}; Motor={4}",
                         trabajadores, ingresos, egresos, liquido, NominaMotor.Version));
-                tx.Commit();
+                Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, v.Id, usuario, "Período de nómina cerrado"); tx.Commit();
             }
         }
     }

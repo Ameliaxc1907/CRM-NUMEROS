@@ -258,6 +258,9 @@ VALUES
                 AgregarParametro(comando, "@FechaLegal", detalle.FechaLegal.Value.Date);
                 AgregarParametro(comando, "@TipoCosto", detalle.TipoCostoLegal);
                 comando.ExecuteNonQuery();
+                var conexionSql = conexion as System.Data.SqlClient.SqlConnection;
+                if (conexionSql != null) Cliente360ActividadService.RegistrarVenta(conexionSql, transaccion as System.Data.SqlClient.SqlTransaction,
+                    idClienteServicio, Cliente360ActividadService.UsuarioActual(), "Datos del servicio legal guardados");
             }
         }
 
@@ -280,7 +283,8 @@ VALUES
                         comando.Transaction = transaccion.UnderlyingTransaction;
                         comando.CommandText = "DELETE FROM dbo.GTCLIENTESSERVICIOSLEGAL WHERE IdClienteServicio = @IdClienteServicio";
                         AgregarParametro(comando, "@IdClienteServicio", idClienteServicio);
-                        comando.ExecuteNonQuery();
+                        if (comando.ExecuteNonQuery() > 0) Cliente360ActividadService.RegistrarVenta(contexto, idClienteServicio,
+                            Cliente360ActividadService.UsuarioActual(), "Detalle legal retirado de la venta");
                     }
                 }
                 transaccion.Commit();

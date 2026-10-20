@@ -355,6 +355,7 @@ END",
                                 new SqlParameter("@valorSaldoFavorEstimado", valorSaldoFavorEstimado.HasValue && valorSaldoFavorEstimado.Value > 0 ? (object)valorSaldoFavorEstimado.Value : DBNull.Value),
                                 new SqlParameter("@observaciones", obsHistorial), new SqlParameter("@usuario", usuarioId));
 
+                            Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Orden de devolucion creada");
                             transaccion.Commit();
 
                             if (esRenta)
@@ -369,7 +370,6 @@ END",
                                     System.Diagnostics.Trace.TraceWarning("Notificacion al vendedor fallo para venta {0}: {1}", ventaId, exNotif);
                                 }
                             }
-
                             return ventaId;
                         }
                     }
@@ -515,7 +515,7 @@ UPDATE V SET estadoProceso=CASE WHEN @estado IN ('CANCELAR','FINALIZADO') THEN 1
 FROM GTCLIENTESSERVICIOS V
 INNER JOIN GTORDENESDEVOLUCIONES O ON O.VentaId=V.sec
 WHERE O.Id=@orden;", new SqlParameter("@estado", estado), new SqlParameter("@orden", ordenId));
-                    transaccion.Commit();
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, Convert.ToInt32(Escalar(conexion, transaccion, "SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=@id", new SqlParameter("@id", ordenId))), usuarioId, "Estado de devolución actualizado"); transaccion.Commit();
                 }
             }
         }
@@ -551,7 +551,7 @@ BEGIN
 END;",
                         new SqlParameter("@analista", analistaId.HasValue ? (object)analistaId.Value : DBNull.Value),
                         new SqlParameter("@orden", ordenId), new SqlParameter("@usuario", usuarioId));
-                    transaccion.Commit();
+                    Cliente360ActividadService.RegistrarVenta(conexion, transaccion, Convert.ToInt32(Escalar(conexion, transaccion, "SELECT VentaId FROM dbo.GTORDENESDEVOLUCIONES WHERE Id=@id", new SqlParameter("@id", ordenId))), usuarioId, "Analista de devolución asignado"); transaccion.Commit();
                 }
             }
         }
@@ -747,6 +747,7 @@ END",
                         if (!pendienteCoordinador)
                             Ejecutar(conexion, transaccion, activarVentaSql, new SqlParameter("@venta", ventaId));
 
+                        Cliente360ActividadService.RegistrarVenta(conexion, transaccion, ventaId, usuarioId, "Orden de devolucion incorporada desde venta");
                         transaccion.Commit();
 
                         if (esRenta)
@@ -761,7 +762,6 @@ END",
                                 System.Diagnostics.Trace.TraceWarning("Notificacion al vendedor fallo para venta {0}: {1}", ventaId, exNotif);
                             }
                         }
-
                         return true;
                     }
                     catch (SqlException ex) when (ex.Number == 51301)

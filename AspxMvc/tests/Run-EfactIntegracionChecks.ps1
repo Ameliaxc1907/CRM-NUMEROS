@@ -5,7 +5,7 @@ $efactIntegrationTemp = Join-Path ([IO.Path]::GetTempPath()) ('crm_efact_integra
 [void][IO.Directory]::CreateDirectory($efactIntegrationTemp)
 try {
     Copy-Item -LiteralPath (Join-Path $efactIntegrationRoot 'bin/Newtonsoft.Json.dll') -Destination $efactIntegrationTemp
-    $efactIntegrationSources = @('Clases/EfactDtos.cs','Clases/EfactApiTransporte.cs','Clases/EfactOperacionRepositorio.cs','Clases/EfactDocumentosService.cs','Clases/EfactFirmaService.cs','Clases/EfactEvidenciaValidacion.cs',
+    $efactIntegrationSources = @('GestionTributaria/Cliente360ActividadService.cs','Clases/EfactDtos.cs','Clases/EfactApiTransporte.cs','Clases/EfactOperacionRepositorio.cs','Clases/EfactDocumentosService.cs','Clases/EfactFirmaService.cs','Clases/EfactEvidenciaValidacion.cs',
         'Clases/EfactRegistroResultado.cs','Clases/EfactVinculoRepositorio.cs','Controls/EfactIntegracionPanel.ascx.cs','GestionTributaria/EfactEvidencia.ashx.cs',
         'tests/EfactIntegracionChecks.cs','tests/EfactOperacionesChecks.cs','tests/EfactDocumentosChecks.cs','tests/EfactFirmaChecks.cs') | ForEach-Object { Join-Path $efactIntegrationRoot $_ }
     $efactIntegrationExe = Join-Path $efactIntegrationTemp 'EfactIntegracionChecks.exe'

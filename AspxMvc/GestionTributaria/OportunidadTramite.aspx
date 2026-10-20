@@ -11,7 +11,7 @@
         <header class="rt-header"><span class="rt-kicker">Análisis · Gestión de trámites</span><h1>Repositorio de trámites</h1><p>Ventas de trámites recibidas desde Comercial, pendientes de ser tomadas para análisis.</p></header>
         <asp:Label ID="lblMensaje" runat="server" Visible="false" />
         <section class="rt-card">
-            <div class="rt-card-head"><h2>Trámites recibidos</h2><p>La información proviene de la venta registrada. Tome un caso para enviarlo a Trámites en análisis.</p></div>
+            <div class="rt-card-head"><h2>Trámites recibidos</h2><p>La información proviene de la venta registrada. Tome un caso para enviarlo a Órdenes en análisis.</p></div>
             <div class="rt-filter"><label>Buscar</label><div class="rt-filter-row" data-filtros-auto="1"><asp:TextBox ID="txtBuscar" runat="server" CssClass="rt-input" placeholder="Cliente, servicio, proceso o período" /><asp:Button ID="btnBuscar" runat="server" Text="Buscar" CssClass="rt-btn" CausesValidation="false" OnClick="btnBuscar_Click"  data-consultar-auto="1"/><asp:Button ID="btnLimpiarBusqueda" runat="server" Text="Limpiar" CssClass="rt-btn rt-btn-secondary" CausesValidation="false" OnClick="btnLimpiarBusqueda_Click" /></div><asp:Label ID="lblResultados" runat="server" CssClass="rt-count" /></div>
             <div class="rt-table-wrap"><asp:GridView ID="gvTramites" runat="server" CssClass="rt-table" AutoGenerateColumns="false" DataKeyNames="Id" OnRowCommand="gvTramites_RowCommand" EmptyDataText="No hay trámites pendientes en el repositorio."><Columns>
                 <asp:BoundField DataField="NumeroProceso" HeaderText="Proceso" />

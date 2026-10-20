@@ -134,6 +134,7 @@ VALUES(@sec,'ESTADO',NULLIF(@anterior,''),@estadoFinal,'Estado SRI actualizado m
         cmd.Parameters.AddWithValue("@anterior", estadoAnterior ?? string.Empty);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
+        await RegistrarActividad360Async(cn, sec, "Estado SRI actualizado");
     }
 
     public async Task<CredencialCrm?> ObtenerCredencialAsync(int idCliente)
@@ -234,6 +235,7 @@ VALUES(@sec,'PROVIDENCIA_LINEA',@mensaje);", cn);
         cmd.Parameters.AddWithValue("@mensaje", "Providencia validada por el trámite titular del PDF: " + numero);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
+        await RegistrarActividad360Async(cn, sec, "Providencia SRI registrada");
         await GuardarProvidenciaDetalleAsync(sec, new ProvidenciaCrm(numero, pdf, null, fechaLimite));
     }
 
@@ -273,6 +275,7 @@ ELSE
         AddNullable(cmd, "@fechaLimite", providencia.FechaLimite);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
+        await RegistrarActividad360Async(cn, sec, "Detalle de providencia SRI registrado", "Providencia: " + providencia.Numero);
     }
 
     public async Task GuardarResultadoEnLineaAsync(
@@ -322,6 +325,7 @@ VALUES(@sec,'DOCUMENTOS_LINEA',@mensaje);";
         cmd.Parameters.AddWithValue("@mensaje", mensaje);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
+        await RegistrarActividad360Async(cn, tramite.Sec, "Resultado SRI en línea guardado");
     }
 
     public async Task MarcarSinDocumentoAsync(int sec, string mensaje, string tipo)
@@ -339,6 +343,7 @@ VALUES(@sec,@tipo,@mensaje);";
         cmd.Parameters.AddWithValue("@mensaje", mensaje);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
+        await RegistrarActividad360Async(cn, sec, "Revisión SRI sin documento disponible", "Tipo de revisión: " + tipo);
     }
 
     public async Task<(string? Resolucion, DateTime? Fecha, decimal? Aprobado)?> ObtenerDatosInteresesAsync(int sec)
@@ -391,7 +396,9 @@ SELECT @mensaje;", cn);
         cmd.Parameters.Add("@mensaje", System.Data.SqlDbType.NVarChar, 1400).Value = resultado.Mensaje.Length > 1400 ? resultado.Mensaje[..1400] : resultado.Mensaje;
         cmd.Parameters.Add("@tipo", System.Data.SqlDbType.NVarChar, 40).Value = resultado.Emision is null ? "INTERESES_PENDIENTE" : "INTERESES";
         await cn.OpenAsync();
-        return (string)(await cmd.ExecuteScalarAsync())!;
+        string estado = (string)(await cmd.ExecuteScalarAsync())!;
+        await RegistrarActividad360Async(cn, sec, "Cálculo de intereses SRI actualizado", "Resultado: " + estado);
+        return estado;
     }
 
     public async Task RegistrarErrorAsync(int sec, string tipo, string mensaje)
@@ -409,6 +416,7 @@ VALUES(@sec,@tipo,@mensaje);";
         cmd.Parameters.AddWithValue("@mensaje", mensaje.Length > 1400 ? mensaje[..1400] : mensaje);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
+        await RegistrarActividad360Async(cn, sec, "Revisión SRI con error", "Tipo de revisión: " + tipo);
     }
 
     private async Task EjecutarResultadoAsync(string sql, int sec, string? nroProvidencia, string? pdfProvidencia,
@@ -431,6 +439,37 @@ VALUES(@sec,@tipo,@mensaje);";
         cmd.Parameters.AddWithValue("@mensaje", mensaje);
         await cn.OpenAsync();
         await cmd.ExecuteNonQueryAsync();
+        await RegistrarActividad360Async(cn, sec, "Resultado del trámite SRI guardado");
+    }
+
+    private static async Task RegistrarActividad360Async(SqlConnection conexion, int seguimiento, string accion, string detalle = "")
+    {
+        try
+        {
+            const string sql = @"
+IF OBJECT_ID('dbo.Xperticia360Atencion','U') IS NOT NULL
+BEGIN
+    INSERT dbo.Xperticia360Atencion(ClienteId,UsuarioId,FechaAtencion,TipoAtencion,Estado,Comentario)
+    SELECT S.idCliente,0,GETDATE(),N'Actividad automática','RESUELTO',A.Comentario
+    FROM dbo.GTSEGUIMIENTOTRAMITES S
+    CROSS APPLY(SELECT LEFT(CONCAT(N'Acción automática: ',@accion,N'. Seguimiento #',S.sec,
+        N'. Estado SRI: ',ISNULL(S.estadoSri,N'pendiente'),N'. Estado de gestión: ',ISNULL(S.estadoCrm,N'pendiente'),
+        N'. Providencia: ',ISNULL(S.nroProvidencia,N''),N'. Contestación: ',ISNULL(S.nroContestacion,N''),
+        N'. Valor aprobado: ',S.valorAprobado,N'. Valor con intereses: ',S.valorAprobadoIntereses,N'. ',@detalle),2000) AS Comentario) A
+    WHERE S.sec=@seguimiento AND S.idCliente>0
+        AND NOT EXISTS(SELECT 1 FROM dbo.Xperticia360Atencion H WITH(UPDLOCK,HOLDLOCK)
+            WHERE H.ClienteId=S.idCliente AND H.TipoAtencion=N'Actividad automática' AND H.Comentario=A.Comentario);
+END;";
+            await using var cmd = new SqlCommand(sql, conexion);
+            cmd.Parameters.AddWithValue("@seguimiento", seguimiento);
+            cmd.Parameters.AddWithValue("@accion", accion);
+            cmd.Parameters.AddWithValue("@detalle", detalle);
+            await cmd.ExecuteNonQueryAsync();
+        }
+        catch (SqlException ex)
+        {
+            Console.Error.WriteLine($"Cliente 360: no se pudo registrar el seguimiento #{seguimiento} (SQL {ex.Number}).");
+        }
     }
 
     private static void AddNullable(SqlCommand cmd, string nombre, object? valor) =>

@@ -80,12 +80,13 @@ namespace AspxMvc.GestionTributaria
         internal static void GuardarTipoFirma(Datos.DB_9AE444_facturacionAvEntities db, int ventaId, string tipo)
         {
             if (tipo != "NATURAL" && tipo != "EMPRESA") throw new InvalidOperationException("Seleccione persona natural o persona jurídica.");
-            db.Database.ExecuteSqlCommand(@"IF EXISTS(SELECT 1 FROM GTCLIENTESSERVICIOS V INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+            int filas = db.Database.ExecuteSqlCommand(@"IF EXISTS(SELECT 1 FROM GTCLIENTESSERVICIOS V INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
                 WHERE V.sec=@venta AND S.descripcion COLLATE Latin1_General_CI_AI='FIRMA ELECTRONICA')
                 BEGIN
                     UPDATE dbo.FirmaElectronicaRequisitosTipo WITH(UPDLOCK,SERIALIZABLE) SET Tipo=@tipo,FechaActualizacion=GETDATE() WHERE VentaId=@venta;
                     IF @@ROWCOUNT=0 INSERT dbo.FirmaElectronicaRequisitosTipo(VentaId,Tipo) VALUES(@venta,@tipo);
                 END", new SqlParameter("@venta", ventaId), new SqlParameter("@tipo", tipo));
+            if (filas > 0) Cliente360ActividadService.RegistrarVenta(db, ventaId, Cliente360ActividadService.UsuarioActual(), "Tipo de firma electrónica actualizado");
         }
 
         internal static void GuardarRequisitosFirma(int ventaId, int usuarioId, IDictionary<int, bool> requisitos)
@@ -118,6 +119,7 @@ namespace AspxMvc.GestionTributaria
                     indice++;
                 }
                 db.Database.ExecuteSqlCommand(sql.ToString(), parametros.ToArray());
+                Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, "Requisitos de firma electrónica actualizados");
                 transaccion.Commit();
             }
         }
@@ -141,7 +143,7 @@ namespace AspxMvc.GestionTributaria
                          where v.sec == ventaId
                          select new { v.idCliente, v.Detalle, v.estado, Servicio = s.descripcion }).FirstOrDefault();
             bool esPaquete = venta != null && FacturacionElectronicaFlujoService.EsPaqueteFacturacion(venta.Servicio);
-            db.Database.ExecuteSqlCommand(@"UPDATE GTCLIENTESSERVICIOS SET
+            int filas = db.Database.ExecuteSqlCommand(@"UPDATE GTCLIENTESSERVICIOS SET
                 CantidadFacturasEmitir=CASE WHEN @conservarCantidad=1 THEN CantidadFacturasEmitir ELSE @cantidad END,
                 FechaVencimientoServicio=@fecha,
                 EsVentaDevoluciones=CASE WHEN @devoluciones=1 THEN 1 ELSE ISNULL(EsVentaDevoluciones,0) END
@@ -150,6 +152,7 @@ namespace AspxMvc.GestionTributaria
                 new SqlParameter("@fecha", (object)vencimiento ?? DBNull.Value),
                 new SqlParameter("@conservarCantidad", esPaquete),
                 new SqlParameter("@devoluciones", devoluciones));
+            if (filas > 0) Cliente360ActividadService.RegistrarVenta(db, ventaId, Cliente360ActividadService.UsuarioActual(), "Datos de revisión y vencimiento del servicio actualizados");
 
             if (venta != null && !string.Equals(venta.estado, "COTIZACION", StringComparison.OrdinalIgnoreCase)
                 && (esPaquete || FacturacionElectronicaFlujoService.EsFacturacionElectronica(venta.Servicio)))

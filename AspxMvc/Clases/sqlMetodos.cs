@@ -75,7 +75,15 @@ namespace AspxMvc.Clases
                         cmdDato.Connection = cnServidor;
                         cmdDato.CommandText = Consulta;
                         daDatos.SelectCommand = cmdDato;
-                        daDatos.Fill(dsResultado);
+                        var actividad = Cliente360ActividadService.PrepararComando(cmdDato);
+                        if (actividad != null && System.Text.RegularExpressions.Regex.IsMatch(Consulta,
+                            @"\bWHERE\s+\[?(sec|codCliente|idCliente|idServicio|idMovimiento)\]?\s*=\s*(@\w+|\d+)\s*;?\s*$",
+                            System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                        {
+                            int afectados = cmdDato.ExecuteNonQuery();
+                            Cliente360ActividadService.RegistrarComando(cmdDato, actividad, afectados);
+                        }
+                        else daDatos.Fill(dsResultado);
                     }
                     catch (SqlException ex)
                     { //este me da informacion del propio SQL
@@ -126,7 +134,9 @@ namespace AspxMvc.Clases
                     //cmdDato.CommandTimeout = 600;//en el caso de necesitar mas tiempo de consulta en base de datos
                     try
                     {
+                        var actividad = Cliente360ActividadService.PrepararComando(cmdDato);
                         resultado = cmdDato.ExecuteNonQuery(); //devuelve 1 si el qry is OK o -1 si esta mal
+                        Cliente360ActividadService.RegistrarComando(cmdDato, actividad, resultado);
                     }
                     catch (SqlException ex)
                     {

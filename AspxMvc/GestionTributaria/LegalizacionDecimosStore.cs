@@ -256,7 +256,7 @@ namespace AspxMvc.GestionTributaria
                             if (t.Tercero != null && TieneDatos(t.Tercero)) GuardarDetalle(cn, tx, "GTDECIMOSTERCERO", CamposTercero, id, t.Tercero);
                             if (t.Rdep != null && TieneDatos(t.Rdep)) GuardarDetalle(cn, tx, "GTDECIMOSRDEP", CamposRdep, id, t.Rdep);
                         }
-                        tx.Commit();
+                        Cliente360ActividadService.RegistrarVenta(tx.Connection, tx, idServicio, usuario, "Legalización de décimos guardada"); tx.Commit();
                         doc.Revision = revision + 1;
                     }
                 }

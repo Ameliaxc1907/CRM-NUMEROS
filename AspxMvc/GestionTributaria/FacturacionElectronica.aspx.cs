@@ -17,6 +17,10 @@ namespace AspxMvc.GestionTributaria
     {
         protected Button btnEditarServicio, btnHistorialPaquetes;
         protected HistorialCliente historialCliente;
+        protected System.Web.UI.HtmlControls.HtmlButton btnObservaciones;
+        protected HiddenField hfDevolucionAbierta;
+        protected Repeater rptObservacionesVenta;
+        protected Label lblObservacionVentaMensaje, lblObservacionesVacias;
         private const int TamanoMaximoEvidencia = 8 * 1024 * 1024;
         private static readonly HashSet<string> ExtensionesEvidencia = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -59,6 +63,7 @@ namespace AspxMvc.GestionTributaria
 
         protected override void OnPreRender(EventArgs e)
         {
+            pnlDevolucion.Style["display"] = hfDevolucionAbierta.Value == "1" ? "flex" : "none";
             pnlHerramientasOrden.Visible = pnlGestion.Visible;
             lblClienteTitulo.Text = pnlGestion.Visible ? lblClienteGestion.Text : string.Empty;
             lblClienteTitulo.Visible = !string.IsNullOrEmpty(lblClienteTitulo.Text);
@@ -169,12 +174,23 @@ namespace AspxMvc.GestionTributaria
         {
             try
             {
-                FacturacionElectronicaFlujoService.AgregarObservacion(LeerEntero(hfObservacionVentaId.Value),
-                    UsuarioActual, txtObservacionVenta.Text);
-                MostrarMensaje("Observación guardada correctamente.", true);
+                int ventaId = LeerEntero(hfObservacionVentaId.Value);
+                if (ventaId <= 0 || ventaId != LeerEntero(hfVentaId.Value))
+                    throw new InvalidOperationException("Seleccione nuevamente la orden.");
+                FacturacionElectronicaFlujoService.AgregarObservacion(ventaId, UsuarioActual, txtObservacionVenta.Text);
+                txtObservacionVenta.Text = string.Empty;
+                CargarObservacionesVenta(ventaId);
+                lblObservacionVentaMensaje.Text = "Observación guardada correctamente.";
             }
-            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
-            CargarVentas();
+            catch (InvalidOperationException ex) { lblObservacionVentaMensaje.Text = HttpUtility.HtmlEncode(ex.Message); }
+        }
+
+        private void CargarObservacionesVenta(int ventaId)
+        {
+            var observaciones = FacturacionElectronicaFlujoService.ObtenerObservaciones(ventaId, UsuarioActual);
+            rptObservacionesVenta.DataSource = observaciones;
+            rptObservacionesVenta.DataBind();
+            lblObservacionesVacias.Visible = observaciones.Count == 0;
         }
 
         protected void AsignacionGestion_Changed(object sender, EventArgs e)
@@ -343,24 +359,9 @@ namespace AspxMvc.GestionTributaria
             ddlComercialDevolucion.SelectedValue = "0";
             txtMotivoDevolucion.Text = string.Empty;
             pnlDevolucion.Visible = true;
+            hfDevolucionAbierta.Value = "1";
             ScriptManager.RegisterStartupScript(this, GetType(), "destinoDevolucion",
                 "feActualizarDestinoComercial();", true);
-        }
-
-        protected void btnCancelarDevolucion_Click(object sender, EventArgs e)
-        {
-            pnlDevolucion.Visible = false;
-        }
-
-        protected void GuardarObservacionDevolucion(object sender, EventArgs e)
-        {
-            try
-            {
-                FacturacionElectronicaFlujoService.AgregarObservacion(LeerEntero(hfVentaId.Value), UsuarioActual, txtMotivoDevolucion.Text);
-                txtMotivoDevolucion.Text = string.Empty;
-                MostrarMensaje("Observación registrada en el historial de devoluciones.", true);
-            }
-            catch (InvalidOperationException ex) { MostrarMensaje(ex.Message, false); }
         }
 
         protected VentaElectronicaDatos datosPaquete;
@@ -413,6 +414,7 @@ namespace AspxMvc.GestionTributaria
             if (!VentasFlujoService.DevolverVenta(ventaId, destino, txtMotivoDevolucion.Text,
                 UsuarioActual, receptorComercial))
             {
+                hfDevolucionAbierta.Value = "1";
                 MostrarMensaje("Ingrese el motivo y verifique el departamento o destinatario seleccionado.", false);
                 ScriptManager.RegisterStartupScript(this, GetType(), "destinoDevolucion",
                     "feActualizarDestinoComercial();", true);
@@ -574,8 +576,6 @@ namespace AspxMvc.GestionTributaria
                     return;
                 }
 
-                Cliente360ActividadService.RegistrarVenta(ventaId, UsuarioActual,
-                    adjunto == null ? "Correo enviado al cliente" : "Evidencia enviada por correo al cliente");
                 MostrarMensaje("Correo enviado correctamente al cliente.", true);
                 ScriptManager.RegisterStartupScript(this, GetType(), "cerrarCorreo", "feCerrarCorreo();if(window.AppGlobalLoader)window.AppGlobalLoader.hide();", true);
             }
@@ -815,6 +815,14 @@ namespace AspxMvc.GestionTributaria
                 ActualizarIndicadorSaldoModal(ventaId);
             }
             CargarContactoCliente(ventaId, evidencia);
+            HistorialDevueltasService.PrepararDestinos(ddlDestinoDevolucion, ventaId, "SERVICIO_CLIENTE");
+            pnlDevolucion.Visible = !soloLectura;
+            hfDevolucionAbierta.Value = "0";
+            hfObservacionVentaId.Value = ventaId.ToString(CultureInfo.InvariantCulture);
+            btnObservaciones.Attributes["data-permite-observacion"] = PuedeAgregarObservacionVenta(estado, fila["asignacionUsuario"]) ? "1" : "0";
+            txtObservacionVenta.Text = string.Empty;
+            lblObservacionVentaMensaje.Text = string.Empty;
+            CargarObservacionesVenta(ventaId);
             pnlGestion.Visible = true;
         }
 
@@ -869,7 +877,8 @@ namespace AspxMvc.GestionTributaria
                     Telefono = txtFacturaTelefono.Text.Trim(), Correo = txtFacturaCorreo.Text.Trim(),
                     Concepto = txtFacturaConcepto.Text.Trim(), Detalle = txtFacturaDetalle.Text.Trim(),
                     Cantidad = cantidad, ValorUnitario = unitario, FacturacionIva0 = base0,
-                    FacturacionIva15 = base15, Iva15 = iva, Total = total, Observacion = null
+                    FacturacionIva15 = base15, Iva15 = iva, Total = total,
+                    FormaPago = ddlFacturaFormaPago.SelectedValue, Observacion = null
                 });
                 LimpiarNuevaFactura();
                 CargarFacturasProceso(ventaId);
@@ -895,17 +904,15 @@ namespace AspxMvc.GestionTributaria
                 ddlFacturaFormaPago.DataTextField = "Descripcion";
                 ddlFacturaFormaPago.DataValueField = "Codigo";
                 ddlFacturaFormaPago.DataBind();
-                if (ddlFacturaFormaPago.Items.FindByValue("01") != null)
-                    ddlFacturaFormaPago.SelectedValue = "01";
             }
             catch
             {
                 ddlFacturaFormaPago.Items.Clear();
                 foreach (var item in EfactFormaPagoDto.CatalogoEstandar)
                     ddlFacturaFormaPago.Items.Add(new ListItem(item.Descripcion, item.Codigo));
-                if (ddlFacturaFormaPago.Items.FindByValue("01") != null)
-                    ddlFacturaFormaPago.SelectedValue = "01";
             }
+            ddlFacturaFormaPago.Items.Insert(0, new ListItem("-- Seleccione --", ""));
+            ddlFacturaFormaPago.ClearSelection();
         }
 
         protected void btnEmitirEfact_Click(object sender, EventArgs e)
@@ -1049,6 +1056,7 @@ namespace AspxMvc.GestionTributaria
                         FacturacionIva15 = base15,
                         Iva15 = iva,
                         Total = total,
+                        FormaPago = ddlFacturaFormaPago.SelectedValue,
                         Observacion = "Borrador previo a emisión Efact"
                     });
                     var facturasGuardadas = FacturacionElectronicaFlujoService.ObtenerFacturas(ventaId);
@@ -1157,6 +1165,7 @@ namespace AspxMvc.GestionTributaria
                         FacturacionIva15 = base15,
                         Iva15 = iva,
                         Total = total,
+                        FormaPago = ddlFacturaFormaPago.SelectedValue,
                         Observacion = "Emitida y autorizada en Efact: " + resultado.NumeroComprobante
                     });
                     LimpiarNuevaFactura();
@@ -1183,6 +1192,7 @@ namespace AspxMvc.GestionTributaria
                         FacturacionIva15 = base15,
                         Iva15 = iva,
                         Total = total,
+                        FormaPago = ddlFacturaFormaPago.SelectedValue,
                         Observacion = "En proceso de autorización SRI: " + (resultado.NumeroComprobante ?? string.Empty)
                     });
                     LimpiarNuevaFactura();
@@ -1515,6 +1525,8 @@ namespace AspxMvc.GestionTributaria
             txtFacturaIva15.Text = factura.FacturacionIva15.ToString("0.00", CultureInfo.InvariantCulture);
             txtFacturaIva.Text = factura.Iva15.ToString("0.00", CultureInfo.InvariantCulture);
             txtFacturaTotal.Text = factura.Total.ToString("0.00", CultureInfo.InvariantCulture);
+            CargarFormasPagoEfact();
+            ddlFacturaFormaPago.SelectedValue = factura.FormaPago ?? string.Empty;
             btnAgregarFactura.Text = "Guardar cambios";
             lblFacturaMensaje.Visible = false;
             ConfigurarModalSegunEstado(factura);
@@ -1606,6 +1618,7 @@ namespace AspxMvc.GestionTributaria
             btnAgregarFactura.Text = "Guardar factura";
             EstablecerCamposFacturaSoloLectura(false);
             CargarFormasPagoEfact();
+            if (ddlFacturaFormaPago != null) ddlFacturaFormaPago.ClearSelection();
         }
 
         protected void gvFacturasProceso_RowDataBound(object sender, GridViewRowEventArgs e)
@@ -1632,6 +1645,7 @@ namespace AspxMvc.GestionTributaria
 
         private void OcultarGestion()
         {
+            hfDevolucionAbierta.Value = "0";
             pnlGestion.Visible = false;
             pnlDevolucion.Visible = false;
             hfVentaId.Value = string.Empty;

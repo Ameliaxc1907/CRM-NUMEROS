@@ -143,6 +143,8 @@ namespace AspxMvc.GestionTributaria
                 new SqlParameter("@etiqueta", estadoOrigen == 2 || estadoOrigen == 6 ? "ANALISIS" : AreaEstado(estadoOrigen).ToUpperInvariant()),
                 new SqlParameter("@motivo", motivo.Trim()));
             if (registros != 1) throw new InvalidOperationException("No se pudo registrar el historial de la venta.");
+            Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId,
+                movimiento == "OBSERVACION" ? "Observación registrada" : "Movimiento de servicio: " + movimiento + ", de " + AreaEstado(estadoOrigen) + " a " + AreaEstado(estadoDestino));
         }
 
         internal static bool PuedeConsultar(int usuarioId, int perfil)

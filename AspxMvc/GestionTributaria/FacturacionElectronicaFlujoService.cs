@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using AspxMvc.Clases;
 
 namespace AspxMvc.GestionTributaria
 {
@@ -64,6 +65,19 @@ namespace AspxMvc.GestionTributaria
         public decimal FacturacionIva15 { get; set; }
         public decimal Iva15 { get; set; }
         public decimal Total { get; set; }
+        public string FormaPagoDescripcion
+        {
+            get
+            {
+                switch (FormaPago)
+                {
+                    case "19": return "TARJETA DE CRÉDITO";
+                    case "20": return "OTROS CON UTILIZACIÓN DEL SISTEMA FINANCIERO";
+                    case "01": return "SIN UTILIZACIÓN DEL SISTEMA FINANCIERO (EFECTIVO)";
+                    default: return EfactFormaPagoDto.CatalogoEstandar.FirstOrDefault(f => f.Codigo == FormaPago)?.Descripcion ?? "—";
+                }
+            }
+        }
         public string Observacion { get; set; }
         public bool Finalizada { get; set; }
         public string NumFactura { get; set; }
@@ -72,6 +86,13 @@ namespace AspxMvc.GestionTributaria
         public bool? FacturaAutorizada { get; set; }
         public string FormaPago { get; set; }
         public string MensajeOperacion { get; set; }
+    }
+
+    internal sealed class ObservacionVentaElectronica
+    {
+        public DateTime Fecha { get; set; }
+        public string UsuarioNombre { get; set; }
+        public string Motivo { get; set; }
     }
 
     internal static class FacturacionElectronicaFlujoService
@@ -135,6 +156,30 @@ namespace AspxMvc.GestionTributaria
             }
         }
 
+        internal static List<ObservacionVentaElectronica> ObtenerObservaciones(int ventaId, int usuarioId)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                return db.Database.SqlQuery<ObservacionVentaElectronica>(@"
+                    SELECT H.Fecha, H.UsuarioNombre, H.Motivo
+                    FROM (
+                        SELECT Id, VentaId, Fecha, UsuarioNombre, Motivo FROM dbo.VentasObservacionesHistorial WHERE Movimiento='OBSERVACION'
+                        UNION ALL
+                        SELECT Id, VentaId, Fecha, UsuarioNombre, Motivo FROM dbo.VentasDevueltasHistorial WHERE Movimiento='OBSERVACION'
+                    ) H
+                    INNER JOIN GTCLIENTESSERVICIOS V ON V.sec=H.VentaId
+                    INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                    INNER JOIN Usuario U ON U.usu_secuencial=@usuario AND U.usu_estado='A'
+                    WHERE V.sec=@venta AND V.estadoProceso IN (1,3,10)
+                        AND U.tipoUsuario IN (1,5,7,8,13)
+                        AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA','PAQUETE DE FACTURACION','FIRMA ELECTRONICA')
+                        AND UPPER(LTRIM(RTRIM(ISNULL(V.estado,'')))) NOT IN ('COTIZACION','ELIMINADO')
+                        AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                    ORDER BY H.Fecha DESC,H.Id DESC;",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId)).ToList();
+            }
+        }
+
         internal static void AsignarGestion(int ventaId, int responsableId, int usuarioId)
         {
             using (var db = new Datos.DB_9AE444_facturacionAvEntities())
@@ -171,6 +216,7 @@ namespace AspxMvc.GestionTributaria
                         N'Asignada a '+(SELECT usu_nombre FROM Usuario WHERE usu_secuencial=@responsable) END,@usuario;",
                     new SqlParameter("@venta", ventaId), new SqlParameter("@responsable", responsableId),
                     new SqlParameter("@usuario", usuarioId), new SqlParameter("@estado", venta.estadoProceso.Value));
+                Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, responsableId == 0 ? "Asignación de gestión retirada" : "Responsable de gestión cambiado");
                 transaccion.Commit();
             }
         }
@@ -498,7 +544,7 @@ namespace AspxMvc.GestionTributaria
                            ISNULL(C.nombreRazonSocial, '') AS ClienteNumeros, F.RazonSocial AS ClienteFactura,
                            F.Ruc, F.Direccion, F.Telefono, F.Correo, F.Concepto,
                            F.Detalle, F.Cantidad, F.ValorUnitario, F.FacturacionIva0, F.FacturacionIva15,
-                           F.ValorAlIva AS Iva15, F.Total, F.Observacion, F.Finalizada,
+                           F.ValorAlIva AS Iva15, F.Total, F.FormaPago, F.Observacion, F.Finalizada,
                            COALESCE(NULLIF(LTRIM(RTRIM(F.NumFactura)), ''), EO.NumeroComprobante) AS NumFactura,
                            EO.Estado AS EstadoEfact,
                            EO.EstadoSRI AS EstadoSRI,
@@ -557,6 +603,9 @@ namespace AspxMvc.GestionTributaria
             if (factura == null || !DateTime.TryParseExact(factura.FechaEmision, "yyyy-MM-dd",
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out fecha))
                 throw new InvalidOperationException("Ingrese una fecha de emisión válida.");
+            factura.FormaPago = (factura.FormaPago ?? string.Empty).Trim();
+            if (factura.FormaPago.Length > 0 && !EfactFormaPagoDto.CatalogoEstandar.Any(f => f.Codigo == factura.FormaPago))
+                throw new InvalidOperationException("Seleccione una forma de pago válida.");
             if (string.IsNullOrWhiteSpace(factura.ClienteFactura) || factura.ClienteFactura.Length > 300
                 || string.IsNullOrWhiteSpace(factura.Concepto) || factura.Concepto.Length > 1000)
                 throw new InvalidOperationException("Ingrese el cliente de la factura (máximo 300 caracteres) y el concepto (máximo 1000).");
@@ -596,11 +645,11 @@ namespace AspxMvc.GestionTributaria
                         (VentaId, FechaEmision, NumFactura, Ruc, RazonSocial, Concepto, [Base], Tarifa, ValorAlIva,
                          VentasACredito, CreadoPorId,
                          Direccion, Telefono, Correo, Detalle, Cantidad, ValorUnitario,
-                         FacturacionIva0, FacturacionIva15, Total, Observacion, Finalizada)
+                         FacturacionIva0, FacturacionIva15, Total, FormaPago, Observacion, Finalizada)
                     SELECT V.sec, @fecha, @numFactura, @ruc, @clienteFactura, @concepto, @base, @tarifa, @iva,
                            0, @usuario,
                            @direccion, @telefono, @correo, @detalle, @cantidad, @unitario,
-                           @base0, @base15, @total, @observacion, @finalizada
+                           @base0, @base15, @total, @formaPago, @observacion, @finalizada
                       FROM GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK)
                       INNER JOIN GTSERVICIOS S ON S.idServicio = V.idServicio
                       INNER JOIN CLIENTES C ON C.codCliente = V.idCliente
@@ -609,7 +658,8 @@ namespace AspxMvc.GestionTributaria
                            Concepto = @concepto, [Base] = @base, Tarifa = @tarifa, ValorAlIva = @iva,
                            Direccion = @direccion, Telefono = @telefono, Correo = @correo, Detalle = @detalle,
                            Cantidad = @cantidad, ValorUnitario = @unitario, FacturacionIva0 = @base0,
-                           FacturacionIva15 = @base15, Total = @total, Observacion = COALESCE(@observacion, F.Observacion),
+                           FacturacionIva15 = @base15, Total = @total, FormaPago = @formaPago,
+                           Observacion = COALESCE(@observacion, F.Observacion),
                            NumFactura = COALESCE(@numFactura, F.NumFactura)
                       FROM dbo.FacturacionElectronicaFacturas F
                       INNER JOIN GTCLIENTESSERVICIOS V WITH (UPDLOCK, HOLDLOCK) ON V.sec = F.VentaId
@@ -630,10 +680,12 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@detalle", (factura.Detalle ?? string.Empty).Trim()), new SqlParameter("@cantidad", factura.Cantidad),
                     new SqlParameter("@unitario", factura.ValorUnitario), new SqlParameter("@base0", factura.FacturacionIva0),
                     new SqlParameter("@base15", factura.FacturacionIva15), new SqlParameter("@total", factura.Total),
+                    new SqlParameter("@formaPago", string.IsNullOrEmpty(factura.FormaPago) ? (object)DBNull.Value : factura.FormaPago),
                     new SqlParameter("@observacion", factura.Observacion == null && factura.IdFactura > 0
                         ? (object)DBNull.Value : (factura.Observacion ?? string.Empty).Trim()), new SqlParameter("@finalizada", factura.Finalizada));
                 if (guardadas != 1)
                     throw new InvalidOperationException("La orden ya no está activa en Servicio al Cliente, no tiene permisos o el registro no pertenece a esta orden.");
+                Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, factura.IdFactura == 0 ? "Factura registrada" : "Factura actualizada");
             }
         }
 
@@ -656,6 +708,7 @@ namespace AspxMvc.GestionTributaria
                     new SqlParameter("@finalizada", finalizada));
                 if (actualizadas != 1)
                     throw new InvalidOperationException("No puede finalizar este registro: revise el estado de la orden y sus permisos.");
+                Cliente360ActividadService.RegistrarVenta(db, ventaId, usuarioId, finalizada ? "Factura finalizada" : "Factura reabierta");
             }
         }
 

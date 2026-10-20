@@ -11,12 +11,13 @@ try {
     Copy-Item -LiteralPath (Join-Path $efactSqlRoot 'bin/Newtonsoft.Json.dll') -Destination $efactSqlTemp
     $efactSqlExe = Join-Path $efactSqlTemp 'EfactPersistenciaSqlChecks.exe'
     $efactSqlSources = @(
+        (Join-Path $efactSqlRoot 'GestionTributaria/Cliente360ActividadService.cs'),
         (Join-Path $PSScriptRoot 'EfactPersistenciaSqlChecks.cs'),
         (Join-Path $efactSqlRoot 'Clases/EfactRegistroResultado.cs'),
         (Join-Path $efactSqlRoot 'Clases/EfactRegistroCoordinador.cs'),
         (Join-Path $efactSqlRoot 'Clases/EfactVinculoRepositorio.cs')
     )
-    & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /r:System.Data.dll /r:System.Xml.dll ("/r:" + (Join-Path $efactSqlTemp 'Newtonsoft.Json.dll')) ("/out:" + $efactSqlExe) $efactSqlSources
+    & 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe' /nologo /r:System.Data.dll /r:System.Xml.dll /r:System.Configuration.dll /r:System.Web.dll ("/r:" + (Join-Path $efactSqlTemp 'Newtonsoft.Json.dll')) ("/out:" + $efactSqlExe) $efactSqlSources
     if ($LASTEXITCODE -ne 0) { throw 'No compiló el ejecutor SQL Efact; no se ejecutaron pruebas SQL.' }
     if ($SoloCompilar) {
         $efactSqlClean = $true
