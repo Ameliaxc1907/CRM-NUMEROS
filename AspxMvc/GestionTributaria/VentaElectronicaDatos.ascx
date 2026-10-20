@@ -43,7 +43,7 @@
                 <label>Sistema de facturación<input data-campo="SistemaFacturacion" readonly /></label>
                 <label>Cliente de Números<input data-campo="ClienteNumeros" readonly /></label>
                 <label>Fecha de emisión<input type="date" data-campo="FechaEmision" /></label>
-                <label>RUC del cliente<input data-campo="Ruc" maxlength="20" /></label>
+                <label>Cédula / RUC del cliente<input data-campo="Ruc" maxlength="20" inputmode="numeric" autocomplete="off" /><small data-identificacion-estado role="status" aria-live="polite"></small></label>
                 <label>Nombre del cliente<input data-campo="ClienteFactura" maxlength="300" /></label>
                 <label>Dirección<input data-campo="Direccion" maxlength="500" /></label>
                 <label>Teléfono<input data-campo="Telefono" maxlength="50" /></label>

@@ -63,6 +63,50 @@
             var hidden=root.querySelector('input[id$="facturasJson"]'), modal=root.querySelector('.ve-modal');
             if(!hidden || !modal) return;
             var indice=-1, ultimoFoco;
+            var identificacion=modal.querySelector('[data-campo="Ruc"]'), nombreCliente=modal.querySelector('[data-campo="ClienteFactura"]');
+            var estadoIdentificacion=modal.querySelector('[data-identificacion-estado]');
+            var esperaConsulta, peticionConsulta, versionConsulta=0, ultimaConsulta='', identificacionAnterior='', nombreAutomatico=null;
+            function cancelarConsulta() {
+                window.clearTimeout(esperaConsulta);versionConsulta++;
+                if(peticionConsulta)peticionConsulta.abort();
+                peticionConsulta=null;ultimaConsulta='';
+            }
+            function mensajeConsulta(texto){if(estadoIdentificacion)estadoIdentificacion.textContent=texto;}
+            function consultarNombre() {
+                window.clearTimeout(esperaConsulta);
+                var valor=identificacion.value.trim(), url=root.dataset.consultaIdentificacion;
+                if(!url || !modal.open || !/^(?:[0-9]{10}|[0-9]{13})$/.test(valor) || ultimaConsulta===valor)return;
+                cancelarConsulta();ultimaConsulta=valor;
+                var version=versionConsulta, nombreInicial=nombreCliente.value;
+                peticionConsulta=window.AbortController?new AbortController():null;
+                var opciones={credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'}};
+                if(peticionConsulta)opciones.signal=peticionConsulta.signal;
+                mensajeConsulta('Consultando nombre…');
+                fetch(url+'?identificacion='+encodeURIComponent(valor),opciones).then(function(respuesta){
+                    if(!respuesta.ok)throw new Error('Consulta no disponible');
+                    return respuesta.json();
+                }).then(function(datos){
+                    if(version!==versionConsulta || !modal.open || identificacion.value.trim()!==valor || nombreCliente.value!==nombreInicial)return;
+                    peticionConsulta=null;
+                    if(typeof datos.Nombre==='string' && datos.Nombre.trim()) {
+                        nombreCliente.value=datos.Nombre.trim().toUpperCase();nombreAutomatico=nombreCliente.value;
+                    }
+                    mensajeConsulta(datos.Mensaje || 'No se encontró el nombre. Puede ingresarlo manualmente.');
+                }).catch(function(error){
+                    if(version!==versionConsulta || !modal.open || error.name==='AbortError')return;
+                    peticionConsulta=null;
+                    mensajeConsulta('No se pudo consultar el nombre. Puede ingresarlo manualmente.');
+                });
+            }
+            identificacion.addEventListener('input',function(){
+                cancelarConsulta();mensajeConsulta('');
+                var valor=identificacion.value.trim();
+                if(valor!==identificacionAnterior && nombreAutomatico!==null && nombreCliente.value===nombreAutomatico)nombreCliente.value='';
+                identificacionAnterior=valor;nombreAutomatico=null;
+                if(/^(?:[0-9]{10}|[0-9]{13})$/.test(valor))esperaConsulta=window.setTimeout(consultarNombre,600);
+            });
+            identificacion.addEventListener('blur',consultarNombre);
+            nombreCliente.addEventListener('input',function(){nombreAutomatico=null;cancelarConsulta();ultimaConsulta=identificacion.value.trim();mensajeConsulta('');});
             function lista(){return JSON.parse(hidden.value || '[]');}
             var cantidad=document.getElementById(root.dataset.cantidadControl);
             function mayusculas(c) {
@@ -91,6 +135,7 @@
                 }
             }
             function abrir(i) {
+                cancelarConsulta();mensajeConsulta('');
                 indice=i; ultimoFoco=document.activeElement;
                 var f=i<0?JSON.parse(root.dataset.contexto):lista()[i];
                 if(i<0) {
@@ -101,9 +146,13 @@
                     if(!f.FormaPago)f.FormaPago='01';
                 }
                 modal.querySelectorAll('[data-campo]').forEach(function(c){c.value=f[c.dataset.campo]==null?'':f[c.dataset.campo];mayusculas(c);delete c.dataset.manual;});
+                identificacionAnterior=identificacion.value.trim();nombreAutomatico=nombreCliente.value;
+                if(nombreCliente.value.trim())ultimaConsulta=identificacionAnterior;
                 modal.querySelector('[data-factura-error]').textContent='';modal.showModal();
+                if(!nombreCliente.value.trim())esperaConsulta=window.setTimeout(consultarNombre,600);
             }
-            function cerrar(){modal.close();if(ultimoFoco)ultimoFoco.focus({preventScroll:true});}
+            function cerrar(){cancelarConsulta();modal.close();if(ultimoFoco)ultimoFoco.focus({preventScroll:true});}
+            modal.addEventListener('close',function(){cancelarConsulta();mensajeConsulta('');});
             function numero(k){var c=modal.querySelector('[data-campo="'+k+'"]'), t=c.value.trim();return t===''?0:/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(t)?Number(t.replace(',','.')):NaN;}
             function sugerir(k,v){var c=modal.querySelector('[data-campo="'+k+'"]');if(!c.dataset.manual)c.value=(Math.round((v+Number.EPSILON*Math.max(1,Math.abs(v)))*100)/100).toFixed(2);}
             modal.addEventListener('input',function(e){
