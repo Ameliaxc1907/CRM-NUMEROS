@@ -971,6 +971,39 @@ internal static class RevisionVentasChecks
         observationDenied(804,2,new string('x',501),"Se respeta el límite de 500 caracteres de la base");
         Check((string)Value("SELECT observacion FROM GTCLIENTESSERVICIOS WHERE sec=800") == "Otro texto",
             "Las solicitudes rechazadas conservan las observaciones existentes");
+        var history=((System.Collections.IEnumerable)Call(service,"ObtenerObservaciones",800,2)).Cast<object>().ToList();
+        Check(history.Count==2 && ((string)Property(history[0],"Motivo")).EndsWith("Otro texto")
+            && ((string)Property(history[1],"Motivo")).EndsWith("Observación de la venta\nSegunda línea"),
+            "El registro conserva todas las observaciones de la orden y presenta primero la más reciente");
+        var signatureHistory=((System.Collections.IEnumerable)Call(service,"ObtenerObservaciones",801,2)).Cast<object>().ToList();
+        Check(signatureHistory.Count==1 && ((string)Property(signatureHistory[0],"Motivo")).EndsWith("Observación de firma")
+            && !string.IsNullOrWhiteSpace((string)Property(signatureHistory[0],"UsuarioNombre")),
+            "Firma consulta sus propias observaciones con fecha y autor, sin mezclar otras ventas");
+        Check(!((System.Collections.IEnumerable)Call(service,"ObtenerObservaciones",800,3)).Cast<object>().Any(),
+            "Comercial no consulta observaciones desde la gestión electrónica");
+        Sql(@"INSERT GTSERVICIOS(idServicio,descripcion) VALUES(806,'PAQUETE DE FACTURACION');
+            INSERT GTCLIENTESSERVICIOS(sec,idCliente,idServicio,estado,estadoProceso,estadoEliminado,asignacionUsuario)
+            VALUES(806,1,806,'PROCESADO',10,'NO',2);");
+        Call(service,"AgregarObservacion",806,2,"Primera observación del paquete");
+        Call(service,"AgregarObservacion",806,4,"Segunda observación del paquete");
+        Check(((System.Collections.IEnumerable)Call(service,"ObtenerObservaciones",806,2)).Cast<object>().Count()==2,
+            "Paquetes conserva varias observaciones sin devolver ni cambiar el estado de la orden");
+        Context("EXPERTICIA",2,5,"");
+        int totalObservaciones=2;
+        foreach(var pageType in new[]{typeof(AspxMvc.GestionTributaria.FacturacionElectronica),typeof(AspxMvc.GestionTributaria.FirmaElectronica)})
+        {
+            var observationPage=Activator.CreateInstance(pageType);
+            var input=new System.Web.UI.WebControls.TextBox { Text="Nueva nota desde el modal" };
+            var result=new System.Web.UI.WebControls.Label();
+            var entries=new System.Web.UI.WebControls.Repeater();
+            Field(observationPage,"hfVentaId",new System.Web.UI.WebControls.HiddenField { Value="806" });
+            Field(observationPage,"hfObservacionVentaId",new System.Web.UI.WebControls.HiddenField { Value="806" });
+            Field(observationPage,"txtObservacionVenta",input); Field(observationPage,"lblObservacionVentaMensaje",result);
+            Field(observationPage,"rptObservacionesVenta",entries); Field(observationPage,"lblObservacionesVacias",new System.Web.UI.WebControls.Label());
+            CallPage(observationPage,"GuardarObservacionVenta_Click",null,EventArgs.Empty);
+            Check(input.Text=="" && entries.Items.Count==++totalObservaciones && result.Text.Contains("correctamente"),
+                "Guardar actualiza el registro del modal sin recargar la bandeja: "+pageType.Name);
+        }
     }
 
     private static void ReturnDestinationsChecks()

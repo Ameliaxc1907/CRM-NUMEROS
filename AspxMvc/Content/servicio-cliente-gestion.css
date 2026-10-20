@@ -8,6 +8,8 @@
 #fePage .fe-grid .fe-assignment { width: 100%; min-width: 0; padding: 7px 5px; font-size: .75rem; }
 #fePage .fe-invoice-modal .fe-input { border-color: #d4deea !important; background: #fff !important; color: #1e293b !important; box-shadow: none !important; }
 #fePage .fe-invoice-modal .fe-input[readonly] { cursor: default !important; }
+#fePage .fe-btn { border-color: #0284c7 !important; background: #0284c7 !important; background-image: none !important; color: #fff !important; }
+#fePage .fe-btn:hover, #fePage .fe-btn:focus-visible { border-color: #0369a1 !important; background: #0369a1 !important; color: #fff !important; }
 #fePage .fe-observation-open { border: 1px solid #7dd3fc; border-radius: 7px; padding: 6px 9px; background: #effaff; color: #0369a1; font: inherit; font-weight: 700; cursor: pointer; }
 #fePage .fe-observation-open:hover { background: #dff3ff; }
 #fePage .fe-observation-modal { position: fixed; inset: 0; z-index: 12000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .55); }
@@ -20,6 +22,13 @@
 #fePage .fe-observation-editor label { display: block; margin-bottom: 8px; color: #334155; font-weight: 600; }
 #fePage .fe-observation-editor textarea { resize: vertical; }
 #fePage .fe-observation-help { margin: 8px 0 16px; color: #64748b; font-size: .8rem; }
+#fePage .fe-observation-history { padding: 0 22px 22px; }
+#fePage .fe-observation-history h3 { margin: 16px 0; font-size: 1rem; color: #075985; }
+#fePage .fe-observation-status { display: block; color: #334155; white-space: pre-wrap; }
+#fePage .fe-observation-status:empty { display: none; }
+#fePage .fe-observation-entry { padding: 14px 0; border-top: 1px solid #dbeafe; }
+#fePage .fe-observation-entry > div { color: #64748b; font-size: .8rem; }
+#fePage .fe-observation-entry p { margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 #fePage .fe-row-unavailable { display:inline-block; padding:9px 12px; border:1px solid #d1d5db; border-radius:6px; background:#f1f3f5; color:#6b7280; cursor:not-allowed; }
 
         .fe-credentials-card {

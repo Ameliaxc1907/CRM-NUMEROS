@@ -88,6 +88,13 @@ namespace AspxMvc.GestionTributaria
         public string MensajeOperacion { get; set; }
     }
 
+    internal sealed class ObservacionVentaElectronica
+    {
+        public DateTime Fecha { get; set; }
+        public string UsuarioNombre { get; set; }
+        public string Motivo { get; set; }
+    }
+
     internal static class FacturacionElectronicaFlujoService
     {
         internal const int EstadoProceso = 10;
@@ -146,6 +153,30 @@ namespace AspxMvc.GestionTributaria
                 int estado = db.GTCLIENTESSERVICIOS.Where(v => v.sec == ventaId).Select(v => v.estadoProceso).First().Value;
                 HistorialDevueltasService.Registrar(db, ventaId, estado, estado, "OBSERVACION", observacion, usuarioId);
                 transaccion.Commit();
+            }
+        }
+
+        internal static List<ObservacionVentaElectronica> ObtenerObservaciones(int ventaId, int usuarioId)
+        {
+            using (var db = new Datos.DB_9AE444_facturacionAvEntities())
+            {
+                return db.Database.SqlQuery<ObservacionVentaElectronica>(@"
+                    SELECT H.Fecha, H.UsuarioNombre, H.Motivo
+                    FROM (
+                        SELECT Id, VentaId, Fecha, UsuarioNombre, Motivo FROM dbo.VentasObservacionesHistorial WHERE Movimiento='OBSERVACION'
+                        UNION ALL
+                        SELECT Id, VentaId, Fecha, UsuarioNombre, Motivo FROM dbo.VentasDevueltasHistorial WHERE Movimiento='OBSERVACION'
+                    ) H
+                    INNER JOIN GTCLIENTESSERVICIOS V ON V.sec=H.VentaId
+                    INNER JOIN GTSERVICIOS S ON S.idServicio=V.idServicio
+                    INNER JOIN Usuario U ON U.usu_secuencial=@usuario AND U.usu_estado='A'
+                    WHERE V.sec=@venta AND V.estadoProceso IN (1,3,10)
+                        AND U.tipoUsuario IN (1,5,7,8,13)
+                        AND S.descripcion COLLATE Latin1_General_CI_AI IN ('FACTURACION ELECTRONICA','PAQUETE DE FACTURACION','FIRMA ELECTRONICA')
+                        AND UPPER(LTRIM(RTRIM(ISNULL(V.estado,'')))) NOT IN ('COTIZACION','ELIMINADO')
+                        AND ISNULL(V.estadoEliminado,'NO')<>'SI'
+                    ORDER BY H.Fecha DESC,H.Id DESC;",
+                    new SqlParameter("@venta", ventaId), new SqlParameter("@usuario", usuarioId)).ToList();
             }
         }
 
