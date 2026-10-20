@@ -350,7 +350,7 @@ SELECT CAST(1 AS INT);"))
             {
                 gvTramites.DataSource = null;
                 gvTramites.DataBind();
-                lblResultados.Text = "0 trámite(s) mostrado(s)";
+                lblResultados.Text = "0 orden(es) mostrada(s)";
                 MostrarMensaje("Antes de usar esta sección, ejecute manualmente el script CrearAnalisisOportunidadTramite.sql actualizado.", true);
                 return;
             }
@@ -390,7 +390,7 @@ WHERE o.Estado='EN_ANALISIS'";
             DataTable datos = Consultar(consulta, parametro);
             gvTramites.DataSource = datos;
             gvTramites.DataBind();
-            lblResultados.Text = datos.Rows.Count + " trámite(s) mostrado(s)";
+            lblResultados.Text = datos.Rows.Count + " orden(es) mostrada(s)";
         }
 
         private void AsegurarEstructuraGestion()
